@@ -37,6 +37,13 @@ appId: com.mettleup.app
       # The chip reads "Side shoulders · 4" (the line above it says "Tap a muscle for its sets"; run 46464272269).
       FIND: 'Side shoulders · 4'
 - takeScreenshot: rel-r728-01-charts-side-shoulder-note
+# Run 51804350916 (owner phone, slow machine): 15 seconds from the muscle chips ended with the Strength score's
+# chart in view and this line one swipe lower. Find the card's title first, then the line under its chart.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Strength score'
+# below: the line stands under the card's chart, which is under the title just found.
 - runFlow:
     file: sub-find.yaml
     env:
@@ -157,6 +164,13 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Shoulder colour includes your side shoulders\.'
+# Run 51804350916 (owner phone, slow machine): 15 seconds from the muscle chips ended with the Strength score's
+# chart in view and this line one swipe lower. Find the card's title first, then the line under its chart.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Strength score'
+# below: the line stands under the card's chart, which is under the title just found.
 - runFlow:
     file: sub-find.yaml
     env:
