@@ -14,7 +14,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { apiMateBoard, apiMateProfile, apiMateShare, apiMateStop, type MateCall } from './gymApi';
 import { beginGymJob } from './gymJob';
 import { useGymShop } from './gymStore';
-import { MATE_DAYS, MATE_MAX_WORKOUTS, mateShareFrom, type MateBoard, type MateProfile } from './mateProfile';
+import { MATE_DAYS, MATE_MAX_WORKOUTS, mateShareFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import { QA_MATE_ID, hasMateStandIn, qaMateProfile } from './mateQaSample';
 import { createMateSharer, type MateOutcome, type MateSendResult, type MateTrigger } from './mateShare';
 import type { GymLink } from './types';
@@ -25,6 +25,39 @@ const asSend = (r: MateCall<true>): MateSendResult => {
   if ('error' in r && r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[mates] the gym did not accept it', r.error.kind);
   return 'failed';
 };
+
+/**
+ * What this phone sends for the gym mates. The kg is counted with `barSetKg` (R-1143: two dumbbells count two times, each
+ * set by its own counting, never the body weight). A failed read of the exercises or of their counting stops this send:
+ * the gym keeps the numbers from before. Exported for its test (r1143SharedNumbers.test.ts).
+ */
+export async function buildMateShare(today = todayISO()): Promise<MateShare> {
+  const [{ getHistoryPage }, { getSessionTotalsBetween, getSetModesForSessions }, { getProfileExtras }, { getTrackerExercisesByIds }, { sessionTitle }, { pictureTotals }] = await Promise.all([
+    import('@/tracker/services/historyFeed'),
+    import('@/tracker/services/volumeService'),
+    import('@/tracker/db/profileExtras'),
+    import('@/tracker/db/exerciseInfo'),
+    import('@/tracker/services/finishSummary'),
+    import('@/tracker/services/reportsService'),
+  ]);
+  const [page, totals, extras] = await Promise.all([
+    getHistoryPage({ limit: MATE_MAX_WORKOUTS }),
+    getSessionTotalsBetween(addDays(today, -(MATE_DAYS - 1)), today),
+    getProfileExtras().catch(() => ({ bio: null as string | null })),
+  ]);
+  const ids = [...new Set(page.items.flatMap((i) => i.exercises.map((g) => g.exercise.id)))];
+  const [infos, setModes] = await Promise.all([getTrackerExercisesByIds(ids), getSetModesForSessions(page.items.map((i) => i.id))]);
+  const keys = new Map<string, string | null>();
+  for (const [id, x] of infos) keys.set(id, x.catalogKey ?? null);
+  const workouts = page.items.map((i) => ({
+    id: i.id,
+    dateISO: i.dateISO,
+    title: sessionTitle(i),
+    exercises: i.exercises,
+    barKg: pictureTotals([i], { exercises: infos, setModes }, 0).kg,
+  }));
+  return mateShareFrom(extras.bio ?? null, workouts, totals, keys, today);
+}
 
 const sharer = createMateSharer({
   now: () => Date.now(),
@@ -50,27 +83,7 @@ const sharer = createMateSharer({
   pending: () => usePhonePrefs.getState().mateSharePending,
   clearPending: () => usePhonePrefs.getState().setMateSharePending(false),
   begin: beginGymJob,
-  build: async () => {
-    const today = todayISO();
-    const [{ getHistoryPage }, { getSessionTotalsBetween }, { getProfileExtras }, { getTrackerExercisesByIds }, { sessionTitle }] = await Promise.all([
-      import('@/tracker/services/historyFeed'),
-      import('@/tracker/services/volumeService'),
-      import('@/tracker/db/profileExtras'),
-      import('@/tracker/db/exerciseInfo'),
-      import('@/tracker/services/finishSummary'),
-    ]);
-    const [page, totals, extras] = await Promise.all([
-      getHistoryPage({ limit: MATE_MAX_WORKOUTS }),
-      getSessionTotalsBetween(addDays(today, -(MATE_DAYS - 1)), today),
-      getProfileExtras().catch(() => ({ bio: null as string | null })),
-    ]);
-    const ids = [...new Set(page.items.flatMap((i) => i.exercises.map((g) => g.exercise.id)))];
-    const infos = await getTrackerExercisesByIds(ids).catch(() => new Map<string, { catalogKey?: string | null }>());
-    const keys = new Map<string, string | null>();
-    for (const [id, x] of infos) keys.set(id, x.catalogKey ?? null);
-    const workouts = page.items.map((i) => ({ id: i.id, dateISO: i.dateISO, title: sessionTitle(i), exercises: i.exercises }));
-    return mateShareFrom(extras.bio ?? null, workouts, totals, keys, today);
-  },
+  build: () => buildMateShare(),
   send: async (key, share) => asSend(await apiMateShare(key, share)),
   stop: async (key) => asSend(await apiMateStop(key)),
   log: (message, detail) => console.warn(message, detail ?? ''),

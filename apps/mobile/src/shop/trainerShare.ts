@@ -4,8 +4,8 @@
  *  - the weekly summary this phone sends while "Share my workouts with my trainers" is on (`trainerSummaryFrom`):
  *    workouts and kg lifted per week (12 weeks), the best set of the 5 most-done exercises, the new bests of the
  *    last 30 days (the phone's own "Heaviest weight" records, R-1143), and the day of the last workout. Never body weight, photos, notes or food, and no list
- *    of sets. The kg counts only the weight on the bar or in the hands (as mateProfile.ts sharedKg does), so no
- *    one can divide a pull-up's kg back into a body weight;
+ *    of sets. The kg is counted with `barSetKg` (as for the gym mates): two dumbbells count two times, and the body
+ *    weight is never in it, so no one can divide a pull-up's kg back into a body weight;
  *  - the gym's answers read defensively;
  *  - every word a member reads (TRAINER_WORDS, held to the member-words rules by a test).
  * trainerSync.ts sends it (mateShare.ts's sharer decides when) and talks to the server.
@@ -53,6 +53,8 @@ export interface TrainerSetRow {
   name: string;
   weightKg: number;
   reps: number;
+  /** The kg that this set counts, by `barSetKg` (trainerSync.ts fills it). */
+  kg: number;
 }
 
 /** One "Heaviest weight" record that the phone itself shows (recordsService), with the set that made it. */
@@ -70,7 +72,7 @@ export interface TrainerWeek {
   w: string;
   /** Workouts that week. */
   n: number;
-  /** kg lifted that week (bar weight x reps, whole kg). */
+  /** kg lifted that week (each set counted with `barSetKg`, whole kg). */
   kg: number;
 }
 
@@ -132,7 +134,7 @@ export function trainerSummaryFrom(rows: readonly TrainerSetRow[], newBests: rea
     const w = mondayOf(r.dateISO);
     if (!weekWorkouts.has(w)) weekWorkouts.set(w, new Set());
     weekWorkouts.get(w)!.add(r.workoutId);
-    weekKg.set(w, (weekKg.get(w) ?? 0) + Math.max(0, finite(r.weightKg)) * reps(r.reps));
+    weekKg.set(w, (weekKg.get(w) ?? 0) + Math.max(0, finite(r.kg)));
     if (!last || r.dateISO > last) last = r.dateISO;
   }
   const weeks: TrainerWeek[] = [];

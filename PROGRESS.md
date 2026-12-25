@@ -28,6 +28,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
   showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
   `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
+- R-1143 part C (Android and iPhone): the kg that gym mates see, and the kg a week that the phone sends for the trainer, count
+  with the same rule as the leaderboard (R-1157), so it ships with R-1157 or after it, never before. The phone run
+  (uat-rel-r862-mate.yaml) is not done yet. What's new: "The kg lifted that your gym mates see now counts both dumbbells, as
+  your own app does." No line in the admin app's What's new: no screen there shows this number.
 - R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.

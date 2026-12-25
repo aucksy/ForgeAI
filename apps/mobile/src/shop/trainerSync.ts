@@ -120,16 +120,17 @@ export async function sharingSince(today: string, stillMine?: StillMine): Promis
 /**
  * This phone's working sets of the last 12 weeks (never before `since`, R-551), and its new bests of the last 30
  * days: the phone's own "Heaviest weight" records (R-1143), so "Start records fresh", easy weeks and a first
- * workout count for the trainer as they do on the phone. A failed read of the records stops this send.
- * Exported for its test (r1143NewBests.test.ts).
+ * workout count for the trainer as they do on the phone. The kg of a week is counted with `barSetKg`,
+ * each set by its own counting. A failed read of the records or of the exercises stops this send.
+ * Exported for its tests (r1143NewBests.test.ts, r1143SharedNumbers.test.ts).
  */
 export async function buildSummary(since: string): Promise<TrainerSummary> {
   const today = todayISO();
   const from = since > trainerFrom(today) ? since : trainerFrom(today);
   const recordFrom = addDays(today, -(TRAINER_RECORD_DAYS - 1));
   const db = getDb();
-  const rows = await db.getAllAsync<{ sid: string; date_iso: string; exercise_id: string; name: string; weight_kg: number; reps: number }>(
-    `SELECT ws.id AS sid, ws.date_iso, se.exercise_id, e.name, se.weight_kg, se.reps
+  const rows = await db.getAllAsync<{ sid: string; date_iso: string; exercise_id: string; name: string; weight_kg: number; reps: number; load_mode: string | null }>(
+    `SELECT ws.id AS sid, ws.date_iso, se.exercise_id, e.name, se.weight_kg, se.reps, se.load_mode
        FROM workout_sessions ws
        JOIN set_entries se ON se.session_id = ws.id AND se.is_warmup != 1
        JOIN exercises e ON e.id = se.exercise_id
@@ -138,10 +139,27 @@ export async function buildSummary(since: string): Promise<TrainerSummary> {
   );
   const bestsFrom = recordFrom > from ? recordFrom : from;
   const ids = [...new Set(rows.filter((r) => r.date_iso >= bestsFrom).map((r) => r.exercise_id))];
+  const [{ getTrackerExercisesByIds }, { barSetKg }, { isLoadMode }] = await Promise.all([
+    import('@/tracker/db/exerciseInfo'),
+    import('@/tracker/engine/volume'),
+    import('@/tracker/engine/logTypes'),
+  ]);
+  const infos = await getTrackerExercisesByIds(rows.map((r) => r.exercise_id));
   const { flattenEvents, getRecordsByExercise } = await import('@/tracker/services/recordsService');
   const events = ids.length > 0 ? flattenEvents(await getRecordsByExercise(ids)) : [];
   return trainerSummaryFrom(
-    rows.map((r) => ({ workoutId: r.sid, dateISO: r.date_iso, exerciseId: r.exercise_id, name: r.name, weightKg: r.weight_kg, reps: r.reps })),
+    rows.map((r) => ({
+      workoutId: r.sid,
+      dateISO: r.date_iso,
+      exerciseId: r.exercise_id,
+      name: r.name,
+      weightKg: r.weight_kg,
+      reps: r.reps,
+      kg: barSetKg(
+        { weightKg: r.weight_kg, reps: r.reps, isWarmup: false, loadMode: isLoadMode(r.load_mode) ? r.load_mode : null },
+        infos.get(r.exercise_id) ?? { logType: 'weight_reps', loadMode: 'one' },
+      ),
+    })),
     events.flatMap((e) =>
       e.kind === 'weight' && e.set != null && e.set.weightKg > 0 && e.dateISO >= bestsFrom && e.dateISO <= today
         ? [{ exerciseId: e.exerciseId, name: e.exerciseName, weightKg: e.set.weightKg, reps: e.set.reps, dateISO: e.dateISO }]
