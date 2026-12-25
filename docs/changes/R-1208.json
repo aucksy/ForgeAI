@@ -57,7 +57,17 @@
   "docs/system-map/features.json",
   "supabase/migrations/0208_checkin_by_location.sql",
   "supabase/tests/0208_checkin_by_location.sql",
-  "supabase/tests/security.sql"
+  "supabase/tests/security.sql",
+  "apps/mobile/android/app/src/main/AndroidManifest.xml",
+  "apps/mobile/app.json",
+  "apps/mobile/package.json",
+  "apps/mobile/vitest.config.ts",
+  "apps/mobile/test/lib/r1208LocationBasics.test.ts",
+  "docs/ios/PARITY.yaml",
+  "package-lock.json",
+  "scripts/ci/apple_basics.py",
+  "scripts/ci/approved-permissions.txt",
+  "scripts/ci/test_apple_basics.py"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",

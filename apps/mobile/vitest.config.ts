@@ -48,6 +48,8 @@ export default defineConfig({
       // R-123: the backup file's reads and writes (src/backup/backupIo.ts); tests use an in-memory stand-in.
       { find: /^expo-file-system$/, replacement: nativeStub },
       { find: 'expo-image-picker', replacement: nativeStub },
+      // R-1208: check-in by location asks the phone where it is (device-only).
+      { find: 'expo-location', replacement: nativeStub },
       // Audit Phase 5: photo backup copies are shrunk on the phone only.
       { find: 'expo-image-manipulator', replacement: nativeStub },
       // Phase 3: progress photos clear the image library's caches on erase.

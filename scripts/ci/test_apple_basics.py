@@ -83,6 +83,9 @@ class BuiltApp(unittest.TestCase):
             "ITSAppUsesNonExemptEncryption": ("ITSAppUsesNonExemptEncryption", None),
             "NSMicrophoneUsageDescription": ("NSMicrophoneUsageDescription", "Allow $(PRODUCT_NAME) to access your microphone"),
             "NSFaceIDUsageDescription": ("NSFaceIDUsageDescription", "Allow $(PRODUCT_NAME) to use Face ID"),
+            "NSLocationAlwaysAndWhenInUseUsageDescription": ("NSLocationAlwaysAndWhenInUseUsageDescription", "location words"),
+            "NSLocationAlwaysUsageDescription": ("NSLocationAlwaysUsageDescription", "location words"),
+            "'location'": ("UIBackgroundModes", ["location", "remote-notification"]),
             "audio": ("UIBackgroundModes", ["audio", "remote-notification"]),
         }
         for word, (key, value) in cases.items():
@@ -93,6 +96,12 @@ class BuiltApp(unittest.TestCase):
                 info[key] = value
             probs = built_problems(info, GOOD_ENT, True, WANT, HOSTS)
             self.assertTrue(any(word in p for p in probs), (word, probs))
+
+    def test_the_location_text_of_app_json_is_wanted(self):
+        from apple_basics import want_texts_of
+        want = want_texts_of({"plugins": [["expo-location", {"locationWhenInUsePermission": "location words",
+                                                              "locationAlwaysPermission": False}]]})
+        self.assertEqual(want, {"NSLocationWhenInUseUsageDescription": "location words"})
 
     def test_missing_manifest_and_links_are_named(self):
         from apple_basics import built_problems

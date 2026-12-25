@@ -350,10 +350,10 @@ features:
     name: Expo plugins that work on both phones as they are
     android: done
     ios: done
-    reason: Cross-platform; the permission words for camera, photos, microphone and speech are in their plugin options.
+    reason: Cross-platform; the permission words for camera, photos, microphone, speech and location are in their plugin options.
     blocking: false
     covers:
-      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video]
+      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video, expo-location]
 
   - id: android-system-permissions
     name: Android-only system permissions in the app manifest

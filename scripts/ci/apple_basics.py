@@ -42,6 +42,12 @@ def built_problems(info, entitlements, has_manifest, want_texts, hosts, audio_al
             probs.append(f"{key} is a default line: {value!r}")
     if "NSFaceIDUsageDescription" in info:
         probs.append("NSFaceIDUsageDescription is present; the app never uses Face ID")
+    # R-1208: the app looks at the location only while it is open.
+    for key in ("NSLocationAlwaysAndWhenInUseUsageDescription", "NSLocationAlwaysUsageDescription"):
+        if key in info:
+            probs.append(f"{key} is present; the app never asks for the location all the time")
+    if "location" in (info.get("UIBackgroundModes") or []):
+        probs.append("UIBackgroundModes lists 'location'; the app never looks at the location in the background")
     if "audio" in (info.get("UIBackgroundModes") or []) and not audio_allowed:
         probs.append("UIBackgroundModes lists 'audio'; the app never plays sound in the background")
     if not has_manifest:
@@ -87,11 +93,13 @@ def want_texts_of(expo):
     """The purpose lines app.json asks for (docs/designs/R-716-permission-facts.md)."""
     picker = _props(expo, "expo-image-picker")
     speech = _props(expo, "expo-speech-recognition")
+    location = _props(expo, "expo-location")
     want = {
         "NSCameraUsageDescription": picker.get("cameraPermission"),
         "NSPhotoLibraryUsageDescription": picker.get("photosPermission"),
         "NSMicrophoneUsageDescription": picker.get("microphonePermission"),
         "NSSpeechRecognitionUsageDescription": speech.get("speechRecognitionPermission"),
+        "NSLocationWhenInUseUsageDescription": location.get("locationWhenInUsePermission"),
     }
     for k, v in (expo.get("ios", {}).get("infoPlist") or {}).items():
         if k.endswith("UsageDescription"):
