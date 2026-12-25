@@ -747,7 +747,7 @@ MOVING = ("foot", "slide", "load", "shin")   # roles of the parts that move; "ra
 # ---- pull-ups: the bar stands still, the body goes up and down (26 Dec 2026) ----
 # out = hands from the middle (m), tuck = upper arm off the trunk's down line at the top (deg), fore = forearm off upright at the top (deg)
 PULLS = {"pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30), "chin_up": dict(out=(.17, .25), tuck=(0, 40), fore=30, front=True), "wide_pull_up": dict(out=(.40, .50), tuck=(25, 70), fore=40),
-         "neutral_pull_up": dict(out=(.17, .30), tuck=(0, 45), fore=30), "weighted_pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30, weight=True)}
+         "neutral_pull_up": dict(out=(.17, .30), tuck=(0, 45), fore=30, between=True), "weighted_pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30, weight=True)}
 
 
 def chin_point(rest, head):
@@ -768,6 +768,7 @@ def pull_frame(P, F, part, fingers, foot, chin, sets, joints, bar, c, things, sp
         elif q < r["frame_body"]: r["frame_body"], r["frame_part"] = q, nm
     a, b_ = (np.asarray(v, float) for v in spine); u = (b_ - a) / np.linalg.norm(b_ - a); r["lean"] = float(np.degrees(np.arctan2(u[1], u[2])))
     r.update(foot_low=float(P[foot][:, 2].min()), chin_over=float(P[chin, 2] - c[2]), root_y=float(root[1]), root_z=float(root[2]), still=float(np.linalg.norm(np.asarray(leg[1], float) - root)), knee_y=float(leg[0][1] - root[1]), bar_y=float(c[1]), bar_z=float(c[2]))
+    r["chest_line"] = float(shaft(P[part["trunk"]], c, bar.get("r", .016)).min())   # parallel handles: the chest comes up between them, so it is measured to the line from hand to hand
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); v1, v2 = (E - S) / np.linalg.norm(E - S), (W - E) / np.linalg.norm(W - E); dg = lambda x: float(np.degrees(np.arccos(np.clip(x, -1, 1))))
         r["bend_" + s], r["tuck_" + s], r["fore_" + s], r["hand_out_" + s], r["el_front_" + s] = dg(v1 @ v2), dg(-(v1 @ u)), dg(abs(v2[2])), float(abs(H[0])), float(S[1] - E[1])
@@ -783,6 +784,7 @@ def pull_checks(rows, start, end, jump, up, down, move):
          ("bar moves (m)", max(sp("bar_y"), sp("bar_z")), max(sp("bar_y"), sp("bar_z")) < .002), ("body forward or back in all (m)", sp("root_y"), sp("root_y") < .03), ("body goes up (m)", sp("root_z"), .35 < sp("root_z") < .75), ("legs still under the body (m)", max(sp("still"), sp("knee_y")), max(sp("still"), sp("knee_y")) < .01),
          ("trunk leans back, least / most (deg)", (round(mn("lean"), 1), round(mx("lean"), 1)), 0 < mn("lean") and mx("lean") < 25 and sp("lean") < 10), ("feet over the floor, nearest (m)", mn("foot_low"), mn("foot_low") > .05), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .04),
          ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), .8 <= up <= 1.3 and 1.4 <= down <= 2.2)]
+    if L.get("between"): C[4] = ("top: chest level with the hands, in front of it (+) or past them (m)", Z["chest_line"], -.05 < Z["chest_line"] < .06)
     if L.get("front"): C.append(("half-way: elbows in front of the shoulders (m)", a("el_front_", half), ok(a("el_front_", half), .05, .4)))
     if L.get("weight"): C += [("plate to the body, nearest (m); the shorts stand off up to 0.02", mn("weight_body"), mn("weight_body") > .022), ("plate over the floor, nearest (m)", mn("weight_low"), mn("weight_low") > .05)]
     return C
