@@ -27,7 +27,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Use the Today page',
     text:
       'Today shows what to do. ' +
-      '"Change buttons" on top sets "Quick actions". ' +
+      '"Change buttons" sets the quick buttons on every device. ' +
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +

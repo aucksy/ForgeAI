@@ -19,6 +19,7 @@ test('J33 quick buttons: the default four work, the owner swaps one in and reord
   await page.getByRole('button', { name: 'Move Add expense earlier' }).tap();
   await page.getByRole('dialog', { name: 'Quick buttons' }).getByRole('button', { name: 'Done', exact: true }).tap();
   await expect(quick.getByRole('link')).toHaveText(['New member', 'Collect dues', 'Check in', 'Add expense', 'Shop orders']);
+  await expect(page.getByRole('dialog', { name: 'Quick buttons' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link')).toHaveCount(5);
 });
@@ -98,6 +99,7 @@ test('R-846 quick buttons sheet: chosen first in order, moves are seen, double t
   await page.setViewportSize(size);
   await expect(rows).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in', ...REST]);
   await dlg.getByRole('button', { name: 'Done', exact: true }).tap();
+  await expect(dlg).toHaveCount(0);
   await page.reload();
   await expect(quick.getByRole('link')).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in']);
   await shot('phone-quick-r846-7-after-reload');

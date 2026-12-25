@@ -2486,4 +2486,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Emergency number': 'Emergency number',
   Notes: 'Notes',
   'Can train at every branch': 'Can train at every branch',
+
+  // R-1211: one set of quick buttons for the whole gym
+  'Every phone and computer of this gym shows these buttons.': 'Is gym ke har phone aur computer par yehi buttons dikhenge.',
+  'Your change may still be saved when the internet is back.': 'Internet wapas aane par aapka badlaav save ho sakta hai.',
 };

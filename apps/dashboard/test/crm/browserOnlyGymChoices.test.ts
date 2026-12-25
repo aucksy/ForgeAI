@@ -19,7 +19,7 @@ const ALLOWED: Record<string, string> = {
   'forgeai.messageGroup.': 'who had no app in a group message sent from this device (member ids only); another device says to pick the group again (R-1253)',
   'forgeai.staffJobs.v1.': 'a copy only until 0079 is live: the typed job is then sent to the gym server (R-522)',
   'forgeai.messageLang.': 'the language this device last wrote member messages in; one for the whole gym was left out of R-1211 as a rare need',
-  'forgeai.quickActions.': "waits for the owner's answer of 24 Dec 2026 (R-1211)",
+  'forgeai.quickActions.': 'read only while the gym has no buttons of its own (R-1211)',
   'mettleup.lastDownload.': 'when this device last downloaded the gym data (a device fact)',
 };
 

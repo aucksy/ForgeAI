@@ -103,7 +103,7 @@ export interface AdminNewsEntry {
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
-    // R-1261; R-1211 part 2 after 0205; R-1210; R-1181 with 0177). If it goes out on a later day, this id becomes that day. Words: member-words.
+    // R-1261; R-1211 part 2 after 0205; R-1210; R-1211; R-1181 with 0177). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
     lines: [
       {
@@ -126,6 +126,9 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         go: { label: 'Open Import from Excel', path: '/members/import' },
       },
       { text: 'Add member: if a detail was not saved, the form now says which one.' },
+      {
+        text: '"Change buttons" on Today now sets the quick buttons for every phone and computer of your gym. Open it once and tap "Done" to share your buttons.',
+      },
       {
         text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
       },
