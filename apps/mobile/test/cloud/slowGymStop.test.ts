@@ -670,6 +670,58 @@ describe('joining a gym', () => {
   });
 });
 
+describe('the gym lets the member go (join-one-journey F475)', () => {
+  const rows = () => ({
+    workouts: db.all('SELECT * FROM workout_sessions ORDER BY id'),
+    sets: db.all('SELECT * FROM set_entries ORDER BY id'),
+    routines: db.all('SELECT id FROM plan_days ORDER BY id'),
+  });
+  const labels = async (): Promise<[string, boolean][]> =>
+    (await (await import('@/tracker/db/folderRepo')).listFolders()).map((f) => [f.name, f.settings.fromGym?.gone === true]);
+  /** One workout with two sets; with a routine, it was made from that routine. */
+  const workout = (id: string, day: number, exercise: string, routineId: string | null): void => {
+    const at = Date.UTC(2026, 10, day, 6);
+    db.raw.run('INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, routine_id) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      id, new Date(at).toISOString().slice(0, 10), at, at + 3600_000, 'legs', 'manual', routineId,
+    ]);
+    for (const n of [1, 2]) db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) SELECT ?, ?, id, ?, 60, 8, 0 FROM exercises WHERE name = ?', [`${id}-${n}`, id, n, exercise]);
+  };
+  const train = async (): Promise<void> => {
+    h.answers['plans key-1'] = await plansAnswer(['p1']);
+    expect(await (await import('@/tracker/services/gymPlansSync')).syncGymPlans(LINK, { now: 1 })).toBe(true);
+    workout('own-1', 2, 'Barbell Bench Press', null);
+    workout('own-2', 4, 'Barbell Squat', null);
+    workout('gym-1', 6, 'Coach Sled p1', db.all<{ id: string }>('SELECT id FROM plan_days')[0].id);
+    expect([count('workout_sessions'), count('set_entries')]).toEqual([3, 6]);
+  };
+
+  it('every workout stays, with its sets and the routine of the gym; only the label of the plan changes', async () => {
+    await train();
+    const before = rows();
+    const named = (await labels()).map(([name]) => name);
+    const { gymLetGo } = await import('@/shop/gymActions');
+    gymLetGo('key-1');
+    expect((await shop()).getState().link).toBeNull();
+    // The label and the look at her account go on in the background.
+    for (let i = 0; i < 100 && !(await labels()).some(([, gone]) => gone); i += 1) await soon();
+    await (await import('@/cloud/deadAccountLook')).deadAccountLook();
+    expect(await labels()).toEqual(named.map((name) => [name, true]));
+    expect(rows()).toEqual(before);
+  });
+
+  it('negative: a late answer about another key changes nothing', async () => {
+    await train();
+    const before = rows();
+    const { gymLetGo } = await import('@/shop/gymActions');
+    gymLetGo('key-2');
+    gymLetGo(null);
+    await soon();
+    expect((await shop()).getState().link?.memberKey).toBe('key-1');
+    expect((await labels()).map(([, gone]) => gone)).toEqual([false]);
+    expect(rows()).toEqual(before);
+  });
+});
+
 describe('the shares with the gym', () => {
   const JOIN_DAY = 'forgeai-gym-join-day';
   const SINCE = 'forgeai-gym-share-since';
