@@ -101,18 +101,18 @@ The clips folder SHALL hold at most 200 MB, SHALL drop the clips that were opene
 ### Requirement: What was there before still works
 The member's own media, the drawings and the old app versions SHALL work as before.
 
-#### Scenario: Own photo or video
+#### Scenario: still works: own photo or video
 - **WHEN** the member has added a photo or video of the exercise
 - **THEN** that one shows, and our clip is not downloaded
 
-#### Scenario: Exercise without a clip
+#### Scenario: still works: exercise without a clip
 - **WHEN** an exercise has no clip
 - **THEN** its page is the same as today
 
-#### Scenario: Erase this phone
+#### Scenario: still works: erase this phone
 - **WHEN** the member erases the workouts on the phone
 - **THEN** everything of the member goes as today, also the note of which clips were opened and when; the clips may stay, because they are the same for everybody
 
-#### Scenario: Old app version
+#### Scenario: still works: old app version
 - **WHEN** a member has an app of before this change
 - **THEN** its two old clips still load from the old place

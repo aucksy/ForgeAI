@@ -1,7 +1,7 @@
 # Design: exercise clips from our own site (F598, R-1295)
 
 ## Context
-Today: `clipManifest.ts` holds two keys (`incline_dumbbell_press: 6`, `lateral_raise: 6`, the old red look) and the address of a GitHub release. `clipCache.ts` downloads a poster and an animated WebP, keeps them for ever, and never plays half a file. `ExerciseClip.tsx` shows them with expo-image. 24 new clips are ready as MP4, 720 px, average about 240 KB.
+Today: `clipManifest.ts` holds two keys (`incline_dumbbell_press: 6`, `lateral_raise: 6`, the old red look) and the address of a GitHub release. `clipCache.ts` downloads a poster and an animated WebP, keeps them for ever, and never plays half a file. `ExerciseClip.tsx` shows them with expo-image. 24 new clips are ready as MP4, 960 px, average about 240 KB.
 
 ## Goals / Non-Goals
 Goals: a still picture in under 1 second and a film in under 3 seconds on 4G; no app update for a new clip; Rs 0; no server calls. Non-goals: sound, full screen, controls, clips of the member's own exercises.
@@ -60,7 +60,7 @@ Same rules. iPhone keeps the clips in the caches folder (`clipDirFor`, already w
 11. **Notice:** the clip sentence in the row "GitHub" stays, with "in older versions of the app"; a new sentence in the row "Cloudflare" says: "When you open an exercise or start a workout, the app gets the list of how-to clips from our own site. When you open an exercise that has a clip, it also downloads the clip. Cloudflare sees your phone's internet address and the name of the file." The Hindi text says the same. It is not a new purpose and not new data, so nobody agrees again; the date and fingerprint of the notice change as the legal tests ask.
 12. **The app's own sounds (iPhone):** `services/workoutSounds.ts` sets its sound mode before EACH sound, not one time in an app start. So the silent switch works as today after a clip has played.
 13. **The switch in R-947:** `docs/changes/R-947.json` promises the release check that `R947_PHONE_CLIPS` is `false`. In the commit that turns it on, the clip part moves from that card to R-1295, and its two phone rows of `switch_proof` go. Proof: `python scripts/ci/card_check.py` for both cards.
-14. **Who publishes:** `add` and `upload` run on the laptop (small file copies, no build). `build` runs in GitHub Actions (`clips-site.yml`, by hand) and keeps the folder as an artifact. The Websites chat downloads that artifact and runs `wrangler deploy` for `deploy/clips`, as for each site today. `add` refuses a film that is not H.264, yuv420p, 720 px wide, without a sound track, or over 1 MB.
+14. **Who publishes:** `add` and `upload` run on the laptop (small file copies, no build). `build` runs in GitHub Actions (`clips-site.yml`, by hand) and keeps the folder as an artifact. The Websites chat downloads that artifact and runs `wrangler deploy` for `deploy/clips`, as for each site today. `add` refuses a film that is not H.264, yuv420p, 960 px wide, without a sound track, or over 1 MB.
 
 ## Risks / Trade-offs
 - The video part takes the sound away from the music player on some phones -> decision 5 plus a test on both platforms with sound playing.

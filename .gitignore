@@ -32,6 +32,11 @@ scripts/realtime-test/realtime-test-log.txt
 # wrangler dev / local D1 (deploy/panel)
 deploy/panel/.wrangler/
 
+# R-1295: the clips site's films (GitHub release exercise-films), never in git
+deploy/clips/public/
+deploy/clips/ready/
+deploy/clips/.wrangler/
+
 # impeccable design-run scratch (review screenshots, decision pages)
 apps/dashboard/.impeccable/review/
 apps/dashboard/.impeccable/questions/

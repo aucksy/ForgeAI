@@ -1,0 +1,43 @@
+# R-1296 (F598): makes the folder of clips.mettleup.fit from deploy/clips/list-1.json and the films on the release
+# "exercise-films", checks each file, and keeps the folder as an artifact. By hand only. It publishes nothing: the
+# Websites chat deploys the artifact (deploy/clips/README.md). The old exercise-clips.yml has nothing to do with it.
+name: clips-site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clips-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the older numbers of a clip come from the history of the list
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            deploy/clips
+            apps/mobile/src/tracker
+
+      - name: Self-test
+        run: python3 -m unittest discover -s scripts/ci -p 'test_clips_site.py'
+
+      - name: Build the folder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/clips_site.py build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-site
+          path: deploy/clips/public/
+          if-no-files-found: error
+          retention-days: 30

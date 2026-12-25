@@ -1,0 +1,50 @@
+{
+  "id": "R-1296",
+  "title": "The site of the exercise clips: list, film check, build (no app code)",
+  "lane": "standard",
+  "family": "the clips and their list were fixed to one app version and one personal download page",
+  "findings": [],
+  "approved_by": "\"I want that work to continue, and we need to keep creating these animations and complete them. We also have to think about where will we host those animations. We can't put them inside the app. The app will become too big. I may be wrong, you tell me. And if we cannot put them inside the app, where do we host it so that they will be loaded on the user's app fast enough?\" (25 Dec 2026, about 16:28 IST)",
+  "status": "active",
+  "session_id": "",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/proposal.md: the list of clips is fixed in the app and the films come from a personal GitHub page, so each new clip needs an app update (audit FN-L14-phone-tracker-engine-01, FN-L8-phone-tracker-engine-01, FN-L12-phone-tracker-services-1-01)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/review.md (goldfish-critic, 25 Dec 2026, 15 finds, all answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_clips_site.py: 26 tests, one for each rule of the plan. The corner rule was red first (25 Dec 2026: 12 errors, no darkest_corner), then green. Real bad films were refused: 720 px, with sound, wrong colours, dark corners (deadlift.v1.mp4 of the first set: darkest point 0 of 255)."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
