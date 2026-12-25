@@ -5,7 +5,8 @@ appId: com.mettleup.app
 ---
 # in-view: a fresh page after a cold start can take a while; the look below is the strict one
 - extendedWaitUntil:
-    visible: "^Check in$"
+    visible:
+      id: "check-in"
     timeout: 45000
     optional: true  # then sub-see
 - runFlow:
