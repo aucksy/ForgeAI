@@ -15,6 +15,7 @@
  * F444 (iphone-gym-alerts, design D7, R2): the iPhone saves its address too (Apple's 64-hex address, saved as 'ios';
  * the gym server sends it through Apple, deploy/hq/apns.js). Same save rules on both phones. Android's channel and
  * its background push task stay Android-only; the iPhone has no background check, the app reads fresh data on open.
+ * While the switch in iphoneGymAlerts.ts is off (every normal build), nothing here runs on an iPhone, as before F444.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
@@ -24,6 +25,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { apiClearPushToken, apiSavePushToken } from './gymApi';
 import { termsPaused } from './termsReask';
 import { useGymShop } from './gymStore';
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { planPushToken, savedPushFrom, type SavedPush } from './pushPlan';
 
 type NotificationsModule = typeof import('expo-notifications');
@@ -32,6 +34,7 @@ export const PUSH_TOKEN_KEY = 'forgeai-gym-push-token';
 
 let mod: NotificationsModule | null | undefined;
 function N(): NotificationsModule | null {
+  if (Platform.OS === 'ios' && !iphoneGymAlertsOn()) return null;
   if (mod !== undefined) return mod;
   mod = null;
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') return mod;
@@ -213,7 +216,7 @@ let started = false;
  * the switch, Firebase's new addresses and the app coming to the front.
  */
 export function startPushTokenSync(): void {
-  if (started || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
+  if (started || (Platform.OS !== 'android' && !(Platform.OS === 'ios' && iphoneGymAlertsOn()))) return;
   started = true;
   void syncPushToken();
   useGymShop.subscribe((s, prev) => {

@@ -57,6 +57,7 @@ function fakeNotifications(granted: boolean, token: string) {
 async function load(os: 'ios' | 'android', granted = true, token = APPLE) {
   h.plat.OS = os;
   vi.resetModules();
+  (await import('@/shop/iphoneGymAlerts')).setIphoneGymAlertsForTests(true); // off in a normal build
   const m = await import('@/shop/pushToken');
   const fake = fakeNotifications(granted, token);
   m.setPushNotificationsForTests(fake);
@@ -227,8 +228,8 @@ describe('F444 R2: the start on both phones', () => {
   it('noticeTaskSync starts the push address sync on iPhone too; the background check stays Android-only', () => {
     const s = src('shop/noticeTaskSync.ts');
     const start = s.slice(s.indexOf('export function startNoticeTaskSync('));
-    expect(start).toContain("if (!android && Platform.OS !== 'ios') return;");
+    expect(start).toContain("if (!android && !(Platform.OS === 'ios' && iphoneGymAlertsOn())) return;");
     expect(start).toMatch(/startPushTokenSync\(\)[\s\S]{0,200}if \(!android\) return;\s*void syncNoticeTask\(\);/);
-    expect(src('shop/pushToken.ts')).toContain("if (started || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;");
+    expect(src('shop/pushToken.ts')).toContain("if (started || (Platform.OS !== 'android' && !(Platform.OS === 'ios' && iphoneGymAlertsOn()))) return;");
   });
 });
