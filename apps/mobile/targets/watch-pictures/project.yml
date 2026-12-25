@@ -22,6 +22,7 @@ targets:
       - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/WatchWords.swift
       - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/LogRules.swift
       - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/WatchFace.swift
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/GymColour.swift
     info:
       path: Info.plist
       properties:

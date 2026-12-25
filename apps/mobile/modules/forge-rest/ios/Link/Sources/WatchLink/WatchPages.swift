@@ -171,6 +171,12 @@ final class WatchPages {
     return state.answers.contains { $0.a == .update && waiting.contains($0.id) }
   }
 
+  /// The gym's colour as the phone sent it; "" = no gym.
+  var accent: String { "" }
+
+  /// The words that a screen reader says now, one time.
+  func takeSpoken() -> String? { nil }
+
   // MARK: - When to draw again
 
   /// The next moment at which the page changes by itself, besides the seconds of a rest; nil = only a tap or a message

@@ -183,11 +183,18 @@ struct LinkRow: Codable, Equatable, Sendable {
   /// The set above that gives this row its numbers (an empty row) or changes them (`from.carry`). An older phone app
   /// sends it only for an empty row, or never.
   var from: LinkFrom?
+  /// The boxes whose number was typed on the phone for this set: "w", "r" or "wr". nil = none, or an older phone app.
+  var typed: String?
 
   enum CodingKeys: String, CodingKey {
     case exKey, setKey, label, title, set, last, goal, values, open, wOn, rOn, w, r, step, warm, wNeed, askEffort, rest
     case from
   }
+}
+
+extension LinkRow {
+  var typedW: Bool { typed?.contains("w") == true }
+  var typedR: Bool { typed?.contains("r") == true }
 }
 
 /// `PlanFrom` of livePlan.ts: the set above, and the two forms of its numbers in words.

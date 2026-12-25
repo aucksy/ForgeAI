@@ -63,3 +63,5 @@ Goldfish-critic, 25 Dec 2026, on the plan of 58399a016 with the code of 769220cc
 | 24 | "Saved on your watch · Next set"? | 176 of 148: does not fit; the words stay |
 
 **Not proven until a real watch shows it:** a closed iPhone app that takes a set by itself; whether `isReachable` goes off while our app sleeps; how late a dim page draws.
+
+**Words (task 1.2), 25 Dec 2026:** the builder read the six new texts and the two spoken ones with the rules of the member-words skill; the second reader (Gemini) was left out on the order of the main chat. Result: all stay as in design.md section 3. Each names one action or says that the sets are safe, no inside word, always "phone". "Open MettleUp on phone" leaves out "your" only because the full words are 148.7 wide of 138 on 40 mm; the page and the text beside it say "on your phone".

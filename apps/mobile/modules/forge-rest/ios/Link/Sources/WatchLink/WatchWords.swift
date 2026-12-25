@@ -44,7 +44,11 @@ enum WatchWords {
   static let minus15Spoken = "15 seconds less"
   static let plus15Spoken = "15 seconds more"
   static let saved = "Saved"
+  /// On the set page, when no rest came after the set before it.
+  static let savedNextSet = "Saved · Next set"
   static let savedOnWatch = "Saved on your watch"
+  /// The phone is in reach and gives no answer: the quiet line of the rest.
+  static let openOnPhoneShort = "Open MettleUp on phone"
   static let endRest = "End rest"
   static let endRestSpoken = "End the rest and open the next set"
   static let arrow = " ›"
@@ -73,6 +77,8 @@ enum WatchWords {
   static let keepPhoneNear = "Keep your phone near you with Bluetooth on."
   static let updateTitle = "Update your phone app"
   static let updatePhoneApp = "Your sets are safe on your watch. Update MettleUp on your iPhone to send them."
+  /// The same as `openOnPhoneShort`, as the title of a page: no set is left, or no workout is open.
+  static let openOnPhone = "Open MettleUp on your phone"
   static let workoutSaved = "Workout saved"
   static let workoutSavedReason = "Well done. See the details on your phone."
   static let lockTitle = "MettleUp Plus"
@@ -134,6 +140,9 @@ extension WatchWords {
 
   /// "You finished this workout. Open your phone to add Bench Press, set 3."
   static func finishedOne(_ label: String) -> String { "You finished this workout. Open your phone to add \(label)." }
+
+  /// "Your set is safe on your watch.", "Your 3 sets are safe on your watch."
+  static func safeOnWatch(_ count: Int) -> String { "" }
 
   /// "3 sets not saved"
   static func setsNotSaved(_ count: Int) -> String { "\(count) sets not saved" }
@@ -230,6 +239,9 @@ extension WatchWords {
     if !numbers.isEmpty { return "\(kind == warmUp ? warmUp : Self.next): \(numbers)" }
     return kind.isEmpty ? nextSet : "\(Self.next): \(kind.lowercased())"
   }
+
+  /// What a screen reader says for the orange line: first the numbers, then what the tap does.
+  static func restLineSpoken(_ line: String) -> String { "" }
 
   /// "Warm-up", "Drop set"; "" for a normal set. Never which set it is: the phone shows that.
   static func kindOfSet(_ row: LinkRow) -> String {

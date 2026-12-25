@@ -13,7 +13,7 @@ name: Apple Watch link
 on:
   workflow_dispatch:
   push:
-    branches: [main, try/apple-watch-link, try/apple-watch-screens-live]
+    branches: [main, try/apple-watch-link, try/apple-watch-screens-live, try/apple-watch-silent]
     paths:
       - 'apps/mobile/modules/forge-rest/ios/**'
       - 'apps/mobile/targets/watch/**'
@@ -57,7 +57,7 @@ jobs:
           if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             LINK=apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink
             changed=$(git diff --name-only "$BEFORE" HEAD -- apps/mobile/targets/watch apps/mobile/targets/watch-pictures \
-              "$LINK/LinkTypes.swift" "$LINK/WatchWords.swift" "$LINK/LogRules.swift" "$LINK/WatchFace.swift" \
+              "$LINK/LinkTypes.swift" "$LINK/WatchWords.swift" "$LINK/LogRules.swift" "$LINK/WatchFace.swift" "$LINK/GymColour.swift" \
               scripts/ci/watch_pictures.py .github/workflows/apple-watch.yml)
             [ -n "$changed" ] || pages=no
           fi

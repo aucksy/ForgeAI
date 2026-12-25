@@ -62,6 +62,9 @@ struct SetPlace: Equatable, Sendable {
   var r: Int?
   /// The numbers come from the set above, which the phone has not heard of yet.
   var taken: Bool = false
+  /// The number was typed on the phone for this set.
+  var typedW: Bool = false
+  var typedR: Bool = false
 
   /// The unit counts too: 60 typed as kg must never be saved as 60 lb.
   func isSameSet(as other: SetPlace) -> Bool {
@@ -76,6 +79,9 @@ struct SetEdit: Equatable, Sendable {
   var w: Double?
   var r: Int?
   var picked: Box = .none
+  /// They turned this number on the watch.
+  var mineW: Bool = false
+  var mineR: Bool = false
 }
 
 /// The exercise that the watch shows now, for the words "New exercise".
