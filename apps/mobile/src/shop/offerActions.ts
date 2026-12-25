@@ -231,6 +231,21 @@ export function syncOfferDates(link: GymLink, known?: OffersAnswer): Promise<Off
 }
 
 /**
+ * R-1208: a visit by location is on the server after the save has sent the dates, and the server drops a date with no
+ * visit. So the same dates go once more: after a sync that still runs, and with the note of the dates sent taken away.
+ * A member who never joined an offer: no call.
+ */
+export async function sendOfferDatesAgain(link: GymLink): Promise<void> {
+  if (!(await readConsent())) return;
+  for (;;) {
+    while (syncing) await syncing.catch(() => undefined); // quiet: that sync's own caller logs it
+    await remove(OFFER_SENT_KEY);
+    if (!syncing) break;
+  }
+  await syncOfferDates(link);
+}
+
+/**
  * "Join the offer" pressed on the consent screen: the consent is kept on the phone, then the gym
  * is told (with the words' version). On a refusal the consent goes again and the words say why.
  */

@@ -131,9 +131,14 @@ export function indiaDay(ms: number): string {
   return new Date(ms + 330 * MIN_MS).toISOString().slice(0, 10);
 }
 
+/** Is the person who holds the phone the one of the gym link, an adult, and not in the sample data? PURE. */
+export function nearIsMine(s: Pick<AskState, 'under18' | 'demo' | 'memberId' | 'account' | 'owner'>): boolean {
+  return !s.under18 && !s.demo && s.account != null && s.owner?.account === s.account && s.owner.memberId === s.memberId;
+}
+
 /** Is this for the person who holds the phone? No = no sheet, no row, no look, no visit. PURE. */
 export function nearIsFor(s: Pick<AskState, 'spots' | 'under18' | 'demo' | 'memberId' | 'account' | 'owner'>): boolean {
-  return s.spots.length > 0 && !s.under18 && !s.demo && s.account != null && s.owner?.account === s.account && s.owner.memberId === s.memberId;
+  return s.spots.length > 0 && nearIsMine(s);
 }
 
 // ------------------------------------------------------------------ when the app looks (D6)

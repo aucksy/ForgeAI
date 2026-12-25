@@ -84,8 +84,18 @@ function forgetGymRemindersQuietly(): void {
 }
 
 /** R-86: ask the gym for the reminder switches and the plan, then set the reminders (background). */
-function syncGymRemindersQuietly(): void {
+export function syncGymRemindersQuietly(): void {
   void import('./gymReminders').then((m) => m.syncGymReminders()).catch((e: unknown) => console.warn('[ForgeErr] gym check: the gym reminders', e));
+}
+
+/** R-1208: the gym's spot for check-in by location is read with every gym check (background). */
+function askNearSpotQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.nearGymAsked()).catch((e: unknown) => console.warn('[ForgeErr] gym check: the spot of the gym', e));
+}
+
+/** R-1208: a scan that worked (new or already in): the app does not look for this day any more. */
+function noteScanQuietly(planOk: boolean | null): void {
+  void import('./nearCheckInRun').then((m) => m.nearGymScanned(planOk)).catch((e: unknown) => console.warn('[ForgeErr] check-in: noting the scan', e));
 }
 
 /**
@@ -248,6 +258,7 @@ export async function checkInAtGym(code: string, phone: string | null): Promise<
   if (r.ok) {
     // R-86: a check-in moves "last visit" (and may match the member's number for the first time).
     syncGymRemindersQuietly();
+    if (r.data.ok) noteScanQuietly(r.data.planOk);
     return { kind: 'answer', answer: r.data };
   }
   if (lostKey(r.error)) return { kind: 'unlinked' };
@@ -300,6 +311,7 @@ async function checkGymNow(): Promise<void> {
   syncOfferQuietly();
   // R-86: the automatic reminders (the owner's switches, the plan, the member's dates).
   syncGymRemindersQuietly();
+  askNearSpotQuietly();
 }
 
 /**

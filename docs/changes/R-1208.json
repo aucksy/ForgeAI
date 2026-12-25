@@ -83,7 +83,16 @@
   "apps/mobile/src/tracker/components/PlateCalcSheet.tsx",
   "apps/mobile/src/tracker/components/WorkoutPhotos.tsx",
   "apps/mobile/test/components/ui/sheetClock.test.ts",
-  "apps/mobile/test/tracker/batch2Screens.test.ts"
+  "apps/mobile/test/tracker/batch2Screens.test.ts",
+  "apps/mobile/src/shop/nearCheckInRun.ts",
+  "apps/mobile/test/shop/nearCheckInRun.test.ts",
+  "apps/mobile/src/shop/gymActions.ts",
+  "apps/mobile/src/shop/offerActions.ts",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/app/session/active.tsx",
+  "apps/mobile/src/backup/backupCoverage.ts",
+  "apps/mobile/test/shop/gymReminders.test.ts",
+  "apps/mobile/test/shop/offerActions.test.ts"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",
