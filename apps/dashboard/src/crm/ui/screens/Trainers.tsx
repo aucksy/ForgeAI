@@ -57,6 +57,7 @@ import {
   type TrainerSchedule,
   type Weekday,
 } from '../../logic/trainerSchedule';
+import { ownTrainerPage, type TrainerPage as TrainerPageSave } from '../../logic/ownForms';
 import { errorWords } from '../../shop/logic';
 import * as api from '../../shop/trainerScheduleApi';
 import { useCrm } from '../../store';
@@ -64,6 +65,7 @@ import type { Member, Membership } from '../../types';
 import { shrinkPickedFile } from '../deskPhotoImage';
 import { Avatar, Button, Card, ChipToggle, EmptyState, ErrorBanner, PageHeader, Pill, SearchField, SectionTitle, SelectField, Sheet, TextField, Toast, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { WriteToMettleUp } from '../SupportLine';
 import { useEntryKey } from '../useEntryMachines';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
@@ -217,6 +219,8 @@ export function TrainersScreen({ trainerId }: { trainerId?: string }) {
                     <Button variant="ghost" onClick={() => void reload()}>
                       Try again
                     </Button>
+                  ) : msg.id === 'trainers-not-ready' ? (
+                    <WriteToMettleUp center />
                   ) : undefined
                 }
               />
@@ -925,6 +929,7 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
       {editing && (
         <EditTrainerSheet
           trainer={trainer}
+          week={schedule.week}
           ownerKey={ownerKey}
           onClose={() => setEditing(false)}
           onSaved={async () => {
@@ -967,15 +972,21 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
 
 function EditTrainerSheet({
   trainer,
+  week,
   ownerKey,
   onClose,
   onSaved,
 }: {
   trainer: TrainerProfile;
+  /** The week on the screen: the newest page is read with it. */
+  week: string;
   ownerKey: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
+  // The page these boxes were filled from; `trainer` can change while the form is open.
+  const [opened] = useState(trainer);
+  const [tried, setTried] = useState<TrainerPageSave[]>([]);
   const start = useMemo(() => formFromHours(trainer.hours), [trainer.hours]);
   const [teaches, setTeaches] = useState(trainer.teaches ?? '');
   const [days, setDays] = useState<Weekday[]>(start.days);
@@ -1005,7 +1016,14 @@ function EditTrainerSheet({
     setBusy(true);
     setProblem(null);
     try {
-      await api.saveTrainerProfile(ownerKey, { staffId: trainer.id, teaches: teaches.trim().slice(0, 80), hours: h.hours, photo });
+      // Only what was changed here goes on top of the newest page (R-1205).
+      const now = await api.getTrainerSchedule(ownerKey, week);
+      if (now === 'missing') throw new Error('no answer for the trainers');
+      const newest = now.trainers.find((x) => x.id === trainer.id);
+      const mine = { teaches: teaches.trim().slice(0, 80), hours: h.hours };
+      const sent = ownTrainerPage(opened, mine, newest, tried);
+      setTried([...tried, mine]);
+      await api.saveTrainerProfile(ownerKey, { staffId: trainer.id, ...sent, photo });
       await onSaved();
     } catch (e) {
       console.warn('[ForgeErr] trainers: saving the page', e);

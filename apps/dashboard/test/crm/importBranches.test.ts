@@ -241,6 +241,7 @@ function fakeSaver(over: Partial<ImportSaver> = {}): ImportSaver & { saved: stri
     },
     updateMember: async (id) => makeMember({ id }),
     importTerms: async () => ({ plans: 0, memberships: 0, payments: 0, skipped: 0 }),
+    setMemberArchived: async (id) => makeMember({ id }),
     ...over,
   };
 }
@@ -397,6 +398,118 @@ describe('saving never stops halfway', () => {
     await malviya.undoImport(importId);
     expect((await malviya.load()).members.map((m) => m.fullName)).toEqual(['Branch Malviya Two']);
     expect((await vaishali.load()).members).toHaveLength(2);
+  });
+});
+
+describe('R-1207: an archived member with a new plan', () => {
+  const ARCHIVED_AT = Date.parse('2026-10-10T12:00:00+05:30');
+  const person = (n: number, over: Partial<Member> = {}) =>
+    makeMember({ id: `m-${n}`, fullName: n === 1 ? 'Asha Verma' : `Old Member ${n}`, phone: `+91987651000${n}`, archived: true, updatedAt: ARCHIVED_AT, ...over });
+  /** A row of a member who is there already, with a plan. */
+  const rowOf = (m: Member, rowNumber: number, address: string | null = null): ImportRow => ({
+    ...rowsFor(1)[0]!,
+    rowNumber,
+    name: m.fullName,
+    status: 'duplicate',
+    draft: { ...rowsFor(1)[0]!.draft!, fullName: m.fullName, phone: m.phone, address },
+    existing: m,
+    term: { planName: 'Monthly', startsOn: '2026-10-10', endsOn: '2026-11-09', priceP: 100_000, paidP: 100_000, paidOn: '2026-10-10', length: { unit: 'month', count: 1 } },
+  });
+  const run = async (people: readonly Member[], o: { startsOn?: string; role?: 'owner' | 'staff'; fill?: boolean; fails?: (call: number) => boolean } = {}) => {
+    const calls: [string, boolean][] = [];
+    let termCalls = 0;
+    const saver = fakeSaver({
+      updateMember: async (id) => makeMember({ id, updatedAt: Date.parse('2026-10-15T12:00:00+05:30') }),
+      importTerms: async () => {
+        termCalls += 1;
+        return {
+          plans: 0,
+          memberships: people.length,
+          payments: 0,
+          skipped: 0,
+          cameWithPlan: people.map((m) => ({ id: m.id, fullName: m.fullName, startsOn: o.startsOn ?? '2026-10-10' })),
+        };
+      },
+      setMemberArchived: async (id, archived) => {
+        calls.push([id, archived]);
+        if (o.fails?.(calls.length)) throw new Error('No internet.');
+        return makeMember({ id });
+      },
+    });
+    const out = await saveImport({
+      rows: people.map((m, i) => rowOf(m, i + 2, o.fill ? '12 MG Road' : null)),
+      dupMode: o.fill ? 'fill' : 'skip',
+      role: o.role ?? 'owner',
+      importId: 'import-test',
+      saverFor: async () => saver,
+    });
+    return { out, calls, termCalls, branch: out.branches[0] };
+  };
+  const ids = (list: readonly { id: string }[] | undefined) => list?.map((m) => m.id);
+
+  it('(a) comes back once', async () => {
+    const r = await run([person(1)]);
+    expect(r.calls).toEqual([['m-1', false]]);
+    expect(r.branch!.back).toEqual([{ id: 'm-1', fullName: 'Asha Verma' }]);
+    expect(r.branch!.stillArchived).toBeUndefined();
+  });
+
+  it('(b) the save fails each time: tried twice, the plans stay, nothing is thrown', async () => {
+    const r = await run([person(1)], { fails: () => true });
+    expect(r.calls).toHaveLength(2);
+    expect(r.branch!.back).toBeUndefined();
+    expect(r.branch!.stillArchived).toEqual([{ id: 'm-1', fullName: 'Asha Verma' }]);
+    expect(r.branch!.terms).toMatchObject({ memberships: 1 });
+    expect(r.branch!.termsError).toBeNull();
+  });
+
+  it('(c) no internet and five people: three tries in each round', async () => {
+    const r = await run([1, 2, 3, 4, 5].map((n) => person(n)), { fails: () => true });
+    expect(r.calls).toHaveLength(6);
+    expect(ids(r.branch!.stillArchived)?.sort()).toEqual(['m-1', 'm-2', 'm-3', 'm-4', 'm-5']);
+  });
+
+  it('(d) a staff import saves no plan and brings nobody back', async () => {
+    const r = await run([person(1)], { role: 'staff' });
+    expect(r.termCalls).toBe(0);
+    expect(r.calls).toEqual([]);
+    expect(r.out.termsForStaff).toBe(true);
+  });
+
+  it('(e) "Try again" puts both answers together, each member once', async () => {
+    const one = (await run([person(1), person(2)], { fails: (n) => n !== 1 })).out;
+    expect([ids(one.branches[0]!.back), ids(one.branches[0]!.stillArchived)]).toEqual([['m-1'], ['m-2']]);
+    const two = (await run([person(1), person(2), person(3)])).out;
+    const both = mergeSaveResults(one, two).branches[0]!;
+    expect(ids(both.back)).toEqual(['m-1', 'm-2', 'm-3']);
+    expect(both.stillArchived).toBeUndefined();
+    const still = mergeSaveResults(one, one).branches[0]!;
+    expect([ids(still.back), ids(still.stillArchived)]).toEqual([['m-1'], ['m-2']]);
+  });
+
+  it('(f) a plan from before the day he was archived does not bring him back', async () => {
+    const r = await run([person(1)], { startsOn: '2026-10-09' });
+    expect(r.calls).toEqual([]);
+    expect(ids(r.branch!.stillArchived)).toEqual(['m-1']);
+  });
+
+  it('(g) "Fill in their blank details" first: he still comes back', async () => {
+    const r = await run([person(1)], { fill: true });
+    expect(r.branch!.updated).toBe(1);
+    expect(ids(r.branch!.back)).toEqual(['m-1']);
+  });
+
+  it('(h) one save fails once: the second round brings that member back', async () => {
+    const r = await run([person(1), person(2)], { fails: (n) => n === 2 });
+    expect(r.calls.map(([id]) => id)).toEqual(['m-1', 'm-2', 'm-2']);
+    expect(ids(r.branch!.back)).toEqual(['m-1', 'm-2']);
+    expect(r.branch!.stillArchived).toBeUndefined();
+  });
+
+  it('(i) archived at another desk after the file was read: on purpose, so he stays archived', async () => {
+    const r = await run([person(1, { archived: false })]);
+    expect(r.calls).toEqual([]);
+    expect(ids(r.branch!.stillArchived)).toEqual(['m-1']);
   });
 });
 

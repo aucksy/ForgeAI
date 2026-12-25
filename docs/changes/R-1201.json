@@ -1,0 +1,125 @@
+{
+  "id": "R-1201",
+  "title": "True amounts and true requests at the desk",
+  "lane": "full",
+  "family": "The same fact with two rules, and words written for the good case only (proposal.md, Root cause)",
+  "findings": [
+    "openspec/changes/desk-lists-and-amounts"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST). The Gate of the plan uses this yes for all audit fixes; it holds no yes that names this plan. The panel deploy needs its own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-lists-and-amounts.spec.mjs",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/logic/messageTemplates.ts",
+    "apps/dashboard/src/crm/logic/money.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/renewOffer.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/importMembers.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/messageTemplates.test.ts",
+    "apps/dashboard/test/crm/money.test.ts",
+    "apps/dashboard/test/crm/oneRupeeReader.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1201.json",
+    "docs/system-map/**",
+    "openspec/changes/desk-lists-and-amounts/**"
+  ],
+  "screens": [
+    "AI Assistant",
+    "Messages & offers",
+    "Plan requests on Today",
+    "WhatsApp box",
+    "Import members"
+  ],
+  "neighbour_screens": [
+    "Sell a plan",
+    "Collect payment",
+    "Member page"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words and rules on screens that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: three critic readings on 24 Dec 2026, every find answered; part A and then part B ready after small repairs"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. money, importMembers, messageTemplates, planRequests, launchFixes, planExecute and oneRupeeReader tests and e2e/desk-lists-and-amounts.spec.mjs: they expect words and refusals that are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Part A, and part B (days of a freeze) with its own repairs of the review"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST; the finds are repaired with tests (tasks.md, notes 16 and 17). Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant",
+          "what": "The money error stood far from the money box",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Messages & offers",
+          "what": "An offer price above the limit got a wrong reason",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Plan requests on Today",
+          "what": "A message sent the desk to a member page with no way there: now a button Open member",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Messages & offers",
+          "what": "The member's message reads [Price (₹)] while the price cannot be read",
+          "status": "not_a_problem",
+          "why": "The offer cannot be sent then. The browser test checks it."
+        },
+        {
+          "screen": "AI Assistant",
+          "what": "\"On a freeze\" does not name the last day; \"Every 2 days\" stands beside \"about 0.8 a week\"",
+          "status": "not_a_problem",
+          "why": "Both are true: one is the rhythm when they came, one the average of all weeks. A last day is a wish, no fault."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 48 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: one sentence of the assistant. Paper: openspec/changes/desk-lists-and-amounts/verify.md. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "9eba8e794",
+    "e89525ef1",
+    "9a9f090ed",
+    "b89e39755",
+    "7286ad41a"
+  ]
+}

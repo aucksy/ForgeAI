@@ -1,0 +1,143 @@
+{
+  "id": "R-1199",
+  "title": "The member and the desk are told the right thing",
+  "lane": "full",
+  "family": "The same fact with two rules, and an action whose other side is not told (proposal.md, Root cause)",
+  "findings": [
+    "openspec/changes/member-told-right"
+  ],
+  "approved_by": "Open: the owner has not given his yes for this plan yet (openspec/changes/member-told-right/proposal.md, Gate).",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/feeAsks.ts",
+    "apps/dashboard/src/crm/logic/messageMarks.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/pay/paidOnlineJob.tsx",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/pay/useDeskPay.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/messageMarks.ts",
+    "apps/dashboard/src/crm/shop/messages.ts",
+    "apps/dashboard/src/crm/ui/MessagedMark.tsx",
+    "apps/dashboard/src/crm/ui/SendQueueSheet.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/feeAsks.test.ts",
+    "apps/dashboard/test/crm/messageMarks.test.ts",
+    "apps/dashboard/test/crm/messages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/payAngles.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1199.json",
+    "openspec/changes/member-told-right/**",
+    "supabase/migrations/0196_member_told_right.sql",
+    "supabase/tests/0196_member_told_right.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Member page",
+    "Collect payment",
+    "Messages & offers",
+    "Today",
+    "Visits",
+    "WhatsApp box",
+    "AI Assistant",
+    "My membership in the member app"
+  ],
+  "neighbour_screens": [
+    "Shop orders",
+    "Workout tab card in the member app"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause; design.md, Impact map"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words and rules on screens that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: two critic readings on 24 Dec 2026, every find answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0196_member_told_right.sql, apps/dashboard/test/crm/feeAsks.test.ts, apps/dashboard/test/crm/messageMarks.test.ts, new cases in messages.test.ts and planExecute.test.ts, deploy/panel/payAngles.test.mjs W-56b and W-56c; written, not run yet: the cloud runs them"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "D1 (database step 0196), D2, D3 and D5, the repairs of both code reviews, and the browser tests 4.1 and 4.2. D4 is not in this card's code"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code and SQL: two fresh reviewers, 24 Dec 2026 (3 P2 and 9 P3; then no P1): answers in review.md. Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "Who opened WhatsApp: a label, no sentence, and no day",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Member page",
+          "what": "A long message became a round blob on the phone",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Visits",
+          "what": "\"every 1 day\" in place of \"every day\"",
+          "status": "not_a_problem",
+          "why": "Old words, easy to understand, no wrong number."
+        },
+        {
+          "screen": "Visits",
+          "what": "The labels stand close under the sentence above",
+          "status": "not_a_problem",
+          "why": "Old spacing. All words can be read."
+        },
+        {
+          "screen": "AI Assistant",
+          "what": "\"Payment saved.\" has no amount and no name",
+          "status": "not_a_problem",
+          "why": "Old words. The question above it has the name and the sum, and the person said yes to a card with both before the save."
+        },
+        {
+          "screen": "WhatsApp box",
+          "what": "The box shows about four lines of the message",
+          "status": "not_a_problem",
+          "why": "Old shape. The text scrolls inside the box."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 73 PASS, 2 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: what is said without internet; a list of birthdays. 14 more promises belong to the part that is not built (D4). The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "0fac94f01",
+    "3553722c4",
+    "ac17c12f2",
+    "6084841cf"
+  ]
+}

@@ -991,6 +991,24 @@
       }
     },
     {
+      "id": "desk-message-marks",
+      "what": "Who at the desk opened WhatsApp for which member, with which ready message, and when. No phone number, no words of the message, no amount",
+      "from": "admin app",
+      "to": "gym server (gym_message_marks)",
+      "platform": "web",
+      "who_sees": "the gym's staff (shown for 3 days)",
+      "why": "two people at the desk do not send the same message twice",
+      "keep_for": "7 days",
+      "how_deleted": "by itself after 7 days; at once when the gym deletes the member; HQ gym delete",
+      "switch": "none: part of the gym's own records",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/E",
+      "notice_section_hi": "hi-collect/E",
+      "source_link": "supabase/migrations/0196_member_told_right.sql",
+      "code": { "tables": ["supabase:public.gym_message_marks"] }
+    },
+    {
       "id": "admin-browser-copy",
       "what": "A copy of the gym's records on each device a staff member signs in on, and the waiting list of things made offline",
       "from": "admin app",
@@ -1234,6 +1252,24 @@
       "notice_section_hi": "hi-collect/D, hi-keep",
       "source_link": "deploy/panel/migrations/0001_feedback.sql",
       "code": { "tables": ["panel:feedback"] }
+    },
+    {
+      "id": "contact-mail",
+      "what": "An email to MettleUp's contact address: the sender's email address and name, the address for answers, the subject, the first 4,000 letters of the text and Cloudflare's check of the sender. No attached files in HQ; the copy in Gmail is the whole email with its files",
+      "from": "a person's mail program, through Cloudflare Email Routing",
+      "to": "web server D1 (feedback, source email); Gmail (full copy)",
+      "platform": "web, server",
+      "who_sees": "MettleUp (HQ); Google hosts the copy",
+      "why": "answer the person fast, also when Gmail takes the email late",
+      "keep_for": "in HQ: 1 year; emails from robots 30 days; emails marked as not real 30 days after that; in Gmail until MettleUp deletes them",
+      "how_deleted": "nightly clean-up (deploy/hq/web.js); Delete in HQ; by hand in Gmail",
+      "switch": "the person sends it",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/D, others, keep",
+      "notice_section_hi": "hi-collect/D, hi-others, hi-keep",
+      "source_link": "deploy/mail/worker.js",
+      "code": { "tables": ["panel:feedback"], "markers": [{ "file": "deploy/mail/worker.js", "has": "mail/contact" }] }
     },
     {
       "id": "help-answers-claude",
@@ -1489,7 +1525,7 @@
       "notice_section_en": "others",
       "notice_section_hi": "hi-others",
       "source_link": "https://www.cloudflare.com/cloudflare-customer-dpa/",
-      "code": { "bindings": ["panel:d1_databases:WEB", "hq:d1_databases:WEB"] }
+      "code": { "bindings": ["panel:d1_databases:WEB", "hq:d1_databases:WEB", "mail:d1_databases:WEB"] }
     },
     {
       "id": "d1-time-travel",
@@ -1543,7 +1579,7 @@
       "notice_section_en": "keep",
       "notice_section_hi": "hi-keep",
       "source_link": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
-      "code": { "bindings": ["panel:observability", "hq:observability", "gate:observability"] }
+      "code": { "bindings": ["panel:observability", "hq:observability", "gate:observability", "mail:observability"] }
     },
     {
       "id": "hq-support-access",

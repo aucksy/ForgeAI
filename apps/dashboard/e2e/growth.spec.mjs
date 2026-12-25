@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 
 import { DESK, addDeskPerson, addMember, bottomBar, expectFitsPhone, openApp, sheet, signIn, startDemo, startOnlineGym, toast } from './support.mjs';
 
-const NUMBERS = ['Money collected', 'Active members', 'New members', 'Renewal rate', 'Members lost', 'Visits per member'];
+const NUMBERS = ['Fees collected', 'Active members', 'New members', 'Renewal rate', 'Members lost', 'Visits per member'];
 
 async function shoot(page, testInfo, name, opts = {}) {
   const path = testInfo.outputPath(name);
@@ -26,7 +26,7 @@ async function shoot(page, testInfo, name, opts = {}) {
 function cardColumns(page) {
   return page.evaluate(() => {
     const lefts = [...document.querySelectorAll('main h2')]
-      .filter((h) => ['Money collected', 'Active members', 'New members', 'Renewal rate', 'Members lost', 'Visits per member'].includes(h.textContent ?? ''))
+      .filter((h) => ['Fees collected', 'Active members', 'New members', 'Renewal rate', 'Members lost', 'Visits per member'].includes(h.textContent ?? ''))
       .map((h) => Math.round(h.getBoundingClientRect().left));
     return new Set(lefts).size;
   });
@@ -45,7 +45,7 @@ test('J-G1 owner: Your growth from Today and More; six numbers; Excel file; the 
 
   const summary = page.getByRole('region', { name: 'Summary' });
   await expect(summary).toContainText(/Since you started MettleUp in \w+ 2026, compared with the months before:/);
-  await expect(summary).toContainText('Money collected:');
+  await expect(summary).toContainText('Fees collected:');
   await expect(summary).toContainText('Other things also change your numbers, like the season or prices.');
   for (const n of NUMBERS) await expect(page.getByRole('heading', { level: 2, name: n, exact: true })).toBeVisible();
   // Each number has its chart, with the month the gym started marked.
@@ -64,9 +64,10 @@ test('J-G1 owner: Your growth from Today and More; six numbers; Excel file; the 
   expect(file.suggestedFilename()).toMatch(/^[a-z0-9-]+-growth-2026-10-17\.csv$/);
   const lines = readFileSync(await file.path(), 'utf8').replace(/^﻿/, '').trim().split(/\r\n/);
   expect(lines[0]).toBe(
-    'Month,Part,Month finished,Money collected (INR),Active members at month end,New members,Plans ended,Renewed,Members lost,Still within 15 days,Renewal rate (%),Check-ins,Visits per member',
+    'Month,Part,Month finished,Fees collected (INR),Active members at month end,New members,Plans ended,Renewed,Members lost,Still within 15 days,Renewal rate (%),Check-ins,Visits per member,Final',
   );
   expect(lines.length).toBeGreaterThan(12);
+  expect(lines.at(-1)).toMatch(/,Not yet$/); // R-1202: October is not final yet
   expect(lines.at(-1)).toMatch(/^Oct 2026,Since MettleUp,"?No, so far"?,/);
   await expect(toast(page)).toContainText('Downloaded');
 

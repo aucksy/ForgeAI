@@ -1,0 +1,201 @@
+/**
+ * R-1199: who opened WhatsApp for which member, on every device of the gym (words: logic/messageMarks.ts; server: 0196).
+ * One state for the whole panel, like shop/birthdayAuto.ts; a late answer for a gym the owner already left is dropped.
+ *  - Read when a page or a box with these lines opens, at the top bar's Refresh, and every 5 minutes in view (one timer
+ *    for the whole panel). One reading at a time, and none within 10 seconds of the last one. A row never reads by itself.
+ *  - A tap shows the line on this device at once and is then sent. No answer: it stays in memory and each reading first
+ *    sends what waits, with the same once id. The server's "ok: false", INVALID and BAD_KEY are final: not sent again,
+ *    and the line stays on this device until the page is loaded again.
+ *  - Not online, the demo gym, or a server without these functions: no lines and no error.
+ * WhatsApp itself never waits for any of this.
+ */
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+
+import { isDemoLocked } from '../../lib/demoLock';
+import { newOnceAction } from '../../lib/onceId';
+import { useAuth } from '../auth/AuthProvider';
+import { takerOf } from '../auth/permissions';
+import { MARK_KEEP_MS, newestMarks, type MarkKind, type MessageMark } from '../logic/messageMarks';
+import { startVisiblePoll } from '../logic/visiblePoll';
+import { isNoSuchFunction } from '../logic/workoutOffer';
+import { usePanelRefresh } from '../ui/usePanelRefresh';
+import * as api from './api';
+
+const EVERY_MS = 5 * 60_000;
+/** No second reading within this long of the last one. */
+export const READ_GAP_MS = 10_000;
+
+/** A line written on this device. 'saved' ones go at the next reading: the server's list has them. */
+interface OwnMark extends MessageMark {
+  key: string;
+  once: string;
+  state: 'waits' | 'sending' | 'saved' | 'refused';
+}
+
+interface State {
+  /** The gym the panel is on now. */
+  key: string | null;
+  /** This gym's server does not know these functions yet. */
+  off: boolean;
+  server: readonly MessageMark[];
+  /** Of every gym opened on this page, so a line that waits is not lost at a change of branch. */
+  own: readonly OwnMark[];
+  /** The newest line of each member of the gym on screen. */
+  newest: ReadonlyMap<string, MessageMark>;
+}
+
+let state: State = { key: null, off: false, server: [], own: [], newest: new Map() };
+let flight: { key: string; done: Promise<boolean> } | null = null;
+let lastAt = -Infinity;
+const listeners = new Set<() => void>();
+
+function set(change: Partial<Omit<State, 'newest'>>): void {
+  const next = { ...state, ...change };
+  state = { ...next, newest: next.off ? new Map() : newestMarks(next.server, next.own.filter((o) => o.key === next.key)) };
+  for (const l of listeners) l();
+}
+
+const subscribe = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+const read = (): State => state;
+
+/** Start over for a gym the panel just moved to. */
+function enterGym(key: string): void {
+  if (state.key === key) return;
+  lastAt = -Infinity;
+  set({ key, off: false, server: [] });
+}
+
+/** This server does not know these functions: no lines for this gym. */
+function noFunctions(key: string): void {
+  set({ own: state.own.filter((o) => o.key !== key), ...(state.key === key ? { off: true, server: [] } : {}) });
+}
+
+const setOwn = (once: string, to: OwnMark['state']): void => set({ own: state.own.map((o) => (o.once === once ? { ...o, state: to } : o)) });
+
+const refusedForGood = (e: unknown): boolean => /\b(INVALID|BAD_KEY)\b/.test(String((e as { message?: unknown } | null)?.message ?? e));
+
+/** Send one line that waits. False when there was no answer, so the others wait too. */
+async function send(once: string): Promise<boolean> {
+  const o = state.own.find((x) => x.once === once);
+  if (!o || o.state !== 'waits') return true;
+  setOwn(once, 'sending');
+  try {
+    const agoS = Math.max(0, Math.round((Date.now() - o.at) / 1000));
+    const saved = await api.markMessage(o.key, { memberId: o.memberId, kind: o.kind, once, agoS });
+    if (!saved) console.warn('[messages] the server does not keep this "opened WhatsApp" line; it stays on this device');
+    setOwn(once, saved ? 'saved' : 'refused');
+    return true;
+  } catch (e) {
+    if (isNoSuchFunction(e)) {
+      noFunctions(o.key);
+      return true;
+    }
+    const final = refusedForGood(e);
+    console.warn(`[messages] an "opened WhatsApp" line was not written down${final ? '' : '; trying again at the next reading'}`, e);
+    setOwn(once, final ? 'refused' : 'waits');
+    return final;
+  }
+}
+
+async function readNow(key: string): Promise<boolean> {
+  const now = Date.now();
+  // A line that waited 3 days shows nowhere any more.
+  if (state.own.some((o) => now - o.at >= MARK_KEEP_MS)) set({ own: state.own.filter((o) => now - o.at < MARK_KEEP_MS) });
+  const waiting = state.own.filter((o) => o.key === key && o.state === 'waits').sort((a, b) => a.at - b.at);
+  for (const o of waiting) if (!(await send(o.once))) break;
+  // Written down before this reading: the server's list has it (or a newer one), by the server's own clock.
+  const kept = new Set(state.own.filter((o) => o.key === key && o.state === 'saved').map((o) => o.once));
+  try {
+    const server = await api.listMessageMarks(key);
+    if (state.key === key) set({ off: false, server, own: state.own.filter((o) => !kept.has(o.once)) });
+    return true;
+  } catch (e) {
+    if (isNoSuchFunction(e)) {
+      noFunctions(key);
+      return true;
+    }
+    console.warn('[messages] who opened WhatsApp was not read; trying again later', e);
+    return false;
+  }
+}
+
+/** Read the gym's lines, unless a reading runs or ended less than 10 seconds ago. False when there was no answer. */
+export function readMessageMarks(key: string): Promise<boolean> {
+  enterGym(key);
+  if (flight?.key === key) return flight.done;
+  const since = Date.now() - lastAt;
+  if (since >= 0 && since < READ_GAP_MS) return Promise.resolve(true);
+  lastAt = Date.now();
+  const done: Promise<boolean> = readNow(key).finally(() => {
+    if (flight?.done === done) flight = null;
+  });
+  flight = { key, done };
+  return done;
+}
+
+let users = 0;
+let stopPoll: (() => void) | null = null;
+
+/** A page or a box with these lines opened; returns the way to leave. The first one starts the panel's one timer. */
+export function openMessageMarks(key: string): () => void {
+  enterGym(key);
+  users += 1;
+  if (users === 1) {
+    stopPoll = startVisiblePoll(async () => {
+      if (state.key) await readMessageMarks(state.key);
+    }, EVERY_MS);
+  } else void readMessageMarks(key);
+  return () => {
+    users -= 1;
+    if (users > 0) return;
+    stopPoll?.();
+    stopPoll = null;
+  };
+}
+
+/** Someone opened WhatsApp for this member here: show it now, then write it down. Never throws; nobody waits for it. */
+export function noteMessageOpened(key: string, mark: { memberId: string; kind: MarkKind; byName: string | null }): void {
+  enterGym(key);
+  if (state.off) return;
+  const once = newOnceAction();
+  set({ own: [...state.own, { ...mark, key, once, at: Date.now(), state: 'waits' }] });
+  void send(once);
+}
+
+/** The newest line of a member of the gym on screen (for tests and the hooks below). */
+export function messageMarkOf(key: string | null, memberId: string): MessageMark | null {
+  return key !== null && state.key === key ? (state.newest.get(memberId) ?? null) : null;
+}
+
+function useMarksKey(): string | null {
+  const { session } = useAuth();
+  return session?.online && !isDemoLocked() ? (session.ownerKey ?? null) : null;
+}
+
+/** For a page or a box: it reads when it opens. `noteOpened` is for the tap that opens WhatsApp. */
+export function useMessageMarks(): { markOf: (memberId: string) => MessageMark | null; noteOpened: (memberId: string, kind: MarkKind) => void } {
+  const key = useMarksKey();
+  const { name } = takerOf(useAuth().session);
+  const s = useSyncExternalStore(subscribe, read, read);
+  useEffect(() => (key ? openMessageMarks(key) : undefined), [key]);
+  usePanelRefresh(() => (key ? readMessageMarks(key) : true), key !== null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `s` is what messageMarkOf reads
+  const markOf = useCallback((memberId: string) => messageMarkOf(key, memberId), [key, s]);
+  const noteOpened = useCallback(
+    (memberId: string, kind: MarkKind) => {
+      if (key) noteMessageOpened(key, { memberId, kind, byName: name });
+    },
+    [key, name],
+  );
+  return { markOf, noteOpened };
+}
+
+/** For one row: the line that the page's reading brought. It never reads by itself. */
+export function useMessageMark(memberId: string): MessageMark | null {
+  const key = useMarksKey();
+  useSyncExternalStore(subscribe, read, read);
+  return messageMarkOf(key, memberId);
+}

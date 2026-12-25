@@ -1,0 +1,130 @@
+{
+  "id": "R-1205",
+  "title": "Your web page and the other forms save only what this person changed",
+  "lane": "standard",
+  "family": "A save sends only what this person changed",
+  "findings": [
+    "other-forms-own-fields"
+  ],
+  "approved_by": "No yes of the owner names this card. The panel deploy needs his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/body.spec.mjs",
+    "apps/dashboard/e2e/other-forms-own-fields.spec.mjs",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/gympage/logic.ts",
+    "apps/dashboard/src/crm/logic/ownForms.ts",
+    "apps/dashboard/src/crm/logic/ownOverNewest.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx",
+    "apps/dashboard/src/crm/ui/screens/BusyMachines.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/src/crm/ui/screens/DietPlans.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberMeasurements.tsx",
+    "apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx",
+    "apps/dashboard/src/crm/ui/screens/Trainers.tsx",
+    "apps/dashboard/src/crm/ui/screens/WebPage.tsx",
+    "apps/dashboard/src/crm/ui/screens/WorkoutOfTheDay.tsx",
+    "apps/dashboard/test/crm/ownOverNewest.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/changes/R-1205.json",
+    "docs/system-map/**"
+  ],
+  "screens": [
+    "Your web page",
+    "Set up your gym, web page on or off",
+    "Automatic reminders",
+    "Gym timings",
+    "Diet plans",
+    "Challenges",
+    "Branding",
+    "Busy machines",
+    "Trainer page",
+    "Measurements",
+    "Workout of the day",
+    "Alert times"
+  ],
+  "neighbour_screens": [
+    "The gym's public page",
+    "Member page",
+    "The member app's gym part"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The table of all forms in the plan"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new screen and no new word on a screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Two critic readings on 24 Dec 2026, all finds answered (not needed in the Standard lane)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. ownOverNewest.test.ts and e2e/other-forms-own-fields.spec.mjs: they use functions that are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "All eleven forms; green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: two fresh reviewers, 24 Dec 2026; 1 MUST and 2 SHOULD, all repaired, no MUST left. The 6 pictures r1205-*.png of run 51793409350 read by a fresh reader on 25 Dec 2026: 0 P1",
+      "feel_findings": [
+        {
+          "screen": "Gym timings",
+          "what": "After a failed save the message stood outside the phone screen",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Your web page",
+          "what": "\"Saved.\" is still on the screen beside \"Needs internet\" or the red error",
+          "status": "not_a_problem",
+          "why": "It belongs to the save just before, which was real (the test reads the server), and goes away by itself after 3 seconds."
+        },
+        {
+          "screen": "Your web page",
+          "what": "The picture without internet does not show the typed city",
+          "status": "not_a_problem",
+          "why": "The Saved message lies on the box in the picture. The browser test reads the box: the typed city is there, and nothing was sent."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "The Saved message covers the Save button for a moment",
+          "status": "not_a_problem",
+          "why": "It goes away by itself after 3 seconds."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "The days stand as \"7, 3, 0, -3\"",
+          "status": "not_a_problem",
+          "why": "Old way of this page, with its explanation beside it. This card changes no word."
+        },
+        {
+          "screen": "Your web page",
+          "what": "The words speak of a tick box above the button \"Turn my page on\"",
+          "status": "not_a_problem",
+          "why": "Both ways work and give the same result. This card changes no word."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 27 PASS, 11 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: details of settings forms: the longest list, a slow network, an answer that cannot be read, the assistant. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

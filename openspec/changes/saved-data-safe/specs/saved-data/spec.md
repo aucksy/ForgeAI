@@ -170,20 +170,6 @@ A set that was done before a running pause began SHALL NOT end that pause, also 
 - **WHEN** the workout is paused by hand at 10:10 and a set is done at 10:15
 - **THEN** the pause ends at 10:15, as before
 
-### Requirement: Files and texts hold own workouts only
-
-#### Scenario: sample data and one own workout
-- **WHEN** the sample data is loaded and the member logged one workout
-- **THEN** "Save my history", the gym's report and "Ask your own AI" hold that one workout only
-
-#### Scenario: sample data only
-- **WHEN** only the sample data is there
-- **THEN** "Save my history" says that there is nothing to save yet
-
-#### Scenario: the sample data is removed
-- **WHEN** the member removes the sample data
-- **THEN** the home screen widget is redrawn at once
-
 ### Requirement: The neighbours stay the same
 
 #### Scenario: still works: a really signed-out phone loses the record
@@ -202,10 +188,6 @@ A set that was done before a running pause began SHALL NOT end that pause, also 
 - **WHEN** changes wait for the internet, the server or a sign-in
 - **THEN** the line names that reason, as now
 
-#### Scenario: still works: delete a workout
-- **WHEN** a member deletes a workout
-- **THEN** it leaves History, Health Connect and the widgets, and its photos go
-
 #### Scenario: still works: records after an edit
 - **WHEN** a member edits a past workout
 - **THEN** its records are right at once
@@ -213,7 +195,3 @@ A set that was done before a running pause began SHALL NOT end that pause, also 
 #### Scenario: still works: import the same file again
 - **WHEN** a member imports the same Hevy or Strong file again
 - **THEN** no workout comes twice
-
-#### Scenario: still works: the spreadsheet with no sample data is the same, letter for letter
-- **WHEN** a member with no sample data saves the history
-- **THEN** the file is the same as before this change

@@ -9,8 +9,11 @@ import { cameInWithProblem } from '../../src/crm/logic/cameInToday';
 import { atRiskList } from '../../src/crm/logic/attendance';
 import { buildMemberView, needsAttentionToday, STATE_LABEL } from '../../src/crm/logic/membership';
 import { aheadWindow, renewalsDue } from '../../src/crm/logic/ownerNumbers';
+import { dateISOFromEpoch } from '../../src/crm/logic/dates';
 import {
+  earlierPassVisits,
   isPassMember,
+  moveBackFrom,
   normalizePassCompany,
   passCompanyChoices,
   passCompanyOfVisit,
@@ -21,8 +24,10 @@ import {
   passMonths,
   passPeopleInMonth,
   passVisitLines,
+  passVisitsForTile,
+  settlePassVisits,
 } from '../../src/crm/logic/passMembers';
-import type { MemberDraft } from '../../src/crm/types';
+import type { Member, MemberDraft, Visit } from '../../src/crm/types';
 import { makeMember, makeMembership, makeVisit } from './fixtures';
 
 const TODAY = '2026-11-04';
@@ -54,10 +59,14 @@ describe('the pass company name', () => {
     expect(passCompanyChoices(members)).toEqual(['FITPASS', 'cultpass', 'GymPik', 'Fitternity']);
   });
 
-  it('ticking keeps the first day, unticking clears both', () => {
+  it('the same company keeps the first day, a new one starts today, unticking clears both', () => {
     expect(passFields(true, 'fitpass', undefined, TODAY)).toEqual({ passCompany: 'FITPASS', passSince: TODAY });
     const before = { passCompany: 'FITPASS', passSince: '2026-10-01' };
-    expect(passFields(true, 'cultpass', before, TODAY)).toEqual({ passCompany: 'cultpass', passSince: '2026-10-01' });
+    expect(passFields(true, 'fit pass', before, TODAY)).toEqual({ passCompany: 'FITPASS', passSince: '2026-10-01' });
+    expect(passFields(true, 'FITPASS', { ...before, passSince: null }, TODAY)).toEqual({ passCompany: 'FITPASS', passSince: null });
+    expect(passFields(true, 'cultpass', before, TODAY)).toEqual({ passCompany: 'cultpass', passSince: TODAY });
+    // The owner said that FITPASS was picked by mistake: the first day stays.
+    expect(passFields(true, 'cultpass', before, TODAY, 'FITPASS')).toEqual({ passCompany: 'cultpass', passSince: '2026-10-01' });
     expect(passFields(false, 'cultpass', before, TODAY)).toEqual({ passCompany: null, passSince: null });
     expect(passFields(true, '  ', before, TODAY)).toEqual({ passCompany: null, passSince: null });
   });
@@ -194,5 +203,251 @@ describe('the desk check-in of a pass member', () => {
     expect(vb.passCompany).toBeUndefined();
     // Checked in twice the same day: still one visit.
     expect((await db.checkIn(a.id, TODAY, 'desk', TODAY)).id).toBe(va.id);
+  });
+});
+
+// ---------------------------------------------------------------- R-829: old pass visits keep their company
+
+const DAYS = Array.from({ length: 12 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+const at = (s: string) => Date.parse(`${s}:00+05:30`);
+/** A visit as the gym server writes it for the QR: no company on it. */
+const qrVisit = (day: string, over: Partial<Visit> = {}) => makeVisit({ id: `qr-${day}`, memberId: 'r', visitedOn: day, checkedInAt: at(`${day}T07:00`), source: 'app', ...over });
+const riya = (over: Partial<Member> = {}) => makeMember({ id: 'r', fullName: 'Riya Shah', phone: '+919829044444', passCompany: 'FITPASS', passSince: '2026-11-01', ...over });
+
+/**
+ * Riya, on FITPASS since 1 Nov 2026 with 12 QR visits of 1 to 12 Nov, and Meena with one FITPASS visit, in a gym kept on this
+ * device. It is 28 Nov, 10:00; `go` moves the clock. `counts` are Riya's pass visits as the page counts them.
+ */
+async function gymWithRiya(over: Partial<Member> = {}, more: Visit[] = []) {
+  const clock = { now: at('2026-11-28T10:00') };
+  const meena = makeMember({ id: 'm', fullName: 'Meena Shah', phone: '+919829055555', passCompany: 'FITPASS', passSince: '2026-11-01' });
+  const visits = [...DAYS.map((d) => qrVisit(d)), makeVisit({ id: 'meena-3', memberId: 'm', visitedOn: '2026-11-03', source: 'app' }), ...more];
+  const seed = () => ({ ...emptySnapshot(0, 'Test Gym'), members: [riya(over), meena], visits });
+  const db = new LocalCrmData({ store: memoryStore(), now: () => clock.now, today: () => dateISOFromEpoch(clock.now), seed });
+  await db.load();
+  const visitsOf = async (id: string) => (await db.load()).visits.filter((v) => v.memberId === id);
+  return {
+    db,
+    go: (s: string) => {
+      clock.now = at(s);
+    },
+    set: (passCompany: string | null, moveFrom?: string | null) => db.updateMember('r', { passCompany }, moveFrom),
+    since: async () => (await db.load()).members.find((m) => m.id === 'r')!.passSince ?? null,
+    visitsOf,
+    counts: async () => {
+      const snap = await db.load();
+      const out: Record<string, number> = {};
+      for (const l of passVisitLines(snap.members, await visitsOf('r'))) out[l.company] = (out[l.company] ?? 0) + 1;
+      return out;
+    },
+  };
+}
+const NOV28 = qrVisit('2026-11-28');
+
+describe('old pass visits keep their company (R-829)', () => {
+  it('the company changes: 12 earlier QR visits stay with FITPASS, and the first cultpass day is that day', async () => {
+    const g = await gymWithRiya();
+    const meena = await g.visitsOf('m');
+    await g.set('cultpass');
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-28');
+    expect(await g.visitsOf('m')).toEqual(meena);
+  });
+
+  it('the pass is unticked, then ticked again: earlier visits stay both times', async () => {
+    const g = await gymWithRiya();
+    await g.set(null);
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBeNull();
+    await g.set('FITPASS');
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-28');
+  });
+
+  it('a pass member with no saved first day: an edit of the note changes nothing', async () => {
+    const g = await gymWithRiya({ passSince: null });
+    await g.db.updateMember('r', { notes: 'Knee' });
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBeNull();
+  });
+
+  it('archived and restored: every pass visit counts as before', async () => {
+    const g = await gymWithRiya();
+    await g.db.setMemberArchived('r', true);
+    await g.db.setMemberArchived('r', false);
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-01');
+  });
+
+  for (const [how, visit] of [
+    ['by the QR', NOV28],
+    ['at the desk', { ...NOV28, source: 'desk', passCompany: 'FITPASS' } as Visit],
+  ] as const) {
+    it(`the visit of the same day, made ${how}, counts for the new company`, async () => {
+      const g = await gymWithRiya({}, [visit]);
+      await g.set('cultpass');
+      expect(await g.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+    });
+
+    it(`unticked on the day of a visit made ${how}: that visit stays with FITPASS too`, async () => {
+      const g = await gymWithRiya({}, [visit]);
+      await g.set(null);
+      expect(await g.counts()).toEqual({ FITPASS: 13 });
+    });
+  }
+
+  it('ticked and unticked on one day: that visit is a normal visit again', async () => {
+    const g = await gymWithRiya({ passCompany: null, passSince: null }, [NOV28]);
+    await g.set('FITPASS');
+    expect(await g.counts()).toEqual({ FITPASS: 1 });
+    await g.set(null);
+    expect(await g.counts()).toEqual({});
+  });
+
+  it('a wrong tap put right the same day: all 13 visits are FITPASS again', async () => {
+    const g = await gymWithRiya({}, [NOV28]);
+    await g.set('cultpass');
+    expect(await g.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+    await g.set('FITPASS');
+    expect(await g.counts()).toEqual({ FITPASS: 13 });
+    expect(await g.since()).toBe('2026-11-28');
+  });
+
+  it('a wrong tap put right the next day: the visit of that day needs the owner’s tick', async () => {
+    const without = await gymWithRiya({}, [NOV28]);
+    await without.set('cultpass');
+    without.go('2026-11-29T10:00');
+    await without.set('FITPASS');
+    expect(await without.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+    const ticked = await gymWithRiya({}, [NOV28]);
+    await ticked.set('cultpass');
+    ticked.go('2026-11-29T10:00');
+    await ticked.set('FITPASS', 'cultpass');
+    expect(await ticked.counts()).toEqual({ FITPASS: 13 });
+  });
+
+  it('a normal member becomes a pass member after the visit: only that day counts', async () => {
+    const g = await gymWithRiya({ passCompany: null, passSince: null }, [NOV28]);
+    await g.set('FITPASS');
+    expect(await g.counts()).toEqual({ FITPASS: 1 });
+  });
+
+  it('the day is the India day: changed at 23:59, and at 00:05 on the 1st of a month', async () => {
+    const late = await gymWithRiya({}, [NOV28]);
+    late.go('2026-11-28T23:59');
+    await late.set('cultpass');
+    expect(await late.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+    const early = await gymWithRiya({}, [qrVisit('2026-11-30')]);
+    early.go('2026-12-01T00:05');
+    await early.set('cultpass');
+    expect(await early.counts()).toEqual({ FITPASS: 13 });
+    expect(await early.since()).toBe('2026-12-01');
+  });
+
+  it('the owner moves the earlier visits, and undoes it', async () => {
+    const g = await gymWithRiya();
+    await g.set('cultpass', 'FITPASS');
+    expect(await g.counts()).toEqual({ cultpass: 12 });
+    expect(await g.since()).toBe('2026-11-01');
+    await g.set('FITPASS', 'cultpass');
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-01');
+  });
+
+  it('the move got no answer, and the same open form puts the old company back: the visits come back too', async () => {
+    const g = await gymWithRiya();
+    const sent = { from: 'FITPASS', to: 'cultpass' };
+    await g.set('cultpass', 'FITPASS');
+    expect(await g.counts()).toEqual({ cultpass: 12 });
+    await g.set('FITPASS', moveBackFrom(sent, 'FITPASS'));
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-01');
+    expect(moveBackFrom(sent, 'Fitternity')).toBeNull();
+    expect(moveBackFrom(sent, null)).toBeNull();
+    expect(moveBackFrom(null, 'FITPASS')).toBeNull();
+  });
+
+  it('the limit that the line under the box names: after 5 real cultpass visits a move back takes all 17', async () => {
+    const g = await gymWithRiya({}, ['21', '22', '23', '24', '25'].map((d) => qrVisit(`2026-11-${d}`)));
+    g.go('2026-11-20T10:00');
+    await g.set('cultpass');
+    g.go('2026-11-28T10:00');
+    expect(await g.counts()).toEqual({ FITPASS: 12, cultpass: 5 });
+    await g.set('FITPASS', 'cultpass');
+    expect(await g.counts()).toEqual({ FITPASS: 17 });
+    await g.set('cultpass');
+    expect(await g.counts()).toEqual({ FITPASS: 17 });
+  });
+
+  it('still works: visits count and busy hours: the same visits, days, times and sources', async () => {
+    const g = await gymWithRiya({}, [NOV28]);
+    const plain = async () => (await g.visitsOf('r')).map(({ id, visitedOn, checkedInAt, source }) => ({ id, visitedOn, checkedInAt, source }));
+    const before = await plain();
+    await g.set('cultpass');
+    await g.set(null);
+    expect(before).toHaveLength(13);
+    expect(await plain()).toEqual(before);
+  });
+
+  it('a visit added for a day before the pass began is a normal visit', async () => {
+    const g = await gymWithRiya({ passSince: '2026-11-20' });
+    expect((await g.db.checkIn('r', '2026-11-15', 'desk', '2026-11-28')).passCompany).toBeUndefined();
+    expect((await g.db.checkIn('r', '2026-11-21', 'desk', '2026-11-28')).passCompany).toBe('FITPASS');
+  });
+
+  it('still works: check in and undo: one visit, for the company the member has now', async () => {
+    const g = await gymWithRiya();
+    await g.db.checkIn('r', '2026-11-28', 'desk', '2026-11-28');
+    await g.set('cultpass');
+    await g.db.undoCheckIn('r', '2026-11-28');
+    await g.db.checkIn('r', '2026-11-28', 'desk', '2026-11-28');
+    expect(await g.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+  });
+});
+
+describe('settlePassVisits, the box and the tile (R-829)', () => {
+  const now = riya({ passCompany: 'cultpass', passSince: '2026-11-28' });
+
+  it('visits of another branch and of a door machine get the old company too', () => {
+    const visits = [qrVisit('2026-11-01'), qrVisit('2026-11-02', { source: 'desk', atGymId: 'g2' }), qrVisit('2026-11-03', { source: 'machine' })];
+    const saved = settlePassVisits(riya(), now, visits, '2026-11-28');
+    expect(saved).toEqual(visits.map((v) => ({ ...v, passCompany: 'FITPASS' })));
+  });
+
+  it('two companies in the past: each keeps its own visits', () => {
+    const visits = [
+      qrVisit('2026-10-01', { passCompany: 'FITPASS' }),
+      qrVisit('2026-10-02', { passCompany: 'FITPASS' }),
+      ...['21', '22', '23'].map((d) => qrVisit(`2026-11-${d}`)),
+    ];
+    const onCult = riya({ passCompany: 'cultpass', passSince: '2026-11-20' });
+    const saved = settlePassVisits(onCult, riya({ passCompany: 'Fitternity', passSince: '2026-11-28' }), visits, '2026-11-28');
+    expect(saved.map((v) => [v.visitedOn, v.passCompany])).toEqual([
+      ['2026-11-21', 'cultpass'],
+      ['2026-11-22', 'cultpass'],
+      ['2026-11-23', 'cultpass'],
+    ]);
+  });
+
+  it('the same company typed another way: no visit changes', () => {
+    const own = riya({ passCompany: 'Fitternity' });
+    expect(settlePassVisits(own, { ...own, passCompany: 'fitternity' }, DAYS.map((d) => qrVisit(d)), '2026-11-28')).toEqual([]);
+  });
+
+  it('the box names how many earlier visits there are and the first day; with none there is no box', () => {
+    const visits = [...DAYS.map((d) => qrVisit(d)), NOV28, makeVisit({ memberId: 'm', visitedOn: '2026-10-01', passCompany: 'FITPASS' })];
+    expect(earlierPassVisits(riya(), visits, '2026-11-28')).toEqual({ n: 12, since: '2026-11-01' });
+    expect(earlierPassVisits(riya(), [qrVisit('2026-11-01')], '2026-11-28')).toEqual({ n: 1, since: '2026-11-01' });
+    expect(earlierPassVisits(riya(), [NOV28], '2026-11-28')).toBeNull();
+  });
+
+  it('the tile counts only the company it names', () => {
+    const visits = [
+      ...DAYS.slice(0, 9).map((d) => qrVisit(d, { passCompany: 'FITPASS' })),
+      ...['21', '22', '23'].map((d) => qrVisit(`2026-11-${d}`)),
+      qrVisit('2026-10-31', { passCompany: 'cultpass' }),
+    ];
+    expect(passVisitsForTile(riya({ passCompany: 'cultpass', passSince: '2026-11-20' }), visits, '2026-11-28')).toBe(3);
+    expect(passVisitsForTile(riya({ passCompany: null }), visits, '2026-11-28')).toBe(0);
   });
 });

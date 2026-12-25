@@ -1,0 +1,120 @@
+{
+  "id": "R-1203",
+  "title": "Money owed on an old plan is said in every way to renew",
+  "lane": "standard",
+  "family": "The same job done in two ways: the renew form told the old money, the request card and the assistant did not (proposal.md, Root cause)",
+  "findings": [
+    "F384",
+    "openspec/changes/old-dues-said"
+  ],
+  "approved_by": "No yes of the owner names this card. Row F384 (12 Dec 2026) says it needs his yes; the lane manager started it as a clear fault that is live. The panel deploy needs his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-money-true.spec.mjs",
+    "apps/dashboard/e2e/desk-request-parts.spec.mjs",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/oldDueWords.ts",
+    "apps/dashboard/src/crm/logic/renewPay.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/SaveOnlinePayment.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/test/crm/oldDuesSaid.test.ts",
+    "apps/dashboard/test/crm/renewPay.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1203.json",
+    "docs/system-map/**",
+    "openspec/changes/old-dues-said/**"
+  ],
+  "screens": [
+    "Today, Requests from the app",
+    "Renew membership form",
+    "AI Assistant, renew card"
+  ],
+  "neighbour_screens": [
+    "Add member form",
+    "Dues",
+    "Member page",
+    "Invite poster button (every page)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words in cards that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Not needed in the Standard lane"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The tests were written before the code (commit f0dfcaeab). They were not run against the old words, so red before is not shown by a run"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Built with the three repairs of the review. Green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST; its 3 SHOULD finds are repaired (review.md). The 12 pictures desk-parts-*old* of run 51793409350 read by a fresh reader on 25 Dec 2026: 0 P1, each sum agrees with its words",
+      "feel_findings": [
+        {
+          "screen": "Today, Requests from the app",
+          "what": "\"₹500 is extra, do not give it back yet\" does not say how to put it on the old plan",
+          "status": "not_a_problem",
+          "why": "Open member stands under it. On the member page the desk can save a payment on the old plan."
+        },
+        {
+          "screen": "Today, Requests from the app",
+          "what": "Without internet, Approve and Decline look active",
+          "status": "not_a_problem",
+          "why": "Old way. A tap saves nothing, the request stays, and the line says: Could not save. Check the internet and try again."
+        },
+        {
+          "screen": "Today, Requests from the app",
+          "what": "The name of the plan is cut in its box, and the button is close to the text",
+          "status": "not_a_problem",
+          "why": "The box is the phone's own list: a tap shows the whole line."
+        },
+        {
+          "screen": "Renew membership form",
+          "what": "The old money cannot be taken in this form",
+          "status": "not_a_problem",
+          "why": "On purpose: one receipt is for one plan. The form says where the old money stands."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers the end of a line",
+          "status": "backlog",
+          "backlog_row": "F586"
+        },
+        {
+          "screen": "Dues",
+          "what": "A member paid online and the receipt is not saved: the sum due still holds that money, with a Message button. The card above says so",
+          "status": "backlog",
+          "backlog_row": "F625"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 24 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: one card that stays English in Hinglish. Paper: openspec/changes/old-dues-said/verify.md. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

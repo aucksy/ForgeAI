@@ -171,7 +171,8 @@ export async function sendTest(env, { endpoint = null, fetchImpl = fetch, now = 
  * null when we do not know. A new one gets a first alert at once, and only one that the push company took is saved: a failed
  * one is tried again. `was`: the address that this browser had before. `signedAt`: the second of its HQ sign-in (auth.js).
  */
-export async function addPhone(env, phone, { signedAt, was = null, fetchImpl = fetch, now = Date.now() }) {
+// `logged` (api.js, R-1249) writes the Log line around the change of a phone that is new; a known phone writes none.
+export async function addPhone(env, phone, { signedAt, was = null, fetchImpl = fetch, now = Date.now(), logged = (change) => change() }) {
   const name = await keyOf(phone.endpoint);
   const row = { ...phone, signedAt, seen: now };
   const old = await env.BACKUP.get(name, 'json');
@@ -179,13 +180,20 @@ export async function addPhone(env, phone, { signedAt, was = null, fetchImpl = f
     if (now - old.seen >= DAY_MS || signedAt > old.signedAt) await env.BACKUP.put(name, JSON.stringify(row));
     return { isNew: false, took: true, lastAt: Number(await env.BACKUP.get(name.replace(PHONE_KEYS, TOOK_KEYS))) || null };
   }
+  return logged(() => addNewPhone(env, { phone, name, row }, { was, fetchImpl, now }));
+}
+
+async function addNewPhone(env, { phone, name, row }, { was, fetchImpl, now }) {
   const hello = popUp({ alert: 'This device now gets the alerts of HQ.' }, 'hq-alerts-on');
   if ((await ring(env, [row], hello, { fetchImpl, now })).took.length === 0) return { isNew: true, took: false, lastAt: null };
   await env.BACKUP.put(name, JSON.stringify(row));
   await tryStore('the time of the first alert could not be kept', () => keepTook(env, name, now));
-  if (was && was !== phone.endpoint) await env.BACKUP.delete(await keyOf(was));
-  // Devices that were not used for the longest time make room: a list that only grows would hide a dead one.
-  for (const p of (await phones(env)).filter((x) => x.name !== name).slice(PHONES_KEPT - 1)) await env.BACKUP.delete(p.name);
+  // The phone is saved here, so a fault from now on must not say "Not saved" (R-1249); the next new phone tries again.
+  await tryStore('an old phone could not be taken out', async () => {
+    if (was && was !== phone.endpoint) await env.BACKUP.delete(await keyOf(was));
+    // Devices that were not used for the longest time make room: a list that only grows would hide a dead one.
+    for (const p of (await phones(env)).filter((x) => x.name !== name).slice(PHONES_KEPT - 1)) await env.BACKUP.delete(p.name);
+  });
   return { isNew: true, took: true, lastAt: now };
 }
 

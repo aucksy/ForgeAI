@@ -40,7 +40,8 @@ export const AI_SURE = 0.6;
 
 // ---------------------------------------------------------------- hiding private details
 
-const EMAIL = /[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
+/** The first part keeps it fast: a long text without "@" is read one time, not again from each letter. */
+const EMAIL = /(?<![^\s@<>()[\],;:"])[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
 /** R-1241: also with Hindi digits, and with a space, a dash of any length, a dot or a slash between: then with the P of a person as 4th letter, and no amount or year ("DEEPA/1500/M"). */
 const PAN =
   /\b(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|[A-Za-z]{3}[Pp][A-Za-z][\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}(?!\d\d00|20\d\d)\p{Nd}{4}[\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}[A-Za-z])\b/gu;

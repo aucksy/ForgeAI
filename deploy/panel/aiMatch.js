@@ -32,6 +32,7 @@ import { UNTRUSTED_RULE, cleanUntrusted, fence } from '../../packages/theme/src/
 import { guardAiRequest } from '../../packages/theme/src/aiPrivacy.ts';
 
 import { SUPABASE } from './proxy.js';
+import { aiFault, codeIn, errorCode } from './voice.js';
 
 /**
  * Gemini 3.1 Flash-Lite: $0.25 in / $1.50 out per million tokens, paid tier (Google's pricing page,
@@ -87,7 +88,8 @@ export const FIELD_NAMES = Object.keys(FIELDS);
 
 // ---------------------------------------------------------------- hiding private details
 
-const EMAIL = /[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
+/** The first part keeps it fast: a long text without "@" is read one time, not again from each letter. */
+const EMAIL = /(?<![^\s@<>()[\],;:"])[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
 /** R-1241: also with Hindi digits, and with a space, a dash of any length, a dot or a slash between: then with the P of a person as 4th letter, and no amount or year ("DEEPA/1500/M"). */
 const PAN =
   /\b(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|[A-Za-z]{3}[Pp][A-Za-z][\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}(?!\d\d00|20\d\d)\p{Nd}{4}[\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}[A-Za-z])\b/gu;
@@ -545,6 +547,8 @@ export function validateAnswer(raw, columnCount) {
 export function safeMessage(e, env) {
   // D-92: the reader's own message quotes the start of the text that it could not read (a name, a number). Never log it.
   if (e instanceof SyntaxError) return 'SyntaxError: the answer was not JSON';
+  // R-1249: a refused call of Claude carries the whole answer in its message.
+  if (Number.isInteger(e?.status)) return aiFault(e);
   let s = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   for (const k of [env?.GEMINI_API_KEY, env?.ANTHROPIC_API_KEY]) if (k) s = s.split(k).join('***');
   return s.slice(0, 300);
@@ -640,11 +644,10 @@ async function askGeminiModel(env, model, columns, fetchImpl, timeoutMs, log) {
     // quiet: an unreadable error body is treated as "not about thinking", and fails below.
     const text = await res.clone().text().catch(() => '');
     if (!/thinking/i.test(text)) break;
-    log(`[ai-match] gemini refused thinking level ${level}, trying the next: ${text.slice(0, 160)}`);
+    log(`[ai-match] gemini refused thinking level ${level}, trying the next: code ${codeIn(text)}`);
   }
-  // quiet: an unreadable error body still fails with its status, and the chain logs that line.
   if (!res.ok) {
-    const msg = `HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`;
+    const msg = `HTTP ${res.status}, code ${await errorCode(res)}`;
     throw geminiBusy(res.status) ? new GeminiBusy(msg) : new Error(msg);
   }
   const data = await res.json();
@@ -748,7 +751,8 @@ export async function whoIsAsking(key, fetchImpl = fetch) {
     // quiet: an unreadable error body is not BAD_KEY, so it is logged below as a server problem.
     const body = await res.text().catch(() => '');
     if (res.status === 400 && /BAD_KEY/.test(body)) return { denied: true };
-    console.warn('[ai-match] gym server refused staff_me', res.status, body.slice(0, 160));
+    const code = /"code"\s*:\s*"(PGRST\d{3}|[0-9A-Z]{5})"/.exec(body)?.[1] ?? 'none'; // R-1249: the status and a short code
+    console.warn(`[ai-match] gym server refused staff_me: ${res.status}, code ${code}`);
     return { unreachable: true };
   }
   const me = await res.json().catch(() => {

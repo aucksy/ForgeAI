@@ -2,9 +2,16 @@
 // (printed with this device's own receipt number), adds a new member and checks them in. The page is
 // restarted while still offline: everything is still there, marked "Waiting to send". When the
 // internet is back it all goes by itself, each thing exactly once, and the bar says "All sent".
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openMember, sell, sheet, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, open, openMember, see, sell, sheet, startOnlineGym } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+/** R-1207: the note on a receipt whose save is not confirmed. */
+const NOT_SURE = 'Not confirmed yet: the internet dropped while this was saved. The receipt number can still change. Print or send the receipt after this line goes away.';
 
 /** The service worker has kept the panel's page, this device has its copy and its receipt series. */
 async function readyForOffline(page, server, { series = true } = {}) {
@@ -189,6 +196,10 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   await page.getByRole('link', { name: /2026-27\/0002/ }).first().tap();
   await expect(page.getByText('Not confirmed yet: the internet dropped while this was saved.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print' })).toBeDisabled();
+  // R-1207: nor sent. The note says when both come back.
+  await see(page.getByText(NOT_SURE, { exact: true }));
+  await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveCount(0);
+  await page.screenshot({ path: `${DIR}/desk-small-2-offline-receipt-not-sure.png`, animations: 'disabled' });
   await page.goBack();
 
   // A second payment for her is refused while the first is not confirmed (a second receipt for the same cash).
@@ -205,4 +216,60 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   const pays = server.rows('payment').filter((p) => p.amountP === 50_000);
   expect(pays.map((p) => p.receiptNo).sort()).toEqual(['2026-27/0001', '2026-27/0002']);
   expect(timesSent(server, 'payment', pays.find((p) => p.receiptNo === '2026-27/0002').id)).toBe(1);
+
+  // R-1207: its number is sure now: the receipt can be sent and printed.
+  await page.getByRole('link', { name: /2026-27\/0002/ }).first().tap();
+  await see(page.getByRole('link', { name: 'Send on WhatsApp' }), { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled(); // still-open: a page, not a form
+  await expect(page.getByText(NOT_SURE, { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: `${DIR}/desk-small-2-offline-receipt-sure.png`, animations: 'disabled' });
+});
+
+test('R-829 offline: the pass company is changed with no internet, and old pass visits keep their company', async ({ page }) => {
+  const { openApp } = await import('./support.mjs');
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addMember(page, { name: 'Riya Shah', phone: '98290 44444' });
+  await expect.poll(() => server.rows('member').length).toBe(1);
+  // She comes with FITPASS since 15 October; two QR visits, as the gym server writes them.
+  const riya = server.rows('member')[0];
+  server.version += 1;
+  const put = (k, id, d) => server.records.set(`${k}:${id}`, { k, id, d, x: false, ver: server.version });
+  put('member', riya.id, { ...riya, passCompany: 'FITPASS', passSince: '2026-10-15' });
+  for (const day of ['2026-10-15', '2026-10-16']) {
+    put('visit', `qr-${day}`, { id: `qr-${day}`, gymId: riya.gymId, memberId: riya.id, visitedOn: day, checkedInAt: Date.parse(`${day}T07:00:00+05:30`), source: 'app' });
+  }
+  await page.reload();
+  const comesWith = (company) => page.getByRole('main').getByText(`Comes with ${company}. No plan and no dues: ${company} pays your gym for each visit.`);
+  await see(comesWith('FITPASS'), { timeout: 15_000 });
+  await readyForOffline(page, server, { series: false });
+
+  await page.context().setOffline(true);
+  server.disconnect();
+  await page.reload();
+  const bar = page.getByRole('status').filter({ hasText: 'Offline: ' });
+  await see(bar, { timeout: 15_000 });
+  await see(comesWith('FITPASS'), { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Edit', exact: true }).tap();
+  const edit = sheet(page, 'Edit member');
+  await edit.getByRole('group', { name: 'Pass company' }).getByRole('button', { name: 'cultpass', exact: true }).tap();
+  await edit.getByRole('button', { name: 'Save changes' }).tap();
+  await expect(edit).toBeHidden({ timeout: 15_000 });
+  await see(comesWith('cultpass'));
+  await expect(bar).toContainText('Offline: 1 waiting to send.');
+
+  // The page is closed and opened again, still with no internet: the edit still waits.
+  await page.reload();
+  await expect(bar).toContainText('Offline: 1 waiting to send.', { timeout: 15_000 });
+  await see(comesWith('cultpass'), { timeout: 15_000 });
+
+  // The internet is back: the member and the visits arrive together, once.
+  await page.context().setOffline(false);
+  server.reconnect();
+  await expect.poll(() => server.rows('member')[0].passCompany, { timeout: 25_000 }).toBe('cultpass');
+  expect(server.rows('visit').map((v) => [v.visitedOn, v.passCompany]).sort()).toEqual([
+    ['2026-10-15', 'FITPASS'],
+    ['2026-10-16', 'FITPASS'],
+  ]);
+  expect(timesSent(server, 'visit', 'qr-2026-10-15')).toBe(1);
 });

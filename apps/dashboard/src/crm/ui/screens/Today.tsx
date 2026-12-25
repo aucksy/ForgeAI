@@ -63,10 +63,12 @@ import {
 } from '../kit';
 import { HeldMoneyMark, WaitingMoneyLine } from '../offline';
 import { NumbersSection } from '../OwnerNumbers';
+import { MessagedMark } from '../MessagedMark';
 import { WhatsAppSheet } from '../WhatsAppSheet';
 import { cameInWithProblem, type CameInRow } from '../../logic/cameInToday';
 import { isMonday, weekNumbers, weekSummaryText } from '../../logic/weekSummary';
 import { whatsAppHref } from '../../shop/invite';
+import { useMessageMarks } from '../../shop/messageMarks';
 import { useHasFeature } from '../../plan/GymPackProvider';
 import { ProNote } from '../../plan/ProNote';
 import { Link, navigate } from '../router';
@@ -106,6 +108,9 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // F478: the same for a request to be added as a member (DeskAskCard).
   const [deskToOpen, setDeskToOpen] = useState<JoinToOpen | null>(null);
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
+  // R-1199: this page reads who opened WhatsApp for whom; a plain "Message" opens an empty chat, so it has no kind.
+  const { noteOpened } = useMessageMarks();
+  const messaged = (memberId: string) => noteOpened(memberId, 'other');
   const compact = useIsCompact();
   const numbersOn = useHasFeature('yourNumbers');
   // Billing step 1 (R-384): grace / basic mode / read-only, only once PLAN_GATE_ON is on.
@@ -406,6 +411,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                         : t('No membership')
                     }
                     tone={v.state === 'expired' ? color.criticalText : color.warning}
+                    onMessage={messaged}
                   />
                   <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
                 </div>
@@ -439,6 +445,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                     member={v.member}
                     detail={t('{amount} due', { amount: formatINR(v.dueNowP) })}
                     tone={color.warning}
+                    onMessage={messaged}
                   />
                   <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
                 </div>
@@ -459,11 +466,11 @@ export function TodayScreen({ request }: { request?: string } = {}) {
           {atRisk.length === 0 ? (
             registerUsed ? (
               <EmptyState
-                title={t('Everybody is training')}
-                body={t('Every member with a running plan is coming as usual.')}
+                title={t('Nobody is losing the habit')}
+                body={t('Every member with a running plan is coming as usual, or is on a freeze.')}
               />
             ) : (
-              // Claiming everyone is training would be inventing evidence this gym
+              // Claiming that nobody stays away would be inventing evidence this gym
               // has not yet produced.
               <EmptyState
                 title={t('Start checking members in')}
@@ -478,6 +485,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                   member={r.member}
                   detail={riskReasonShort(r)}
                   tone={r.band === 'settling_in' ? color.criticalText : color.warning}
+                  onMessage={messaged}
                 />
               ))}
             </div>
@@ -529,6 +537,7 @@ function CameInCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: r.noPlan ? color.criticalText : color.warning, textWrap: 'pretty' }}>
                     {cameInDetail(r)}
                   </div>
+                  <MessagedMark memberId={r.view.member.id} />
                   <HeldMoneyMark memberId={r.view.member.id} />
                 </div>
               </span>
@@ -686,7 +695,13 @@ function RewardNudge() {
   );
 }
 
-function PersonRow({ member, detail, tone }: { member: Member; detail: string; tone: string }) {
+function PersonRow({ member, detail, tone, onMessage }: {
+  member: Member;
+  detail: string;
+  tone: string;
+  /** "Message" was tapped (R-1199). The link opens by itself; nothing here holds it up. */
+  onMessage: (memberId: string) => void;
+}) {
   return (
     <Row gap={space.md} wrap={false}>
       <Link to={`/members/${member.id}`}>
@@ -709,6 +724,7 @@ function PersonRow({ member, detail, tone }: { member: Member; detail: string; t
             </div>
             {/* `pretty` keeps a lone last word ("ago") off a line of its own. */}
             <div style={{ fontFamily: font.body, fontSize: 12, color: tone, textWrap: 'pretty' }}>{detail}</div>
+            <MessagedMark memberId={member.id} />
           </div>
         </span>
       </Link>
@@ -718,6 +734,8 @@ function PersonRow({ member, detail, tone }: { member: Member; detail: string; t
         target="_blank"
         rel="noreferrer"
         title={`WhatsApp ${formatPhone(member.phone)}`}
+        data-testid="today-message"
+        onClick={() => onMessage(member.id)}
         style={{
           fontFamily: font.body,
           fontSize: 12,
