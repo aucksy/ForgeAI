@@ -114,7 +114,7 @@ test.describe('on a computer', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 'Money');
     await page.getByRole('button', { name: 'Dues' }).tap();
-    await expect(main).toContainText('Every membership is fully paid.');
+    await expect(main).toContainText('Nobody owes money now.');
     await page.getByRole('button', { name: 'Collections' }).tap();
     await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
     await expect(tile(page, 'Collected')).toContainText('₹0');
