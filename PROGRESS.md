@@ -45,6 +45,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Phone runs not done yet.
   What's new draft: "When a message to your gym does not go through, the app now tells you if it is your internet or if the
   gym did not answer."
+- R-1142 (openspec/changes/slow-line-never-hangs; Android and iPhone): each wait on a slow internet line has an end, and
+  the words name the true reason. Phone runs not done yet.
+  What's new draft: "On a weak internet line, check-in no longer keeps you waiting. The app tells you, and you can try again."
+- R-1140 (openspec/changes/found-member-gets-linked; Android and iPhone): a member who verified on a bad line is linked to
+  the gym when the line is back, and the terms page stays in front. Phone runs not done yet. No What's new line.
 - R-1132 (openspec/changes/data-holds-full-phone; Android and iPhone): a delete, a record repair or a routine copy is whole or does not happen, a failed read changes nothing, and Settings tells the truth on a full phone. Cloud runs not done yet. No What's new line.
 - R-1147 (openspec/changes/names-and-numbers-agree; Android and iPhone, Health Connect is Android only): names and numbers
   agree: true plates in the plate calculator, the same weight on each screen and picture, a fair monthly report for new
