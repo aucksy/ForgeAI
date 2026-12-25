@@ -9,7 +9,8 @@
 # 60 s after it is posted while the app is open (RestCard.postOver setTimeoutAfter), and the live card takes its place.
 # W4 reached the shade ~60 s after the superset rest ended, so the tap (594, 839) landed on "Rest is over" just as it
 # was taken away: the shade stayed open over the new live card and the wait for the workout failed. If the shade is
-# still open ("Clear all" shows) a few seconds after the tap, the notification now there is tapped once more.
+# still open a few seconds after the tap, the notification now there is tapped once more. "Clear all" alone is no sign of
+# the open shade: Android hides it when only fixed notifications are left (run 51690471644, TF-319); "Manage" always shows.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -24,7 +25,7 @@ appId: com.mettleup.app
     optional: true
 - runFlow:
     when:
-      visible: "^Clear all$"
+      visible: "^(Clear all|Manage)$"
     commands:
       - runFlow:
           file: sub-see.yaml

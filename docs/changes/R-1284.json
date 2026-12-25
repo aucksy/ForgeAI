@@ -1,0 +1,53 @@
+{
+  "id": "R-1284",
+  "title": "The real-workout phone test sees that the notification list is still open",
+  "lane": "light",
+  "family": "TEST-SIGN-NOT-ALWAYS-THERE (a repair looks for a button that Android sometimes hides)",
+  "findings": [
+    "TF-319"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/sub-shade-open-workout.yaml",
+    "docs/qa/test-faults.jsonl",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "every flow that opens the notification list goes through this one small flow"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "test only, no screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "light lane: read against the pictures of the red run"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "the red run of 25 Dec 2026 is the failing case: the list was still open and the clear button was not there"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
