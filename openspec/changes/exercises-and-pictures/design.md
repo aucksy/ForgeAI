@@ -378,8 +378,8 @@ counting of its exercise (`setVolumeKg`, `setCounting`). So a set logged as tota
 - The same in `resolve` for a library exercise of the copy that lands on the member's OWN exercise of that name (a phone where the own exercise took the name,
   so the library one was never added): the other phone's counting goes on the set. A backup FILE says it where the member changed it (`libraryEdits`, given to
   `applyInTransaction` as an optional argument); else it is the library's counting. The row found is remembered, so it is read once and not for each set.
-- The ACCOUNT copy does not say it (card R-1330): there the library's counting is taken, not this phone's as before. It is right for every member who never changed the counting
-  of that library exercise, the usual case; it is wrong only after such a change, or when the other phone's is a linked import that keeps "as typed".
+- The ACCOUNT copy says it too since R-1330 (`library-counting-restored`, D8): the item `p:count` holds the counting that the member changed, and `resolve` asks its joined list. Without
+  a row there (never changed, or a copy that an older app made) the library's counting is taken.
 - The exercise row of this phone is not changed. No schema change.
 
 **Why one run is enough.** The server's own exercise is never on this phone under its id, so every bring-back applies it again (`planMerge`), before the workouts (`ORDER`).

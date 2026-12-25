@@ -39,6 +39,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1330 library-counting-restored (openspec/changes/library-counting-restored; Android and iPhone), built on
+  build/library-counting, not on main yet: the account copy also holds how a member counts and logs library exercises
+  ("as typed" or two dumbbells), so a new phone shows the same totals, records and week; a backup file keeps its own.
+  What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
 - F597/F603 exercises-and-pictures, part 1 (openspec/changes/exercises-and-pictures; Android and iPhone), built on
   build/exercises-and-pictures, not on main yet: 19 new exercises, 76 new pictures (58 for exercises that were there; 49 of the 76 are our own drawings),
   corrected pictures for 16 exercises that had a wrong one,
