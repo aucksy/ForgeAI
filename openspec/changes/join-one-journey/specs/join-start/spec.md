@@ -25,7 +25,7 @@ A gym link, a typed code, a scan or a found number SHALL open "Join {gym}". The 
 
 #### Scenario: still works: other ways on the join form
 - **WHEN** a new member taps "Not your gym? Other ways to start"
-- **THEN** the other ways show, as now
+- **THEN** the join form closes, no join is made, and she goes on without this gym (a test build shows the old start page)
 
 #### Scenario: still works: a waiting request
 - **WHEN** a request to the desk waits
