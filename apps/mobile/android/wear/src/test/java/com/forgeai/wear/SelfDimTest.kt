@@ -38,6 +38,38 @@ class SelfDimTest {
     assertFalse(SelfDim.wanted(workoutOpen = true, onScreen = true, aodOn = true, saverOn = false, blackedOut = true))
   }
 
+  /** R-1171, T7: without alerts nothing else keeps MettleUp in front, so the app holds the screen with any Always-on setting. */
+  @Test
+  fun withoutAlertsTheAppHoldsTheScreen() {
+    fun w(canPost: Boolean = false, open: Boolean = true, front: Boolean = true, aod: Boolean? = true, saver: Boolean = false) =
+      SelfDim.wanted(workoutOpen = open, onScreen = front, aodOn = aod, saverOn = saver, blackedOut = false, canPost = canPost)
+    assertTrue("Always-on on", w())
+    assertTrue("Always-on off", w(aod = false))
+    assertTrue("Always-on not readable", w(aod = null))
+    // Negative: alerts allowed (the watch's own dim state), no workout, not in front, Battery Saver.
+    assertFalse("alerts allowed", w(canPost = true))
+    assertFalse("no workout", w(open = false))
+    assertFalse("not in front", w(front = false))
+    assertFalse("Battery Saver", w(saver = true))
+  }
+
+  /**
+   * R-1171: a workout that ends on the app's own dim screen makes it bright, or "Workout saved" and the question after it
+   * stand at the lowest brightness. [MainActivity] asks this one time, where the hold ends.
+   */
+  @Test
+  fun finishMakesADimmedScreenBright() {
+    assertTrue(SelfDim.finishBrightens(workoutOpen = false, selfDim = true))
+    // Negative: bright already; let go in the middle of a workout (12 minutes without use, alerts allowed).
+    assertFalse("bright already", SelfDim.finishBrightens(workoutOpen = false, selfDim = false))
+    assertFalse("the workout goes on", SelfDim.finishBrightens(workoutOpen = true, selfDim = true))
+    val code = java.io.File("src/main/java/com/forgeai/wear/MainActivity.kt").readText()
+    val call = "if (SelfDim.finishBrightens(workoutOpen = open, selfDim = selfDim)) brighten(\"finish\")"
+    assertEquals("one call", 2, code.split(call).size)
+    val letGo = code.substringAfter("private fun refreshSelfDim(").substringAfter("window.clearFlags(").substringBefore("} catch")
+    assertTrue("not where the hold ends", letGo.contains(call))
+  }
+
   /**
    * What MainActivity does: held only when the mode wants it and nothing lets it go. R-636: [activityAt] is the
    * later of the last watch input and the last workout change ([SelfDim.activityAt]); a pause is no reason any more.
@@ -206,6 +238,15 @@ class SelfDimTest {
     assertFalse(SelfDim.countsChange(HeartRate.Status.NO_SENSOR, heartAllowed = true))
   }
 
+  /** R-1171, T8: until he answered the heart rate question, a set logged on the phone keeps MettleUp in front. */
+  @Test
+  fun withTheHeartQuestionLeftAPhoneChangeCounts() {
+    for (s in HeartRate.Status.values()) {
+      assertTrue("$s, not asked yet", SelfDim.countsChange(s, heartAllowed = false, heartLeft = true))
+      assertFalse("$s, answered with no", SelfDim.countsChange(s, heartAllowed = false, heartLeft = false))
+    }
+  }
+
   /**
    * R-636 review (29 Nov 2026): a reading that comes before the sensor says AVAILABLE is a reading: the dim screen
    * shows it (it showed nothing while the bright screen showed the number). A 0 or no reading changes nothing.
@@ -220,9 +261,23 @@ class SelfDimTest {
     assertEquals(HeartRate.Status.NO_SENSOR, SelfDim.statusOnReading(HeartRate.Status.NO_SENSOR, 128.0))
   }
 
+  /** C-80: a number that came while the watch was off the wrist is gone when it is back on. */
+  @Test
+  fun aLateNumberFromOffTheWristIsForgotten() {
+    // Negative: a search between two readings keeps the number for its 10 seconds.
+    assertFalse(SelfDim.forgetsHeart(HeartRate.Status.READING, HeartRate.Status.WAITING))
+    assertFalse(SelfDim.forgetsHeart(HeartRate.Status.WAITING, HeartRate.Status.READING))
+    for (s in HeartRate.Status.values()) {
+      assertTrue("$s", SelfDim.forgetsHeart(s, HeartRate.Status.OFF_WRIST))
+      assertTrue("$s", SelfDim.forgetsHeart(s, HeartRate.Status.UNAVAILABLE))
+    }
+    assertTrue(SelfDim.forgetsHeart(HeartRate.Status.OFF_WRIST, HeartRate.Status.WAITING))
+    assertTrue(SelfDim.forgetsHeart(HeartRate.Status.OFF_WRIST, HeartRate.Status.READING))
+  }
+
   /**
    * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): Health Services can say the heart rate is not
-   * available (or unknown, mapped to UNAVAILABLE) while numbers still arrive. A reading above 0 means the sensor reads,
+   * available ("unknown" is WAITING since C-80) while numbers still arrive. A reading above 0 means the sensor reads,
    * so the dim screen shows it; before, it showed no heart line while numbers flowed. A 0 changes nothing.
    */
   @Test

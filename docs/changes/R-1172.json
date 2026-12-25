@@ -1,0 +1,105 @@
+{
+ "id": "R-1172",
+ "framework": 3,
+ "title": "The next set on the watch takes the weight they really used, also with the phone app closed; no older message wins",
+ "lane": "full",
+ "family": "With the phone app closed, the phone's native part acts on what the app worked out before: it must follow what really happened (other numbers, two threads)",
+ "findings": [
+  "openspec/changes/watch-numbers-carry",
+  "docs/OWNER-INBOX.md F512",
+  "docs/OWNER-INBOX.md F513",
+  "docs/OWNER-INBOX.md F514"
+ ],
+ "touches": [
+  "screen",
+  "watch",
+  "workout_flow",
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The rows ahead are made on Android only, and there is no Apple Watch app yet. The Apple Watch plan gets one line: send the same facts and run the same table of cases.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "With the phone app closed, the watch suggests 60 kg x 8. They lift 62.5 kg x 8 and tap Done. The next set shows 60 kg again and Done saves it. With the change the next set shows 62.5 kg x 8.",
+ "screens": [
+  "Watch: next set",
+  "Phone: workout card in the shade"
+ ],
+ "neighbour_screens": [
+  "Watch: rest timer",
+  "Watch: Rest is over",
+  "Phone: workout screen"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/tracker/services/livePlan.ts",
+  "apps/mobile/src/tracker/services/liveCard.ts",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/src/tracker/services/workoutPresence.ts",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflinePlan.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/NumbersCarryTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/RestCardNoteTest.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+  "apps/mobile/test/fixtures/numbers-carry.json",
+  "apps/mobile/test/tracker/numbersCarry.test.ts",
+  "apps/mobile/test/tracker/offlineTick.test.ts",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/watch_done.py",
+  "apps/mobile/qa/uat-rel-f510-c.yaml",
+  "openspec/changes/watch-numbers-carry/",
+  "openspec/changes/watch-numbers-carry/review.md",
+  "docs/system-map/features.json",
+  "docs/OWNER-INBOX.md",
+  "PROGRESS.md",
+  "docs/changes/R-1172.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-numbers-carry/proposal.md (root cause and what is left out, each with its reason)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-numbers-carry/design.md; no new design: only numbers in boxes that exist"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-numbers-carry/review.md: goldfish-critic, 24 Dec 2026, 1 P1, 3 P2, 4 P3, 2 P4 and one part too big, all answered in the plan"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

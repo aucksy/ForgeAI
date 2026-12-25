@@ -2,6 +2,7 @@ package com.forgeai.wear
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -57,15 +58,14 @@ class WatchNextExerciseTest {
   }
 
   @Test fun theLoggingFlowFollowsTheNextExercise() {
-    // A's last set logged on the watch: during the rest the rest screen, then "Exercise done" naming B.
-    val ui = LogUi(exDone = true, doneExercise = "Bench Press", doneSets = 3)
+    // A's last set logged on the watch: during the rest the rest screen, then B's boxes (R-873: no screen before them).
+    val a = snap("Bench Press", NextSet("Set 3 of 3", "", "80 kg × 5"))
     val b = snap("Barbell Row", NextSet("Set 1 of 3", "", "60 kg × 8"))
+    val ui = LogFlow.named(LogFlow.named(LogUi(), a), b)
+    assertTrue("B is a new exercise", LogFlow.newExercise(ui, b))
     assertEquals(LogScreen.REST, LogFlow.screen(WatchScreenKind.REST_TIMER, b, ui, 1_000L))
     val after = b.copy(rest = null)
-    assertEquals(LogScreen.EXERCISE_DONE, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, after, ui, 1_000L))
-    // The phone still naming the finished exercise would skip "Exercise done" (the old stale case).
-    val stale = after.copy(title = "Bench Press")
-    assertEquals(LogScreen.NEXT_SET, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, stale, ui, 1_000L))
+    assertEquals(LogScreen.NEXT_SET, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, after, ui, 1_000L))
     // After the final set: no set, no name: the between-rests screen with its status line.
     val end = snap("", NextSet.NONE, text = "All sets done · Finish", entry = null, rest = false)
     assertEquals(LogScreen.BETWEEN, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, end, ui, 1_000L))

@@ -40,6 +40,7 @@ right, in the space where Skip was. It MUST NOT show a "Skip" button. The heart 
 #### Scenario: Big numbers on a small round watch
 - **WHEN** the heart rate is 188, the steps are 28,640, the countdown is 10:00, and the watch is the smallest round size
 - **THEN** nothing overlaps, nothing is cut, and the ring touches no text
+- **AND** the digits of the countdown stand level with the middle of -15s and +15s, as for 1:23
 
 ### Requirement: The picked look
 The top part MUST look as in option B and the lower part as in option A of the pictures of 23 Dec 2026 (run 51339177796). The empty space between the clock
@@ -56,19 +57,20 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 #### Scenario: Tap on the next line
 - **WHEN** the member taps "Next: ..." while the rest runs
 - **THEN** the watch opens the next set at once, and it does not buzz for this rest
-- **AND** the rest ends on the phone in 2 seconds or less
+- **AND** the watch sends the end to the phone at once, and the rest ends on the phone when that message arrives
 
 #### Scenario: Tap with the phone away
 - **WHEN** the member taps "Next: ..." and the phone is out of reach
-- **THEN** the watch opens the next set at once, as Skip does today
+- **THEN** the rest ends on the watch at once, as with Skip today, and the watch does not buzz for it
+- **AND** the watch then shows "Phone not connected" when it knows that the phone is away, else the next set, both as today
 
 #### Scenario: The next set has no numbers
 - **WHEN** the next set is known but has no weight and reps
-- **THEN** the line says "Next: set 1 of 3" ("Next: warm-up", "Next: final set") and a tap ends the rest
+- **THEN** the line says "Next set" ("Next: warm-up", "Next: drop set") and a tap ends the rest
 
 #### Scenario: No set is left
 - **WHEN** all sets are done and a rest still runs
-- **THEN** the line says "End rest", the words "All sets done. Tap Finish on your phone." stay above it, and a tap ends the rest
+- **THEN** the line says "End rest", the place of the exercise name says "All sets done", one line under the countdown says "Tap Finish on your phone", and a tap on "End rest" ends the rest
 
 #### Scenario: The phone does not name the next set
 - **WHEN** the phone has not named the next set
@@ -139,7 +141,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: First time after the update
 - **WHEN** a member opens MettleUp on the watch with no workout open, or his workout was just saved and "Workout saved" is gone
-- **THEN** the watch shows "Steps", "Shows the steps of your day while you rest.", "Allow" and "Not now"
+- **THEN** the watch shows "Steps", "See your daily steps while you rest.", "Allow" and "Not now"
 
 #### Scenario: Never in a workout
 - **WHEN** a workout is open, in a set, in a rest or between sets
@@ -159,7 +161,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: A new watch
 - **WHEN** a member installs the watch app for the first time
-- **THEN** the questions come in this order: heart rate (1 of 2), rest alerts (2 of 2), and then steps, with no number
+- **THEN** the questions come in this order: heart rate, rest alerts and, where it is off, Alarms & reminders, with a true number (watch-questions-wait), and at the next opening steps, with no number
 
 ### Requirement: Steps stay private
 Steps MUST NOT go into any log, any file on the watch, any message to the phone, any backup, or any server. The words in the privacy notice and in the Google
@@ -170,12 +172,12 @@ Play forms MUST be true.
 - **THEN** no message to the phone, no log line and no saved file has the number
 
 #### Scenario: The words are true
-- **WHEN** a member reads the privacy notice in English or Hindi
+- **WHEN** a member reads the privacy notice in English or Hindi, as it stands in the files of the code
 - **THEN** it says that the watch shows the steps it counted, if allowed, that MettleUp does not save or send them, and how to turn it off
 
 #### Scenario: The store forms are true
-- **WHEN** the release with this change goes to Google Play
-- **THEN** the "Health apps" and "Data safety" forms fit the new permission, with the date of the check written down
+- **WHEN** the team reads its paper of the store forms (`docs/legal/PRIVACY-AUDIT-2026-11-10.md`) before the release
+- **THEN** it names the new permission, what it is for, and what the live forms said, with the date of that check
 
 ### Requirement: A new step count is not activity
 A change of the step count alone MUST NOT wake the watch, make it buzz, open the app, or restart any wait before the screen dims or goes off.
@@ -211,7 +213,7 @@ The parts around the rest screen MUST stay as they are.
 - **WHEN** a phone app from before 3 Nov 2026 runs a rest
 - **THEN** the watch shows the older rest screen, unchanged
 
-#### Scenario: still works: next set, exercise done and not saved screens
+#### Scenario: still works: next set and not saved screens
 - **WHEN** the watch shows one of these screens
 - **THEN** its top row has the clock and the heart rate at the same size and place as before, and no steps
 

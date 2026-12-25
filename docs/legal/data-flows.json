@@ -88,7 +88,8 @@
       { "package": "kt:androidx.wear.ongoing", "why": "The watch's ongoing-workout icon." },
       { "package": "kt:java.", "why": "The language itself." },
       { "package": "kt:kotlin.", "why": "The language itself." },
-      { "package": "kt:kotlinx.", "why": "The language itself." }
+      { "package": "kt:kotlinx.", "why": "The language itself." },
+      { "package": "kt:org.json", "why": "Android's own reader for the small text a watch set is kept in (SetSender.kt); it sends nothing." }
     ],
     "stores": [
       { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
@@ -1749,6 +1750,24 @@
       "notice_section_hi": "hi-collect/C",
       "source_link": "apps/mobile/android/wear/src/main/AndroidManifest.xml",
       "code": { "packages": ["kt:androidx.health.services.client"] }
+    },
+    {
+      "id": "watch-steps",
+      "what": "Steps of the day from the watch's own count, while a workout is open",
+      "from": "watch sensor",
+      "to": "the watch screen only",
+      "platform": "Wear OS",
+      "who_sees": "the member",
+      "why": "show the steps while resting",
+      "keep_for": "not saved or sent",
+      "how_deleted": "not kept",
+      "switch": "the watch's Physical activity permission",
+      "live_or_test": "live",
+      "under18": "not_collected",
+      "notice_section_en": "collect/C",
+      "notice_section_hi": "hi-collect/C",
+      "source_link": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt",
+      "code": { "markers": [{ "file": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt", "has": "STEPS_DAILY" }] }
     },
     {
       "id": "google-play-delivery",

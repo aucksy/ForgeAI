@@ -29,4 +29,6 @@ dependencies {
   // copy is a stub on the unit-test classpath.
   testImplementation "junit:junit:4.13.2"
   testImplementation "org.json:json:20240303"
+  // R-1170: RestCardNoteTest runs the real RestCard on Robolectric's Android. Same pin as the watch app and forge-phone.
+  testImplementation "org.robolectric:robolectric:4.14.1"
 }

@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +21,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -46,13 +50,20 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.TimeTextDefaults
@@ -62,7 +73,7 @@ import kotlin.math.ceil
  * Watch logging (3 Nov 2026): the owner's approved design "MettleUp Watch Logging" (WatchLog.dc.html),
  * drawn at its own px on the 456 px round canvas and scaled by screen width / 456 ([Px]). Screens:
  * 1 Next set, 2a/2b the crown on weight or reps, 3 effort, 4 Saved + rest timer, 5 rest is over,
- * 6 exercise done, 7 not saved; each has its always-on (dim) form: black, ink #BDBDBD, grey
+ * 7 not saved (6, exercise done, went with R-873); each has its always-on (dim) form: black, ink #BDBDBD, grey
  * #7A7A7A, outlines only, no fills, no seconds, no buttons; R-636 (28 Nov 2026, owner: "not capturing the
  * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none);
  * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding…", "♥ Reading…" since G5 round 7,
@@ -83,7 +94,6 @@ internal class LogActions(
   val onPlus15: () -> Unit = {},
   val onSkipRest: () -> Unit = {},
   val onOk: () -> Unit = {},
-  val onGo: () -> Unit = {},
 )
 
 /** The design's colour tokens, active and dim; the accent is the gym's ([palette]). */
@@ -107,9 +117,14 @@ private fun logInk(ambient: Boolean): LogInk {
 }
 
 private const val CHECK = "M5 12.5l4.5 4.5L19 7.5"
-private const val ARROW_LINE = "M5 12h14"
-private const val ARROW_HEAD = "M13 6l6 6-6 6"
 private const val HEART_FILL = "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
+
+/** F378: two footprints, filled (24 x 24): the mark of the steps (the rest screen and the one-time question). */
+internal const val STEPS_FILL =
+  "M8.2 2.5c2 0 3.3 2 3.3 4.6 0 1.9-.6 3.2-.9 4.6l-4.2.6C6 10.900 4.900 9.300 4.900 6.900 4.900 4.300 6.200 2.500 8.200 2.500z" +
+    "M6.700 14l4-.6c.3 2-.3 3.700-1.800 3.900-1.400.2-2.200-1.200-2.200-3.300z" +
+    "M15.800 6.500c-2 0-3.300 2-3.300 4.600 0 1.900.6 3.200.9 4.600l4.200.6c.4-1.400 1.500-3 1.500-5.400 0-2.600-1.300-4.400-3.300-4.400z" +
+    "M17.300 18l-4-.6c-.3 2 .3 3.700 1.800 3.900 1.400.2 2.200-1.200 2.200-3.300z"
 
 /** The selected pill's warm fill and the unselected pill's dark fill (design). */
 private val WarmFill = Color(0xFF2A1A12)
@@ -135,14 +150,19 @@ internal fun LogScreens(
   actions: LogActions,
   status: String?,
   dialTip: Boolean = false,
+  /** F378: what this watch can show at all ([LogLayout.vitalPlaces]) and the steps to show now (null = no number). */
+  heartCan: Boolean = false,
+  stepsCan: Boolean = false,
+  steps: Long? = null,
+  /** F378: the real time at a draw ([now] can be a second old); without it, [now]. */
+  wallClock: () -> Long = { now },
 ) {
   Box(Modifier.fillMaxSize()) {
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row)) }
-      LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, status)
-      LogScreen.EXERCISE_DONE -> ExerciseDoneScreen(snap, card, heart, ambient, px, now, ui, actions)
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), heartCan, stepsCan, steps, wallClock) }
+      LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, ui, status)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
       LogScreen.BETWEEN -> Unit
     }
@@ -165,7 +185,7 @@ internal object LogLayout {
   const val TOP_BAR = 50f
   const val TOP_BAR_BEFORE = 28f
 
-  /** The Done / Go button: its usual top, its size, and the least room left under it at the screen's bottom. */
+  /** The Done button: its usual top, its size, and the least room left under it at the screen's bottom. */
   const val BUTTON_TOP = 304f
   const val BUTTON = 128f
 
@@ -252,17 +272,35 @@ internal object LogLayout {
   fun nextSetStack(k: Float): Float =
     if (tight(k)) ceil(2f * 22f * k * 1f + 2f * grown(20f, 18f, k) * 1.1f + 4f) else ceil(2f * 22f * k * 1.1f + 2f * grown(20f, 18f, k) * 1.25f + 8f)
 
-  /** Large text (x1.1 and up): the Next set stack and Exercise done sit tighter so they fit above Done / Go. */
+  /** Large text (x1.1 and up): the Next set stack sits tighter so it fits above Done. */
   fun tight(k: Float): Boolean = k > 1.1f
 
-  /** Effort: the line over "How hard was it?" + the title; then the 2 x 4 grid, the scale line and Skip. */
+  /** R-1177: the space between the lines over the boxes: 12 px for the name and one more line, as before with more ([rows] = lines under the name). */
+  fun nextSetGap(k: Float, rows: Int): Float = if (rows <= 1) 12f else if (tight(k)) 2f else 4f
+
+  /** R-1177: the "Saved" chip: on the rest screen, and over the boxes when no rest comes. */
+  const val SAVED_H = 34f
+  const val SAVED_H_SET = 28f
+
+  /** Effort: the line over "How hard was it?" + the title; then the grid of 4 and 5, the scale line and Skip. */
   fun effortTop(k: Float): Float = topBarBottom(k) + 2f
 
-  fun effortGridTop(k: Float): Float = maxOf(146f, effortTop(k) + grown(20f, 18f, k) * 1.15f + 2f + 26f * k * 1.15f + 4f)
+  /**
+   * R-1173 (cloud watch, text 1.1: the title touched the buttons): the grid starts 12.5 px under the title's letters, at
+   * least 4 dp on the smallest watch. The two lines really take the font's own height (1.366 of the size, 1.066 of it
+   * down to the foot of the letters), not the 1.15 that is asked for. At the normal text size the grid stays at 146; at
+   * the largest it stops at 157.5, where its second line keeps clear of the ring.
+   */
+  fun effortGridTop(k: Float): Float =
+    (effortTop(k) + grown(20f, 18f, k) * 1.366f + 26f * k * 1.066f + 12.5f).coerceIn(146f, 157.5f)
 
   fun effortScaleTop(k: Float): Float = effortGridTop(k) + 134f + 6f
 
   fun effortSkipTop(k: Float): Float = effortScaleTop(k) + grown(18f, 16f, k) * 1.2f + 8f
+
+  /** R-1170: button [i] of the effort grid: its left edge, its line and its width. Four on the first line, five on the second. */
+  fun effortPill(i: Int): Triple<Float, Int, Float> =
+    if (i < 4) Triple(51f + i * 90f, 0, 84f) else Triple(22f + (i - 4) * 84f, 1, 76f)
 
   /**
    * R-370 (owner, 5 Nov 2026: too much empty space under Skip): the rest screen's whole stack (name, timer with
@@ -273,11 +311,60 @@ internal object LogLayout {
   /** R-368 rest screen: the countdown's line top (78 px digits centred between the name and Previous). */
   const val REST_CLOCK_TOP = 111f + REST_SHIFT
 
+  /**
+   * F378 (picture review, 24 Dec 2026): the 65 px digits of "10:00" stood 9.5 px higher than those of "1:23" (78 px),
+   * so off the middle line of −15s and +15s ([STEP_CENTRE_Y]). A clock of 5 letters starts this much lower.
+   */
+  const val REST_CLOCK_LONG_DOWN = 9.5f
+
   /** R-368 rest screen: −15 / +15, centred level with the digits, 96 px in from each side. */
   const val STEP_CENTRE_X = 96f
   const val STEP_CENTRE_Y = 165f + REST_SHIFT
   const val STEP_CIRCLE = 84f
   const val STEP_TAP = 116f
+
+  /**
+   * F378 rest screen: the middles (px) of the heart rate and of the steps; null = no place. Decided by what this
+   * watch can show at all ([heartCan], [stepsCan]), never by the reading of the moment, so nothing jumps.
+   */
+  fun vitalPlaces(heartCan: Boolean, stepsCan: Boolean): Pair<Float?, Float?> = when {
+    heartCan && stepsCan -> Pair(152f, 300f)
+    heartCan -> Pair(228f, null)
+    stepsCan -> Pair(null, 228f)
+    else -> Pair(null, null)
+  }
+
+  /**
+   * F378 rest screen, the time of day alone (his pick, option B): its top and its size. The space between it and the
+   * exercise name (96 px) is his point: never make it smaller, make the numbers below smaller instead.
+   */
+  const val REST_TIME_TOP = 44f
+  const val REST_TIME = 34f
+
+  /** F378 rest screen: the two number boxes (their middles: [vitalPlaces]); the number's row, then its mark and name. */
+  const val VITAL_TOP = 304f
+  const val VITAL_W = 150f
+  const val VITAL_H = 76f
+  const val VITAL_NUMBER_H = 42f
+
+  /** F378 rest screen: the tap area of the orange line: from just under −15 / +15 down to the number boxes. */
+  const val END_REST_LEFT = 68f
+  const val END_REST_TOP = 238f
+  const val END_REST_W = 320f
+  const val END_REST_H = 66f
+
+  /** F378: the orange line takes a tap from this long after it first shows: a second tap on an effort number must not end the rest. */
+  const val LINE_TAP_WAIT_MS = 1_000L
+
+  /**
+   * F378: when the orange line first showed. [now] is the real clock at that draw, not the time that the screen shows:
+   * that one can be a second old (the screens before a rest draw once a second). A rest that starts later than [now]
+   * ([startedAt]) counts from its start, at most [LINE_TAP_WAIT_MS] later (the phone's clock can differ). PURE.
+   */
+  fun lineShownAt(startedAt: Long, now: Long): Long = startedAt.coerceIn(now, now + LINE_TAP_WAIT_MS)
+
+  /** F378: does the orange line take a tap now? Also after the watch's clock went back, so a rest can always be ended. PURE. */
+  fun lineTaps(shownAt: Long, now: Long): Boolean = (now - shownAt) !in -LINE_TAP_WAIT_MS until LINE_TAP_WAIT_MS
 }
 
 /** A box at the design's (left, top), [w] x [h] px. */
@@ -290,7 +377,7 @@ private fun Centered(px: Px, top: Float, content: @Composable () -> Unit) {
   Box(Modifier.fillMaxWidth().padding(top = px.dp(top)), contentAlignment = Alignment.TopCenter) { content() }
 }
 
-private fun fillIcon(d: String, color: Color): ImageVector =
+internal fun fillIcon(d: String, color: Color): ImageVector =
   ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
     .addPath(pathData = addPathNodes(d), fill = SolidColor(color))
     .build()
@@ -362,9 +449,9 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
   }
 }
 
-/** The big round button (Done's check, or Go's arrow): 128 px, orange; dim: an outline. */
+/** The big round Done (a check): 128 px, orange; dim: an outline. The column it sits in places it. */
 @Composable
-private fun RoundButton(px: Px, ambient: Boolean, enabled: Boolean, arrow: Boolean, tag: String, top: Float? = LogLayout.BUTTON_TOP, onClick: () -> Unit) {
+private fun DoneButton(px: Px, ambient: Boolean, enabled: Boolean, onClick: () -> Unit) {
   val ink = logInk(ambient)
   val bg = when {
     ambient -> Color.Transparent
@@ -379,22 +466,26 @@ private fun RoundButton(px: Px, ambient: Boolean, enabled: Boolean, arrow: Boole
   }
   Box(
     Modifier
-      // [top] null: placed by the column it sits in (Next set, Exercise done).
-      .then(if (top != null) Modifier.at(px, (RingMath.DESIGN_PX - LogLayout.BUTTON) / 2f, top, LogLayout.BUTTON, LogLayout.BUTTON) else Modifier.size(px.dp(LogLayout.BUTTON)))
+      .size(px.dp(LogLayout.BUTTON))
       .clip(CircleShape)
       .background(bg)
       .border(px.dp(2f), line, CircleShape)
       .then(if (enabled && !ambient) Modifier.clickable(onClick = onClick) else Modifier)
-      // R-674 item 11: the check mark had no spoken name (review: nor the arrow).
-      .semantics { contentDescription = if (arrow) WatchCopy.NEXT else WatchCopy.DONE }
-      .testTag(tag),
+      // R-674 item 11: the check mark had no spoken name.
+      .semantics {
+        contentDescription = WatchCopy.DONE
+        // R-1179: a grey Done is still a button for a screen reader, one that is off. The dim screen has no buttons.
+        if (!ambient) {
+          role = Role.Button
+          if (!enabled) disabled()
+        }
+      }
+      .testTag("done"),
     contentAlignment = Alignment.Center,
   ) {
-    val size = if (arrow) 56f else 60f
     val sw = if (ambient) 2f else 3f
-    StrokeIcon(px.dp(size), "${tag}Icon", tag, mark, sw) {
-      val paths = if (arrow) listOf(IconPath(ARROW_LINE, mark), IconPath(ARROW_HEAD, mark)) else listOf(IconPath(CHECK, mark))
-      strokeIcon(paths, sw, StrokeCap.Round, StrokeJoin.Round)
+    StrokeIcon(px.dp(60f), "doneIcon", "done", mark, sw) {
+      strokeIcon(listOf(IconPath(CHECK, mark)), sw, StrokeCap.Round, StrokeJoin.Round)
     }
   }
 }
@@ -434,6 +525,55 @@ private fun Ring(radius: Float, stroke: Float, track: Color, color: Color, left:
     val sweep = 360f * left.coerceIn(0f, 1f)
     if (sweep > 0f) drawArc(color, RingMath.START_ANGLE, sweep, false, topLeft = tl, size = box, style = Stroke(width = w, cap = StrokeCap.Round))
   }
+}
+
+/** "Saved": the phone has the set. */
+@Composable
+private fun SavedChip(px: Px, ink: LogInk, k: Float, height: Float, tag: String = "") {
+  Row(
+    Modifier
+      .height(px.dp(height))
+      .clip(RoundedCornerShape(px.dp(18f)))
+      .background(ink.surf)
+      .border(px.dp(1.5f), ink.line, RoundedCornerShape(px.dp(18f)))
+      .padding(start = px.dp(12f), end = px.dp(16f))
+      .testTag("saved"),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    StrokeIcon(px.dp(20f), "savedIcon", "savedCheck", ink.acc) { strokeIcon(listOf(IconPath(CHECK, ink.acc)), 3f, StrokeCap.Round, StrokeJoin.Round) }
+    Spacer(Modifier.width(px.dp(6f)))
+    Line(WatchCopy.SAVED, px, LogLayout.grown(20f, 18f, k), FontWeight.Bold, ink.ink, tag = tag)
+  }
+}
+
+/** R-1177 (F604): only what is special about this set ([kind] = [WatchCopy.kindOfSet]). Which set it is stands on the phone. */
+@Composable
+private fun KindLine(px: Px, isNew: Boolean, kind: String, size: Float, lineHeight: Float, newInk: Color, kindInk: Color, edgeInk: Color) {
+  if (!isNew && kind.isEmpty()) return
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    if (isNew) Line(WatchCopy.NEW_EXERCISE, px, size, FontWeight.Bold, newInk, lineHeight = lineHeight, tag = "newExercise")
+    if (kind == WatchCopy.WARM_UP_CHIP) {
+      // R-674 feel review (30 Nov 2026): in a pill, so a warm-up stands out from a working set at a glance.
+      if (isNew) Spacer(Modifier.width(px.dp(8f)))
+      val chip = RoundedCornerShape(px.dp(14f * px.labelScale))
+      Box(Modifier.border(px.dp(1.5f), edgeInk, chip).padding(horizontal = px.dp(10f)).testTag("warmUp"), contentAlignment = Alignment.Center) {
+        Line(kind, px, size, FontWeight.Bold, kindInk, lineHeight = lineHeight, tag = "setKind")
+      }
+    } else if (kind.isNotEmpty()) {
+      if (isNew) {
+        Spacer(Modifier.width(px.dp(6f)))
+        Line("·", px, size, FontWeight.SemiBold, edgeInk, lineHeight = lineHeight)
+        Spacer(Modifier.width(px.dp(6f)))
+      }
+      Line(kind, px, size, FontWeight.Bold, kindInk, lineHeight = lineHeight, tag = "setKind")
+    }
+  }
+}
+
+/** R-1177: a line with no words, exactly as high as one with words, so nothing moves when words come or go. */
+@Composable
+private fun EmptyLine(px: Px, size: Float, lineHeight: Float) {
+  Line(" ", px, size, FontWeight.Medium, Color.Transparent, Modifier.clearAndSetSemantics {}, lineHeight = lineHeight)
 }
 
 // ------------------------------------------------------------------ 1 / 2a / 2b. next set
@@ -483,10 +623,10 @@ private fun NextSetScreen(
       .focusable(),
   ) {
     TopBar(px, now, heart, ambient, ink.grey, ink)
-    // The name, the set and Previous sit above the pills (bottom-aligned, as the design's stack).
+    // The name, what is special about the set and Previous stand above the pills, in the middle of their box (R-1177).
     val k = px.labelScale
     val stackH = LogLayout.nextSetStack(k)
-    // R-354: "Set 2 of 4" and "Previous ..." 18 -> 20 px (unchanged at the largest text size).
+    // R-354: "Previous ..." 18 -> 20 px (unchanged at the largest text size).
     val small = LogLayout.grown(20f, 18f, k)
     // One column: a taller stack (a long name at the largest text) pushes the pills down instead
     // of sliding under them (3 Nov render: "Previous" was hidden).
@@ -494,59 +634,60 @@ private fun NextSetScreen(
     // name at the largest text): then 10 px under them. At the largest text the stack's lines sit tighter.
     val tight = LogLayout.tight(k)
     val top = LogLayout.nextSetTop(k)
+    val kind = WatchCopy.kindOfSet(card.setLabel, e.warm)
+    // R-873 (F309, F585): "New exercise", in place of the screen that stood before this one.
+    val isNew = LogFlow.newExercise(ui, snap)
+    // R-1177: with no rest after Done, two equal sets look the same: "Saved" says that the set was taken.
+    val saved = LogFlow.showSaved(ui, now)
+    val lh = if (tight) 1.1f else 1.25f
+    // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
+    // R-1179: it gives its line to "Saving…", as Previous does, so nothing moves.
+    val tipHere = !sending && LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)
+    // R-674 e: a grey Done says what it needs ("Set reps first"). The line sits here, over the boxes it names:
+    // under the round Done the screen's edge would cut it.
+    // Review fix: the missing line wins over "Turn the crown" (the pick now stays, so a grey Done would otherwise
+    // say nothing while a box is picked); the dim screen shows no crown hint (a turn there only wakes the watch).
+    // R-1164: a set with no box on the watch and no row from the phone: "Log this set on your phone".
+    val need = if (sending) null else LogMath.missing(e, w, r) ?: LogMath.onPhone(snap)
+    val hint = adjust != Adjust.NONE && !ambient
+    val sub = when {
+      sending -> WatchCopy.SAVING
+      need != null -> need
+      hint -> LogMath.crownHint(adjust, e)
+      tipHere -> ""
+      else -> card.previous.orEmpty()
+    }
+    val rows = 1 + listOf(kind.isNotEmpty() || isNew, tipHere && sub.isNotEmpty()).count { it }
     Column(Modifier.fillMaxWidth().padding(top = px.dp(top)), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(Modifier.fillMaxWidth().heightIn(min = px.dp(LogLayout.BUTTON_TOP - 10f - top)), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(
       Modifier.fillMaxWidth().heightIn(min = px.dp(stackH)),
-      verticalArrangement = Arrangement.spacedBy(px.dp(if (tight) 2f else 4f), Alignment.Bottom),
+      verticalArrangement = Arrangement.spacedBy(px.dp(LogLayout.nextSetGap(k, rows)), Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       if (card.exercise.isNotEmpty()) {
         Line(card.exercise, px, 22f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.ink, spacing = -0.01f, lineHeight = if (tight) 1f else 1.1f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "exercise", label = true, minSize = 16f / k)
       }
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        // R-674 item 11: "Warm-up" written out (was a lone "W"), not shown twice when the set line says it.
-        if (LogMath.showsWarmChip(e, card.setLabel)) {
-          val chip = RoundedCornerShape(px.dp(12f * k))
-          Box(
-            Modifier.height(px.dp(24f * k)).border(px.dp(1.5f), ink.grey, chip).padding(horizontal = px.dp(8f)).testTag("warmUp"),
-            contentAlignment = Alignment.Center,
-          ) {
-            Line(WatchCopy.WARM_UP_CHIP, px, 14f, FontWeight.ExtraBold, ink.ink, label = true)
+      KindLine(px, isNew, kind, small, lh, if (ambient) ink.grey else ink.acc, ink.ink, ink.grey)
+      if (tipHere && !(saved && sub.isEmpty())) {
+        // R-1179: 392 px: the letters stand highest with "Set reps first" under them, and the glass has about 407 px there.
+        Line(WatchCopy.dialTip(e), px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 392f, tag = "dialTip", minSize = 14f)
+      }
+      if (saved) {
+        // The chip stands out of its line a little, so nothing moves when it comes and goes: its own box is 0 high.
+        Box(contentAlignment = Alignment.Center) {
+          EmptyLine(px, small, lh)
+          Box(Modifier.height(0.dp).wrapContentHeight(unbounded = true)) {
+            SavedChip(px, ink, k, LogLayout.SAVED_H_SET, tag = "savedLine")
           }
-          Spacer(Modifier.width(px.dp(8f)))
         }
-        if (LogMath.warmLabelPill(card.setLabel)) {
-          // R-674 feel review (30 Nov 2026): the set line "Warm-up 1 of 2" sits in the pill itself, so a warm-up
-          // still stands out from a working set at a glance (the lone "W" did that before).
-          val chip = RoundedCornerShape(px.dp(14f * k))
-          Box(Modifier.border(px.dp(1.5f), ink.grey, chip).padding(horizontal = px.dp(10f)).testTag("warmUp"), contentAlignment = Alignment.Center) {
-            Line(card.setLabel, px, small, FontWeight.Bold, ink.ink, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, tag = "setLabel")
-          }
-        } else if (card.setLabel.isNotEmpty()) {
-          Line(card.setLabel, px, small, FontWeight.SemiBold, ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, tag = "setLabel")
-        }
-      }
-      // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
-      val tipHere = LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)
-      if (tipHere) {
-        Line(WatchCopy.DIAL_TIP, px, small, FontWeight.SemiBold, ink.ink, lineHeight = if (tight) 1.1f else 1.25f, maxWidth = 360f, tag = "dialTip", minSize = 14f)
-      }
-      // R-674 e: a grey Done says what it needs ("Set reps first"). The line sits here, over the boxes it names:
-      // under the round Done the screen's edge would cut it.
-      // Review fix: the missing line wins over "Turn the crown" (the pick now stays, so a grey Done would otherwise
-      // say nothing while a box is picked); the dim screen shows no crown hint (a turn there only wakes the watch).
-      val need = if (sending) null else LogMath.missing(e, w, r)
-      val hint = adjust != Adjust.NONE && !ambient
-      val sub = when {
-        need != null -> need
-        hint -> LogMath.crownHint(adjust, e)
-        tipHere -> ""
-        else -> card.previous.orEmpty()
-      }
-      if (sub.isNotEmpty()) {
-        val loud = hint || need != null
-        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, maxWidth = 360f, tag = if (need != null) "missing" else "previous")
+      } else if (sub.isNotEmpty()) {
+        val loud = !sending && (hint || need != null)
+        val tag = if (sending) "saving" else if (need != null) "missing" else "previous"
+        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = lh, tabular = true, maxWidth = 360f, tag = tag)
+      } else if (!tipHere) {
+        // The empty last line: the name stays where it is when words come.
+        EmptyLine(px, small, lh)
       }
     }
     // The big numbers, fixed size whatever the text size.
@@ -575,7 +716,7 @@ private fun NextSetScreen(
     }
     }
     Spacer(Modifier.height(px.dp(10f)))
-    RoundButton(px, ambient, LogMath.canLog(snap.row, e, w, r) && !sending, arrow = false, tag = "done", top = null, onClick = actions.onDone)
+    DoneButton(px, ambient, LogMath.canLog(snap.row, e, w, r) && !sending, actions.onDone)
     }
     // The crown's arc at the right edge (design: 6 px, 68 to 112 degrees from 12 o'clock), next to the dial.
     // R-455: shown at rest too, dim ([CROWN_ARC_REST] of the accent), so the dial reads as live; full accent while
@@ -665,7 +806,8 @@ private fun EffortScreen(
   val k = px.labelScale
   val setSize = LogLayout.grown(20f, 18f, k)
   Centered(px, LogLayout.effortTop(k)) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(px.dp(2f))) {
+    // No extra space between the two lines (it was 2 px): the title keeps 4 dp to the buttons on the smallest watch.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
       if (e != null) {
         val w = if (held != null) held.weight else LogMath.weight(ui, e, rowKey)
         val r = if (held != null) held.reps else LogMath.repsNow(ui, e, rowKey)
@@ -679,12 +821,11 @@ private fun EffortScreen(
   }
   val gridTop = LogLayout.effortGridTop(k)
   for ((i, v) in LogMath.RPE.withIndex()) {
-    val col = i % 4
-    val row = i / 4
+    val (left, row, width) = LogLayout.effortPill(i)
     val shape = RoundedCornerShape(px.dp(32f))
     Box(
       Modifier
-        .at(px, 51f + col * 90f, gridTop + row * 70f, 84f, 64f)
+        .at(px, left, gridTop + row * 70f, width, 64f)
         .clip(shape)
         .background(ink.surf)
         .border(px.dp(2f), ink.line, shape)
@@ -716,58 +857,185 @@ private fun RestScreen(
   status: String?,
   warmNext: Boolean = false,
   nextKnown: Boolean = true,
+  heartCan: Boolean = false,
+  stepsCan: Boolean = false,
+  steps: Long? = null,
+  wallClock: () -> Long = { now },
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
-  TopBar(px, now, heart, ambient, ink.grey, ink, ring = true)
+  // F378 (owner, 23 Dec 2026): the time of day alone at the top, larger; the heart rate moved down ([RestVitals]).
+  RestClock(px, now, ambient, ink)
   val savedChip = LogFlow.showSaved(ui, now)
   // R-354: the small lines 2 px bigger at the normal text size (as before at the largest).
   val k = px.labelScale
+  // F378: after the final set no exercise comes, so its place says "All sets done" (the line below says what to do).
+  val done = card.setLabel.isEmpty() && status == WatchCopy.ALL_SETS_DONE
+  val top = if (done) WatchCopy.ALL_SETS_DONE_SHORT else card.exercise
   // R-343 (owner, 5 Nov 2026: "During the rest time, it's not showing the exercise name"): the exercise the next
   // set belongs to sits above the countdown, one line; the "Saved" chip takes its place for its few seconds.
-  if (!savedChip && card.exercise.isNotEmpty()) {
+  if (!savedChip && top.isNotEmpty()) {
     Centered(px, 82f + LogLayout.REST_SHIFT) {
-      Line(card.exercise, px, LogLayout.grown(22f, 20f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
+      Line(top, px, LogLayout.grown(22f, 20f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
     }
   }
   if (savedChip) {
-    Centered(px, 80f + LogLayout.REST_SHIFT) {
-      Row(
-        Modifier
-          .height(px.dp(34f))
-          .clip(RoundedCornerShape(px.dp(18f)))
-          .background(ink.surf)
-          .border(px.dp(1.5f), ink.line, RoundedCornerShape(px.dp(18f)))
-          .padding(start = px.dp(12f), end = px.dp(16f))
-          .testTag("saved"),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        StrokeIcon(px.dp(20f), "savedIcon", "savedCheck", ink.acc) { strokeIcon(listOf(IconPath(CHECK, ink.acc)), 3f, StrokeCap.Round, StrokeJoin.Round) }
-        Spacer(Modifier.width(px.dp(6f)))
-        Line(WatchCopy.SAVED, px, LogLayout.grown(20f, 18f, k), FontWeight.Bold, ink.ink)
-      }
-    }
+    Centered(px, 80f + LogLayout.REST_SHIFT) { SavedChip(px, ink, k, LogLayout.SAVED_H) }
   }
   val clock = LogMath.restClock(RestText.secondsLeft(now, rest.endsAt), ambient)
   // R-368 (owner, 5 Nov 2026: "make the timer about 15% smaller and move it up a bit"): 92 -> 78 px (76 -> 65 for
   // "10:00"), its digits now centred between the name and Previous (Previous and Next stay where they were).
-  Centered(px, LogLayout.REST_CLOCK_TOP) {
+  // F378: the smaller "10:00" starts lower, so its digits stay level with −15s and +15s, as "1:23" does.
+  Centered(px, LogLayout.REST_CLOCK_TOP + if (clock.length > 4) LogLayout.REST_CLOCK_LONG_DOWN else 0f) {
     Line(clock, px, if (clock.length > 4) 65f else 78f, if (ambient) FontWeight.Medium else FontWeight.ExtraBold, ink.ink, spacing = -0.045f, lineHeight = 1f, tabular = true, tag = "countdown")
   }
   if (!ambient) {
     RoundSmall(px, LogLayout.STEP_CENTRE_X, WatchCopy.MINUS_15, "minus15", actions.onMinus15)
     RoundSmall(px, 456f - LogLayout.STEP_CENTRE_X, WatchCopy.PLUS_15, "plus15", actions.onPlus15)
   }
-  if (card.setLabel.isEmpty() && status != null) {
-    Centered(px, 220f + LogLayout.REST_SHIFT) { Line(status, px, LogLayout.grown(20f, 18f, k), FontWeight.SemiBold, ink.grey, lineHeight = 1.25f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "status") }
+  // The phone's other words without a set ("Add an exercise on your phone.") can need two lines.
+  val words = card.setLabel.isEmpty() && status != null && !done
+  if (done) {
+    // F378: one line where Previous stands; "End rest" keeps its normal place under it.
+    Centered(px, 220f + LogLayout.REST_SHIFT) { Line(WatchCopy.TAP_FINISH, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, maxWidth = 330f, maxLines = 1, tag = "status", minSize = LINE_MIN) }
+  } else if (card.setLabel.isEmpty() && status != null) {
+    // F378: two lines, 8 px higher and tighter, so "End rest" fits under them (both at the size of the normal text
+    // size, so they never touch the numbers below).
+    Centered(px, 212f + LogLayout.REST_SHIFT) { Line(status, px, 20f, FontWeight.SemiBold, ink.grey, lineHeight = 1.15f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "status") }
   } else {
-    // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above Skip.
+    // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above the numbers.
     card.previous?.let { Centered(px, 220f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "previous", minSize = LINE_MIN) } }
-    // R-674 item 11: "Next: set 3 of 4, 62.5 kg × 8" (or "final set", "warm-up"); the older line when no numbers came.
-    // Review fix: nothing until the phone has named the next row (the card still holds the set just done).
-    (if (nextKnown) WatchCopy.restNext(card, warmNext) ?: card.next else null)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
   }
-  if (!ambient) PillButton(px, 158f, 292f + LogLayout.REST_SHIFT, 140f, 90f, WatchCopy.SKIP, false, "skipRest", actions.onSkipRest)
+  // F378 (owner, 23 Dec 2026: "Remove skip button and use that to show heart rate on left and steps on right"): the
+  // orange line ([WatchCopy.restLine]) ends the rest, as Skip did. Bright, an arrow at its end says so. Dim, "End rest"
+  // does not show: a tap there only wakes the watch.
+  val said = WatchCopy.restLine(card, warmNext, nextKnown, now - ui.sentAt)
+  val line = said?.takeIf { !ambient || it != WatchCopy.END_REST }
+  val finger = remember { MutableInteractionSource() }
+  val pressed by finger.collectIsPressedAsState()
+  // When the line first showed in this rest (0 = not yet); a plain holder, so writing it draws nothing again.
+  val lineAt = remember(rest.startedAt) { longArrayOf(0L) }
+  // Gone while the phone names no set: when it comes back in the same rest, it waits its second again.
+  if (said == null) lineAt[0] = 0L
+  if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
+  val taps = !ambient && line != null && LogLayout.lineTaps(lineAt[0], wallClock())
+  if (line != null) {
+    Centered(px, (if (words) 260f else 246f) + LogLayout.REST_SHIFT) {
+      Line(
+        if (ambient) line else "$line ›",
+        px,
+        if (words) 24f else LogLayout.grown(24f, 22f, k),
+        if (ambient) FontWeight.Medium else FontWeight.Bold,
+        // The press look: no grey box, the line is white while the finger is down.
+        if (pressed && !ambient) ink.ink else ink.acc,
+        // R-1173: the tap area lies over the line and says it ([EndRestArea]), so a screen reader never reads it twice.
+        modifier = if (taps) Modifier.clearAndSetSemantics {} else Modifier,
+        lineHeight = 1.2f,
+        tabular = true,
+        maxWidth = 330f,
+        tag = "next",
+        minSize = 16f,
+      )
+    }
+  }
+  if (taps && line != null) EndRestArea(px, finger, WatchCopy.restLineSpoken(line), actions.onSkipRest)
+  RestVitals(px, heart, steps, LogLayout.vitalPlaces(heartCan, stepsCan), ambient, ink)
+}
+
+/**
+ * F378: the tap area of the orange line, wider and higher than its words. It has no look of its own (the line turns
+ * white, [finger]). Compose makes a small tap area larger by itself, and then it would lie over the countdown and the
+ * numbers: here it is exactly its box. It covers the whole line, and a screen reader skips what is covered (cloud watch,
+ * 454 px, 24 Dec 2026), so [spoken] says the line too.
+ */
+@Composable
+private fun EndRestArea(px: Px, finger: MutableInteractionSource, spoken: String, onEnd: () -> Unit) {
+  val current = LocalViewConfiguration.current
+  val exact = remember(current) {
+    object : ViewConfiguration by current {
+      override val minimumTouchTargetSize: DpSize get() = DpSize.Zero
+    }
+  }
+  CompositionLocalProvider(LocalViewConfiguration provides exact) {
+    Box(
+      Modifier
+        .at(px, LogLayout.END_REST_LEFT, LogLayout.END_REST_TOP, LogLayout.END_REST_W, LogLayout.END_REST_H)
+        .clickable(interactionSource = finger, indication = null, onClick = onEnd)
+        .semantics { contentDescription = spoken }
+        .testTag("endRest"),
+    )
+  }
+}
+
+/** F378: the time of day alone at the top of the rest screen, larger than in [TopBar] (22 px); the same format. */
+@Composable
+private fun RestClock(px: Px, now: Long, ambient: Boolean, ink: LogInk) {
+  val minute = now / 60_000L
+  val format = TimeTextDefaults.timeFormat()
+  val time = remember(minute, format) { android.text.format.DateFormat.format(format, now).toString() }
+  Centered(px, LogLayout.REST_TIME_TOP) {
+    Line(time, px, LogLayout.REST_TIME, FontWeight.SemiBold, if (ambient) ink.grey else Color(0xFFD0D0D0), spacing = 0f, lineHeight = 1.15f, tabular = true, tag = "clock")
+  }
+}
+
+/**
+ * F378: the heart rate left and the steps of the day right, where Skip was; one alone sits in the middle ([places],
+ * [LogLayout.vitalPlaces]). A number that is not there leaves its place empty, and nothing else moves.
+ */
+@Composable
+private fun RestVitals(px: Px, heart: WatchCopy.HeartLine?, steps: Long?, places: Pair<Float?, Float?>, ambient: Boolean, ink: LogInk) {
+  val number = if (ambient) DimHeart.numberInk(palette(true)) else ink.ink
+  val heartX = places.first
+  val stepsX = places.second
+  if (heart != null && heartX != null) {
+    val word = heart.text.removePrefix(WatchCopy.HEART).trim()
+    val digits = word.all { it.isDigit() || it == '—' }
+    val live = if (ambient) DimHeart.markInk(palette(true), heart.waiting) else HeartInk.mark(ink.acc, ink.grey, heart.waiting)
+    Vital(px, heartX, word, digits, "bpm", HEART_FILL, live, if (heart.waiting) ink.grey else number, ambient, ink, "heart", heartSpeech(heart))
+  }
+  if (steps != null && stepsX != null) {
+    val text = String.format(java.util.Locale.US, "%,d", steps)
+    Vital(px, stepsX, text, true, "steps", STEPS_FILL, ink.grey, number, ambient, ink, "steps", Modifier)
+  }
+}
+
+/** F378: one number of the rest screen: the number (or the heart's words, smaller), under it its mark and its name. */
+@Composable
+private fun Vital(
+  px: Px,
+  centreX: Float,
+  text: String,
+  digits: Boolean,
+  unit: String,
+  icon: String,
+  iconInk: Color,
+  textInk: Color,
+  ambient: Boolean,
+  ink: LogInk,
+  tag: String,
+  speech: Modifier,
+) {
+  val room = LogLayout.VITAL_W
+  Box(
+    Modifier
+      .at(px, centreX - room / 2f, LogLayout.VITAL_TOP, room, LogLayout.VITAL_H)
+      // A tap here is taken and does nothing, so it can never end the rest (dim, no part takes a tap).
+      .then(if (ambient) Modifier else Modifier.pointerInput(Unit) { detectTapGestures {} }),
+    contentAlignment = Alignment.TopCenter,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      // The font's own box around a number is higher than this place: it may stand out below, so the tail of the comma
+      // in "6,420" is never cut off. The words ("Check strap") stand in the middle.
+      Box(Modifier.height(px.dp(LogLayout.VITAL_NUMBER_H)).wrapContentHeight(if (digits) Alignment.Top else Alignment.CenterVertically, unbounded = true)) {
+        Line(text, px, if (digits) 36f else 22f, if (ambient) FontWeight.Medium else FontWeight.Bold, textInk, modifier = speech, spacing = -0.02f, lineHeight = 1.1f, tabular = true, maxWidth = room, tag = tag, minSize = 18f)
+      }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        StrokeIcon(px.dp(18f), "${tag}Icon", tag, iconInk) { fillIcon(icon, iconInk) }
+        Spacer(Modifier.width(px.dp(5f)))
+        Line(unit, px, 20f, FontWeight.Medium, ink.grey, lineHeight = 1.2f, tag = "${tag}Unit")
+      }
+    }
+  }
 }
 
 /**
@@ -790,12 +1058,12 @@ private fun RoundSmall(px: Px, centreX: Float, text: String, tag: String, onClic
 // ------------------------------------------------------------------ 5. rest is over
 
 @Composable
-private fun RestOverScreen(snap: WatchState.Snapshot, card: SetCard, ambient: Boolean, px: Px, now: Long, status: String?) {
+private fun RestOverScreen(snap: WatchState.Snapshot, card: SetCard, ambient: Boolean, px: Px, now: Long, ui: LogUi, status: String?) {
   val ink = logInk(ambient)
   val text = if (ambient) ink.ink else Color.Black
   Ring(218f, if (ambient) 2f else 4f, Color.Transparent, if (ambient) ink.acc else Color.Black, LogFlow.overLeft(snap.overAt, now), "overRing")
   TopBar(px, now, null, ambient, if (ambient) ink.grey else Color.Black, ink)
-  // R-354: the set, Previous and "Next" lines 20 -> 22 px (as before at the largest text size).
+  // R-354: Previous, "Next" and the kind of the set (R-1177) 20 -> 22 px (as before at the largest text size).
   val small = LogLayout.grown(22f, 20f, px.labelScale)
   Column(
     Modifier.fillMaxSize().padding(top = px.dp(20f), start = px.dp(64f), end = px.dp(64f)),
@@ -804,7 +1072,7 @@ private fun RestOverScreen(snap: WatchState.Snapshot, card: SetCard, ambient: Bo
   ) {
     Line(WatchCopy.REST_IS_OVER, px, 52f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, text, Modifier.padding(bottom = px.dp(10f)), spacing = -0.03f, lineHeight = 1.02f, maxLines = 2, balanced = true, tag = "restIsOver")
     if (card.setLabel.isNotEmpty()) {
-      Line(card.setLabel, px, small, FontWeight.Bold, text, tabular = true, tag = "setLabel")
+      KindLine(px, LogFlow.newExercise(ui, snap), WatchCopy.kindOfSet(card.setLabel, snap.entry?.warm == true), small, 1.25f, text, text, text)
       card.previous?.let { Line(it, px, small, FontWeight.SemiBold, text, tabular = true, maxWidth = 340f, tag = "previous", minSize = LINE_MIN) }
       val goal = snap.next.goal.trim()
       if (goal.isNotEmpty()) {
@@ -819,80 +1087,6 @@ private fun RestOverScreen(snap: WatchState.Snapshot, card: SetCard, ambient: Bo
     }
   }
 }
-
-// ------------------------------------------------------------------ 6. exercise done
-
-@Composable
-private fun ExerciseDoneScreen(
-  snap: WatchState.Snapshot,
-  card: SetCard,
-  heart: WatchCopy.HeartLine?,
-  ambient: Boolean,
-  px: Px,
-  now: Long,
-  ui: LogUi,
-  actions: LogActions,
-) {
-  val ink = logInk(ambient)
-  var drag by remember { mutableFloatStateOf(0f) }
-  Box(
-    Modifier
-      .fillMaxSize()
-      .then(
-        if (ambient) {
-          Modifier
-        } else {
-          // A swipe to the left is Go too (a swipe to the right stays the watch's own "back").
-          Modifier.pointerInput(Unit) {
-            detectHorizontalDragGestures(
-              onDragStart = { drag = 0f },
-              onDragEnd = {
-                if (drag < -SWIPE_PX * density) actions.onGo()
-                drag = 0f
-              },
-            ) { _, dx -> drag += dx }
-          }
-        },
-      ),
-  ) {
-    TopBar(px, now, heart, ambient, ink.grey, ink)
-    // R-368 (owner, 5 Nov 2026: "remove the 4 sets done line, then space everything equally"): "Next exercise",
-    // the name, Previous and the goal share the room between the time row and Go with equal gaps. The boxes are
-    // spread evenly; the padding below evens out what the eye sees (a 32 px name and the 44 px goal carry more
-    // empty line space than the 20 px lines; measured on the 5 Nov render), and keeps 14 px above Go at the
-    // largest text. The 32 px name stays 32 px
-    // at every text size (a headline, like the big numbers) and only steps down for a name too long for two lines.
-    val k = px.labelScale
-    val small = LogLayout.grown(20f, 18f, k)
-    val top = LogLayout.topBarBottom(k)
-    val tight = LogLayout.tight(k)
-    val lh = 1.05f
-    // Go sits in the same column: at its usual 304 px unless the words reach it, then right under them.
-    Column(Modifier.fillMaxWidth().padding(top = px.dp(top)), horizontalAlignment = Alignment.CenterHorizontally) {
-    Column(
-      Modifier.fillMaxWidth().heightIn(min = px.dp(LogLayout.BUTTON_TOP - top)),
-      verticalArrangement = Arrangement.SpaceEvenly,
-      horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-      Line(WatchCopy.NEXT_EXERCISE, px, small, FontWeight.SemiBold, ink.grey, Modifier.padding(top = px.dp(7f)), lineHeight = lh)
-      Line(card.exercise, px, 32f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.ink, Modifier.padding(top = px.dp(1f)), spacing = -0.02f, lineHeight = if (tight) 1f else 1.05f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "exercise", minSize = 16f)
-      card.previous?.let { Line(it, px, small, FontWeight.Medium, ink.grey, lineHeight = lh, tabular = true, maxWidth = 330f, tag = "previous", minSize = LINE_MIN) }
-      val goal = snap.next.goal.trim()
-      if (goal.isNotEmpty()) {
-        Row(Modifier.padding(top = px.dp(5f), bottom = px.dp(14f)), verticalAlignment = Alignment.Bottom) {
-          Line(WatchCopy.NEXT, px, small, FontWeight.Bold, ink.acc, Modifier.alignByBaseline())
-          Spacer(Modifier.width(px.dp(10f)))
-          Line(goal, px, if (goal.length > 10) 32f else 44f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.acc, Modifier.alignByBaseline(), spacing = -0.03f, lineHeight = 1f, tabular = true, maxWidth = 300f, tag = "next")
-        }
-      }
-    }
-    RoundButton(px, ambient, true, arrow = true, tag = "go", top = null, onClick = actions.onGo)
-    }
-  }
-}
-
-/** How far (dp) a left swipe must go to count as Go. */
-private const val SWIPE_PX = 48f
 
 // ------------------------------------------------------------------ 7. not saved
 
