@@ -24,6 +24,7 @@ const row = (workoutId: string, dateISO: string, exerciseId: string, name: strin
   name,
   weightKg,
   reps,
+  kg: weightKg * reps,
 });
 
 const record = (exerciseId: string, name: string, weightKg: number, reps: number, dateISO: string): TrainerRecordRow => ({ exerciseId, name, weightKg, reps, dateISO });
@@ -36,7 +37,7 @@ describe('weeks', () => {
     expect(trainerFrom(TODAY)).toBe('2026-08-17');
   });
 
-  it('12 weeks newest first, empty weeks kept, workouts counted once, kg = weight x reps', () => {
+  it('12 weeks newest first, empty weeks kept, workouts counted once, kg = the counted kg of the sets', () => {
     const s = trainerSummaryFrom(
       [
         row('w1', '2026-11-02', 'lp', 'Leg press', 100, 10),

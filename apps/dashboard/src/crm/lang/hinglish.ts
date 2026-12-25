@@ -781,7 +781,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Goal (kg lifted in total)': 'Goal (kul kitne kg)',
   'Goal (number of days with a visit)': 'Goal (kitne din gym aana hai)',
   'The app counts up to 3 workouts a day for each member.': 'App har member ke ek din mein 3 workouts tak ginta hai.',
-  'Total kg a member lifts in these days, counted from the app.': 'In dino mein member kul kitne kg uthata hai, app se gina jaata hai.',
+  'Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.':
+    'In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.88.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. In dono mein purane versions body weight bhi ginte hain.',
   'A member counts once a day, at the desk or with the QR code.': 'Har member ka din mein ek hi visit ginta hai, desk par ya QR code se.',
   'First day': 'Pehla din',
   'Today or a later day, up to 60 days from today.': 'Aaj ya baad ka koi din, aaj se 60 din tak.',
@@ -904,6 +905,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No member has logged a workout in the last 30 days yet.': 'Pichhle 30 din mein kisi member ne abhi tak workout log nahi kiya hai.',
   '{n} of your members trained in the last 30 days.': 'Aapke {n} members ne pichhle 30 din mein training ki.',
   'Rank by': 'Kis hisaab se rank',
+  'No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app.':
+    'Abhi dikhane ke liye koi kg nahi hai. Members ke MettleUp app mein weight wala workout save karne ke baad total dikhte hain.',
   'Nobody to show yet. Totals appear after members train and open the MettleUp app.':
     'Abhi dikhane ke liye koi nahi hai. Members ke training karne aur MettleUp app kholne ke baad total dikhte hain.',
   'Top {n} by {what}': '{what} ke hisaab se top {n}',

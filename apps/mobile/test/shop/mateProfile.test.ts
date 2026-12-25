@@ -20,8 +20,8 @@ const TODAY = '2026-10-28';
 const set = (weightKg: number, reps: number, isWarmup = false) => ({ weightKg, reps, isWarmup });
 const ex = (id: string, name: string, sets: ReturnType<typeof set>[]) => ({ exercise: { id, name }, sets });
 
-function workout(id: string, dateISO: string, exercises: LocalWorkout['exercises'], title = 'Push 1'): LocalWorkout {
-  return { id, dateISO, title, exercises };
+function workout(id: string, dateISO: string, exercises: LocalWorkout['exercises'], title = 'Push 1', barKg = 0): LocalWorkout {
+  return { id, dateISO, title, exercises, barKg };
 }
 
 describe('bestSet', () => {
@@ -46,7 +46,7 @@ describe('mateShareFrom: what leaves the phone', () => {
   it('name, minutes, kg lifted and each exercise best set; no sets list', () => {
     const s = mateShareFrom(
       '  Leg day   lover ',
-      [workout('w1', TODAY, [ex('bench', 'Bench Press', [set(40, 12, true), set(60, 8), set(60, 6)]), ex('pull', 'Pull Up', [set(0, 12)])])],
+      [workout('w1', TODAY, [ex('bench', 'Bench Press', [set(40, 12, true), set(60, 8), set(60, 6)]), ex('pull', 'Pull Up', [set(0, 12)])], 'Push 1', 840)],
       totals,
       keys,
       TODAY,
@@ -76,6 +76,12 @@ describe('mateShareFrom: what leaves the phone', () => {
     const s = mateShareFrom(null, [workout('w1', TODAY, [ex('pull', 'Pull Up', [set(0, 10), set(0, 8)])])], [{ sessionId: 'w1', durationSec: 600, volumeKg: 1440 }], new Map(), TODAY);
     expect(s.workouts[0]!.kg).toBe(0);
     expect(s.workouts[0]!.ex[0]).toEqual({ n: 'Pull Up', k: null, w: 0, r: 10 });
+  });
+
+  it('R-1143: the counted kg goes out, never below 0 and never above the total of the app', () => {
+    const kg = (barKg: number, volumeKg: number) =>
+      mateShareFrom(null, [workout('w1', TODAY, [ex('curl', 'Curl', [set(10, 10)])], 'Push 1', barKg)], [{ sessionId: 'w1', durationSec: 0, volumeKg }], new Map(), TODAY).workouts[0]!.kg;
+    expect([kg(600, 600), kg(900, 600), kg(-5, 600), kg(600, 0)]).toEqual([600, 600, 0, 600]);
   });
 
   it('only the last 60 days, at most 30 workouts and 8 exercises each', () => {

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { boardDays, boardFromRow, challengeFill, type WorkoutTotal } from '@/shop/leaderboard';
 
 const TODAY = '2026-10-26';
-const w = (dateISO: string, volumeKg: number, sets = 5): WorkoutTotal => ({ dateISO, volumeKg, sets });
+const w = (dateISO: string, liftedKg: number, sets = 5): WorkoutTotal => ({ dateISO, liftedKg, sets });
 
 describe('day totals', () => {
   it('one entry per day with workouts, oldest first, days with none left out', () => {

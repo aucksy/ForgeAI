@@ -169,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
+      // R-1157: the leaderboard shows the kg you lift; waits for its own panel deploy, before the app release.
+      'pending-leaderboard-kg',
       // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
       'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.

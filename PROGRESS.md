@@ -11,6 +11,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1157 (openspec/changes/leaderboard-kg-you-lift; Android and iPhone): the leaderboard shows the kg you lift. The panel goes
+  live first (news entry `pending-leaderboard-kg`, two help articles). Its words name app version 0.88.0: when the release
+  has another number, change it there first. Cloud and phone runs not done yet.
+  What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
+  with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
   - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
@@ -23,6 +28,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
   showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
   `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
+- R-1143 part C (Android and iPhone): the kg that gym mates see, and the kg a week that the phone sends for the trainer, count
+  with the same rule as the leaderboard (R-1157), so it ships with R-1157 or after it, never before. The phone run
+  (uat-rel-r862-mate.yaml) is not done yet. What's new: "The kg lifted that your gym mates see now counts both dumbbells, as
+  your own app does." No line in the admin app's What's new: no screen there shows this number.
 - R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.

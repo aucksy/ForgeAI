@@ -1,0 +1,351 @@
+# R-1157 (leaderboard-kg-you-lift): the leaderboard shows the kg you lift. Run by part u_boardkg (run-device-qa.sh)
+# with the run's shop gym (TCODE / TGYM).
+# Pictures rel-boardkg-*.png.
+#  1. A set-up app with no gym (no sample data: the app never sends sample workouts) joins the gym from the Gym tab, as
+#     uat-gym-tab-join.yaml steps 1 to 5. The number is made up and no server is asked about it.
+#  2. An empty workout with "Weighted Dip", 3 sets of 8 reps with 10 kg added, finished.
+#  3. Gym tab, "Ranking", "Kg lifted": the line that says what counts, and "240 kg" in the row "You".
+#  4. NEGATIVE: "Workouts" shows "1 workout" in the row "You", and not that line.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. Join the gym from the Gym tab
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- openLink: "mettleup://qa-plan?find=none"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876500157"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible: "^Which gym do you train at[?]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+# The made-up answer goes off; the page stays under the link. The number that she verified is kept.
+- openLink: "mettleup://qa-plan?find=off"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- tapOn:
+    id: "find-gym-none-code"
+# The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- assertNotVisible:
+    id: "join-gym-card-set-typing"
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- inputText: "${TCODE}"
+- runFlow:
+    when:
+      notVisible: "^${TCODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${TCODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${TCODE}$"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join with this code$"
+- tapOn: "^Join with this code$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
+# The number is filled in, and the page says that WhatsApp is not needed again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876500157$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-proof-kept"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The join is the real one; "not on the list" after it is the made-up answer. The old app opened the waiting card here.
+# in-view: the card's title, read where the member lands
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-skip"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# ================================================================ 2. Weighted Dip, 3 x 8 with 10 kg added
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Start empty workout"
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Add exercise"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "weighted dip"
+      EX: "Weighted Dip"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 1 added weight, .*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 1 reps"
+      VALUE: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Weighted Dip set 1"
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Weighted Dip"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 2 added weight, .*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 2 reps"
+      VALUE: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Weighted Dip set 2"
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Weighted Dip"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 3 added weight, .*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Weighted Dip set 3 reps"
+      VALUE: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Weighted Dip set 3"
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow: sub-uat-r439-finish.yaml
+# ================================================================ 3. The Gym tab, "Ranking", "Kg lifted"
+# in-view: the phone's own question about notifications (asked once after the first workout), in front of everything
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the parts are pinned under the page title
+- extendedWaitUntil:
+    visible: "^Ranking$"
+    timeout: 30000
+# in-view: the same row, seen right above
+- tapOn: "^Ranking$"
+# The two lists come with the gym's answer. The card opens on "Workouts".
+- extendedWaitUntil:
+    visible: "^[0-9]+(st|nd|rd|th), You, 1 workout[.] That is you$"
+    timeout: 30000
+    optional: true
+# The phone may still have been sending this workout as the page was read: come back to the tab once, which reads again.
+- runFlow:
+    when:
+      notVisible: "^[0-9]+(st|nd|rd|th), You, 1 workout[.] That is you$"
+    commands:
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Profile$"
+          index: 0
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Gym$"
+          index: 0
+      # in-view: the parts are pinned under the page title
+      - extendedWaitUntil:
+          visible: "^Ranking$"
+          timeout: 30000
+      # in-view: the same row, seen right above
+      - tapOn: "^Ranking$"
+      - extendedWaitUntil:
+          visible: "^[0-9]+(st|nd|rd|th), You, 1 workout[.] That is you$"
+          timeout: 30000
+          optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Kg lifted$"
+- tapOn: "^Kg lifted$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number here counts the weight on the bar, dumbbells or machine[.] Pull-ups and dips count only the weight you add[.] Assisted pull-ups and dips count 0[.]$"
+# 3 sets x 8 reps x the 10 kg on the belt. With the body weight counted (the app before R-1157) this is another number.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^[0-9]+(st|nd|rd|th), You, 240 kg[.] That is you$"
+- takeScreenshot: rel-boardkg-1-kg-lifted
+# ================================================================ 4. NEGATIVE: "Workouts" has no such line
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Workouts$"
+- tapOn: "^Workouts$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^[0-9]+(st|nd|rd|th), You, 1 workout[.] That is you$"
+- assertNotVisible: "^Your number here counts.*"
+- takeScreenshot: rel-boardkg-2-workouts

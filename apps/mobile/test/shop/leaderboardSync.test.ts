@@ -8,17 +8,37 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem
 
 let answer: unknown = null;
 let calls = 0;
+let totalsFail = false;
+const pushed: unknown[] = [];
 vi.mock('@/shop/gymApi', () => ({
   apiBoard: async () => {
     calls += 1;
     if (answer instanceof Error) throw answer;
     return answer;
   },
-  apiBoardPush: async () => ({ ok: true, data: true }),
+  apiBoardPush: async (_key: string, days: unknown) => {
+    pushed.push(days);
+    return { ok: true, data: true };
+  },
 }));
+// R-1157: the leaderboard shows the kg you lift, so the day totals come from getLiftedTotalsBetween only.
+vi.mock('@/tracker/services/volumeService', () => ({
+  getLiftedTotalsBetween: async (_from: string, to: string) => {
+    if (totalsFail) throw new Error('the phone could not read the workouts');
+    return [{ sessionId: 's1', dateISO: to, liftedKg: 2400, sets: 9 }];
+  },
+  getSessionTotalsBetween: async () => {
+    throw new Error("the member's own totals are not for the leaderboard");
+  },
+}));
+vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
 
+import { todayISO } from '@/lib/date';
+import { useGymShop } from '@/shop/gymStore';
 import { boardFromRow } from '@/shop/leaderboard';
-import { boardIsLive, ensureBoardRead, onBoardLiveChange, peekBoard, readBoard, resetBoardSyncForTests } from '@/shop/leaderboardSync';
+import { boardIsLive, ensureBoardRead, onBoardLiveChange, peekBoard, pushBoard, readBoard, resetBoardSyncForTests } from '@/shop/leaderboardSync';
+import { setUnder18Hold } from '@/shop/termsReask';
 
 const LINK = { memberKey: 'k'.repeat(48), memberId: 'm1', gymId: 'g1', gymName: 'Iron Temple Fitness', joinCode: 'IRON01', name: 'Asha' };
 const BOARD = boardFromRow({ ok: true, gymName: 'Iron Temple', workouts: { top: [{ rank: 1, name: 'A member', value: 3, me: true }], me: { rank: 1, value: 3 } } })!;
@@ -83,5 +103,36 @@ describe('reading the board', () => {
     await ensureBoardRead(LINK);
     expect(calls).toBe(1);
     stop();
+  });
+});
+
+describe('sending the day totals (R-1157)', () => {
+  beforeEach(() => {
+    pushed.length = 0;
+    totalsFail = false;
+    // The app starts on hold until it has read that the member is not under 18.
+    setUnder18Hold(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  it('with no gym nothing is sent', async () => {
+    useGymShop.setState({ link: null });
+    expect(await pushBoard('workout')).toBe('no-gym');
+    expect(pushed).toEqual([]);
+  });
+
+  it('a saved workout sends the kg that the member lifted', async () => {
+    useGymShop.setState({ link: LINK });
+    expect(await pushBoard('workout')).toBe('sent');
+    expect(pushed).toEqual([[{ d: todayISO(), w: 1, kg: 2400 }]]);
+    useGymShop.setState({ link: null });
+  });
+
+  it('the phone cannot read the workouts: nothing is sent, not 0 kg', async () => {
+    useGymShop.setState({ link: LINK });
+    totalsFail = true;
+    expect(await pushBoard('workout')).toBe('failed');
+    expect(pushed).toEqual([]);
+    useGymShop.setState({ link: null });
   });
 });

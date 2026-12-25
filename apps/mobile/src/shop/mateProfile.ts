@@ -1,8 +1,8 @@
 /**
  * Gym mate profiles (R-164, supabase/migrations/0040_gym_mate_profiles.sql). The PURE half:
  *  - what this phone shares while "Let my gym mates see my workouts" is on (`mateShareFrom`): the
- *    (R-862: no bio) up to 30 workouts of the last 60 days, each with its name, minutes, kg lifted (bar
- *    weight only, `sharedKg`) and up to 8 exercises with their best set. No sets list,
+ *    (R-862: no bio) up to 30 workouts of the last 60 days, each with its name, minutes, kg lifted (counted
+ *    with `barSetKg`, `sharedKg`) and up to 8 exercises with their best set. No sets list,
  *    body weight, photo or note ever leaves the phone;
  *  - the gym's answers read defensively (`mateBoardFrom`, `mateProfileFrom`);
  *  - every word a member reads (MATE_WORDS, held to the member-words rules by a test).
@@ -62,6 +62,8 @@ export interface LocalWorkout {
     exercise: { id: string; name: string };
     sets: { weightKg: number; reps: number; isWarmup: boolean }[];
   }[];
+  /** The kg of its working sets, counted with `barSetKg` (never the body weight). */
+  barKg: number;
 }
 
 /** The same workout's length and kg lifted by the app's one rule (getSessionTotalsBetween). */
@@ -95,21 +97,13 @@ export function bestSet(sets: LocalWorkout['exercises'][number]['sets']): { w: n
 }
 
 /**
- * The kg a mate sees for one workout: only the weight on the bar or in the hands (working sets,
- * weight x reps), never the body-weight part the app's own kg-lifted rule adds for pull-ups and
- * dips. With that part in, a mate could divide a pull-up workout's kg by its reps and get the
- * member's body weight (0.60.0 review). Capped by the app's own total when it is known. PURE.
+ * The kg a mate sees for one workout: counted with `barSetKg` (mateSync.ts fills `barKg`), so two dumbbells count
+ * two times and the body-weight part that the app's own kg-lifted rule adds for pull-ups and dips is never in it.
+ * With that part in, a mate could divide a pull-up workout's kg by its reps and get the member's body weight
+ * (0.60.0 review). Never below 0; capped by the app's own total when it is known. PURE.
  */
 export function sharedKg(w: LocalWorkout, t: LocalTotals | undefined): number {
-  let kg = 0;
-  for (const g of w.exercises) {
-    for (const s of g.sets) {
-      if (s.isWarmup) continue;
-      const wt = Math.max(0, finite(s.weightKg));
-      const r = Math.max(0, Math.floor(finite(s.reps)));
-      kg += wt * r;
-    }
-  }
+  const kg = Math.max(0, finite(w.barKg));
   const total = finite(t?.volumeKg);
   return total > 0 ? Math.min(kg, total) : kg;
 }
