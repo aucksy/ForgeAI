@@ -15,7 +15,7 @@
  ],
  "approved_by": "\"Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST). The pages whose parts it uses: \"1A 2A\" (owner, 24 Dec 2026, 20:43 IST). The gym's colour: decided 25 Dec 2026, DECISIONS.md.",
  "status": "active",
- "commits": [],
+ "commits": ["5ae23828e", "237e6ab89", "c6bbec558", "97fd35a9d", "f8aef3957", "8e54c0b73", "352896476", "aadf75bcd"],
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "project_path": "D:/Apps/ForgeAI/wt-watch-native",
@@ -41,6 +41,7 @@
  },
  "file_boundary": [
   ".github/workflows/apple-watch.yml",
+  ".github/workflows/try-apple-watch-screens.yml",
   "scripts/ci/watch_pictures.py",
   "scripts/ci/test_watch_pictures.py",
   "scripts/ci/apple_watch_pair.py",
@@ -90,6 +91,7 @@
   "openspec/changes/apple-watch-phone-silent/code-review.md",
   "openspec/changes/apple-watch-phone-silent/real-watch.md",
   "openspec/changes/apple-watch-phone-silent/verify.md",
+  "openspec/changes/apple-watch-phone-silent/wanted-red.txt",
   "openspec/changes/apple-watch-phone-silent/specs/apple-watch-phone-silent/spec.md",
   "docs/changes/R-1273.json"
  ],
