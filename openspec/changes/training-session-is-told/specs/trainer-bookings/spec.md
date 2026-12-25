@@ -20,6 +20,18 @@ After the desk books or cancels a session that has not started, the panel SHALL 
 - **WHEN** the desk opens a booking that has not started and taps "Message on WhatsApp"
 - **THEN** the same message is shown, and the booking stays
 
+#### Scenario: the answer of the first try was lost
+- **WHEN** the desk changes the time or the member and taps "Book" again, and the server already has the first try
+- **THEN** the panel says "Your first try was saved", and the message tells that session
+
+#### Scenario: another desk cancelled it meanwhile
+- **WHEN** the desk taps "Message on WhatsApp" or "Cancel booking" on a session that is cancelled already
+- **THEN** the message says that it is cancelled
+
+#### Scenario: the member left the gym
+- **WHEN** the session of an archived member is cancelled
+- **THEN** the message does not ask them to pick another time
+
 #### Scenario: no full mobile number, or the session is over
 - **WHEN** the member has no full mobile number, or the owner cancels a session that has started
 - **THEN** only the short note is shown, as before

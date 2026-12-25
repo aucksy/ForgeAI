@@ -10,23 +10,27 @@ const S: PtSession = { memberName: 'Mr. Asha Verma', trainerName: 'Rohit Sharma'
 describe('ptMessage', () => {
   it('booked, in English: who, with whom, the day and both times', () => {
     expect(ptMessage('booked', S, GYM)).toBe(
-      'Hi Asha, your personal training with Rohit Sharma is booked: Saturday 17 Oct, 5 pm to 6 pm. If you cannot come, please tell us before.\n– Iron Temple',
+      'Hi Asha, your personal training session with Rohit Sharma is booked for Saturday 17 Oct, 5 pm to 6 pm. If you cannot come, please tell us in advance.\n– Iron Temple',
     );
   });
   it('cancelled, with half hours and a gym that has no name yet', () => {
     expect(ptMessage('cancelled', { ...S, start: 690, length: 30 }, { name: 'My Gym' })).toBe(
-      'Hi Asha, your personal training with Rohit Sharma is cancelled: Saturday 17 Oct, 11:30 am to 12 noon. Message us to pick another time.\n– Your gym',
+      'Hi Asha, your personal training session with Rohit Sharma on Saturday 17 Oct, 11:30 am to 12 noon, is cancelled. Message us to pick another time.\n– Your gym',
     );
   });
   it('Hindi, and both with one sign at the end', () => {
     const hi = ptMessage('booked', S, GYM, 'hi');
     expect(hi).toBe(
-      'नमस्ते Asha जी, Rohit Sharma के साथ आपकी पर्सनल ट्रेनिंग बुक हो गई है: शनिवार 17 अक्टूबर, शाम 5 बजे से शाम 6 बजे तक। अगर आप न आ सकें, तो कृपया हमें पहले बता दें।\n– Iron Temple',
+      'नमस्ते Asha जी, Rohit Sharma के साथ आपका पर्सनल ट्रेनिंग सेशन बुक हो गया है: शनिवार 17 अक्टूबर, शाम 5 बजे से शाम 6 बजे तक। अगर आप न आ सकें, तो कृपया हमें पहले से बता दें।\n– Iron Temple',
     );
     const both = ptMessage('booked', S, GYM, 'both');
     expect(both.endsWith(hi)).toBe(true);
     expect(both.split('– Iron Temple')).toHaveLength(2);
-    expect(ptMessage('cancelled', S, GYM, 'hi')).toContain('कैंसल हो गई है');
+    expect(ptMessage('cancelled', S, GYM, 'hi')).toContain('कैंसल हो गया है');
+  });
+  it('a member who left is not asked to pick another time', () => {
+    expect(ptMessage('cancelled', { ...S, gone: true }, GYM)).toMatch(/is cancelled\.\n– Iron Temple$/);
+    expect(ptMessage('cancelled', { ...S, gone: true }, GYM, 'hi')).not.toContain('मैसेज');
   });
   it('a member with no name is still greeted', () => {
     expect(ptMessage('booked', { ...S, memberName: ' ' }, GYM)).toMatch(/^Hi, your personal training/);

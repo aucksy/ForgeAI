@@ -11,6 +11,7 @@ import { whatsAppHref } from '../shop/invite';
 import { useCrm } from '../store';
 import { Button, Sheet, TextField, color, font, space } from './kit';
 import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { MessagedMark } from './MessagedMark';
 import { SendLink } from './WhatsAppSheet';
 
 const line = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
@@ -37,7 +38,7 @@ export function PtTellSheet({ tell, onClose }: { tell: PtTell; onClose: () => vo
   const gym = messageGym(snapshot);
   const [text, setText] = useState(() => ptMessage(tell.kind, tell.session, gym, lang));
   const phone = ptTellPhone(snapshot.members, tell.memberId);
-  const first = greetingName(tell.session.memberName) || 'The member';
+  const first = greetingName(tell.session.memberName) || 'the member';
   return (
     <Sheet
       title={tell.again ? `Message ${tell.session.memberName}` : tell.kind === 'booked' ? 'Session booked' : 'Session cancelled'}
@@ -50,7 +51,7 @@ export function PtTellSheet({ tell, onClose }: { tell: PtTell; onClose: () => vo
     >
       <div data-testid="pt-tell">
         <p style={{ ...line, color: color.ink, fontWeight: 700 }}>{tell.words}</p>
-        <p style={{ ...line, marginTop: space.xs }}>{`${first} gets no message by itself. You can send this one from your own WhatsApp.`}</p>
+        <p style={{ ...line, marginTop: space.xs }}>{`Nothing is sent to ${first} by itself. You can send this message from your own WhatsApp.`}</p>
         <div style={{ marginTop: space.md }}>
           <LanguagePicker
             value={lang}
@@ -60,6 +61,7 @@ export function PtTellSheet({ tell, onClose }: { tell: PtTell; onClose: () => vo
             }}
           />
         </div>
+        <MessagedMark memberId={tell.memberId} style={{ marginTop: space.md }} />
         <TextField label="Message (you can change it)" value={text} onChange={setText} multiline />
         <div style={{ marginTop: space.lg }}>{phone ? <SendLink href={whatsAppHref(text, phone)} /> : null}</div>
       </div>

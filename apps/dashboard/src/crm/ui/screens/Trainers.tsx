@@ -624,12 +624,16 @@ function BookSheet({
       );
       if (!c.ok) return setProblem(c.words);
       if (c.outsideHours && !outsideOk) return setWarnOutside(true);
-      await api.bookPt(ownerKey, { trainerId: trainer.id, memberId: member.id, day, start: startMin, length, outsideOk, requestId });
+      const saved = await api.bookPt(ownerKey, { trainerId: trainer.id, memberId: member.id, day, start: startMin, length, outsideOk, requestId });
+      // R-1267: a first try whose answer was lost is what the server has, whatever the boxes say now: tell that one.
+      const same = saved.trainerId === trainer.id && saved.memberId === member.id && saved.day === day && saved.start === startMin && saved.length === length;
+      const who = same ? member.name : nameOf(saved.memberId);
+      const by = same ? trainer.name : schedule.trainers.find((t) => t.id === saved.trainerId)?.name ?? 'your trainer';
       await onBooked({
         kind: 'booked',
-        memberId: member.id,
-        session: { memberName: member.name, trainerName: trainer.name, day, start: startMin, length },
-        words: TRAINER_WORDS.booked(member.name, trainer.name, day, startMin, length),
+        memberId: saved.memberId,
+        session: { memberName: who, trainerName: by, day: saved.day, start: saved.start, length: saved.length },
+        words: (same ? TRAINER_WORDS.booked : TRAINER_WORDS.savedFirst)(who, by, saved.day, saved.start, saved.length),
       });
     } catch (e) {
       console.warn('[ForgeErr] trainers: booking', e);
@@ -775,7 +779,7 @@ function BookingSheet({
   const nowMin = useNowMin();
   const { nameOf, byId } = useMemberInfo(schedule);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'cancel' | 'message' | null>(null);
   const trainer = schedule.trainers.find((t) => t.id === booking.trainerId);
   const name = nameOf(booking.memberId);
   const info = byId.get(booking.memberId);
@@ -784,20 +788,52 @@ function BookingSheet({
   const { snapshot } = useCrm();
   const started = bookingStarted(booking, today, nowMin);
   const session = { memberName: name, trainerName: trainer?.name ?? 'your trainer', day: booking.day, start: booking.start, length: booking.length };
+  const gone = snapshot.members.find((m) => m.id === booking.memberId)?.archived === true;
+  const cancelled: PtTell = {
+    kind: 'cancelled',
+    memberId: booking.memberId,
+    session: { ...session, gone },
+    words: TRAINER_WORDS.cancelled(name, session.trainerName, booking.day, booking.start, booking.length),
+  };
   const mayTell = !started && ptTellPhone(snapshot.members, booking.memberId) !== null;
 
   const cancel = async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy('cancel');
     setProblem(null);
     try {
       await api.cancelPt(ownerKey, booking.id);
-      await onCancelled({ kind: 'cancelled', memberId: booking.memberId, session, words: TRAINER_WORDS.cancelled(name, session.trainerName, booking.day, booking.start, booking.length) });
+      await onCancelled(cancelled);
     } catch (e) {
       console.warn('[ForgeErr] trainers: cancelling', e);
+      // The answer of the first try was lost, or another desk was first: it is cancelled either way.
+      if (/\bNOT_FOUND\b/.test(String((e as { message?: unknown })?.message ?? e))) await onCancelled(cancelled);
+      else setProblem(failWords(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Another desk may have cancelled it since this week was read: ask before a message says "booked". */
+  const message = async () => {
+    if (busy) return;
+    setBusy('message');
+    setProblem(null);
+    try {
+      const now = await api.getTrainerSchedule(ownerKey, mondayOf(booking.day));
+      if (now !== 'missing' && !now.bookings.some((b) => b.id === booking.id)) return await onCancelled(cancelled);
+      onTell({
+        kind: 'booked',
+        memberId: booking.memberId,
+        session,
+        words: TRAINER_WORDS.booked(name, session.trainerName, booking.day, booking.start, booking.length),
+        again: true,
+      });
+    } catch (e) {
+      console.warn('[ForgeErr] trainers: reading the booking before a message', e);
       setProblem(failWords(e));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -808,8 +844,8 @@ function BookingSheet({
       footer={
         <div style={{ display: 'flex', gap: space.sm, flexWrap: 'wrap' }}>
           {mayCancel && (
-            <Button tone="danger" variant="ghost" needsInternet disabled={busy} onClick={cancel}>
-              {busy ? 'Cancelling…' : 'Cancel booking'}
+            <Button tone="danger" variant="ghost" needsInternet disabled={busy !== null} onClick={cancel}>
+              {busy === 'cancel' ? 'Cancelling…' : 'Cancel booking'}
             </Button>
           )}
           <Button variant="ghost" onClick={onClose}>
@@ -826,18 +862,7 @@ function BookingSheet({
         {started && <p style={small}>Did they come? Tap "Mark session" on the member’s page.</p>}
         <div style={{ marginTop: space.sm, display: 'flex', gap: space.sm, flexWrap: 'wrap' }}>
           {mayTell && (
-            <Button
-              variant="ghost"
-              onClick={() =>
-                onTell({
-                  kind: 'booked',
-                  memberId: booking.memberId,
-                  session,
-                  words: TRAINER_WORDS.booked(name, session.trainerName, booking.day, booking.start, booking.length),
-                  again: true,
-                })
-              }
-            >
+            <Button variant="ghost" needsInternet disabled={busy !== null} onClick={message}>
               Message on WhatsApp
             </Button>
           )}

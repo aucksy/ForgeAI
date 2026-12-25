@@ -2,7 +2,7 @@
 
 ## Owner summary
 
-When the desk books or cancels a personal-training session, only the desk knows it. The member hears nothing. After this change the panel shows a small sheet with a ready message for the member, in the gym's message language. One tap opens the desk's own WhatsApp with the words typed. "Done" closes the sheet and sends nothing. It costs nothing. No question for you.
+When the desk books or cancels a personal-training session, only the desk knows it. The member hears nothing. After this change the panel shows a small sheet with a ready message for the member, in the message language chosen on this device. One tap opens the desk's own WhatsApp with the words typed. "Done" closes the sheet and sends nothing. It costs nothing. No question for you.
 
 ### Who sees what
 
@@ -11,6 +11,8 @@ When the desk books or cancels a personal-training session, only the desk knows 
 | Owner, front desk or trainer, after "Book" | "Session booked", the booking in one line, the message, its language | change the words, send on WhatsApp, or "Done" |
 | The same, after "Cancel booking" before the session starts | "Session cancelled" with its own message | the same |
 | The same, on a booking made before | a new button "Message on WhatsApp" next to "Open member" | send the message again |
+| The same, when the answer of the first "Book" was lost and the boxes were changed | "Your first try was saved" with the session that is really booked | cancel it and book again |
+| The same, when another desk cancelled the session meanwhile | "Session cancelled", never "booked" | send that message |
 | The same, when the member has no full mobile number | the short note at the bottom, as today | nothing new |
 | Owner, cancels a session that is over | the short note, as today | nothing new |
 | Member | a WhatsApp message from the gym's own number, only when the desk sends it | answer the gym |
@@ -25,7 +27,7 @@ When the desk books or cancels a personal-training session, only the desk knows 
 
 ## Mentor view
 
-Right problem: yes. A member who is not told of a cancel comes to the gym for nothing. A pop-up in the member app by itself needs a database change and an app part; this gives most of the gain with no server change. Later, if gyms use bookings a lot: the app shows the member's own sessions. Not to build now.
+Right problem: yes. A member who is not told of a cancel comes to the gym for nothing. A pop-up in the member app by itself needs a database change and an app part; this gives most of the gain with no server change. If the sheet is closed without a tap, the member's page still has WhatsApp with free words. Later, if gyms use bookings a lot: the app shows the member's own sessions. Not to build now.
 
 ## Agreed-behaviour lock
 
@@ -43,7 +45,7 @@ Right problem: yes. A member who is not told of a cancel comes to the gym for no
 | Neighbour | Still works |
 |---|---|
 | Ready messages on a member's page | same green button, no change |
-| Language of messages | one choice for the whole gym; this sheet reads and saves the same one |
+| Language of messages | the one choice that is remembered on this device; this sheet reads and saves the same one |
 | Trainer page (one trainer) | the same two sheets, the same message |
 | Demo gym | books with the pretend server; the message is shown, as other messages in the demo |
 

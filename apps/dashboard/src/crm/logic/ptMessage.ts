@@ -15,6 +15,8 @@ export interface PtSession {
   /** Minutes after midnight in India. */
   start: number;
   length: number;
+  /** Not a member any more (archived): never asked to pick another time. */
+  gone?: boolean;
 }
 
 const clockOf = (min: number): string => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -33,16 +35,16 @@ function lines(kind: PtTold, s: PtSession, gym: GymWords, lang: 'en' | 'hi'): st
     const hi = name ? `नमस्ते ${name} जी,` : 'नमस्ते जी,';
     return [
       kind === 'booked'
-        ? `${hi} ${s.trainerName} के साथ आपकी पर्सनल ट्रेनिंग बुक हो गई है: ${when}। अगर आप न आ सकें, तो कृपया हमें पहले बता दें।`
-        : `${hi} ${s.trainerName} के साथ आपकी पर्सनल ट्रेनिंग कैंसल हो गई है: ${when}। दूसरा समय चुनने के लिए हमें मैसेज करें।`,
+        ? `${hi} ${s.trainerName} के साथ आपका पर्सनल ट्रेनिंग सेशन बुक हो गया है: ${when}। अगर आप न आ सकें, तो कृपया हमें पहले से बता दें।`
+        : `${hi} ${s.trainerName} के साथ आपका यह पर्सनल ट्रेनिंग सेशन कैंसल हो गया है: ${when}।${s.gone ? '' : ' दूसरा समय चुनने के लिए हमें मैसेज करें।'}`,
       signLine(gym, 'hi'),
     ];
   }
   const hi = name ? `Hi ${name},` : 'Hi,';
   return [
     kind === 'booked'
-      ? `${hi} your personal training with ${s.trainerName} is booked: ${when}. If you cannot come, please tell us before.`
-      : `${hi} your personal training with ${s.trainerName} is cancelled: ${when}. Message us to pick another time.`,
+      ? `${hi} your personal training session with ${s.trainerName} is booked for ${when}. If you cannot come, please tell us in advance.`
+      : `${hi} your personal training session with ${s.trainerName} on ${when}, is cancelled.${s.gone ? '' : ' Message us to pick another time.'}`,
     signLine(gym, 'en'),
   ];
 }

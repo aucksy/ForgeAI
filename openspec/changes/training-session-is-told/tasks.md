@@ -5,6 +5,6 @@
 - [x] 1.3 `test/crm/ptMessage.test.ts`; `e2e/trainers-uat.spec.mjs` (steps 5 and 6, and R-845)
 - [x] 1.4 Help article "Trainer pages and personal-training bookings"
 - [ ] 1.5 GitHub Actions green; pictures r1267-* read
-- [ ] 1.6 A fresh critic: `review.md`
+- [x] 1.6 A fresh critic: `review.md` (10 finds, 9 repaired, 1 left with the reason)
 - [ ] 2.0 One ADMIN_NEWS line in the commit of the panel deploy: "When you book or cancel a personal-training session, a ready WhatsApp message for the member now opens."
 - [ ] 2.1 After the panel deploy (his yes): `verify.md` by a fresh agent; then archive
