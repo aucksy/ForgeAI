@@ -623,7 +623,7 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
                         specs[L.rel(p)] = w
                         break
     pmap = part_map()
-    parts = pick_parts(hits, pmap)
+    parts = landing_parts(hits, pmap)
     return {"base": base, "head": head, "files": seen_files, "flows": {k: v for k, v in hits.items() if (QA / k).is_file() or not (MAESTRO_IOS / k).is_file()}, "broad": broad, "specs": specs,
             "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-", "plus-", "apple-")))}
 
@@ -647,6 +647,16 @@ def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
             out |= set(CHAIN[: CHAIN.index(p) + 1])
     order = expected_order()
     return sorted(out, key=lambda p: (order.index(p) if p in order else 999, p))
+
+
+# R-1287: a part that films numbers for 45 minutes and proves nothing about a change. It runs only when it is named
+# (only=uload), or in a try-out round of its own flows. The other ALONE_PARTS are checks and stay in a landing's plan.
+NAMED_ONLY = {"uload"}
+
+
+def landing_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
+    """The parts a push starts by itself: pick_parts without NAMED_ONLY."""
+    return pick_parts(hits, {f: ps - NAMED_ONLY for f, ps in pmap.items()})
 
 
 def expected_order() -> list[str]:

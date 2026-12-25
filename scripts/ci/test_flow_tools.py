@@ -181,6 +181,17 @@ class Matching(unittest.TestCase):
         got = F.pick_parts({"x.yaml": [], "y.yaml": [], "z.yaml": []}, pmap)
         self.assertEqual(set(got), set(F.CHAIN[: F.CHAIN.index("j") + 1]) | {"u401"})
 
+    def test_a_landing_never_starts_the_uload_films(self):
+        # R-1287: a word of UpNextCard.tsx stands in uload-c-open.yaml, so a landing planned 45 minutes of films.
+        pmap = {"film.yaml": {"uload"}, "both.yaml": {"uload", "uat", "u9"}, "own.yaml": {"u1051"}}
+        hits = {"film.yaml": [], "both.yaml": [], "own.yaml": []}
+        self.assertEqual(set(F.landing_parts(hits, pmap)), {"u9", "u1051"})  # the other parts as before
+        self.assertEqual(F.landing_parts({"film.yaml": []}, pmap), [])
+        self.assertIn("uload", F.pick_parts({"film.yaml": []}, pmap))  # a try-out round of the flow itself still runs it
+        rep = F.report("", "", ["apps/mobile/qa/uload-c-open.yaml"])
+        self.assertIn("uload-c-open.yaml", rep["flows"])
+        self.assertNotIn("uload", rep["parts"])
+
     def test_the_runner_brings_in_the_same_chain(self):
         # Run 43562670140 (only=r,u199): part R alone had no Jaipur folder. run-device-qa.sh now adds the
         # chain parts a named part leans on, from its own copy of these two lists: they must stay the same.
