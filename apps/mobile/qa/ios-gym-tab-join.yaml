@@ -128,6 +128,43 @@ appId: com.mettleup.app
     env:
       FIND: "help-video-join-door"
 - takeScreenshot: ios-r1131g-0b-gym-tab-video
+# R-1156: a new member types a gym code in the Gym tab. The page itself brings the code box AND its button above the
+# keyboard: the picture comes before any scroll by hand.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-set-typing"
+- tapOn:
+    id: "join-gym-card-set-typing"
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0c-code-box-and-button
+# A code that is too short, sent with the button while the keyboard is open: the error line comes in between box and
+# button, and the button stays above the keyboard.
+- inputText: "AB"
+# in-view: the button, above the keyboard; under the keyboard this tap would press a letter
+- tapOn: "^Join with this code$"
+# in-view: the error line, right under the box
+- extendedWaitUntil:
+    visible: "^The code is 6 letters or numbers.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0d-short-code-line
+- eraseText: 10
+# The keyboard closes (a tap on plain words). Picture 0e comes before any scroll: no empty space may stay at the page's end.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If your gym uses MettleUp.*"
+- tapOn: "^If your gym uses MettleUp.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0e-keyboard-closed
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -653,6 +690,16 @@ appId: com.mettleup.app
       FIND: "find-gym-none-code"
 - tapOn:
     id: "find-gym-none-code"
+# R-1156: the page itself brings the code box AND its button above the keyboard. The picture comes before any scroll or tap.
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-8a-code-box-and-button
+# in-view: the button under the box. On an iPhone this passes under the keyboard too: picture 8a and the tap below are the proof
+- assertVisible: "^Join with this code$"
 # The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
 - runFlow:
     file: sub-see.yaml
@@ -670,8 +717,23 @@ appId: com.mettleup.app
     env:
       FIND: "^Gym code$"
 - takeScreenshot: ios-r1131g-8-code-box-remembered-gym
+# R-1156: a tap on plain words closes the keyboard.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If your gym uses MettleUp.*"
+- tapOn: "^If your gym uses MettleUp.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+# The keyboard opens a second time, and the page brings box and button above it again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
 # in-view: the code box, brought into view right above
 - tapOn: "Gym code"
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: "${CODE}"
 - runFlow:
     when:
@@ -683,8 +745,8 @@ appId: com.mettleup.app
       - inputText: "${CODE}"
 # in-view: the code box, typed in right above
 - assertVisible: "^${CODE}$"
-# The keyboard can cover "Join with this code" on an iPhone; its Go key does the same (JoinGymCard onSubmitEditing).
-- pressKey: Enter
+# in-view: the button, tapped with the keyboard still open: under the keyboard this tap would press a letter (R-1156)
+- tapOn: "^Join with this code$"
 # in-view: the join screen opens at its top
 - extendedWaitUntil:
     visible:

@@ -325,6 +325,8 @@ function GymShop({ link }: { link: GymLink }) {
         ref={scrollRef}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
+        // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
         refreshControl={
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />
