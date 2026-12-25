@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The next panel deploy (R-1320). If it goes out on another day, this id becomes that day. Words: design.md C of
+    // openspec/changes/replies-reach-the-person.
+    id: '2026-12-28',
+    lines: [
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
     // R-1261). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
