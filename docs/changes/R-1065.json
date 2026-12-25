@@ -78,7 +78,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "WAITING since 24 Dec 2026, no code: his order is to build only when R-1241 and R-1244 are on main (section 15). Plan docs/designs/R-1065.md (revision 3, checked against main efc6e4139). Board docs/designs/R-1065-board.html: 6 frames, light and dark (today, Yes default, No + See who, paid column with blanks + branch not opened, no question, Today after Add). Claude Design not reachable from OpenCode: mock built from apps/dashboard theme tokens and kit Card/SectionTitle/tile pattern; shown to him in the OpenCode browser pane.",
+      "evidence": "25 Dec 2026 (OpenCode chat): he answered \"A\", start now without waiting for R-1244. Plan docs/designs/R-1065.md (revision 4, checked against main 65339e70d). Board docs/designs/R-1065-board.html: 6 frames, light and dark (today, Yes default, No + See who, paid column with blanks + branch not opened, no question, Today after Add). Claude Design not reachable from OpenCode: mock built from apps/dashboard theme tokens and kit Card/SectionTitle/tile pattern; shown to him in the OpenCode browser pane.",
       "checks": {
         "moment": "Gym owner at a laptop moving 200-1500 members over in one sitting; careful, reads the review page once before Add.",
         "picture": "docs/designs/R-1065-board.html (today frame 1 vs new frames 2-6); picture copy D:/Apps/ForgeAI/review-pictures/R-1065-board.html",
@@ -88,7 +88,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": "OPEN AGAIN: revision 3 (24 Dec 2026) changed the money rules and no critic has read it; run one once R-1241 and R-1244 are on main. Revision 1 review: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), fresh helpers, 15 Dec 2026. Every A and B fixed in plan revision 2 (docs/designs/R-1065.md section 14); C to later cards (C11 imported receipts sendable, C12 two older import findings, C14 plans before records began, C15 reminders flood after No). Round 1 found money, so the build gets the fresh-eyes code review at G5."
+      "evidence": "OPEN AGAIN: revisions 3 and 4 changed the money rules; a fresh critic reads them on 25 Dec 2026. Revision 1 review: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), fresh helpers, 15 Dec 2026. Every A and B fixed in plan revision 2 (docs/designs/R-1065.md section 14); C to later cards (C11 imported receipts sendable, C12 two older import findings, C14 plans before records began, C15 reminders flood after No). Round 1 found money, so the build gets the fresh-eyes code review at G5."
     },
     "G3_tests_first": {
       "done": false,
