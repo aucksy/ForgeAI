@@ -175,7 +175,7 @@ test('the help article "Make your free gym web page" is in the live help only wh
   assert.ok(live.includes(article));
   assert.ok(helpSystem(live).includes(article.title));
   assert.ok(matchPages('how do I make my gym web page', 'admin', live).some((p) => p.id === article.id), 'the help pages find it');
-  assert.deepEqual(live.filter((a) => a !== article), HELP_ARTICLES, 'nothing else changes');
+  assert.deepEqual(live.filter((a) => a !== article && !a.onlyVideos), HELP_ARTICLES, 'nothing else changes'); // onlyVideos: R-1334
   // An unreleased article stays out whatever the switches say.
   for (const a of ALL_HELP_ARTICLES.filter((x) => x.unreleased)) assert.ok(!live.includes(a), a.id);
 });

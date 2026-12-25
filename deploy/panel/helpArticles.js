@@ -14,6 +14,10 @@
 // the help library) until its feature is switched on at release; then delete its `unreleased` line in that release.
 // SWITCHED: an article with `onlyWhen: '<Worker switch>'` (switches.js) is in the live help only while that switch is
 // "live" (helpArticlesFor(env)), so it appears with its feature, with no release. HELP_ARTICLES leaves it out.
+// VIDEOS: the article with `onlyVideos` is in the live help only while a Hindi help video is ready (helpVideos.js, R-1334);
+// helpArticlesFor writes the links of the ready videos after its text.
+
+import { videosNow } from './helpVideos.js';
 
 export const ALL_HELP_ARTICLES = [
   // ------------------------------------------------------------------ gym owners and front desk
@@ -1167,6 +1171,14 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {
+    id: 'watch-in-hindi',
+    // R-1334: only while a video is ready; helpArticlesFor adds the links (helpVideos.js).
+    onlyVideos: true,
+    who: 'both',
+    title: 'Help videos in Hindi (हिंदी वीडियो)',
+    text: 'Short videos in Hindi on YouTube show how to use the MettleUp app.',
+  },
+  {
     id: 'replies-from-the-team',
     who: 'both',
     title: 'Get a reply from the MettleUp team',
@@ -1185,14 +1197,27 @@ export const ALL_HELP_ARTICLES = [
  * member or a gym could ask about it.
  */
 /**
- * The live help with every switch off: every article except the ones marked `unreleased` or `onlyWhen`. The AI help
+ * The live help with every switch off: every article except the ones marked `unreleased`, `onlyWhen` or `onlyVideos`. The AI help
  * and the help library read helpArticlesFor(env), which adds the switched articles whose switch is on.
  */
-export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen);
+export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen && !a.onlyVideos);
 
-/** The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live". PURE. */
-export function helpArticlesFor(env) {
-  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')));
+/** The help videos that are ready, each with its link, as one text. PURE. */
+function videoLines({ join, workout }) {
+  return [
+    join && `How to join your gym in the app (जिम कैसे जॉइन करें): ${join}`,
+    workout && `How to do your first workout and make a routine (पहला वर्कआउट कैसे करें): ${workout}`,
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live", plus the article of the
+ * Hindi help videos while one is ready. PURE.
+ */
+export function helpArticlesFor(env, videos = videosNow()) {
+  const lines = videoLines(videos);
+  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')) && (!a.onlyVideos || lines))
+    .map((a) => (a.onlyVideos ? { ...a, text: `${a.text}\n${lines}` } : a));
 }
 
 export const NO_HELP_SCREENS = {

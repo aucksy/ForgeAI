@@ -10,6 +10,7 @@
 //         server not answering (Join still works), each in English and Hinglish, at 390 px and on a computer.
 //  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym; an
 //         iPhone sees how to get the app from TestFlight or the App Store (R-1239, F595).
+//  R1334-1 the row "how to join" in Hindi (a YouTube video): each state with it and without it, pictures r1334-*.
 //  R911-4 (F480, R-1220) a phone whose browser asks for computer pages, a scanner's own view, and who must keep the old page.
 // The page words and links are pinned word for word in deploy/panel/linkPages.test.mjs.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -52,7 +53,7 @@ async function shot(page, name) {
  * written, the page asks the gym server, which answers `preview`). `selfJoin`: the self_join_preview answer.
  */
 async function serve(context, opts) {
-  const { device, selfJoin = OPEN, preview = 200, appStore = '', iphone = '', inApp } = opts;
+  const { device, selfJoin = OPEN, preview = 200, appStore = '', iphone = '', inApp, video } = opts;
   // `gym: undefined` must stay undefined (the page asks the gym server): a destructuring default would swap in GYM.
   const gym = 'gym' in opts ? opts.gym : GYM;
   const stores = [];
@@ -83,11 +84,12 @@ async function serve(context, opts) {
     return route.fulfill({ status: 404, body: 'Not found' });
   });
   await context.addInitScript(
-    ([g, app, writeGym]) => {
+    ([g, app, writeGym, link]) => {
       if (writeGym) window.__GYM__ = g;
+      if (link) window.__VIDEO__ = link; // R-1334: the Worker writes it only when the video is ready
       window.__APP__ = app;
     },
-    [gym === undefined ? null : gym, { device, play: PLAY, appStore, iphone, inApp }, gym !== undefined],
+    [gym === undefined ? null : gym, { device, play: PLAY, appStore, iphone, inApp }, gym !== undefined, video],
   );
   return stores;
 }
@@ -720,4 +722,97 @@ test('R911-4 (F480) who must not change: a touch laptop, a computer, Instagram; 
   expect(await frames(v.p)).toEqual([]);
   await expect(v.p.locator('#app-frame')).toHaveCount(0);
   await v.context.close();
+});
+
+test('R1334-1 the Hindi video row on the gym link: under the button, both page languages, a computer, no server, and no row without a link', async ({ browser }) => {
+  const VIDEO = 'https://youtu.be/AbC_12-xyZ9';
+  const HINDI = 'जिम कैसे जॉइन करें? वीडियो देखें';
+  // India's most common phone size.
+  const SMALL = { width: 360, height: 800 };
+  const picture = async (page, name) => {
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${DIR}/r1334-${name}.png`, fullPage: true });
+  };
+  const below = async (page, upper, lower) => {
+    const a = await page.locator(upper).boundingBox();
+    const b = await page.locator(lower).boundingBox();
+    expect(b.y, `${lower} stands under ${upper}`).toBeGreaterThanOrEqual(a.y + a.height);
+  };
+
+  const c = await as(browser, UA.scanner, { viewport: SMALL });
+  await serve(c, { device: 'android', inApp: true, video: VIDEO });
+  const opened = [];
+  await c.route(/^https:\/\/youtu\.be\//, (r) => {
+    opened.push(r.request().url());
+    return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>YouTube</p>' });
+  });
+  const p = await c.newPage();
+  await p.goto(LINK);
+  const row = p.getByRole('link', { name: `${HINDI} Hindi video on YouTube` });
+  await see(row);
+  await below(p, '#open', '#video');
+  await below(p, '#help', '#video');
+  await below(p, '#video', '#codehelp');
+  await expectFitsPhone(p, 'the video row');
+  await picture(p, 'phone-en');
+  await p.locator('#lang').click();
+  await see(p.getByRole('link', { name: `${HINDI} Hindi video, YouTube par khulega` }));
+  await expectFitsPhone(p, 'the video row, Hinglish');
+  await picture(p, 'phone-hinglish');
+  const tab = c.waitForEvent('page');
+  await p.locator('#video').click();
+  await (await tab).waitForLoadState();
+  expect(opened).toEqual([VIDEO]);
+  await see(p.locator('#open')); // the gym page is still there
+  await c.close();
+
+  // The gym server does not answer: Join and the video still stand on the page.
+  const d = await as(browser, UA.android, { viewport: SMALL });
+  await serve(d, { device: 'android', gym: undefined, preview: 503, video: VIDEO });
+  const dp = await d.newPage();
+  await dp.goto(LINK);
+  await see(dp.locator('#offline'));
+  await see(dp.locator('#video'));
+  await below(dp, '#retry', '#video');
+  await expectFitsPhone(dp, 'the video row, no server');
+  await picture(dp, 'server-down');
+  await d.close();
+
+  // Join opened nothing: the steps and the gym code come first, then the row.
+  const f = await as(browser, UA.android, { viewport: SMALL });
+  await serve(f, { device: 'android', video: VIDEO });
+  const fp = await f.newPage();
+  await fp.goto(LINK);
+  await fp.evaluate(() => { document.getElementById('open').href = '#'; }); // a browser that opens nothing
+  await fp.locator('#open').click();
+  await see(fp.locator('#by-hand'));
+  await below(fp, '#by-hand', '#codehelp');
+  await below(fp, '#codehelp', '#video');
+  await expectFitsPhone(fp, 'the video row, Join opened nothing');
+  await picture(fp, 'join-opened-nothing');
+  await f.close();
+
+  const pc = await as(browser, UA.windows, { viewport: COMPUTER, touch: false });
+  await serve(pc, { device: 'other', video: VIDEO });
+  const cp = await pc.newPage();
+  await cp.goto(LINK);
+  await see(cp.locator('#video'));
+  await below(cp, '#play', '#video');
+  await picture(cp, 'computer');
+  await pc.close();
+
+  // No row: no link yet, a wrong gym code, an iPhone while its app is not out.
+  for (const [who, ua, opts] of [
+    ['no link', UA.android, { device: 'android' }],
+    ['a wrong code', UA.android, { device: 'android', gym: null, video: VIDEO }],
+    ['an iPhone', UA.iphone, { device: 'ios', video: VIDEO }],
+  ]) {
+    const n = await as(browser, ua);
+    await serve(n, opts);
+    const np = await n.newPage();
+    await np.goto(LINK);
+    await expect(np.locator('#title'), who).not.toHaveText('');
+    await expect(np.locator('#video'), who).toBeHidden();
+    await n.close();
+  }
 });

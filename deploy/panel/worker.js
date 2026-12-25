@@ -28,6 +28,7 @@
 //               app.mettleup.fit, which keeps serving them for good.
 //  - /api/links  R-539: {join}: the address the admin app and the member app make those two links with (hosts.js
 //               joinOrigin: join.mettleup.fit once the var JOIN_HOST says so, else app.mettleup.fit).
+//  - /api/videos  R-1334: {join, workout}: the YouTube links of the Hindi help videos, "" until one is ready (helpVideos.js).
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
 //  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
@@ -83,6 +84,7 @@ import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
+import { videosAnswer, videosNow } from './helpVideos.js';
 import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
@@ -193,6 +195,8 @@ export default {
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
     if (url.pathname === '/api/switches') return switchesAnswer(env);
+    // R-1334: the Hindi help videos on YouTube, for the member app and the gym panel (helpVideos.js).
+    if (url.pathname === '/api/videos') return videosAnswer(request);
     if (url.pathname === '/api/lead') return env.LANDING === 'live' ? handleLead(request, env) : new Response('Not found', { status: 404 });
     // Launch I2: the landing page goes public only when the owner says yes (wrangler.jsonc vars.LANDING).
     if (url.pathname === '/home' || url.pathname.startsWith('/home/') || url.pathname === '/member-site' || url.pathname.startsWith('/member-site/')) {
@@ -364,6 +368,9 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const byDevice = kind === JOIN || kind === CHECKIN;
   const ua = request.headers.get('User-Agent');
   if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });
+  // R-1334: the gym link page shows "how to join" in Hindi, once that video is on YouTube.
+  const video = kind === JOIN ? videosNow().join : '';
+  if (video) rw = rw.on('head', { element: (e) => e.append(`<script>window.__VIDEO__=${JSON.stringify(video)};</script>`, { html: true }) });
   if (gym !== undefined) {
     // Inside a <script>: "<" escaped so a gym name can never close the tag.
     const json = JSON.stringify(gym).replace(/</g, '\\u003c');
