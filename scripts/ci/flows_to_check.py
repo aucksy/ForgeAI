@@ -369,6 +369,7 @@ IOS_TRIAL = {
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
     "ios-boardkg": ["ios-leaderboard-kg.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
+    "ios-uload": ["ios-uload.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml"],
     "ios-r1142": ["ios-slow-line.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
@@ -421,12 +422,12 @@ def ios_lean_on(flow: str, text: str | None = None, with_names=()) -> list[str]:
 
 
 def ios_list(hits) -> list[str]:
-    """The ios.yml `only=` names that run every hit flow (directly or through a sub-flow)."""
+    """The ios.yml `only=` names that run every hit flow (directly or through a sub-flow), without IOS_NAMED_ONLY."""
     want = set()
     for f in hits:
         for g in [f, *sorted(callers_of(f))]:
             n = ios_trial_name(g)
-            if n:
+            if n and n not in IOS_NAMED_ONLY:
                 want.add(n)
     for n in list(want):
         if n in IOS_NEEDS:
@@ -652,6 +653,8 @@ def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
 # R-1287: a part that films numbers for 45 minutes and proves nothing about a change. It runs only when it is named
 # (only=uload), or in a try-out round of its own flows. The other ALONE_PARTS are checks and stay in a landing's plan.
 NAMED_ONLY = {"uload"}
+# Its iPhone twin: no landing starts it (ios_list), and a try-out round leaves it out (tryout_plan.py).
+IOS_NAMED_ONLY = {"ios-uload"}
 
 
 def landing_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:

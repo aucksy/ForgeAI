@@ -414,6 +414,17 @@ class IosTrialRules(unittest.TestCase):
         self.assertEqual(out["ios_trials"], ["ios-r1014"])
         self.assertEqual([r["test"] for r in out["refused"]], ["ios-r950"])
 
+    def test_the_films_of_ios_uload_never_run_in_a_round(self):
+        trial = {"ios-uload.yaml": "ios-uload", "ios-r950.yaml": "ios-r950"}.get
+        out = _plan(changed=[".maestro/ios/ios-uload.yaml"], trial_of=trial)
+        self.assertEqual((out["ios_trials"], out["ios_flows"]), ([], []))
+        self.assertEqual([r["test"] for r in out["refused"]], ["ios-uload"])
+        self.assertIn("only by its name", out["refused"][0]["why"])
+        # another run-alone trial beside it still runs; a shared step alone leaves the films out without a word
+        out = _plan(changed=[".maestro/ios/ios-r950.yaml"], trial_of=trial, ios_affected=["ios-uload"])
+        self.assertEqual(out["ios_trials"], ["ios-r950"])
+        self.assertEqual(out["refused"], [])
+
     def test_the_pair_rules(self):
         out = _plan(ios_affected=["ios-r783-cards", "ios-r862-help"])
         self.assertEqual(ios_check_errors(out["ios_trials"]), [])

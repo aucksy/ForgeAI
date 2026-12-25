@@ -188,6 +188,9 @@ class Matching(unittest.TestCase):
         self.assertEqual(set(F.landing_parts(hits, pmap)), {"u9", "u1051"})  # the other parts as before
         self.assertEqual(F.landing_parts({"film.yaml": []}, pmap), [])
         self.assertIn("uload", F.pick_parts({"film.yaml": []}, pmap))  # a try-out round of the flow itself still runs it
+        self.assertEqual(F.ios_trial_name("ios-uload.yaml"), "ios-uload")
+        self.assertEqual(F.ios_list({"ios-uload.yaml": [], "ios-r951-active.yaml": []}), ["ios-r951"])
+        self.assertNotIn("ios-uload", F.ios_list({"ios-sub-join-gym.yaml": []}))  # a shared step it runs
         rep = F.report("", "", ["apps/mobile/qa/uload-c-open.yaml"])
         self.assertIn("uload-c-open.yaml", rep["flows"])
         self.assertNotIn("uload", rep["parts"])

@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger, and Reminders has no line about one kind of alert), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-uload (R-1287: films how much six pages move while they load, big iPhone; alone, and only by its name), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger, and Reminders has no line about one kind of alert), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -69,7 +69,7 @@ concurrency:
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
 # its test build and the same switch in its app key; both read scripts/ci/ios_switches.py, never a name of their own.
 env:
-  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan"
+  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-uload:steady"
 
 jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
@@ -115,7 +115,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1136-undo ios-r1145-words ios-update ios-r1152-photos"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1136-undo ios-r1145-words ios-update ios-r1152-photos ios-uload"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -161,6 +161,10 @@ jobs:
           case ",$only," in *,ios-r1131c,*)
             [ "$only" = "ios-r1131c" ] || { echo "::error::ios-r1131c runs alone (its test build differs)"; bad=1; } ;;
           esac
+          # R-1287: its test build keeps the grey loading shapes still, so it runs alone too.
+          case ",$only," in *,ios-uload,*)
+            [ "$only" = "ios-uload" ] || { echo "::error::ios-uload runs alone (its test build differs)"; bad=1; } ;;
+          esac
           # R-1099 (D14): the deleted-workout proof is for ios-update alone.
           if [ "${{ inputs.update_without_workout }}" = true ] && [ "$only" != ios-update ]; then
             echo "::error::update_without_workout goes with only=ios-update alone"; bad=1
@@ -189,10 +193,12 @@ jobs:
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               # R-1152 (ios-r1152-photos) takes the app off too.
               ("update", ["ios-update", "ios-r1152-photos"]),
+              # R-1287: the films of pages that load; a Mac of its own, trial only.
+              ("uload", ["ios-uload"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
+          trial_only = {"ios-tryout", "ios-uload", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -2538,6 +2544,102 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-saved-workout failed (exit $rc), see maestro-r1132.log"; fi
           exit $rc
 
+      # R-1287 (smooth-loading, design 7.4): films six moments, 3 times each, and counts how much the page moves while it
+      # loads: i1 a cold start, i2 the first tap on Gym with a gym, i3 on Profile, i4 a cold start with a workout open, i5 a
+      # tap on Start, i6 Gym with no gym. Its test build keeps the grey shapes still (TRIAL_SWITCHES). Every part after the
+      # seed keeps the app (KEEP_APP=1): a new install would take the gym and the open workout away. Trial only, alone, and
+      # only by its name: no landing and no try-out round starts it (flows_to_check.py, land.py, tryout_plan.py). The films
+      # go to an artifact of their own, so "iphone-screens" stays small. Red = a case with fewer than 3 counted films.
+      - name: R-1287 films of pages that load (Maestro and simctl)
+        id: uload
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-uload,')
+        continue-on-error: true
+        timeout-minutes: 75
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          QA="$GITHUB_WORKSPACE/apps/mobile/qa"
+          FILMS="$RUNNER_TEMP/uload-films"; mkdir -p "$FILMS"
+          export XJ_STATE_DIR="$RUNNER_TEMP/uload-gym"
+          python3 -m pip install --quiet --break-system-packages pillow numpy imageio-ffmpeg || python3 -m pip install --quiet pillow numpy imageio-ffmpeg
+          # The counting is proven on made films first.
+          for t in test_steady test_uload_film test_uload_ios; do
+            python3 "$QA/tools/$t.py" > "$OUT/uload-$t.log" 2>&1 || { tail -30 "$OUT/uload-$t.log"; echo "::error::$t failed: nothing was filmed"; exit 1; }
+          done
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          . "$RUNNER_TEMP/save_tree.sh"
+          set +e
+          code=""
+          # part <STEP> <keep the app: 0 or 1>
+          part() {
+            local rc
+            KEEP_APP="$2" maestro --device "$UDID" test -e STEP="$1" -e CODE="$code" -e FILM_URL="http://127.0.0.1:8943" "$QA/ios-uload.yaml" \
+              --test-output-dir "$OUT/maestro-uload-$1" --debug-output "$OUT/maestro-uload-$1" > "$OUT/maestro-uload-$1.log" 2>&1
+            rc=$?
+            save_tree "ios-uload-$1" $rc
+            [ $rc -eq 0 ] || { tail -25 "$OUT/maestro-uload-$1.log"; echo "::warning::ios-uload, part $1 did not end well (exit $rc), see maestro-uload-$1.log"; }
+            return $rc
+          }
+          cold() { python3 "$QA/tools/uload_ios.py" cold --dir "$FILMS" --udid "$UDID" --case "$1"; save_tree "ios-uload-$1" 0; }
+          button() { python3 "$QA/tools/uload_ios.py" button --dir "$FILMS" --case "$1" --tree "$(ls "$OUT/trees/ios-uload-$1-"*.json | tail -1)"; }
+          xcrun simctl ui "$UDID" content_size large || true
+          python3 -u "$QA/tools/uload_ios.py" serve --dir "$FILMS" --udid "$UDID" > "$OUT/uload-films.log" 2>&1 &
+          helper=$!
+          if part seed 0; then
+            part i6 1
+            setup=$(python3 "$QA/uat_gym.py" setup U "$(date +%F)" 20 "QA Member" 9876500002 2>&1)
+            printf '%s\n' "$setup" | grep '^::add-mask::'
+            printf '%s\n' "$setup" | grep -vE '^(CODE=|::add-mask::)' | sed 's/^/[test gym] /'
+            code=$(printf '%s\n' "$setup" | sed -n 's/^CODE=//p' | tail -1)
+            export TREE_HIDE="$(printf '%s\n%s' "$code" "9876500002")"
+            if [ -n "$code" ]; then
+              # As in the join trials: the app is open once and trustd is quiet before the first answer of the server counts.
+              xcrun simctl launch "$UDID" com.mettleup.app
+              sleep 30
+              xcrun simctl terminate "$UDID" com.mettleup.app
+              wait_trust "$UDID"
+              if part join 1 && python3 "$QA/uat_gym.py" confirm U +919876500002 && part plan 1; then
+                part i2 1; button i2
+              fi
+            else
+              echo "::warning::could not make the test gym: i2 is not filmed"
+            fi
+            part i3 1
+            cold i1; button i1
+            part i5 1
+            if part open 1; then cold i4; button i4; fi
+          fi
+          kill "$helper" 2>/dev/null
+          python3 "$QA/uat_gym.py" sign-out U > /dev/null 2>&1
+          xcrun simctl status_bar "$UDID" override --time "9:41"
+          cat "$OUT/uload-films.log"
+          python3 "$QA/tools/uload_ios.py" count --dir "$FILMS" | tee "$OUT/uload-count.log"
+          rc=${PIPESTATUS[0]}
+          cp "$FILMS/table.txt" "$FILMS/missing.txt" "$FILMS/rows.jsonl" "$OUT/" 2>/dev/null
+          { echo "### ios-uload: how much the pages move while they load"; echo; cat "$FILMS/table.txt"; echo; cat "$FILMS/missing.txt"; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT" -name 'ios-uload-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          [ $rc -eq 0 ] || echo "::error::ios-uload: a case has fewer than 3 counted films (missing.txt)"
+          exit $rc
+
+      - name: Upload the films of pages that load (R-1287)
+        if: always() && contains(env.MINE, ',ios-uload,')
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-uload-films
+          path: ${{ runner.temp }}/uload-films
+          retention-days: 7
+          if-no-files-found: warn
+
       # R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a join from the Gym tab with a number on no list, then
       # the same over a remembered gym: ios-gym-tab-join.yaml. The big iPhone at normal text. Its test build has the
       # stand-in of TRIAL_SWITCHES (mettleup://qa-plan?mship=notlisted), as ios-r1014. Trial only, alone.
@@ -3619,6 +3721,7 @@ jobs:
           O_R1131G: ${{ steps.r1131g.outcome }}
           O_BOARDKG: ${{ steps.boardkg.outcome }}
           O_R1131C: ${{ steps.r1131c.outcome }}
+          O_ULOAD: ${{ steps.uload.outcome }}
           O_R1140: ${{ steps.r1140.outcome }}
           O_R1142: ${{ steps.r1142.outcome }}
           O_F580: ${{ steps.f580.outcome }}
@@ -3637,7 +3740,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-boardkg:$O_BOARDKG" "ios-r1131c:$O_R1131C" "ios-r1140:$O_R1140" "ios-r1142:$O_R1142" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-r1136-undo:$O_R1136U" "ios-r1145-words:$O_R1145W" "ios-update:$O_UPDATE" "ios-f444:$O_F444" "ios-r1152-photos:$O_R1152" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-boardkg:$O_BOARDKG" "ios-r1131c:$O_R1131C" "ios-uload:$O_ULOAD" "ios-r1140:$O_R1140" "ios-r1142:$O_R1142" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-r1136-undo:$O_R1136U" "ios-r1145-words:$O_R1145W" "ios-update:$O_UPDATE" "ios-f444:$O_F444" "ios-r1152-photos:$O_R1152" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -3693,6 +3796,7 @@ jobs:
           F_R1131G: ${{ steps.r1131g.outcome }}
           F_BOARDKG: ${{ steps.boardkg.outcome }}
           F_R1131C: ${{ steps.r1131c.outcome }}
+          F_ULOAD: ${{ steps.uload.outcome }}
           F_R1140: ${{ steps.r1140.outcome }}
           F_R1142: ${{ steps.r1142.outcome }}
           F_F580: ${{ steps.f580.outcome }}
@@ -3744,6 +3848,7 @@ jobs:
                    "r1131g|ios-r1131-gym|maestro-r1131g.log|$F_R1131G" \
                    "boardkg|ios-boardkg|maestro-boardkg.log|$F_BOARDKG" \
                    "r1131c|ios-r1131c|maestro-r1131c.log|$F_R1131C" \
+                   "uload|ios-uload|maestro-uload-*.log|$F_ULOAD" \
                    "r1140|ios-r1140|maestro-r1140-*.log|$F_R1140" \
                    "r1142|ios-r1142|maestro-r1142.log|$F_R1142" \
                    "f580|ios-f580|maestro-f580.log|$F_F580" \

@@ -372,7 +372,7 @@ PHONE_DIRS = ("apps/mobile/src/", "apps/dashboard/src/", "apps/mobile/qa/", ".ma
 WHOLE_OVER = 12  # more parts than this = a whole run on each phone (the pre-flight's limit in qa-autostart.yml)
 QA_WF, IOS_WF, JOURNEYS_WF = "qa-device.yml", "ios.yml", "qa-journeys.yml"
 IOS_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c")  # ios.yml refuses them with other names: their test build differs
-IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
+IOS_SKIP = ("ios-store-shots", "ios-uload")  # App Store pictures; R-1287 films of pages that load: they test nothing
 LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
 PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")
 PLAN_BUDGET_S = 12 * 60  # a robot run works out new plans for 12 minutes at most; the rest wait for the next run

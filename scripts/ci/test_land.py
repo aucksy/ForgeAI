@@ -566,6 +566,12 @@ class PhonesBeforeLanding(unittest.TestCase):
         self.assertEqual([i["title"] for i in items], ["iPhone trial only=ios-gate-qr [land 0123456789ab]",
                                                        "iPhone trial only=ios-r950 [land 0123456789ab]"])
 
+    def test_a_landing_never_starts_the_iphone_films(self):
+        # R-1287: ios-uload runs only by its name; flows_to_check.ios_list leaves it out too.
+        items = land.phone_items({"parts": [], "broad": [], "ios": ["ios-uload", "ios-r950"], "journeys": []}, K)
+        self.assertEqual([i["title"] for i in items], ["iPhone trial only=ios-r950 [land 0123456789ab]"])
+        self.assertEqual(land.phone_items({"ios": ["ios-uload"]}, K), [])
+
     def test_journeys_item(self):
         items = land.phone_items({"journeys": ["J4"]}, K)
         self.assertEqual(len(items), 1)
