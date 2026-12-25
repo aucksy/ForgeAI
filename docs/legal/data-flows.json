@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-12-11",
+  "updated": "2026-12-24",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -947,14 +947,14 @@
     },
     {
       "id": "join-online",
-      "what": "The website's join and trial form: name and mobile number sent to the gym; numbers that already started a gym's free trial",
+      "what": "The website's join and trial form: name and mobile number sent to the gym, with the time of the two ticks (18 or older; no medical condition that stops exercise, or will tell the trainer); numbers that already started a gym's free trial",
       "from": "website (join-online page) and admin app sign-up",
       "to": "gym server (crm_records enquiry; gym_self_joins; trial_phones)",
       "platform": "web",
       "who_sees": "the gym's staff; MettleUp for trial numbers",
       "why": "join a gym online; one free trial per number",
-      "keep_for": "unknown: no clean-up found for gym_self_joins or trial_phones",
-      "how_deleted": "unknown: no delete path found",
+      "keep_for": "enquiry: as long as the gym keeps it; join record: 12 months, then for a trial only a coded number, gym and day; trial_phones: while MettleUp offers free trials",
+      "how_deleted": "every night after the backup (0194 _self_join_tidy); with the gym",
       "switch": "the visitor sends the form",
       "live_or_test": "live",
       "under18": "keep",
@@ -965,7 +965,7 @@
     },
     {
       "id": "gym-own-records",
-      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings",
+      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings; for a member under 18, the name of the parent or guardian who agreed, the day and the staff name",
       "from": "admin app",
       "to": "gym server (crm_records and the gym tables listed)",
       "platform": "web",
@@ -976,8 +976,8 @@
       "switch": "none: the gym's use of MettleUp",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "charge, collect/E",
-      "notice_section_hi": "hi-charge, hi-collect/E",
+      "notice_section_en": "charge, collect/E, kids",
+      "notice_section_hi": "hi-charge, hi-collect/E, hi-kids",
       "source_link": "docs/legal/data-agreement.body.html",
       "code": {
         "tables": [
@@ -1133,7 +1133,7 @@
       "who_sees": "the gym owner; Anthropic processes it",
       "why": "understand the request and get a change ready",
       "keep_for": "requests 400 days, then only the credit count; Anthropic: unknown, read the source link",
-      "how_deleted": "nightly clean-up after 400 days",
+      "how_deleted": "nightly clean-up after 400 days; the gym's limits and day counts on the web server go with the gym (R-1254)",
       "switch": "secret CLAUDE_ASSIST_KEY or CLAUDE_HELP_KEY",
       "live_or_test": "on when the key is set",
       "under18": "keep",
@@ -1234,7 +1234,7 @@
     },
     {
       "id": "help-feedback",
-      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
+      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. From the admin app: the message, the kind of browser, the page, the gym code, a coded internet address, and a coded number made from the sign-in, so that the person finds the questions and replies on each device where they sign in. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback)",
       "platform": "Android, iPhone, web, server",
@@ -1245,8 +1245,8 @@
       "switch": "the person sends it",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "collect/D, keep",
-      "notice_section_hi": "hi-collect/D, hi-keep",
+      "notice_section_en": "collect/D, collect/E, keep",
+      "notice_section_hi": "hi-collect/D, hi-collect/E, hi-keep",
       "source_link": "deploy/panel/migrations/0001_feedback.sql",
       "code": { "tables": ["panel:feedback"] }
     },
@@ -1341,6 +1341,34 @@
       "code": { "tables": ["panel:leads"] }
     },
     {
+      "id": "call-me-requests",
+      "what": "Ask MettleUp to call me, on the admin app's sign-in page: the gym's name, a mobile number, another number if given, the best time to call; a coded internet address",
+      "from": "admin app",
+      "to": "web server D1 (feedback, screen sign-in/call-me)",
+      "platform": "web",
+      "who_sees": "MettleUp (HQ)",
+      "why": "call an owner who cannot sign in",
+      "keep_for": "30 days (deploy/hq/web.js CALL_ME_DAYS)",
+      "how_deleted": "nightly clean-up",
+      "switch": "the owner sends the request",
+      "live_or_test": "live",
+      "under18": "keep",
+      "notice_section_en": "collect/E, keep",
+      "notice_section_hi": "hi-collect/E, hi-keep",
+      "source_link": "deploy/panel/callMe.js",
+      "code": {
+        "tables": [
+          "panel:feedback"
+        ],
+        "markers": [
+          {
+            "file": "deploy/hq/web.js",
+            "has": "CALL_ME_DAYS = 30"
+          }
+        ]
+      }
+    },
+    {
       "id": "whatsapp-number-check",
       "what": "A WhatsApp message with a code to MettleUp's number, to prove a number: WhatsApp tells us which number sent it; only coded forms of the number and code are kept",
       "from": "member app, admin app and join-online page (the person's own WhatsApp)",
@@ -1388,8 +1416,8 @@
       "platform": "Android, iPhone, web, server",
       "who_sees": "the gym's staff; the payment company",
       "why": "the member pays the gym",
-      "keep_for": "unknown: no clean-up or delete in the code for these tables (D9)",
-      "how_deleted": "none found (D9)",
+      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9)",
+      "how_deleted": "with the gym: HQ's gym delete (R-1254)",
       "switch": "Worker vars PAY_LIVE (off = test mode), JOIN_PAY, PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE; the gym connects a company",
       "live_or_test": "test",
       "under18": "keep",
@@ -1406,12 +1434,12 @@
       "id": "mettleup-billing",
       "what": "A gym paying MettleUp: the plan, amount, date, the UPI or bank reference the owner sends, online checkouts and receipts, plan changes and reminders; MettleUp's own payee details",
       "from": "admin app; HQ",
-      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details); the payment company for online checkouts",
+      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details, hq_deleted_gym_payments); the payment company for online checkouts",
       "platform": "web, server",
       "who_sees": "the gym owner; MettleUp",
       "why": "MettleUp's own billing and tax records",
-      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found",
-      "how_deleted": "none found",
+      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found; a copy without the payer's name field stays when the gym is deleted (R-1254)",
+      "how_deleted": "with the gym; the copy kept for tax: by hand, when the tax adviser says so",
       "switch": "online checkout: HQ var BILLING 'test' (off by default; no live mode in the code)",
       "live_or_test": "test",
       "under18": "not_collected",
@@ -1421,7 +1449,7 @@
       "code": {
         "hosts": ["api.razorpay.com", "sandbox.cashfree.com"],
         "in": ["deploy/hq/billing.js"],
-        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.platform_payment_details"]
+        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.hq_deleted_gym_payments", "supabase:public.platform_payment_details"]
       }
     },
     {
@@ -1602,15 +1630,15 @@
       "from": "Supabase Management API, read by HQ",
       "to": "gym server (db_direct_reads, db_read_log_state)",
       "platform": "server",
-      "who_sees": "MettleUp; the gym owner sees the ones that touched his gym",
-      "why": "the owner can see every look",
+      "who_sees": "MettleUp; the owner reads in the data agreement, part 4, that these are not in the list in the admin app",
+      "why": "a record of the work done on the database itself",
       "keep_for": "2 years",
       "how_deleted": "nightly clean-up",
       "switch": "HQ secret SUPABASE_LOGS_TOKEN",
       "live_or_test": "on when the key is set",
       "under18": "keep",
-      "notice_section_en": "none",
-      "notice_section_hi": "none",
+      "notice_section_en": "collect/E, keep",
+      "notice_section_hi": "hi-collect/E, hi-keep",
       "source_link": "deploy/hq/readLog.js",
       "code": {
         "hosts": ["api.supabase.com"],

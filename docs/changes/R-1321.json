@@ -1,0 +1,81 @@
+{
+  "id": "R-1321",
+  "title": "The dead button \"Check workout code\" goes from the member page",
+  "lane": "standard",
+  "family": "a control that stays after its other side is gone",
+  "findings": [
+    "openspec/changes/workout-code-button-goes"
+  ],
+  "approved_by": "\"Yeah, the fifth is also good.\" (owner, 25 Dec 2026, 19:59 IST), to: remove the button \"Check workout code\"; live in the evening of 27 December",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/WorkoutCodeCheckSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/ExtendMembershipSheet.tsx",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/logic/claimMatch.ts",
+    "apps/dashboard/src/crm/logic/claimCode.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/claimMatch.test.ts",
+    "apps/dashboard/e2e/workoutcode.spec.mjs",
+    "docs/changes/R-1321.json",
+    "docs/system-map/features.json",
+    "openspec/changes/workout-code-button-goes",
+    "apps/dashboard/test/crm/whatsNew.test.ts"
+  ],
+  "screens": [
+    "Member page (gym panel)",
+    "Offers (gym panel)"
+  ],
+  "neighbour_screens": [
+    "Freeze / extra days"
+  ],
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/workout-code-button-goes/proposal.md, Mentor view, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/workout-code-button-goes/design.md; no new design: one button less"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/workout-code-button-goes/review.md: 4 questions, all answered"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

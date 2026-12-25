@@ -168,6 +168,8 @@ const ERRORS = {
   INVALID: 'That choice is not allowed.',
   NO_ACTOR: 'Your sign-in could not be read. Sign in again.',
   NO_WEB_DB: 'Feedback, leads and AI use are not connected yet.',
+  DELETE_NOT_READY: 'The database is not ready for this. Nothing was deleted.',
+  DELETE_UNSURE: 'The answer of the database did not reach us. Load this page again before you try once more: a deleted gym stands under Closed.',
   OFFLINE: 'The gym server did not answer. Try again in a minute.',
   HQ_ONLY: 'Only HQ can do that.',
   SUSPENDED: 'This gym is paused.',
@@ -212,11 +214,22 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
-/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply. PURE. */
-export function replyWords(pushed) {
+/** R-1320: where and when the person reads a reply that gets no pop-up. `r`: the question (source, gym, signed_in). PURE. */
+export function replySeenWords(r) {
+  if (r.source !== 'admin') return 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.';
+  // The gym panel sends the gym's code only when the person is signed in: only then the reply follows the person.
+  // "Delete our gym" sends no code, but its question carries the number of the signed-in person (deploy/hq/web.js).
+  return r.gym || r.signed_in
+    ? 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.'
+    : 'They see it when they open Help and feedback in the browser where they asked.';
+}
+
+/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply; `r`: the question. PURE. */
+export function replyWords(pushed, r = {}) {
   if (pushed === 'sent') return { words: 'Sent. We sent a pop-up to their phone.', tone: 'good' };
   if (pushed === 'dead') return { words: 'Your reply is saved. No pop-up went out: they probably removed the app from that phone.', tone: 'warn' };
   if (pushed === 'retry') return { words: 'Your reply is saved, but the pop-up did not go out. Press \u201cSend reply\u201d to try the pop-up again.', tone: 'warn' };
+  if (r.source === 'admin') return { words: `Reply sent. ${replySeenWords(r)}`, tone: 'good' };
   return { words: 'Sent. They see it the next time they open the app.', tone: 'good' };
 }
 
@@ -256,6 +269,9 @@ const ACTIONS = {
   delete_request_member_done: 'Erased a member’s details',
   delete_gym: 'Deleted a gym',
   delete_gym_files_left: 'Some pictures were left after a delete',
+  delete_gym_answer_lost: 'Deleted a gym, but the answer got lost: its pictures were not checked',
+  delete_gym_web_left: 'The web database part of a gym delete is not finished',
+  delete_gym_web_again: 'The web database part of a gym delete, run again',
   delete_gym_refused: 'A gym delete was refused (nothing deleted)',
   feedback_status: 'Changed a feedback status',
   feedback_reply: 'Replied to a help question',
@@ -289,6 +305,25 @@ const ACTIONS = {
   assist_limit_set: 'Changed a gym’s AI Assistant daily limit',
   remove_robot_gyms: 'Deleted fake gyms made by our test robots',
 };
+
+/** What HQ says after "Delete the gym for ever": { words, tone }. R-1254: also what is kept and what is not finished. PURE. */
+export function deletedWords(res) {
+  const files = res.filesLeft.length;
+  const k = res.paymentsKept || {};
+  const parts = [[k.paid, 'paid'], [k.notChecked, 'not yet checked'], [k.givenBack, 'given back']].filter(([n]) => Number(n) > 0);
+  const kept = parts.reduce((n, [x]) => n + Number(x), 0);
+  const words = [
+    res.answerLost
+      ? `Deleted ${res.gymName}. Its pictures were not checked, because the answer of the database got lost: look in the Supabase dashboard (Storage).`
+      : `Deleted ${res.gymName}. Checked ${res.tablesChecked} tables: nothing left. Pictures removed: ${res.filesRemoved}.`,
+    files ? `${files} pictures are left: remove them in the Supabase dashboard (Storage).` : '',
+    kept ? `Kept for tax: ${kept} payment ${kept === 1 ? 'record' : 'records'} (${parts.map(([n, w]) => `${n} ${w}`).join(', ')}).` : '',
+    res.webLeft
+      ? 'Not finished: the gym’s rows in the web database. Load this page again and press “Finish the delete”. Tell the gym after that.'
+      : 'Now tell the gym it is done.',
+  ];
+  return { words: words.filter(Boolean).join(' '), tone: res.webLeft || res.answerLost ? 'warn' : 'good' };
+}
 
 export function actionWords(action) {
   // R-1249: the line above this one named a change; the server could not save it.

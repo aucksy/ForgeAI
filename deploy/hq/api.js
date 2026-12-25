@@ -38,17 +38,20 @@ import {
   claimPushTo,
   cleanReply,
   deleteMail,
+  deleteGymRows,
   deleteRequestsInFeedback,
   FEEDBACK_STATUS,
   getHelpQuestion,
   helpTotal,
   getLead,
+  gymsWithRows,
   indiaDay,
   LEAD_STATUS,
   listFeedback,
   MAIL_LIST,
   listLeads,
   listMessages,
+  MADE_NOTE,
   monthStart,
   newFeedbackByGym,
   putBackPushTo,
@@ -194,6 +197,16 @@ export async function pagesLivePart(env, fetchImpl = fetch) {
     clearTimeout(timer);
   }
 }
+
+/** One delete request by its id, or null. */
+const requestOf = async (db, id) => {
+  const all = await db('hq_delete_requests', {});
+  return (Array.isArray(all) ? all : []).find((r) => r.requestId === id) ?? null;
+};
+/** The gym in a line of the Log: its row is gone, so the Log cannot look the name up. PURE. */
+const gymWords = (g) => (g && g.gymName ? `${g.gymName} (${g.joinCode})` : null);
+/** A delete request of a whole gym that is done, and the gym is not there any more (0027, _hq_request_json). PURE. */
+const gymIsGone = (r) => Boolean(r) && r.kind === 'gym' && Boolean(r.doneAt) && !r.cancelledAt && r.gymExists === false && isUuid(r.gymId);
 
 /** The D1 part of a page; null (and a log line) when Cloudflare's database could not be read. */
 async function webPart(what, fn) {
@@ -443,7 +456,14 @@ export async function handleApi(request, env, who, deps = {}) {
       const requests = await db('hq_delete_requests', {});
       const fromApp = env.WEB ? await webPart('delete requests in feedback', () => deleteRequestsInFeedback(env.WEB)) : null;
       const known = new Set((Array.isArray(requests) ? requests : []).filter((r) => r.source === 'admin_app').map((r) => r.sourceRef));
-      return json(200, { requests, waiting: fromApp ? fromApp.filter((f) => !known.has(`fb-${f.feedbackId}`)) : null });
+      // R-1254: the deletes whose part in the web database is not finished (ids of the requests); null = could not look.
+      const gone = (Array.isArray(requests) ? requests : []).filter(gymIsGone);
+      const left = env.WEB ? await webPart('web part of gym deletes', () => gymsWithRows(env.WEB, gone)) : null;
+      return json(200, {
+        requests,
+        waiting: fromApp ? fromApp.filter((f) => !known.has(`fb-${f.feedbackId}`)) : null,
+        webLeft: left ? gone.filter((r) => left.includes(r.gymId)).map((r) => r.requestId) : null,
+      });
     }
 
     if (route === 'GET /api/gym/access-log') {
@@ -711,7 +731,7 @@ export async function handleApi(request, env, who, deps = {}) {
         await webPart('lead after gym made', async () => {
           const lead = await getLead(env.WEB, leadId);
           if (lead && (lead.status === 'new' || lead.status === 'called')) {
-            await loggedChange('lead_status', null, null, { id: leadId, status: 'demo' }, () => setLeadStatus(env.WEB, leadId, 'demo', `${lead.note ? `${lead.note} | ` : ''}Gym made in HQ: ${made.joinCode}`));
+            await loggedChange('lead_status', null, null, { id: leadId, status: 'demo' }, () => setLeadStatus(env.WEB, leadId, 'demo', `${lead.note ? `${lead.note} | ` : ''}${MADE_NOTE}${made.joinCode}`));
           }
         });
       }
@@ -786,19 +806,46 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!isUuid(b.requestId)) return refuse('BAD_REQUEST');
       let done;
       try {
-        done = await db('hq_delete_gym', { p_request: b.requestId, p_typed_code: text(b.typedCode, 10) });
+        // R-1254: the fourth value makes the database the guard: without 0201 there is no such function, and nothing is deleted.
+        done = await db('hq_delete_gym', { p_request: b.requestId, p_typed_code: text(b.typedCode, 10), p_keep_payments: true });
       } catch (e) {
-        // The refusal undid everything in the database, its audit row too: write it down separately.
-        if (e instanceof DbError) {
+        if (!(e instanceof DbError)) throw e;
+        if (e.code === 'NOT_READY') return refuse('DELETE_NOT_READY', 503);
+        if (e.status === 503) {
+          // A lost answer is not a refusal: look whether the gym is gone.
+          const r = await webPart('a delete request after a lost answer', () => requestOf(db, b.requestId));
+          if (!gymIsGone(r)) return refuse('DELETE_UNSURE', 503);
+          done = { deleted: true, gymId: r.gymId, gymName: r.gymName, joinCode: r.joinCode, answerLost: true };
+          await webPart('audit of a lost answer', () => log('delete_gym_answer_lost', null, gymWords(r), { requestId: b.requestId }));
+        } else {
+          // The refusal undid everything in the database, its audit row too: write it down separately.
           await webPart('audit of a refused delete', () => log('delete_gym_refused', null, e.code, { requestId: b.requestId, why: e.code }));
+          throw e;
         }
-        throw e;
       }
-      const files = await removeFiles(env, done.files, { fetchImpl });
+      // After a lost answer the list of the pictures is lost too: HQ says so.
+      const files = done.answerLost ? { removed: 0, left: [] } : await removeFiles(env, done.files, { fetchImpl });
       if (files.left.length) {
-        await webPart('audit of pictures left', () => log('delete_gym_files_left', null, null, { requestId: b.requestId, left: files.left.length }));
+        await webPart('audit of pictures left', () => log('delete_gym_files_left', null, gymWords(done), { requestId: b.requestId, left: files.left.length }));
       }
-      return json(200, { ...done, filesRemoved: files.removed, filesLeft: files.left });
+      // R-1254: the web database is part of deleting a gym. The main delete cannot be undone, so a fault here is told to HQ
+      // and written down; "Finish the delete" (web-rows below) runs it again.
+      const web = env.WEB && isUuid(done.gymId) ? await webPart('web part of a gym delete', () => deleteGymRows(env.WEB, done.gymId, done.joinCode)) : null;
+      if (web === null) await webPart('audit of the web part', () => log('delete_gym_web_left', null, gymWords(done), { requestId: b.requestId }));
+      return json(200, { ...done, filesRemoved: files.removed, filesLeft: files.left, webLeft: web === null });
+    }
+
+    // R-1254: finish the web part of a gym delete. Only for a delete that is done, and by the request, never by a gym's id:
+    // a gym that lives cannot lose a row here. Safe to run again.
+    if (route === 'POST /api/delete-requests/web-rows') {
+      if (!fresh) return refuse('FRESH', 401);
+      if (!isUuid(b.requestId)) return refuse('BAD_REQUEST');
+      if (!env.WEB) return refuse('NO_WEB_DB', 503);
+      const r = await requestOf(db, b.requestId);
+      if (!r) return refuse('GONE');
+      if (!gymIsGone(r)) return refuse('INVALID');
+      const removed = await loggedChange('delete_gym_web_again', null, gymWords(r), { requestId: b.requestId }, () => deleteGymRows(env.WEB, r.gymId, r.joinCode));
+      return json(200, { ok: true, removed });
     }
 
     // F201 (0071): "Add AI credits": a pack the gym paid for (kind 'purchase') or credits from MettleUp ('grant';

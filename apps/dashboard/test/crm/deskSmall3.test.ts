@@ -79,6 +79,7 @@ describe('detailNames', () => {
   it('the words of the boxes, in the order of the form', () => {
     expect(detailNames(['notes', 'address'])).toBe('Address, Notes');
     expect(detailNames(['joinedOn', 'passCompany', 'allBranches'])).toBe('Joining date, Pass company, Can train at every branch');
+    expect(detailNames(['guardian', 'dateOfBirth'])).toBe('Date of birth, Parent or guardian who agreed');
     expect(detailNames([])).toBe('');
   });
 

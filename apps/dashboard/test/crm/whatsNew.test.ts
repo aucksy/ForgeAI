@@ -179,6 +179,7 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
+      // R-1244 and R-1321 went out of this list with the panel of 26 Dec 2026.
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
@@ -261,7 +262,7 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, fewer pop-ups, the receipt link)', () => {
+describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
   it('stands on top with one line for each change, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-26');

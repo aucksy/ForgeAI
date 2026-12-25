@@ -1,0 +1,99 @@
+{
+  "id": "R-1320",
+  "title": "Our reply to a gym's question reaches the person who asked, on each device, and the bell says so",
+  "lane": "full",
+  "family": "state-bound-to-one-device (rest of R-850)",
+  "findings": [
+    "C-08"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r1123-help-person-uat.spec.mjs",
+    "apps/dashboard/e2e/r1320-replies-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/lang",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/helpHistory.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/ui/useHelpReplies.ts",
+    "apps/dashboard/test/crm/feedback.test.ts",
+    "apps/dashboard/test/crm/helpHistory.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/aiMatch.test.mjs",
+    "deploy/panel/help.js",
+    "deploy/panel/help.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1320.json",
+    "docs/legal",
+    "docs/system-map",
+    "openspec/changes/replies-reach-the-person"
+  ],
+  "screens": [
+    "Bell",
+    "Help and feedback (gym panel)",
+    "HQ: Feedback"
+  ],
+  "neighbour_screens": [
+    "What's new",
+    "Settings: Delete our gym"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "servers and HQ only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-850.md section 2 (10 places of the same kind); this card does rows 1 and 2, see openspec/changes/replies-reach-the-person/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/replies-reach-the-person/design.md A to C; one more line in the bell, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/replies-reach-the-person/review.md: a fresh critic, 25 Dec 2026, 14 finds, 13 repaired, 1 decided"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "sections 1 and 2 of openspec/changes/replies-reach-the-person/tasks.md; small tests on the laptop green (help, helpArticles, feedback, helpHistory, hinglish, whatsNew, legalPages, bellGroups); no cloud run yet (task 3.1)"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

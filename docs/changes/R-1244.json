@@ -1,0 +1,112 @@
+{
+  "id": "R-1244",
+  "title": "A member under 18 at the desk, and an end for the record of an online join request",
+  "lane": "full",
+  "family": "a rule of the privacy law that the screens and the notice did not carry",
+  "findings": [
+    "openspec/changes/child-at-the-desk-and-join-record",
+    "FN-L4-panel-forms-01",
+    "FN-L4-server-database-3-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r978-uat.spec.mjs",
+    "apps/dashboard/public/data-agreement.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/guardian.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/logic/members.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/test/crm/aiImport.test.ts",
+    "apps/dashboard/test/crm/guardian.test.ts",
+    "apps/dashboard/test/crm/gymExport.test.ts",
+    "apps/dashboard/test/crm/importMembers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/changes/R-1244.json",
+    "docs/legal/data-agreement.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/qa/live-db-changes.txt",
+    "docs/release/live-db.json",
+    "docs/system-map/entities.json",
+    "docs/system-map/features.json",
+    "docs/system-map/promises.json",
+    "openspec/changes/child-at-the-desk-and-join-record",
+    "supabase/migrations/0194_join_record_12_months.sql",
+    "supabase/tests/0194_join_record_12_months.sql"
+  ],
+  "screens": [
+    "Add member",
+    "Edit member",
+    "Import from Excel (Members)",
+    "Member's page",
+    "Privacy notice (web page)",
+    "Data agreement (web page)"
+  ],
+  "neighbour_screens": [
+    "Members list",
+    "Join online (web page)"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "data",
+    "join",
+    "import"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the audit finds FN-L4-panel-forms-01 and FN-L4-server-database-3-02; the places left out are named in openspec/changes/child-at-the-desk-and-join-record/proposal.md, \"Out of scope\""
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/child-at-the-desk-and-join-record/design.md; one box on a form that exists"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/child-at-the-desk-and-join-record/review.md; the finds of both critics are answered in the plan (6582c11cb)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "the tests are written: apps/dashboard/test/crm/guardian.test.ts, importMembers.test.ts, gymExport.test.ts, apps/dashboard/e2e/r978-uat.spec.mjs, supabase/tests/0194_join_record_12_months.sql. Open: no cloud run has shown them red or green yet"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "tasks 1.1 to 1.8: c8110b3b3 (the desk), 0bbfed413 (the database file), and the commit that adds this card (words and map)"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

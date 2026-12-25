@@ -110,6 +110,7 @@ export const DETAIL_LABEL: Readonly<Record<string, string>> = {
   email: 'Email', // member-words
   gender: 'Gender', // member-words
   dateOfBirth: 'Date of birth', // member-words
+  guardian: 'Parent or guardian who agreed', // member-words
   address: 'Address', // member-words
   emergencyName: 'Emergency contact', // member-words
   emergencyPhone: 'Emergency number', // member-words

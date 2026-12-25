@@ -24,6 +24,9 @@
  * opened; a folded History at the top keeps the last 7 days; each card has its own X ("Removed. Undo"). Opening the
  * panel reads what it shows (on the server, for this person). Nothing moves while it is open, except a card removed
  * with the X. The bell's number: action items not done + news not read. Without 0098: as before.
+ * R-1320: when the MettleUp team replied to this person's own question, the bell has a dot (beside the number when gym
+ * jobs wait; the number stays the gym's) and a line on top of "From MettleUp". Opening the bell does not read the
+ * reply: the line stays until "Help and feedback" showed it.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,7 +34,7 @@ import { createPortal } from 'react-dom';
 import { cardRoute, historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
 import { BellHistory, BellInbox } from './BellInbox';
 
-import { useRole } from '../auth/AuthProvider';
+import { useAuth, useRole } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
 import { BELL_ALERTS, bellGroups, paymentTone, readBellSeen, saveBellSeen, unseenAlerts } from '../logic/bellGroups';
 import { requestIdOf, requestRoute } from '../logic/openRequest';
@@ -39,6 +42,8 @@ import { openPanelRoute } from './openRequest';
 import { alertAge, alertShown, type GymAlert } from '../logic/gymAlerts';
 import type { AlertState } from '../logic/alertHandled';
 import { onPanelRefresh } from '../logic/panelRefresh';
+import { HELP_HISTORY_WORDS, type HelpQuestion } from '../logic/helpHistory';
+import { openAtReply, useHelpReplies } from './useHelpReplies';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { BellAlertsCard } from './AlertsCards';
@@ -216,12 +221,52 @@ function NewsSummary({ entry, isNew, newCount, onSee, first }: { entry: AdminNew
   );
 }
 
-function HqMessages({ messages, fresh, role, onGo, first }: { messages: readonly HqMessage[]; fresh: ReadonlySet<string>; role: Role; onGo: () => void; first: boolean }) {
+/** R-1320: "The MettleUp team replied to your question", with the way to the reply. It is there only while it is new. */
+function ReplyRow({ q, onRead }: { q: HelpQuestion; onRead: () => void }) {
+  return (
+    <article data-testid="bell-reply" style={rowStyle(true)}>
+      <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: space.sm, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+        {hqDay(q.replyAt)}
+        {newTag}
+      </p>
+      <h3 style={{ margin: 0, fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink }}>{t(HELP_HISTORY_WORDS.bellTitle)}</h3>
+      <p
+        style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.45, color: color.inkSecondary, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+      >
+        {q.text}
+      </p>
+      <button type="button" data-testid="bell-read-reply" style={linkStyle} onClick={onRead}>
+        {t(HELP_HISTORY_WORDS.bellButton)} ›
+      </button>
+    </article>
+  );
+}
+
+function HqMessages({
+  messages,
+  replies,
+  fresh,
+  role,
+  onGo,
+  onReadReply,
+  first,
+}: {
+  messages: readonly HqMessage[];
+  replies: readonly HelpQuestion[];
+  fresh: ReadonlySet<string>;
+  role: Role;
+  onGo: () => void;
+  onReadReply: (key: string) => void;
+  first: boolean;
+}) {
   return (
     <section aria-label="From MettleUp" style={{ display: 'grid', gap: space.sm }}>
-      <GroupLabel as="h3" first={first} count={messages.length}>
+      <GroupLabel as="h3" first={first} count={messages.length + replies.length}>
         {t('From MettleUp')}
       </GroupLabel>
+      {replies.map((q) => (
+        <ReplyRow key={q.key} q={q} onRead={() => onReadReply(q.key)} />
+      ))}
       {messages.map((m) => {
         const go = hqGo(m, role);
         return (
@@ -395,6 +440,9 @@ export function NewsBell() {
   const compact = useIsCompact();
   const unread = useUnreadNews(demo);
   const hq = useHqNews(demo);
+  // R-1320: the team's replies this person has not read; only with a sign-in (the rule of the Help page, Feedback.tsx).
+  const session = useAuth().session;
+  const replies = useHelpReplies(!demo && session?.online === true && !session.demo ? session.ownerKey : '');
   // R-561: the gym's alerts (0075; none before it, and none in the demo gym), newest first, for this person.
   const { alerts, inbox, inboxDo, linkRows } = useNeedsYou();
   // R-604: the server's truth (0098) when it is there; the browser's own rules before it.
@@ -480,7 +528,17 @@ export function NewsBell() {
   // gym waits, it shows as a dot. Without the server's list, everything counts in one number, as before.
   const productNews = unread.length + hq.unread.length;
   const count = serverTruth && inbox ? inbox.count : productNews + newAlerts.length;
-  const newsDot = count === 0 && productNews > 0;
+  const newsDot = count === 0 && (productNews > 0 || replies.length > 0);
+  // R-1320: the number has the dot's place, so the dot of a reply stands on the bell's other side.
+  const replyDot = count > 0 && replies.length > 0;
+  const bellName =
+    count > 0
+      ? serverTruth
+        ? `Notifications, ${count} waiting for you`
+        : `Notifications, ${count} new`
+      : productNews > 0
+        ? 'Notifications, news from MettleUp'
+        : 'Notifications';
   const newest = ADMIN_NEWS.find((e) => e.lines.length > 0);
   const newUpdates = ADMIN_NEWS.filter((e) => fresh.has(e.id)).length;
   const gymShown = alerts.slice(0, BELL_ALERTS);
@@ -489,7 +547,7 @@ export function NewsBell() {
   const still = frozen ?? (inbox ? { open: inbox.open, history: inbox.history } : null);
   const inboxShown = serverTruth && inbox && still ? shownWhileOpen(still.open, inbox, removedHere) : [];
   const historyShown = serverTruth && still ? historyWhileOpen(still.open, still.history, removedHere) : [];
-  const otherGroups = bellGroups({ gym: serverTruth ? 0 : gymShown.length, mettleup: hqShown.length, news: newest?.lines.length ?? 0 });
+  const otherGroups = bellGroups({ gym: serverTruth ? 0 : gymShown.length, mettleup: hqShown.length + replies.length, news: newest?.lines.length ?? 0 });
   // R-604: "Your gym" is always there with the server's truth (an empty list says nothing is waiting).
   const groups = serverTruth ? [{ id: 'gym' as const, title: 'Your gym', count: inboxShown.length }, ...otherGroups] : otherGroups;
   const goAlert = (a: InboxAlert, route: string) => {
@@ -589,7 +647,20 @@ export function NewsBell() {
             }}
           />
         ) : g.id === 'mettleup' ? (
-          <HqMessages key={g.id} first={i === 0} messages={hqShown} fresh={fresh} role={role} onGo={() => setOpen(false)} />
+          <HqMessages
+            key={g.id}
+            first={i === 0}
+            messages={hqShown}
+            replies={replies}
+            fresh={fresh}
+            role={role}
+            onGo={() => setOpen(false)}
+            onReadReply={(key) => {
+              setOpen(false);
+              openAtReply(key);
+              openCardPage('/feedback');
+            }}
+          />
         ) : newest ? (
           <NewsSummary
             key={g.id}
@@ -616,15 +687,7 @@ export function NewsBell() {
       <button
         type="button"
         data-testid="bell-button"
-        aria-label={
-          count > 0
-            ? serverTruth
-              ? `Notifications, ${count} waiting for you`
-              : `Notifications, ${count} new`
-            : newsDot
-              ? 'Notifications, news from MettleUp'
-              : 'Notifications'
-        }
+        aria-label={replies.length > 0 ? `${bellName}. ${HELP_HISTORY_WORDS.bellSpoken}` : bellName}
         aria-expanded={open}
         onClick={toggle}
         style={{
@@ -670,6 +733,13 @@ export function NewsBell() {
             aria-hidden
             data-bell-news-dot
             style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: radius.pill, background: color.accent }}
+          />
+        ) : null}
+        {replyDot ? (
+          <span
+            aria-hidden
+            data-bell-reply-dot
+            style={{ position: 'absolute', top: 2, left: 2, width: 10, height: 10, borderRadius: radius.pill, background: color.accent }}
           />
         ) : null}
       </button>

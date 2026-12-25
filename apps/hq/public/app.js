@@ -25,6 +25,7 @@ import {
   csvName,
   dateWords,
   daysLeft,
+  deletedWords,
   endOfIndiaDay,
   errorWords,
   filterNeedsTrial,
@@ -70,6 +71,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  replySeenWords,
   replyWords,
   ringWords,
   testWords,
@@ -699,7 +701,7 @@ function creditsCard(g, id, data) {
     h('div', { class: 'stack' },
       field('Credits', howMany, 'Packs: 50 (₹149), 150 (₹399), 500 (₹999). A minus number takes free credits back.'),
       field('What it is', kind),
-      field('Note', why, 'Written in the log.'),
+      field('Note', why, 'Written in the log. No names, please.'),
       action('Add AI credits', async () => {
         const r = await api('/api/gym/ai-credits', { gymId: id, credits: Number(howMany.value), kind: kind.value, note: why.value });
         await gymPage(id, `Saved: ${g.name} now has ${count(r.balance, 'AI credit')}.`);
@@ -1010,14 +1012,14 @@ function feedbackCard(r, after = null) {
       field(after?.text ? 'Your reply is saved. The same words again send only the pop-up; other words go as a new reply.' : r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
           ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
-          : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
+          : replySeenWords(r)),
       englishTools(r, box, replyOut),
       action('Send reply', async () => {
         const text = box.value;
         const res = await api('/api/feedback/reply', { id: r.id, reply: text });
         // The words stay only when the pop-up can be tried again; the note he was typing stays too.
         const next = afterReply({ ...r, note: nt.value }, text.trim(), res, new Date().toISOString());
-        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed), text: res.pushed === 'retry' ? text : '' }));
+        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed, r), text: res.pushed === 'retry' ? text : '' }));
         void refreshNeeds();
       }, { out: replyOut, tone: 'primary' }),
       replyOut) : null,
@@ -1485,11 +1487,24 @@ async function deletesPage() {
 
   const open = d.requests.filter((r) => !r.doneAt && !r.cancelledAt);
   const closed = d.requests.filter((r) => r.doneAt || r.cancelledAt);
+  // R-1254: a gym that is deleted, with rows still in the web database. The card stays until they are gone.
+  const unfinished = closed.filter((r) => (d.webLeft || []).includes(r.requestId)).map((r) => {
+    const said = h('div');
+    return h('div', { class: 'card warn' },
+      h('p', {}, h('strong', {}, `${r.gymName} (${r.joinCode})`), ` · deleted ${when(r.doneAt)}`),
+      h('p', {}, 'The gym’s rows in the web database still have to go. Tell the gym it is done after that.'),
+      action('Finish the delete', async () => {
+        await api('/api/delete-requests/web-rows', { requestId: r.requestId });
+        await deletesPage();
+      }, { out: said }), said);
+  });
   show(
     h('h1', {}, 'Delete requests'),
     h('p', { class: 'lead' }, 'The privacy notice promises a delete within 30 days. Each step is written in the log.'),
     out,
     waiting.length ? h('div', { class: 'stack' }, h('h2', {}, 'New from the admin app'), waiting) : null,
+    d.webLeft ? null : note('We could not look in the web database. Load this page again.', 'warn'),
+    unfinished.length ? h('div', { class: 'stack' }, h('h2', {}, `Not finished (${unfinished.length})`), unfinished) : null,
     h('h2', {}, `Open (${open.length})`),
     open.length ? h('div', { class: 'stack' }, open.map(requestCard)) : h('p', {}, 'None open.'),
     h('div', { class: 'card' }, h('h2', {}, 'Write down a request that came another way'),
@@ -1520,7 +1535,8 @@ function requestCard(r) {
       r.kind === 'gym'
         ? h('li', {}, 'Delete: nothing can be brought back after this.', h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
-            out.replaceChildren(note(`Deleted ${res.gymName}. Checked ${res.tablesChecked} tables: nothing left. Pictures removed: ${res.filesRemoved}.${res.filesLeft.length ? ` ${res.filesLeft.length} pictures are left: remove them in the Supabase dashboard (Storage).` : ''} Now tell the gym it is done.`, 'good'));
+            const said = deletedWords(res);
+            out.replaceChildren(note(said.words, said.tone));
           }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })))
         : null),
     h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {

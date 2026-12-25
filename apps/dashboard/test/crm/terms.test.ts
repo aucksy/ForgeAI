@@ -35,12 +35,16 @@ describe('terms acceptance', () => {
   });
 
   it('R-445 D3: a gym that accepted the 24 Oct version is asked once more, and told why', () => {
-    expect(TERMS_VERSION).toBe('2026-12-12');
     const old = { acceptedVersion: '2026-10-24', acceptedAt: Date.parse('2026-10-24T06:30:00Z'), acceptedByName: 'R', how: 'create', canAccept: true } as const;
     expect(needsTerms(old)).toBe(true);
     expect(needsTerms({ ...old, canAccept: false })).toBe(false); // the desk is still never asked
+    // R-1252: also the owner who accepted 12 Dec; and the words of a later version do not repeat this one's news.
+    expect(needsTerms({ ...old, acceptedVersion: '2026-12-12' })).toBe(true);
+    expect(updatedTermsWords('2027-03-01')).not.toContain('work on our servers');
+    const [y, m, d] = TERMS_VERSION.split('-').map(Number) as [number, number, number];
+    const day = `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`;
     expect(updatedTermsWords()).toBe(
-      'We updated the MettleUp data agreement on 12 Dec 2026: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.',
+      `We updated the MettleUp terms and the data agreement on ${day}. They correct two things: who can reach your gym's records for work on our servers, and which records you can download. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.`,
     );
   });
 

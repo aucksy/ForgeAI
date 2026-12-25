@@ -88,6 +88,22 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(main).toContainText('₹6,000');
 });
 
+test('J18b R-1244 import: one member of the list is under 18; the review says it, and no row is refused', async ({ page }, testInfo) => {
+  await freshGym(page);
+  const csv = testInfo.outputPath('one-child.csv');
+  await writeFile(csv, ['Name,Mobile,Date of birth', 'Aarav Nair,9829050011,14/03/2012', 'Sita Devi,9829050012,02/06/1994', ''].join('\n'));
+  await chooseFile(page, csv);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('2 rows: 2 will be added, 0 already members or repeated, 0 with a problem.');
+  await expect(page.getByTestId('import-under-18')).toHaveText('1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.');
+  await expectFitsPhone(page, 'on the import review with a member under 18');
+  await page.getByRole('button', { name: 'Add 2 members' }).tap();
+  await expect(main).toContainText('2 added, 0 skipped');
+  // The child is on the list, and their page says that nobody was asked yet.
+  await openMember(page, 'Aarav Nair');
+  await see(main.getByText('Not asked yet. Add the name with "Edit".'));
+});
+
 test('J19 online import: the internet drops after the first 500; the words say what was saved; a retry adds nobody twice', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const server = await openApp(page);

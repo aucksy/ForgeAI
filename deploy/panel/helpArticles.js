@@ -148,6 +148,15 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },
   {
+    // R-1244: words of openspec/changes/child-at-the-desk-and-join-record/design.md, part D.
+    id: 'add-a-member-under-18',
+    who: 'owner',
+    title: 'How to add a member under 18',
+    text:
+      'In "Add member", open "More details" and type the date of birth. If they are under 18, ask a parent or guardian, then type the name in "Parent or guardian who agreed". ' +
+      'Already on your list? Open their page, tap "Edit".',
+  },
+  {
     id: 'renew-or-take-payment',
     who: 'owner',
     title: 'Renew a membership or collect a payment',
@@ -249,11 +258,11 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
-      'If the file has more than one sheet, your list of members opens first. You can pick another one under "Sheet". ' +
+      'If the file has more sheets, your list of members opens first. Pick another under "Sheet". ' +
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, are already members, or have problems. It also shows each new plan with its length. ' +
+      '4. Under "Check the list", see which rows will be added, are already members, or have problems, and each new plan with its length. ' +
       '5. Tap the "Add ... members" button. ' +
-      'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" on the same page.',
+      'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
   },
   {
@@ -431,7 +440,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Type the "Plan name". Tap "+ Add a meal" for each meal: its time and the food, one per line. Calories, protein and notes are optional. ' +
       '4. Tap "Save plan". ' +
       '5. Tap "Send" and choose who gets it. ' +
-      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back. Changes within 30 minutes go in one pop-up.',
+      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back. Changes in 30 minutes go in one pop-up.',
     screens: ['apps/dashboard/src/crm/ui/screens/DietPlans.tsx'],
   },
   {
@@ -533,7 +542,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Handle shop orders and products',
     text:
       'Shop shows what members order in the MettleUp app, and what you sell. ' +
-      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. If you put an order back and mark it ready again later, the member gets a new pop-up. ' +
+      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
       'Products: 1. Tap "+ Add product". 2. Type the "Name", "Category", "Price" and "Stock". 3. Tap "Add product". ' +
       '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock quickly. Members pay at the desk.',
     screens: ['apps/dashboard/src/crm/shop/ShopScreen.tsx'],
@@ -573,7 +582,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). ' +
       '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After the trial it needs its own plan. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of your main records), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
@@ -1045,9 +1054,9 @@ export const ALL_HELP_ARTICLES = [
       'While you rest, it can show your heart rate, and in newer versions your steps. ' +
       'If there is no "Skip" button, tap the bottom line to end the rest. ' +
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
-      'Gym members: "Add Gym right now" shows how busy your gym is. ' +
+      'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" tells you if you slept under 6 hours. ' +
+      '"Sleep and workouts" shows how long you slept, after a lighter workout. ' +
       'Your phone may not have every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
@@ -1188,7 +1197,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
+      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Only you see your own.',
   },
 ];
 
