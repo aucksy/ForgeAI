@@ -17,7 +17,7 @@ const PUSH = /\/rest\/v1\/rpc\/crm_push/;
 const today = (page) => page.getByRole('navigation', { name: 'Quick actions' });
 const links = (page) => today(page).getByRole('link');
 const box = (page) => sheet(page, 'Quick buttons');
-const done = (page) => box(page).getByRole('button', { name: 'Done', exact: true });
+const done = (page) => box(page).getByTestId('quick-sheet-done');
 const look = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 const change = async (page) => {
   await page.getByTestId('quick-change-buttons').click();
@@ -141,7 +141,7 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await see(box(page).getByText(FAILED), { timeout: 30_000 });
     await see(box(page).getByText(LATER));
     await expect(box(page).getByRole('checkbox', { name: 'Invite poster', exact: true })).toBeChecked();
-    await expect(box(page).getByRole('button', { name: 'Close', exact: true }).last()).toBeEnabled();
+    await expect(box(page).getByTestId('quick-sheet-close')).toBeEnabled();
     await expectFitsPhone(page, 'on the quick buttons with an error');
     await shot(page, '2-sheet-error');
     server.reconnect();
@@ -171,7 +171,7 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await open(page, 'Today');
     await see(today(page).getByText(FAILED));
     server.reconnect();
-    await today(page).getByRole('button', { name: 'Try again' }).click();
+    await today(page).getByTestId('quick-save-again').click();
     await expect.poll(() => saved(server), { timeout: 15_000 }).toEqual(['new-member', 'dues', 'check-in', 'shop', 'invite']);
     await expect(today(page).getByText(FAILED)).toHaveCount(0);
     await expect(links(page)).toHaveText([...FOUR, 'Invite poster']);
