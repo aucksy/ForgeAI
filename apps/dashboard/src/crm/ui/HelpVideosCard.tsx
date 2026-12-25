@@ -32,13 +32,16 @@ export function HelpVideosCard() {
   }, []);
 
   if (videos.length === 0) return null;
+  const one = videos.length === 1;
   const watch = t('Watch on YouTube');
   const send = t('Send to a member on WhatsApp');
   return (
     <section data-testid="help-videos" aria-labelledby="help-videos-title" style={{ marginTop: space.lg }}>
       <Card>
-        <h2 id="help-videos-title" style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t('Hindi videos for new members')}</h2>
-        <p style={{ ...words(15, color.inkSecondary), marginTop: space.sm }}>{t('Watch a video yourself, or send it to a member who needs help.')}</p>
+        <h2 id="help-videos-title" style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{one ? t('Hindi video for new members') : t('Hindi videos for new members')}</h2>
+        <p style={{ ...words(15, color.inkSecondary), marginTop: space.sm }}>
+          {one ? t('Watch the video yourself, or send it to a member who needs help.') : t('Watch a video yourself, or send it to a member who needs help.')}
+        </p>
         {videos.map((v) => {
           const line = t(v.line);
           return (
@@ -47,6 +50,7 @@ export function HelpVideosCard() {
               <p style={words(14, color.inkSecondary)}>{line}</p>
               <div style={{ marginTop: space.md, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: space.sm }}>
                 <a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={`${watch}: ${line}`} data-testid={`help-video-watch-${v.key}`} style={pill}>
+                  <Icon name="play" size={18} />
                   {watch}
                 </a>
                 <a href={videoShareHref(v)} target="_blank" rel="noopener noreferrer" aria-label={`${send}: ${line}`} data-testid={`help-video-send-${v.key}`} style={pill}>

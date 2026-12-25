@@ -16,3 +16,17 @@ Fresh goldfish-critic, 25 Dec 2026, about 13:05 IST, against the plan and the co
 | C10 | The WhatsApp messages sounded translated | Repaired |
 | C11 | Four test details | All four done |
 | C12 | The buttons do not fit side by side on a phone; a second copy of the WhatsApp address | Repaired: full width on a phone; the shared function is used |
+
+## Design check of the real pictures (run 51749375347, b759d46df)
+
+25 Dec 2026, 13:36 IST. Skills loaded first: impeccable, ui-ux-pro-max, member-words. Then the pictures of phone 360 dark, Hinglish, computer light, one video, none. Then a fresh screen-critic: no P1, good to go.
+
+| No | Find | Answer |
+| --- | --- | --- |
+| P2-1 | "Watch on YouTube" has no sign; both buttons look the same | Repaired: a play sign |
+| P2-2 | On a phone the first button is below the first screen | Kept: the brief says under the main button, never above it. If desks do not find it, the next step is the WhatsApp box of the member's page |
+| P3-3 | "use bhejo" can be read as English | Repaired: "ya us member ko bhejo jise madad chahiye". "dekho" and "bhejo" stay: the whole panel speaks so |
+| P3-4 | Plural words with one video | Repaired |
+| P3-5 | The length of a video is not shown | Not now: the address gives only the link |
+| P3-6 | Buttons are 44 high, not 48 | Kept: the size of every button of the panel |
+| Old | The message form of this page is English in the Hinglish panel | Older than this change; its own small row later |

@@ -15,8 +15,8 @@ Read design.md first: every word stands in D2. Paths are under apps/dashboard un
 
 ## 3. Proof
 - [ ] 3.1 Join Websites' commit with /api/videos; read that its answer has the two keys of D1. The help article is Websites' part.
-- [ ] 3.2 Small guards, cloud check, whole code run; write the run id here.
-- [ ] 3.3 Read every picture; fresh-eyes review; repair each true find.
+- [x] 3.2 Small guards, cloud check, whole code run: 51749375347 green on b759d46df (25 Dec 2026). The small repairs after the pictures run with the night group.
+- [x] 3.3 Read every picture; fresh-eyes review; repair each true find.
 - [ ] 3.4 verify.md by a fresh helper.
 - [ ] 3.5 After the first deploy (his yes): read https://app.mettleup.fit/api/videos live, open the page on the test gym.
 

@@ -110,6 +110,8 @@ test('R-1212 one video: one row; no video, an error, a page or another site: no 
   await helpPage(page);
   await see(page.getByTestId('help-video-watch-join'));
   await expect(page.getByTestId('help-video-watch-workout')).toHaveCount(0);
+  await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Hindi video for new members');
+  await expect(card(page)).toContainText('Watch the video yourself, or send it to a member who needs help.');
   await shot(page, 'one');
 
   for (const answer of [{ join: '', workout: '' }, 404, 500, '<!doctype html><title>MettleUp</title>', { join: 'https://example.com/video', workout: 'http://youtu.be/AbCdEfGhIjK' }]) {

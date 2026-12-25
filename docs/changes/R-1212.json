@@ -17,6 +17,7 @@
     "apps/dashboard/src/crm/logic/helpVideos.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/dashboard/src/crm/ui/HelpVideosCard.tsx",
+    "apps/dashboard/src/crm/ui/icons.tsx",
     "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
     "apps/dashboard/test/crm/helpVideos.test.ts",
     "apps/dashboard/test/crm/hinglish.test.ts",
@@ -46,17 +47,30 @@
       "evidence": "goldfish-critic, 25 Dec 2026: 4 A, 5 B, 3 C, all answered in openspec/changes/help-videos-in-panel/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "test/crm/helpVideos.test.ts and e2e/help-videos-uat.spec.mjs: the card, its links and its states do not exist on the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51749375347, all jobs green on b759d46df"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "pictures read; screen-critic: no P1; review.md",
+      "feel_findings": [
+        {
+          "screen": "Help and feedback",
+          "what": "No sign on the YouTube button",
+          "status": "fixed",
+          "fix": "a play sign"
+        },
+        {
+          "screen": "Help and feedback",
+          "what": "Plural words with one video",
+          "status": "fixed",
+          "fix": "own words for one video"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

@@ -20,7 +20,7 @@ The page "Help and feedback" SHALL show one row for each help video that has a Y
 
 #### Scenario: Only one video is ready
 - **WHEN** only one link is set
-- **THEN** the card shows only that row
+- **THEN** the card shows only that row, and its title and line speak of one video
 
 #### Scenario: No video is ready
 - **WHEN** both links are empty, or the address is not live, answers an error, or answers a page

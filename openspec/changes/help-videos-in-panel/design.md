@@ -19,7 +19,9 @@ All paths are under apps/dashboard unless named. The tables "Who sees what", "Ot
 | Key | Panel English | Panel Hinglish |
 | --- | --- | --- |
 | Title | Hindi videos for new members | Naye members ke liye Hindi videos |
-| Line | Watch a video yourself, or send it to a member who needs help. | Video khud dekho, ya jis member ko madad chahiye use bhejo. |
+| Line | Watch a video yourself, or send it to a member who needs help. | Video khud dekho, ya us member ko bhejo jise madad chahiye. |
+| Title, one video | Hindi video for new members | Naye members ke liye Hindi video |
+| Line, one video | Watch the video yourself, or send it to a member who needs help. | Video khud dekho, ya us member ko bhejo jise madad chahiye. |
 | join, big line (the same in both) | ऐप में जिम कैसे जॉइन करें | ऐप में जिम कैसे जॉइन करें |
 | join, small line | How to join the gym in the app | App mein gym kaise join karein |
 | workout, big line (the same in both) | ऐप में पहला वर्कआउट कैसे शुरू करें | ऐप में पहला वर्कआउट कैसे शुरू करें |
@@ -40,7 +42,7 @@ Names for a screen reader: "Watch on YouTube: How to join the gym in the app" an
 - New file `src/crm/ui/HelpVideosCard.tsx`; `Feedback.tsx` shows `<HelpVideosCard />` after the first Card and before `YourQuestions`. For every role.
 - `<section data-testid="help-videos" aria-labelledby="help-videos-title" style={{ marginTop: space.lg }}>` around a `<Card>` (Card itself drops a test name); h2 with that id, in the look of "Your questions" (display font, 18). Then the line (15, inkSecondary).
 - One block per video: top border as in "Your questions", padding space.md. Big line: `lang="hi"`, 16, weight 700, ink. Small line: 14, inkSecondary. Then the two links: one under the other at full width on a phone, side by side on a computer (grid, auto-fit, at least 230 wide), gap space.sm.
-- Both buttons are `<a target="_blank" rel="noopener noreferrer">`, at least 44 high, round border (`borderStrong`), text 14 bold ink. "Send ..." has the WhatsApp drawing (`Icon name="whatsapp"`, 18). No second filled button: "Send" of the message box stays the one main button.
+- Both buttons are `<a target="_blank" rel="noopener noreferrer">`, at least 44 high, round border (`borderStrong`), text 14 bold ink. "Watch ..." has a play sign and "Send ..." the WhatsApp drawing (`Icon`, 18). No second filled button: "Send" of the message box stays the one main button.
 - Test names: `help-video-watch-join`, `help-video-send-join`, `help-video-watch-workout`, `help-video-send-workout`.
 - Android and iPhone: the same web page. On a phone the link opens the YouTube or WhatsApp app when it is there, else the browser.
 
