@@ -1,6 +1,6 @@
 {
  "id": "R-1273",
- "title": "Apple Watch: words when the iPhone does not answer, the gym's colour, the spoken orange line, the tip, and \"Saved · Next set\"",
+ "title": "Apple Watch: words when the phone does not answer, a turned number stays, the gym's colour, the spoken orange line, the tip, and \"Saved · Next set\"",
  "lane": "full",
  "family": "A member with an Apple Watch has no MettleUp on the wrist",
  "findings": [
@@ -43,17 +43,29 @@
   ".github/workflows/apple-watch.yml",
   "scripts/ci/watch_pictures.py",
   "scripts/ci/test_watch_pictures.py",
+  "scripts/ci/apple_watch_pair.py",
+  "scripts/ci/test_apple_watch_pair.py",
+  "apps/mobile/test/tracker/appleWatch/appleWatchLink.test.ts",
+  "apps/mobile/test/tracker/appleWatch/phoneState.test.ts",
+  "apps/mobile/src/tracker/services/appleWatch/linkTypes.ts",
+  "apps/mobile/src/tracker/services/appleWatch/rowsAhead.ts",
+  "apps/mobile/src/tracker/services/appleWatch/phoneState.ts",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/SilentPhone.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/GymColour.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/TipRules.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchPages.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchWords.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchFace.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LogRules.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LinkTypes.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/SilentPhoneTests.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/GymColourTests.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/TipRulesTests.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/WatchPagesTests.swift",
   "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/WatchWordsTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LogRulesTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkTypesTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/Fixtures/contract-v1.json",
   "apps/mobile/targets/watch/WatchModel.swift",
   "apps/mobile/targets/watch/WatchRoot.swift",
   "apps/mobile/targets/watch/LinkTestCommands.swift",
@@ -91,8 +103,8 @@
    "evidence": "openspec/changes/apple-watch-phone-silent/design.md (parts of the approved pages, no new design)"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/apple-watch-phone-silent/review.md (fresh reader, 25 Dec 2026: 14 points, and a 15th from the main chat, each answered)"
   },
   "G3_tests_first": {
    "done": false,
