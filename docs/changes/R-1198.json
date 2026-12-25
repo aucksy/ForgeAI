@@ -81,12 +81,74 @@
       "evidence": "items 1, 3, 5, 6, 7 and 8 of proposal.md; items 2 and 4 wait for the answer of the owner and get a change of their own"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, 8 finds; 6 repaired, 2 are known limits in design.md. Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Enquiries",
+          "what": "Call again: the words did not fit the box",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Enquiries",
+          "what": "Call again: a red date box for something that is no date fault",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Import members",
+          "what": "The main buttons touched the card above",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Plan requests on Today",
+          "what": "A message sent the desk to a member page with no way there: now a button Open member",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Member page",
+          "what": "A long message became a round blob on the phone",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Import members",
+          "what": "\"and 3 more\" hides three plan lengths",
+          "status": "not_a_problem",
+          "why": "The approved plan says 8 lines and then the count. The owner sees each plan with its length on the Plans page after the import."
+        },
+        {
+          "screen": "Staff & sign-in",
+          "what": "\"set your PIN first\" does not say where",
+          "status": "not_a_problem",
+          "why": "The box for the PIN stands on the same page as the Sign out button."
+        },
+        {
+          "screen": "Member page",
+          "what": "With internet back, the line still says \"When the internet is on\"",
+          "status": "not_a_problem",
+          "why": "The sentence is true with and without internet, and it names the button to tap."
+        },
+        {
+          "screen": "Members (search)",
+          "what": "The WhatsApp box shows about four lines of the message",
+          "status": "not_a_problem",
+          "why": "Old shape. The text scrolls inside the box."
+        },
+        {
+          "screen": "Enquiries",
+          "what": "After a late save the note says \"Cancel\", and the day buttons stay active",
+          "status": "not_a_problem",
+          "why": "The note asks to look first. Setting the day again is allowed and saves the right day."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 51 PASS, 2 PARTLY, 0 FAIL. Paper: openspec/changes/desk-day-fixes/verify.md; each PARTLY row says what no test checks. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,
