@@ -433,6 +433,7 @@ const PEOPLE = {
   'staff-key-000000000002': { gymId: 'gym-a', person: { staffId: 'st-desk', phone: '+919000000003', role: 'staff' }, hasPeople: true },
   'old-owner-key-00000001': { gymId: 'gym-a', person: null, hasPeople: true },
   'demo-key-0000000000001': { gymId: 'gym-demo', person: null, hasPeople: false },
+  'nameless-key-000000001': { gymId: 'gym-a', person: { phone: '+919000000009', role: 'staff' }, hasPeople: true },
 };
 /** The gym server's staff_me for the keys above; every other key is an ended sign-in. */
 const staffMe = async (url, init) => {
@@ -562,6 +563,16 @@ test('R-1320 a demo gym: an empty number and an empty list, and nothing moves', 
   const r = await mine(e, 'demo-key-0000000000001', { sender: OLD, keys: [Q1] });
   assert.deepEqual([r.status, r.sender, r.items], [200, '', []]);
   assert.equal(ownerOf(e, id), OLD);
+});
+
+test('R-1320 staff without a staff number never get the list of the old owner key', async () => {
+  const e = mineEnv();
+  const id = await asked(e, { sender: OLD, secret: Q1 });
+  const owner = await mine(e, 'old-owner-key-00000001', { sender: OLD, keys: [Q1] });
+  assert.equal(owner.items.length, 1);
+  const r = await mine(e, 'nameless-key-000000001', { sender: OLD, keys: [Q1] });
+  assert.deepEqual([r.status, r.sender, r.items], [200, '', []]);
+  assert.equal(ownerOf(e, id), owner.sender);
 });
 
 test('R-1320 the gym server does not answer, no secret, no database: 503, and nothing moves', async () => {

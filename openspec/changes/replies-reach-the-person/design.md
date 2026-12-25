@@ -40,7 +40,7 @@ B5. New hook `apps/dashboard/src/crm/ui/useHelpReplies.ts` (used by the bell onl
 B6. The bell (`WhatsNew.tsx` NewsBell):
 - An unseen reply shows the dot. When the bell has a number (gym alerts wait), the dot shows beside the number, in the same colour as the news dot, and the bell's spoken label gets the words "The MettleUp team replied to you". The number itself stays the gym's number (R-1007).
 - In the group "From MettleUp", above HQ's messages: one row for each unseen reply, at most 3, newest first: the day of the reply and the tag "New", the title, the question cut after one line, the button. `bellGroups` gets `mettleup: hqShown.length + replyRows.length`, so the group shows also when HQ sent no message.
-- The button closes the bell and opens `/feedback` (CrmApp.tsx; `/more/feedback` opens the More menu).
+- The button closes the bell and opens `/feedback` (CrmApp.tsx; `/more/feedback` opens the More menu) AT its reply: `openAtReply(key)` in useHelpReplies.ts, `useLandOnFound` in Feedback.tsx (the way of the other bell cards, landOn.ts). Decided 25 Dec 2026: the reply stands below the message box and the videos, so the top of the page would hide it on a phone.
 - Opening the bell does NOT mark a reply as read: only the Help page does, because the reply stands there.
 
 B7. The Help page (`Feedback.tsx`): on opening it calls `syncHelp`, or `refreshHistory` when `forgeKey` is ''. The 5-second wait for an answer goes on with `refreshHistory`. Under a question ALL our replies show, oldest first, each in the box of today with its day when there is more than one. (Today a second reply replaces the first, and HQ says that it shows under it.)

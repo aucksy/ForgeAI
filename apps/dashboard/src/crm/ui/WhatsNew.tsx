@@ -43,7 +43,7 @@ import { alertAge, alertShown, type GymAlert } from '../logic/gymAlerts';
 import type { AlertState } from '../logic/alertHandled';
 import { onPanelRefresh } from '../logic/panelRefresh';
 import { HELP_HISTORY_WORDS, type HelpQuestion } from '../logic/helpHistory';
-import { useHelpReplies } from './useHelpReplies';
+import { openAtReply, useHelpReplies } from './useHelpReplies';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { BellAlertsCard } from './AlertsCards';
@@ -256,7 +256,7 @@ function HqMessages({
   fresh: ReadonlySet<string>;
   role: Role;
   onGo: () => void;
-  onReadReply: () => void;
+  onReadReply: (key: string) => void;
   first: boolean;
 }) {
   return (
@@ -265,7 +265,7 @@ function HqMessages({
         {t('From MettleUp')}
       </GroupLabel>
       {replies.map((q) => (
-        <ReplyRow key={q.key} q={q} onRead={onReadReply} />
+        <ReplyRow key={q.key} q={q} onRead={() => onReadReply(q.key)} />
       ))}
       {messages.map((m) => {
         const go = hqGo(m, role);
@@ -655,8 +655,9 @@ export function NewsBell() {
             fresh={fresh}
             role={role}
             onGo={() => setOpen(false)}
-            onReadReply={() => {
+            onReadReply={(key) => {
               setOpen(false);
+              openAtReply(key);
               openCardPage('/feedback');
             }}
           />

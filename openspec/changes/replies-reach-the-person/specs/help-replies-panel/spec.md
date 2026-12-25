@@ -80,7 +80,7 @@ The bell in the gym panel SHALL tell the person who asked that the MettleUp team
 
 #### Scenario: read the reply
 - WHEN the person taps "Read the reply"
-- THEN "Help and feedback" opens, the reply has the tag "New", and the dot and the bell line are gone after it
+- THEN "Help and feedback" opens at that reply, without a scroll by hand; the reply has the tag "New", and the dot and the bell line are gone after it
 
 #### Scenario: only the bell was opened
 - WHEN the person opens the bell and does not open the reply

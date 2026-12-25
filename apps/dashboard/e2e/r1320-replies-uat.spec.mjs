@@ -179,8 +179,11 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
     await line.getByTestId('bell-read-reply').tap();
     await expect(panelOf(page)).toHaveCount(0);
-    await see(page.getByRole('heading', { name: 'Your questions', exact: true }));
+    // The page opens at the reply itself: nobody has to look for it below the message box and the videos.
     const reply = page.getByTestId('team-reply').filter({ hasText: REPLY });
+    await expect(reply).toBeInViewport({ ratio: 1, timeout: 15_000 }); // in-view
+    await shot(page, 'opens-at-the-reply');
+    await see(page.getByRole('heading', { name: 'Your questions', exact: true }));
     await see(reply);
     await expect(newTags(page)).toHaveCount(1);
     await shot(page, 'reply-open', true);
@@ -236,7 +239,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
     await bellOf(page).tap();
     await panelOf(page).getByTestId('bell-read-reply').tap();
-    await see(page.getByTestId('team-reply').filter({ hasText: REPLY }));
+    await expect(page.getByTestId('team-reply').filter({ hasText: REPLY })).toBeInViewport({ timeout: 15_000 }); // in-view
     await bellSays(page, 'Notifications, 2 waiting for you');
     await expect(replyDot(page)).toHaveCount(0);
   });

@@ -14,6 +14,18 @@ import { startVisiblePoll } from '../logic/visiblePoll';
 
 const NONE: HelpQuestion[] = [];
 
+/** "Read the reply" in the bell: the question (its key) that "Help and feedback" opens at. */
+let wanted = '';
+export const openAtReply = (key: string): void => {
+  wanted = key;
+};
+/** The question to open at ('' when the page was opened another way); one time only. */
+export function takeWantedReply(): string {
+  const key = wanted;
+  wanted = '';
+  return key;
+}
+
 /** The unread replies, the newest first (at most BELL_REPLIES). */
 export function useHelpReplies(forgeKey: string): HelpQuestion[] {
   // With the key it was read for: after a sign-out or a branch switch the old rows are not drawn, not even once.

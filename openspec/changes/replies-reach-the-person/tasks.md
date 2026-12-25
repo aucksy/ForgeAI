@@ -31,5 +31,5 @@
 - 2.2: a dot with no number stands where the news dot stands (top right); beside a number the dot stands at the top left of the bell. `bellGroups.ts` did not change.
 - 2.2: when there are two or more replies, "New" stands on the newest one only.
 - 2.2: the pretend help box for browser tests is `installHelpBox` in `e2e/support.mjs`. Both help specs use it.
-- 2.2: "Read the reply" opens Help and feedback at its top. The reply stands lower on the page, under the message box and the videos. The pictures (3.2) must say if that is good enough.
+- 2.2: SOLVED 25 Dec 2026: "Read the reply" opens Help and feedback at that reply (useLandOnFound). Task 1.1 got one more lock: staff without a staff number get an empty list.
 - 2.3: the privacy notice and What's new carry 28 Dec 2026. When the panel goes live on another day, both dates move, and the entry in `no-tick-needed.json` with them (its fingerprints too).

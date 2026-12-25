@@ -519,7 +519,7 @@ export async function personSender(env, who) {
  * `sender`: this browser's old random number ('' when none); `keys`: the secrets of its questions. Questions that this
  * browser proves with their secret move to the person first, so a sign-out does not lose them. Then the person's own
  * questions of this gym, newest first, with every reply. No AI is asked and no credit is taken. The list is read before
- * the move, so an error moves nothing. A demo gym: { sender: '', items: [] }.
+ * the move, so an error moves nothing. A demo gym, or staff without a staff number: { sender: '', items: [] }.
  * No log line holds a key, a person, a number or words.
  */
 export async function handleHelpMine(request, env, now = new Date(), { fetchImpl = fetch } = {}) {
@@ -540,7 +540,8 @@ export async function handleHelpMine(request, env, now = new Date(), { fetchImpl
   const who = await whoIsAsking(signIn, fetchImpl);
   if (who.denied) return answer(401, { error: 'Sign in again.' });
   if (who.unreachable) return later();
-  if (who.demo) return answer(200, { sender: '', items: [] });
+  // Staff without a staff number never come from the gym server; if one did, they must not count as the owner.
+  if (who.demo || (!who.owner && !who.staffId)) return answer(200, { sender: '', items: [] });
 
   const person = await personSender(env, who);
   const old = typeof body?.sender === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.sender) && !body.sender.startsWith('p-') ? body.sender : '';

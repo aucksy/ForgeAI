@@ -30,8 +30,10 @@ import { useAuth, useCan } from '../../auth/AuthProvider';
 import { t } from '../../lang/lang';
 import { ForgeAccessCard } from '../ForgeAccessCard';
 import { HelpVideosCard } from '../HelpVideosCard';
+import { useLandOnFound } from '../landOn';
 import { Button, Card, PageHeader, TextField, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { takeWantedReply } from '../useHelpReplies';
 
 const POLL_MS = 5_000;
 
@@ -179,6 +181,9 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
   const [now, setNow] = useState(() => Date.now());
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
   const seenOnce = useRef(new Set<string>());
+  // "Read the reply" in the bell opens this page at that reply: it stands below the message box and the videos.
+  const [wanted] = useState(takeWantedReply);
+  useLandOnFound(wanted && newKeys.has(wanted) ? wanted : null);
 
   // On opening: the person's own list from the server; without a sign-in, late answers for this browser's list.
   useEffect(() => {
@@ -242,6 +247,7 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
                   <div
                     key={`${r.at}:${i}`}
                     data-testid="team-reply"
+                    data-found-row={fresh && q.key === wanted ? '' : undefined}
                     style={{ padding: space.md, borderRadius: 12, border: `1px solid ${fresh ? color.accent : color.border}`, background: color.surfaceSunken }}
                   >
                     <p style={text(13, color.ink, 700)}>
