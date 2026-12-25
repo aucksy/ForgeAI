@@ -31,7 +31,8 @@ FORE = os.environ.get("FA_FORE", "0") == "1"     # recipe env FA_FORE "1": a cha
 RF = 0.045                        # forearm: nominal radius
 FR = (-0.04, 0.30, np.radians(-212) * RF, np.radians(152) * RF)   # forearm chart: along it from the elbow (m), round it (m of arc; angle 0 = palm side, - = thumb side), seam along the ulna
 SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
-REAR = os.environ.get("FA_REAR", "1") == "1"     # recipe env FA_REAR "0": the rear shoulder is not drawn, so its flat chart does not cut the top off the triceps (25 Dec 2026, pushdowns)
+TRI = os.environ.get("FA_TRI", "0") == "1"       # recipe env FA_TRI "1": the full triceps, up to the lower border of the rear shoulder; for clips where it is the main muscle (25 Dec 2026)
+REAR = os.environ.get("FA_REAR", "0" if TRI else "1") == "1"     # recipe env FA_REAR "0": the rear shoulder is not drawn, so its flat chart does not cut the top off the triceps (25 Dec 2026, pushdowns)
 BLANK = (0.002, 0.002)
 
 # (x, z) = a point of the back as seen from behind in the rest pose; ("a", degrees from the spine, z) = by angle
@@ -90,6 +91,10 @@ if SIDE:   # ("p", share of the upper arm, degrees round it, 90 = outward and up
                                  [[("f", .178, 1.508), ("p", .12, 34), ("p", .40, 55)], [("f", .172, 1.490), ("p", .14, 8), ("p", .36, 32)]])
     SHAPES["traps"] = ("top", [("t", .058, -.012), ("t", .085, -.034), ("t", .120, -.038), ("t", .146, -.028), ("t", .162, -.004), ("t", .158, .030), ("t", .125, .052), ("t", .085, .062), ("t", .055, .050)],
                        [[("t", .075, .010), ("t", .115, .004), ("t", .158, .006)]])
+if TRI:   # long head on the inside reaches highest, outer head slopes along the shoulder's border; both narrow to the flat tendon above the elbow
+    SHAPES["triceps"] = ("arm", [("p", .15, 191), ("p", .15, 178), ("p", .175, 162), ("p", .215, 145), ("p", .28, 128), ("p", .38, 112), ("p", .50, 104), ("p", .60, 104), ("p", .71, 114), ("p", .81, 136), ("p", .89, 159), ("p", .97, 170),
+                                 ("p", .985, 178), ("p", .97, 186), ("p", .89, 193), ("p", .79, 202), ("p", .64, 208), ("p", .46, 209), ("p", .30, 207), ("p", .20, 202)],
+                         [[("p", .27, 170), ("p", .48, 170), ("p", .68, 174)], [("p", .43, 136), ("p", .59, 132), ("p", .76, 149)], [("p", .33, 194), ("p", .54, 196), ("p", .75, 190)]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
 ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
