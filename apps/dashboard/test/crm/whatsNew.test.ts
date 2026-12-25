@@ -179,6 +179,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
+      // R-1321: the dead button "Check workout code" is gone; waits for the panel deploy of 27 Dec 2026.
+      'pending-workout-code-gone',
       // R-1244: a member under 18 at the desk; waits for 0194 and its own panel deploy.
       'pending-member-under-eighteen',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).

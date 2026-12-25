@@ -1234,6 +1234,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1321 (workout-code-button-goes): moves to ADMIN_NEWS at the panel deploy of 27 Dec 2026. Words: member-words.
+    id: 'pending-workout-code-gone',
+    lines: [
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
+      },
+    ],
+  },
+  {
     // R-1244 (child-at-the-desk-and-join-record): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
     // 0194 is live. Words: design D (member-words).
     id: 'pending-member-under-eighteen',

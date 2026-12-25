@@ -60,7 +60,6 @@ import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
-import { WorkoutCodeCheckSheet } from '../WorkoutCodeCheckSheet';
 import { memberCardFacts } from '../../logic/memberCard';
 import { plansForMember, withoutMember } from '../../logic/workoutPlans';
 import { NOT_ONLINE_YET, SendPlanSheet, WorkoutPlanSheet } from './WorkoutPlans';
@@ -162,9 +161,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [movingStart, setMovingStart] = useState<Membership | null>(null);
   /** R-893 G5: the plan whose pay-by day is being set or moved. */
   const [movingDue, setMovingDue] = useState<Membership | null>(null);
-  // #49 step 1: the workout offer's claim code, and a reward given from it (opens on Gift, 3 days).
-  const [checkingCode, setCheckingCode] = useState(false);
-  const [rewardDays, setRewardDays] = useState<number | undefined>(undefined);
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // R-995 item 1: right after the one form sold a plan, the Saved screen shows first (until "Open {name}’s page").
@@ -661,11 +657,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <Card style={{ marginBottom: space.lg }}>
           <SectionTitle>Training pattern</SectionTitle>
           <AttendanceStrip profile={profile} today={today} />
-          <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={() => setCheckingCode(true)}>
-              Check workout code
-            </Button>
-          </div>
         </Card>
       )}
 
@@ -933,28 +924,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       {extending && (
         <ExtendMembershipSheet
           membership={extending}
-          gift={rewardDays}
-          onClose={() => {
-            setExtending(null);
-            setRewardDays(undefined);
-          }}
+          onClose={() => setExtending(null)}
           onDone={(days) => flash(`Plan moved ${countOf(days, 'day')} later.`)}
-        />
-      )}
-      {checkingCode && (
-        <WorkoutCodeCheckSheet
-          visits={memberVisits}
-          today={today}
-          onGive={
-            canFreeze && extendTarget
-              ? () => {
-                  setCheckingCode(false);
-                  setRewardDays(3);
-                  setExtending(extendTarget);
-                }
-              : undefined
-          }
-          onClose={() => setCheckingCode(false)}
         />
       )}
       {voiding && (
