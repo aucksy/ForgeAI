@@ -64,8 +64,8 @@
       "evidence": "the commit that names R-1156"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "real pictures of both phones read (try-out of e3d14c913, all green: Android u1131g default 51756687267 and owner setting 51756714892, iPhone ios-r1131-gym 51756730761); a fresh first-time reader looked at the Android ones",
       "feel_findings": [
         {
           "what": "The open code box has no name above it",
