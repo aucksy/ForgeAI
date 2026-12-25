@@ -276,6 +276,8 @@ object WatchCopy {
   const val TICK_IT_ON_YOUR_PHONE = "Log this set on your phone"
   const val OK = "OK"
   const val SAVED = "Saved"
+  /** R-1274: over the boxes when no rest comes: they already belong to the next set. */
+  const val SAVED_NEXT = "Saved · Next set"
   /** R-1179: over the boxes from Done until the phone answers, when no rest runs. */
   const val SAVING = "Saving…"
   const val SKIP = "Skip"
@@ -328,9 +330,10 @@ object WatchCopy {
   /**
    * UAT 1 Nov 2026: the "Rest alerts" screen's second step. After notifications were allowed, the same
    * screen came back unchanged (Alarms & reminders still off) and a second "Allow" jumped into the
-   * watch's settings unannounced. Now that step says what it opens.
+   * watch's settings unannounced. Now that step says what it opens. R-1274: it has its own title and picture.
    */
-  const val REASON_ALARMS = "Turn on Alarms & reminders so your watch buzzes on time."
+  const val TITLE_ALARMS = "Alerts on time"
+  const val REASON_ALARMS = "Turn on Alarms & reminders so the buzz is not late."
   const val OPEN_SETTINGS = "Open settings"
 
   /**

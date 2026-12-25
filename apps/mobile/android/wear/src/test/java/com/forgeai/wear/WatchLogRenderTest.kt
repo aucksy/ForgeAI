@@ -843,10 +843,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     ),
   )
 
-  @Test fun restSavedChip() = both(
-    "L58-rest-saved",
-    Shot(resting(), LogUi(savedAt = now - 600L), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, absent = listOf("restExercise"), line = nextLine),
-  )
+  @Test fun restSavedChip() {
+    both(
+      "L58-rest-saved",
+      Shot(
+        resting(), LogUi(savedAt = now - 600L), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps,
+        absent = listOf("restExercise", "savedLine"), whole = listOf("savedRest"), line = nextLine,
+      ),
+    )
+    // R-1274, V10: in a rest the chip says "Saved" alone; the orange line names the next set.
+    assertEquals("${size.name}-L58-rest-saved", "Saved", TextFit.shown["savedRest"])
+  }
 
   /** A long exercise name gets smaller, and is whole. */
   @Test fun restLongName() = both(

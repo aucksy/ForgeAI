@@ -899,7 +899,7 @@ class WatchLayoutTest {
   fun bannedMemberWordsNeverShow() {
     val words = listOf(
       WatchCopy.START_A_WORKOUT, WatchCopy.NOTHING_OPEN_HINT, WatchCopy.PHONE_NOT_CONNECTED, WatchCopy.KEEP_PHONE_NEAR,
-      WatchCopy.REASON_HEART_RATE, WatchCopy.REASON_ALERTS, WatchCopy.REASON_ALARMS, WatchCopy.ALL_SETS_DONE, WatchCopy.ADD_AN_EXERCISE,
+      WatchCopy.REASON_HEART_RATE, WatchCopy.REASON_ALERTS, WatchCopy.TITLE_ALARMS, WatchCopy.REASON_ALARMS, WatchCopy.ALL_SETS_DONE, WatchCopy.ADD_AN_EXERCISE,
       WatchCopy.GET_PHONE_APP, WatchCopy.GET_PHONE_APP_REASON, WatchCopy.OPEN_ON_PHONE, WatchCopy.GET_PHONE_APP_SENT,
       WatchCopy.GET_PHONE_APP_FAILED, WatchCopy.WORKOUT_SAVED, WatchCopy.WORKOUT_SAVED_REASON,
       WatchCopy.TITLE_STEPS, WatchCopy.REASON_STEPS, WatchCopy.END_REST, WatchCopy.END_REST_SPOKEN,
@@ -925,6 +925,7 @@ class WatchLayoutTest {
     assertEquals("Phone not connected", WatchCopy.PHONE_NOT_CONNECTED)
     assertEquals("Keep your phone near you with Bluetooth on.", WatchCopy.KEEP_PHONE_NEAR)
     assertEquals("Open MettleUp on your phone. Your rest timer shows up here.", WatchCopy.NOTHING_OPEN_HINT)
+    assertEquals("Alerts on time", WatchCopy.TITLE_ALARMS)
     assertEquals("Turn on Alarms & reminders so the buzz is not late.", WatchCopy.REASON_ALARMS)
     assertEquals("Open settings", WatchCopy.OPEN_SETTINGS)
     assertEquals("Allow", WatchCopy.ALLOW)

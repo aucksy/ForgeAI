@@ -365,7 +365,7 @@ class WatchLogTest {
   @Test fun memberWordsStayPlain() {
     val words = listOf(
       WatchCopy.NOT_SAVED, WatchCopy.TICK_IT_ON_YOUR_PHONE, WatchCopy.HOW_HARD, WatchCopy.EFFORT_SCALE,
-      WatchCopy.TURN_THE_CROWN, WatchCopy.NEW_EXERCISE, WatchCopy.SAVED, WatchCopy.SKIP, WatchCopy.DIAL_TIP,
+      WatchCopy.TURN_THE_CROWN, WatchCopy.NEW_EXERCISE, WatchCopy.SAVED, WatchCopy.SAVED_NEXT, WatchCopy.SKIP, WatchCopy.DIAL_TIP,
       LogMath.crownHint(Adjust.WEIGHT, e), LogMath.crownHint(Adjust.REPS, e),
     )
     for (w in words) {

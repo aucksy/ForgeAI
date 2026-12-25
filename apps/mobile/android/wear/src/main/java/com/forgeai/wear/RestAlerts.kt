@@ -231,11 +231,12 @@ object RestAlerts {
         .setContentIntent(open)
         .setTimeoutAfter(maxOf(1_000L, r.endsAt - System.currentTimeMillis()) + 60_000L)
       // C5-3 / C5-2: the phone's rest card is no longer copied here (Bridging), so its buttons are
-      // this card's: Complete set (ticks the set the rest leads to, as the phone card's), +15 s, Skip.
+      // this card's: Complete set (ticks the set the rest leads to, as the phone card's), +15s, Skip.
       // R-910: was "Done", read as "done resting", which logged a set never lifted.
-      if (r.done.isNotEmpty()) b.addAction(R.drawable.ic_stat_forge, RestText.COMPLETE_SET, WatchActions.pending(ctx, "done", r.done, 11))
-      b.addAction(R.drawable.ic_stat_forge, "+15 s", WatchActions.pending(ctx, "add", "", 12))
-      b.addAction(R.drawable.ic_stat_forge, "Skip", WatchActions.pending(ctx, "skip", "", 13))
+      // R-1274: each button has its own picture, and the words of the rest page.
+      if (r.done.isNotEmpty()) b.addAction(R.drawable.ic_card_done, RestText.COMPLETE_SET, WatchActions.pending(ctx, "done", r.done, 11))
+      b.addAction(R.drawable.ic_card_plus, WatchCopy.PLUS_15, WatchActions.pending(ctx, "add", "", 12))
+      b.addAction(R.drawable.ic_card_skip, WatchCopy.SKIP, WatchActions.pending(ctx, "skip", "", 13))
       // The watch face / Recents chip: "Rest 1:23", counting down to the end.
       val zero = SystemClock.elapsedRealtime() + (r.endsAt - System.currentTimeMillis())
       val status = Status.Builder()

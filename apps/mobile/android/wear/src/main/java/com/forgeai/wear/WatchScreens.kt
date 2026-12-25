@@ -4,9 +4,12 @@ package com.forgeai.wear
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,11 +56,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.wear.compose.material.TimeTextDefaults
@@ -161,6 +167,20 @@ private const val CLOCK_TOP = 36f
 private const val NAME_MAX_WIDTH = 320f
 
 internal val Pill = RoundedCornerShape(percent = 50)
+
+/** R-1274: the height of "Allow", "Not now" and the button on the calm page (px of the design). */
+private const val PILL_H = 56f
+
+/**
+ * R-1274: the finger area goes [up] and [down] past the drawn button; the place on the page stays that of the button. Put
+ * `clickable` right after it and `padding(top = up, bottom = down)` after that.
+ */
+private fun Modifier.fingerArea(up: Dp, down: Dp): Modifier = layout { inner, limits ->
+  val u = up.roundToPx()
+  val d = down.roundToPx()
+  val p = inner.measure(limits.offset(vertical = u + d))
+  layout(p.width, (p.height - u - d).coerceAtLeast(0)) { p.place(0, -u) }
+}
 
 /**
  * The hand-off's px to this screen: value x (screen width / 456). Text is converted without the
@@ -456,6 +476,17 @@ internal fun Line(
       }
     },
   )
+}
+
+/** R-1274: does [text] fit in one line of [room] px at [size]? Ask with the weight in which it is widest, so bright and dim agree. */
+@Composable
+internal fun fitsOneLine(text: String, px: Px, size: Float, weight: FontWeight, spacing: Float, room: Float): Boolean {
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
+  return remember(text, px, size, weight, spacing, room, density) {
+    val style = TextStyle(fontSize = px.sp(size), fontWeight = weight, fontFamily = Manrope, letterSpacing = spacing.em)
+    measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= with(density) { px.dp(room).toPx() }
+  }
 }
 
 /** The outlined line's last layout, for cutting out the letters' inside (a plain holder: no recomposition). */
@@ -887,6 +918,8 @@ internal const val PHONE_SLASH = "M3.5 3.5l17 17"
 private const val HEART_OUTLINE = "M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"
 private const val BELL_BODY = "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"
 private const val BELL_CLAPPER = "M10 20.5a2 2 0 0 0 4 0"
+private const val CLOCK_FACE = "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0 -18z"
+private const val CLOCK_HANDS = "M12 7.5V12l3 2"
 private const val CHECK_CIRCLE = "M12 2.75a9.25 9.25 0 1 1 0 18.5a9.25 9.25 0 1 1 0 -18.5z"
 private const val CHECK_MARK = "M7.5 12.4l3 3l6 -6.3"
 private const val LOCK_BODY = "M7.5 10.5h9a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1 -1.5 1.5h-9a1.5 1.5 0 0 1 -1.5 -1.5v-7a1.5 1.5 0 0 1 1.5 -1.5z"
@@ -1150,6 +1183,10 @@ internal fun PermissionScreen(
       StrokeIcon(px.dp(34f), "heartIcon", "heart", pal.accent) {
         strokeIcon(listOf(IconPath(HEART_OUTLINE, pal.accent)), 1.7f, StrokeCap.Butt, StrokeJoin.Round)
       }
+    } else if (alarmOnly) {
+      StrokeIcon(px.dp(34f), "clockIcon", "clock", pal.accent) {
+        strokeIcon(listOf(IconPath(CLOCK_FACE, pal.accent), IconPath(CLOCK_HANDS, pal.accent)), 1.7f, StrokeCap.Round, StrokeJoin.Round)
+      }
     } else {
       StrokeIcon(px.dp(34f), "bellIcon", "bell", pal.accent) {
         strokeIcon(listOf(IconPath(BELL_BODY, pal.accent), IconPath(BELL_CLAPPER, pal.accent)), 1.7f, StrokeCap.Round, StrokeJoin.Round)
@@ -1158,6 +1195,7 @@ internal fun PermissionScreen(
     val title = when {
       steps -> WatchCopy.TITLE_STEPS
       heartRate -> WatchCopy.TITLE_HEART_RATE
+      alarmOnly -> WatchCopy.TITLE_ALARMS
       else -> WatchCopy.TITLE_ALERTS
     }
     Line(title, px, 26f, FontWeight.ExtraBold, pal.text, lineHeight = 1.1f, tag = "title")
@@ -1179,43 +1217,64 @@ internal fun PermissionScreen(
     )
     // Ambient: no fills, the button an outline with accent text, and no taps.
     // R-1179: both are as wide as the wider one ("Open settings" is wider than 184 px), so they look like two buttons.
+    // R-1274: each finger area is 48 dp high. Allow's goes up, "Not now"'s goes down; they meet in the middle of the free
+    // space ([half]) and never lie over each other. The press is drawn on the round button inside, so one source for both.
+    val half = px.dp(12f)
+    val reach = (48.dp - px.dp(PILL_H) - half).coerceAtLeast(0.dp)
+    val allowPress = remember { MutableInteractionSource() }
+    val notNowPress = remember { MutableInteractionSource() }
     Column(
       Modifier.width(IntrinsicSize.Max),
-      verticalArrangement = Arrangement.spacedBy(px.dp(8f)),
+      verticalArrangement = Arrangement.spacedBy(px.dp(24f)),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Box(
         Modifier
           .padding(top = px.dp(8f))
-          .height(px.dp(52f))
-          .widthIn(min = px.dp(184f))
+          .fingerArea(reach, half)
           .fillMaxWidth()
-          .clip(Pill)
-          .background(if (ambient) Color.Transparent else pal.accent)
-          .border(px.dp(2f), pal.accent, Pill)
-          .then(if (ambient) Modifier else Modifier.clickable(onClick = onAllow))
-          .padding(horizontal = px.dp(28f))
-          .testTag("allow"),
-        contentAlignment = Alignment.Center,
+          .then(if (ambient) Modifier else Modifier.clickable(interactionSource = allowPress, indication = null, role = Role.Button, onClick = onAllow))
+          .padding(top = reach, bottom = half),
       ) {
-        // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
-        Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+        Box(
+          Modifier
+            .height(px.dp(PILL_H))
+            .widthIn(min = px.dp(184f))
+            .fillMaxWidth()
+            .clip(Pill)
+            .background(if (ambient) Color.Transparent else pal.accent)
+            .border(px.dp(2f), pal.accent, Pill)
+            .indication(allowPress, LocalIndication.current)
+            .padding(horizontal = px.dp(28f))
+            .testTag("allow"),
+          contentAlignment = Alignment.Center,
+        ) {
+          // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
+          Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+        }
       }
       // R-1179: a button of its own, quieter than the one over it, with 24 px free between the two for a wet finger.
       Box(
         Modifier
-          .padding(top = px.dp(16f))
-          .height(px.dp(52f))
-          .widthIn(min = px.dp(184f))
+          .fingerArea(half, reach)
           .fillMaxWidth()
-          .clip(Pill)
-          .border(px.dp(2f), pal.done, Pill)
-          .then(if (ambient) Modifier else Modifier.clickable(onClick = onNotNow))
-          .padding(horizontal = px.dp(24f))
-          .testTag("notNow"),
-        contentAlignment = Alignment.Center,
+          .then(if (ambient) Modifier else Modifier.clickable(interactionSource = notNowPress, indication = null, role = Role.Button, onClick = onNotNow))
+          .padding(top = half, bottom = reach),
       ) {
-        Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+        Box(
+          Modifier
+            .height(px.dp(PILL_H))
+            .widthIn(min = px.dp(184f))
+            .fillMaxWidth()
+            .clip(Pill)
+            .border(px.dp(2f), pal.done, Pill)
+            .indication(notNowPress, LocalIndication.current)
+            .padding(horizontal = px.dp(24f))
+            .testTag("notNow"),
+          contentAlignment = Alignment.Center,
+        ) {
+          Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+        }
       }
     }
   }

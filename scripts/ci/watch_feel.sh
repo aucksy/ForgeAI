@@ -599,6 +599,7 @@ d_is() { # tree file: question | rest | set | logged | calm (no workout open) | 
     *"Shows how hard your heart works"*|*"Your watch buzzes when rest is over"*|*"Turn on Alarms"*) echo other ;;
     *"New on your watch"*|*"MettleUp Plus"*) echo other ;;
     *"How hard"*|*"Not saved"*) echo logged ;;
+    *"Saved · Next set"*) echo set ;; # R-1274: the set page after a Done with no rest
     *"End the rest"*|*"15s"*|*"Next: "*|*"Next set"*) echo rest ;;
     *"Start a workout"*|*"Phone not connected"*|*"Get MettleUp"*) echo calm ;;
     *Done*) echo set ;;
