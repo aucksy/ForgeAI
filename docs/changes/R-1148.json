@@ -1,6 +1,6 @@
 {
   "id": "R-1148",
-  "title": "Join journey, groups B, C and D: one way to join in the app, true answers, welcome back",
+  "title": "Join journey, groups B and C and the first-day repairs: one way to join in the app, true answers",
   "lane": "full",
   "family": "a start of the join journey that nobody walked; a failed answer counted as read",
   "findings": [
@@ -204,28 +204,40 @@
       "evidence": "review.md (goldfish-critic 23 Dec 2026: 19 findings, all answered)"
     },
     "G3_tests_first": {
-      "done": true,
-      "evidence": "the unit tests of groups B, C and D, in the same commits"
+      "done": false,
+      "evidence": "PARTLY. Group C: red before the code, then green (tasks.md 6.1 to 6.6): inviteLanding 27 of 28 red, gymApi 8, r1055ComeBack 2, deskAskCard 3, comeBack 3, gymFirstApi.desk 17, deadAccount 12 of 12, deskAskFront 16 of 27. Group B and tasks 8.1 to 8.3: tests exist and are green, no full red count was found. Tasks 7.1 to 7.4 are now card R-1291."
     },
     "G4_build": {
       "done": true,
-      "evidence": "the commits named in this card, on main b1ac9876a"
+      "evidence": "Groups B and C and tasks 8.1 to 8.3 are on main. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. Tasks 7.1 to 7.4 are not built and are now card R-1291."
     },
     "G5_review": {
-      "done": true,
-      "evidence": "Fresh picture reader, 25 Dec 2026: Find my gym, the join, the desk answers on all three phones",
+      "done": false,
+      "evidence": "Fresh code reviews of groups B and C on 23 and 24 Dec 2026; repairs for example 7d87016fd, cd24a2cb9 and d1ca8e9f5. Picture review of 25 Dec 2026: the journeys pass, with the three findings below. In the code of this proof (e41d90831) they are not repaired, so this gate stays open.",
       "feel_findings": [
         {
+          "screen": "Find your gym",
+          "what": "The keyboard covers the gym code box or its button: iPhone, and Android with the owner's phone settings.",
           "status": "fixed",
-          "fix": "R-1156, the commit that names it",
-          "what": "the keyboard covers the gym code box or its button",
-          "screen": "Gym tab"
+          "fix": "43e909f67 (R-1156, on main): the code box and its Next button stay above the keyboard"
+        },
+        {
+          "screen": "Join gym",
+          "what": "\"No internet. Connect and try again.\" stays above the join button after the internet is back.",
+          "status": "open",
+          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release, and named on the release page. A new tap on the join button takes the line away and joins (JoinQuiet.tsx, join). The repair goes into polish-one (R-1288)."
+        },
+        {
+          "screen": "Join gym",
+          "what": "Owner's phone settings: \"Not your gym? Other ways to start\" is half under the bottom bar of the phone.",
+          "status": "open",
+          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release, and named on the release page. The page scrolls, so the line can be brought into view. The repair is the fixed join buttons of polish-one (R-1288)."
         }
       ]
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165 and iPhone 51640519688, 51640526019 (same app code); pictures rel-r1131g-1 to -10, rel-r1131c-01 to -29, and the same names with ios-"
+      "done": false,
+      "evidence": "PARTLY. verify.md of the whole plan: 74 scenarios PASS, 14 OPEN (group A, card R-1131, is in these numbers). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51640519688 and 51640526019 green (2d68d3cf2, the same app code). Tasks 7.1 to 7.4 are not in this build."
     },
     "G7_delivered": {
       "done": false,
@@ -305,5 +317,6 @@
     "858028677",
     "c54fe499c",
     "ff2a00c7c"
-  ]
+  ],
+  "split": "25 Dec 2026: welcome back (tasks 7.1 to 7.4; 23 open scenarios) moved to card R-1291, because it is not built. This card now covers only groups B and C and tasks 8.1 to 8.3, which are on main. The split proves nothing."
 }
