@@ -21,10 +21,12 @@ appId: com.mettleup.app
     env:
       FIND: ".*pre-filled with your previous numbers[.].*"
 # below: the page has just opened at its top; the exercises are under that line
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^New weight .*"
+# Optional: the demo can hold no exercise whose weight goes up. Then p12 shows the page without that line, and the
+# other 13 pictures still come. (A lab flow for pictures only; the real test of part 1 checks the line.)
+- scrollUntilVisible:
+    element: "^New weight .*"
+    timeout: 20000
+    optional: true
 - takeScreenshot: lab-r1154-p12
 # ---------------------------------------------------------------- P13: the same list with suggestions off
 - runFlow: sub-back-to-tabs.yaml
