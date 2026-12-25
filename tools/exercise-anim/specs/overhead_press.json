@@ -246,7 +246,7 @@
   "FA_HULL_ON": "0",
   "FA_FIBRE": ".0011",
   "FA_BORDER": ".0026",
-  "FA_MIN_STROKE": "19",
+  "FA_MIN_STROKE": "9",
   "FA_EQ_STROKE": "5",
   "FA_FRONT": "1",
   "FA_SIDE": "1",
