@@ -28,6 +28,39 @@ def is_flow(path):
     return path.startswith(FLOW_DIRS) and path.endswith((".yaml", ".yml"))
 
 
+# What builds or runs the phone tests. A script that none of these names, also not through another script, is a check
+# of ci.yml only.
+PHONE_FILES = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml", ".github/workflows/qa-journeys.yml",
+               ".github/actions", "apps/mobile/qa", "apps/mobile/scripts", "apps/mobile/plugins",
+               "apps/mobile/package.json")
+CODE_TESTS = "apps/mobile/test/"  # vitest: never built into the app, no phone run reads them
+SCRIPTS = "scripts/ci/"
+
+
+def check_only(path, namers, deep=60):
+    """PURE. A changed file that is not in the app and that no phone run uses: a code test, or a script of ci.yml's
+    checks. Most repairs of a wrong test bring one (the lock), and it must not start the whole round again.
+    namers(word) = the files under PHONE_FILES that have the word, and the scripts of scripts/ci that use that script.
+    When in doubt: False."""
+    if path.startswith(CODE_TESTS):
+        return True
+    if not path.startswith(SCRIPTS) or not path.endswith(".py"):
+        return False
+    seen, todo = {path}, [path]
+    while todo:
+        name = todo.pop().rsplit("/", 1)[-1][:-3]
+        for f in namers(name):
+            if not f.startswith(SCRIPTS):
+                return False
+            # a test is part of a phone run only when a phone file starts it itself; a list of test names is no use
+            if f not in seen and f.endswith((".py", ".sh")) and not name.startswith("test_"):
+                seen.add(f)
+                todo.append(f)
+        if len(seen) > deep:
+            return False
+    return True
+
+
 def round_parts(text):
     """PURE. Every part of a whole Android round, from the text of a branch's own qa_shards.py (read, never run). The
     robot's copy is main's: it does not know a part that the branch adds. None = not readable."""

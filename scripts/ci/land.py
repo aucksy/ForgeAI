@@ -53,6 +53,7 @@ Tests: scripts/ci/test_land.py. First fast-forward trial: land/r929-trial2 (R-92
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import http.client
 import json
@@ -623,8 +624,25 @@ def change_key(base, head, cwd=None):
     return p[0][:12] if p else None
 
 
+@functools.lru_cache(maxsize=None)
+def files_naming(sha, word):
+    """The files of the phone runs that have this word anywhere, and the CI scripts that import or start that script (a
+    remark that only names it does not count), at that commit."""
+    n = "[^[:alnum:]_]"
+    uses = f"^[[:space:]]*(import|from)[[:space:]]([^#]*{n})?{word}({n}|$)|[\"'/]{word}[.]py|import(_module|__)[(][\"']{word}[\"']"
+    out = []
+    for how in (["-lwF", "-e", word, sha, "--", *only_red.PHONE_FILES, only_red.SCRIPTS + "*.sh"],
+                ["-lE", "-e", uses, sha, "--", only_red.SCRIPTS + "*.py"]):
+        r = subprocess.run(["git", "grep", *how], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode not in (0, 1):  # 1 = no file has it
+            raise LandError(f"git grep failed on {sha[:12]}: {r.stderr.strip()[-200:]}")
+        out += [x.split(":", 1)[1] for x in r.stdout.splitlines()]
+    return tuple(out)
+
+
 def app_key(base, head):
-    """R-1293: what the branch changes in the app and the test tools: change_key's files without the phone-test flows.
+    """R-1293: what the branch changes in the app and the test tools: change_key's files without the phone-test flows,
+    the code tests and the scripts that only ci.yml's checks use (only_red.check_only).
     Two pushes of a branch with one app key test the same app. Stricter than a patch id, which does not see a changed
     space or a changed picture: every changed line as it is (no line numbers), and the content of each binary file.
     "flows only" = the branch changes no app and no tool; None = the commit changes nothing at all."""
@@ -632,7 +650,8 @@ def app_key(base, head):
         return None
     names = git("diff", "--no-renames", "--name-only", "-z", base, head).split("\0")
     code = [p for p in names if p and not ci_scope.is_paper(p) and not p.endswith(".md")
-            and not p.startswith(("docs/", "openspec/")) and not only_red.is_flow(p)]
+            and not p.startswith(("docs/", "openspec/")) and not only_red.is_flow(p)
+            and not only_red.check_only(p, lambda word: files_naming(head, word))]
     if not code:
         return "flows only" if any(names) else None
     d = subprocess.run(["git", "diff", "--no-renames", "--no-ext-diff", "-U0", base, head, "--", *code],

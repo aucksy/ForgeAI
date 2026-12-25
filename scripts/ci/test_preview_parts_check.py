@@ -14,9 +14,24 @@ OLD = "b" * 40
 WF = ".github/workflows/qa-device.yml"
 
 
-def run(rid, title, sha=HEAD, conclusion="success", status="completed", path=WF):
+def run(rid, title, sha=HEAD, conclusion="success", status="completed", path=WF, at="10"):
     return {"id": rid, "display_title": title, "head_sha": sha, "conclusion": conclusion, "status": status,
-            "path": path}
+            "path": path, "created_at": f"2026-12-25T{at}:00:00Z"}
+
+
+class Old:
+    """land.OldRuns as a table: the flows that changed since a run, and what each run says of its parts."""
+    def __init__(self, states, hit=(), other_app=(), unknown=()):
+        self.states, self.hit, self.other_app, self.unknown = states, set(hit), other_app, unknown
+
+    def same(self, r):
+        return r["id"] not in self.other_app
+
+    def changed(self, r, lane, parts):
+        return (None, "no part is known") if r["id"] in self.unknown else (self.hit & set(parts), "")
+
+    def read(self, r, lane, parts):
+        return self.states[r["id"]]
 
 
 class Titles(unittest.TestCase):
@@ -100,6 +115,55 @@ class Decide(unittest.TestCase):
         self.assertIn("21", line)
 
 
+class OnlyTheRedPartRunsAgain(unittest.TestCase):
+    """R-1293. The real case: Preview round 51795406522 of 25 Dec 2026, a whole owner run, red only in c, d and f by a
+    wrong test. After the repair of c only c, d and f ran; the other parts keep their green."""
+    ROUND = run(1, "Device QA (owner phone, api 34)", sha=OLD, conclusion="failure", at="18")
+    SAID = {"a": "green", "b": "green", "c": "red", "d": "red", "f": "red"}
+    PARTS = ["a", "b", "c", "d", "f"]
+
+    def kept(self, runs, need=None, **old):
+        old.setdefault("states", {1: self.SAID})
+        return P.kept_parts(need or self.PARTS, runs, Old(**old))
+
+    def test_the_greens_of_a_red_round_count_and_the_reds_are_named(self):
+        kept = self.kept([self.ROUND], hit=["c"])
+        self.assertEqual(kept, {"a": 1, "b": 1})
+        code, line = P.decide(HEAD, self.PARTS, [], [], [], kept)
+        self.assertEqual(code, 10)
+        self.assertIn(": c, d, f.", line)
+        self.assertIn("--only c,d,f,noaffected ", line)
+
+    def test_with_the_small_repair_run_the_link_goes_out(self):
+        small = run(2, "Device QA (partial c,d,f,noaffected, api 34, profile owner)", at="23")
+        kept = self.kept([self.ROUND, small], states={1: self.SAID, 2: dict.fromkeys("cdf", "green")})
+        self.assertEqual(kept, {"a": 1, "b": 1, "c": 2, "d": 2, "f": 2})
+        code, line = P.decide(HEAD, self.PARTS, [], [small], [], kept)
+        self.assertEqual(code, 0, line)
+
+    def test_the_newest_run_of_a_part_decides(self):
+        later = run(3, "Device QA (partial a, api 34, profile owner)", conclusion="failure", at="22")
+        self.assertEqual(self.kept([self.ROUND, later], states={1: self.SAID, 3: {"a": "red"}}), {"b": 1})
+        going = run(4, "Device QA (partial b, api 34, profile owner)", status="in_progress", conclusion=None, at="22")
+        self.assertEqual(self.kept([self.ROUND, going], states={1: self.SAID, 4: None}), {"a": 1})
+
+    def test_another_app_another_phone_or_an_unknown_flow_keeps_nothing(self):
+        self.assertEqual(self.kept([self.ROUND], other_app=[1]), {})
+        self.assertEqual(self.kept([self.ROUND], unknown=[1]), {})
+        self.assertEqual(self.kept([self.ROUND], states={1: None}), {})
+        default = run(1, "Device QA (Android emulator)", sha=OLD)
+        self.assertEqual(self.kept([default]), {})
+        self.assertEqual(self.kept([{**self.ROUND, "path": ".github/workflows/qa-tryout.yml"}]), {})
+
+    def test_a_broad_change_needs_every_part_of_the_round(self):
+        whole = self.PARTS
+        for kept, code in ((dict.fromkeys("abcdf", 1), 0), (dict.fromkeys("abcd", 1), 10)):
+            got, line = P.decide(HEAD, ["a"], ["Text.tsx"], [], [], kept, whole)
+            self.assertEqual(got, code, line)
+        self.assertIn("the whole round: f.", line)
+        self.assertEqual(P.decide(HEAD, ["a"], ["Text.tsx"], [], [], {"a": 1}, ())[0], 10)  # the round is not readable
+
+
 class TriedLine(unittest.TestCase):
     def test_reads_ids_from_the_tip_message(self):
         msg = "Fix words\n\nPreview tried in: 50655215015, 50672288770\nCo-Authored-By: x"
@@ -134,8 +198,10 @@ class Main(unittest.TestCase):
                 mock.patch.object(P, "gh_json", side_effect=gh),
                 mock.patch.object(P, "tip_message", return_value=msg)]
 
-    def go(self, rep, runs_or_error, msg=""):
-        ps = self.patches(rep, runs_or_error, msg)
+    def go(self, rep, runs_or_error, msg="", older=({}, ())):
+        ps = self.patches(rep, runs_or_error, msg) + [
+            mock.patch.object(P, "older_proof", **({"side_effect": older} if isinstance(older, Exception)
+                                                   else {"return_value": older}))]
         for p in ps:
             p.start()
         try:
@@ -155,6 +221,17 @@ class Main(unittest.TestCase):
         code, text = self.go({"parts": ["a", "b"], "broad": []}, [run(41, "Device QA (partial a, api 34, profile owner)")])
         self.assertEqual(code, 10)
         self.assertIn(": b.", text)
+
+    def test_the_greens_of_an_older_commit_are_added(self):
+        small = [run(42, "Device QA (partial c, api 34, profile owner)")]
+        code, text = self.go({"parts": ["a", "c"], "broad": []}, small, older=({"a": 41, "c": 42}, ()))
+        self.assertEqual(code, 0, text)
+        self.assertIn("runs 42, 41", text)
+        # an older run that cannot be read is no proof, and no reason to let the link out either
+        code, text = self.go({"parts": ["a", "c"], "broad": []}, small, older=RuntimeError("HTTP 502"))
+        self.assertEqual(code, 10)
+        self.assertIn(": a.", text)
+        self.assertIn("::warning::", text)
 
     def test_no_parts_does_not_read_github(self):
         code, text = self.go({"parts": [], "broad": []}, RuntimeError("must not be called"))
