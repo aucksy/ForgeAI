@@ -188,6 +188,18 @@ class RealRunner(unittest.TestCase):
         for name in ("no-such-flow.yaml", "xc-4e-late-tap.yaml"):  # the second is in a list of a script, nothing runs it
             self.assertFalse(self.f.of(QA + name)[3], name)
 
+    def test_the_flow_of_a_switched_off_page_is_no_lost_test(self):
+        """26 Dec 2026: R-1112 changed words in it. Only this flow; each name here stands on the allow-list too."""
+        import json
+        with open(os.path.join(c.ROOT, "scripts", "ci", "whole-run-allowlist.json"), encoding="utf-8") as fh:
+            why = json.load(fh)["flows"]
+        for name in c.PAGE_IS_OFF:
+            self.assertIn("switched the feature off", why[name], name)
+            i = c.item_of("R-1112", {"title": "t"}, [QA + name], [], self.f, new=lambda p: False)
+            self.assertIsNone(i["problem"], name)
+            i = c.item_of("R-1112", {"title": "t"}, [QA + name], [], self.f, new=lambda p: True)
+            self.assertIn(name, i["problem"])
+
 
 if __name__ == "__main__":
     unittest.main()
