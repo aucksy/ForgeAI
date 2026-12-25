@@ -93,6 +93,11 @@ function askNearSpotQuietly(): void {
   void import('./nearCheckInRun').then((m) => m.nearGymAsked()).catch((e: unknown) => console.warn('[ForgeErr] gym check: the spot of the gym', e));
 }
 
+/** R-1208: what check-in by location kept goes with the gym link (background). A gym joined since is asked anew. */
+function forgetNearCheckInQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.forgetNearCheckIn()).catch((e: unknown) => console.warn('[ForgeErr] check-in by location: forgetting after the link went', e));
+}
+
 /** R-1208: a scan that worked (new or already in): the app does not look for this day any more. */
 function noteScanQuietly(planOk: boolean | null): void {
   void import('./nearCheckInRun').then((m) => m.nearGymScanned(planOk)).catch((e: unknown) => console.warn('[ForgeErr] check-in: noting the scan', e));
@@ -121,6 +126,7 @@ function lostKey(err: GymError, told = false): boolean {
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
   forgetGymRemindersQuietly();
+  forgetNearCheckInQuietly();
   // F475: the gym may have deleted her account too. In the background: no page waits for it.
   void lookForDeadAccount();
   return true;
@@ -186,7 +192,9 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   }
   // The logo starts downloading now, while the opening is still being laid out (D13).
   prefetchGymLogo(r.data.brand?.logoUrl);
+  const keyBefore = useGymShop.getState().link?.memberKey;
   useGymShop.getState().setLink(r.data);
+  if (keyBefore !== r.data.memberKey) forgetNearCheckInQuietly();
   // join-one-journey A2: in a gym now (every join and switch passes here): an old answer of Play brings no other gym.
   void closeReferrer();
   // join-one-journey A3: nor does the iPhone ask for her gym again.
@@ -587,6 +595,7 @@ export async function leaveGym(): Promise<void> {
   retireGymPlans();
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
+  forgetNearCheckInQuietly();
   // R-917: no "verify your membership" step left for a gym the member left (a join to another gym since is kept).
   import('@/onboarding/gymFirstApi')
     .then((m) => {

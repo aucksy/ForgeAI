@@ -859,6 +859,43 @@ describe('forgetNearCheckIn (3.9)', () => {
     await pass(5 * MIN);
     expect(h.p.sends).toHaveLength(1);
   });
+  it('after "Delete my account" nobody owns the gym link: no call, no look and no visit for the next person', async () => {
+    h.p.answers = [failed('offline')];
+    await save(await start());
+    signIn(null);
+    await near.forgetNearCheckIn({ nobody: true });
+    for (const k of KEYS.filter((x) => x !== 'near_owner')) expect(h.p.meta.get(k) || '').toBe('');
+    expect(kept('near_owner')).toEqual({ memberId: 'mem-1', account: null });
+    h.p.server = [];
+    h.p.asked = [];
+    signIn('acc-2');
+    await pass(0);
+    await appStarts();
+    await save(await start());
+    signIn('acc-1');
+    await pass(0);
+    await save(await start());
+    expect(h.p.server).toEqual([]);
+    expect(h.p.asked).toEqual([]);
+    expect(kept('near_owner')).toEqual({ memberId: 'mem-1', account: null });
+  });
+  it('only a new join sets an owner again, also when the gym gives the same member back', async () => {
+    await near.forgetNearCheckIn({ nobody: true });
+    signIn('acc-2');
+    await pass(0);
+    h.p.server = [];
+    // As joinGym does: the new link first, then the clearing.
+    h.gym.set({ link: { ...LINK, memberKey: 'key-3' } });
+    await near.forgetNearCheckIn();
+    await pass(0);
+    expect(kept('near_owner')).toEqual({ memberId: 'mem-1', account: 'acc-2' });
+    expect(reads()).toEqual(['spots key-3']);
+  });
+  it('"Delete my account" with no gym: nothing is kept', async () => {
+    h.gym.box.s = { link: null };
+    await near.forgetNearCheckIn({ nobody: true });
+    for (const k of KEYS) expect(h.p.meta.get(k) || '').toBe('');
+  });
   it('a look that runs meanwhile keeps nothing', async () => {
     h.p.hold = true;
     await start();

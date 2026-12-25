@@ -356,5 +356,9 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);
   }
+  // R-1208: the gym's values of check-in by location go with the account; the gym link itself stays on the phone.
+  await import('@/shop/nearCheckInRun')
+    .then((m) => m.forgetNearCheckIn({ nobody: true }))
+    .catch((e: unknown) => console.warn('[account] check-in by location could not be forgotten', e));
   return r.data;
 }
