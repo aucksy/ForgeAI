@@ -1,0 +1,296 @@
+# iPhone only. R-1287 (plan smooth-loading, design 7.4), trial ios-uload, only by its name: the phone's side of the films
+# that show how much a page moves while it loads. ios.yml runs this file once for each STEP, always on the same app:
+#   seed   a new install with the demo data; one Start (iPhone asks for notifications once), thrown away; each tab seen
+#   i6     3 films: the first tap on Gym after a start of the app, with no gym
+#   join   the run's own test gym (CODE, "QA UAT Gym"): the poster's link and her number, which waits for the desk's yes
+#   plan   after the desk's yes: the phone has the plan "QA Monthly" and the Gym tab shows "Check in"
+#   i2     3 films: the first tap on Gym with a gym      i3   3 films: the first tap on Profile
+#   i5     3 films: a tap on Start of the next workout   open leaves a workout open, for i4
+# The cold starts i1 and i4 need no tap: tools/uload_ios.py films them by itself. js/uload-film.js starts and ends a film.
+# It proves nothing about the app; the numbers do. CODE, STEP and FILM_URL come from ios.yml; no `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ seed (the start steps of ios-full-workout.yaml)
+- runFlow:
+    when:
+      true: ${STEP == 'seed'}
+    commands:
+      - launchApp:
+          clearState: true
+      # in-view: the first screen just opened; its own words sit at the top.
+      - extendedWaitUntil:
+          visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+          timeout: 120000
+      # in-view: Skip stands at the top of the first screen, seen right above
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+          timeout: 60000
+          optional: true
+      - runFlow: sub-other-ways.yaml
+      - scrollUntilVisible:
+          element: "Load demo data instead"
+          timeout: 30000
+      - tapOn: "Load demo data instead"
+      # in-view: a sheet over the page; it does not scroll
+      - extendedWaitUntil:
+          visible: "(?i)load demo"
+          timeout: 60000
+      # in-view: the sheet's own button, seen right above
+      - tapOn: "(?i)^load demo$"
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - extendedWaitUntil:
+          visible: "^Workout$"
+          timeout: 90000
+      - scrollUntilVisible:
+          element:
+            id: "up-next-card-action"
+          centerElement: true
+          timeout: 60000
+      - tapOn:
+          id: "up-next-card-action"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - takeScreenshot: ios-uload-seed-1-workout
+# ================================================================ a new start of the app, for each step but the first
+- launchApp
+- runFlow: ios-sub-not-now.yaml
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${STEP == 'seed'}
+    commands:
+      - runFlow: sub-workout-fresh.yaml
+- runFlow:
+    when:
+      true: ${STEP == 'seed'}
+    commands:
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Gym(, New)?$"
+          index: 0
+      # in-view: the top of the page just opened
+      - extendedWaitUntil:
+          visible: "Scan the QR code at your gym|Scan the poster|Join your gym|With your gym in the app"
+          timeout: 30000
+      - takeScreenshot: ios-uload-seed-2-gym
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Profile(, New)?$"
+          index: 0
+      # in-view: a button in the header of the page just opened
+      - extendedWaitUntil:
+          visible: "Edit profile"
+          timeout: 30000
+      - takeScreenshot: ios-uload-seed-3-profile
+# ================================================================ the first tap on a tab (i6, i2, i3), 3 films
+- evalScript: ${output.film = 1}
+- runFlow:
+    when:
+      true: ${STEP == 'i6' || STEP == 'i2' || STEP == 'i3'}
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            - launchApp
+            # in-view: the tab bar is pinned at the bottom of every tab
+            - extendedWaitUntil:
+                visible: "^Workout$"
+                timeout: 60000
+            # removed-check: a pause of 4 s, so that the page stands still before the film
+            - extendedWaitUntil:
+                visible: "^__never__$"
+                timeout: 4000
+                optional: true
+            - runScript:
+                file: js/uload-film.js
+                env:
+                  FILM_URL: ${FILM_URL}
+                  DO: "start"
+                  CASE: ${STEP}
+                  N: ${output.film}
+            - runFlow:
+                when:
+                  true: ${STEP != 'i3'}
+                commands:
+                  # in-view: the tab bar is pinned at the bottom of every tab
+                  - tapOn:
+                      text: "^Gym(, New)?$"
+                      index: 0
+            - runFlow:
+                when:
+                  true: ${STEP == 'i3'}
+                commands:
+                  # in-view: the tab bar is pinned at the bottom of every tab
+                  - tapOn:
+                      text: "^Profile(, New)?$"
+                      index: 0
+            - runScript:
+                file: js/uload-film.js
+                env:
+                  FILM_URL: ${FILM_URL}
+                  DO: "stop"
+            - evalScript: ${output.film = output.film + 1}
+# ================================================================ the gym (the join and number steps of ios-slow-line.yaml)
+- runFlow:
+    when:
+      true: ${STEP == 'join'}
+    commands:
+      - runFlow:
+          file: ios-sub-join-gym.yaml
+          env:
+            CODE: "${CODE}"
+      # in-view: the verify step opens at its top; she does it later
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$"
+          timeout: 15000
+          optional: true
+      # in-view: the verify step opens at its top, with this title
+      - runFlow:
+          when:
+            visible: "^Verify your gym membership$"
+          commands:
+            - runFlow:
+                file: sub-see-id.yaml
+                env:
+                  FIND: "verify-membership-later"
+            - tapOn:
+                id: "verify-membership-later"
+      - openLink: "mettleup://c/${CODE}"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Check in at QA UAT Gym$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Check in$"
+      - tapOn: "^Check in$"
+      # in-view: the number question is the top of the check-in page as it opens
+      - extendedWaitUntil:
+          visible: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+          timeout: 45000
+      # iPhone lists the label "Your mobile number" AND the box: index 1 = the box (ios-gate-qr.yaml).
+      # in-view: the box sits right under the question seen above
+      - tapOn:
+          text: "Your mobile number"
+          index: 1
+      - inputText: "9876500002"
+      - runFlow:
+          file: step-ios-numpad-close.yaml
+          env:
+            AWAY: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+            NEXT: "^Check in$"
+      # in-view: step-ios-numpad-close.yaml ends with this button in the middle of the screen
+      - tapOn: "^Check in$"
+      # in-view: the answer takes the place of the page's only card, at the top
+      - extendedWaitUntil:
+          visible: "First check-in: go to the front desk and ask them to confirm your mobile number[.].*"
+          timeout: 45000
+      - takeScreenshot: ios-uload-join
+- runFlow:
+    when:
+      true: ${STEP == 'plan'}
+    commands:
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Gym(, New)?$"
+          index: 0
+      # The plan comes with the next answer of the server, after the desk's yes.
+      - extendedWaitUntil:
+          visible: "^QA Monthly$"
+          timeout: 60000
+          optional: true
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^QA Monthly$"
+      - takeScreenshot: ios-uload-plan-1
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Check in$"
+      - takeScreenshot: ios-uload-plan-2-check-in
+# ================================================================ a tap on Start (i5), 3 films
+- runFlow:
+    when:
+      true: ${STEP == 'i5'}
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            # The film before this one left its workout open.
+            - launchApp
+            - runFlow: sub-workout-fresh.yaml
+            - launchApp
+            # in-view: the tab bar is pinned at the bottom of every tab
+            - extendedWaitUntil:
+                visible: "^Workout$"
+                timeout: 60000
+            - scrollUntilVisible:
+                element:
+                  id: "up-next-card-action"
+                centerElement: true
+                timeout: 30000
+            # removed-check: a pause of 4 s, so that the page stands still before the film
+            - extendedWaitUntil:
+                visible: "^__never__$"
+                timeout: 4000
+                optional: true
+            - runScript:
+                file: js/uload-film.js
+                env:
+                  FILM_URL: ${FILM_URL}
+                  DO: "start"
+                  CASE: ${STEP}
+                  N: ${output.film}
+            # in-view: centred before the film; the script does not touch the phone
+            - tapOn:
+                id: "up-next-card-action"
+            - runScript:
+                file: js/uload-film.js
+                env:
+                  FILM_URL: ${FILM_URL}
+                  DO: "stop"
+            - evalScript: ${output.film = output.film + 1}
+      # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+# ================================================================ a workout stays open (i4)
+- runFlow:
+    when:
+      true: ${STEP == 'open'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "up-next-card-action"
+          centerElement: true
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: "Resume workout"
+          commands:
+            # in-view: centred by the step right above
+            - tapOn:
+                id: "up-next-card-action"
+            # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
+            - extendedWaitUntil:
+                visible: "Minimise workout. It keeps running."
+                timeout: 30000
+            - launchApp
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Resume workout"
+- takeScreenshot: "ios-uload-end-${STEP}"
