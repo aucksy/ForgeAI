@@ -130,7 +130,8 @@ jobs:
           K=${{ matrix.key }}; S=../specs/$K.json; O=../out/$K; V=$K.v${{ inputs.version }}; E=0; export BLENDER=~/blender/blender
           if grep -q '"style": *"muscle"' $S; then
             mkdir -p $O
-            $BLENDER -b --addons bl_ext.user_default.mpfb --python lever_check.py -- $S 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$V.numbers.log &
+            N=lever_check.py; if grep -q '"lead": *true' $S; then N=bar_check.py; fi   # a free bar that leads the hands has its own numbers (25 Dec 2026)
+            $BLENDER -b --addons bl_ext.user_default.mpfb --python $N -- $S 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$V.numbers.log &
             PARTS=3 sh render_all.sh $S || E=$?; wait
             grep -E "CHECK|rror" $O/$V.numbers.log | cut -c1-200 || true
             python3 dots.py $O/frames/f*.png > $O/$V.dots.log || true; tail -1 $O/$V.dots.log
@@ -160,12 +161,14 @@ jobs:
           K=${{ matrix.key }}; S=../specs/$K.json; B=~/blender/blender; A="-b --addons bl_ext.user_default.mpfb --python"; O=../out/$K
           mkdir -p $O ../out/muscles
           $B $A make_clip.py -- $S stills > $O/$K.stills.log 2>&1 &
-          if grep -q '"style": *"muscle"' $S; then   # look with coloured muscles: the end picture in a second colour
+          N=lever_check.py; if grep -q '"lead": *true' $S; then N=bar_check.py; fi
+          if [ $N = bar_check.py ]; then :   # the colour is chosen (orange): no second picture (25 Dec 2026)
+          elif grep -q '"style": *"muscle"' $S; then   # look with coloured muscles: the end picture in a second colour
             FA_TINT=blue FA_TAG=_blue FA_ONLY=end $B $A make_clip.py -- $S stills > $O/$K.blue.log 2>&1 &
           else
             FA_STYLE=anatomy $B $A lever_muscles.py -- $S ../out/muscles > $O/$K.muscles.log 2>&1 &
           fi
-          $B $A lever_check.py -- $S --probe --closeups=$O/cu 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$K.numbers.log || true
+          $B $A $N -- $S --probe --closeups=$O/cu 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$K.numbers.log || true
           wait
           grep -E "NUM|CHECK|PROBE|\[lever\]|rror" $O/$K.numbers.log | tail -60 | cut -c1-300 || true
           grep -E "\[still\] (start|end) (pose|shoes)|rror|done in" $O/$K.stills.log || true

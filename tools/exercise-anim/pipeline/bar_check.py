@@ -1,0 +1,116 @@
+"""Numbers for a recipe whose BAR leads the hands ("lead": true), on EVERY frame (25 Dec 2026, barbell bench press).
+
+blender -b --addons bl_ext.user_default.mpfb --python bar_check.py -- <spec> [--closeups=<out dir>] [--res=480]
+Hands and fingers on the bar, bar path, bar to chest and head, plates and bar to body and rack, back / hips / head on the
+pad, feet, elbow, wrist, forearm, twist, loop seam. Ends with one CHECK line per rule: PASS or FAIL.
+Recipe field "check": {"touch": "end"} = the pose in which the bar must touch the chest."""
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+a = sys.argv[sys.argv.index("--") + 1:]
+spec = json.load(open(a[0], encoding="utf-8"))
+for k_, v_ in {**({"FA_STYLE": spec["style"]} if spec.get("style") else {}), **spec.get("env", {})}.items():   # before the look is loaded
+    os.environ.setdefault(k_, v_ if isinstance(v_, str) else json.dumps(v_))
+import bpy
+import numpy as np
+from mathutils import Vector
+from forgeanim import character, look, rig as R, animate as A, report as REP, bar_gaps as BG
+
+opt = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a[1:] if "=" in x}
+ch = character.build_character(); rig = ch["rig"]; body = ch["body"]; ctl = R.setup(rig)
+clip = A.Clip(spec, ch, ctl); clip.build_props(); clip.highlight(); n = clip.bake()
+sc = bpy.context.scene; W = lambda b: R.world_head(rig, b); bar = clip.lever
+code, side = REP._labels(body, rig); C = {k: i for i, k in enumerate(REP.PARTS)}
+
+names = {g.index: g.name for g in body.vertex_groups}; bones = {b.name for b in rig.data.bones}
+top = [max([(g.weight, names[g.group]) for g in v.groups if names[g.group] in bones], default=(0, ""))[1] if code[v.index] >= 0 else "" for v in body.data.vertices]
+sw = lambda *p: np.array([t.startswith(p) for t in top])
+part = {"hand": sw("wrist", "finger", "metacarpal"), "arm": sw("upperarm", "lowerarm"), "leg": sw("upperleg", "lowerleg", "foot", "toe"),
+        "head": sw("head", "neck", "jaw", "eye", "tongue", "oris", "risorius", "levator", "orbic", "tempor", "special")}
+part["trunk"] = (code >= 0) & ~part["hand"] & ~part["arm"] & ~part["leg"] & ~part["head"]
+fingers = {}
+for i, t in enumerate(top):
+    if t.startswith("finger"):
+        fingers.setdefault(t[6] + t[-1], []).append(i)
+
+objs = iter(clip.machine_objs); pads = []; solids = []   # same order as build_machine
+for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
+    for s in (("L", "R") if pt.get("mirror") else ("L",)):
+        ob = next(objs)
+        if pt["shape"] != "box":
+            continue
+        M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
+        if pt.get("role") == "pad":
+            pads.append((M, pt["size"]))
+fps, keys, _ = clip.timeline(); at = {k[1]: min(n - 1, int(round(k[0] * fps))) for k in keys}
+hair = ch.get("hair"); deg = math.degrees
+
+
+def twist(s):
+    pb = rig.pose.bones[f"upperarm01.{s}"]
+    q = ((pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local).inverted() @ (pb.parent.matrix.inverted() @ pb.matrix)).to_quaternion()
+    return (deg(2 * math.atan2(q.y, q.w)) + 180) % 360 - 180
+
+
+rows = []; first = last = None
+for f in range(n):
+    sc.frame_set(f); R.update(); P = REP.posed_positions(body); M = clip.lever_ob.matrix_world; c = M.translation
+    if first is None:
+        first = P; root = W("root"); sh = (W("upperarm01.L") + W("upperarm01.R")) / 2; near = lambda q, d: np.linalg.norm(P[:, 1:] - np.array(q)[1:], axis=1) < d
+        part["hips"] = part["trunk"] & near(root, .11) & (np.abs(P[:, 0]) < .14); part["back"] = part["trunk"] & near(sh, .24)
+    r = {"f": f, **BG.frame(P, part, fingers, c, bar, pads, solids), "bar": [round(v, 4) for v in c], "level": round(deg(M.to_3x3().col[0].angle(Vector((1, 0, 0)))), 2)}
+    for s in R.SIDES:
+        real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]; ax = real.to_3x3().col[0]
+        S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"); fo = (Wr - E).normalized()
+        r["hand_" + s] = (real.translation - clip.lever_grip(s)).length; r["axis_" + s] = deg(min(ax.angle(Vector((1, 0, 0))), ax.angle(Vector((-1, 0, 0)))))
+        r["elbow_" + s] = deg((E - S).angle(Wr - E)); r["wrist_" + s] = deg(clip._wrist_off_rest(s)); r["fore_" + s] = deg(math.acos(min(1, abs(fo.z))))
+        r["side_" + s] = deg((E - S).angle(-A.torso_frame(rig).to_3x3().col[2])); r["twist_" + s] = twist(s); r["ankle_" + s] = [round(v, 4) for v in W(f"foot.{s}")]
+    if hair is not None and pads and f in at.values():
+        ev = hair.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
+        r["hair_pad"] = float(BG.box(H, *pads[0]).min())
+    if ch.get("shoes") is not None and f in at.values():
+        ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); r["sole"] = min((ev.matrix_world @ v.co).z for v in me.vertices); ev.to_mesh_clear()
+    rows.append(r); last = P
+for r in rows:
+    if r["f"] % 9 == 0 or r["f"] in at.values():
+        print("NUM", json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()}))
+
+mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r in rows if k in r); both = lambda k: max(mx(k + "_L"), mx(k + "_R"))
+step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
+B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"]], B[at["end"]]; u = (hi - lo) / np.linalg.norm(hi - lo)
+off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
+drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in R.SIDES for i in range(3))
+seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]]["bar_trunk"]
+CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("grip line off the bar, worst (deg)", both("axis"), both("axis") < 3),
+          ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
+          ("bar off level, worst (deg)", mx("level"), mx("level") < .1), ("bar path off its straight line (m)", off, off < .002),
+          (f"bar to the chest in pose {t} (m)", touch, -.006 < touch < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006),
+          ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),
+          ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05), ("bar and plates to bench and rack, nearest (m)", mn("bar_rack"), mn("bar_rack") > .02)]
+if pads:
+    ok = lambda k, x, y: ((round(mn(k), 4), round(mx(k), 4)), x < mn(k) and mx(k) < y)
+    CHECKS += [("upper back to the pad, least / most (m)", *ok("pad_back", -.008, .002)), ("hips to the pad, least / most (m)", *ok("pad_hips", -.008, .002)),
+               ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
+    if hair is not None:
+        CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", -.010, .003)))
+if ch.get("shoes") is not None:
+    CHECKS.append(("soles to the floor (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
+CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
+           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < 25), (f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < 8),
+           ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
+for nm, val, good in CHECKS:
+    print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)
+
+if "--closeups" in opt:
+    out = opt["--closeups"]; os.makedirs(out, exist_ok=True); look.setup_world_and_render(sc, res=int(opt.get("--res", 480)), samples=12)
+    cam = bpy.data.objects.new("C", bpy.data.cameras.new("C")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 60; yaw0 = spec["camera"]["yaw"]
+    # chest from the clip's side, near and far hand, both armpits, head on the pad, from the side
+    views = {"chest": (yaw0, 55, 1.5, "chest"), "handL": (yaw0, 20, .9, "handL"), "handR": (-60, 20, .9, "handR"), "pitL": (60, 20, 1.2, "shL"), "pitR": (-60, 20, 1.2, "shR"), "head": (90, 5, 1.3, "head"), "side": (90, 4, 4.4, "all")}
+    for f in sorted({at["start"], (at["start"] + at["end"]) // 2 or 1, at["end"]}):
+        sc.frame_set(f); R.update()
+        aim = {"handL": clip.lever_grip("L"), "handR": clip.lever_grip("R"), "shL": W("upperarm01.L"), "shR": W("upperarm01.R"), "head": W("head"), "all": Vector((0, .3, .7)),
+               "chest": (W("upperarm01.L") + W("upperarm01.R")) / 2 + Vector((0, -.08, .08))}
+        for v, (yaw, pitch, dist, what) in views.items():
+            y, p = math.radians(yaw), math.radians(pitch); q = aim[what]
+            cam.location = q + dist * Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p))); cam.rotation_euler = (q - cam.location).to_track_quat("-Z", "Y").to_euler()
+            look.setup_lights(sc, q, yaw); sc.render.filepath = os.path.join(out, f"cu_{v}_{f:03d}.png"); bpy.ops.render.render(write_still=True)
+    print("DONE", out)
