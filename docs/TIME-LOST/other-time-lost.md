@@ -4,6 +4,27 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 25 Dec 2026 (00:00 to 13:15 IST): Saturday's landing, two tests that met their time limit, main manager chat
+Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together): they stop a paper or word fault before any phone starts, that is their job. 40 are other runs (1,520 min on the clock together). Faulty tests are in time-lost-to-faulty-tests.md (TF-312 to TF-319, TF-324).
+- WAIT, the biggest one: the Saturday batch landed at 12:50. Its first phone round (02:28) had three red groups: two old tests and one starved cloud Mac (TF-313, TF-314, TF-315). Its workout part then went red once more (TF-319) and ran again from 09:04 to about 11:57. No app bug in any of them.
+- PROCESS, main manager: the iPhone try-out part of lab/exercises-round (51723592944) met its 90-minute limit, 101 machine minutes of one Mac. The branch stood on the Saturday batch, so the plan counted all 42 iPhone tests of that batch as changed. No landing waited: the exercise tests themselves are green in 51724499731. Repair still to do (TF-396): the plan splits by number, or says that it is too much for one part.
+- PROCESS, main manager: the same round held up to 27 of the 40 machines from 10:13 on. The landing and the evening panel waited behind it, and three full code runs were stopped to make room (51736650748, 51731360069, 51733759979).
+- PROCESS, Watch: the Apple signing try 51734105894 went red at its last step after 51 minutes on the clock, and its words hid the reason. The step prints the reason now; the second try 51742494510 is green. The watch builds 51732127904 (30 min) and 51738365649 (29 min) were red; Watch writes their causes.
+- PROCESS, main manager, 12:53 to 13:01: three pushes ran at the same time from this laptop, because I gave the line to nobody. My push was cut after 400 seconds; alone, the same push took 55 seconds.
+- PROCESS, main manager: one helper got three exercises and a long reading list, and used 214,000 tokens with no recipe. Two helpers with one job each then finished the bench press recipe and both other poses in 17 minutes.
+- RED ON PURPOSE, not lost time: tests that must fail before the repair is there (51680350306, 51680354329, 51652514310, 51689445909, 51689343834, 51689339467, 51686080342, 51728367720).
+- NOT LOOKED UP here: the other red runs of the Mobile, Watch, Admin and Websites chats. Each chat writes its own.
+- Stops next time: a lab/ round starts only when the branch under it is on main; one name in the push line at a time; one exercise for one helper.
+
+## 25 Dec 2026: the gym panel package of the evening, Admin Panel and HQ chat
+- No landing waited and nothing went live with a fault. All red runs were on test branches. Times are IST.
+- REAL BUG, caught before main: run 51689654703 (05:23). On a phone 360 wide the tags of a visit lay on the member's name. Repaired in R-1207.
+- PROCESS, 30 min: run 51718261817 (09:07 to 09:37) red in "panel" and "check". The instructions of the HQ writing helper were longer than their limit, and the commit did not name three old tests that it touched. Repaired; the package is green in 51737540212 (f7b614c53, 12:52).
+- PROCESS, 5 to 24 min each: four quick checks red before the big run. 51716706406 and 51720046869: old tests not named in the commit (the second one also had buttons without a test name and no card file). 51728498501: a row of the fault log named a commit that was no longer in the branch. 51730994015: no card file for R-1210.
+- PROCESS, about 30 min: two big runs were stopped by us (51732016744, 51735946499), because other chats found an old date and an old fingerprint of the privacy page in tests that we had not read.
+- Faulty tests: runs 51649544867, 51669599697, 51689640644, 51714541679 and the database part of 51748223727. Their rows (TF-383 to TF-386, TF-392, TF-393) go to the fault log after the evening panel is on main, because a row must name a commit that is on main.
+- Stops next time: (1) the card file and the names of the old tests are written before the first quick check; (2) after a change of the privacy page, each test that holds its date or its fingerprint is read in the same commit.
+
 ## 25 Dec 2026: the landing of the Saturday app version, Mobile Apps chat
 - PROCESS, about 40 min: land/saturday-batch went up 3 times (12:07, 12:14, 12:44) with the same code, because main moved each time by one line of the fix-me list robot. Each push started the light check again. It landed at 12:48 (b1ac9876a). No other landing was behind it that was ready.
 - PROCESS, small: five quick checks and one app run on check/ branches went red on paper or lint points (TF-322, TF-323, TF-326 to TF-329). 3 to 14 minutes each, no phone and no Mac started.
