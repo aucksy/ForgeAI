@@ -73,6 +73,8 @@ const BODY_FNS = [
 ];
 /** R-124 (0036): the gym's opening hours, answered only when `timingsServer` is on. */
 const TIMINGS_FNS = ['owner_gym_timings', 'owner_save_gym_timings'];
+/** F221: the gym's spot for check-in by location, answered only when `spotServer` is on. */
+const SPOT_FNS = ['owner_checkin_spot', 'owner_save_checkin_spot', 'owner_set_checkin_spot_on'];
 /** F147 (0056): the Settings card's count. The friends' enquiries come through crm_pull like any record. */
 const FRIEND_FNS = ['owner_friend_summary'];
 /** F103 step 2 (0059, NOT APPLIED): entry machines, answered only when `entryServer` is on. */
@@ -201,6 +203,11 @@ export class FakeServer {
     this.timingsServer = false;
     /** 0036's gym_timings row: {hours, updatedByName, updatedAt}, or null. */
     this.timings = null;
+    /** F221: does this server have check-in by location? Off by default (PGRST202, like a server before it). */
+    this.spotServer = false;
+    /** The saved spot { lat, lng, on, savedAt } or null; `spotBranches`: the gym has more than one branch. */
+    this.spot = null;
+    this.spotBranches = false;
     /** F147: does this server have 0056 (bring a friend)? Off by default (PGRST202, like a server before it). */
     this.friendServer = false;
     /** 0056 gym_friend_invites: how many members opened their invite. */
@@ -636,6 +643,9 @@ export class FakeServer {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.bodyServer && BODY_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
+    if (!this.spotServer && SPOT_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.friendServer && FRIEND_FNS.includes(fn)) {
@@ -1352,6 +1362,24 @@ export class FakeServer {
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
       }
+      // ---- F221: the gym's one spot (design D2: the owner only, the same refusals).
+      case 'owner_checkin_spot':
+        this.ownerLike(args.p_key);
+        return { spot: this.spot, branches: this.spotBranches };
+      case 'owner_save_checkin_spot': {
+        this.ownerLike(args.p_key);
+        const { p_lat: lat, p_lng: lng, p_accuracy_m: m, p_how: how } = args;
+        if (this.spotBranches) throw new Refusal('BRANCHES');
+        if (typeof lat !== 'number' || typeof lng !== 'number' || lat < 6 || lat > 38 || lng < 68 || lng > 98) throw new Refusal('BAD_SPOT');
+        if (how === 'here' && !(Number.isInteger(m) && m >= 0 && m <= 50)) throw new Refusal('NOT_EXACT');
+        this.spot = { lat, lng, on: true, savedAt: NOW.toISOString() };
+        return { spot: this.spot, branches: false };
+      }
+      case 'owner_set_checkin_spot_on':
+        this.ownerLike(args.p_key);
+        if (!this.spot) throw new Refusal('NO_SPOT');
+        this.spot = { ...this.spot, on: args.p_on === true };
+        return { spot: this.spot, branches: this.spotBranches };
       case 'owner_receipt_link': {
         // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
         if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');

@@ -68,6 +68,7 @@ import { PlusLockCard } from './PlusLock';
 import { EntryMachinesCard } from './EntryMachines';
 import { PayMettleUpCard } from './PayMettleUp';
 import { AlertsSettingsCard } from '../AlertsCards';
+import { CheckinSpotCard } from '../CheckinSpotCard';
 import { useNewFeatures } from '../NewDots';
 import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 import { settingsRowLit, settingsTabLit } from '../../logic/newDots';
@@ -324,6 +325,9 @@ export function SettingsScreen({ section }: { section?: string }) {
           </Button>
         </div>
       </Card>
+
+      {/* F221: the gym's one spot for check-in by location (hidden until the gym's server has it). */}
+      <CheckinSpotCard />
 
       </>
       )}
