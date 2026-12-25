@@ -28,10 +28,12 @@ import { googleNameParts, type NameParts } from '@/cloud/accountName';
 import { hasQaGoogleStandIn, qaGoogleAnswer, qaPhoneRefusal } from '@/cloud/qaGoogle';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { PressScale } from '@/components/ui/PressScale';
 import { success, thud } from '@/lib/haptics';
+import { askHelpVideos } from '@/lib/helpVideosStore';
 import { pictureUrl } from '@/cloud/picture';
 import { gymInitial, type GymPreview } from '@/shop/gym';
 import { apiPreview } from '@/shop/gymApi';
@@ -60,6 +62,7 @@ import {
 } from '../signFirst';
 import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
+import { useOnboarding } from '../store/onboardingStore';
 import { ErasedNote } from './ErasedNote';
 import { EraseForAnother } from './EraseForAnother';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
@@ -142,6 +145,11 @@ export function SignFirst({
   const ways = signInWays(iphone);
   const dark = useAppearance((st) => st.scheme) === 'dark';
   const qaBuild = hasQaGoogleStandIn(Constants.expoConfig?.extra);
+
+  // R-1334: a new person's phone asks for the help videos' links once, after this page is drawn; nothing waits for it.
+  useEffect(() => {
+    if (useOnboarding.getState().status === 'welcome') void askHelpVideos('welcome');
+  }, []);
 
   // The waiting gym's preview: never blocks the buttons; the words switch when it arrives.
   useEffect(() => {
@@ -469,6 +477,8 @@ export function SignFirst({
                 ) : null}
               </View>
             )}
+            {/* R-1334: how to join, in Hindi. Its place is kept from the first draw, so no button moves when the link comes. */}
+            {restore || retry ? null : <HelpVideoRow kind="join" spot="first" keepPlace busy={signing !== null} />}
           </View>
         )}
       </View>

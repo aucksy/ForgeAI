@@ -43,6 +43,7 @@ import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
+import { applyQaVideosLink } from '@/lib/helpVideosStore';
 import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
@@ -597,6 +598,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (status !== 'welcome') return;
     const keep = (url: string | null) => {
+      // R-1334, QA builds only: mettleup://qa-videos?join=1&workout=1 sets made-up links for the Hindi help videos.
+      if (applyQaVideosLink(url)) return;
       // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
       // F446, QA builds only: mettleup://qa-watch?watch=... stands in for Wear OS (the watch cards; app/qa-watch after setup).
       if (applyQaWatchLink(url, Constants.expoConfig?.extra)) return;

@@ -1,64 +1,201 @@
+# help-videos
+
 ## ADDED Requirements
 
-### Requirement: One address gives the links of the help videos
-The panel's server SHALL answer `GET /api/videos` with `{"join": <link or "">, "workout": <link or "">}`, with no sign-in, and SHALL keep nothing about the caller. The two links SHALL stand in one small file.
+### Requirement: A video row shows only with a good link
+The app SHALL show a video row only when its link is there and is an https YouTube link. It SHALL show no error, no empty space and no waiting sign for a link that is not there. Nothing about the member goes with the ask.
 
-#### Scenario: no link is set
-- **WHEN** the app asks `/api/videos` and no link is set
-- **THEN** the answer is 200 and `{"join":"","workout":""}`
+#### Scenario: no internet at the first start
+- **WHEN** a new member opens the app with no internet and no kept link
+- **THEN** no video row and no empty space show, and every page works as before
 
-#### Scenario: a link is set
-- **WHEN** the link of video A is set
-- **THEN** `join` holds that link, and `workout` is still ""
-- **AND** the answer may be kept for 10 minutes
+#### Scenario: the address answers with empty links
+- **WHEN** the address answers "" for both videos
+- **THEN** no row shows
 
-#### Scenario: a link that is not a YouTube link
-- **WHEN** someone writes a link that is not https, or not one video on YouTube, or longer than 300 letters
-- **THEN** the answer gives "" for it, and the test of that file is red
+#### Scenario: a link is taken away
+- **WHEN** a row shows and a good answer now says "" for it
+- **THEN** the page she reads does not change; at the next focus of the page the row is gone, and it stays away at the next start, also offline
 
-#### Scenario: another way to ask
-- **WHEN** the address gets anything but a read (GET or HEAD)
-- **THEN** it answers 405
+#### Scenario: a late answer
+- **WHEN** a place (not on the first page) is on the screen with no row and the first good answer comes
+- **THEN** nothing on the page moves; the row shows when the page gets the focus again
 
-### Requirement: The gym link page shows the join video
-The page of the gym link SHALL show one row that opens video A on YouTube, under its main button, only while the link is set.
+#### Scenario: a new person after the sign-in page
+- **WHEN** a new person sees the sign-in page with internet and then opens "Join <gym>" after the answer came
+- **THEN** the row is there from the first moment of that page
 
-#### Scenario: Android phone
-- **WHEN** a person opens the gym link page on an Android phone and the link is set
-- **THEN** the row stands under "Join in the app" and its help line, with a big Hindi line and a small line in the language of the page
-- **AND** a screen reader says both lines as one link
+#### Scenario: the first page, first open, links live
+- **WHEN** a new person opens the app for the first time with internet and the links are live
+- **THEN** the join row appears at the end of the first page, in a place that was kept from the first moment, and no button moves
 
-#### Scenario: the page language changes
-- **WHEN** the person taps "Hinglish" or "English"
-- **THEN** the small line changes and the big Hindi line stays
+#### Scenario: the first page, no link
+- **WHEN** the first page opens and the answer has no join link, or no answer comes
+- **THEN** she sees no row, the screen reader finds none, and no button moves while she is on the page
 
-#### Scenario: a computer
-- **WHEN** the page opens on a computer
-- **THEN** the row stands under the store buttons and opens a new tab
+#### Scenario: the address is not live yet
+- **WHEN** the address answers 404 and no link was ever kept
+- **THEN** no row and no error show, and the fault is in the log
 
-#### Scenario: the gym server does not answer
-- **WHEN** the page says that it cannot reach the gym
-- **THEN** the row stands under "Try again", and "Join in the app" is still there on an Android phone
+#### Scenario: a broken answer
+- **WHEN** links are kept and the answer is not JSON, misses a value, is a server error, or takes more than 5 seconds
+- **THEN** the kept rows stay as they are
 
-#### Scenario: Join opened nothing
-- **WHEN** the tap on "Join in the app" opened nothing and the page shows what to do by hand
-- **THEN** those lines and the gym code stand directly under the button, and the row stands under the gym code
+#### Scenario: a link that is not YouTube
+- **WHEN** the answer holds a link to another site, or one that is not https
+- **THEN** that row does not show, and the other video's good link still shows
 
-#### Scenario: no row
-- **WHEN** the link is not set, or the gym code is wrong, or the visitor has an iPhone while the iPhone app is not out
-- **THEN** there is no row and no empty space
+#### Scenario: offline later
+- **WHEN** links were kept and the member opens the app offline
+- **THEN** the rows show at once; a tap opens YouTube, which says itself that there is no internet
 
-### Requirement: The help knows the videos
-The help SHALL hold one article with the videos that are set, for members and gym staff, and no such article while both links are empty.
+#### Scenario: few asks
+- **WHEN** several places get the focus in one start of the app
+- **THEN** one ask runs at a time; none goes out for 60 minutes after a good answer; after a failed ask one more is allowed when a place gets the focus, or the app comes back, 30 seconds or more later
 
-#### Scenario: both links are set
-- **WHEN** someone asks the help for a video in Hindi
-- **THEN** the article names both videos, each with its link
+#### Scenario: no ask during a workout
+- **WHEN** a workout is open, or no page with a video place has the focus
+- **THEN** nothing is asked
 
-#### Scenario: a question about a watch
-- **WHEN** someone asks how to connect a watch
-- **THEN** the video article is not the answer
+#### Scenario: an older app version
+- **WHEN** a member has an app from before this change
+- **THEN** nothing changes for her
 
-#### Scenario: one link is set
-- **WHEN** only one link is set
-- **THEN** the article names only that video
+### Requirement: A row opens the video on YouTube
+A tap SHALL open the link outside the app. Nothing plays by itself and no pop-up opens before the tap.
+
+#### Scenario: a tap with the YouTube app
+- **WHEN** the member taps a row and YouTube is installed
+- **THEN** the video opens in YouTube; when she comes back and the app is still open, the same page shows with what she typed
+
+#### Scenario: the phone closed the app meanwhile
+- **WHEN** the phone closed the app while she watched
+- **THEN** on the welcome with a gym's code she lands on the "Join <gym>" page of the same gym and types the number again; else on the Workout tab, and the Gym tab has her next step
+
+#### Scenario: the YouTube app is not installed
+- **WHEN** she taps and there is no YouTube app
+- **THEN** the browser opens the video; if nothing can open it, the app says "Couldn’t open the video"
+
+#### Scenario: dark and light
+- **WHEN** the app is dark or light
+- **THEN** the Hindi line, the English line and the play sign are easy to read, and no Hindi letter is cut or drawn as a box, on Android and iPhone
+
+#### Scenario: the screen reader name
+- **WHEN** a screen reader reaches the join row
+- **THEN** its name is "जिम कैसे जॉइन करें. How to join your gym. Hindi video, opens YouTube" and it is a button
+
+### Requirement: Join video
+The join video SHALL stand under the sign-in button on the first page, and under the main button on the "Join <gym>" page after a QR scan, on the Gym tab with no gym, on Find my gym, on the verify page, and on the "My membership" card of a member who is not verified, not found or has no plan yet.
+
+#### Scenario: the Gym tab with no gym
+- **WHEN** a member with no gym opens the Gym tab
+- **THEN** the join row stands one time, under the join card, or under the remembered gym's card and its link
+
+#### Scenario: the page after a QR scan
+- **WHEN** a new member opens "Join <gym>" by QR and her number is not verified yet
+- **THEN** the join row is the last thing on the page, under the main button and "Verify later"; on the look for a verified number there is no row
+
+#### Scenario: the number is not on the list
+- **WHEN** the verify page says that her number is not on the list, or that the desk could not find her membership
+- **THEN** a row stands under "Skip for now" with "नंबर लिस्ट में नहीं है? वीडियो देखें" and opens the join video
+
+#### Scenario: one title for a number that is not on the list
+- **WHEN** Find my gym (for a member in a gym) or the "My membership" card has the title "Your number is not on the list"
+- **THEN** its video row says "नंबर लिस्ट में नहीं है? वीडियो देखें"; Find my gym with "Which gym do you train at?" and a card that is only not verified say "जिम कैसे जॉइन करें"
+
+#### Scenario: the My membership card
+- **WHEN** the card says that she is not verified, that her number is not on the list, that the desk could not find her, or "No plan yet"
+- **THEN** the join row stands under the buttons of the card, also when the gym takes no members online
+
+#### Scenario: a member with a plan
+- **WHEN** she has a running or an ended plan, or her request waits at the desk
+- **THEN** no join row shows on the Gym tab
+
+#### Scenario: under 18
+- **WHEN** a member under 18 sees these pages
+- **THEN** the same rows show with the same words, and no word of a row names the desk
+
+### Requirement: Workout video
+The workout video SHALL stand on the Workout tab until the first finished workout, and never while a workout is open.
+
+#### Scenario: a new member
+- **WHEN** a member with no finished workout and no routine opens the Workout tab
+- **THEN** the row stands directly under the body-part card, above "Routines"
+
+#### Scenario: a saved routine, short layout
+- **WHEN** she has no finished workout and saved routines of her own
+- **THEN** the row stands under "New routine" and "Find a plan"
+
+#### Scenario: a followed or trainer's plan
+- **WHEN** she has no finished workout and follows a plan, or her trainer sent one, so the body-part card is slim
+- **THEN** the row stands directly under the body-part card, above "Routines"
+
+#### Scenario: the first finished workout
+- **WHEN** she finishes her first workout and comes back to the Workout tab
+- **THEN** the row is not there, and it does not flash
+
+#### Scenario: a new phone with old workouts
+- **WHEN** a member signs in on a new phone and her old workouts come back
+- **THEN** the row does not show, not even for a moment while they come
+
+#### Scenario: a workout is open
+- **WHEN** a workout is open
+- **THEN** no video row shows on the Workout tab or on the workout pages
+
+### Requirement: Both videos in Help
+Both videos SHALL stay in Settings, "Help and feedback", for every member.
+
+#### Scenario: find the videos later
+- **WHEN** a member with a gym and workouts opens Settings
+- **THEN** "Help and feedback" has the grey line "हिंदी वीडियो · Videos in Hindi", and the page shows both rows under "Send"
+
+#### Scenario: only one link is there
+- **WHEN** one of the two links is ""
+- **THEN** the page shows the other row alone; with no link, no heading and no grey line show
+
+### Requirement: What stands near the rows stays (today)
+The pages that get a row SHALL keep their buttons, words and order.
+
+#### Scenario: still works: the first page
+- **WHEN** a person opens the first page
+- **THEN** the sign-in buttons, "I am under 18", "Not now", the other ways and the "Everything erased." note keep their order and place, and the restore screen has no row
+
+#### Scenario: still works: joining by QR
+- **WHEN** she scans a gym's QR on a new phone or in the app
+- **THEN** the sign-in page, "Join <gym>", the main button and "Verify later" work as before
+
+#### Scenario: still works: joining from the Gym tab
+- **WHEN** a member with no gym opens the Gym tab
+- **THEN** the join card, the remembered gym, "Gym added you", the perks and "Recommend MettleUp to my gym" stand and work as before
+
+#### Scenario: still works: Find my gym
+- **WHEN** she looks for her gym by number
+- **THEN** the form, the no-gym card, the in-a-gym card and the WhatsApp wait are as before
+
+#### Scenario: still works: verify and not on the list
+- **WHEN** she verifies in the welcome, after a QR join or on the verify page
+- **THEN** "Become a member", "Ask the desk to add me" and "Skip for now" work as before
+
+#### Scenario: still works: the membership card
+- **WHEN** a member of a gym opens the Gym tab
+- **THEN** the plan, the waiting request, renew or pause and the front desk button are as before
+
+#### Scenario: still works: the Workout tab order
+- **WHEN** any member opens the Workout tab
+- **THEN** Up next, the body-part card, the routines and, at the end, "Coming from Hevy or Strong?" keep their order
+
+#### Scenario: still works: Help and feedback
+- **WHEN** a member opens "Help and feedback"
+- **THEN** she can type, send and read "Your questions", and the Help group has its 3 rows
+
+#### Scenario: still works: erase and backup
+- **WHEN** she erases all data, or saves a backup
+- **THEN** the kept links go with the erase and are not in the backup
+
+#### Scenario: still works: the trainer's video
+- **WHEN** a trainer gave an exercise a video
+- **THEN** "Watch your trainer" shows and opens as before
+
+#### Scenario: still works: test builds and the privacy list
+- **WHEN** a store build is made
+- **THEN** it has no made-up link, and the privacy list names every address

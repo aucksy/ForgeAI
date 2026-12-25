@@ -1315,6 +1315,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Cancelled. Nothing was sent or saved, and no credit was used.': 'Cancel ho gaya. Kuch bheja ya save nahi hua, aur koi credit nahi laga.',
   'Done.': 'Ho gaya.',
   '{n} without the app: send on WhatsApp': 'Bina app wale {n}: WhatsApp par bhejo',
+  'All {n} done on WhatsApp: open the list': 'WhatsApp par sab {n} ho gaye: list kholo',
   '{action} · 1 credit': '{action} · 1 credit',
   '{action} · {credits} credits': '{action} · {credits} credits',
   'Working…': 'Kaam chal raha hai…',

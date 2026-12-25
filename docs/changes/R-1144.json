@@ -49,20 +49,21 @@
       "evidence": "openspec/changes/welcome-comes-once/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r1144WelcomeOnce.test.ts"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commits R-1144 on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen changes: the welcome alert comes one time instead of two. Nothing new to see",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; the once-only rule is proven by test/shop/r1144WelcomeOnce.test.ts, a phone picture of an alert that does not come is not possible"
     },
     "G7_delivered": {
       "done": false,

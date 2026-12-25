@@ -21,7 +21,7 @@
     "apps/dashboard/e2e/r911-uat.spec.mjs",
     "docs/system-map/features.json",
     "docs/changes/R-1269.json",
-    "openspec/changes/help-videos-in-hindi"
+    "openspec/changes/help-videos-web-page"
   ],
   "screens": [
     "The web page of the gym link (/j/CODE)"
@@ -43,7 +43,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/help-videos-in-hindi/proposal.md, Root cause"
+      "evidence": "openspec/changes/help-videos-web-page/proposal.md, Root cause"
     },
     "G1_design": {
       "done": true,
@@ -51,7 +51,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/help-videos-in-hindi/review.md"
+      "evidence": "openspec/changes/help-videos-web-page/review.md"
     },
     "G3_tests_first": {
       "done": true,
@@ -68,7 +68,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/help-videos-in-hindi/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud): run 51780614184, the row opens our video page"
+      "evidence": "openspec/changes/help-videos-web-page/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud): run 51780614184, the row opens our video page"
     },
     "G7_delivered": {
       "done": false,

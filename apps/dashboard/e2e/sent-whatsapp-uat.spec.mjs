@@ -228,7 +228,8 @@ test('J35g R-1253: WhatsApp from the assistant’s card: the same words before a
   await page.reload();
   await see(main(page).getByText('New lockers are here', { exact: true }));
   await see(main(page).getByText('1 of 1 done on WhatsApp. This counts only what was sent from this phone or computer.'));
-  await expect(anyButton(page)).toHaveCount(1);
+  await see(main(page).getByRole('button', { name: 'All 1 done on WhatsApp: open the list: New lockers are here', exact: true }));
+  await expect(anyButton(page)).toHaveCount(0);
   await shot(page, '14-done-from-the-card');
 });
 

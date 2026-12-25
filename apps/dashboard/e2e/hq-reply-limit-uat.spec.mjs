@@ -98,6 +98,8 @@ test('R-1249 HQ: the pop-up of a reply failed: the card says so, the words stay,
   await card.getByRole('button', { name: 'Send reply' }).click();
   await see(card.getByText('Your reply is saved, but the pop-up did not go out. Press “Send reply” to try the pop-up again.'));
   await expect(box).toHaveValue(REPLY);
+  // The words over the box say what a second tap does.
+  await see(card.getByText('Your reply is saved. The same words again send only the pop-up; other words go as a new reply.'));
   await see(card.getByText(WILL_POP));
   await expect(card.locator('.reply-sent')).toHaveCount(1);
   await expect(card.getByText('Needs reply', { exact: true })).toHaveCount(0);
