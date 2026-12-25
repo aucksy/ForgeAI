@@ -83,6 +83,8 @@ QA_READ_BY_CODE = (
     "apps/mobile/qa/fixtures/",  # backup/qaFixture.test.ts, tracker/routineRebuild.test.ts, v0281.test.ts
     "apps/mobile/qa/uat-bk.yaml",  # backup/qaFixture.test.ts
     "apps/mobile/qa/phase2-c.yaml",  # tracker/onePictureLook.test.ts (F597: the credit line needs an exercise with the old drawing)
+    "apps/mobile/qa/uat-rel-pics-own.yaml",  # tracker/exercisePictures.test.ts (F597: "no picture frame" needs an exercise without one)
+    "apps/mobile/qa/uat-rel-new-exercises.yaml",  # tracker/exercisePictures.test.ts (the same)
     "apps/mobile/qa/welcome-gym.yaml",  # onboarding/welcomeGym.test.ts
     "apps/mobile/qa/tour-first-run.yaml",  # onboarding/f446NoIntro.test.ts (R-1099: it must stay deleted)
     "apps/mobile/qa/run-device-qa.sh",  # onboarding/welcomeGym.test.ts, shop/ug4MissingServerFails.test.ts

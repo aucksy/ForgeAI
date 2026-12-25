@@ -5,7 +5,8 @@
 #   2.  "smith rdl": Smith Machine Romanian Deadlift, new, with Start and End.
 #   3.  Treadmill Run: one picture with "During the exercise" under it, never "Hold".
 #   4.  Dead Hang: "Hold", never "During the exercise".
-#   5.  V-Squat Machine: new, its steps, no picture frame (negative).
+#   5.  Single-Leg Seated Leg Curl: new, its steps, no picture frame (negative; until 25 Dec 2026: V-Squat Machine, which
+#       has our picture now. exercisePictures.test.ts is red when this one gets a picture).
 #   6.  Weighted Russian Twist: the step names every weight that you can use.
 #   7.  Barbell Bench Press: Start and End as before (regression).
 #   8.  A workout with an old and a new exercise, saved as a routine on the Finish sheet: both names on the finish page
@@ -151,9 +152,9 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-newex-search.yaml
     env:
-      FIND: " v-squat machine"
+      FIND: " single-leg seated leg curl"
 - tapOn:
-    text: "^View V-Squat Machine$"
+    text: "^View Single-Leg Seated Leg Curl$"
     index: 0
 - extendedWaitUntil:
     visible: "^How to$"
@@ -163,7 +164,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^How to$'
-- assertNotVisible: "Start position of V-Squat Machine"
+- assertNotVisible: "Start position of Single-Leg Seated Leg Curl"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -172,9 +173,9 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Stand on the platform with your back and shoulders against the pads\.'
-- assertNotVisible: "Start position of V-Squat Machine"
-- takeScreenshot: rel-newex-08-v-squat-steps
+      FIND: 'Put one lower leg on top of the roller, then lock the thigh pad\.'
+- assertNotVisible: "Start position of Single-Leg Seated Leg Curl"
+- takeScreenshot: rel-newex-08-seated-leg-curl-steps
 - back
 # ---------------------------------------------------------------- 6. the changed step of Weighted Russian Twist
 - runFlow:

@@ -222,11 +222,11 @@ describe('what the app suggests', () => {
 });
 
 describe('the other places that read an exercise', () => {
-  it('live workout card: a picture for smith_machine_romanian_deadlift, none for pendulum_squat', () => {
+  it('live workout card: a picture for smith_machine_romanian_deadlift, none for single_leg_seated_leg_curl', () => {
     expect(thumbChoice('smith_machine_romanian_deadlift')).toMatchObject({ drawing: false });
     expect(demoFrames('smith_machine_romanian_deadlift')?.frames[1]).not.toBeNull();
-    expect(thumbChoice('pendulum_squat')).toBeNull();
-    expect(demoFrames('pendulum_squat')).toBeNull();
+    expect(thumbChoice('single_leg_seated_leg_curl')).toBeNull();
+    expect(demoFrames('single_leg_seated_leg_curl')).toBeNull();
   });
 
   it('In use names the new machines: Machine, Cable, EZ bar', () => {
