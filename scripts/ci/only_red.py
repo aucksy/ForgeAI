@@ -130,7 +130,7 @@ def judge(item, runs, key, whole, same, changed, read, newest):
     lane, parts = lane_of(item), item_parts(item, whole)
     order = sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True)
     cur = [(r, set(parts) if r.get("display_title") == item["title"] else covers(r, lane, parts)) for r in order
-           if key_of(r) == key]
+           if key_of(r) == key or r.get("display_title") == item["title"]]
     old = [(r, covers(r, lane, parts)) for r in order if key_of(r) not in (key, None) and same(r)]
     got, kept, again, diff, seen = {}, {}, {}, {}, {}
     for p in parts:
