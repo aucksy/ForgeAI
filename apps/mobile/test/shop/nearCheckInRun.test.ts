@@ -29,6 +29,8 @@ const h = vi.hoisted(() => {
     timers: [] as { id: number; at: number; f: () => void }[],
     nextId: 1,
     meta: new Map<string, string>(),
+    /** Set = the storage of the phone fails after this many writes. */
+    writesLeft: null as number | null,
     savedStarts: new Set<number>(),
     account: null as string | null,
     under18: false,
@@ -103,8 +105,24 @@ vi.mock('expo-location', () => h.native);
 vi.mock('@react-native-community/netinfo', () => h.native);
 vi.mock('@/db', () => ({
   getMeta: async (k: string) => h.p.meta.get(k) ?? null,
-  setMeta: async (k: string, v: string) => void h.p.meta.set(k, v),
-  getDb: () => ({ getFirstAsync: async (_: string, a: number[]) => (h.p.savedStarts.has(a[0]) ? { id: 's' } : null) }),
+  setMeta: async (k: string, v: string) => {
+    if (h.p.writesLeft !== null && h.p.writesLeft-- <= 0) throw new Error('disk full');
+    h.p.meta.set(k, v);
+  },
+  getDb: () => ({
+    // As the real one: an error puts every write of the step back.
+    withTransactionAsync: async (job: () => Promise<void>) => {
+      const before = [...h.p.meta];
+      try {
+        await job();
+      } catch (e) {
+        h.p.meta.clear();
+        for (const [k, v] of before) h.p.meta.set(k, v);
+        throw e;
+      }
+    },
+    getFirstAsync: async (_: string, a: number[]) => (h.p.savedStarts.has(a[0]) ? { id: 's' } : null),
+  }),
 }));
 vi.mock('@/db/eraseMark', () => ({ eraseMark: () => h.p.erases }));
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => (h.p.account ? { userId: h.p.account } : null) }));
@@ -914,6 +932,14 @@ describe('forgetNearCheckIn (3.9)', () => {
     h.p.answerPhone?.();
     await pass(0);
     for (const k of KEYS) expect(h.p.meta.get(k) || '').toBe('');
+  });
+  it('a phone that is full in the middle keeps every old value, never a half', async () => {
+    for (const k of KEYS) h.p.meta.set(k, `old ${k}`);
+    h.p.writesLeft = 2;
+    await near.forgetNearCheckIn({ nobody: true });
+    h.p.writesLeft = null;
+    expect(KEYS.map((k) => h.p.meta.get(k))).toEqual(KEYS.map((k) => `old ${k}`));
+    expect(warned.splice(0).join(' ')).toContain('could not forget');
   });
 });
 

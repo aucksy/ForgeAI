@@ -83,7 +83,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
           {mustAnswer ? (
             <View style={scrim} />
           ) : (
-            <Pressable style={scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+            <Pressable testID="sheet-scrim" style={scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
           )}
           <View
             accessibilityViewIsModal
@@ -123,6 +123,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
               </View>
               {mustAnswer ? null : (
                 <Pressable
+                  testID="sheet-close"
                   onPress={onClose}
                   accessibilityRole="button"
                   accessibilityLabel={closeLabel}
