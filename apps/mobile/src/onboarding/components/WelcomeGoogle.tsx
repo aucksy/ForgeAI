@@ -96,7 +96,7 @@ export function WelcomeGoogle({
    * who ticked the lower box to tick the box). Omitted = this part's own box.
    */
   agreement?: TermsAgreement;
-  /** R-1294: the member joined her gym here a moment ago (WelcomePhone's backupOnly): no erase link, it would take that too. */
+  /** R-1296: the member joined her gym here a moment ago (WelcomePhone's backupOnly): no erase link, it would take that too. */
   backupOnly?: boolean;
 }) {
   const configured = useAccount((s) => s.configured);
@@ -117,7 +117,7 @@ export function WelcomeGoogle({
     setLineNow(l);
   };
   const [error, setError] = useState<string | null>(null);
-  /** R-1294: refused, because this phone holds another person's workouts (or only data): the erase link shows. */
+  /** R-1296: refused, because this phone holds another person's workouts (or only data): the erase link shows. */
   const [refused, setRefused] = useState<{ noWorkouts: boolean } | null>(null);
   const [askReplace, setAskReplace] = useState(false);
   // D7: 18 or older + the terms, ticked before Google's sign-in (remembered once given).

@@ -151,7 +151,7 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
       expect(text, f).toContain('welcomeRefusal(r.noWorkouts === true)');
       expect(text, f).toContain('<EraseForAnother');
     }
-    // R-1294: the Google button under the phone form and of the old start view. Any other failure keeps its own line, and
+    // R-1296: the Google button under the phone form and of the old start view. Any other failure keeps its own line, and
     // so does the member who joined her gym here a moment ago: the erase would take that too.
     const google = src('onboarding/components/WelcomeGoogle.tsx');
     expect(google).toContain('const canErase = r.refused === true && !backupOnly;');

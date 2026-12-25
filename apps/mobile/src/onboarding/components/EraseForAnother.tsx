@@ -1,7 +1,7 @@
 /**
  * R-1057 S4 / D19: "Erase the workouts on this phone and start fresh", under the refusal "This phone has another
  * person's workouts" on the welcome. The first screen (SignFirst), the phone number screen (WelcomePhone, R-1132)
- * and the welcome's own Google button (WelcomeGoogle, R-1294) share it. What was never backed up is counted first; nothing goes before the confirm.
+ * and the welcome's own Google button (WelcomeGoogle, R-1296) share it. What was never backed up is counted first; nothing goes before the confirm.
  */
 import { Alert } from 'react-native';
 
