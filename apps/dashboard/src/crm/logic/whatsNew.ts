@@ -102,6 +102,37 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The panel deploy of the evening of 25 Dec 2026 (R-829 part A, R-1198 to R-1205, R-1207, R-1256), after 0196, 0197 and 0198. If it goes
+    // out on a later day, this id becomes that day. 22 waiting lines became 8. Words: member-words.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.',
+      },
+      {
+        text: 'When an alert rings, the open page now shows the new request, order or complaint at once.',
+      },
+      {
+        text: 'When you edit a member, a plan or your gym details, MettleUp now saves only what you changed. Please load the page again once on each computer (Reload), so that it has this version.',
+      },
+      {
+        text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.',
+      },
+      {
+        text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.',
+      },
+      {
+        text: 'An Excel import now shows each new plan with its length before you add the list.',
+      },
+      {
+        text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.',
+      },
+      {
+        text: 'We also repaired many small things in Members, Visits, the Sell form, Messages & offers and the AI Assistant.',
+      },
+    ],
+  },
+  {
     // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
     id: '2026-12-24d',
     lines: [
@@ -1061,85 +1092,6 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // desk-small-2 (R-1207): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
-    id: 'pending-desk-small-repairs',
-    lines: [
-      { text: 'When you add someone who was on your list before, “Bring them back” now keeps what you typed.' },
-      { text: 'When a member pays by UPI from a payment you collect, the note now shows their name and plan.' },
-      { text: 'The AI Assistant can now record a payment for each plan of a member who owes money on two plans.' },
-      { text: 'When a discount is more than the plan price, the Sell form now says so at once and shows no UPI QR.' },
-    ],
-  },
-  {
-    // other-forms-own-fields (R-1205), part 2: moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
-    id: 'pending-other-forms-own-fields',
-    lines: [{ text: 'When you save automatic reminders, gym timings, a diet plan, a challenge or branding, MettleUp now saves only what you changed.' }],
-  },
-  {
-    // other-forms-own-fields (R-1205), part 1: moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
-    id: 'pending-own-web-page',
-    lines: [{ text: 'Two people can now change your web page at the same time. When you save it, MettleUp saves only what you changed.' }],
-  },
-  {
-    // owner-forms-own-fields (R-1204): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
-    id: 'pending-owner-forms-own-fields',
-    lines: [
-      { text: 'Gym details and plans now save only what you changed. An open Gym details page also shows what was saved on another device.' },
-    ],
-  },
-  {
-    // old-dues-said (R-1203): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
-    id: 'pending-old-dues-said',
-    lines: [{ text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.' }],
-  },
-  {
-    // desk-small-truths (R-1202): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
-    id: 'pending-desk-small-truths',
-    lines: [
-      { text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.' },
-      { text: 'Gym timings: before you save, the page now says “Not saved yet”, so you know what members really see.' },
-      { text: '“Download all your gym’s data”: the times in the Excel file are now India time. Before, they were 5 and a half hours behind.' },
-    ],
-  },
-  {
-    // desk-alerts-reach-someone (R-1200): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. The first
-    // line goes in only when migration 0197 is live. Words: member-words.
-    id: 'pending-desk-alerts',
-    lines: [
-      { text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.' },
-      { text: '“Turn off on this device” is now quiet also while the admin app is open.' },
-    ],
-  },
-  {
-    // desk-lists-and-amounts, parts A and B (R-1201): moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
-    // Words: member-words, the plan's.
-    id: 'pending-desk-lists-and-amounts',
-    lines: [
-      { text: 'Members on a freeze no longer show as “stopped coming” until it ends.' },
-      { text: 'The assistant and the ready offers now read amounts like 1,500 or 1499.50 correctly, and tell you when they cannot read one.' },
-      { text: 'The assistant uses the right joining fee when you pick another plan.' },
-    ],
-  },
-  {
-    // member-told-right (R-1199): moves to ADMIN_NEWS in the commit of the panel deploy that ships it, AFTER migration 0196
-    // is live. Words: the plan's.
-    id: 'pending-member-told-right',
-    lines: [
-      { text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.' },
-      { text: '“Gym closed” now always shows a pop-up on members\' phones, also as the third message of the day.' },
-      { text: 'A member with a gym plan and a training pack now sees the gym plan\'s own last day in the app.' },
-    ],
-  },
-  {
-    // desk-day-fixes (R-1198): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
-    id: 'pending-desk-day-fixes',
-    lines: [
-      { text: 'An Excel import now shows each new plan with its length before you add the list.' },
-      { text: 'An archived member who buys a plan is back in your Members list.' },
-      { text: 'After you tap Call or WhatsApp on an enquiry, pick a day to call again.' },
-    ],
-  },
-  {
     // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
     // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
     id: 'pending-receipt-link',
@@ -1255,13 +1207,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
       },
-    ],
-  },
-  {
-    // member-edit-own-fields (R-829, part A): moves to ADMIN_NEWS in the commit of the panel deploy.
-    id: 'pending-member-edit-own-fields',
-    lines: [
-      { text: 'When you edit a member, MettleUp now saves only the details that you changed.' },
     ],
   },
 ];

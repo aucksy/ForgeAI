@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openMember, sell, sheet, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, open, openMember, see, sell, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });

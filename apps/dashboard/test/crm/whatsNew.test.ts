@@ -164,26 +164,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // desk-small-2 (R-1207): waits only for its own panel deploy.
-      'pending-desk-small-repairs',
-      // other-forms-own-fields (R-1205), part 2: waits only for its own panel deploy.
-      'pending-other-forms-own-fields',
-      // other-forms-own-fields (R-1205), part 1: waits only for its own panel deploy.
-      'pending-own-web-page',
-      // owner-forms-own-fields (R-1204): waits only for its own panel deploy.
-      'pending-owner-forms-own-fields',
-      // old-dues-said (R-1203): waits only for its own panel deploy.
-      'pending-old-dues-said',
-      // desk-small-truths (R-1202): waits only for its own panel deploy.
-      'pending-desk-small-truths',
-      // desk-alerts-reach-someone (R-1200): waits for its own panel deploy (its first line also for 0197).
-      'pending-desk-alerts',
-      // desk-lists-and-amounts (R-1201): waits only for its own panel deploy.
-      'pending-desk-lists-and-amounts',
-      // member-told-right (R-1199): waits for 0196 and its own panel deploy.
-      'pending-member-told-right',
-      // desk-day-fixes (R-1198): waits only for its own panel deploy.
-      'pending-desk-day-fixes',
       // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
       'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
@@ -198,8 +178,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
-      // member-edit-own-fields (R-829, part A): waits only for its own panel deploy.
-      'pending-member-edit-own-fields',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
@@ -282,11 +260,22 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
+describe('the evening deploy of 25 Dec 2026', () => {
+  it('stands on top with 8 lines, tells to load the page again once, and no word of it still waits', () => {
+    const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-25');
+    expect(entry.lines).toHaveLength(8);
+    expect(entry.lines[2].text).toContain('load the page again once on each computer');
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[0].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[0].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[1];
+    expect(ADMIN_NEWS[1].id).toBe('2026-12-24d');
+    expect(ADMIN_NEWS[1].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = ADMIN_NEWS[2];
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -313,8 +302,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c', '2026-12-24b']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
   });
 });
 

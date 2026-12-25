@@ -157,6 +157,24 @@ for (const look of LOOKS) {
       await expect(offer(page, 'Ravi Kumar')).toHaveCount(0);
     });
 
+    test('no internet: both answers wait, "Not now" works, and no day is added', async ({ page }) => {
+      const server = await friendGym(page);
+      friendJoined(server, 'Ravi Kumar', RAVI);
+      daysByHand(server, 3);
+      await openThank(page, look);
+      const button = (name) => thankSheet(page).getByRole('button', { name, exact: true });
+      await expect(button('Yes, it is done')).toBeEnabled();
+      const before = planOf(server).endsOn;
+      await page.context().setOffline(true);
+      server.disconnect();
+      await wait(page, 16_000);
+      await expect(button('Yes, it is done')).toBeDisabled();
+      await expect(button('No, give 7 free days')).toBeDisabled();
+      await button('Not now').tap();
+      await expect(thankSheet(page)).toHaveCount(0);
+      expect(planOf(server).endsOn).toBe(before);
+    });
+
     test('"No, give 7 free days" adds them one time; the mark is not on the page, the receipt or in the Excel file', async ({ page }) => {
       const server = await friendGym(page);
       friendJoined(server, 'Ravi Kumar', RAVI);

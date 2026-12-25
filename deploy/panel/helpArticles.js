@@ -38,7 +38,6 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'MettleUp was updated while the admin app was open',
     text: 'When we update MettleUp while the admin app is open, a line at the top says so. Save your work, then tap the button in that line.',
-    unreleased: 'off: R-1202, goes live with the panel deploy that ships it',
   },
   {
     // R-1202: the same, for the gym timings article.
@@ -46,7 +45,6 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Gym timings that are not saved yet',
     text: 'Until you save changed gym timings, members still see the old times.',
-    unreleased: 'off: R-1202, goes live with the panel deploy that ships it',
   },
   {
     // R-1201: its own article, because today-page has 118 of its 120 words.
@@ -54,7 +52,6 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'A pause on a day with no plan',
     text: 'A pause that starts on a day with no plan cannot be approved.',
-    unreleased: 'off: R-1201, goes live with the panel deploy that ships it',
   },
   {
     // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
@@ -62,7 +59,6 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'A member on a freeze',
     text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
-    unreleased: 'off: R-1201, goes live with the panel deploy that ships it',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -108,7 +104,6 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Alerts on a shared computer',
     text: 'To make a device quiet, open Settings and tap Turn off on this device.',
-    unreleased: 'off: R-1200, goes live with the panel deploy that ships it',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -288,7 +283,6 @@ export const ALL_HELP_ARTICLES = [
       'A line like "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)" shows who did it. ' +
       'It does not prove that the message was sent. ' +
       'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
-    unreleased: 'db 0196: R-1199, true only after that database step is live',
   },
   {
     id: 'workout-offer-admin',
