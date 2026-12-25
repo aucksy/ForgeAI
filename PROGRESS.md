@@ -99,6 +99,13 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
 
+### The phone release AFTER the next one (his words, 25 Dec 2026: "doesn't have to be part of the next release")
+- R-1154 simpler-exercise-card, part 1 (openspec/changes/simpler-exercise-card; Android and iPhone), built on
+  build/r1154-card, not on main yet: on a day the weight changes, the box and See exercises name the new weight, and every
+  total says "target". No number changes. Cloud and phone runs not done yet. The help article "The kg to beat box on each
+  exercise" says it too: it goes live with a panel deploy after the app release.
+  What's new draft: "When the weight of an exercise goes up, the box now says "New weight" and the target."
+
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
   "Next", "Start empty workout" link); "Pick exercises" lists the most common exercises first with pictures and

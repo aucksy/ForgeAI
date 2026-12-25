@@ -32,7 +32,7 @@ describe('#9 kg to beat: the plan', () => {
     expect(p.total).toBe(45 * 25);
     expect(p.last).toBe(42.5 * 23);
     expect(p.pct).toBeCloseTo(1125 / 977.5 - 1, 6);
-    expect(kgToBeatLine(p, total)).toBe('1,125 kg to beat · +15% on previous');
+    expect(kgToBeatLine(p, total)).toBe('1,125 kg target · +15% on previous');
   });
   it('no per-set goals: every set at the rep goal', () => {
     expect(kgPlan({ ...base, setGoals: [] }, last3)!.sets.map((s) => s.reps)).toEqual([8, 8, 8]);
@@ -59,7 +59,7 @@ describe('#9 kg to beat: the plan', () => {
     const p = kgPlan(base, [{ weightKg: 0, reps: 10 }])!;
     expect(p.last).toBeNull();
     expect(p.pct).toBeNull();
-    expect(kgToBeatLine(p, total)).toBe('1,125 kg to beat');
+    expect(kgToBeatLine(p, total)).toBe('1,125 kg target');
   });
   it('a heavy top set first last time stays first, where the rows hint it', () => {
     const p = kgPlan({ ...base, targetSets: 4, setGoals: [6, 5, 5] }, [{ weightKg: 60, reps: 3 }, { weightKg: 42.5, reps: 5 }, { weightKg: 42.5, reps: 5 }, { weightKg: 42.5, reps: 5 }])!;
@@ -75,21 +75,21 @@ describe('#9 kg to beat: the plan', () => {
     // owner's R-576 box compares every working set, the one number it shows as Previous.)
     const more = kgPlan(base, last3.slice(0, 2))!;
     expect([more.setDiff, more.total, more.last]).toEqual([1, 1125, 680]);
-    expect(kgToBeatLine(more, total)).toBe('1,125 kg to beat · +1 set · +65% on previous');
+    expect(kgToBeatLine(more, total)).toBe('1,125 kg target · +1 set · +65% on previous');
     // 4 sets last time, 3 planned: 1,125 against all 4 (1,232.5): topped up, then said.
     const fewer = kgPlan(base, [...last3, { weightKg: 42.5, reps: 6 }])!;
     expect(fewer.setDiff).toBe(-1);
-    expect(kgToBeatLine(fewer, total)).toMatch(/^[0-9,]+ kg to beat · 1 set fewer/);
+    expect(kgToBeatLine(fewer, total)).toMatch(/^[0-9,]+ kg target · 1 set fewer/);
     // The same number: as before.
     expect(kgPlan(base, last3)!.setDiff).toBeUndefined();
-    expect(kgToBeatLine(kgPlan(base, last3)!, total)).toBe('1,125 kg to beat · +15% on previous');
+    expect(kgToBeatLine(kgPlan(base, last3)!, total)).toBe('1,125 kg target · +15% on previous');
   });
   it('R-576 (was R-138): his case - the target is the sets the rows show, all of them, against every set last time', () => {
     // 20 Oct: 40 x 12, 11, 9 (3 sets = 1,280); the plan 40 x 13, 10, 8, 8 (4 sets) = 1,560. The engine's Target
     // never aims a set under its own last reps (R-454, beatGoals); the box adds up exactly what the rows show.
     const t = { ...base, targetWeightKg: 40, targetSets: 4, setGoals: [13, 10, 8, 8], repGoal: 13 };
     const p = kgPlan(t, [{ weightKg: 40, reps: 12 }, { weightKg: 40, reps: 11 }, { weightKg: 40, reps: 9 }])!;
-    expect(kgToBeatLine(p, total)).toBe('1,560 kg to beat · +1 set · +22% on previous');
+    expect(kgToBeatLine(p, total)).toBe('1,560 kg target · +1 set · +22% on previous');
   });
   it('the % words', () => {
     expect(pctWords(0.002)).toBe('same as previous');

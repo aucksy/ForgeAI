@@ -1,8 +1,8 @@
 # Part UAT, R-957 (10 Dec 2026; owner on item 96: "it's applied everywhere then, right? Wherever it is used."):
 # every number that is an exercise's sets added up carries the heading "TOTAL OF ALL SETS" (R-951's words), not
 # only the live box:
-#  1. See exercises (the list before a routine starts): "990 kg to beat" sits under the heading; the row is spoken
-#     "<name>. Target .... Total of all sets: <n> kg to beat ...".
+#  1. See exercises (the list before a routine starts): "990 kg target" sits under the heading; the row is spoken
+#     "<name>. Target .... Total of all sets: <n> kg target ...".
 #  2. The workout card's box after the LAST set ("Done ...", "Previous total beaten!"): the heading stays, and the box
 #     is spoken "Target .... Total of all sets: ...".
 #  3. The finish screen's "See each exercise" list (+40 kg per exercise): under the same heading.
@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: ".*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*"
+      FIND: ".*Total of all sets: [0-9,]+.(kg|lb|reps) target.*"
 - tapOn:
     id: "exercise-kg-row-reason"
     index: 0

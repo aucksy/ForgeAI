@@ -42,7 +42,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^0.kg done · 1,800.kg to go$"
+      FIND: "^0.kg.done.· 1,800.kg.to.go$"
 # loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: ".*1,760.kg.*"
 - assertNotVisible: "^Next set: .*"
@@ -76,14 +76,14 @@ appId: com.mettleup.app
 # the box is ABOVE it; sub-find looks down first (16 s) and its look up ran out of time while centring.
 # Look up first: nothing moves when the line is already in view.
 - scrollUntilVisible:
-    element: "^1,440.kg done · 360.kg to go$"
+    element: "^1,440.kg.done.· 360.kg.to.go$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^1,440.kg done · 360.kg to go$"
+      FIND: "^1,440.kg.done.· 360.kg.to.go$"
 - takeScreenshot: rel-r454-d-incline-set-4-next
 # R-516 over target with a set still open: set 3 edited to 25 -> 520 + 480 + 1,000 = 2,000 of 1,800.
 - runFlow:
@@ -93,14 +93,14 @@ appId: com.mettleup.app
       VALUE: " 25"
 - runFlow: sub-uat-r439-clear.yaml
 - scrollUntilVisible:
-    element: '^2,000.kg done · [+]200.kg over target$'
+    element: '^2,000.kg.done.· [+]200.kg.over.target$'
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^2,000.kg done · [+]200.kg over target$'
+      FIND: '^2,000.kg.done.· [+]200.kg.over.target$'
 # ([+], not a backslash: a value passed to a sub-flow loses its backslashes, so it would read as spaces.)
 - assertNotVisible: "(?is).*(beaten|matched).*"
 - takeScreenshot: rel-r454-d2-incline-over-target
@@ -112,14 +112,14 @@ appId: com.mettleup.app
       VALUE: " 11"
 - runFlow: sub-uat-r439-clear.yaml
 - scrollUntilVisible:
-    element: "^1,440.kg done · 360.kg to go$"
+    element: "^1,440.kg.done.· 360.kg.to.go$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^1,440.kg done · 360.kg to go$"
+      FIND: "^1,440.kg.done.· 360.kg.to.go$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -145,13 +145,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^(TOTAL OF ALL SETS: )?Previous.1,420.kg.· Target.[0-9,]+.kg$"
+      FIND: "^New.weight.[0-9.]+.kg(.each)?.· Target.[0-9,]+.kg$"
 # R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
 # helper looks again only when the line is out of view.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^0.kg done · [0-9,]+.kg to go$'
+      FIND: '^TOTAL OF ALL SETS: 0.kg.done.· [0-9,]+.kg.to.go$'
 - takeScreenshot: rel-r454-f-lateral-before
 - runFlow:
     file: sub-uat-r439-set.yaml
@@ -163,7 +163,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^400.kg done · [0-9,]+.kg to go$"
+      FIND: "^400.kg.done.· [0-9,]+.kg.to.go$"
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-g-lateral-after-set-1
 # R-660 A (29 Nov 2026; was R-576's catch-up rep): the heavier plan's total sits under 1,420 kg on purpose, and
@@ -181,14 +181,14 @@ appId: com.mettleup.app
       KG: "20"
       REPS: "17"
 - scrollUntilVisible:
-    element: "^740.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
+    element: "^740.kg.(done.· [0-9,]+.kg.to.go|done.· [+][0-9,]+.kg.over.target)$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^740.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
+      FIND: "^740.kg.(done.· [0-9,]+.kg.to.go|done.· [+][0-9,]+.kg.over.target)$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -197,14 +197,14 @@ appId: com.mettleup.app
       KG: "20"
       REPS: "15"
 - scrollUntilVisible:
-    element: "^1,040.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
+    element: "^1,040.kg.(done.· [0-9,]+.kg.to.go|done.· [+][0-9,]+.kg.over.target)$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^1,040.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
+      FIND: "^1,040.kg.(done.· [0-9,]+.kg.to.go|done.· [+][0-9,]+.kg.over.target)$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:

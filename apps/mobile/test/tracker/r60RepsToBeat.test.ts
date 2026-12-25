@@ -28,9 +28,9 @@ describe('R-60: reps to beat', () => {
     expect(p.reps).toBe(true);
     expect(p.total).toBe(45);
     expect(p.last).toBe(42);
-    expect(repsToBeatLine(p)).toBe('45 reps to beat · +3 on previous');
+    expect(repsToBeatLine(p)).toBe('45 reps target · +3 on previous');
     expect(repSetLines(p)).toEqual(['Set 1 · 16 reps', 'Set 2 · 15 reps', 'Set 3 · 14 reps']);
-    expect(repsToBeatLine(p, true)).toBe('45 reps to beat per side · +3 on previous');
+    expect(repsToBeatLine(p, true)).toBe('45 reps target per side · +3 on previous');
   });
 
   it('a bodyweight lift logged at 0 kg gets reps; a loaded lift keeps its kilos', () => {
@@ -50,15 +50,15 @@ describe('R-60: reps to beat', () => {
     // difference is the whole +15; the extra set is still named.
     const two = repPlan(pushUps, last.slice(0, 2))!;
     expect(two.last).toBe(30);
-    expect(repsToBeatLine(two)).toBe('45 reps to beat · +1 set · +15 on previous');
+    expect(repsToBeatLine(two)).toBe('45 reps target · +1 set · +15 on previous');
     expect(repPlan(pushUps, [])!.last).toBeNull();
-    expect(repsToBeatLine(repPlan(pushUps, [])!)).toBe('45 reps to beat');
+    expect(repsToBeatLine(repPlan(pushUps, [])!)).toBe('45 reps target');
     // R-576 rule 2 (owner, 15 Nov 2026): the target is exactly what the rows add up to, never lifted to Previous
     // (was R-366's "48 ... your previous total"); a plan under Previous says why in the box instead.
     const under = repPlan(pushUps, [{ weightKg: 0, reps: 16 }, { weightKg: 0, reps: 16 }, { weightKg: 0, reps: 16 }])!;
     expect(under.why?.some((y) => y.kind === 'notAbove')).toBe(true);
     expect(repsToBeatLine(under)).toBe(
-      '45 reps to beat · fewer than previous',
+      '45 reps target · fewer than previous',
     );
   });
 
@@ -97,6 +97,6 @@ describe('R-60 review: a bodyweight Target never asks for fewer reps in all than
     });
     expect(t.setGoals).toEqual([13, 11, 10]);
     const p = repPlan(t, [12, 10, 9].map((reps) => ({ weightKg: 0, reps })))!;
-    expect(repsToBeatLine(p)).toBe('34 reps to beat · +3 on previous');
+    expect(repsToBeatLine(p)).toBe('34 reps target · +3 on previous');
   });
 });

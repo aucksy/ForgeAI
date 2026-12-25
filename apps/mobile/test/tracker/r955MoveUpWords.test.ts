@@ -1,7 +1,7 @@
 /**
  * R-955 (11 Dec 2026): when a lift moves up a weight, the box says what earned it ("You reached 12 reps on every set,
- * so you move up to 12.5 kg. Fewer reps at this weight lower the target total."), never only "The weight is heavier,
- * so the target total is lower."
+ * so the weight goes up. It is normal to do fewer reps at a heavier weight."). R-1154: the head of the box names the
+ * new weight, so the tip does not.
  *
  * R-1024 (12 Dec 2026, owner decision D5, docs/EXERCISE-CARD-DECISIONS.md: "No 'fading sets move up' rule (R-952)"):
  * every working set at the top of the range is the only way up. Sets that fade from past the top (the owner's curl
@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { setDisplayUnits } from '@/lib/units';
 import { computeProgressionTarget, type ProgSession, type ProgressionInput, type ProgressionTarget, type WeightJump } from '@/tracker/engine/progression';
-import { kgPlan, kgToBeatLine, whyText } from '@/tracker/lib/kgTarget';
+import { kgPlan, kgToBeatLine, weightDayLine, whyText } from '@/tracker/lib/kgTarget';
 import type { Exercise } from '@/types/models';
 
 type Kind = 'weight_reps' | 'reps' | 'assisted';
@@ -242,21 +242,21 @@ describe('R-955 / R-1024 code review: odd workouts', () => {
 });
 
 describe('R-955: the box says what earned the heavier weight', () => {
-  it('every set at the top: names the reps and the new weight, then why the total is lower', () => {
+  it('every set at the top: names the reps, then why there are fewer now', () => {
     const r = ROWS[1];
     const t = plan(r, 'metric', 'standard');
     const p = kgPlan(t, lastSets(r))!;
     expect(p.lower).toBe('up');
     const words = (p.why ?? []).map((y) => whyText(y, kgW));
-    expect(words).toContain(`You reached 12 reps on every set, so you move up to ${t.targetWeightKg} kg. Fewer reps at this weight lower the target total.`);
-    expect(words.join(' ')).not.toContain('The weight is heavier, so the target total is lower.');
+    expect(words).toContain(`You reached 12 reps on every set, so the weight goes up. It is normal to do fewer reps at a heavier weight.`);
+    expect(words.join(' ')).not.toContain('The weight is heavier.');
   });
 
-  it('bench 100 x 12, 12, 12 (plan row 12) says the same every-set words with its new weight', () => {
+  it('bench 100 x 12, 12, 12 (plan row 12) says the same every-set words', () => {
     const r = byId('P12');
     const t = plan(r, 'metric', 'standard');
     const words = (kgPlan(t, lastSets(r))!.why ?? []).map((y) => whyText(y, kgW)).join(' ');
-    expect(words).toContain(`You reached 12 reps on every set, so you move up to ${t.targetWeightKg} kg.`);
+    expect(words).toContain(`You reached 12 reps on every set, so the weight goes up.`);
   });
 
   it('an extra set past the routine\'s count that fell short: the box names the sets that reached the top, never "every set"', () => {
@@ -264,33 +264,33 @@ describe('R-955: the box says what earned the heavier weight', () => {
     const t = plan(r, 'metric', 'standard');
     const p = kgPlan(t, lastSets(r))!;
     const words = (p.why ?? []).map((y) => whyText(y, kgW)).join(' ');
-    expect(words).toContain('You reached 12 reps on sets 1, 2 and 3, so you move up to');
+    expect(words).toContain('You reached 12 reps on sets 1, 2 and 3, so the weight goes up.');
     expect(words).not.toContain('every set');
   });
 
-  it('in pounds the new weight is in pounds', () => {
+  it('in pounds the new weight on See exercises is in pounds', () => {
     const r = ROWS[1];
     const t = plan(r, 'imperial', 'standard');
     const p = kgPlan(t, lastSets(r))!;
     const lb = (kg: number) => `${lbOf(kg)} lb`;
-    const words = (p.why ?? []).map((y) => whyText(y, lb)).join(' ');
-    expect(words).toMatch(/^You reached 12 reps on every set, so you move up to [0-9.]+ lb\./);
+    expect(weightDayLine(p, lb)).toMatch(/^New weight [0-9.]+ lb$/);
   });
 
   it('a heavier weight that was not earned by rule 2 keeps the plain words', () => {
-    expect(whyText({ kind: 'heavier', lower: true }, kgW)).toBe('The weight is heavier, so the target total is lower.');
-    expect(whyText({ kind: 'heavier' }, kgW)).toBe('The weight is heavier, so some sets aim for fewer reps.');
+    expect(whyText({ kind: 'heavier', lower: true }, kgW)).toBe('The weight is heavier. It is normal to do fewer reps at a heavier weight.');
+    expect(whyText({ kind: 'heavier' }, kgW)).toBe('The weight is heavier. It is normal to do fewer reps at a heavier weight.');
   });
 
-  it('an earned move up whose total is not lower says some sets aim for fewer reps', () => {
+  it('an earned move up whose total is not lower says the same words', () => {
     expect(whyText({ kind: 'heavier', earned: { top: 12, past: [], weightKg: 22.5 } }, kgW)).toBe(
-      'You reached 12 reps on every set, so you move up to 22.5 kg. Some sets aim for fewer reps at this heavier weight.',
+      'You reached 12 reps on every set, so the weight goes up. It is normal to do fewer reps at a heavier weight.',
     );
   });
 
-  it('See exercises still reads "target · heavier weight" on a move-up day', () => {
+  it('See exercises names the new weight on its own line, over the target, on a move-up day', () => {
     const r = ROWS[1];
     const p = kgPlan(plan(r, 'metric', 'standard'), lastSets(r))!;
-    expect(kgToBeatLine(p, (n) => `${n} kg`)).toMatch(/ target · heavier weight$/);
+    expect(kgToBeatLine(p, (n) => `${n} kg`)).toMatch(/^[0-9.]+ kg target$/);
+    expect(weightDayLine(p, (n) => `${n} kg`)).toMatch(/^New weight [0-9.]+ kg$/);
   });
 });

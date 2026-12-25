@@ -6,8 +6,8 @@
 #     finished line "Previous total beaten! +20 kg";
 #   unusual case, a weight step: Lateral Raise (20 x 20, 17, 15, 19 = 1,420 kg, every set at the top) moves to
 #     22.5 kg x 15, 13, 11, 15 = 1,215 kg (R-660 A, 29 Nov 2026: a heavier weight aims fewer reps, no catch-up
-#     reps; was 17, 17, 14, 16 = 1,440 kg); the box says why (R-955: "You reached 15 reps on every set, so you move up
-#     to 22.5 kg. Fewer reps at this weight lower the target total.") as one note, always shown, with no "i" and no set mark (R-707, owner O-08: a reason about the
+#     reps; was 17, 17, 14, 16 = 1,440 kg); the box says why (R-955: "You reached 15 reps on every set, so the weight goes
+#     up. It is normal to do fewer reps at a heavier weight."; R-1154: the head says "New weight 22.5 kg") as one note, always shown, with no "i" and no set mark (R-707, owner O-08: a reason about the
 #     whole exercise is one note, never an "i"); tapping the box opens nothing more;
 #   negative: never 310 kg, never the reason line on the normal card, never 1,440 kg or "extra reps" on the
 #     step, and no row "i" (the reason is about the whole box, not a set).
@@ -36,7 +36,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^0.kg done · 380.kg to go$"
+      FIND: "^0.kg.done.· 380.kg.to.go$"
 # loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: ".*310.kg.*"
 - assertNotVisible:
@@ -61,7 +61,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^230.kg done · 150.kg to go$"
+      FIND: "^230.kg.done.· 150.kg.to.go$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -83,11 +83,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^(TOTAL OF ALL SETS: )?Previous.1,420.kg.· Target.1,215.kg$"
+      FIND: "^New.weight.22[.]5.kg(.each)?.· Target.1,215.kg$"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^You reached 15 reps on every set, so you move up to 22[.]5.kg[.] Fewer reps at this weight lower the target total[.]$"
+      FIND: "^You reached 15 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
 # R-707 (owner O-08, 27 Nov 2026): the reason is about the whole exercise, so it is one note in the box (found just
 # above), with no "i" at all and no mark on any set.
 # loose-ok: the workout total at this step is 380 kg (R-886 sweep, 4 Dec 2026), so no correct line can read 1,440 kg
@@ -101,14 +101,14 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^(TOTAL OF ALL SETS: )?Previous.1,420.kg.· Target.1,215.kg$"
-- tapOn: "^(TOTAL OF ALL SETS: )?Previous.1,420.kg.· Target.1,215.kg$"
+      FIND: "^New.weight.22[.]5.kg(.each)?.· Target.1,215.kg$"
+- tapOn: "^New.weight.22[.]5.kg(.each)?.· Target.1,215.kg$"
 # Nothing waits behind the box: the tap opens nothing, the note stays, still no "i".
 # R-886 (neighbour-in-view gate; same cause as run 47260726836): the box can move after the tap, so the helper looks.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You reached 15 reps on every set, so you move up to 22[.]5.kg[.] Fewer reps at this weight lower the target total[.]$"
+      FIND: "^You reached 15 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
 - assertNotVisible:
     id: "target-why-.*-Lateral Raise"
 - takeScreenshot: rel-r576-e-weight-step-opened
@@ -123,6 +123,6 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^338.kg done · 877.kg to go$"
+      FIND: "^TOTAL OF ALL SETS: 338.kg.done.· 877.kg.to.go$"
 - takeScreenshot: rel-r576-f-weight-step-set-1
 - runFlow: sub-uat-r576-discard.yaml

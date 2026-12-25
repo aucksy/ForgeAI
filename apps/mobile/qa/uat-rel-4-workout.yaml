@@ -31,7 +31,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^600.kg done · 960.kg to go$"
+      FIND: "^600.kg.done.· 960.kg.to.go$"
 # R-886 (run 47260726836, owner phone): the page had moved on to the next card (Pec Deck Fly) by the time of this
 # check, so "in view" did not hold; the helper looks again (up) and the line must still be there.
 - runFlow:
@@ -108,7 +108,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^[0-9,]+.kg done · [0-9,]+.kg to go$'
+      FIND: '^[0-9,]+.kg.done.· [0-9,]+.kg.to.go$'
 - assertNotVisible: '(?i).*was very hard.*'
 - assertNotVisible: '(?i).*felt easy.*'
 - assertNotVisible: '(?i).*do not try for more.*'

@@ -48,7 +48,7 @@ const row = (weightKg: number | null, reps: number | null, done: boolean): KgRow
 describe('R-499: the kg to beat says previous, never today or last time', () => {
   const p = kgPlan(base, last)!; // 40 x 15 x 3 = 1,800 against 1,720
   it('before the workout: "+5% on previous"', () => {
-    expect(kgToBeatLine(p, total)).toBe('1,800 kg to beat · +5% on previous');
+    expect(kgToBeatLine(p, total)).toBe('1,800 kg target · +5% on previous');
   });
   it('the live line: "Done: 0 of 1,800 kg" (no "today\'s")', () => {
     const g = kgProgress(p, [row(null, null, false), row(null, null, false), row(null, null, false)]);
@@ -63,7 +63,7 @@ describe('R-499: the kg to beat says previous, never today or last time', () => 
     expect(pctWords(-0.1)).toBe('lighter than previous');
     expect(pctWords(0.05)).toBe('+5% on previous');
     const reps = repPlan({ ...base, logType: 'reps', targetWeightKg: 0, setGoals: [16, 15, 15] }, bw)!;
-    expect(repsToBeatLine(reps)).toBe('46 reps to beat · +3 on previous');
+    expect(repsToBeatLine(reps)).toBe('46 reps target · +3 on previous');
     const fewer = repPlan({ ...base, logType: 'reps', targetWeightKg: 0, setGoals: [13, 13, 13], repGoal: 13 }, bw)!;
     expect(repDiffWords(fewer)).not.toMatch(OLD);
   });

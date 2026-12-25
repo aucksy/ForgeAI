@@ -40,7 +40,7 @@ describe('R-366: the owner Pull-Up', () => {
     expect(t.setGoals).toEqual([8, 6, 5]);
     expect(p.total).toBe(19);
     expect(p.last).toBe(16);
-    expect(repsToBeatLine(p)).toBe('19 reps to beat · +3 on previous');
+    expect(repsToBeatLine(p)).toBe('19 reps target · +3 on previous');
   });
 
   it('his day, 7, 5, 5 = 17: "17 reps done · Previous: 16 · +1" (owner, 12 Nov 2026), green, one tick only', () => {

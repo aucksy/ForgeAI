@@ -26,5 +26,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^You reached 12 reps on every set, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
-- assertNotVisible: "^The weight is heavier, so the target total is lower[.]$"
+      FIND: "^You reached 12 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
+- assertNotVisible: "^The weight is heavier[.] .*"

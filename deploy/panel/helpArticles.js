@@ -775,11 +775,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'The kg to beat box on each exercise',
     text:
       'Each exercise has a box above its sets with your previous total (weight times reps) and your target for this workout. ' +
-      'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
-      'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
-      'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
+      'A bar shows what you have done: "410 kg done · 355 kg to go". ' +
+      'Finish every set and beat or match your previous total, and it turns green: "Done 840 kg · Previous 720 kg". ' +
+      'When the weight goes up, the box shows the new weight and a target with fewer reps. When the weight goes down, it shows the lighter weight. ' +
       'After 6 weeks or more off, the box is hidden for the first workout back. ' +
-      'For body-weight moves like push-ups it counts reps instead of kilos. ' +
+      'Body-weight moves like push-ups count reps, not kilos. ' +
       'Tap the box to see the suggested weight and why.',
   },
   {

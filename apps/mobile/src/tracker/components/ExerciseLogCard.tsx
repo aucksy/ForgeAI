@@ -75,6 +75,7 @@ import {
   boxHead,
   boxNews,
   boxWhy,
+  glueParts,
   kgTickKey,
   lineGreen,
   liveBox,
@@ -384,7 +385,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     // R-516 (owner, 14 Nov 2026, "build it"): while a working set is open, the box is "Previous total:
     // 840 kg · Today's target: 880 kg" over a bar with "720 kg done · 160 kg to go" (no "Next set" words: the
     // row shows them). Every set ticked: the finished line below (green R-498 words), as before.
-    const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt) : null;
+    const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt, kgWords) : null;
     // R-576: open rows topped up after a short set (R-304) say so, and so does a target the sets left cannot reach.
     const topped = rowsRef.current.flatMap((r) => (r.planNo != null && (br?.extra.get(r.set.key) ?? 0) > 0 ? [r.planNo] : []));
     // R-660 (2.1): a planned set turned into a drop set leaves the target. R-673 item 6 (owner, 29 Nov 2026):
@@ -795,7 +796,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
           // R-951 (family fix): the live box's "Target 1,000 kg" is the TOTAL; spoken after "Target 60 kg · 10, 9, 7" it
           // said "Target" twice for two different things, so a screen reader hears "Total target 1,000 kg".
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true, kgLine.box?.titleOn)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,
@@ -846,9 +847,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             >
               {oneLineHead && kgLine?.box ? (
                 <>
-                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
-                    {liveBoxLine(kgLine.box.head).title}
-                  </Text>{' '}
+                  {/* R-1154 (W3): on a weight-change day the heading stands on the done line: a weight is no total. */}
+                  {kgLine.box.titleOn === 'head' ? (
+                    <>
+                      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
+                        {liveBoxLine(kgLine.box.head).title}
+                      </Text>{' '}
+                    </>
+                  ) : null}
                   <Text style={{ fontFamily: type.bodyBold }}>{liveBoxLine(kgLine.box.head).words}</Text>
                 </>
               ) : kgLine?.box ? (
@@ -879,7 +885,15 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             <View style={{ gap: 6 }}>
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
               >
-                {kgLine.box.done}
+                {kgLine.box.titleOn === 'done' ? (
+                  <>
+                    <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
+                      {liveBoxLine(kgLine.box.head).title}
+                    </Text>{' '}
+                  </>
+                ) : null}
+                {/* R-1154 (W8): it breaks only at the "·". */}
+                {glueParts(kgLine.box.done)}
               </Text>
               <View
                 accessibilityElementsHidden

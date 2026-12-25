@@ -71,7 +71,7 @@ describe('R-350: the owner T-Bar Row', () => {
     expect(p.total).toBe(877.5);
     expect(p.last).toBe(1050);
     expect(p.lower).toBe('up');
-    expect(kgToBeatLine(p, total)).toBe('878 kg target · heavier weight');
+    expect(kgToBeatLine(p, total)).toBe('878 kg target');
     const g0 = kgProgress(p, [open(32.5, 10), open(32.5, 9), open(32.5, 8)]);
     expect(kgLiveLine(p, g0, total, weight)).toBe('Next set: 32.5 kg × 10 · Done: 0 of 878 kg');
   });
@@ -174,7 +174,7 @@ describe('R-350 safety: under the bottom twice -> one step lighter', () => {
     expect(t.targetWeightKg).toBe(30);
     expect(t.setGoals).toEqual([6, 6, 6]);
     // R-660 (K): the words say the real count.
-    expect(t.dropNote).toBe('Reps fell under 6 in 2 workouts in a row, so a step back to 30 kg.');
+    expect(t.dropNote).toBe('You did under 6 reps in 2 workouts in a row, so the weight goes down.');
   });
 
   it('once under the bottom is only +1 rep', () => {

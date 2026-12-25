@@ -141,7 +141,7 @@ describe('R-951 family fix: the spoken box and the box name an iPhone test can r
   it('the card speaks the box through spokenBox and names the box per exercise (target-box-<name>)', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
     // R-957: every state of the box is spoken with its heading (was: only while a set is open).
-    expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), true\)/);
+    expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), true, kgLine\.box\?\.titleOn\)/);
     expect(card).toContain('testID={`target-box-${exercise.name}`}');
   });
   it('the box says its numbers are every set added up (feel review, 10 Dec 2026)', () => {

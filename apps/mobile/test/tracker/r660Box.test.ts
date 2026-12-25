@@ -2,7 +2,7 @@
  * R-660 (29 Nov 2026), findings 2.1-2.5 and the step-up box (design rules A box, 2.1-2.5; owner rules R-498 /
  * R-516 / R-576 rule 3 changed, pushback in design section 6).
  *   Step up: the box shows the lower total with its own line, turns green at TODAY'S target, the finish line has
- *     no minus, never "Even with 2 extra reps", and the Today line reads "1,890 kg target · heavier weight".
+ *     no minus, never "Even with 2 extra reps", and See exercises reads "1,890 kg target" (R-1154).
  *   2.1: a working row turned into a drop set says why the target dropped.
  *   2.2 / 2.3: "Previous total", never "Previous set volume".
  *   2.4: rows 1, D, 2: talk-back and the rest-done line count working sets without drops.
@@ -77,8 +77,8 @@ describe('R-660: the box on a step-up day (1.1 box)', () => {
     expect(p.total).toBe(1890);
     expect(p.last).toBe(2400);
     const words = (p.why ?? []).map((w) => whyText(w, weight));
-    // R-955: the earned move up says what earned it and the new weight.
-    expect(words).toContain('You reached 8 reps on every set, so you move up to 105 kg. Fewer reps at this weight lower the target total.');
+    // R-955: the earned move up says what earned it.
+    expect(words).toContain('You reached 8 reps on every set, so the weight goes up. It is normal to do fewer reps at a heavier weight.');
     expect((p.why ?? []).some((w) => w.kind === 'notAbove')).toBe(false);
     expect(words.join(' ')).not.toMatch(/Even with 2 extra reps/);
   });
@@ -93,8 +93,8 @@ describe('R-660: the box on a step-up day (1.1 box)', () => {
     expect(line).not.toMatch(/lighter than previous/i);
   });
 
-  it('the Today line: "1,890 kg target · heavier weight"', () => {
-    expect(sp(kgToBeatLine(kgPlan(stepUp(), LAST)!, total))).toBe('1,890 kg target · heavier weight');
+  it('See exercises: "1,890 kg target"', () => {
+    expect(sp(kgToBeatLine(kgPlan(stepUp(), LAST)!, total))).toBe('1,890 kg target');
   });
 });
 

@@ -203,7 +203,7 @@ export interface ProgressionTarget extends OverloadTarget {
   pickWeight?: boolean;
   /**
    * R-955 (11 Dec 2026): what earned a move up to the next weight (rule 2), so the box can say it ("You reached 12
-   * reps on every set, so you move up to 12.5 kg."): the routine's working sets reached `top`. `past` is always empty
+   * reps on every set, so the weight goes up."): the routine's working sets reached `top`. `past` is always empty
    * (R-1024, 12 Dec 2026: the owner dropped R-952's fading-sets move up before release; slice 2 of R-1020 simplifies
    * the type). `reached`: only when a set beyond the routine's own count fell short (12, 12, 12, 9 in a 3-set
    * routine), the set numbers that reached `top`, so the box never says "every set".
@@ -1041,7 +1041,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       });
       const build = goals.some((g) => g < min) ? ` Add reps at this weight until you reach ${min}.` : '';
       return withDrop(
-        `Your range is ${min}-${max}, so a step back to ${targetKgText(down)}.`,
+        `Your range is ${min}-${max} reps, so the weight goes down.`,
         out('R3', down, Math.max(...goals), `Your range is ${min}-${max}, so a lighter weight: ${targetKgText(down)} × ${goals.join(', ')}.${build}`, null, goals, max),
       );
     }
@@ -1065,7 +1065,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       const b = beat(down, Array.from({ length: nSets }, () => min), max);
       const aim = b.extra ? `: ${b.goals.join(', ')}` : ` × ${min}`;
       return withDrop(
-        `Reps fell under ${min} in ${count} in a row, so a step back to ${targetKgText(down)}.`,
+        `You did under ${min} reps in ${count} in a row, so the weight goes down.`,
         marked(
           out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${previousText}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
           { extra: b.extra },

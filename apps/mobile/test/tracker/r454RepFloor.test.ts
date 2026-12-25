@@ -137,7 +137,7 @@ describe('R-454: his Incline Dumbbell Press, 40 kg x 13, 12, 10, 8 in 8-12', () 
     expect(liveRows(card(null)).map((r) => r.hintReps)).toEqual([13, 12, 11, 9]);
     const p = kgPlan(his(), HIS_LAST)!;
     expect(p.total).toBe(1800);
-    expect(kgToBeatLine(p, total)).toBe('1,800 kg to beat · +5% on previous');
+    expect(kgToBeatLine(p, total)).toBe('1,800 kg target · +5% on previous');
     const g = kgProgress(p, liveRows(card(null)));
     expect(kgLiveLine(p, g, total, weight)).toBe("Next set: 40 kg × 13 · Done: 0 of 1,800 kg");
   });
@@ -531,6 +531,6 @@ describe('R-454: bodyweight reps take the same floor', () => {
   it('the reps to beat add up the same goals: 40, +2 on previous', () => {
     const p = repPlan(t, LAST.map((reps) => ({ weightKg: 0, reps })))!;
     expect(p.total).toBe(40);
-    expect(repsToBeatLine(p)).toBe('40 reps to beat · +2 on previous');
+    expect(repsToBeatLine(p)).toBe('40 reps target · +2 on previous');
   });
 });

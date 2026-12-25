@@ -48,7 +48,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^31.reps done · 9 to go$"
+      FIND: "^31.reps.done.· 9.to.go$"
 # R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
 # helper looks again only when the line is out of view.
 - runFlow:

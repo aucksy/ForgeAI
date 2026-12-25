@@ -89,9 +89,11 @@ export interface KgPlan {
   /**
    * R-660 (A, B): a planned-lower day. The target is under Previous on purpose: a heavier weight ('up': fewer
    * reps a set) or a step back ('down'). The line turns green at TODAY'S target, the finish line has no minus,
-   * and the Today line says "target · heavier weight". Absent on every other day.
+   * and the finished line says "Target reached!". Absent on every other day.
    */
   lower?: 'up' | 'down';
+  /** R-1154 (W1): the weight changes in this workout, and to what: the head names it. Absent on every other day. */
+  weightDay?: { dir: 'up' | 'down'; kg: number };
 }
 
 type TargetIn = Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSets' | 'repGoal' | 'setGoals' | 'topSetOnly' | 'logType' | 'bodyweightOnly'> &
@@ -153,6 +155,7 @@ export function stayedPlan(p: KgPlan, stayed: boolean): KgPlan {
   if (!stayed) return p;
   const rest: KgPlan = { ...p };
   delete rest.lower;
+  delete rest.weightDay;
   delete rest.why;
   const kept = (p.why ?? []).filter((w) => w.kind !== 'heavier');
   return kept.length > 0 ? { ...rest, why: kept } : rest;
@@ -175,6 +178,8 @@ function planOf(t: TargetIn, lastSets: readonly KgSet[], reps: boolean): KgPlan 
     pct: lastTotal != null && lastTotal > 0 ? (total - lastTotal) / lastTotal : null,
     ...(setDiff ? { setDiff } : {}),
     ...(lower ? { lower } : {}),
+    // R-1154 (W1): also when the total still beats Previous: one head for one kind of day.
+    ...(!reps && t.breakWeeks == null && (t.change === 'up' || t.change === 'down') ? { weightDay: { dir: t.change, kg: t.targetWeightKg } } : {}),
   };
   const why = planWhy(t, places, last, plan);
   return why.length > 0 ? { ...plan, why } : plan;
@@ -253,6 +258,9 @@ export function liveWhy(o: { sets: readonly number[]; most: number; short: boole
   return o.sets.length > 0 ? [{ kind: 'catchUp', sets: [...o.sets], most: o.most }] : [];
 }
 
+/** R-1154 (T4, T5): why the target of a heavier weight can be under Previous. */
+const FEWER_REPS = 'It is normal to do fewer reps at a heavier weight.';
+
 /**
  * The reason in plain words, one short sentence (member-words rules: never "volume", "PR", "session"; R-499:
  * never "today" or "last time"). PURE.
@@ -265,14 +273,10 @@ export function whyText(w: Why, weight: WeightFmt): string {
     case 'said':
       return w.text;
     case 'heavier':
-      // R-955 (11 Dec 2026, R-791 feel review: "Previous 432 kg · Target 375 kg" under "The weight is heavier, so the
-      // target total is lower." read as going backwards): an earned move up leads with what earned it and the new
-      // weight, then why the total is lower (member-words + Gemini pass). R-910: full short sentences otherwise.
-      if (w.earned) {
-        const lead = `You reached ${w.earned.top} reps on ${w.earned.reached ? setsText(w.earned.reached) : 'every set'}, so you move up to ${weight(w.earned.weightKg)}.`;
-        return `${lead} ${w.lower ? 'Fewer reps at this weight lower the target total.' : 'Some sets aim for fewer reps at this heavier weight.'}`;
-      }
-      return w.lower ? 'The weight is heavier, so the target total is lower.' : 'The weight is heavier, so some sets aim for fewer reps.';
+      // R-955 (11 Dec 2026): an earned move up leads with what earned it. R-1154 (T4, T5): the head names the new
+      // weight, so the tip does not; then it says why there are fewer reps.
+      if (w.earned) return `You reached ${w.earned.top} reps on ${w.earned.reached ? setsText(w.earned.reached) : 'every set'}, so the weight goes up. ${FEWER_REPS}`;
+      return `The weight is heavier. ${FEWER_REPS}`;
     case 'liftUp':
       return w.sets.length === 1
         ? `${capital(setsText(w.sets))} reached the top of its range, so it moves up to ${weight(w.weightKg)}.`
@@ -615,17 +619,21 @@ export function pctWords(pct: number | null): string | null {
   return `+${Math.max(1, Math.round(pct * 100))}% on previous`;
 }
 
-/** Before the workout: "765 kg to beat · +6% on previous" ("· +1 set" with more sets than the previous workout). PURE. */
+/** Before the workout: "765 kg target · +6% on previous" ("· +1 set" with more sets than the previous workout). PURE. */
 export function kgToBeatLine(p: KgPlan, total: TotalFmt): string {
-  // R-660: a planned-lower day is not "lighter than previous": "1,890 kg target · heavier weight".
-  if (p.lower) return [`${total(p.total)} target`, setDiffWords(p), p.lower === 'up' ? 'heavier weight' : 'lighter weight'].filter((x): x is string => x != null).join(' · ');
-  const parts = [`${total(p.total)} to beat`, setDiffWords(p), pctWords(p.pct)].filter((x): x is string => x != null);
+  // R-660: a planned-lower day is not "lighter than previous". R-1154 (W6): the weight has its own line (`weightDayLine`).
+  const parts = [`${total(p.total)} target`, setDiffWords(p), p.weightDay || p.lower ? null : pctWords(p.pct)].filter((x): x is string => x != null);
   return parts.join(' · ');
 }
 
-/** R-60, before the workout: "45 reps to beat · +3 on previous" (" per side" when counted per side). PURE. */
+/** R-1154 (W2, W6): "New weight 105 kg" / "Lighter weight 35 kg"; null on a day the weight stays. PURE. */
+export function weightDayLine(p: KgPlan, weight: WeightFmt): string | null {
+  return p.weightDay ? `${p.weightDay.dir === 'up' ? 'New weight' : 'Lighter weight'} ${weight(p.weightDay.kg)}` : null;
+}
+
+/** R-60, before the workout: "45 reps target · +3 on previous" (" per side" when counted per side). PURE. */
 export function repsToBeatLine(p: KgPlan, perSide = false): string {
-  const parts = [`${repsText(p.total)} to beat${perSide ? ' per side' : ''}`, setDiffWords(p), repDiffWords(p)].filter((x): x is string => x != null);
+  const parts = [`${repsText(p.total)} target${perSide ? ' per side' : ''}`, setDiffWords(p), repDiffWords(p)].filter((x): x is string => x != null);
   return parts.join(' · ');
 }
 
@@ -781,21 +789,25 @@ export interface LiveBox {
   /** How much of the bar is filled, 0..1 (full once the target is passed). */
   share: number;
   over: boolean;
+  /** R-1154 (W3): where "TOTAL OF ALL SETS" stands: on the done line when the head names a weight (a weight is no total). */
+  titleOn: 'head' | 'done';
 }
 
 /**
  * R-516 (owner, 14 Nov 2026): the box while a working set is open. Previous (rule 1) · Today's target (rule
- * 2: the rows added up, `p.total`), a bar, and what is done / to go. Numbers keep their units on one line. PURE.
+ * 2: the rows added up, `p.total`), a bar, and what is done / to go. Numbers keep their units on one line. R-1154
+ * (W2): on a weight-change day the head names the weight, not Previous (`weight`: how the card writes it). PURE.
  */
-export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
+export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt, weight?: WeightFmt): LiveBox {
   const reps = p.reps === true;
   const fmt: TotalFmt = reps ? (n) => repsText(n) : total;
   /** The "to go" / "over" amount: kilos keep their unit; reps are a bare number ("14 to go"). */
   const amount: TotalFmt = reps ? (n) => `${Math.round(n)}` : total;
   const target = p.total;
   const noise = reps ? 0 : g.noise ?? 0;
+  const newWeight = weight ? weightDayLine(p, weight) : null;
   const head = [
-    ...(p.last != null ? [`${PREVIOUS_WORD} ${fmt(p.last)}`] : []),
+    ...(newWeight != null ? [newWeight] : p.last != null ? [`${PREVIOUS_WORD} ${fmt(p.last)}`] : []),
     `${TARGET_WORD} ${fmt(target)}`,
   ].join(' · ');
   const diff = g.done - target;
@@ -810,7 +822,7 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
       ? `${fmt(target)} done · ${amount(0)} to go`
       : `${fmt(g.done)} done · ${gap.d < 0 ? gap.text : amount(0)} to go`;
   const share = over || target <= 0 ? (over ? 1 : 0) : Math.max(0, Math.min(1, g.done / target));
-  return { head: keepUnitsTogether(head), done: keepUnitsTogether(done), share, over };
+  return { head: keepUnitsTogether(head), done: keepUnitsTogether(done), share, over, titleOn: newWeight != null ? 'done' : 'head' };
 }
 
 /**
@@ -821,28 +833,39 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
 export const BOX_TITLE = 'Total of all sets';
 
 /**
+ * R-1154 (W8): a line that breaks only at its "·": every space inside a part is non-breaking, and so is the one before
+ * each "·" ("2,835 kg to go" never leaves "go" alone on a line). For drawing only; a spoken label keeps plain words. PURE.
+ */
+export function glueParts(s: string): string {
+  return s
+    .split(' · ')
+    .map((part) => part.replace(/ /g, NBSP))
+    .join(`${NBSP}· `);
+}
+
+/**
  * R-1047 (approved card layout, 13 Dec 2026): the live box's first line is ONE sentence, "TOTAL OF ALL SETS:" (small,
  * muted) then the head ("Previous 980 kg · Target 1,000 kg", bold accent). It never shrinks; it wraps, but only after
  * the colon or at a "·": every space inside a part is non-breaking, and so is the one before each "·". PURE.
  */
 export function liveBoxLine(head: string): { title: string; words: string } {
-  return {
-    title: `${BOX_TITLE.toUpperCase()}:`,
-    words: head
-      .split(' · ')
-      .map((part) => part.replace(/ /g, NBSP))
-      .join(`${NBSP}· `),
-  };
+  return { title: `${BOX_TITLE.toUpperCase()}:`, words: glueParts(head) };
 }
 
 /**
  * R-951 (family fix): the live box's words as a screen reader says them after "Target 60 kg · 10, 9, 7": the box
  * opens with its heading and its "Target" is lower-case ("Total of all sets: Previous 980 kg · target 1,000 kg"),
  * so "Target" is never said twice for two different things. Anything that is not the live box is spoken as written.
- * PURE.
+ * R-1154 (W4): on a weight-change day (`titleOn` 'done') the heading stands before the done line, as it is drawn. PURE.
  */
-export function spokenBox(text: string, isBox: boolean): string {
+export function spokenBox(text: string, isBox: boolean, titleOn: 'head' | 'done' = 'head'): string {
   if (!isBox) return text;
+  if (titleOn === 'done') {
+    // "New weight 105 kg · target 3,150 kg. Total of all sets: 0 kg done · 3,150 kg to go"
+    const at = text.indexOf('. ');
+    const head = (at < 0 ? text : text.slice(0, at)).replace(`· ${TARGET_WORD} `, `· ${TARGET_WORD.toLowerCase()} `);
+    return at < 0 ? head : `${head}. ${BOX_TITLE}: ${text.slice(at + 2)}`;
+  }
   return `${BOX_TITLE}: ${text.replace(new RegExp(`(^|· )${TARGET_WORD} `), `$1${TARGET_WORD.toLowerCase()} `)}`;
 }
 

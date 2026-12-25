@@ -119,8 +119,8 @@ describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () =>
 
 describe('R-910 between-set lines', () => {
   it('row 31: the target box says why in a full short sentence', () => {
-    expect(whyText({ kind: 'heavier', lower: true }, kg)).toBe('The weight is heavier, so the target total is lower.');
-    expect(whyText({ kind: 'heavier' }, kg)).toBe('The weight is heavier, so some sets aim for fewer reps.');
+    expect(whyText({ kind: 'heavier', lower: true }, kg)).toBe('The weight is heavier. It is normal to do fewer reps at a heavier weight.');
+    expect(whyText({ kind: 'heavier' }, kg)).toBe('The weight is heavier. It is normal to do fewer reps at a heavier weight.');
     const prog = readFileSync(join(MOBILE, 'src/tracker/engine/progression.ts'), 'utf8');
     expect(prog).not.toContain('Heavier weight, so');
     expect(prog).toContain('The weight is heavier, so each set aims for fewer reps');

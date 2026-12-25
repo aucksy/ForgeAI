@@ -55,12 +55,22 @@ describe('R-957: "Total of all sets" wherever an exercise total is shown', () =>
     expect(card).toContain('{liveBoxLine(kgLine.box.head).title}');
     expect(card).not.toMatch(/kgLine\?\.box != null && !headIsNote \? \(\s*<Text/);
     // and a screen reader hears the heading first in every state
-    expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), true\)/);
+    expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), true, kgLine\.box\?\.titleOn\)/);
   });
 
-  it('the See exercises row shows the heading above "990 kg to beat" and speaks it', () => {
+  it('R-1154: on a weight-change day the live box draws the heading on the done line, once', () => {
+    const card = read('src/tracker/components/ExerciseLogCard.tsx');
+    const head = card.indexOf("{kgLine.box.titleOn === 'head' ? (");
+    const done = card.indexOf("{kgLine.box.titleOn === 'done' ? (");
+    expect(head).toBeGreaterThan(0);
+    expect(done).toBeGreaterThan(head);
+    expect(card.indexOf('{glueParts(kgLine.box.done)}')).toBeGreaterThan(done);
+    expect(card.split('{liveBoxLine(kgLine.box.head).title}')).toHaveLength(3);
+  });
+
+  it('the See exercises row shows the heading above "990 kg target" and speaks it', () => {
     const row = read('src/tracker/components/ExerciseKgRow.tsx');
-    expect(row).toMatch(/\{toBeat \? \(\s*<>\s*<TotalHead/);
+    expect(row).toMatch(/\{toBeat \? \(\s*<>\s*\{newWeight \? <Text [^\n]*\{newWeight\}<\/Text> : null\}\s*<TotalHead/);
     expect(row).toContain('${BOX_TITLE}: ${toBeat}');
   });
 

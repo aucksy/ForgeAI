@@ -4,9 +4,9 @@
 # 3 sets of 8-12). The routine is started:
 #  R-1024 (guard; the owner dropped R-952's fading-sets move up on 12 Dec 2026, decision D5): Dumbbell Curl holds
 #    20 kg, 18, 13, 12 (Previous 840 kg, Target 860 kg), with no "went past" note.
-#  R-955 (move-up words): Barbell Curl moves up; its box says "You reached 12 reps on every set, so you move up to
-#    ... Fewer reps at this weight lower the target total." (never "The weight is heavier, so the target total is
-#    lower.").
+#  R-955 (move-up words): Barbell Curl moves up; its box says "You reached 12 reps on every set, so the weight goes
+#    up. It is normal to do fewer reps at a heavier weight." (never "The weight is heavier. ..."); R-1154: the head says
+#    "New weight ...".
 # Every picture is taken BEFORE its checks (sub-uat-r952-after-target.yaml). The workout stays open: part u952 runs
 # the life events on it, then flow c (uat-rel-r952-c-after-life.yaml) checks both boxes again and discards it.
 # Types (R-364): happy path (the move up), negative (the fading curl never moves up; never the old maths line),
@@ -116,8 +116,8 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - takeScreenshot: rel-r952-02-topped-curl-box
-# Regression: the box keeps R-951's heading and its one-line head.
-- assertVisible: '^Target .*\. Total of all sets: Previous [0-9,]+.kg · target [0-9,]+.kg\..*'
+# R-1154: the weight goes up, so the head names the new weight and the heading stands before what is done.
+- assertVisible: '^Target .*\. New.weight.[0-9.]+.kg(.each)? · target [0-9,]+.kg\. Total of all sets: 0.kg.done .*'
 - runFlow: sub-uat-r952-after-target.yaml
 - scrollUntilVisible:
     element:

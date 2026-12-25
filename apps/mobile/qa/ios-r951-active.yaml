@@ -44,7 +44,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000
-# R-957 (10 Dec 2026, "applied everywhere"): today's routine opens through See exercises, whose "<n> kg to beat"
+# R-957 (10 Dec 2026, "applied everywhere"): today's routine opens through See exercises, whose "<n> kg target"
 # sits under the same "TOTAL OF ALL SETS" heading as the box; its row is spoken with those words. Its Start starts
 # the same routine as the Workout tab's Start. The picture is taken before the check (a before run on the old app).
 - runFlow:
@@ -61,12 +61,12 @@ appId: com.mettleup.app
     env:
       FIND: '.*pre-filled with your previous numbers\..*'
 - takeScreenshot: ios-r951-00-r957-see-exercises-${TAG}
-# R-957 (run 48480412647): on the small iPhone at the largest text the first row can be a heavier-weight target, so
-# the first "to beat" row is below the fold: scroll to it.
+# R-957 (run 48480412647): on the small iPhone the first row can be below the fold: scroll to it. R-1154: every row
+# says "target", also on a day the weight goes up.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '.*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*'
+      FIND: '.*Total of all sets: [0-9,]+.(kg|lb|reps) target.*'
 # R-957 (run 48471775321): at the largest iPhone text the Start button sits at the very bottom, so it can never be
 # centred and a centring scroll ran out of time with the button in plain view.
 - scrollUntilVisible:
@@ -97,7 +97,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 # The box is read by its spoken label, which opens with its heading (R-951 feel review).
-- assertVisible: '.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*'
+- assertVisible: '.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*|.*(New|Lighter) weight .* target [0-9,]+.(kg|lb)[.] Total of all sets: .*'
 - takeScreenshot: ios-r951-01-box-and-doing-now-${TAG}
 # ---------------------------------------------------------------- life event: Home and back
 - pressKey: Home

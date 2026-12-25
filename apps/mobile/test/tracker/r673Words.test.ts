@@ -170,14 +170,14 @@ describe('R-673 7c: the opened box says the plan once', () => {
   });
 
   it('nothing to repeat: the reason is unchanged (one goal, no goals, other numbers)', () => {
-    const r = 'Reps fell under 8 in 2 workouts in a row, so a step back to 50 kg. Add reps at this weight until you reach 10.';
+    const r = 'You did under 8 reps in 2 workouts in a row, so the weight goes down. Add reps at this weight until you reach 10.';
     expect(reasonPlanOnce(r, [10])).toBe(r);
     expect(reasonPlanOnce(r, null)).toBe(r);
     expect(reasonPlanOnce(r, [9, 9, 8])).toBe(r);
   });
 
   it('the heavier-weight line once: the box\'s own heavier line stays, the reason\'s heavier sentence goes', () => {
-    const box = ['The weight is heavier, so the target total is lower.'];
+    const box = ['The weight is heavier. It is normal to do fewer reps at a heavier weight.'];
     const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. The weight is heavier, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
     expect(reasonPlanOnce(reason, [15, 13, 11, 15], box)).toBe('All sets reached 15. Your range is 10-15, so no set aims past 15.');
     // The nearest-dumbbell line (owner: kept) stays; only its heavier sentence, said in the box, goes.

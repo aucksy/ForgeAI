@@ -92,6 +92,8 @@ export interface GoalPart {
   easy: boolean;
   /** R-660 (A): a heavier weight today plans a lower total on purpose (`kgPlan` lower 'up'): counted as planned. */
   lower?: boolean;
+  /** R-1154 (W7): the weight goes up or down in the next workout (`kgPlan` weightDay). */
+  weightDay?: 'up' | 'down';
   /** D-38: back after a long break (`breakWeeks`), so its lighter plan counts as it is. */
   back?: boolean;
 }
@@ -110,7 +112,7 @@ export function goalParts(targets: readonly GoalTarget[]): GoalPart[] {
     // R-660 D: a Target planned from another routine has no previous here: left out, like a first time.
     const counted =
       base.kgKnown && t.action !== 'start' && t.countingChanged !== true && t.otherRoutine !== true && last.length > 0 && lastISO != null;
-    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true, ...(card?.lower === 'up' ? { lower: true } : {}), ...(t.breakWeeks != null ? { back: true } : {}) };
+    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true, ...(card?.lower === 'up' ? { lower: true } : {}), ...(card?.weightDay ? { weightDay: card.weightDay.dir } : {}), ...(t.breakWeeks != null ? { back: true } : {}) };
   });
 }
 
@@ -155,6 +157,9 @@ export function todayGoalFrom(
     if (newest == null || p.lastISO > newest) newest = p.lastISO;
   }
   const anyLast = newest != null || routine != null;
+  const moved = (dir: 'up' | 'down'): number => parts.filter((p) => p.counted && p.weightDay === dir).length;
+  const ups = moved('up');
+  const downs = moved('down');
   return {
     routineName,
     volumeKg,
@@ -163,6 +168,8 @@ export function todayGoalFrom(
     easy: targets.some((t) => t.easy === true),
     setDiff: newest != null ? plannedCounted - lastSets : 0,
     ...(backLower ? { afterBreak: parts.every((p) => !p.counted || p.back) ? ('all' as const) : ('some' as const) } : {}),
+    ...(ups > 0 ? { ups } : {}),
+    ...(downs > 0 ? { downs } : {}),
     last: anyLast
       ? {
           volumeKg: lastKg,
@@ -187,6 +194,10 @@ export interface TodayGoal {
   setDiff?: number;
   /** D-38: a counted exercise starts lighter after a long break: every counted one is back, or only some. */
   afterBreak?: 'all' | 'some';
+  /** R-1154 (W7): how many counted exercises get a heavier weight. */
+  ups?: number;
+  /** R-1154 (W7): how many counted exercises get a lighter weight. */
+  downs?: number;
   /**
    * The previous time: `volumeKg` and `sets` = the counted exercises' previous sets (the same
    * exercises as the goal); `durationSec` = the routine's own previous run (0 = none). null = nothing
@@ -281,6 +292,13 @@ export function goalText(g: TodayGoal, mode: ProgressMode, units: UnitSystem): G
   const d = g.volumeKg - g.last.volumeKg;
   // Under half a kilo either way reads as the same (rounding of lb and plates).
   if (Math.abs(d) < 0.5) return { big, label: 'to lift', line: `Same as previous (${fmtVol(g.last.volumeKg, units)}).`, trend: 'same', note };
+  // R-1154 (W7, F376): a goal under the previous total because a weight changes is no bad news: it says why, no arrow down.
+  if (d < 0 && !g.easy) {
+    const on = (n: number): string => `on ${fmtInt(n)} ${n === 1 ? 'exercise' : 'exercises'}`;
+    const { ups = 0, downs = 0 } = g;
+    if (ups > 0) return { big, label: 'to lift', line: `The weight goes up ${on(ups)}, so you do fewer reps.`, trend: null, note };
+    if (downs > 0) return { big, label: 'to lift', line: `The weight goes down ${on(downs)}.`, trend: null, note };
+  }
   return {
     big,
     label: 'to lift',
