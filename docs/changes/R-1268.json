@@ -1,0 +1,70 @@
+{
+  "id": "R-1268",
+  "title": "A check-in, a receipt and a leave read only the rows they need (12 indexes, database file 0207)",
+  "lane": "standard",
+  "family": "works for a small gym, slow for a big one",
+  "findings": [
+    "D-37 (10 rows)"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0207_faster_lookups.sql",
+    "supabase/tests/0207_faster_lookups.sql",
+    "docs/changes/R-1268.json",
+    "openspec/changes/faster-lookups"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Check in",
+    "Take a payment"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "database only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/faster-lookups/review.md: all 10 rows read again"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/faster-lookups/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0207_faster_lookups.sql fails without the indexes"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

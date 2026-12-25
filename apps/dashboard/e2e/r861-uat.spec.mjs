@@ -32,8 +32,16 @@ function before(path) {
   try {
     return show();
   } catch {
-    execSync(`git fetch --quiet --depth=200 origin ${BEFORE_COMMIT}`);
-    return show();
+    // Two tests can fetch at the same moment, and git lets only one write: the other waits and looks again.
+    for (let tries = 1; ; tries += 1) {
+      try {
+        execSync(`git fetch --quiet --depth=200 origin ${BEFORE_COMMIT}`);
+        return show();
+      } catch (e) {
+        if (tries === 5) throw e;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_000 * tries);
+      }
+    }
   }
 }
 

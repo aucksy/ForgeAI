@@ -49,6 +49,7 @@ import { withOnce } from './once.js';
 import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
+import { noteService } from './aiService.js';
 import { aiFault } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (aiMatch.js, owner R-82). */
@@ -195,9 +196,10 @@ async function count(db, month, failed, tokensIn, tokensOut) {
 
 /**
  * The AI answer for a saved message, or null (no key, cap reached, AI failed). Every failure logs.
+ * `later` (worker.js: ctx.waitUntil) keeps a small job that the answer does not wait for (R-1263, aiService.js).
  * -> { text, covered } | null
  */
-export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS, later = () => {} } = {}) {
   if (typeof env.CLAUDE_HELP_KEY !== 'string' || !env.CLAUDE_HELP_KEY.trim()) return null;
   const month = indiaMonth(now);
   try {
@@ -216,8 +218,9 @@ export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TI
   } catch (e) {
     // R-1243 (D-92), R-1249: the kind of error, the status and a short code; never the words of the answer.
     console.error('[help] Claude call failed', aiFault(e));
-    r = { reply: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
+    r = { reply: null, tokensIn: 0, tokensOut: 0, why: 'call failed', error: e };
   }
+  later(noteService(env, 'help', { good: Boolean(r.reply), error: r.error }, now.getTime()));
   if (!r.reply) console.error('[help] no usable answer:', r.why);
   try {
     await count(env.WEB, month, !r.reply, r.tokensIn, r.tokensOut);

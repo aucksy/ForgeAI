@@ -459,6 +459,13 @@ class ChecksMetOnlyInCi(unittest.TestCase):
         self.assertEqual(self.plan(["deploy/panel/helpArticles.js"], node=""),
                          ([], ["help-article test: land CI runs it (node not found)"]))
 
+    def test_a_push_with_legal_words_checks_the_pages_and_the_fingerprint_of_the_notice(self):
+        want = (["python3 scripts/legal_pages.py --check"], [])
+        for f in ("docs/legal/privacy.body.html", "docs/legal/no-tick-needed.json", "apps/dashboard/public/privacy.html",
+                  "apps/mobile/src/shop/joinTerms.ts"):
+            self.assertEqual(self.plan([f]), want, f)
+        self.assertEqual(self.plan(["apps/dashboard/public/home/index.html"]), ([], []))
+
     def test_a_whats_new_push_plans_the_two_release_notes_lines_with_app_json_version(self):
         import json
         with open(os.path.join(ROOT, "apps", "mobile", "app.json"), encoding="utf-8") as f:

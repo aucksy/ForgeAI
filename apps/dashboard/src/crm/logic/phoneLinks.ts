@@ -31,6 +31,9 @@ export interface PhoneLinkRow {
   decidedBy: string | null;
 }
 
+/** What the card says when the server has no name for the member. */
+const NO_NAME = 'A member'; // member-words
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const ms = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -48,7 +51,7 @@ export function phoneLinkRowFrom(v: unknown): PhoneLinkRow | null {
     rosterId,
     phone,
     status,
-    memberName: str(v.memberName) || 'A member',
+    memberName: str(v.memberName) || NO_NAME,
     appName: str(v.appName),
     createdAt: ms(v.createdAt) ?? 0,
     decidedAt: ms(v.decidedAt),
@@ -78,6 +81,8 @@ export const PHONE_LINK_WORDS = {
   // to the front desk and ask them to confirm your mobile number." (CheckInScreen). Fresh-reader check: the button
   // named, one meaning of "check" only, what to do when they are not there.
   why: 'Tap “Yes, it’s theirs” only when the member is at the desk with you. Ask them to open the MettleUp app: it says “go to the front desk and ask them to confirm your mobile number”. This stops people using someone else’s number. Not at the desk? Leave it for later.', // member-words
+  // R-1259: the app user's first name is not the first name of anyone here with this number.
+  otherName: 'The names are different. Before you tap “Yes, it’s theirs”, ask this person for their full name and their mobile number. If they are not the member on this line, tap “No”.', // member-words
   yes: 'Yes, it’s theirs', // member-words
   no: 'No', // member-words
   working: 'Saving…', // member-words
@@ -120,6 +125,30 @@ function phone10(raw: string): string | null {
   if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
   if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
   return /^[6-9][0-9]{9}$/.test(d) ? d : null;
+}
+
+/** Written with Latin letters only, or null when the name has no letters. PURE. */
+function inLatin(name: string): boolean | null {
+  const k = firstNameKey(name);
+  return k === null ? null : /^\p{Script=Latin}+$/u.test(k.normalize('NFC'));
+}
+
+/**
+ * True when the desk must look twice (R-1259): the app user's first name is not the first name of the member on the
+ * request, nor of any other member here with this number (a family shares one). PURE.
+ * False when there is nothing to compare: no name in the app, "A member", or one name in Hindi letters and the other in
+ * English ones.
+ */
+export function linkOtherName(
+  r: Pick<PhoneLinkRow, 'phone' | 'appName' | 'memberName'>,
+  members: readonly Pick<Member, 'fullName' | 'phone' | 'archived'>[],
+): boolean {
+  const fk = firstNameKey(r.appName);
+  if (!fk || r.memberName === NO_NAME) return false;
+  const ph = phone10(r.phone);
+  const names = [r.memberName, ...members.filter((m) => !m.archived && ph !== null && phone10(m.phone) === ph).map((m) => m.fullName)];
+  const same = names.filter((n) => inLatin(n) === inLatin(r.appName));
+  return same.length === names.length && same.every((n) => firstNameKey(n) !== fk);
 }
 
 /**

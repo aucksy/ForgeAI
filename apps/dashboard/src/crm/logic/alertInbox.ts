@@ -258,7 +258,8 @@ const ENQUIRY_KINDS = ['online_join', 'friend_referred', 'page_question', 'desk_
 const PERSON_AT_START: Record<string, RegExp> = {
   online_join: /^(.+?) (?:asked to join your gym online|started a free \d+-day trial online)/,
   page_question: /^(.+?) (?:asked a question on your web page|wants to join, from the chat|asked for a call, from the chat|asked something on your web page)/,
-  phone_link: /^(.+?) typed their number at the check-in poster/,
+  // R-1259 (0204): "Sonu typed Rahul's number ..." is about Rahul, the member who has the number.
+  phone_link: /^(?:.+? typed (.+?)'s|(.+?) typed their) number at the check-in poster/,
   paid_online: /^(.+?) paid online/,
   member_joined: /^(.+?) joined your gym in the MettleUp app/,
   // R-1097 1b (E1), F479 (0175): "{name} asked your gym to add them as a member. ..."; alerts sent before it start
@@ -272,7 +273,7 @@ const PERSON_AT_START: Record<string, RegExp> = {
  */
 export function alertPerson(a: { kind: string; line: string }): string | null {
   const m = PERSON_AT_START[a.kind]?.exec(a.line.trim());
-  const name = m?.[1]?.trim();
+  const name = (m?.[1] ?? m?.[2])?.trim();
   if (!name || /^an? /i.test(name) || name.length > 60) return null;
   return name;
 }

@@ -10,6 +10,7 @@ import {
   CloudCrmData,
   HELD_PERSONAL_DAYS,
   STILL_SENDING_WORDS,
+  STUCK_CANCEL_WORDS,
   STUCK_WORDS,
   type CloudCrmOptions,
   type CrmCloudApi,
@@ -161,6 +162,25 @@ describe('review MUST 1: an online payment whose reply was lost is never taken t
     await desk.refresh();
     expect(server.list<Payment>('payment')).toHaveLength(1);
     expect(server.list<Membership>('membership')).toHaveLength(2); // the first plan (due) + the one sold once
+  });
+
+  it('R-1261: behind a cancelled receipt that got no answer, the right payment is taken offline; both arrive, in order', async () => {
+    const { server, desk, outbox, asha, membership } = await gym();
+    const wrong = await desk.recordPayment(pay(asha.id, membership.id, 90_000));
+    server.down = true;
+    await expect(desk.voidPayment(wrong.id, 'Wrong sum')).rejects.toThrow(STUCK_CANCEL_WORDS);
+    await goOffline(server, desk);
+    const right = await desk.recordPayment(pay(asha.id, membership.id, 50_000));
+    expect(outbox.docs.get('g1')!.items.map((i) => i.kind)).toEqual(['push', 'payment']);
+    expect(desk.deskState().heldMoney).toEqual([]);
+    server.down = false;
+    await desk.refresh();
+    await desk.refresh();
+    expect(server.list<Payment>('payment').map((p) => [p.id, p.amountP, p.voided])).toEqual([
+      [wrong.id, 90_000, true],
+      [right.id, 50_000, false],
+    ]);
+    expect(outbox.docs.get('g1')!.items).toEqual([]);
   });
 
   it('a reload keeps the stuck payment and sends it exactly once', async () => {

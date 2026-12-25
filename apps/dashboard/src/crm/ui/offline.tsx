@@ -41,6 +41,7 @@ export function waitingRowWords(row: WaitingRow): string {
     case 'sale':
       return money ? `Plan sold, ${money} paid${receipt}` : 'Plan sold';
     case 'push':
+      if (row.cancel) return `Cancel of receipt ${row.receiptNo ?? ''}${money ? `, ${money}` : ''} (not confirmed yet)`;
       return `Payment${money ? ` ${money}` : ''} (not confirmed yet)${receipt}`;
     default:
       return `Payment${money ? ` ${money}` : ''}${receipt}`;
