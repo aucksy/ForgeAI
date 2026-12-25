@@ -62,7 +62,7 @@ import {
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
 import { nextTryAt, planBringBack, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
-import { joinLists, noteChanges, readBook, saveBook } from './copyCounting';
+import { joinLists, joinWithAccount, markListSent, noteChanges, readBook, saveBook } from './copyCounting';
 import {
   applyExclusive,
   dueOps,
@@ -285,7 +285,8 @@ async function joinBeforeSend(api: CopyApi, due: QueuedRow, of: { sitting: strin
     const rows = (theirs?.data && unpackCounting(theirs.data)) || [];
     const db = getDb();
     const book = await readBook(db);
-    const list = joinLists(joinLists((due.data && unpackCounting(due.data)) || [], book?.list ?? []), rows);
+    const mine = joinLists((due.data && unpackCounting(due.data)) || [], book?.list ?? []);
+    const list = joinWithAccount(mine, book ? book.unsent : mine.map((m) => m[1]), rows, theirs?.editedAt ?? 0);
     const data = packCounting(list);
     const editedAt = Math.max(due.editedAt, theirs?.editedAt ?? 0);
     // No book (a restore just forgot the copy records): sent all the same; the next look at the phone makes the book.
@@ -330,7 +331,11 @@ async function sendBatch(
     // and sends it again. It never asks for the full bring-back, which carries out deletes.
     const late = counting !== undefined && r.data.olderIds.some(isCounting) ? counting : null;
     const done = late ? due.filter((o) => o !== late) : due;
-    await ownWrite(() => markSent(getDb(), done));
+    const list = late ? undefined : send.find(isCounting);
+    await ownWrite(async () => {
+      await markSent(getDb(), done);
+      if (list) await markListSent(getDb(), list.data);
+    });
     if (late) await notSent([late], 'older', now);
     if (r.data.older > (late ? 1 : 0)) {
       // The server holds a newer edit of these (another phone): they come to this phone next time.

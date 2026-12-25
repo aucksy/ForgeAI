@@ -58,6 +58,9 @@ Member on Android and iPhone (one shared code): totals, records, charts, week an
 - A file restored with "Replace" that names another counting than the account's newer workouts: those can be read the file's way, as today. The restore is this member's newest choice, so a later new phone reads them that way too.
 - Undo of a file restore whose workouts were already copied: by reading the code, those workouts can come back from the account at the next copy. That is so today and is not part of this card.
 - Changes made before the update have no known time. When two phones differ on such a one, the first phone that sent it wins in the list; a change made after the update always wins over it.
+- A member changes the setting of an exercise that has no sets on this phone, and the account's list has an older row for it: the next bring-back puts the older setting back. The newer one was never told, because a setting is told only with a first set.
+- Changes made while signed out get the time of the sign-in, not the time of the change: nobody looked in between.
+- A phone whose date runs ahead: its change can win for up to one day over a change that another phone made without knowing of it. The server allows an item to be one day ahead.
 
 ## Later
 **R-1332, phones that are already wrong (outline)**

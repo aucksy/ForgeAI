@@ -413,7 +413,7 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCountin
   /** R-1330: the library exercises with sets on this phone, before anything is written. */
   const held = fromFile ? new Set<string>() : await keysWithSets(tx);
   const theirs = plan.apply.find((a) => a.kind === 'p' && a.id === COUNTING_ID);
-  const book = fromFile ? null : await joinRows(tx, (theirs && unpackCounting(theirs.data)) ?? []);
+  const book = fromFile ? null : await joinRows(tx, (theirs && unpackCounting(theirs.data)) ?? [], theirs?.editedAt ?? 0);
   if (book) for (const id of await takeCounting(tx, book, held)) touched.add(id);
   /** The same for the account, from the joined list. Never passed as `libraryCounting`: account sets are not stamped. */
   const accountCounting = new Map<string, string | null>((book?.list ?? []).map(([, ref, loadMode]) => [ref, typeof loadMode === 'string' ? loadMode : null]));
