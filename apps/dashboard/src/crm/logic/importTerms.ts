@@ -201,7 +201,7 @@ export function similarPlanName(a: string, b: string): boolean {
   const y = k(b);
   if (x === y) return true;
   // R-1065: "Monthly" and "PT Monthly" are two letters apart. "Personal" and "trainer" are longer than that.
-  const pt = (s: string) => /(^|[^a-z.])(pt|p[\s./-]+t(?![a-z]))|(ly|s|\d)pt\b/i.test(s);
+  const pt = (s: string) => /(^|[^a-z.])(pt|p[\s./-]+t(?![a-z]))|(ly|[hrs\d]|annual)pt\b/i.test(s);
   if (pt(a) !== pt(b)) return false;
   if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
   // Edit distance, stopping early past 2.
@@ -345,16 +345,19 @@ export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
   if (exact) return say(exact);
 
   const capP = totalP === null ? Infinity : Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!));
-  const best = fits.find((f) => totalP === null || f.paidP <= totalP);
-  const known: PlanRead = best ? say(best) : { ...smallestBalance(rows, given, capP), totalP };
+  // Payments above the price (a joining fee?) are doubted, but never when that makes the due bigger.
+  const small: PlanRead = { ...smallestBalance(rows, given, capP), totalP };
+  const likeliest = fits.length > 0 ? say(fits[0]!) : null;
+  const reads = fits.map(say).filter((f) => f.dueP <= likeliest!.dueP);
+  const known = reads.find((f) => totalP === null || f.paidP <= totalP) ?? (likeliest && small.dueP > likeliest.dueP ? likeliest : small);
   if (totalP === null) return known;
 
   const everyRow = all.every((r) => r.dueP != null || writtenPaid(r) <= 0);
   const oneBalance = given.every((r) => r.dueP === given[0]!.dueP);
   for (const list of [all, withoutCopies(all, (a, b) => a.paidOn === b.paidOn && a.dueP === b.dueP)]) {
     const found = readingsOf(list).find((f) => f.priceP === totalP);
-    const reads = [...(found ? [say(found)] : []), ...(oneBalance ? [{ ...balanceNow(list, given[0]!.dueP!), totalP }] : [])];
-    const right = reads.find((f) => f.paidP + f.dueP === totalP && (everyRow || f.dueP <= known.dueP));
+    const tries = [...(found ? [say(found)] : []), ...(oneBalance ? [{ ...balanceNow(list, given[0]!.dueP!), totalP }] : [])];
+    const right = tries.find((f) => f.paidP + f.dueP === totalP && (everyRow || f.dueP <= known.dueP));
     if (right) return right;
   }
   return known;
