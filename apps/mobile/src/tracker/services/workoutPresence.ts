@@ -66,7 +66,7 @@ import { idleClockNow } from './idlePause';
 import { liveClock, PAUSED_PREFIX, quietCard } from './liveClock';
 import { activeMs } from './workoutPause';
 import { livePlan, watchWithPlanRest } from './livePlan';
-import { rowFill } from './restDoneRun';
+import { rowCarry, rowFill } from './restDoneRun';
 
 /** The live card is re-posted at most this often (Android drops faster updates). */
 export const LIVE_CARD_EVERY_MS = 400;
@@ -189,7 +189,7 @@ export function startWorkoutPresence(): () => void {
       if (!images.has(exKey)) images.set(exKey, liveCardImage(w.exercises.find((e) => e.key === exKey)));
       return images.get(exKey) ?? null;
     };
-    const plan = livePlan(w, rowFill, units, useRestTimer.getState().defaultSec, imageFor, watchOpts);
+    const plan = livePlan(w, rowFill, units, useRestTimer.getState().defaultSec, imageFor, watchOpts, rowCarry);
     const watch = watchWithPlanRest(card.watch ?? null, card.done?.setKey ?? null, plan);
     const planJson = plan ? JSON.stringify(plan) : null;
     // R-55: the workout time in the card's header; the same every second while it runs (no re-post to tick).

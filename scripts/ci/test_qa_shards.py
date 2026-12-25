@@ -121,7 +121,7 @@ class Shards(unittest.TestCase):
         # R-1050: shard 1 is the floor (the A..R chain cannot be split), so it takes no u-part; every other shard
         # ends within SHARD_SLACK of it, and no part is dropped to get there (problems() stays empty).
         self.assertEqual(qa_shards.shard_extras("")["1-history-routines"].split(), ["u701"])
-        self.assertEqual(len(qa_shards.SHARDS), 9)
+        self.assertEqual(len(qa_shards.SHARDS), 10)  # 25 Dec 2026: the nine were full
         self.assertEqual(qa_shards.problems(), [])
         self.assertLessEqual(max(qa_shards.shard_minutes("").values()), 150)
 

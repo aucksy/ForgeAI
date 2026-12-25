@@ -1,5 +1,9 @@
 package com.forgeai.rest
 
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,6 +93,88 @@ class WearWireTest {
     assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"a","setKey":"a1","open":true}""")))
   }
 
+  // ------------------------------------------------------------------ R-1164: a set with no numbers
+  @Test
+  fun aSetWithNoNumbersIsReadOnlyWithTheNumbersOfTheWatch() {
+    fun open(log: String) = """{"workout":42,"exKey":"a","setKey":"a1","open":true,"values":null,"label":"Bench Press, set 1"$log}"""
+    assertNull(WearWire.parseDone(bytes(open(""))))
+    assertNull(WearWire.parseDone(bytes(open(""","log":null"""))))
+    // An effort alone is no number to save.
+    assertNull(WearWire.parseDone(bytes(open(""","log":{"rpe":8,"unit":"kg"}"""))))
+    val d = WearWire.parseDone(bytes(open(""","log":{"w":60,"r":8,"rpe":8,"unit":"kg","at":1764400120000}""")))
+    assertNotNull(d)
+    assertEquals("a1", d!!.setKey)
+    assertNull(d.values)
+    val log = JSONObject(d.log!!)
+    assertEquals(60.0, log.getDouble("w"), 1e-9)
+    assertEquals(8L, log.getLong("r"))
+    // Reps alone are read too: the plan (OfflinePlan.find) or the app says whether this set needs a weight.
+    assertNotNull(WearWire.parseDone(bytes(open(""","log":{"r":8,"unit":"kg"}"""))))
+    // The numbers never help a row that names no set or no workout.
+    assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"a","setKey":"","open":true,"log":{"w":60,"r":8,"unit":"kg"}}""")))
+    assertNull(WearWire.parseDone(bytes("""{"workout":0,"exKey":"a","setKey":"a1","open":true,"log":{"w":60,"r":8,"unit":"kg"}}""")))
+  }
+
+  @Test
+  fun theWatchGetsTheRowOfASetThatItCanFill() {
+    fun row(open: Boolean, values: String, wOn: Boolean, rOn: Boolean) =
+      """{"workout":42,"exKey":"a","setKey":"a1","open":$open,"values":$values,"label":"Bench Press, set 1",""" +
+        """"watch":{"set":"Set 1 of 3","last":"","goal":"","entry":{"wOn":$wOn,"rOn":$rOn,"w":null,"r":null,"unit":"kg"}}}"""
+    fun sent(json: String?) = WearWire.watchRow(json, WearWire.watchLines(json))
+    // Weight and reps, and reps only: the row as it is, open, without the lines.
+    for (wOn in listOf(true, false)) {
+      val o = JSONObject(sent(row(open = true, values = "null", wOn = wOn, rOn = true)))
+      assertEquals("a1", o.getString("setKey"))
+      assertTrue(o.getBoolean("open"))
+      assertTrue(o.isNull("values"))
+      assertTrue(!o.has("watch"))
+    }
+    // A hold with no time: the watch has no box for it. The same for a row without boxes (an older app), and for no set.
+    assertEquals("", sent(row(open = true, values = "null", wOn = false, rOn = false)))
+    assertEquals("", sent("""{"workout":42,"exKey":"a","setKey":"a1","open":true}"""))
+    assertEquals("", sent(null))
+    assertEquals("", sent(""))
+    assertEquals("", sent("not json"))
+    assertEquals("", sent("""{"workout":0,"exKey":"a","setKey":"a1","open":false}"""))
+    // A set with numbers, as before.
+    val known = JSONObject(sent(row(open = false, values = "\"60|8||\"", wOn = true, rOn = true)))
+    assertEquals("60|8||", known.getString("values"))
+    assertTrue(!known.getBoolean("open") && !known.has("watch"))
+  }
+
+  // ------------------------------------------------------------------ R-1172: "Complete set" in the rest notification
+  @Test
+  fun theRestRowCarriesTheChangedNumbers() {
+    val target = RestCard.DoneTarget(42L, "a", "a2", true, null, """{"w":62.5,"r":8,"unit":"kg"}""")
+    val sent = WearWire.restRow(target, "Bench Press, set 2", 90_000L)
+    // The watch sends the row back as it is.
+    val d = WearWire.parseDone(bytes(sent))
+    assertNotNull(d)
+    assertEquals(42L, d!!.workout)
+    assertEquals("a", d.exKey)
+    assertEquals("a2", d.setKey)
+    assertEquals("Bench Press, set 2", d.label)
+    assertEquals(90_000L, d.endsAt)
+    assertNull("not the numbers of the plan", d.values)
+    val log = JSONObject(d.log!!)
+    assertEquals(62.5, log.getDouble("w"), 1e-9)
+    assertEquals(8L, log.getLong("r"))
+    assertEquals("kg", log.getString("unit"))
+  }
+
+  @Test
+  fun theRestRowIsTheOneOfToday() {
+    fun today(values: Any, label: Any): String =
+      JSONObject().put("workout", 42L).put("exKey", "a").put("setKey", "a2").put("open", false)
+        .put("values", values).put("label", label).put("endsAt", 90_000L).toString()
+    val target = RestCard.DoneTarget(42L, "a", "a2", false, "60|8||")
+    assertEquals(today("60|8||", "Bench Press, set 2"), WearWire.restRow(target, "Bench Press, set 2", 90_000L))
+    assertEquals(today(JSONObject.NULL, JSONObject.NULL), WearWire.restRow(target.copy(values = null), null, 90_000L))
+    // No numbers, or no set: no "Complete set".
+    assertEquals("", WearWire.restRow(RestCard.DoneTarget(42L, "a", "a2", true, null), "Bench Press, set 2", 90_000L))
+    assertEquals("", WearWire.restRow(null, "Bench Press, set 2", 90_000L))
+  }
+
   // ------------------------------------------------------------------ watch logging (3 Nov 2026)
   @Test
   fun theNextSetsBoxesAreReadForTheWatch() {
@@ -121,6 +207,8 @@ class WearWireTest {
     assertEquals(16L, log.getLong("r"))
     assertEquals(8.0, log.getDouble("rpe"), 1e-9)
     assertEquals("kg", log.getString("unit"))
+    // R-1170, scenario X1: an effort of 9.5 stays 9.5, never 9 or 10.
+    assertEquals(9.5, JSONObject(WearWire.watchLog(JSONObject("""{"w":60,"r":8,"rpe":9.5,"unit":"kg"}"""))!!).getDouble("rpe"), 1e-9)
     // Reps only, pounds; an effort out of range is dropped, the set still goes.
     val r = JSONObject(WearWire.watchLog(JSONObject("""{"r":20,"rpe":12,"unit":"lb"}"""))!!)
     assertTrue(!r.has("w") && !r.has("rpe"))
@@ -223,6 +311,41 @@ class WearWireTest {
     box.takeDue()
     box.offer("/forge/rest", mapOf("endsAt" to 0L))
     assertEquals(1, box.takeDue().size)
+  }
+
+  /**
+   * R-1172 M1: two threads send the same path. The first one is stopped after it took its item and before its number:
+   * the second one, with the newer content, must wait for it, or the older content gets the higher number.
+   */
+  @Test(timeout = 5_000L)
+  fun theNewerContentGetsTheHigherNumber() {
+    val box = WearOutbox()
+    val seq = AtomicLong(0L)
+    val puts = Collections.synchronizedList(ArrayList<Pair<Long, Any?>>())
+    val taken = CountDownLatch(1)
+    val goOn = CountDownLatch(1)
+    fun put(item: WearOutbox.Item) {
+      puts.add(Pair(seq.incrementAndGet(), item.values["endsAt"]))
+    }
+    box.offer("/forge/rest", mapOf("endsAt" to 100L))
+    val first = Thread {
+      box.sendDue { item ->
+        taken.countDown()
+        goOn.await(4L, TimeUnit.SECONDS)
+        put(item)
+      }
+    }
+    first.start()
+    taken.await()
+    box.offer("/forge/rest", mapOf("endsAt" to 200L))
+    val second = Thread { box.sendDue { item -> put(item) } }
+    second.start()
+    // It waits for the first one now (without the lock it would be over, with the lower number).
+    while (second.isAlive && second.state != Thread.State.BLOCKED) Thread.sleep(5L)
+    goOn.countDown()
+    first.join()
+    second.join()
+    assertEquals(listOf<Pair<Long, Any?>>(Pair(1L, 100L), Pair(2L, 200L)), puts.toList())
   }
 
   @Test

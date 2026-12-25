@@ -98,6 +98,47 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
+  rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
+  Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
+  (task 2.6). In the release: copy the 14 files of
+  openspec/changes/watch-no-set-number/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+- R-1178 watch-heart-rate-is-now (openspec/changes/watch-heart-rate-is-now, audit rows C-80 and D-88; Wear OS watch only, NOT on
+  main yet): a heart rate that the sensor itself marks as bad no longer shows as a good one. No What's new line: the member has nothing
+  to do.
+- R-1179 watch-small-faults-2 (openspec/changes/watch-small-faults-2; Android phone and Wear OS watch, NOT on main yet):
+  "In pounds, a planned set logged on the watch keeps its exact weight."
+- R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
+  "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
+  No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.
+- R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
+  watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
+  "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
+  What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
+  rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
+  asks. To end a rest, tap the bottom line."
+- R-1170 watch-small-faults (openspec/changes/watch-small-faults; Wear OS watch, and the old note on the Android phone; NOT on main yet):
+  "The watch now has 9.5 for how hard a set was."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: one buzz after -15s near the end of a rest; a set outlives the watch app for 10 minutes;
+  a new workout takes away the note of an older watch set; no effort question for a timed or distance set (the answer was lost).
+- R-1171 watch-questions-wait (openspec/changes/watch-questions-wait; Wear OS watch only, NOT on main yet):
+  "On your watch, your first set shows at once. MettleUp asks its questions after your workout."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: MettleUp stays in front in a workout while alerts are not allowed; a late rest alarm
+  still buzzes up to 5 minutes after the end.
+- R-1172 watch-numbers-carry (openspec/changes/watch-numbers-carry; Android phone and Wear OS watch, NOT on main yet):
+  "On the watch, the next set now starts with the weight you really used."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: the newer message always wins on the watch; a rest that was ended on the watch stays
+  ended.
+- R-1175 watch-kept-sets (openspec/changes/watch-kept-sets; Android phone and Wear OS watch, NOT on main yet):
+  "A set logged on the watch is no longer lost when the phone app closes in the middle of saving it."
+  (The release task runs these words through the member-words skill before a member reads them.)
+- R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
+  "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
+  when MettleUp is closed on your phone."
+  (The release task runs these words through the member-words skill before a member reads them.)
 
 ### The phone release AFTER the next one (his words, 25 Dec 2026: "doesn't have to be part of the next release")
 - R-1154 simpler-exercise-card, part 1 (openspec/changes/simpler-exercise-card; Android and iPhone), built on

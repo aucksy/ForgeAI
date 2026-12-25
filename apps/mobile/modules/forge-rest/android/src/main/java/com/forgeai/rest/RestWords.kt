@@ -30,4 +30,23 @@ object RestWords {
   /** The text after the counting-down time: " left · Bench Press, set 2", " left · All sets done", " left". */
   fun countdownLine(allDone: Boolean, next: String?): String =
     if (allDone) " left · All sets done" else if (!next.isNullOrBlank()) " left · $next" else " left"
+
+  /** R-1179: a note's two lines. */
+  data class Note(val title: String, val text: String)
+
+  private val SET_LABEL = Regex("^(.*), ((?:set|drop set|warm-up) [0-9]+)$")
+
+  /**
+   * R-1179: the note about a set that waits for the app. The set stands first, so a long exercise name at a larger text
+   * size never cuts it; the name begins the second line. No time in it: a watch set is saved for up to 3 hours (R-1164).
+   * Twin: restDone.ts noteParts.
+   */
+  fun waitingNote(label: String?): Note {
+    val full = label?.trim().orEmpty()
+    val m = SET_LABEL.find(full)
+    val name = m?.groupValues?.get(1) ?: full
+    val set = m?.groupValues?.get(2)?.replaceFirstChar { it.uppercase() } ?: "Your set"
+    val save = "Open MettleUp to save it."
+    return Note("$set is not saved yet", if (name.isEmpty()) save else "$name. $save")
+  }
 }
