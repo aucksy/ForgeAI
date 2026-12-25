@@ -8,6 +8,7 @@ import {
   paiseToRupees,
   parseCount,
   parseRupeeInput,
+  readTypedRupees,
   rupeesToPaise,
   splitPaise,
   sumPaise,
@@ -129,6 +130,30 @@ describe('parseRupeeInput', () => {
     expect(parseRupeeInput('.50')).toBeNull();
     expect(parseRupeeInput(',50')).toBeNull();
     expect(parseRupeeInput('1.2.3')).toBeNull();
+  });
+});
+
+// R-1201 (D5): what a person types or pastes in a money box of the assistant or of a ready offer.
+describe('readTypedRupees', () => {
+  it.each([
+    '1500', '1,500', 'Rs. 1500', 'rs1500', 'INR 1,500', '₹ 1,500/-', '₹1,500', '1500/=', '1500 Rs', '1500rs', '1500 only', '1500/- only', '1500 rupees',
+    '1.5k', '१५००', '  1500  ',
+  ])('%s is ₹1,500', (text) => {
+    expect(readTypedRupees(text)).toBe(150_000);
+  });
+
+  it('reads paise with a point or a comma, and lakh commas', () => {
+    expect(readTypedRupees('1499.50')).toBe(149_950);
+    expect(readTypedRupees('1499,50')).toBe(149_950);
+    expect(readTypedRupees('1499.00')).toBe(149_900);
+    expect(readTypedRupees('1,00,000')).toBe(10_000_000);
+    expect(readTypedRupees('0')).toBe(0);
+  });
+
+  it.each([
+    '', '1499.', '1500 cash', '-500', 'Rs.', '1.2.3', 'k', '1499 50', '500 500', '15 00', '15,00', '1,50', '1499,5', '99999k', '10²', '15₹00',
+  ])('"%s" cannot be read', (text) => {
+    expect(readTypedRupees(text)).toBeNull();
   });
 });
 

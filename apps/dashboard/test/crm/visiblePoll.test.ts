@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LISTS_EVERY_MS, partsToRead } from '../../src/crm/logic/needsPoll';
+import { NEWS_GAP_MS } from '../../src/crm/logic/panelNews';
 import { RETURN_GAP_MS, startVisiblePoll, type PollHost } from '../../src/crm/logic/visiblePoll';
 
 /** A pretend browser tab: shown or hidden, with focus, on vitest's fake clock. */
@@ -13,6 +14,7 @@ function fakeTab(visible = true) {
   let shown = visible;
   const vis = new Set<() => void>();
   const focus = new Set<() => void>();
+  const news = new Set<() => void>();
   const host: PollHost = {
     visible: () => shown,
     onVisibility: (fn) => {
@@ -22,6 +24,10 @@ function fakeTab(visible = true) {
     onFocus: (fn) => {
       focus.add(fn);
       return () => focus.delete(fn);
+    },
+    onNews: (fn) => {
+      news.add(fn);
+      return () => news.delete(fn);
     },
     now: () => Date.now(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
@@ -40,7 +46,11 @@ function fakeTab(visible = true) {
     focus() {
       for (const f of [...focus]) f();
     },
-    listeners: () => vis.size + focus.size,
+    /** An alert came in on this device. */
+    ring() {
+      for (const f of [...news]) f();
+    },
+    listeners: () => vis.size + focus.size + news.size,
   };
 }
 
@@ -63,6 +73,57 @@ describe('startVisiblePoll', () => {
     expect(run).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(10 * MIN);
     expect(run).toHaveBeenCalledTimes(11);
+    stop();
+  });
+
+  it('R-1256: an alert came in: it looks at once, once for ten alerts together, and then keeps its pace', async () => {
+    const tab = fakeTab();
+    const run = vi.fn();
+    const stop = startVisiblePoll(run, MIN, tab.host);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(run).toHaveBeenCalledTimes(1);
+    tab.ring();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 9; i += 1) tab.ring();
+    await vi.advanceTimersByTimeAsync(NEWS_GAP_MS);
+    expect(run).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(MIN - 1);
+    expect(run).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(run).toHaveBeenCalledTimes(4);
+    stop();
+    tab.ring();
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(run).toHaveBeenCalledTimes(4);
+  });
+
+  it('R-1256: an alert during a slow look: one more look after it', async () => {
+    const tab = fakeTab();
+    let end: () => void = () => undefined;
+    const run = vi.fn(() => new Promise<void>((resolve) => (end = resolve)));
+    const stop = startVisiblePoll(run, MIN, tab.host);
+    tab.ring();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(run).toHaveBeenCalledTimes(1);
+    end();
+    await vi.advanceTimersByTimeAsync(NEWS_GAP_MS);
+    expect(run).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it('R-1256: an alert with the tab hidden asks nothing; back in view it looks at once, also after 5 seconds', async () => {
+    const tab = fakeTab();
+    const run = vi.fn();
+    const stop = startVisiblePoll(run, MIN, tab.host);
+    await vi.advanceTimersByTimeAsync(0);
+    tab.hide();
+    tab.ring();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(run).toHaveBeenCalledTimes(1);
+    tab.show();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run).toHaveBeenCalledTimes(2);
     stop();
   });
 

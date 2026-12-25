@@ -67,6 +67,9 @@ CAUSES = {
                                     "fallback); lock: the exact allow line and its test",
     "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
                             "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
+    "test-guesses-the-app": "a new phone test was written on a guess about the app (how many rows, which process runs), not "
+                            "read in the app's code; lock: the flow makes its own start state and checks it (row 4 is there, "
+                            "row 5 is not) before the first step that needs it",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
@@ -540,7 +543,8 @@ def next_number(*row_lists):
 
 
 def id_problems(rows, main_rows):
-    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault. PURE."""
+    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault; and for a run id on
+    2+ rows (R-1294: main went red twice on 25 Dec 2026, runs 51807391546 and 51810159382). PURE."""
     out, count = [], {}
     for r in rows:
         count[r.get("id")] = count.get(r.get("id"), 0) + 1
@@ -554,6 +558,14 @@ def id_problems(rows, main_rows):
             named.add(rid)
             out.append(f"{rid} on this branch is another fault than {rid} on main "
                        f"({str(m.get('signature', ''))[:80]}): {RENUMBER}")
+    held = {}
+    for r in rows:
+        for run in r.get("runs") or ():
+            held.setdefault(run, []).append(str(r.get("id")))
+    for run, ids in sorted(held.items(), key=lambda kv: str(kv[0])):
+        if len(ids) > 1:
+            out.append(f"run {run} stands in {len(ids)} rows ({', '.join(ids)}): one run belongs to one row, so write "
+                       f"its faults in one row")
     return out
 
 

@@ -88,7 +88,8 @@
       { "package": "kt:androidx.wear.ongoing", "why": "The watch's ongoing-workout icon." },
       { "package": "kt:java.", "why": "The language itself." },
       { "package": "kt:kotlin.", "why": "The language itself." },
-      { "package": "kt:kotlinx.", "why": "The language itself." }
+      { "package": "kt:kotlinx.", "why": "The language itself." },
+      { "package": "kt:org.json", "why": "Android's own reader for the small text a watch set is kept in (SetSender.kt); it sends nothing." }
     ],
     "stores": [
       { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
@@ -985,6 +986,24 @@
       }
     },
     {
+      "id": "desk-message-marks",
+      "what": "Who at the desk opened WhatsApp for which member, with which ready message, and when. No phone number, no words of the message, no amount",
+      "from": "admin app",
+      "to": "gym server (gym_message_marks)",
+      "platform": "web",
+      "who_sees": "the gym's staff (shown for 3 days)",
+      "why": "two people at the desk do not send the same message twice",
+      "keep_for": "7 days",
+      "how_deleted": "by itself after 7 days; at once when the gym deletes the member; HQ gym delete",
+      "switch": "none: part of the gym's own records",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/E",
+      "notice_section_hi": "hi-collect/E",
+      "source_link": "supabase/migrations/0196_member_told_right.sql",
+      "code": { "tables": ["supabase:public.gym_message_marks"] }
+    },
+    {
       "id": "admin-browser-copy",
       "what": "A copy of the gym's records on each device a staff member signs in on, and the waiting list of things made offline",
       "from": "admin app",
@@ -1112,7 +1131,7 @@
       "who_sees": "the gym owner; Anthropic processes it",
       "why": "understand the request and get a change ready",
       "keep_for": "requests 400 days, then only the credit count; Anthropic: unknown, read the source link",
-      "how_deleted": "nightly clean-up after 400 days",
+      "how_deleted": "nightly clean-up after 400 days; the gym's limits and day counts on the web server go with the gym (R-1254)",
       "switch": "secret CLAUDE_ASSIST_KEY or CLAUDE_HELP_KEY",
       "live_or_test": "on when the key is set",
       "under18": "keep",
@@ -1228,6 +1247,24 @@
       "notice_section_hi": "hi-collect/D, hi-keep",
       "source_link": "deploy/panel/migrations/0001_feedback.sql",
       "code": { "tables": ["panel:feedback"] }
+    },
+    {
+      "id": "contact-mail",
+      "what": "An email to MettleUp's contact address: the sender's email address and name, the address for answers, the subject, the first 4,000 letters of the text and Cloudflare's check of the sender. No attached files in HQ; the copy in Gmail is the whole email with its files",
+      "from": "a person's mail program, through Cloudflare Email Routing",
+      "to": "web server D1 (feedback, source email); Gmail (full copy)",
+      "platform": "web, server",
+      "who_sees": "MettleUp (HQ); Google hosts the copy",
+      "why": "answer the person fast, also when Gmail takes the email late",
+      "keep_for": "in HQ: 1 year; emails from robots 30 days; emails marked as not real 30 days after that; in Gmail until MettleUp deletes them",
+      "how_deleted": "nightly clean-up (deploy/hq/web.js); Delete in HQ; by hand in Gmail",
+      "switch": "the person sends it",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/D, others, keep",
+      "notice_section_hi": "hi-collect/D, hi-others, hi-keep",
+      "source_link": "deploy/mail/worker.js",
+      "code": { "tables": ["panel:feedback"], "markers": [{ "file": "deploy/mail/worker.js", "has": "mail/contact" }] }
     },
     {
       "id": "help-answers-claude",
@@ -1349,8 +1386,8 @@
       "platform": "Android, iPhone, web, server",
       "who_sees": "the gym's staff; the payment company",
       "why": "the member pays the gym",
-      "keep_for": "unknown: no clean-up or delete in the code for these tables (D9)",
-      "how_deleted": "none found (D9)",
+      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9)",
+      "how_deleted": "with the gym: HQ's gym delete (R-1254)",
       "switch": "Worker vars PAY_LIVE (off = test mode), JOIN_PAY, PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE; the gym connects a company",
       "live_or_test": "test",
       "under18": "keep",
@@ -1367,12 +1404,12 @@
       "id": "mettleup-billing",
       "what": "A gym paying MettleUp: the plan, amount, date, the UPI or bank reference the owner sends, online checkouts and receipts, plan changes and reminders; MettleUp's own payee details",
       "from": "admin app; HQ",
-      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details); the payment company for online checkouts",
+      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details, hq_deleted_gym_payments); the payment company for online checkouts",
       "platform": "web, server",
       "who_sees": "the gym owner; MettleUp",
       "why": "MettleUp's own billing and tax records",
-      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found",
-      "how_deleted": "none found",
+      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found; a copy without the payer's name field stays when the gym is deleted (R-1254)",
+      "how_deleted": "with the gym; the copy kept for tax: by hand, when the tax adviser says so",
       "switch": "online checkout: HQ var BILLING 'test' (off by default; no live mode in the code)",
       "live_or_test": "test",
       "under18": "not_collected",
@@ -1382,7 +1419,7 @@
       "code": {
         "hosts": ["api.razorpay.com", "sandbox.cashfree.com"],
         "in": ["deploy/hq/billing.js"],
-        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.platform_payment_details"]
+        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.hq_deleted_gym_payments", "supabase:public.platform_payment_details"]
       }
     },
     {
@@ -1483,7 +1520,7 @@
       "notice_section_en": "others",
       "notice_section_hi": "hi-others",
       "source_link": "https://www.cloudflare.com/cloudflare-customer-dpa/",
-      "code": { "bindings": ["panel:d1_databases:WEB", "hq:d1_databases:WEB"] }
+      "code": { "bindings": ["panel:d1_databases:WEB", "hq:d1_databases:WEB", "mail:d1_databases:WEB"] }
     },
     {
       "id": "d1-time-travel",
@@ -1537,7 +1574,7 @@
       "notice_section_en": "keep",
       "notice_section_hi": "hi-keep",
       "source_link": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
-      "code": { "bindings": ["panel:observability", "hq:observability", "gate:observability"] }
+      "code": { "bindings": ["panel:observability", "hq:observability", "gate:observability", "mail:observability"] }
     },
     {
       "id": "hq-support-access",
@@ -1749,6 +1786,24 @@
       "notice_section_hi": "hi-collect/C",
       "source_link": "apps/mobile/android/wear/src/main/AndroidManifest.xml",
       "code": { "packages": ["kt:androidx.health.services.client"] }
+    },
+    {
+      "id": "watch-steps",
+      "what": "Steps of the day from the watch's own count, while a workout is open",
+      "from": "watch sensor",
+      "to": "the watch screen only",
+      "platform": "Wear OS",
+      "who_sees": "the member",
+      "why": "show the steps while resting",
+      "keep_for": "not saved or sent",
+      "how_deleted": "not kept",
+      "switch": "the watch's Physical activity permission",
+      "live_or_test": "live",
+      "under18": "not_collected",
+      "notice_section_en": "collect/C",
+      "notice_section_hi": "hi-collect/C",
+      "source_link": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt",
+      "code": { "markers": [{ "file": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt", "has": "STEPS_DAILY" }] }
     },
     {
       "id": "google-play-delivery",

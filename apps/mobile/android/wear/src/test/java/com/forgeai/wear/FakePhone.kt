@@ -10,7 +10,8 @@ import org.json.JSONObject
  * Layer hands them over. Like the real phone, it ignores a Done for a set that is ticked already.
  *
  * [old]: a phone app from before the change watch-and-phone-agree (no link, workoutStart, openOnWatch, and no
- * ringThroughDnd in the workout item). [link]: which install of the phone app this is.
+ * ringThroughDnd in the workout item), which also names no row for a set with an empty box (R-1164). [link]: which
+ * install of the phone app this is.
  */
 internal class FakePhone(
   private val ctx: Context,
@@ -136,18 +137,21 @@ internal class FakePhone(
     }
     val entry = SetEntry(wOn = true, rOn = true, w = s.w, r = s.r, unit = "kg", step = 2.5, warm = s.warm, rpe = s.rpe, rest = s.rest, wNeed = true)
     val goal = LogMath.setLine(s.w, s.r, entry)
-    // The phone names no row while a box is empty (WorkoutCard.keep: an "open" row has nothing to save).
-    val named = if (s.w == null || s.r == null) "" else row(s)
-    workout(title = s.exercise, text = "${s.label} · $goal", done = named,lines = NextSet(s.label, "", goal), entry = entry)
+    // R-1164: a set with an empty box has its row too, with "open" true. A phone app from before that names none.
+    val named = if (old && isOpen(s)) "" else row(s)
+    workout(title = s.exercise, text = "${s.label} · $goal", done = named, lines = NextSet(s.label, "", goal), entry = entry)
   }
 
-  /** The row of [s] as the phone writes it (restCard.ts rowJson). */
+  /** The phone's own tick cannot save [s] yet: a box is empty. */
+  private fun isOpen(s: PhoneSet): Boolean = s.w == null || s.r == null
+
+  /** The row of [s] as the phone writes it (restCard.ts rowJson): with an empty box "open" is true, "values" null. */
   fun row(s: PhoneSet): String = JSONObject()
     .put("workout", workoutStart)
     .put("exKey", s.exercise)
     .put("setKey", s.setKey)
-    .put("open", false)
-    .put("values", "${s.w}|${s.r}")
+    .put("open", isOpen(s))
+    .put("values", if (isOpen(s)) JSONObject.NULL else "${s.w}|${s.r}")
     .put("label", s.label)
     .toString()
 

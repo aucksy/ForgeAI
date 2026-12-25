@@ -3,7 +3,7 @@
  *
  * Month by month, six numbers, each read from the rows the admin app already holds (no server or
  * database change):
- *  - Money collected      receipts by their date; cancelled (voided) receipts never count
+ *  - Fees collected       receipts by their date; cancelled (voided) receipts never count
  *                         (the Money screen's collectionSummary rule)
  *  - Active members       members with a running plan on the month's last day (today for this month)
  *  - New members          members whose join date falls in the month
@@ -446,7 +446,7 @@ export function growthReport(s: GrowthSnapshot, today: DateISO): GrowthReport {
 export function metricLabel(metric: GrowthMetric): string {
   switch (metric) {
     case 'money':
-      return 'Money collected';
+      return 'Fees collected';
     case 'active':
       return 'Active members';
     case 'joined':
@@ -466,9 +466,9 @@ export function metricHint(metric: GrowthMetric): string {
     case 'money':
       return 'Fees received in the month. Cancelled receipts are not counted.';
     case 'active':
-      return 'Members with a running plan on the last day of the month.';
+      return `Members with a running plan on the last day of the month (this month: today). Plans shorter than ${MIN_TERM_DAYS} days are not counted. Members you archived later are counted, and so are pass members with a running plan. So the number on Today can be different.`;
     case 'joined':
-      return 'Members who joined in the month.';
+      return 'Members who joined in the month, including those you archived later.';
     case 'renewal':
       return `Of the members whose plan ended in the month, how many took a new plan within ${RENEW_GRACE_DAYS} days.`;
     case 'lost':
@@ -515,7 +515,7 @@ export function summaryLines(r: GrowthReport): string[] {
   const dir = (a: number, b: number) => (a > b ? 'up' : 'down');
   const money = c.money;
   if (money.change !== null && money.after !== null && money.before !== null) {
-    lines.push(money.change === 0 ? 'Money collected: about the same each month' : `Money collected: ${dir(money.after, money.before)} ${Math.abs(money.change)}% a month`);
+    lines.push(money.change === 0 ? 'Fees collected: about the same each month' : `Fees collected: ${dir(money.after, money.before)} ${Math.abs(money.change)}% a month`);
   }
   const active = c.active;
   if (active.after !== null && active.before !== null && active.before > 0) {
@@ -569,7 +569,7 @@ export const GROWTH_CSV_HEADERS = [
   'Month',
   'Part',
   'Month finished',
-  'Money collected (INR)',
+  'Fees collected (INR)',
   'Active members at month end',
   'New members',
   'Plans ended',
@@ -579,13 +579,15 @@ export const GROWTH_CSV_HEADERS = [
   'Renewal rate (%)',
   'Check-ins',
   'Visits per member',
+  // R-1202: last, so every older column keeps its place.
+  'Final',
 ] as const;
 
 export function phaseWords(phase: MonthPhase): string {
   return phase === 'before' ? 'Before MettleUp' : phase === 'start' ? 'Started MettleUp' : 'Since MettleUp';
 }
 
-/** Every month worked out, oldest first, the same figures the page shows. */
+/** Every month worked out, oldest first. "Final" is the page's own rule: the page hides renewals and members lost until then. */
 export function growthCsvRows(r: GrowthReport): CsvValue[][] {
   return r.rows.map((row) => [
     monthLabel(row.month),
@@ -601,5 +603,6 @@ export function growthCsvRows(r: GrowthReport): CsvValue[][] {
     row.renewalRate === null ? '' : Math.round(row.renewalRate * 100),
     row.visits,
     row.visitsPerMember === null ? '' : Math.round(row.visitsPerMember * 10) / 10,
+    row.settled ? 'Yes' : 'Not yet',
   ]);
 }

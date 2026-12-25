@@ -7,7 +7,8 @@
  * screen's totals for the same month.
  */
 
-import { addMonths, dateISOFromEpoch, monthKey, toISO } from './dates';
+import { addMonths, dateISOFromEpoch, monthKey, toISO, type DateISO } from './dates';
+import { gstAppliesTo } from './gst';
 import { sumPaise, type Paise } from './money';
 import { takenHere } from './payments';
 import type { Expense, ExpenseCategory, Payment } from '../types';
@@ -133,6 +134,27 @@ export interface ShopTakings {
   updatedAt: number;
 }
 
+/** The shop orders handed over from `from` to `to`, both days in (R-1207, line 37). PURE. */
+export function shopTakingsP(orders: readonly ShopTakings[], from: DateISO, to: DateISO): Paise {
+  return sumPaise(
+    orders
+      .filter((o) => {
+        const day = dateISOFromEpoch(o.updatedAt);
+        return o.status === 'collected' && day >= from && day <= to;
+      })
+      .map((o) => o.totalP),
+  );
+}
+
+/** The server gives only the newest orders, this many (owner_orders, supabase/migrations/0002_shop.sql). */
+const SHOP_ORDERS_MAX = 300;
+
+/** R-1207, line 37: can orders be missing from the days since `from`? The list is full and starts after that day. PURE. */
+export function shopOrdersCut(orders: readonly { createdAt: number }[], from: DateISO): boolean {
+  if (orders.length < SHOP_ORDERS_MAX) return false;
+  return dateISOFromEpoch(orders.reduce((oldest, o) => Math.min(oldest, o.createdAt), Infinity)) > from;
+}
+
 /** Collection (fees and shop), kharcha and munafa (profit) for one `'YYYY-MM'` month. */
 export function monthSummary(
   payments: readonly Payment[],
@@ -143,10 +165,21 @@ export function monthSummary(
   const feesP = sumPaise(
     payments.filter((p) => takenHere(p) && monthKey(p.paidOn) === month).map((p) => p.amountP),
   );
-  const shopP = sumPaise(
-    shopOrders.filter((o) => o.status === 'collected' && monthKey(dateISOFromEpoch(o.updatedAt)) === month).map((o) => o.totalP),
-  );
+  const { from, to } = monthBounds(month);
+  const shopP = shopTakingsP(shopOrders, from, to);
   const collectedP = feesP + shopP;
   const spentP = sumPaise(expenses.filter((e) => monthKey(e.spentOn) === month).map((e) => e.amountP));
   return { feesP, shopP, collectedP, spentP, profitP: collectedP - spentP };
+}
+
+/**
+ * R-1207, line 14: is there GST in the money taken from `from` to `to` (both days in)? The rule of the
+ * receipt (receiptDoc.ts): the GSTIN the gym had when the money was taken; an old record without that
+ * field uses the one of today; null means there was none.
+ */
+export function gstInDays(payments: readonly Payment[], from: DateISO, to: DateISO, gymGstin: string | null): boolean {
+  return payments.some(
+    (p) =>
+      !p.voided && p.paidOn >= from && p.paidOn <= to && gstAppliesTo(p.gstinAtSale === undefined ? gymGstin : p.gstinAtSale),
+  );
 }

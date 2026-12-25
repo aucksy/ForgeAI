@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { previewImportMoney } from '../../src/crm/data/importPreview';
 import { emptySnapshot, LocalCrmData, memoryStore, SCHEMA_VERSION } from '../../src/crm/data/local';
 import { planImport, guessColumns, termsPreview } from '../../src/crm/logic/importMembers';
+import { makePlan } from './fixtures';
 
 const TODAY = '2026-10-17';
 
@@ -41,6 +42,7 @@ describe('U-A10: the import preview says the money the receipts will really hold
       duesP: 150000,
       duesMembers: 1,
       owing: [{ name: 'Ravi Kumar', plan: 'Quarterly', amountP: 150000, booked: false }],
+      plans: [{ name: 'Quarterly', unit: 'month', count: 3 }, { name: 'Monthly', unit: 'month', count: 1 }],
     });
   });
 
@@ -60,6 +62,77 @@ describe('U-A10: the import preview says the money the receipts will really hold
   it('single payments on separate rows still add up (C7-37)', async () => {
     const rows = [SHEET[0]!, ['Riya', '9876543210', 'Quarterly', '01/08/2026', '31/10/2026', '4500', '2000', '01/08/2026'], ['Riya', '9876543210', 'Quarterly', '01/08/2026', '31/10/2026', '4500', '2500', '01/09/2026']];
     const { adds, terms } = inputs(rows);
-    expect(await previewImportMoney(emptySnapshot(1, 'Gym'), adds, terms, TODAY)).toEqual({ receipts: 2, paidP: 450000, ...NOTHING_ELSE });
+    expect(await previewImportMoney(emptySnapshot(1, 'Gym'), adds, terms, TODAY)).toEqual({
+      receipts: 2,
+      paidP: 450000,
+      ...NOTHING_ELSE,
+      plans: [{ name: 'Quarterly', unit: 'month', count: 3 }],
+    });
+  });
+});
+
+describe('desk-day-fixes: the plans the import will make, with their lengths', () => {
+  const HEAD = ['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till'];
+  const plansOf = async (rows: string[][], snapshot = emptySnapshot(1, 'Gym')) => {
+    const { adds, terms } = inputs([HEAD, ...rows]);
+    return (await previewImportMoney(snapshot, adds, terms, TODAY))?.plans;
+  };
+
+  it('the owner reads the preview', async () => {
+    // One name in two spellings of capitals is one plan, as the import makes it.
+    expect(
+      await plansOf([
+        ['Ravi Kumar', '9829050001', 'Gold 1500 Monthly', '01/10/2026', ''],
+        ['Sita Devi', '9829050002', 'gold 1500 monthly', '02/10/2026', ''],
+        ['Asha Verma', '9829050003', '3 days a week monthly', '03/10/2026', ''],
+      ]),
+    ).toEqual([
+      { name: 'Gold 1500 Monthly', unit: 'month', count: 1 },
+      { name: '3 days a week monthly', unit: 'month', count: 1 },
+    ]);
+  });
+
+  it('a member stands in the file more than once', async () => {
+    expect(
+      await plansOf([
+        ['Ravi Kumar', '9829050001', 'Monthly', '01/08/2026', '31/08/2026'],
+        ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'],
+      ]),
+    ).toEqual([
+      { name: 'Monthly', unit: 'month', count: 1 },
+      { name: 'Quarterly', unit: 'month', count: 3 },
+    ]);
+    // A near name on the same dates is the same plan for the import, so the list has it once.
+    expect(
+      await plansOf([
+        ['Ravi Kumar', '9829050001', 'Quarterly', '01/08/2026', '31/10/2026'],
+        ['Ravi Kumar', '9829050001', 'Quartely', '01/08/2026', '31/10/2026'],
+      ]),
+    ).toEqual([{ name: 'Quarterly', unit: 'month', count: 3 }]);
+  });
+
+  it('the gym has a plan of that name', async () => {
+    const snapshot = { ...emptySnapshot(1, 'Gym'), plans: [makePlan({ name: 'Gold 1500 Monthly', durationCount: 2 })] };
+    expect(await plansOf([['Ravi Kumar', '9829050001', 'Gold 1500 Monthly', '01/10/2026', '']], snapshot)).toEqual([]);
+    // The import itself: the plan of the gym is used, and it still runs 2 months.
+    const { adds, terms } = inputs([HEAD, ['Ravi Kumar', '9829050001', 'Gold 1500 Monthly', '01/10/2026', '']]);
+    const db = new LocalCrmData({ store: memoryStore(JSON.stringify({ version: SCHEMA_VERSION, snapshot })), today: () => TODAY });
+    await db.createMembers(adds.map((d) => ({ ...d, importId: 'real' })));
+    await db.importTerms(terms, 'real');
+    const after = await db.load();
+    expect(after.plans.map((p) => [p.name, p.durationUnit, p.durationCount])).toEqual([['Gold 1500 Monthly', 'month', 2]]);
+    expect(after.memberships.map((m) => m.planId)).toEqual([snapshot.plans[0]!.id]);
+  });
+
+  it('rows with dates and no plan name', async () => {
+    expect(await plansOf([['Ravi Kumar', '9829050001', '', '01/10/2026', '31/10/2026']])).toEqual([{ name: 'Imported plan', unit: 'month', count: 1 }]);
+  });
+
+  it('the list cannot be worked out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { adds, terms } = inputs([HEAD, ['Ravi Kumar', '9829050001', 'Monthly', '01/10/2026', '']]);
+    // The same person twice: the copy refuses the save, as the import would.
+    expect(await previewImportMoney(emptySnapshot(1, 'Gym'), [...adds, ...adds], terms, TODAY)).toBeNull();
+    vi.restoreAllMocks();
   });
 });

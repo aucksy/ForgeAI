@@ -15,7 +15,7 @@ import type { DateISO } from '../logic/dates';
 import { MARKED_PAID_NOTE } from '../logic/importTerms';
 import { isBooked, isChased, unpaidForMembership } from '../logic/membership';
 import { sumPaise, type Paise } from '../logic/money';
-import type { MemberDraft, Payment } from '../types';
+import type { DurationUnit, MemberDraft, Payment } from '../types';
 import type { CrmSnapshot, ImportTermItem } from './adapter';
 import { LocalCrmData, memoryStore, SCHEMA_VERSION } from './local';
 
@@ -36,6 +36,8 @@ export interface ImportMoneyPreview {
   bookedP: Paise;
   /** Who owes more after this import, plan by plan, in file order. */
   owing: ImportOwing[];
+  /** The plans the import would make, in the order it makes them (a plan the gym already has is not one of them). */
+  plans: { name: string; unit: DurationUnit; count: number }[];
 }
 
 export interface ImportOwing {
@@ -100,6 +102,10 @@ export async function previewImportMoney(
       duesMembers: new Set(added.filter((o) => !o.booked).map((o) => o.memberId)).size,
       bookedP: sumPaise(owing.filter((o) => o.booked).map((o) => o.amountP)),
       owing,
+      plans: after.plans
+        .filter((p) => p.importId === PREVIEW_ID)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((p) => ({ name: p.name, unit: p.durationUnit, count: p.durationCount })),
     };
   } catch (e) {
     // The import itself says why when the owner taps Add; the line just leaves the money out.

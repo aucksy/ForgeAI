@@ -6,7 +6,9 @@
  * JSON (exactly what MettleUp holds) for a move that wants every field. PURE except `downloadGymData`.
  */
 import type { CrmSnapshot } from '../data/adapter';
-import { dateISOFromEpoch, formatDay } from './dates';
+import { IST_OFFSET_MS, dateISOFromEpoch, formatDay } from './dates';
+import { loadPart } from './panelUpdate';
+import { withoutFriendMark } from './referrals';
 
 /**
  * Launch audit 3 Nov 2026: "Last downloaded on 3 Nov 2026 from this browser." under the download
@@ -25,7 +27,8 @@ export interface ExportSheet {
 }
 
 const rupees = (paise: number) => Math.round(paise) / 100;
-const when = (ms: number | null | undefined) => (ms ? new Date(ms).toISOString().replace('T', ' ').slice(0, 16) : null);
+/** India time (R-1202; it was UTC, 5 and a half hours behind). */
+const when = (ms: number | null | undefined) => (ms ? new Date(ms + IST_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 16) : null);
 
 /** The gym's records as sheets. Header row first. Voided and cancelled rows are kept, and say so. */
 export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportSheet[] {
@@ -47,7 +50,7 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
         ['Memberships', s.memberships.length],
         ['Payments', s.payments.length],
         ['Check-ins', s.visits.length],
-        ['Money', 'In rupees. Dates are year-month-day.'],
+        ['Money', 'In rupees. Dates are year-month-day. Times are India time.'],
       ],
     },
     {
@@ -74,7 +77,7 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
       rows: [
         ['Membership id', 'Member', 'Member id', 'Plan', 'Starts', 'Ends', 'Price (Rs)', 'List price (Rs)', 'Joining fee (Rs)', 'Cancelled', 'Sold by', 'Notes', 'Discount reason', 'Pay the rest by'],
         ...s.memberships.map((m) => [
-          m.id, name(m.memberId), m.memberId, m.planName, m.startsOn, m.endsOn, rupees(m.priceP), rupees(m.listPriceP), rupees(m.joiningFeeP), m.cancelled, m.soldBy, m.notes,
+          m.id, name(m.memberId), m.memberId, m.planName, m.startsOn, m.endsOn, rupees(m.priceP), rupees(m.listPriceP), rupees(m.joiningFeeP), m.cancelled, m.soldBy, m.notes ? withoutFriendMark(m.notes) : m.notes,
           // R-893: why the price was lowered, and the pay-by day (blank when none).
           m.discountReason ?? '', m.dueOn ?? '',
         ]),
@@ -110,12 +113,12 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
 /** "Shakti Gym data 2026-10-21" — a file name any phone or computer accepts. PURE. */
 export function exportFileBase(gymName: string, now: Date = new Date()): string {
   const safe = gymName.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Gym';
-  return `${safe} data ${now.toISOString().slice(0, 10)}`;
+  return `${safe} data ${dateISOFromEpoch(now.getTime())}`;
 }
 
 /** Saves the Excel file and the full JSON copy. */
 export async function downloadGymData(s: CrmSnapshot, saveText: (name: string, text: string, mime: string) => void): Promise<void> {
-  const XLSX = await import('xlsx');
+  const XLSX = await loadPart(() => import('xlsx'));
   const book = XLSX.utils.book_new();
   for (const sheet of gymExportSheets(s)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
   const base = exportFileBase(s.gym.name);

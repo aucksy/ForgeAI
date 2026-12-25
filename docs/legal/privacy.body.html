@@ -1,5 +1,5 @@
 <h1>MettleUp privacy notice</h1>
-<p class="muted">Last updated: 21 Dec 2026. What changed is at the end.</p>
+<p class="muted">Last updated: 25 Dec 2026. What changed is at the end.</p>
 
 <h2>In short</h2>
 <ul class="sum">
@@ -124,7 +124,7 @@
 <li><strong>"Sleep and workouts":</strong> the app reads last night's sleep (its start, end and stages) on your phone. After a lighter workout, it tells you if you slept under 6 hours. Sleep data is not stored, not backed up and not sent anywhere.</li>
 </ul>
 <p>Data from Health Connect never goes to your gym, to advertisers or to any AI. MettleUp's use of information received from Health Connect follows the Health Connect Permissions Policy, including the Limited Use requirements. To stop, tap "Stop and remove MettleUp's access" on that page, or change it in Health Connect.</p>
-<p><strong>Your watch:</strong> the phone and watch apps send your workout to each other directly, through Google Play services on your own devices. During a workout, the watch shows your heart rate from its own sensor. Your heart rate is not saved or sent. The phone reads the watch app's version, so it can tell you when an update is ready.</p>
+<p><strong>Your watch:</strong> the phone and watch apps send your workout to each other directly, through Google Play services on your own devices. During a workout, the watch shows your heart rate from its own sensor. Your heart rate is not saved or sent. If you allow it on the watch, the watch also shows the steps it counted today, during a workout. MettleUp does not save or send your steps. You can turn this off in the watch's settings. The phone reads the watch app's version, so it can tell you when an update is ready.</p>
 
 <h3>D. Help, feedback and crash reports</h3>
 <ul>
@@ -139,6 +139,7 @@
 <li><strong>Help questions:</strong> to write an instant answer, Anthropic's Claude AI reads your message, the app, the screen and the app version. Mobile numbers, emails and ID numbers you type are hidden before any AI sees them. Anthropic does not use it to train its AI. Our own reply is saved with your question.</li>
 <li><strong>Our replies:</strong> when our team writes you a reply, Google Gemini may reword it so it reads clearly. Gemini then sees our draft, which can quote your message. Mobile numbers, emails and ID numbers you type are hidden before any AI sees them. We keep only a monthly count of this.</li>
 <li><strong>Spoken feedback (the "Speak" button):</strong> your recording goes through our server to Groq, which turns it into text. We do not keep the recording. Groq says it keeps no data from such requests by default; when it keeps a log to fix a fault or look into misuse, it keeps it for up to 30 days, in the USA. To stop misuse, we count how many recordings each phone and each coded internet address makes a day.</li>
+<li><strong>Emails to contact@mettleup.fit:</strong> we keep your email address, your name if your email shows it, the subject and the text in MettleUp HQ, our own system, so that we can answer fast. Attached files are not kept there. A full copy of your email, with its files, goes to our Gmail inbox.</li>
 <li><strong>"Add my watch's screen log"</strong> (Android with a Wear OS watch only; off unless you switch it on): the times your watch screen turned on, off or dim, and your watch's Battery Saver and screen settings.</li>
 <li><strong>Crash reports:</strong> when the app crashes, it sends a short error message, where in the app it broke, the screen and the app version. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
 <li><strong>Sign in with your phone number:</strong> when you verify your mobile number in the app, we look for it on the member and staff lists of gyms that use MettleUp, only to show you your own gym and your role there. You prove the number by sending us one WhatsApp message. WhatsApp (Meta) tells us which number sent it, and we keep only a coded form of the number and of the code, for 2 days. The number itself is kept locked (encrypted) only until the check finishes. MettleUp's WhatsApp number may write back to say whether the check worked; we send you nothing else. The gym search keeps no number. The proven number also makes your MettleUp account (section 4A).</li>
@@ -183,8 +184,8 @@
 <thead><tr><th>Company</th><th>What it does for us</th><th>What it gets</th><th>Where</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>Our main database</td><td>Everything we keep on our server</td><td>Mumbai, India</td></tr>
-<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions and our replies, crash reports, website forms and demo requests, phone verification, how much each gym uses the AI helpers, gyms' online payment requests, and each gym's payment company keys, kept sealed. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
-<tr><td>Google</td><td>Sign-in with Google. Firebase carries pop-ups to Android phones. Google Play delivers the app, and checks MettleUp Plus purchases made on Android for us. When you open a gym's link without the app, Google Play gets that gym's code, so the app can open your gym after you install it. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup, on Android.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message; the purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
+<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions and our replies, emails to contact@mettleup.fit, crash reports, website forms and demo requests, phone verification, how much each gym uses the AI helpers, gyms' online payment requests, and each gym's payment company keys, kept sealed. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
+<tr><td>Google</td><td>Sign-in with Google. Firebase carries pop-ups to Android phones. Google Play delivers the app, and checks MettleUp Plus purchases made on Android for us. When you open a gym's link without the app, Google Play gets that gym's code, so the app can open your gym after you install it. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Gmail keeps the copy of emails you send to contact@mettleup.fit. Google Drive is used only to bring back an old Drive backup, on Android.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message; the purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Apple</td><td>Sign-in with Apple on iPhone. Checks MettleUp Plus purchases made on iPhone for us. Gives you the iPhone test version of MettleUp through Apple's TestFlight app, and sends us any crash reports or feedback you choose to share</td><td>A code that stands for your Apple ID; your email address, or the private address Apple gives us if you choose "Hide My Email"; your name, if you share it; the purchase code of a MettleUp Plus purchase; through TestFlight: the crash reports your iPhone shares with app makers, and any feedback (text and screenshots) you choose to send, with your iPhone model and iOS version. TestFlight does not give us your name or email when you install from our public test link</td><td>Many countries, including the USA</td></tr>
 <tr><td>Anthropic (Claude)</td><td>Writes answers to help questions. Second choice for the member-list import. Understands AI Assistant requests, rewrites message drafts and writes workout plans from the gym's exercise list.</td><td>The help message; the member-list sample with personal details hidden; the owner's request with mobile numbers and emails hidden; the gym's plan, batch and trainer first names; for a workout plan, the goal, level, days and the owner's short notes, and the gym's exercise names</td><td>USA</td></tr>
 <tr><td>Groq</td><td>Turns spoken feedback and spoken AI Assistant requests into text</td><td>The recording. Groq says it keeps none by default; a log it keeps to fix a fault or look into misuse is kept for up to 30 days</td><td>USA</td></tr>
@@ -233,6 +234,8 @@
 <tr><td>A workout report you sent</td><td>30 days</td></tr>
 <tr><td>The code that lets pop-ups reach your phone</td><td>Until you leave the gym or turn messages off, or after 60 days unused. The pop-up notes: 30 days.</td></tr>
 <tr><td>Feedback, help questions and watch screen logs</td><td>1 year</td></tr>
+<tr><td>Emails to contact@mettleup.fit</td><td>In MettleUp HQ: 1 year. Emails from robots: 30 days. Emails that we mark as not real: 30 days after that. In our Gmail inbox: until we delete them.</td></tr>
+<tr><td>A request for a call from the admin app's sign-in page</td><td>30 days</td></tr>
 <tr><td>Voice recordings</td><td>Not kept by us. What Groq keeps is in section 5. The daily counts: 7 days.</td></tr>
 <tr><td>Crash reports</td><td>90 days. The error text on GitHub has no personal details and stays with the record of the fix.</td></tr>
 <tr><td>Demo form on our website</td><td>12 months, unless you become a customer</td></tr>
@@ -308,6 +311,7 @@
 <tr><td>Sharing you choose when you join: the summary for your trainers, which machines you use, and the code that lets your gym's pop-ups reach this phone (Android)</td><td>Your consent, given in the box when you join a gym, or on the screen that asks you to agree when this notice changes. Older app versions turn these on; for them, the legitimate interest of MettleUp and your gym in running the gym's features. Turn each one off with its switch in section 4B.</td></tr>
 <tr><td>Sharing that is off until you turn it on: showing your name to other members on the leaderboard, your workouts for gym mates, joining your gym's workout offer, and sending your gym a workout report</td><td>Your consent</td></tr>
 <tr><td>Health Connect (section 4C)</td><td>Your explicit consent, given on Health Connect's own permission screen</td></tr>
+<tr><td>Heart rate and steps on your watch (section 4C; Android only)</td><td>Your explicit consent, given on the watch</td></tr>
 <tr><td>The "Add my watch's screen log" switch (section 4D; Android only)</td><td>Your consent</td></tr>
 <tr><td>Help, feedback, spoken feedback and crash reports (section 4D)</td><td>Our legitimate interest in answering you and fixing the app</td></tr>
 <tr><td>Gym owners and staff (section 4E)</td><td>Our contract with your gym, and our legitimate interest in keeping sign-in safe, stopping misuse and keeping tax records</td></tr>
@@ -345,13 +349,18 @@
 
 <h2 id="changes">13. Changes to this notice</h2>
 <p>Before a change that affects you, we tell you in the app. The date at the top shows the latest version.</p>
-<p>Last updated: 21 Dec 2026. What changed on 21 December 2026:</p>
+<p>Last updated: 25 Dec 2026. What changed on 25 December 2026:</p>
+<ul>
+<li>Section 4C: the watch can now show the steps it counted today, if you allow it. MettleUp does not save or send them.</li>
+</ul>
+<p>What changed on 21 December 2026:</p>
 <ul>
 <li>Sections 2, 4B and 6: You can now ask your gym's desk to add you from the app. We send your name and verified number only when you tap "Ask the desk to add me".</li>
 <li>Sections 2 and 6: If the gym adds you as a member, the photo you added when joining stays as your member photo until the gym removes it.</li>
 <li>Section 5: The Apple row now says that Apple's TestFlight app gives you the iPhone test version of MettleUp, and sends us any crash reports or feedback you choose to share.</li>
 </ul>
 <p>Added after that, for gym owners and staff only: sections 4E and 6 now list the browsers you signed in with and requests for a new PIN.</p>
+<p>Added after that, for people who write to us or ask us for a call: sections 4D, 5 and 6 now say what we keep when you email contact@mettleup.fit or ask us for a call, and for how long.</p>
 <p>What changed on 15 December 2026:</p>
 <ul>
 <li>Sections 1 and 4A: you now need a MettleUp account to start using the app. You sign in with Google on Android and iPhone, or with Apple on iPhone. Accounts made earlier with a phone number keep working. If you used the app before, the app asks you once, and you can tap "Not now".</li>

@@ -36,14 +36,17 @@ import {
   type DietDraft,
   type DietFood,
   type DietMealDraft,
+  type DietPayload,
   type DietPlan,
 } from '../../logic/dietPlans';
+import { ownDiet } from '../../logic/ownForms';
 import { assignSummary } from '../../logic/workoutPlans';
 import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as bodyApi from '../../shop/bodyApi';
 import { errorWords } from '../../shop/logic';
 import { useCrm } from '../../store';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, Row, SectionTitle, Sheet, TextField, Toast, TOUCH, color, font, space } from '../kit';
+import { AppReachLine } from '../AppReachLine';
 import { AssignSection, ChoiceRow } from './WorkoutPlans';
 
 /** The line the list, the builder and the member's card show: where the member finds it. */
@@ -86,12 +89,14 @@ function useDietPlans() {
   }, [reload]);
 
   const save = useCallback(
-    async (d: DietDraft): Promise<DietPlan> => {
+    async (d: DietDraft, opened: DietDraft, tried: readonly DietPayload[] = []): Promise<DietPlan> => {
       if (!key) throw new Error('Put your gym online first.');
       const { payload, problem } = dietPayload(d);
       if (!payload) throw new Error(problem ?? 'Check the plan and try again.');
       try {
-        const saved = await bodyApi.saveDiet(key, payload);
+        // A saved plan: only what was changed since `opened` goes on top of the newest one (R-1205).
+        const newest = opened.id ? (await bodyApi.listDiets(key)).find((p) => p.id === opened.id) : null;
+        const saved = await bodyApi.saveDiet(key, ownDiet(opened, payload, newest, tried));
         setPlans((cur) => [saved, ...(cur ?? []).filter((p) => p.id !== saved.id)]);
         return saved;
       } catch (e) {
@@ -176,6 +181,7 @@ export function DietPlansScreen() {
         <p style={quiet}>Loading…</p>
       ) : (
         <>
+          <AppReachLine plans margin={`0 0 ${space.xs}px`} />
           <p style={{ ...quiet, fontSize: 13, margin: `0 0 ${space.lg}px` }}>{MEMBERS_SEE_DIET}</p>
           <Card style={{ marginBottom: space.lg }}>
             <SectionTitle>Plans</SectionTitle>
@@ -393,11 +399,13 @@ function DietPlanSheet({
   onSaved,
 }: {
   initial: DietDraft;
-  save: (d: DietDraft) => Promise<DietPlan>;
+  /** `opened`: the plan as this form first showed it; `tried`: as earlier taps on Save sent it without an answer. */
+  save: (d: DietDraft, opened: DietDraft, tried: readonly DietPayload[]) => Promise<DietPlan>;
   onClose: () => void;
   onSaved?: (plan: DietPlan, isNew: boolean) => void;
 }) {
   const [draft, setDraft] = useState<DietDraft>(initial);
+  const [tried, setTried] = useState<DietPayload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const isNew = !initial.id;
@@ -413,11 +421,12 @@ function DietPlanSheet({
 
   const submit = async () => {
     if (saving) return;
-    const { problem } = dietPayload(draft);
-    if (problem) return setError(problem);
+    const { payload, problem } = dietPayload(draft);
+    if (!payload) return setError(problem);
     setSaving(true);
+    setTried([...tried, payload]);
     try {
-      const plan = await save(draft);
+      const plan = await save(draft, initial, tried);
       onSaved?.(plan, isNew);
       onClose();
     } catch (e) {
@@ -519,7 +528,7 @@ export function MemberDietCard({ memberId, memberName }: { memberId: string; mem
     setBusy(plan.id);
     setSendError(null);
     try {
-      await save(dietWithMember(plan, memberId));
+      await save(dietWithMember(plan, memberId), draftOfDiet(plan));
       setSending(false);
       flash(`“${plan.title}” sent to ${memberName}.`);
     } catch (e) {
@@ -530,11 +539,15 @@ export function MemberDietCard({ memberId, memberName }: { memberId: string; mem
   };
 
   const stopOne = async (plan: DietPlan) => {
+    if (busy) return;
+    setBusy(plan.id);
     try {
-      await save(dietWithoutMember(plan, memberId));
+      await save(dietWithoutMember(plan, memberId), draftOfDiet(plan));
       flash(`${memberName} no longer gets “${plan.title}”.`);
     } catch (e) {
       flash(e instanceof Error ? e.message : 'Could not change it. Try again.');
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -581,7 +594,7 @@ export function MemberDietCard({ memberId, memberName }: { memberId: string; mem
                   <div style={{ fontSize: 12, color: color.inkMuted }}>{dietSizeWords(p)}</div>
                 </div>
                 {byName && (
-                  <Button variant="quiet" needsInternet ariaLabel={`Stop sending ${p.title} to ${memberName}`} onClick={() => void stopOne(p)}>
+                  <Button variant="quiet" needsInternet disabled={busy !== null} data-testid="r1205-stop-diet" ariaLabel={`Stop sending ${p.title} to ${memberName}`} onClick={() => void stopOne(p)}>
                     Stop sending
                   </Button>
                 )}

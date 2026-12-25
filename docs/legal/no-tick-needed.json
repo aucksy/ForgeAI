@@ -1,0 +1,12 @@
+{
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device: not saved, not sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "notices": [
+    {
+      "notice": "2026-12-25",
+      "tick": "2026-12-21",
+      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone.",
+      "en": "41e7af7376928bc4c4ce35df96a29f4af479dfb410fd00245185a64911ed21e2",
+      "hi": "4e9890378a7f6c89164fdebb235869e9a56e05dfa94c24da27063eeea51285ba"
+    }
+  ]
+}

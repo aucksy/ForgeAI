@@ -16,6 +16,7 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   parseGender,
+  parseImportMoney,
   parseImportPhone,
   parseSheetDate,
   pastYear,
@@ -32,6 +33,23 @@ import {
 import { makeMember } from './fixtures';
 
 const TODAY = '2026-10-15';
+
+// R-1201 (D5): every comma was removed, so "1499,50" was read as ₹1,49,950.
+describe('parseImportMoney: a decimal comma', () => {
+  it('"1499,50" is ₹1,499.50', () => {
+    expect(parseImportMoney('1499,50')).toBe(149_950);
+    expect(parseImportMoney('Rs. 1499,50')).toBe(149_950);
+    expect(parseImportMoney('1499,5')).toBe(149_950);
+  });
+
+  it('still works: commas that group, "/-" and "k"', () => {
+    expect(parseImportMoney('1,500')).toBe(150_000);
+    expect(parseImportMoney('150,000')).toBe(15_000_000);
+    expect(parseImportMoney('1,00,000')).toBe(10_000_000);
+    expect(parseImportMoney('Rs. 1,500/-')).toBe(150_000);
+    expect(parseImportMoney('1.5k')).toBe(150_000);
+  });
+});
 
 describe('guessColumns', () => {
   it('reads plain English headers', () => {
@@ -483,6 +501,21 @@ describe('planImport', () => {
     expect(p.rows[0]!.existing?.id).toBe(riya.id);
     expect(rowVerdict(p.rows[0]!)).toBe('Already a member (Riya Sharma)');
     expect(rowVerdict(p.rows[1]!)).toBe('Already a member (Old Amit, archived)');
+  });
+
+  it('R-1207: says that an archived member comes back when the file brings a new plan', () => {
+    const old = makeMember({ fullName: 'Old Amit', phone: '+919876500001', archived: true, updatedAt: Date.parse('2026-10-10T12:00:00+05:30') });
+    const row = plan([['Amit', '9876500001']], [old]).rows[0]!;
+    const withTerm = (startsOn: string, endsOn: string) => ({
+      ...row,
+      term: { planName: 'Monthly', startsOn, endsOn, priceP: 0, paidP: 0, paidOn: startsOn, length: { unit: 'month' as const, count: 1 } },
+    });
+    const plain = 'Already a member (Old Amit, archived)';
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), TODAY)).toBe(`${plain}. Back on your Members list if this plan is new`);
+    expect(rowVerdict(withTerm('2026-10-09', TODAY), TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', '2026-10-14'), TODAY)).toBe(plain);
+    expect(rowVerdict({ ...row, term: null }, TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), null)).toBe(plain);
   });
 
   it('uses the gym’s own spelling of a batch', () => {

@@ -23,13 +23,18 @@ import { ReceiptView, StateCard } from '../../src/receipt/ReceiptPage';
 import { makeGym, makeMember, makeMembership, makePayment, VALID_GSTIN } from './fixtures';
 
 /** What the hook says while a button is drawn (the drawing test of part c); everything else of that file is the real one. */
-const hook = vi.hoisted(() => ({ state: { kind: 'none' } as unknown, asked: [] as unknown[] }));
+const hook = vi.hoisted(() => ({ state: { kind: 'none' } as unknown, asked: [] as unknown[], desk: null as { unconfirmedIds: string[] } | null }));
 vi.mock('../../src/crm/ui/useReceiptLink', async (real) => ({
   ...(await real<typeof import('../../src/crm/ui/useReceiptLink')>()),
   useReceiptLink: (o: unknown) => {
     hook.asked.push(o);
     return hook.state;
   },
+}));
+/** The button also asks the store whether the save of this payment is confirmed (R-1207). */
+vi.mock('../../src/crm/store', async (real) => ({
+  ...(await real<typeof import('../../src/crm/store')>()),
+  useCrm: () => ({ desk: hook.desk }),
 }));
 
 const TICKET = '0123456789abcdef'.repeat(3);
@@ -594,6 +599,17 @@ describe('F484 (c): what the desk sees in each state', () => {
     hook.asked = [];
     expect(drawn(READY, { phone: '+919000117702' })).toContain('https://wa.me/919000117702?');
     expect(hook.asked).toEqual([{ paymentId: 'p1', memberId: 'm1', membershipId: 'ms1', phone: '+919000117702' }]);
+  });
+
+  it('R-1207: nothing while the save of this payment is not confirmed', () => {
+    hook.desk = { unconfirmedIds: ['p1'] };
+    try {
+      expect(drawn(READY)).toBe('');
+      hook.desk = { unconfirmedIds: ['p2'] };
+      expect(drawn(READY)).toContain('<a');
+    } finally {
+      hook.desk = null;
+    }
   });
 });
 

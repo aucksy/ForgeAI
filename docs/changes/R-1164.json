@@ -1,0 +1,142 @@
+{
+ "id": "R-1164",
+ "title": "The first set of a new exercise can be logged on the watch, and a watch set that the phone reads late is saved",
+ "lane": "full",
+ "family": "The phone's list of sets was made when only the phone could tick a set, so three places stop at a set with no numbers, and a late watch set was thrown away",
+ "findings": [
+  "openspec/changes/watch-first-sets",
+  "OWNER-INBOX F510"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/src/tracker/services/livePlan.ts",
+  "apps/mobile/src/tracker/lib/previousSource.ts",
+  "apps/mobile/src/tracker/services/restDone.ts",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/src/tracker/services/restCard.ts",
+  "apps/mobile/test/fixtures/first-set-path.json",
+  "apps/mobile/test/fixtures/watch-link-contract.json",
+  "apps/mobile/test/tracker/firstSetPath.test.ts",
+  "apps/mobile/test/tracker/firstSetNative.test.ts",
+  "apps/mobile/test/tracker/offlineTick.test.ts",
+  "apps/mobile/test/tracker/restDone.test.ts",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflinePlan.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/FirstSetPathTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FirstSetPathTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FakePhone.kt",
+  "scripts/ci/watch_keep_screen_uat.sh",
+  "scripts/ci/whole-run-allowlist.json",
+  "scripts/ci/qa_shards.py",
+  ".github/workflows/qa-device.yml",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/watch_done.py",
+  "apps/mobile/qa/uat-rel-f510-a.yaml",
+  "apps/mobile/qa/uat-rel-f510-b.yaml",
+  "deploy/panel/helpArticles.js",
+  "docs/system-map/features.json",
+  "docs/ios/PARITY.yaml",
+  "docs/designs/R-764.md",
+  "PROGRESS.md",
+  "openspec/changes/watch-first-sets",
+  "docs/changes/R-1164.json"
+ ],
+ "screens": [
+  "Watch: next set",
+  "Watch: Not saved"
+ ],
+ "neighbour_screens": [
+  "Watch: effort question",
+  "Watch: rest timer",
+  "Phone: workout card in the notifications",
+  "Phone: workout screen"
+ ],
+ "case": "A new member starts his first workout with Bench Press. The watch shows two empty boxes. He sets 60 kg and 8 reps with the crown, but Done stays grey, so he must take out his phone.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 1.7)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md section 1"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/review.md (goldfish-critic, 2 rounds on 23 Dec 2026, all finds answered)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "the fault as it was, written down by tests on the old code (229aa636d): ci 51406661224 and wear-build 51406654018 say the old results of lists A and C; the new results are green in ci 51752900248"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "code: a fresh review on 23 Dec 2026, no P0, P1 or P2, 1 P3 and small points repaired in ba15fc6d3 (tasks.md 4.4 and \"Open from build\"); pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Watch: next set",
+     "what": "A set page with no boxes (08c)",
+     "status": "not_a_problem",
+     "why": "The test shows what a phone app from before the logging pages sends. With the phone app of the same release the boxes are always there (K-first-set, uf510)"
+    },
+    {
+     "screen": "Watch: next set",
+     "what": "The boxes end 19 to 23 px above the big tick on the small watch",
+     "status": "not_a_problem",
+     "why": "The tick is a circle between the two boxes; the place is as before this card, and a second tap in the first moment after Saved does nothing"
+    },
+    {
+     "screen": "Watch: Not saved",
+     "what": "It does not repeat the numbers and has no Try again",
+     "status": "not_a_problem",
+     "why": "Done is the second try: after OK the boxes have the same numbers (F14, F16), and the phone knows the set by its row, so it is never saved twice"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/verify.md: 50 scenarios, 50 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "commits": [
+  "82e8edd70",
+  "e6334356a"
+ ],
+ "escapes": []
+}

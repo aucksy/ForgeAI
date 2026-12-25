@@ -102,6 +102,44 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
+    // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.',
+      },
+      {
+        text: 'When an alert rings, the open page now shows the new request, order or complaint at once.',
+      },
+      {
+        text: 'When you edit a member, a plan or your gym details, MettleUp now saves only what you changed. Please load the page again once on each computer (Reload), so that it has this version.',
+      },
+      {
+        text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.',
+      },
+      {
+        text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.',
+      },
+      {
+        text: 'An Excel import now shows each new plan with its length before you add the list.',
+      },
+      {
+        text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.',
+      },
+      {
+        text: 'Requests from the app now say what they are and who asks, for example "Pause request from Ravi Kumar". Your member gets your answer on their Android phone within seconds.',
+      },
+      {
+        text: 'When a member changes from one pass company to another, the earlier visits now stay with the company they were made for.',
+        go: { label: 'Open Pass visits', path: '/attendance/pass' },
+      },
+      {
+        text: 'We also repaired many small things in Members, Visits, the Sell form, Messages & offers and the AI Assistant.',
+      },
+    ],
+  },
+  {
     // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
     id: '2026-12-24d',
     lines: [

@@ -28,6 +28,17 @@ class DeployGate(unittest.TestCase):
         self.assertEqual(t, "deploy-panel-20261206T121500Z")
         self.assertTrue(re.fullmatch(r"deploy-panel-\d{8}T\d{4,6}Z?", t))
 
+    def test_still_works_the_deploy_check(self):
+        """R-1196: the mail Worker has the check too; an unknown name is refused before anything is asked of git."""
+        self.assertEqual(G.NAMES, ("panel", "hq", "gate", "mail"))
+        import contextlib
+        import io
+        for argv in (["deploy_gate.py", "post"], ["deploy_gate.py"]):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                self.assertEqual(G.main(argv), 2)
+            self.assertIn("panel|hq|gate|mail", said.getvalue())
+
     def test_every_worker_runs_the_gate_before_its_deploy(self):
         """wrangler deploy runs build.command first and stops when it fails: no Worker may lose it."""
         for name in G.NAMES:

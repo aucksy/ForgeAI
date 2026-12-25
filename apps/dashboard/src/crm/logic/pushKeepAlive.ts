@@ -6,12 +6,17 @@
  * on start and each time the panel comes back to the front, this checks the address quietly and saves it again
  * through the existing save call (owner_save_web_push, 0076), never with a prompt or a message.
  *
- * It runs ONLY on a device where THIS sign-in turned alerts on: a marker `mu.push.on` = { sign-in key tag, gym id,
+ * It saves ONLY on a device where THIS sign-in turned alerts on: a marker `mu.push.on` = { sign-in key tag, gym id,
  * endpoint }, set by every successful turn-on (shop/webPushApi.ts turnOnPush: the alerts card switch, the bell card
  * and "Needs you") and removed by "Turn off on this device" (turnOffPush) and by sign-out (auth/AuthProvider.tsx).
- * With no marker, or a marker of another sign-in or another gym (a branch switch signs in with a new key), it does
- * nothing: a person who turned alerts off keeps them off, and an address is never moved to another gym (0076 saves
- * by address, so a save would move it).
+ * With a marker of another sign-in or another gym (a branch switch signs in with a new key) it does nothing: an
+ * address is never moved to another gym (0076 saves by address, so a save would move it). A person who turned alerts
+ * off keeps them off.
+ *
+ * R-1200: alerts turned on before the marker existed have an address and no marker. The gym server is then asked whose
+ * alerts they are (this sign-in, or a branch whose key this device keeps), and the marker is written; nothing is saved.
+ * Two more keys: `mu.push.device`, the gyms whose alerts were on here when the last person left, and `mu.push.off`,
+ * the sign-ins that turned alerts off here. A check that ends after its sign-in ended writes nothing.
  *
  * E23: the marker also counts the starts in a row whose save failed; with "Needs you" it shows a line when a device
  * that was on is now off (permission now 'denied', or 2 failed starts in a row). Existing words only (PUSH_WORDS).
@@ -21,12 +26,20 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { isDemoLocked } from '../../lib/demoLock';
+import { readBranchKeys } from '../branches/logic';
 import type { KeyValueStore } from '../data/local';
 import { call } from '../shop/api';
+import { readCloudGym } from '../shop/cloudGym';
 import { keyBytes, pushSupport, subscriptionParts, type PushSupport } from './webPush';
 import { isNoSuchFunction } from './workoutOffer';
 
 export const PUSH_MARKER_KEY = 'mu.push.on';
+/** R-1200: the gyms whose alerts were on here when the last person left (a list of gym ids, the newest last). */
+export const PUSH_DEVICE_KEY = 'mu.push.device';
+/** R-1200: who turned alerts off here (a list of { gym, key tag }, the newest last). */
+export const PUSH_OFF_KEY = 'mu.push.off';
+/** Each of the two lists keeps at most this many. */
+const LIST_MAX = 10;
 
 export interface PushMarker {
   /** keyTag of the sign-in key that turned alerts on (never the key itself). */
@@ -112,6 +125,7 @@ function writeMarker(m: PushMarker, s?: KeyValueStore): void {
 /** A successful turn-on by this sign-in (shop/webPushApi.ts turnOnPush). */
 export function setPushMarker(signInKey: string, gymId: string, endpoint: string, s?: KeyValueStore): void {
   writeMarker({ key: keyTag(signInKey), gym: gymId, endpoint, fails: 0 }, s);
+  forgetDevice(gymId, s);
 }
 
 /** "Turn off on this device" and sign-out: the keep-alive stops here. */
@@ -128,6 +142,92 @@ export function clearPushMarker(s?: KeyValueStore): void {
 /** Is the marker this sign-in's, at this gym? PURE. */
 export function markerFits(m: PushMarker | null, signInKey: string, gymId: string): boolean {
   return m !== null && m.key === keyTag(signInKey) && m.gym === gymId;
+}
+
+/** A sign-in that ended for good (removed, or signed out elsewhere): its marker goes, another sign-in's stays. */
+export function releaseAlertsOf(signInKey: string, s?: KeyValueStore): void {
+  if (readPushMarker(s)?.key === keyTag(signInKey)) clearPushMarker(s);
+}
+
+// ---------------------------------------------------------------- R-1200: the device list and the "off" list
+
+function readList<T>(name: string, is: (v: unknown) => v is T, s?: KeyValueStore): T[] {
+  try {
+    const v = JSON.parse(storeOf(s)?.getItem(name) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter(is) : [];
+  } catch {
+    return []; // a blocked store or a damaged value: nothing is remembered
+  }
+}
+
+function writeList(name: string, list: readonly unknown[], s?: KeyValueStore): void {
+  try {
+    const st = storeOf(s);
+    if (list.length === 0) st?.removeItem(name);
+    else st?.setItem(name, JSON.stringify(list.slice(-LIST_MAX)));
+  } catch {
+    // quiet: a browser that keeps nothing simply remembers nothing
+  }
+}
+
+interface OffEntry {
+  gym: string;
+  /** keyTag of the sign-in that tapped (never the key itself). */
+  key: string;
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isOff = (v: unknown): v is OffEntry => typeof v === 'object' && v !== null && isText((v as OffEntry).gym) && isText((v as OffEntry).key);
+
+/** Were alerts on here for this gym when the last person left? */
+export function deviceWants(gymId: string, s?: KeyValueStore): boolean {
+  return readList(PUSH_DEVICE_KEY, isText, s).includes(gymId);
+}
+
+/** A person leaves: `was` is the marker as it stood just before it was cleared. No address: nothing to remember. */
+export function rememberDevice(was: PushMarker | null, s?: KeyValueStore): void {
+  if (!was || was.endpoint === '') return;
+  writeList(PUSH_DEVICE_KEY, [...readList(PUSH_DEVICE_KEY, isText, s).filter((g) => g !== was.gym), was.gym], s);
+}
+
+export function forgetDevice(gymId: string, s?: KeyValueStore): void {
+  const list = readList(PUSH_DEVICE_KEY, isText, s);
+  if (list.includes(gymId)) writeList(PUSH_DEVICE_KEY, list.filter((g) => g !== gymId), s);
+}
+
+/** Did THIS sign-in turn alerts off here? Then the open page is quiet for this person. */
+export function alertsOffHere(gymId: string, signInKey: string, s?: KeyValueStore): boolean {
+  const tag = keyTag(signInKey);
+  return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId && o.key === tag);
+}
+
+/** Did anybody of this gym turn alerts off here? Then alerts do not start by themselves. */
+export function gymOffHere(gymId: string, s?: KeyValueStore): boolean {
+  return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId);
+}
+
+export function setAlertsOff(gymId: string, signInKey: string, s?: KeyValueStore): void {
+  const key = keyTag(signInKey);
+  const rest = readList(PUSH_OFF_KEY, isOff, s).filter((o) => o.gym !== gymId || o.key !== key);
+  writeList(PUSH_OFF_KEY, [...rest, { gym: gymId, key }], s);
+}
+
+/** Somebody turned alerts on here: every "off" of this gym goes. */
+export function clearAlertsOff(gymId: string, s?: KeyValueStore): void {
+  const list = readList(PUSH_OFF_KEY, isOff, s);
+  if (list.some((o) => o.gym === gymId)) writeList(PUSH_OFF_KEY, list.filter((o) => o.gym !== gymId), s);
+}
+
+/** The keys this device keeps for the person's OTHER branches (branches/logic.ts), without the open gym. */
+export function otherSignIns(): { gymId: string; key: string }[] {
+  try {
+    const gym = readCloudGym();
+    return Object.entries(readBranchKeys(localStorage, gym?.person?.phone ?? ''))
+      .filter(([gymId]) => gymId !== gym?.gymId)
+      .map(([gymId, key]) => ({ gymId, key }));
+  } catch {
+    return [];
+  }
 }
 
 // ---------------------------------------------------------------- the keep-alive (PURE over env)
@@ -155,10 +255,14 @@ export interface KeepAliveEnv {
   store?: KeyValueStore;
   /** navigator.onLine; false: a failure is not counted (review fix). Missing: treated as online. */
   online?(): boolean;
+  /** R-1200: is this sign-in still the one on this device? Missing: yes. */
+  stillIn?(signInKey: string): boolean;
+  /** R-1200: the kept keys of the person's other branches. Missing: none. */
+  otherSignIns?(): { gymId: string; key: string }[];
 }
 
 /**
- * 'skip': nothing to do here (no support, no marker, another sign-in or gym, never asked, no 0076);
+ * 'skip': nothing to do here (no support, no alerts, another sign-in or gym, never asked, no 0076, signed out meanwhile);
  * 'blocked': the marker is set but the browser now blocks alerts; 'kept': the server has this address;
  * 'saved': saved again; 'failed': it went wrong (quietly; tried again at the next start).
  */
@@ -172,15 +276,59 @@ function sameKey(a: Uint8Array | null, b: Uint8Array): boolean {
 }
 
 /**
+ * R-1200: this browser may have an address and no marker (alerts turned on before the marker existed). Ask the gym
+ * server whose alerts they are and write the marker; nothing is saved or moved. An error for the open gym goes up to
+ * keepPushAlive ('failed', tried again); a kept branch key that is refused is passed over.
+ */
+async function findUnmarked(signIn: { key: string; gymId: string }, env: KeepAliveEnv, stillIn: () => boolean): Promise<KeepAliveResult> {
+  const sub = await env.current();
+  const endpoint = sub ? subscriptionParts(sub.toJSON())?.endpoint : undefined;
+  if (!endpoint) return 'skip';
+  const off = () => alertsOffHere(signIn.gymId, signIn.key, env.store);
+  // A turn-on, a turn-off or a sign-out during the wait decides, never this older answer.
+  const free = () => stillIn() && readPushMarker(env.store) === null;
+  if (!off() && (await env.isOn(signIn.key, endpoint))) {
+    if (!free() || off()) return 'skip';
+    writeMarker({ key: keyTag(signIn.key), gym: signIn.gymId, endpoint, fails: 0 }, env.store);
+    return 'kept';
+  }
+  for (const other of env.otherSignIns?.() ?? []) {
+    let on = false;
+    try {
+      on = await env.isOn(other.key, endpoint);
+    } catch (e) {
+      console.warn('[web push] a kept branch key was not answered', e);
+    }
+    if (!on) continue;
+    if (free()) writeMarker({ key: keyTag(other.key), gym: other.gymId, endpoint, fails: 0 }, env.store);
+    return 'skip';
+  }
+  return 'skip';
+}
+
+/**
  * One quiet check (E22). `countFail`: a failure counts toward E23's "2 starts in a row" (the hook counts one per
  * page load, so coming back to the front does not count again). Never throws, never asks, never shows anything.
  */
 export async function keepPushAlive(signIn: { key: string; gymId: string }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
   let marker: PushMarker | null = null;
+  const stillIn = () => env.stillIn?.(signIn.key) !== false;
+  // Asked after every wait, before anything is made, saved or written: the person is still signed in, did not turn
+  // alerts off meanwhile, and did not turn them on again with another address.
+  const goesOn = (read: PushMarker) => {
+    const now = readPushMarker(env.store);
+    return stillIn() && markerFits(now, signIn.key, signIn.gymId) && now?.endpoint === read.endpoint && !alertsOffHere(signIn.gymId, signIn.key, env.store);
+  };
   try {
     if (env.support() !== 'yes') return 'skip';
+    if (!stillIn()) return 'skip';
     const mine = readPushMarker(env.store);
-    if (!mine || !markerFits(mine, signIn.key, signIn.gymId)) return 'skip';
+    if (!mine) {
+      if (env.permission() !== 'granted') return 'skip';
+      return await findUnmarked(signIn, env, stillIn);
+    }
+    // Another gym: alerts are never moved. Another sign-in of this gym: nothing starts by itself.
+    if (!markerFits(mine, signIn.key, signIn.gymId)) return 'skip';
     marker = mine;
     const perm = env.permission();
     if (perm === 'denied') {
@@ -192,6 +340,7 @@ export async function keepPushAlive(signIn: { key: string; gymId: string }, env:
     const webKey = await env.webKey();
     let sub = await env.current();
     let fresh = false;
+    if (!goesOn(mine)) return 'skip';
     if (sub && webKey && !sameKey(sub.serverKey, keyBytes(webKey))) {
       // Made with an old key: the push company would refuse our sends. A fresh one with today's key.
       await sub.unsubscribe();
@@ -199,23 +348,29 @@ export async function keepPushAlive(signIn: { key: string; gymId: string }, env:
     }
     if (!sub) {
       if (!webKey) throw new Error('no push key to make a new address with');
+      if (!goesOn(mine)) return 'skip';
       sub = await env.subscribe(webKey);
       fresh = true;
     }
     const parts = subscriptionParts(sub.toJSON());
     if (!parts) throw new Error('the browser gave no usable push address');
     const on = await env.isOn(signIn.key, parts.endpoint);
+    // Before every write below: a check that ends after a sign-out or a turn-off must not bring the marker back.
+    if (!goesOn(mine)) return 'skip';
     if (on && !fresh && parts.endpoint === mine.endpoint) {
       if (mine.fails > 0) writeMarker({ ...mine, fails: 0 }, env.store);
       return 'kept';
     }
     await env.save(signIn.key, parts);
+    if (!goesOn(mine)) return 'skip';
     writeMarker({ key: keyTag(signIn.key), gym: signIn.gymId, endpoint: parts.endpoint, fails: 0 }, env.store);
+    forgetDevice(signIn.gymId, env.store);
     return 'saved';
   } catch (e) {
+    if (marker ? !goesOn(marker) : !stillIn()) return 'skip';
     if (isNoSuchFunction(e)) return 'skip'; // a gym server without 0076: nothing to keep
     console.warn('[web push] keeping this device\'s alerts', e);
-    const now = readPushMarker(env.store) ?? marker;
+    const now = marker && readPushMarker(env.store); // no marker at the start: nothing to count
     // Review fix: an offline open (or a network error) says nothing about this device's alerts: never counted, so two
     // offline opens do not show "Alerts are off for this device."
     const offline = env.online?.() === false || isNetworkError(e);
@@ -291,9 +446,39 @@ const BROWSER: KeepAliveEnv = {
   save: async (signInKey, p) => {
     await call<unknown>('owner_save_web_push', { p_key: signInKey, p_endpoint: p.endpoint, p_p256dh: p.p256dh, p_auth: p.auth });
   },
+  stillIn: (signInKey) => readCloudGym()?.ownerKey === signInKey,
+  otherSignIns,
 };
 
+/** Did this failed check add to the marker's count? Not without a marker, and not with no internet. PURE. */
+export function countedFail(before: PushMarker | null, after: PushMarker | null): boolean {
+  return (after?.fails ?? 0) > (before?.fails ?? 0);
+}
+
 let failCountedThisLoad = false;
+/** The sign-in that `failCountedThisLoad` speaks of: a new person starts afresh. */
+let countedSignIn: string | null = null;
+
+/** The sign-ins (key tags) whose first check has ended. A set: a late check of the old sign-in never undoes the new. */
+const firstRunDone = new Set<string>();
+
+/** R-1200: has the first check for this sign-in ended, with any answer? The count of devices is right only after it. */
+export function pushFirstRunDone(signInKey: string): boolean {
+  return firstRunDone.has(keyTag(signInKey));
+}
+
+/** One check, and the word that the first one of this sign-in has ended. */
+export async function keepAliveRun(signIn: { key: string; gymId: string }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
+  try {
+    return await keepPushAlive(signIn, env, countFail);
+  } finally {
+    const tag = keyTag(signIn.key);
+    if (!firstRunDone.has(tag)) {
+      firstRunDone.add(tag);
+      changed();
+    }
+  }
+}
 
 /**
  * Called once from CrmApp.tsx (SessionRoot): on start and each time the panel comes back to the front. `signInKey`:
@@ -302,15 +487,20 @@ let failCountedThisLoad = false;
 export function usePushKeepAlive(signInKey: string | null, gymId: string | null): void {
   useEffect(() => {
     if (!signInKey || !gymId || isDemoLocked()) return undefined;
+    if (countedSignIn !== signInKey) {
+      countedSignIn = signInKey;
+      failCountedThisLoad = false;
+    }
     let busy = false;
     let live = true;
     const run = () => {
       if (busy || !live) return;
       busy = true;
       const count = !failCountedThisLoad;
-      void keepPushAlive({ key: signInKey, gymId }, BROWSER, count)
+      const before = readPushMarker();
+      void keepAliveRun({ key: signInKey, gymId }, BROWSER, count)
         .then((r) => {
-          if (r === 'failed') failCountedThisLoad = true;
+          if (r === 'failed' && countedSignIn === signInKey && countedFail(before, readPushMarker())) failCountedThisLoad = true;
         })
         .finally(() => {
           busy = false;

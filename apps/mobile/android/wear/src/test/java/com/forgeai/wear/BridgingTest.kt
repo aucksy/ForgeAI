@@ -32,6 +32,18 @@ class BridgingTest {
     assertEquals(listOf("rest-over", "rest-card"), Bridging.excludedTags(canPost = true, ownOnTime = true))
   }
 
+  /** R-1171, T11: the two new reasons to keep a copy away, and what stays when neither is there. */
+  @Test
+  fun theCountdownStaysAwayUntilTheAlertsQuestionIsAnswered() {
+    val both = listOf("rest-over", "rest-card")
+    assertEquals("question left, MettleUp holds the screen", both, Bridging.tagsFor(false, true, false, true))
+    assertEquals("question left, MettleUp closed: \"Rest is over\" still comes", listOf("rest-card"), Bridging.tagsFor(false, true, false, false))
+    // Negative: "Not now" and closed: both copies come, as before.
+    assertEquals(emptyList<String>(), Bridging.tagsFor(false, false, false, false))
+    assertEquals("\"Not now\", MettleUp holds the screen", listOf("rest-over"), Bridging.tagsFor(false, false, false, true))
+    assertEquals("all allowed, as before", both, Bridging.tagsFor(true, false, true, false))
+  }
+
   @Test
   fun tagsMatchThePhone() {
     assertEquals("rest-over", Bridging.TAG_OVER)

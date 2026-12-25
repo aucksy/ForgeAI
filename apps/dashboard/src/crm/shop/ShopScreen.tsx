@@ -159,7 +159,7 @@ function OrdersSection() {
         <Card>
           <EmptyState
             title="No orders yet"
-            body={`Members order from the Shop tab in the MettleUp app after joining with gym code ${code}.`}
+            body={`Members order in the MettleUp app (Gym tab, then Shop) after joining with gym code ${code}.`}
           />
         </Card>
       ) : rows.length === 0 ? (

@@ -1,0 +1,76 @@
+# R-1175 (part uf510, flow 4, the last one): S7 and S2 of openspec watch-kept-sets, about losing a set. The Dones of sets 6
+# and 7 came from the watch with the phone app open, and the app was ended at once (watch_done.py cut). For set 6 the
+# same Done came again with the app closed; for set 7 it did not. The workout must hold exactly:
+#   set 6  60 x 6     ticked, one time
+#   set 7  57.5 x 7   ticked, one time
+# and no eighth set. The console line "APP: set N ...: expected ..., got ..." says what was wrong (uf510_flow reads it).
+# NOT force-stopped first: the app starts as when the member taps its icon. Pictures rel-f510-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Workout$|Minimise workout. It keeps running."
+    timeout: 60000
+    optional: true
+- runFlow: sub-inuse-close.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Workout$|Minimise workout. It keeps running.'
+- runFlow:
+    when:
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - scrollUntilVisible:
+          element: "Resume workout"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+# ---------------------------------------------------------------- set 6: Done, the app ended, the same Done again (S7)
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 6 complete(. Tap to undo)?"
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 6 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 6 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 6 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '60' ? 'ok' : 'APP') + ': set 6 weight: expected 60, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '60'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 6 reps"
+- evalScript: "${console.log((maestro.copiedText == '6' ? 'ok' : 'APP') + ': set 6 reps: expected 6, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '6'}"
+# ---------------------------------------------------------------- set 7: Done, the app ended, nothing more (S2)
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 7 complete(. Tap to undo)?"
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 7 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 7 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 7 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '57.5' ? 'ok' : 'APP') + ': set 7 weight: expected 57.5, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '57.5'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 7 reps"
+- evalScript: "${console.log((maestro.copiedText == '7' ? 'ok' : 'APP') + ': set 7 reps: expected 7, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '7'}"
+# The row under set 7 holds "Add set": with it in view an eighth set would be in view too.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- assertNotVisible: "Dumbbell Preacher Curl set 8 weight, .*"
+- takeScreenshot: rel-f510-5-ended-app-sets-saved

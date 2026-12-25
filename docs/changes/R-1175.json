@@ -1,0 +1,117 @@
+{
+ "id": "R-1175",
+ "framework": 3,
+ "title": "A set from the watch stays with the phone until the app has saved it; the watch's heart line redraws only for a new number; a question waits 3 seconds at a second opening",
+ "lane": "full",
+ "family": "One side lets go of a thing before the other side really has it (a set before its save, a question before the workout has arrived)",
+ "findings": [
+  "openspec/changes/watch-kept-sets",
+  "F515 (the critic's find 6 in openspec/changes/watch-numbers-carry/review.md)",
+  "FIX-QUEUE item 57 (D-88, the heart line W5 of R-824)"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow",
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The list of waiting sets is in the Android phone's native part, and the rest is the Wear OS app; there is no Apple Watch app yet. The shared TypeScript does nothing on iPhone: no set can wait there.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member logs two sets on the watch with the phone in the bag and MettleUp closed there. The phone app opens and is ended in the moment in which it takes the sets over. Before, both sets were gone. With the change the next start saves both, once, with their own numbers and time.",
+ "screens": [
+  "Phone: open workout"
+ ],
+ "neighbour_screens": [
+  "Watch: rest timer",
+  "Watch: Rest is over",
+  "Watch: next set",
+  "Watch: Allow alerts",
+  "Phone: rest card"
+ ],
+ "file_boundary": [
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflinePlan.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
+  "apps/mobile/src/tracker/services/restCard.ts",
+  "apps/mobile/src/tracker/services/restDone.ts",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/HeartRedrawTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchAsksTest.kt",
+  "apps/mobile/test/tracker/restDone.test.ts",
+  "apps/mobile/test/tracker/offlineTick.test.ts",
+  "apps/mobile/test/tracker/firstSetPath.test.ts",
+  "apps/mobile/test/tracker/firstSetNative.test.ts",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "apps/mobile/qa/run-device-qa.sh",
+  "scripts/ci/watch_feel.sh",
+  "openspec/changes/watch-kept-sets/",
+  "docs/system-map/features.json",
+  "docs/system-map/FIX-QUEUE.md",
+  "docs/OWNER-INBOX.md",
+  "PROGRESS.md",
+  "docs/changes/R-1175.json",
+  "docs/changes/R-824.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-kept-sets/proposal.md (root cause; what is repaired already and what is left out, each with its reason)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-kept-sets/design.md; no new design: no screen, word or button changes"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-kept-sets/review.md: goldfish-critic, 24 Dec 2026, 2 P2, 5 P3 and 1 P4, all answered in the plan"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "red without the fix, in ci 51802657344 (branch red/watch-old-faults, 25 Dec 2026: lines of the landed fixes taken out: a Done with the app open, the same heart number again, a workout on its way; 13 phone tests red, of restDone.test.ts and firstSetPath.test.ts, and 5 watch tests, 4 of HeartRedrawTest and WatchAsksTest.theSavedWorkoutCountsBeforeTheScreenDrawsIt); green with it in ci 51752900248 and wear-build 51750222977. This proof was made after the build, not before it"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "code: openspec/changes/watch-kept-sets/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Phone: open workout",
+     "what": "The times do not add up (18:23)",
+     "status": "not_a_problem",
+     "why": "They do: the test moves the clock on two times (62 and 185 minutes), and both pauses are taken off"
+    },
+    {
+     "screen": "Phone: open workout",
+     "what": "Open sets show a tick and grey numbers",
+     "status": "not_a_problem",
+     "why": "Grey numbers are the plan and green rows are done, as before this card"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "openspec/changes/watch-kept-sets/verify.md: 16 scenarios, 16 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

@@ -2,8 +2,8 @@
  * F79 online payments (R-328): "Pay online" inside the desk's money sheets (Collect payment, Sell /
  * Renew) and a shop order's pay sheet.
  *
- *  1. UPI QR (works today, no server needed): the gym's own UPI ID with the amount and the receipt
- *     number in the note. The member scans it with any UPI app; the desk sees the money in its UPI app
+ *  1. UPI QR (works today, no server needed): the gym's own UPI ID with the amount, the member's first
+ *     name and the plan in the note. The member scans it with any UPI app; the desk sees the money in its UPI app
  *     or sound box and taps the sheet's own "Save payment" (the sheet switches "Paid by" to UPI).
  *     Owner research: scanning works for every UPI ID; tapping a upi:// link with an amount is often
  *     refused for a personal UPI ID. So: QR first, the UPI ID to copy as the fallback.
@@ -34,7 +34,7 @@ import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { SendToApp, type SentReach } from './SendToApp';
 import { payCaption, requestLine } from './payWords';
-import { activeProvider, useDeskPay } from './useDeskPay';
+import { activeProvider, forgetFeeAsk, useDeskPay } from './useDeskPay';
 
 const POLL_MS = 4000;
 
@@ -46,7 +46,7 @@ export interface CollectOnlineProps {
   /** fee: the membership id; shop: the order id. Null = not ready yet (a sale not saved). */
   payRef: string | null;
   label: string;
-  /** What the payer's UPI app shows: "Receipt 2026-27-0042" or "Order 12". */
+  /** What the payer's UPI app shows: "Rahul, Gold" or "Order 12". */
   note: string;
   memberName?: string;
   phone?: string | null;
@@ -160,6 +160,8 @@ export function CollectOnline(p: CollectOnlineProps) {
         phone: tenDigits(p.phone),
         online,
       });
+      // R-1199: an old note ("close the request of this plan") must not close this new request.
+      forgetFeeAsk(gym.gymId, p.kind, p.payRef);
       setReq(made.request);
       if (online) {
         setShown('link');

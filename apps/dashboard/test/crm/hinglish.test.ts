@@ -26,6 +26,7 @@ import { NEW_PIN_WORDS } from '../../src/crm/auth/newPin';
 import { CALL_ME_WORDS, CALL_TIMES } from '../../src/crm/auth/callAsk';
 import { TERMS_LINE } from '../../src/crm/auth/TermsGate';
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
+import { FORGE_ACCESS_WORDS } from '../../src/crm/ui/ForgeAccessCard';
 import { ENQUIRY_PAY_WORDS } from '../../src/crm/logic/joinPay';
 import { PHONE_EMPTY } from '../../src/crm/ui/screens/GymPhoneStep';
 
@@ -174,6 +175,8 @@ describe('the translated screens are complete', () => {
       ...Object.values(DESK_PHONE_WORDS),
       PHONE_EMPTY,
       ...Object.values(ENQUIRY_PAY_WORDS),
+      // R-1250: the MettleUp access card (its title is a name and stays).
+      ...Object.entries(FORGE_ACCESS_WORDS).filter(([k]) => k !== 'title').map(([, v]) => v),
     ];
     expect(dynamic.filter((k) => !(k in HINGLISH))).toEqual([]);
   });

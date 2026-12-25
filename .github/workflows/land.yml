@@ -88,6 +88,7 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_only_red.py'  # R-1293
           python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'  # R-1076: the paperwork rules it uses
           python3 -m unittest discover -s scripts/ci -p 'test_faultlog_merge.py'  # 21 Dec 2026: row-by-row fault log merge
 

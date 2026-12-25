@@ -12,18 +12,24 @@ import { useState } from 'react';
 
 import { useWebPage } from '../gympage/pageState';
 import { t } from '../lang/lang';
-import { deskPhoneNote, phoneWhatsAppShown, type GymPhoneDraft } from '../logic/deskPhone';
+import { deskPhoneNote, GYM_PHONE_UNTOUCHED, gymPhoneLanded, gymPhoneShown, phoneWhatsAppShown, type GymPhoneDraft } from '../logic/deskPhone';
 import { SETTING_LINES } from '../logic/settingLines';
 import { CheckField, TextField, color, font, space } from './kit';
 
-/** The draft for a gym, with the switch as the server reads it today. */
+/** The draft for a gym: the newest saved number and switch, each until the owner changes it here (R-1204). */
 export function useGymPhoneDraft(gym: { phone: string | null; phoneWhatsApp?: boolean | null }) {
   const pageWhatsApp = useWebPage()?.page?.whatsapp ?? null;
   const shown = phoneWhatsAppShown(gym.phoneWhatsApp, pageWhatsApp);
-  const [draft, setDraft] = useState<GymPhoneDraft>(() => ({ phone: gym.phone ?? '', whatsApp: shown, touched: false }));
-  // The page's switch can arrive after the first draw: follow it until the owner touches the switch here.
-  const view: GymPhoneDraft = draft.touched ? draft : { ...draft, whatsApp: shown };
-  return [view, setDraft] as const;
+  const [draft, setDraft] = useState<GymPhoneDraft>(GYM_PHONE_UNTOUCHED);
+  // R-1204: only when the saved number or switch is new, never on a key press (a space typed at the end must stay).
+  const savedKey = JSON.stringify([gym.phone, gym.phoneWhatsApp ?? null]);
+  const [savedFor, setSavedFor] = useState(savedKey);
+  if (savedFor !== savedKey) {
+    setSavedFor(savedKey);
+    setDraft((cur) => gymPhoneLanded(cur, { phone: gym.phone ?? '', own: gym.phoneWhatsApp ?? null }));
+  }
+  // The page's switch and a newer saved number can arrive after the first draw: follow them until the owner changes them.
+  return [gymPhoneShown(draft, { phone: gym.phone ?? '', whatsApp: shown }), setDraft] as const;
 }
 
 export function GymPhoneFields({
@@ -45,7 +51,8 @@ export function GymPhoneFields({
       <TextField
         label={t('Phone')}
         value={draft.phone}
-        onChange={(v) => onChange({ ...draft, phone: mobileOrAsTyped(v) })}
+        // The text as it was, typed back, stays as it was (R-1204).
+        onChange={(v) => onChange({ ...draft, phone: v === draft.was ? v : mobileOrAsTyped(v) })}
         inputMode="tel"
         error={note.field ? t(note.field) : null}
         hint={hint}

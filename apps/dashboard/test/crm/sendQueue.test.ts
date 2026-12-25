@@ -3,20 +3,36 @@
  * out, and the memory of who was done (cleared when the message changes) — and the remembered
  * language.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  KEPT_WHEN_FULL,
   clearDone,
+  groupOf,
+  messageListKey,
   messageSignature,
   nextNotDone,
   queueList,
   readDone,
+  readGroups,
   readLang,
   saveDone,
+  saveGroup,
   saveLang,
+  waitingKey,
+  wordsListKey,
   type KeyValueStore,
 } from '../../src/crm/logic/sendQueue';
+import { sendNoted } from '../../src/crm/shop/sendNoted';
 import type { MemberView } from '../../src/crm/types';
+
+// The remembered lists read the clock. Only the date is set, so timers and promises run as always (TF-097).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-01T10:00:00+05:30') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function store(): KeyValueStore & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -87,12 +103,18 @@ describe('remembering who was done', () => {
     expect([...readDone(s, 'gym_1', changed)]).toEqual(['3']);
   });
 
-  it('keeps the newest 20 lists', () => {
+  it('R-1253: keeps a message for 40 days; 25 personal lists of earlier days never push it out', () => {
     const s = store();
-    for (let i = 0; i < 25; i += 1) saveDone(s, 'gym_1', `sig${i}`, [`m${i}`], 1000 + i);
-    expect(readDone(s, 'gym_1', 'sig4').size).toBe(0);
-    expect([...readDone(s, 'gym_1', 'sig5')]).toEqual(['m5']);
-    expect([...readDone(s, 'gym_1', 'sig24')]).toEqual(['m24']);
+    const DAY = 24 * 60 * 60_000;
+    const T0 = Date.parse('2026-10-01T10:00:00+05:30');
+    const day = (i: number) => `personal:birthday:en:${new Date(T0 + i * DAY).toISOString().slice(0, 10)}`;
+    saveDone(s, 'gym_1', 'msg:1', ['m1'], T0);
+    for (let i = 0; i < 25; i += 1) saveDone(s, 'gym_1', day(i), [`p${i}`], T0 + i * DAY);
+    expect([...readDone(s, 'gym_1', 'msg:1')]).toEqual(['m1']);
+    expect(readDone(s, 'gym_1', day(23)).size).toBe(0);
+    expect([...readDone(s, 'gym_1', day(24))]).toEqual(['p24']);
+    saveDone(s, 'gym_1', 'msg:2', ['m2'], T0 + 41 * DAY);
+    expect(readDone(s, 'gym_1', 'msg:1').size).toBe(0);
   });
 
   it('reads a list remembered by the first version (one list per gym)', () => {
@@ -155,5 +177,86 @@ describe('the language of member messages', () => {
     s.map.set('forgeai.messageLang.gym_1', 'fr');
     expect(readLang(s, 'gym_1')).toBe('en');
     expect(readLang(null, 'gym_1')).toBe('en');
+  });
+});
+
+describe('R-1253: the list of a message, and who had no app in a group message', () => {
+  const DAY = 24 * 60 * 60_000;
+  const T0 = Date.parse('2026-10-17T10:00:00+05:30');
+
+  it('a message on the server has its own list; the same words on another day have another', () => {
+    const words = { title: ' Gym closed ', body: 'Sunday.' };
+    expect(messageListKey('a')).not.toBe(messageListKey('b'));
+    expect(wordsListKey(words, '2026-10-17')).toBe(wordsListKey({ title: 'Gym closed', body: 'Sunday.' }, '2026-10-17'));
+    expect(wordsListKey(words, '2026-10-17')).not.toBe(wordsListKey(words, '2026-10-24'));
+  });
+
+  it('is kept by message and by gym, also when nobody was without the app; null forgets it', () => {
+    const s = store();
+    saveGroup(s, 'gym_1', 'msg-1', ['m1', 'm2'], T0);
+    saveGroup(s, 'gym_1', 'msg-2', [], T0);
+    expect(readGroups(s, 'gym_1')).toEqual({ 'msg-1': { members: ['m1', 'm2'], at: T0 }, 'msg-2': { members: [], at: T0 } });
+    expect(readGroups(s, 'gym_2')).toEqual({});
+    expect(readGroups(null, 'gym_1')).toEqual({});
+    saveGroup(s, 'gym_1', 'msg-1', null, T0);
+    expect(Object.keys(readGroups(s, 'gym_1'))).toEqual(['msg-2']);
+  });
+
+  it('is there for 40 days, however many come after it', () => {
+    const s = store();
+    saveGroup(s, 'gym_1', 'first', ['m1'], T0);
+    for (let i = 0; i < 25; i += 1) saveGroup(s, 'gym_1', `msg-${i}`, ['m2'], T0 + DAY);
+    expect(readGroups(s, 'gym_1').first?.members).toEqual(['m1']);
+    saveGroup(s, 'gym_1', 'late', ['m3'], T0 + 41 * DAY);
+    expect(readGroups(s, 'gym_1').first).toBeUndefined();
+  });
+
+  it('a full storage keeps the newest ones', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = store();
+    for (let i = 0; i < 30; i += 1) saveGroup(s, 'gym_1', `msg-${i}`, ['m1'], T0 + i);
+    const small: KeyValueStore = { ...s, setItem: (k, v) => { if ((JSON.parse(v) as unknown[]).length > KEPT_WHEN_FULL) throw new Error('QuotaExceededError'); s.setItem(k, v); } };
+    saveGroup(small, 'gym_1', 'new', ['m9'], T0 + 100);
+    expect(Object.keys(readGroups(s, 'gym_1'))).toHaveLength(KEPT_WHEN_FULL);
+    expect(readGroups(s, 'gym_1').new?.members).toEqual(['m9']);
+    warn.mockRestore();
+  });
+
+  it('a broken note is no note', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = store();
+    s.map.set('forgeai.messageGroup.gym_1', '{not json');
+    expect(readGroups(s, 'gym_1')).toEqual({});
+    warn.mockRestore();
+  });
+});
+
+describe('R-1253: a send and what this browser remembers', () => {
+  const NOW = Date.parse('2026-10-17T10:00:00+05:30');
+  const note = { title: 'Gym closed', body: 'Sunday.', sendAt: null, members: ['m1'] };
+
+  it('notes the group before the send, and under the message id after it', async () => {
+    const s = store();
+    await sendNoted('gym_1', note, async () => {
+      expect(readGroups(s, 'gym_1')[waitingKey(note)]?.members).toEqual(['m1']);
+      return { id: 'msg-1' };
+    }, s, NOW);
+    expect(readGroups(s, 'gym_1')).toEqual({ 'msg-1': { members: ['m1'], at: NOW } });
+  });
+
+  it('a lost answer keeps the note; a refusal leaves none', async () => {
+    const s = store();
+    await expect(sendNoted('gym_1', note, () => Promise.reject(new Error('Failed to fetch')), s, NOW)).rejects.toThrow('Failed to fetch');
+    expect(groupOf(readGroups(s, 'gym_1'), { ...note, id: 'msg-1', createdAt: NOW + 3000 })).toEqual(['m1']);
+    await expect(sendNoted('gym_1', note, () => Promise.reject({ message: 'TOO_MANY' }), s, NOW)).rejects.toEqual({ message: 'TOO_MANY' });
+    expect(readGroups(s, 'gym_1')).toEqual({});
+  });
+
+  it('a message to everyone has no note; who got the words on WhatsApp before the send stays done', async () => {
+    const s = store();
+    saveDone(s, 'gym_1', wordsListKey(note, '2026-10-17'), ['m7'], NOW);
+    await sendNoted('gym_1', { ...note, members: null }, async () => ({ id: 'msg-1' }), s, NOW);
+    expect(readGroups(s, 'gym_1')).toEqual({});
+    expect([...readDone(s, 'gym_1', messageListKey('msg-1'))]).toEqual(['m7']);
   });
 });

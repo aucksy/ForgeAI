@@ -13,13 +13,21 @@
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
 import type { PriceOnlyAnswer } from './importTerms';
-import { fillBlanksPatch, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
+import { fillBlanksPatch, planBringsBack, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
+import { bringBackAfterSale } from './selling';
 
 /** What one branch's store must do for an import (useCrm() for the open branch, dataFor() for the rest). */
 export interface ImportSaver {
   createMembers(drafts: readonly MemberDraft[]): Promise<Member[]>;
   updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member>;
   importTerms(items: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult>;
+  setMemberArchived(id: string, archived: boolean): Promise<unknown>;
+}
+
+/** A member as "Import finished" names him. */
+export interface NamedMember {
+  id: string;
+  fullName: string;
 }
 
 export interface BranchSaveResult {
@@ -35,6 +43,10 @@ export interface BranchSaveResult {
   stopped: string | null;
   /** The branch could not be opened (its rows all wait). */
   openError: string | null;
+  /** R-1207 line 4: archived members who are on the Members list again, because this file gave them a new plan. */
+  back?: NamedMember[];
+  /** Archived members with a new plan who stay archived (archived while that plan ran, or the save failed). */
+  stillArchived?: NamedMember[];
 }
 
 export interface SkippedRow {
@@ -62,6 +74,41 @@ export const NOT_SAVED =
 
 /** After this many fills in a row fail, the rest of that branch's fills wait (the internet is gone). */
 const FILL_FAILS_IN_A_ROW = 3;
+
+/**
+ * R-1207 line 4: the archived members who got a new running plan come back to the Members list. Never throws: their plans
+ * are saved already. Two rounds, because a save that failed may have gone through late, and that also stops the next one.
+ */
+async function bringBack(
+  saver: Pick<ImportSaver, 'setMemberArchived'>,
+  came: NonNullable<ImportTermsResult['cameWithPlan']>,
+  list: readonly ImportRow[],
+): Promise<Pick<BranchSaveResult, 'back' | 'stillArchived'>> {
+  const back: NamedMember[] = [];
+  const stillArchived: NamedMember[] = [];
+  let waiting: NamedMember[] = [];
+  for (const { id, fullName, startsOn } of came) {
+    // As the file was checked against: not archived there means that another desk archived him after that, on purpose.
+    const known = list.find((r) => r.existing?.id === id)?.existing;
+    (known && planBringsBack(known, startsOn) ? waiting : stillArchived).push({ id, fullName });
+  }
+  for (let round = 1; round <= 2 && waiting.length > 0; round += 1) {
+    const left: NamedMember[] = [];
+    let failsInARow = 0;
+    for (const m of waiting) {
+      if (failsInARow < FILL_FAILS_IN_A_ROW && (await bringBackAfterSale({ id: m.id, archived: true }, (x, a) => saver.setMemberArchived(x, a))) === 'back') {
+        back.push(m);
+        failsInARow = 0;
+      } else {
+        left.push(m);
+        failsInARow += 1;
+      }
+    }
+    waiting = left;
+  }
+  stillArchived.push(...waiting);
+  return { ...(back.length > 0 ? { back } : {}), ...(stillArchived.length > 0 ? { stillArchived } : {}) };
+}
 
 export interface SaveImportInput {
   rows: readonly ImportRow[];
@@ -209,6 +256,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
         console.warn('[ForgeErr] import members: plans and payments not saved', gymId, e);
         result.termsError = e instanceof Error && e.message ? e.message : 'Saving stopped.';
       }
+      Object.assign(result, await bringBack(saver, result.terms?.cameWithPlan ?? [], list));
     } else if (termRows.length > 0 && role !== 'owner') {
       termsForStaff = true;
     }
@@ -217,6 +265,8 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
   skipped.sort((a, b) => a.row.rowNumber - b.row.rowNumber);
   return { branches, skipped, termsForStaff };
 }
+
+const eachOnce = (list: readonly NamedMember[]): NamedMember[] => list.filter((m, i) => list.findIndex((x) => x.id === m.id) === i);
 
 /**
  * "Try again" sent only the waiting rows: put its answer together with the first one. PURE.
@@ -248,6 +298,11 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
         : r.terms;
     }
     b.termsError = r.termsError ?? b.termsError;
+    const back = eachOnce([...(b.back ?? []), ...(r.back ?? [])]);
+    const still = eachOnce([...(b.stillArchived ?? []), ...(r.stillArchived ?? [])]).filter((m) => !back.some((x) => x.id === m.id));
+    if (back.length > 0) b.back = back;
+    if (still.length > 0) b.stillArchived = still;
+    else delete b.stillArchived;
   }
   const skipped = [...kept, ...retry.skipped].sort((a, b) => a.row.rowNumber - b.row.rowNumber);
   return { branches, skipped, termsForStaff: first.termsForStaff || retry.termsForStaff };

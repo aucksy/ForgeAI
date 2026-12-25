@@ -25,6 +25,7 @@ import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 
 /**
  * The rest timer's swipe-away card (v0.26.1). Wear OS copies a phone alert to the watch only
@@ -193,8 +194,17 @@ object RestCard {
   /**
    * The row the card's Done ticks. [open]: the row has nothing to save, so Done opens the app.
    * [values]: the row's grey hint when the card was posted (the app compares it at the tap).
+   * [log] (R-1172, app closed): the numbers that the set before this one changed ([OfflinePlan.Next]), as a Done from
+   * the watch has them (JSON); the watch's "Complete set" logs them. Null = none.
    */
-  data class DoneTarget(val workout: Long, val exKey: String, val setKey: String, val open: Boolean, val values: String?)
+  data class DoneTarget(
+    val workout: Long,
+    val exKey: String,
+    val setKey: String,
+    val open: Boolean,
+    val values: String?,
+    val log: String? = null,
+  )
 
   /** A Done tap as kept for the app ([at] = when it was tapped). */
   data class PendingDone(
@@ -208,7 +218,20 @@ object RestCard {
     val values: String?,
     /** Watch logging: the numbers logged on the watch (JSON), null = the card's numbers. */
     val log: String? = null,
-  )
+  ) {
+    /** What the app gets, the same for `takePendingDone` and `peekPendingDone` (restCard.ts `parsePendingDone`). PURE. */
+    fun toMap(): Map<String, Any?> = mapOf(
+      "workout" to workout.toDouble(),
+      "exKey" to exKey,
+      "setKey" to setKey,
+      "endsAt" to endsAt.toDouble(),
+      "at" to at.toDouble(),
+      "open" to open,
+      "label" to label,
+      "values" to values,
+      "log" to log,
+    )
+  }
 
   /** Set by the module while JS is alive: (kind, endsAt, startedAt). */
   @Volatile var listener: ((String, Long, Long) -> Unit)? = null
@@ -265,13 +288,14 @@ object RestCard {
   fun setDoneTarget(ctx: Context, t: DoneTarget?) {
     val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
     if (t == null) {
-      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues")
+      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues").remove("doneLog")
     } else {
       e.putLong("doneWorkout", t.workout)
         .putString("doneEx", t.exKey)
         .putString("doneSet", t.setKey)
         .putBoolean("doneOpen", t.open)
         .putString("doneValues", t.values)
+        .putString("doneLog", t.log) // null takes the old one away
     }
     e.apply()
   }
@@ -332,7 +356,37 @@ object RestCard {
     val set = p.getString("doneSet", null) ?: return null
     val workout = p.getLong("doneWorkout", 0L)
     if (workout <= 0L) return null
-    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null))
+    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null), p.getString("doneLog", null))
+  }
+
+  /**
+   * R-1172: the button [t] after the open app posted its card with the row [doneJson] (restCard.ts `rowJson`); null = it
+   * stays. Only numbers from the closed app ([DoneTarget.log]) go, and only for the same set: a post from before the app
+   * saved the waiting sets still names the set above. PURE.
+   */
+  internal fun appTarget(t: DoneTarget?, doneJson: String?): DoneTarget? {
+    if (t == null || t.log == null || doneJson.isNullOrEmpty()) return null
+    return try {
+      val o = JSONObject(doneJson)
+      val same = o.optLong("workout", 0L) == t.workout && OfflinePlan.str(o, "exKey") == t.exKey && OfflinePlan.str(o, "setKey") == t.setKey
+      if (same) DoneTarget(t.workout, t.exKey, t.setKey, o.optBoolean("open", false), OfflinePlan.str(o, "values")) else null
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "the app's row not read for the rest's button", e)
+      null
+    }
+  }
+
+  /**
+   * R-1172: the app is open and posted its card: "Complete set" of the running rest means what the app shows, as in a rest
+   * that the app started ([appTarget]). True when the button changed; a later post finds no `log`, so it sends nothing.
+   * Called by ForgeRestModule only, with no lock of [WorkoutCard] held.
+   */
+  @Synchronized
+  fun followApp(ctx: Context, doneJson: String?): Boolean {
+    val t = appTarget(doneTarget(ctx), doneJson) ?: return false
+    setDoneTarget(ctx, t)
+    load(ctx)?.takeIf { it.endsAt > System.currentTimeMillis() }?.let { WearSync.rest(ctx, it) }
+    return true
   }
 
   /**
@@ -702,33 +756,59 @@ object RestCard {
     )
   }
 
-  /** Kept until the app takes it; a newer tap replaces an older one. Written at once (commit). */
-  private fun keepPending(ctx: Context, d: PendingDone) {
+  /**
+   * Kept until the app takes it. R-1164: one Done waits, and [OfflinePlan.place] says which one: the first complete
+   * one of a workout stays, a second one for the same set soon after it corrects the numbers. Returns the one that
+   * waits now. Written at once (commit). It asks [WorkoutCard] only for preferences (no lock of its own).
+   */
+  private fun keepPending(ctx: Context, d: PendingDone): PendingDone {
+    val entry = OfflinePlan.entryOf(WorkoutCard.keptDone(ctx), WorkoutCard.plan(ctx), d.exKey, d.setKey)
+    val kept = OfflinePlan.place(pending(ctx), d, entry)
     ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE).edit()
       .clear()
-      .putLong("workout", d.workout)
-      .putString("ex", d.exKey)
-      .putString("set", d.setKey)
-      .putLong("endsAt", d.endsAt)
-      .putLong("at", d.at)
-      .putBoolean("open", d.open)
-      .putString("label", d.label)
-      .putString("values", d.values)
-      .putString("log", d.log)
+      .putLong("workout", kept.workout)
+      .putString("ex", kept.exKey)
+      .putString("set", kept.setKey)
+      .putLong("endsAt", kept.endsAt)
+      .putLong("at", kept.at)
+      .putBoolean("open", kept.open)
+      .putString("label", kept.label)
+      .putString("values", kept.values)
+      .putString("log", kept.log)
       .commit()
+    return kept
+  }
+
+  /** The Done that waits for the app, read and left where it is; null = none. */
+  private fun pending(ctx: Context): PendingDone? {
+    val p = ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE)
+    val ex = p.getString("ex", null) ?: return null
+    val set = p.getString("set", null) ?: return null
+    return PendingDone(
+      workout = p.getLong("workout", 0L),
+      exKey = ex,
+      setKey = set,
+      endsAt = p.getLong("endsAt", 0L),
+      at = p.getLong("at", 0L),
+      open = p.getBoolean("open", false),
+      label = p.getString("label", null),
+      values = p.getString("values", null),
+      log = p.getString("log", null),
+    )
   }
 
   /**
    * "Done" tapped on the card or on "Rest is over" (phone shade, lock screen or watch). Keeps the
    * tap for the app and removes "Rest is over"; the card stays until the app posts the next rest.
-   * Null when the intent names no row.
+   * Returns the Done that waits now ([keepPending]: it can be the one before), so the phone's note
+   * names the set that really waits. Null when the intent names no row.
    */
   @Synchronized
   fun doneTapped(ctx: Context, intent: Intent): PendingDone? {
     val d = pendingFrom(intent, open = false) ?: return null
-    keepPending(ctx, d)
+    val kept = keepPending(ctx, d)
     cancelOver(ctx)
-    return d
+    return kept
   }
 
   /**
@@ -757,28 +837,18 @@ object RestCard {
     return true
   }
 
+  /**
+   * R-1164: the kept Done tap, only looked at (null = none): the tap and its note stay, and [takePending] still gives
+   * it. An "open" Done that still rides on the launch intent is not seen here ([captureDoneIntent] is for the take).
+   */
+  @Synchronized
+  fun peekPending(ctx: Context): PendingDone? = pending(ctx)
+
   /** The kept Done tap, taken ONCE by the app (null = none). The app is up: its note goes. */
   @Synchronized
   fun takePending(ctx: Context): PendingDone? {
-    val p = ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE)
-    val ex = p.getString("ex", null)
-    val set = p.getString("set", null)
-    val d = if (ex != null && set != null) {
-      PendingDone(
-        workout = p.getLong("workout", 0L),
-        exKey = ex,
-        setKey = set,
-        endsAt = p.getLong("endsAt", 0L),
-        at = p.getLong("at", 0L),
-        open = p.getBoolean("open", false),
-        label = p.getString("label", null),
-        values = p.getString("values", null),
-        log = p.getString("log", null),
-      )
-    } else {
-      null
-    }
-    p.edit().clear().commit()
+    val d = pending(ctx)
+    ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE).edit().clear().commit()
     try {
       nm(ctx).cancel(NOTE_ID)
     } catch (_: Exception) {
@@ -824,13 +894,13 @@ object RestCard {
 
   /** Done tapped while the app's JS is not running: the tap waits for the app, and says so. */
   fun noteQueued(ctx: Context, label: String?) {
-    val what = label ?: "your set"
-    postNote(ctx, "Open MettleUp to save $what", "MettleUp was closed. Open it within 10 min to log this set.")
+    val n = RestWords.waitingNote(label)
+    postNote(ctx, n.title, n.text)
   }
 
   /**
    * A quiet note (the card's LOW channel: no sound, no watch buzz) that opens ForgeAI when tapped
-   * and goes by itself after 10 minutes, when a Done tap is no longer acted on.
+   * and goes by itself after 10 minutes; a watch set is still saved for up to 3 hours (R-1164).
    *
    * v0.37.1 (C3), one ForgeAI workout notification at a time: while the note shows, the live
    * workout card is down ([restUp] counts the note); it comes back when the note is tapped (the
@@ -845,6 +915,8 @@ object RestCard {
         .setColor(color(ctx))
         .setContentTitle(title)
         .setContentText(text)
+        // R-1179: opened out, the whole second line can be read, also with a long exercise name.
+        .setStyle(Notification.BigTextStyle().bigText(text))
         .setAutoCancel(true)
         .setOngoing(false)
         .setShowWhen(false)

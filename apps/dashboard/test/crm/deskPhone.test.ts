@@ -85,7 +85,7 @@ describe('"This number is on WhatsApp": saved only once the owner touches it', (
     expect(phoneWhatsAppShown(true, false)).toBe(true);
   });
 
-  it('Save sends the phone always, the switch only when touched (so an untouched gym keeps the page\'s rule)', () => {
+  it('with no first number known, the phone is sent; the switch only when touched (so an untouched gym keeps the page\'s rule)', () => {
     expect(gymPhonePatch({ phone: ' 9876543210 ', whatsApp: true, touched: false })).toEqual({ phone: '9876543210' });
     expect(gymPhonePatch({ phone: '9876543210', whatsApp: false, touched: true })).toEqual({ phone: '9876543210', phoneWhatsApp: false });
     expect(gymPhonePatch({ phone: '', whatsApp: true, touched: true })).toEqual({ phone: null, phoneWhatsApp: true });

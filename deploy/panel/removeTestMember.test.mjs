@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { handlePay } from './pay.js';
+import { handlePay, markPaid } from './pay.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 
 const OWNER_KEY = 'owner-key-0123456789abcdef';
@@ -81,4 +81,18 @@ test('a short or missing key is refused before the gym server is asked', async (
   const res = await handlePay(post({}), env, new URL('https://app.mettleup.fit/api/pay/remove-test-member'), { fetch: server.f });
   assert.equal((await res.json()).error, 'BAD_KEY');
   assert.equal(server.calls.length, 0);
+});
+
+test('R-1254: a payment that is reported while its request goes leaves no row; a live request is paid as before', async () => {
+  const db = sqliteD1();
+  await seed(db);
+  const read = (id) => db.prepare('SELECT * FROM pay_requests WHERE id = ?').bind(id).first();
+  await db.prepare("UPDATE pay_requests SET provider = 'razorpay'").run();
+  const gone = await read('pr_shop_ravi');
+  await db.prepare("DELETE FROM pay_requests WHERE id = 'pr_shop_ravi'").run();
+  assert.equal(await markPaid(db, { provider: 'razorpay', requestId: gone.id, paymentId: 'pay_gone', amountP: 100, row: gone }), 'duplicate');
+  const events = async (p) => (await db.prepare('SELECT COUNT(*) AS n FROM pay_events WHERE payment_id = ?').bind(p).first()).n;
+  assert.equal(await events('pay_gone'), 0);
+  assert.equal(await markPaid(db, { provider: 'razorpay', requestId: 'pr_join_ravi', paymentId: 'pay_live', amountP: 100 }), 'paid');
+  assert.equal(await events('pay_live'), 1);
 });

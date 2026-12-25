@@ -19,9 +19,9 @@
  */
 
 import type { Member, Membership, Payment, PaymentMethod } from '../types';
-import { addDays, diffDays, endOfMonth, startOfMonth, toISO, partsOf, type DateISO } from './dates';
+import { addDays, diffDays, endOfMonth, formatDay, startOfMonth, toISO, partsOf, type DateISO } from './dates';
 import { bookedP, isChased, owedSince, unpaidForMembership } from './membership';
-import { phoneDigits, phoneForExport } from './members';
+import { numberHit, phoneForExport } from './members';
 import { paiseToRupees, sumPaise, type Paise } from './money';
 import { methodLabel, PAYMENT_METHODS, takenHere } from './payments';
 
@@ -259,8 +259,7 @@ export function ledgerMatchesQuery(row: LedgerRow, query: string): boolean {
   if (row.member && row.member.fullName.toLowerCase().includes(q)) return true;
   if (row.payment.collectedByName && row.payment.collectedByName.toLowerCase().includes(q)) return true;
 
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && row.member && phoneDigits(row.member.phone).includes(digits)) return true;
+  if (row.member && numberHit(row.member.phone, q)) return true;
 
   return false;
 }
@@ -422,6 +421,14 @@ export interface MemberDueRow {
 /** Due now: every group except "Booked, not started". */
 function isDueRow(r: DueRow): boolean {
   return r.bucket !== 'upcoming';
+}
+
+/**
+ * R-1207: the end of the assistant's own payment request, which names one plan ("for Gold from 1 Oct 2026").
+ * English always: it stands in the request, not on a button. The panel reads it back to find that plan. PURE.
+ */
+export function owedFor(m: Pick<Membership, 'planName' | 'startsOn'>): string {
+  return `for ${m.planName} from ${formatDay(m.startsOn)}`;
 }
 
 export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {

@@ -98,7 +98,7 @@ cat > /tmp/forgeai_watch.xml <<EOF
     <long name="eRest" value="90" />
     <long name="startedAt" value="$STARTED" />
     <long name="endsAt" value="$ENDS" />
-    <string name="next">Set 3 of 4 · Bench Press</string>
+    <string name="next">Bench Press, set 3</string>
     <boolean name="ringThroughDnd" value="false" />
     <string name="restDone"></string>
     <boolean name="phoneAppSeen" value="true" />

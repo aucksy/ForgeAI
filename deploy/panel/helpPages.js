@@ -71,7 +71,7 @@ export function whyLine(reason, source, who, perDay = 0) {
   }
   if (reason === 'day_limit') return "You have used today's AI answers. They come back tomorrow.";
   if (reason === 'paused') return 'AI answers are paused for your gym. Write to MettleUp here to turn them back on.';
-  if (who === 'owner') return 'Your gym has no AI credits left, so this answer is from the help pages. To get more, open AI Assistant and tap your credits at the top.';
+  if (who === 'owner') return 'Your gym has no AI credits left, so this answer is from the help pages. To get more, write to us here how many credits you want.';
   return 'Your gym has no AI credits left, so this answer is from the help pages. Ask your gym owner to get more AI credits.';
 }
 

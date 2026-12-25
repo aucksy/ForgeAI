@@ -87,7 +87,10 @@ export interface Member extends GymScoped {
    * Kept inside the member record like `batch`: no gym-database change. Absent or null = pays the gym.
    */
   passCompany?: string | null;
-  /** F123: the day they became a pass member; visits before it are not pass visits. */
+  /**
+   * F123: the day they became a pass member of this company; an unnamed visit before it is not a pass visit. R-829: the
+   * earlier visits of another company carry its name themselves (logic/passMembers.ts, settlePassVisits).
+   */
   passSince?: DateISO | null;
   /**
    * R-916 (owner approved 5 Dec 2026): the MettleUp app entry (gym_members.member_id) this person was added from, or
@@ -239,8 +242,25 @@ export interface Membership extends GymScoped {
    */
   extraDaysAt?: number | null;
   extraDays?: number | null;
+  /**
+   * R-1201: the freezes of this plan, oldest first, the newest 10 at most. "Who stopped coming" does not list a member
+   * while one runs (logic/attendance.ts awayFacts). Read them with logic/membership.ts `freezesOf`: a freeze given before
+   * this field, or by an old open tab, stands only in `extraDaysAt`. Absent: none.
+   */
+  freezes?: Freeze[] | null;
   createdAt: number;
   updatedAt: number;
+}
+
+/**
+ * R-1201: one freeze of a plan. `at`: when it was given. `from` and `to`: its first and last day. `app`: these are the
+ * days the member asked for in the app; false = given by hand, so `from` is the day it was given.
+ */
+export interface Freeze {
+  at: number;
+  from: DateISO;
+  to: DateISO;
+  app: boolean;
 }
 
 /** A membership plus the derived facts every screen needs. */

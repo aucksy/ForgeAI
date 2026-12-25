@@ -94,20 +94,8 @@ export interface ImportTerm {
   length: { unit: DurationUnit; count: number };
 }
 
-/** A plan name's own length: "3 Months", "Quarterly", "1 yr", "45 days", "Monthly". PURE. */
-export function lengthFromPlanName(name: string): { unit: DurationUnit; count: number } | null {
-  const n = name.toLowerCase();
-  const num = /(\d{1,3})\s*(?:-|\s)?\s*(months?|mnths?|mths?|mon|m\b|years?|yrs?|y\b|days?|d\b|weeks?|wks?)/.exec(n);
-  if (num) {
-    const c = Number(num[1]);
-    const u = num[2];
-    if (c > 0) {
-      if (/^y/.test(u)) return { unit: 'month', count: c * 12 };
-      if (/^d/.test(u)) return { unit: 'day', count: c };
-      if (/^w/.test(u)) return { unit: 'day', count: c * 7 };
-      return { unit: 'month', count: c };
-    }
-  }
+/** The word rules: what a plan name says in words, with no number in front ("Quarterly", "Annual"). PURE. */
+function lengthFromWords(n: string): { unit: DurationUnit; count: number } | null {
   // Half a year before a year ("Half Yearly" contains "yearly").
   if (/\b(half[\s-]?year(ly)?|semi[\s-]?annual|6\s*monthly)\b/.test(n)) return { unit: 'month', count: 6 };
   if (/\b(annual|annually|yearly|year|saal|saalana)\b/.test(n)) return { unit: 'month', count: 12 };
@@ -115,6 +103,68 @@ export function lengthFromPlanName(name: string): { unit: DurationUnit; count: n
   if (/\b(monthly|month|mahina|mahine|maheena)\b/.test(n)) return { unit: 'month', count: 1 };
   if (/\b(weekly|week)\b/.test(n)) return { unit: 'day', count: 7 };
   return null;
+}
+
+/**
+ * A plan name's own length: "3 Months", "Quarterly", "1 yr", "45 days", "Monthly". PURE.
+ *
+ * desk-day-fixes (R-842, 24 Dec 2026): "Gold 1500 Monthly" made a plan of 500 months, and "3 days a week monthly" a
+ * plan of 3 days. A price, a time of day, "24x7", a plan's own number and a habit ("3 days a week") are taken out
+ * first; a number counts only when it stands on its own in front of a length word. No lookbehind (old iPhones).
+ */
+export function lengthFromPlanName(name: string): { unit: DurationUnit; count: number } | null {
+  const low = name.toLowerCase();
+  // "Morning 6-7", "6pm-7pm" is a time of day. "Gym 3-6 Monthly" has no time word: the last number is the length, as before.
+  const timed = /\b(morning|afternoon|noon|evening|night|batch|slot|shift|timings?|subah|shaam)\b|\d\s*(?:am|pm)\b/.test(low);
+  const n = low
+    // "1500Monthly" is two words, and "1/2 year" is half a year.
+    .replace(/(\d)(?=(?:monthly|quarterly|half|yearly|annual|weekly))/g, '$1 ')
+    .replace(/\b1\s*\/\s*2\s*-?\s*year/g, 'half year')
+    // "Gold,3 Months" and "Gold 1500,3 Months" are words; "1,500", "1,00,000" and "1.5" stay one number.
+    .replace(/(^|\D)[.,]|,(?!\d{3}(?!\d)|\d{2},)/g, '$1 ')
+    // Opening hours: 24x7, 24/7.
+    .replace(/\b24\s*[x×/*]\s*7\b/g, ' ')
+    // A plan's own number: "Plan 2 - 6 Monthly" is 6 months. "Package 12-Month" stays 12.
+    .replace(/\b(plan|pack|package|offer|scheme|option)\s*\d{1,2}(?:\s*:\s*|\s+-\s+)(?=\d)/g, '$1 ')
+    // "12+3 Months" is 15 months. "1+1 Monthly" is two people who pay each month.
+    .replace(
+      /(^|[^\d.,])(\d{1,2})\s*\+\s*(\d{1,2})(?=\s*-?\s*(?:months?|mnths?|mths?|m\b|mahina|mahine|maheena|saal|years?|yrs?|days?|weeks?|wks?)(?!ly))/g,
+      (_all: string, before: string, a: string, b: string) => `${before}${Number(a) + Number(b)}`,
+    )
+    // A time of day: "6-7", "6pm-7pm". "3 - 6 Monthly" (plan 3, 6 months) is left alone.
+    .replace(
+      /\b(?!\d{1,2}(?:\s+[-–]\s*|\s*[-–]\s+)\d{1,2}\s*(?:monthly|yearly)\b)\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:-|–|to)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?!\d)(?!\s*(?:months?|mnths?|mths?|m|mahina|mahine|maheena|saal|years?|yrs?|days?|weeks?|wks?)\b)/g,
+      (all: string) => (timed ? ' ' : all),
+    )
+    // A habit: "3 days a week", "5 days/week", "3x week", "5 days weekly". "2 weeks" stays a length.
+    .replace(/(^|[^\d.,])[1-7]\s*-?\s*(?:(?:days?|din|d|times?|x)\s*(?:a|per|in a|every|each|\/)?|(?:a|per|\/|x))\s*(?:weekly|week|wk|hafta|hafte)\b/g, '$1 ')
+    // "15 Days/Month": the word "month" stays.
+    .replace(/(^|[^\d.,])\d{1,2}\s*-?\s*(?:days?|din|d|times?|x)\s*(?:a|per|in a|every|each|\/)\s*(?:month|mahina|mahine|maheena)\b/g, '$1 month ');
+  // "1.5 Months": no length that the panel can keep. The dates of the sheet decide.
+  if (/(^|[^\d.,])\d{1,2}\.\d\s*-?\s*(?:months?|mahina|mahine|maheena|saal|years?|yrs?)\b/.test(n)) return null;
+  const word = lengthFromWords(n);
+
+  const found: { unit: DurationUnit; count: number; days: boolean; typed: number }[] = [];
+  const re =
+    /(^|[^\d.,₹])(\d{1,3})\s*-?\s*(months?|mnths?|mths?|mahina\b|mahine\b|maheena\b|mon|m\b|years?|yrs?|y\b|saal\b|days?|d\b|weeks?|wks?)(ly\b)?/g;
+  for (const m of n.matchAll(re)) {
+    const c = Number(m[2]);
+    const u = m[3]!;
+    // Nobody sells 0 or 500 months: a number like that is a price.
+    if (c === 0 || (c > 12 && m[4])) continue;
+    if (/^(y|saal)/.test(u)) {
+      if (c <= 10) found.push({ unit: 'month', count: c * 12, days: false, typed: c });
+    } else if (u.startsWith('d')) {
+      if (c <= 1100) found.push({ unit: 'day', count: c, days: true, typed: c });
+    } else if (u.startsWith('w')) {
+      if (c <= 160) found.push({ unit: 'day', count: c * 7, days: false, typed: c });
+    } else if (c <= 60) found.push({ unit: 'month', count: c, days: false, typed: c });
+  }
+  // "Monthly 3 Days", "5 Days 3 Months": 1 to 7 days beside a length in months is how often they come. A trial is not.
+  const inMonths = word?.unit === 'month' || found.some((f) => f.unit === 'month');
+  const trial = /\b(trial|pass|demo)\b/.test(n);
+  const first = found.find((f) => trial || !(f.days && f.typed <= 7 && inMonths));
+  return first ? { unit: first.unit, count: first.count } : word;
 }
 
 /** The length between two days: whole months when they are (the panel's own way), else days. PURE. */

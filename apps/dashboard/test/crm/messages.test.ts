@@ -2,11 +2,12 @@
  * Gym messages, Phase 1 (14 Oct 2026): the owner's checks before a message goes, the server's rows
  * read for the Sent list, and the words for the caps (0008_gym_messages.sql).
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DAY_MAX,
   MESSAGE_KINDS,
+  ALWAYS_RINGS,
   calmNudge,
   capProblem,
   ordinal,
@@ -15,8 +16,22 @@ import {
   messageErrorWords,
   seenText,
   sentFromRows,
+  standsApart,
+  toOneMember,
+  whatsAppLeft,
+  whatsAppOpen,
   type SentMessage,
 } from '../../src/crm/shop/messages';
+import { waitingKey } from '../../src/crm/logic/sendQueue';
+import type { MemberView } from '../../src/crm/types';
+
+// The remembered lists read the clock. Only the date is set, so timers and promises run as always (TF-097).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-22T10:00:00+05:30') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('a draft', () => {
   it('needs a title, fits the limits, and has no [blanks] left', () => {
@@ -152,6 +167,50 @@ describe('the calm line before sending (R-195)', () => {
     expect(calmNudge(tomorrow, NOW)).toBeNull();
   });
 
+  // R-1199 (0196): what the server does with the 3rd message of a day.
+  const CLOSED = 'A “Gym closed” message still shows a phone pop-up.';
+  const note = (h: number, more: Partial<SentMessage> = {}) => today(h, { toGroup: true, recipients: 1, quiet: false, ...more });
+
+  it('"Gym closed" as the 3rd of the day still rings, and the line says so; also for another day', () => {
+    const two = [today(8, { quiet: false }), today(9, { quiet: false })];
+    expect(ALWAYS_RINGS).toEqual(['closed']);
+    expect(calmNudge(two, NOW, NOW, 'closed')).toBe(`This is your 3rd message today. ${CLOSED}`);
+    const tomorrow = [0, 1].map((i) => today(8, { sendAt: at('2026-10-23T07:00:00+05:30') + i, quiet: false }));
+    expect(calmNudge(tomorrow, NOW, at('2026-10-23T19:00:00+05:30'), 'closed')).toBe(`This is your 3rd message for that day. ${CLOSED}`);
+    // Its first two of the day: no line, as before.
+    expect(calmNudge(two.slice(1), NOW, NOW, 'closed')).toBeNull();
+  });
+
+  it('"Gym closed" when 10 messages stand on that day already: no pop-up, and the line does not promise one', () => {
+    const tomorrow = Array.from({ length: 10 }, (_, i) => today(8, { sendAt: at('2026-10-23T07:00:00+05:30') + i, quiet: false }));
+    const evening = at('2026-10-23T19:00:00+05:30');
+    expect(calmNudge(tomorrow.slice(1), NOW, evening, 'closed')).toBe(`This is your 10th message for that day. ${CLOSED}`);
+    expect(calmNudge(tomorrow, NOW, evening, 'closed')).toBe(`This is your 11th message for that day, ${POPUP}. Members who get many messages start to ignore them.`);
+  });
+
+  it('every other kind keeps the words about no pop-up', () => {
+    const two = [today(8, { quiet: false }), today(9, { quiet: false })];
+    for (const kind of ['timing', 'announcement', 'reminder', 'offer', 'event'] as const) {
+      expect(calmNudge(two, NOW, NOW, kind), kind).toBe(`This is your 3rd message today, ${POPUP}. Members who get many messages start to ignore them.`);
+    }
+  });
+
+  it('two notes to one member each, then an announcement: it rings, so nothing about a pop-up', () => {
+    expect(calmNudge([note(8), note(9)], NOW, NOW, 'announcement')).toBe(
+      'This is your 3rd message today. Members who get many messages start to ignore them, so send only what matters.',
+    );
+    // One to many and one note: still only one loud message before this one.
+    expect(calmNudge([today(7, { quiet: false }), note(9)], NOW, NOW, 'announcement')).not.toContain('pop-up');
+    // Two groups of 2 members count.
+    expect(calmNudge([note(8, { recipients: 2 }), note(9, { recipients: 2 })], NOW, NOW, 'announcement')).toContain(POPUP);
+  });
+
+  it('a note to one member after two such notes arrives silently, as before', () => {
+    expect(calmNudge([note(8), note(9)], NOW, NOW, 'announcement', true)).toBe(
+      `This is your 3rd message today, ${POPUP}. Members who get many messages start to ignore them.`,
+    );
+  });
+
   it('counts with the right endings', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd']);
   });
@@ -163,6 +222,50 @@ describe('the calm line before sending (R-195)', () => {
     ]);
     expect(a.quiet).toBe(true);
     expect('quiet' in b).toBe(false);
+  });
+});
+
+describe('R-1251: praise and prize messages stand outside the 10 of the day (D-75)', () => {
+  const NOW = Date.parse('2026-10-22T10:00:00+05:30');
+  const rows = (n: number, more: Record<string, unknown>) =>
+    sentFromRows(
+      Array.from({ length: n }, (_, i) => ({
+        id: `r-${JSON.stringify(more)}-${i}`, kind: 'announcement', title: 'x', createdAt: '2026-10-22T03:00:00Z', recipients: 1, toGroup: true, quiet: false, ...more,
+      })),
+    );
+
+  it('after 10 "Well done" and 4 winners, "The gym is closed today" goes, with a pop-up', () => {
+    const sent = [...rows(10, { apart: 'person' }), ...rows(4, { apart: 'prize' })];
+    expect(sent).toHaveLength(14);
+    expect(capProblem('closed', sent, NOW)).toBeNull();
+    expect(calmNudge(sent, NOW)).toBeNull();
+  });
+
+  it('the 10 to everyone stay 10, and an older server without the mark counts as before', () => {
+    expect(capProblem('closed', [...rows(9, {}), ...rows(5, { apart: 'person' })], NOW)).toBeNull();
+    expect(capProblem('closed', [...rows(10, {}), ...rows(5, { apart: 'person' })], NOW)).toMatch(/^You sent 10 messages today/);
+    expect(calmNudge([...rows(2, { recipients: 40, toGroup: false }), ...rows(5, { apart: 'prize' })], NOW)).toMatch(/^This is your 3rd message today, so members get it in the app without a phone pop-up/);
+    // R-1199: two notes to one member each (no free place left) take a place of the day, but the next one to all still rings.
+    expect(calmNudge([...rows(2, {}), ...rows(5, { apart: 'prize' })], NOW)).toMatch(/^This is your 3rd message today\. Members/);
+  });
+
+  it('reads the two marks; null = an ordinary message; no key = a server before 0198', () => {
+    expect(rows(1, { apart: 'person' })[0].apart).toBe('person');
+    expect(rows(1, { apart: 'prize' })[0].apart).toBe('prize');
+    for (const apart of [null, 'other', true]) expect(rows(1, { apart })[0].apart).toBeNull();
+    expect('apart' in rows(1, {})[0]).toBe(false);
+  });
+
+  it('stands apart = an announcement, now, to exactly one app member, once the server marks messages', () => {
+    const marked = rows(1, { apart: null });
+    expect(standsApart('announcement', ['a'], false, marked)).toBe(true);
+    expect(standsApart('announcement', ['a', 'a'], false, marked)).toBe(true);
+    for (const to of [['a', 'b'], [], null]) expect(standsApart('announcement', to, false, marked)).toBe(false);
+    expect(standsApart('announcement', ['a'], true, marked)).toBe(false);
+    for (const k of ['offer', 'event', 'closed', 'timing', 'reminder'] as const) expect(standsApart(k, ['a'], false, marked)).toBe(false);
+    // A server before 0198: the old limits and the old line.
+    expect(standsApart('announcement', ['a'], false, rows(3, {}))).toBe(false);
+    expect(standsApart('announcement', ['a'], false, null)).toBe(false);
   });
 });
 
@@ -184,5 +287,63 @@ describe('the Sent list', () => {
     expect(messageErrorWords(new Error('TOO_MANY'))).toBe('You sent 10 messages today. That is the most for one day. Send it tomorrow.');
     expect(messageErrorWords(new Error('deadlock detected'))).toBe('Something went wrong. Please try again. Check the Sent list below before sending it again.');
     expect(draftProblem({ kind: 'announcement', title: 'Closed [', body: '' })).toMatch(/brackets/);
+  });
+});
+
+describe('R-1253: WhatsApp from the Sent list', () => {
+  const NOW = Date.parse('2026-10-17T10:00:00+05:30');
+  const DAY = 24 * 60 * 60_000;
+  const m = (over: Partial<SentMessage> = {}): SentMessage => ({
+    id: 'msg-1', kind: 'closed', title: 'Gym closed', body: 'Closed on Sunday.', createdAt: NOW, recipients: 5, seen: 0, withdrawn: false, sendAt: null, toGroup: false, ...over,
+  });
+  const view = (id: string) => ({ member: { id, fullName: id, phone: null } }) as unknown as MemberView;
+  const noApp = [view('asha'), view('ravi'), view('new')];
+  const views = [...noApp, view('has-the-app-now')];
+  const ids = (x: ReturnType<typeof whatsAppLeft>) => (Array.isArray(x) ? x.map((v: MemberView) => v.member.id) : x);
+  const notes = (members: string[], id = 'msg-1', at = NOW) => ({ [id]: { members, at } });
+
+  it('is there while a message waits, on the next day, and for 7 days after it went out; never after a take-back', () => {
+    expect(whatsAppOpen(m({ sendAt: NOW + DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 20 * DAY, sendAt: NOW - DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 7 * DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 7 * DAY - 1 }), NOW)).toBe(false);
+    expect(whatsAppLeft(m({ withdrawn: true, sendAt: NOW + DAY }), noApp, views, {}, NOW)).toBeNull();
+  });
+
+  it('to everyone: every member without the app now, also one who joined since', () => {
+    expect(whatsAppLeft(m(), noApp, views, {}, NOW)).toBe(noApp);
+  });
+
+  it('to a group: its own members only; also one who got the app since (the server never shows it to them); not one who left the gym or joined since', () => {
+    expect(ids(whatsAppLeft(m({ toGroup: true }), noApp, views, notes(['ravi', 'left-the-gym', 'has-the-app-now']), NOW))).toEqual(['ravi', 'has-the-app-now']);
+    expect(ids(whatsAppLeft(m({ toGroup: true }), noApp, views, notes([]), NOW))).toEqual([]);
+  });
+
+  it('a group with one app member keeps its button, although the server marks it "person" (0198)', () => {
+    const one = m({ toGroup: true, kind: 'announcement', recipients: 1, apart: 'person' });
+    expect(ids(whatsAppLeft(one, noApp, views, notes(['ravi']), NOW))).toEqual(['ravi']);
+  });
+
+  it('the label says "To one member" only when nobody else was meant', () => {
+    const one = m({ toGroup: true, kind: 'announcement', recipients: 1, apart: 'person' });
+    expect(toOneMember(one, {})).toBe(true); // praise
+    expect(toOneMember(one, notes([]))).toBe(true); // a group of one, who has the app
+    expect(toOneMember(one, notes(['ravi']))).toBe(false); // one has the app, one does not
+    expect(toOneMember(m({ toGroup: true, recipients: 5 }), {})).toBe(false);
+  });
+
+  it('a group this browser does not know says so, also with 1 receiver; praise and a prize say nothing', () => {
+    expect(whatsAppLeft(m({ toGroup: true }), noApp, views, {}, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1 }), noApp, views, {}, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, kind: 'announcement', apart: 'person' }), noApp, views, {}, NOW)).toBeNull();
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, kind: 'announcement' }), noApp, views, {}, NOW)).toBeNull();
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, apart: 'prize' }), noApp, views, {}, NOW)).toBeNull();
+  });
+
+  it('after a lost answer the group is found by the same words and time, near that moment only', () => {
+    const lost = notes(['ravi'], waitingKey(m()));
+    expect(ids(whatsAppLeft(m({ toGroup: true, createdAt: NOW + 5000 }), noApp, views, lost, NOW))).toEqual(['ravi']);
+    expect(whatsAppLeft(m({ toGroup: true, title: 'Other words' }), noApp, views, lost, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, createdAt: NOW - DAY }), noApp, views, lost, NOW)).toBe('unknown');
   });
 });
