@@ -1274,6 +1274,7 @@ internal fun PermissionScreen(
           .padding(top = px.dp(8f))
           .fingerArea(reach, half)
           .fillMaxWidth()
+          .testTag("allowArea")
           .then(if (ambient) Modifier else Modifier.clickable(interactionSource = allowPress, indication = null, role = Role.Button, onClick = onAllow))
           .padding(top = reach, bottom = half),
       ) {
@@ -1300,6 +1301,7 @@ internal fun PermissionScreen(
         Modifier
           .fingerArea(half, reach)
           .fillMaxWidth()
+          .testTag("notNowArea")
           .then(if (ambient) Modifier else Modifier.clickable(interactionSource = notNowPress, indication = null, role = Role.Button, onClick = onNotNow))
           .padding(top = half, bottom = reach),
       ) {
