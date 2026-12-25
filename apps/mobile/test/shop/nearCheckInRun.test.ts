@@ -399,6 +399,16 @@ describe('the looks', () => {
     expect(h.p.asked).toHaveLength(2);
     expect(kept('near_try')).toMatchObject({ looks: 1 });
   });
+  it('one look that cannot tell is kept, whatever the other one says; a new workout starts without it', async () => {
+    for (const [first, second, unsure] of [[null, 10, true], [10, null, true], [10, 10, false]] as const) {
+      h.p.here = phoneAt(3000, first);
+      await start();
+      h.p.here = phoneAt(3000, second);
+      await pass(10 * MIN);
+      expect(kept('near_try')).toMatchObject({ looks: 2, nearAt: null, unsure });
+      discard();
+    }
+  });
   it('no answer in 12 seconds = cannot tell', async () => {
     h.p.hold = true;
     await start();

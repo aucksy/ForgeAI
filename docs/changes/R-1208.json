@@ -98,6 +98,8 @@
   "apps/mobile/src/onboarding/eraseDevice.ts",
   "apps/mobile/src/cloud/account.ts",
   "apps/mobile/test/shop/nearForget.test.ts",
+  "apps/mobile/src/shop/nearWords.ts",
+  "apps/mobile/test/shop/nearLine.test.ts",
   "apps/mobile/src/shop/nearCheckInQa.ts",
   "apps/mobile/src/app/qa-plan.tsx",
   "apps/mobile/test/shop/nearNoPosition.test.ts"

@@ -90,11 +90,12 @@ export interface NearAsk {
   again: boolean;
 }
 
-/** One workout (`near_try`): its start time, the finished looks, the time of the "near" look. */
+/** One workout (`near_try`): its start time, the finished looks, the time of the "near" look, and if one could not tell. */
 export interface NearTry {
   startedAt: number;
   looks: number;
   nearAt: number | null;
+  unsure?: boolean;
 }
 
 export interface AskState {
@@ -132,7 +133,7 @@ export interface LookState extends AskState {
 
 const MIN_MS = 60_000;
 const SECOND_LOOK_MS = 10 * MIN_MS;
-const MOST_LOOKS = 2;
+export const MOST_LOOKS = 2;
 const WORKOUT_MS = 180 * MIN_MS;
 
 /** The India day of a moment, "2026-12-28", whatever the phone's own time zone is. PURE. */
