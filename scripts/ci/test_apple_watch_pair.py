@@ -212,7 +212,8 @@ class FakeFlow:
 class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
-    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None, plus=15_000):
+    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None, plus=15_000,
+                 accent="", colour_blind=False):
         super().__init__(folder / "MettleUp.app", folder / "out")
         self.quiet = quiet or [0]  # how many looks went by since something happened
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
@@ -221,17 +222,29 @@ class FakeMac(P.Mac):
         self.sleeps, self.asleep = sleeps, False  # no answers are written after the 20 sets, until the app is opened again
         self.queue, self.finished, self.at = [], [], 5000
         self.last, self.not_saved, self.plus, self.asks = None, [], plus, 0
+        self.colour_blind, self.state_files = colour_blind, []  # the watch's file before and after part 7
         for app_id, name in ((P.PHONE_ID, "phone"), (P.WATCH_ID, "watch")):
             self.data[app_id] = folder / name
             (folder / name / "Documents" / "SQLite").mkdir(parents=True)
             (folder / name / "Library" / "Application Support" / "apple-watch-link").mkdir(parents=True)
         if link:
             (folder / "phone/Library/Application Support/apple-watch-link/install-id.json").write_text("{}")
+        self.state_file().write_text(json.dumps({"settings": {"accent": accent}}), encoding="utf-8")
         db = sqlite3.connect(self.database())
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execute("CREATE TABLE watch_sets (id TEXT PRIMARY KEY, set_key TEXT, w REAL, r INTEGER, unit TEXT, at INTEGER, answer TEXT, handled_at INTEGER)")
         db.commit()
         db.close()
+
+    def state_file(self):
+        return self.data[P.WATCH_ID] / "Library" / "Application Support" / "apple-watch-link" / "phone-state.json"
+
+    def colour(self):
+        self.state_files.append(self.state_file().read_text(encoding="utf-8"))
+        try:
+            return super().colour()
+        finally:
+            self.state_files.append(self.state_file().read_text(encoding="utf-8"))
 
     def write(self, draft, sets):
         self.last, self.quiet[0] = draft, 0
@@ -324,19 +337,25 @@ class FakeMac(P.Mac):
             self.deliver()
 
     def real_pages(self, name):
-        """The commands of parts 5 and 6: the watch runs its real pages."""
+        """The commands of parts 5, 6 and 7: the watch runs its real pages."""
         link = self.data[P.WATCH_ID] / "Library" / "Application Support" / "apple-watch-link"
+        state = self.watch_file("phone-state.json")
         if name == "look":
+            blue = state["settings"]["accent"] == "#0A1F44" and not self.colour_blind
+            self.line("gym #3473E1" if blue else "gym none")
             if self.not_saved:
                 (link / "notices.json").write_text(json.dumps(self.not_saved))
                 self.line("page message Not saved")
+            else:
+                self.line("page set aw_b_2")
             return
-        was = self.watch_file("phone-state.json").get("rest") or {"endsAt": 1_798_000_000_000}
+        was = state.get("rest") or {"endsAt": 1_798_000_000_000}
         self.line(f"page rest {was['endsAt']}")
         self.line(f"pressed {name}")
         rest = None if name == "restEnd" else {"endsAt": was["endsAt"] + self.plus}
         self.asks += 1
-        (link / "phone-state.json").write_text(json.dumps({"rest": rest, "restHeard": f"ask-{self.asks}"}))
+        new = {"settings": state["settings"], "rest": rest, "restHeard": f"ask-{self.asks}"}
+        self.state_file().write_text(json.dumps(new), encoding="utf-8")
 
     def flow(self, name, env):
         self.flow_now = FakeFlow(self, name)
@@ -352,7 +371,7 @@ class FakeMac(P.Mac):
         work = {"1 near": self.near, "2 closed": self.closed, "3 away": self.away, "4 both": self.both,
                 "5 rest": self.rest, "6 gone": self.gone}
         self.hello()
-        for name in P.PARTS:
+        for name in work:  # part 7 starts from part 3
             self.part(name, work[name])
         return self.finish()
 
@@ -385,6 +404,24 @@ class Parts(unittest.TestCase):
         mac, code, text = self.go()
         self.assertIn("PART 6 gone: PASS - the answer is 'noWorkout'", text)
         self.assertEqual(mac.last["exercises"][0]["name"], P.ROW_A)
+
+    def test_the_gym_colour_reaches_the_page(self):
+        mac, code, text = self.go()
+        self.assertEqual(code, 0, text)
+        self.assertIn("PART 7 colour: PASS - gym #3473E1 for #0A1F44, and none without a gym", text)
+        self.assertEqual(mac.state_files, ['{"settings": {"accent": ""}}'] * 2)
+
+    def test_a_watch_that_ignores_the_colour_is_red(self):
+        mac, code, text = self.go(colour_blind=True)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"PART 7 colour: FAIL.*'#0A1F44'.*gym none.*and not 'gym #3473E1'")
+        self.assertIn("PART 3 away: PASS", text)
+        self.assertEqual(mac.state_files, ['{"settings": {"accent": ""}}'] * 2)
+
+    def test_a_colour_without_a_gym_is_red(self):
+        _, code, text = self.go(accent="#FF0000")
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"PART 7 colour: FAIL.*this member has no gym.*'#FF0000'")
 
     def test_a_rest_that_moves_by_another_time_is_red(self):
         _, code, text = self.go(plus=30_000)
@@ -446,6 +483,9 @@ class Words(unittest.TestCase):
         self.assertEqual(used, {"ping", "listen", "logNext", "logThree", "logTwenty", "sizes", "look"})
         for name in used:
             self.assertIn(f'case "{name}"', swift)
+        # The lines that part 7 reads.
+        self.assertIn('LinkTestLog.write("gym \\(gym)")', swift)
+        self.assertIn('return "none"', swift)
 
     def test_the_flows_have_their_files_and_pictures(self):
         for flow in FLOWS:

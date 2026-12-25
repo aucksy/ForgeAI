@@ -10,6 +10,7 @@ Parts, each with its own result line at the end:
   4 both    the watch logs 20 sets while the iPhone ticks and unticks another row; both must still answer after it
   5 rest    "+15s" and the orange line of the real rest page move and end the iPhone's rest (R-1167, task B.13)
   6 gone    a set for a workout that the iPhone no longer has: the watch says so, also after it is started again
+  7 colour  inside part 3, while the iPhone is off: the pages draw with the gym's colour, and orange without one (R-1273)
 and the answers P3, P4 and P6 of design.md section 6.
 
 What proves a part: the app's own saved workout and its table watch_sets, read from a COPY of the iPhone's database, and
@@ -47,6 +48,8 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     report of the two apps makes the job red.
 14. The watch still has the rows of the part before when part 4 starts, and logs one that is no longer there. So part 4
     first waits until the watch's own file holds the new rows.
+15. A new message of the iPhone would take the colour of part 7 away. So part 7 runs while the iPhone is off; it puts
+    the watch's file back as it was, also when it fails.
 """
 from __future__ import annotations
 
@@ -66,7 +69,8 @@ from pathlib import Path
 PHONE_ID = "com.mettleup.app"
 WATCH_ID = "com.mettleup.app.watchkitapp"
 QA = Path(__file__).resolve().parents[2] / "apps" / "mobile" / "qa"
-PARTS = ["1 near", "2 closed", "3 away", "4 both", "5 rest", "6 gone"]
+PARTS = ["1 near", "2 closed", "3 away", "4 both", "5 rest", "6 gone", "7 colour"]
+DARK_BLUE = "#0A1F44"
 REST_S = 120
 DRAFT_KEY = "activeWorkoutDraft"
 NO_TALK = "the simulators of this Mac do not pass messages"
@@ -512,9 +516,12 @@ class Mac:
         """The next rows as the watch has them on its disk."""
         return [r["setKey"] for r in (self.watch_file("phone-state.json").get("workout") or {}).get("rows", [])]
 
+    def link_file(self, name: str) -> Path:
+        return self.folder(self.watch, WATCH_ID) / "Library" / "Application Support" / "apple-watch-link" / name
+
     def watch_file(self, name: str) -> dict:
         """A file of the link on the watch; {} = not there."""
-        file = self.folder(self.watch, WATCH_ID) / "Library" / "Application Support" / "apple-watch-link" / name
+        file = self.link_file(name)
         try:
             return json.loads(file.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -729,6 +736,7 @@ class Mac:
             if says != len(kept) or len(kept) < 3 or not set(logged) <= set(kept):
                 raise Bad(f"the watch says 'waiting {says}' and holds {kept}; it had {waited} and logged {logged}")
             self.picture("3-away-iphone-off")
+            self.part("7 colour", self.colour)
             # The watch app is closed: only Apple's sure road can bring the sets now.
             self.sim("terminate", self.watch, WATCH_ID, must=False)
         finally:
@@ -757,6 +765,31 @@ class Mac:
             raise Bad(f"all three rows are right, but it took {took:.0f} s from the first to the last (at most 10)")
         self.show_rows(after, logged, "3")
         return f"three rows within {took:.1f} s of the first"
+
+    def colour(self) -> str:
+        """The gym's colour, from the message that the watch keeps to its pages (R-1273). The iPhone is off."""
+        file = self.link_file("phone-state.json")
+        kept = file.read_text(encoding="utf-8")
+        state = json.loads(kept)
+        sent = (state.get("settings") or {}).get("accent")
+        if sent != "":
+            raise Bad(f"this member has no gym, and the iPhone sent the colour {sent!r}")
+        try:
+            for accent, wanted in ((DARK_BLUE, "gym #3473E1"), ("", "gym none")):
+                self.sim("terminate", self.watch, WATCH_ID, must=False)
+                state["settings"]["accent"] = accent
+                file.write_text(json.dumps(state), encoding="utf-8")
+                self.command("look")
+                shown = self.wait("the watch shows its workout", 60, lambda: pages(self.log()["other"], "set") or pages(self.log()["other"], "rest"))
+                said = lambda: [x for x in self.log()["other"] if x.startswith("gym ")]  # noqa: E731
+                right = self.wait(f"the watch says '{wanted}'", 20, lambda: said()[-1:] == [wanted])
+                self.picture("7-colour-" + wanted.split()[1].strip("#"))
+                if not shown or not right:
+                    raise Bad(f"with the colour {accent!r} the watch says {said()} and not '{wanted}'; its page: {shown}")
+        finally:
+            self.sim("terminate", self.watch, WATCH_ID, must=False)
+            file.write_text(kept, encoding="utf-8")
+        return "gym #3473E1 for #0A1F44, and none without a gym"
 
     def both(self) -> str:
         self.sim("terminate", self.watch, WATCH_ID, must=False)
@@ -1074,7 +1107,7 @@ def main(argv: list[str]) -> int:
         if not mac.ready:
             mac.results = {p: ("NOT RUN", str(e)) for p in PARTS}
             return mac.finish()
-    for name in PARTS:
+    for name in flows:  # part 7 starts from part 3
         mac.part(name, flows[name])
         if name == "1 near":
             try:
