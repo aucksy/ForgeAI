@@ -33,17 +33,18 @@ describe('R-1052: no "i" on set numbers', () => {
 describe('R-1052: the "i" on the target box stays', () => {
   it('the box still draws its WhyIcon (target-why-<state>-<exercise>) when it has something behind it, and opens it', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
-    expect(card).toContain('{boxed.showI ? <WhyIcon state={iconState} open={showWhy} testID={`target-why-${iconState}-${exercise.name}`} /> : null}');
-    expect(card).toContain('onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}');
+    // R-1154 (X8): the "i" is a button of its own beside the words; a tap on the box itself does nothing.
+    expect(card).toMatch(/\{showI \? \(\s*<Pressable\s*onPress=\{openAllTips\}/);
+    expect(card).toContain('<WhyIcon state={iconState} open={false} testID={`target-why-${iconState}-${exercise.name}`} />');
   });
   it('a reason about some sets only still gives the box its "i", and its words name the set', () => {
-    const b = kg.boxWhy([{ kind: 'liftUp', sets: [3], weightKg: 12 }], { workingSets: 3, doneSets: [], finished: false, canSwitch: false, seenKey: null }, text);
+    const b = kg.boxWhy([{ kind: 'liftUp', sets: [3], weightKg: 12 }], { workingSets: 3, doneSets: [], finished: false, closedTips: false, seenKey: null }, text);
     expect(b.showI).toBe(true);
     expect(b.state).toBe('standout');
     expect(b.more).toEqual(['Set 3 reached the top of its range, so it moves up to 12 kg.']);
   });
   it('a reason about the whole exercise stays a plain note with no "i" (unchanged)', () => {
-    const b = kg.boxWhy([{ kind: 'heavier', lower: true }], { workingSets: 3, doneSets: [], finished: false, canSwitch: false, seenKey: null }, text);
+    const b = kg.boxWhy([{ kind: 'heavier', lower: true }], { workingSets: 3, doneSets: [], finished: false, closedTips: false, seenKey: null }, text);
     expect(b.showI).toBe(false);
     expect(b.notes).toHaveLength(1);
   });

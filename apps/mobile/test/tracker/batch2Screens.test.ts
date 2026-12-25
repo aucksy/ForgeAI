@@ -172,10 +172,11 @@ describe('D: the "Set type" sheet', () => {
 });
 
 describe('the Target row (13 Oct 2026, owner: the pill sat low, the ⓘ high)', () => {
-  it('◎, the words, the pill and ⓘ share one vertical centre with even gaps', () => {
+  // R-1154 (X10): the ⓘ stands beside this block, no longer inside the row.
+  it('◎, the words and the pill share one vertical centre with even gaps', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
     const at = card.indexOf('TG-10: the whole Target');
-    const row = card.slice(at, card.indexOf('{showWhy && boxed.showI && version && canSwitch', at));
+    const row = card.slice(at, card.indexOf('{/* The totals block ends here. */}', at));
     expect(row).toContain("flexDirection: 'row', alignItems: 'center', gap: space.sm");
     expect(row).not.toContain("alignItems: 'flex-start'");
     expect(row).not.toContain('paddingTop');

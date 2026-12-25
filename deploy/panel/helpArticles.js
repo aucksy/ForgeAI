@@ -780,7 +780,7 @@ export const ALL_HELP_ARTICLES = [
       'When the weight goes up, the box shows the new weight and a target with fewer reps. When the weight goes down, it shows the lighter weight. ' +
       'After 6 weeks or more off, the box is hidden for the first workout back. ' +
       'Body-weight moves like push-ups count reps, not kilos. ' +
-      'Tap the box to see the suggested weight and why.',
+      'Tap the X to close a tip. The "i" brings it back.',
   },
   {
     id: 'routines',

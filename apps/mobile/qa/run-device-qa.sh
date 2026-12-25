@@ -378,7 +378,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u1154 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2498,6 +2498,7 @@ part_uat() {
   part_u420
   part_u727
   part_u951
+  part_u1154
   part_u957
   part_u952
   part_u729
@@ -4801,6 +4802,23 @@ part_u951() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# Part UAT, R-1154 (25 Dec 2026): the simpler exercise card. Flow a: the new weight leads the box (F376), and every tip has
+# an X and comes back with the "i" (F352). Imports qa-r1154.csv (Hevy, moved to the phone's day: gaps as on 15 Nov 2026).
+# A copy of part u951 without its life events and its routine file. Pictures rel-r1154-*.png. Runs alone with only=u1154.
+part_u1154() {
+  local rc=0
+  gate_flow u1154_seed gate-demo.yaml || { status=1; return 1; }
+  adb shell rm -f /sdcard/Download/qa-r1154.csv >/dev/null 2>&1 || true
+  dated_hevy qa-r1154.csv 2026-11-15
+  push_fixture "$OUT/qa-r1154.csv" /sdcard/Download/qa-r1154.csv
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R1154: downloads: $(wait_media qa-r1154 1 20 downloads) history file"
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr1154a uat-rel-r1154-a.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1154-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1154-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # Part UAT, R-957 (10 Dec 2026, owner on item 96: "applied everywhere"): the heading "TOTAL OF ALL SETS" on every
 # exercise total: the first welcome screen's example card (uat-rel-r957-intro.yaml), See exercises (demo), the workout card's box after the last set and the finish screen's exercise
 # list (qa-r951.csv + the R727 routine file, as part u951). Pictures rel-r957-*.png. Runs alone with only=u957.
@@ -6279,6 +6297,7 @@ qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
 qa_runs u420 && ! qa_runs uat && { upart u420 part_u420; }
 qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
 qa_runs u951 && ! qa_runs uat && { upart u951 part_u951; }
+qa_runs u1154 && ! qa_runs uat && { upart u1154 part_u1154; }
 qa_runs u957 && ! qa_runs uat && { upart u957 part_u957; }
 qa_runs u952 && ! qa_runs uat && { upart u952 part_u952; }
 qa_runs u729 && ! qa_runs uat && { upart u729 part_u729; }
@@ -6803,7 +6822,7 @@ part_feel() {
   # pass's top line). A picture of it open, then one swipe inside it (a long sheet hides its bottom).
   # sheets.txt names the exact control tapped, for the picture brief (T1).
   : > "$OUT/feel/sheets.txt"; n=0
-  for pat in '^Target .*Tap for why' '^More for ' '^Rest timer .*Change$' \
+  for pat in '^Show the tip again$' '^More for ' '^Rest timer .*Change$' \
              '^Add RPE for |RPE [0-9.]+\. Change$' 'Change set type$' 'Workout duration .*Tap to pause' \
              '^Show how to do ' '^Note for '; do
     n=$((n + 1)); feel_back_to_workout; feel_scroll_top; row=""

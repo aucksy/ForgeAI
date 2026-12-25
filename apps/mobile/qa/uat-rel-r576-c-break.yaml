@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^Previous 360.kg.*"
 - assertNotVisible: "^(TOTAL OF ALL SETS: )?Previous.[0-9,]+.kg.· Target.[0-9,]+.kg$"
 - assertNotVisible:
-    id: "target-why-.*-Hip Thrust Machine"
+    id: "target-tip-open-Hip Thrust Machine"
 - assertNotVisible:
     id: "set-why-Hip Thrust Machine-.*"
 - takeScreenshot: rel-r576-g-break-reason
@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - tapOn: "^Back after 7 weeks, so an easier start[.]$"
 - assertVisible: "^Back after 7 weeks, so an easier start[.]$"
 - assertNotVisible:
-    id: "target-why-.*-Hip Thrust Machine"
+    id: "target-tip-open-Hip Thrust Machine"
 - takeScreenshot: rel-r576-h-break-opened
 # ---------------------------------------------------------------- (b) Lateral Raise: lighter, and why
 - runFlow:
@@ -43,7 +43,7 @@ appId: com.mettleup.app
       FIND: "^Back after 7 weeks, so a lighter start[.]$"
 # R-707: a whole-exercise note, so no "i" and no set mark.
 - assertNotVisible:
-    id: "target-why-.*-Lateral Raise"
+    id: "target-tip-open-Lateral Raise"
 - assertNotVisible:
     id: "set-why-Lateral Raise-.*"
 - takeScreenshot: rel-r576-i-break-lighter

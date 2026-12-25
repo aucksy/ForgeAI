@@ -130,9 +130,11 @@ describe('R-498: the card draws two lines, the info button stays', () => {
   });
   // R-707 (F255): the finished (green) box has no "i" and no tap; while sets are open the "i" and its tap stay
   // whenever something waits behind it.
+  // R-1154: what waits is a tip the member closed, or a reason about some sets; the "i" is a button of its own.
   it('the (i) and its tap stay while something waits behind it (R-576); two lines, two sentences', () => {
-    expect(card).toContain('onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}');
-    expect(card).toContain('<WhyIcon state={iconState} open={showWhy}');
+    expect(card).toContain('const showI = boxed.closedKeys.length > 0 || (boxed.more.length > 0 && !showWhy);');
+    expect(card).toContain('onPress={openAllTips}');
+    expect(card).toContain('<WhyIcon state={iconState} open={false}');
     expect(card).toContain("kgLine.text.split(GREEN_LINE_BREAK).join('. ')");
   });
   // R-1047 G5 (feel review 14 Dec 2026): the approved live box draws no target mark before its one sentence, so

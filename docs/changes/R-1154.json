@@ -65,7 +65,19 @@
     "apps/mobile/test/tracker/r1154WeightHead.test.ts",
     "apps/mobile/test/tracker/r660PackRows.ts",
     "docs/changes/R-1154.json",
-    "openspec/changes/simpler-exercise-card/"
+    "apps/mobile/src/backup/backupFormat.ts",
+  "apps/mobile/test/tracker/r1154TipClose.test.ts",
+  "apps/mobile/test/tracker/batch2Screens.test.ts",
+  "apps/mobile/test/tracker/r1052NoSetMarks.test.ts",
+  "apps/mobile/test/tracker/r498GreenLine.test.ts",
+  "apps/mobile/test/tracker/r454OneGreenRule.test.ts",
+  "apps/mobile/qa/uat-rel-r1154-a.yaml",
+  "apps/mobile/qa/uat-rel-r576-c-break.yaml",
+  "apps/mobile/qa/uat-rel-3-goals.yaml",
+  "apps/mobile/qa/uat-rel-f194-b-steps.yaml",
+  "apps/mobile/qa/phase1-a.yaml",
+  "scripts/ci/qa_shards.py",
+  "openspec/changes/simpler-exercise-card/"
   ],
   "screens": [
     "Workout in progress",

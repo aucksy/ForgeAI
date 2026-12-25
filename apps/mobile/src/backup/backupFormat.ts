@@ -132,6 +132,8 @@ export const SETTINGS_KEYS: Readonly<Record<string, readonly string[]>> = {
     'stepBackByExercise',
     // F194: Plates and bars -> "Machine and cable steps".
     'machineStep',
+    // R-1154 (F352): the tips closed with the X, per exercise.
+    'closedTips',
   ],
   'forgeai-plate-setup': ['metric', 'imperial'],
   'forgeai-rest-alert-prefs': ['ringThroughDnd', 'watchOpen'],

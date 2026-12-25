@@ -2,8 +2,8 @@
 # each set below the top of the range, the same under every "Weight step" (it only sizes a weight step).
 # History (tools/make_uat_hevy.py): bench last time 60 kg x 10, 8, 6 (range 6-10, just moved up).
 #  - Standard and Large alike: 10, 9, 7 (set 1 is at the top, 10; sets 2 and 3 +1).
-# The Target box's spoken label is "Target <weight> · <goals>[ · RPE <n>]. <kg line>. Tap for why." (RPE: effort on).
-# R-707 (30 Nov 2026): "Tap for why." only when the box has an "i" (something behind it); a plain day has none.
+# The Target box's spoken label is "Target <weight> · <goals>[ · RPE <n>]. <kg line>." (RPE: effort on). R-1154: it holds no
+# tip and no "Tap for why."; a tip is spoken in its own block, and the "i" is a button of its own.
 # Launch audit 3 Nov 2026: the label above each exercise's sets reads "Previous: <day> · <workout>".
 # Then, with the workout started under Large (it stays open for flow 4):
 #  - Pec Deck Fly, 4 flat workouts at 40 kg x 10, 9, 8: no step-back card any more (R-350 removed the
@@ -26,10 +26,10 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Target 60 kg · .*(Tap for why\.)?$'
+      FIND: '^Target 60 kg · .*$'
 # R-351: the kg to beat is 60 x (10 + 9 + 7) = 1,560 kg, over last time's 60 x 24 = 1,440 kg. With the
 # workout open the label carries the live box (R-516: "Previous total ... Today's target ..." and "0 kg done").
-- assertVisible: "^Target 60 kg · 10, 9, 7( · RPE \\d+)?\\. Total of all sets: Previous 1,440.kg · target 1,560.kg\\. 0.kg done · 1,560.kg to go\\.( Tap for why\\.)?$"
+- assertVisible: "^Target 60 kg · 10, 9, 7( · RPE \\d+)?\\. Total of all sets: Previous 1,440.kg · target 1,560.kg\\. 0.kg done · 1,560.kg to go\\.$"
 - takeScreenshot: rel-20-bench-goals-standard
 # Launch audit 3 Nov 2026 (#7): the line above the sets says where PREVIOUS comes from as "Previous:
 # <day> · <workout>", never "Last:" (owner rule: "Previous", never "Last", where the sets are).
@@ -88,16 +88,16 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Target 60 kg · .*(Tap for why\.)?$'
+      FIND: '^Target 60 kg · .*$'
 # R-351: the kg to beat is 60 x (10 + 9 + 7) = 1,560 kg, over last time's 60 x 24 = 1,440 kg. With the
 # workout open the label carries the live box (R-516: "Previous total ... Today's target ..." and "0 kg done").
-- assertVisible: "^Target 60 kg · 10, 9, 7( · RPE \\d+)?\\. Total of all sets: Previous 1,440.kg · target 1,560.kg\\. 0.kg done · 1,560.kg to go\\.( Tap for why\\.)?$"
+- assertVisible: "^Target 60 kg · 10, 9, 7( · RPE \\d+)?\\. Total of all sets: Previous 1,440.kg · target 1,560.kg\\. 0.kg done · 1,560.kg to go\\.$"
 - takeScreenshot: rel-22-bench-goals-large
 # ---------------------------------------------------------------- R-350: no step-back cards, +1 a set
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Target 40 kg · .*(Tap for why\.)?$'
+      FIND: '^Target 40 kg · .*$'
 - assertNotVisible: '.*Stuck at 40 kg.*'
 - assertNotVisible: "^Try 35 kg$"
 # loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
@@ -106,7 +106,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Target 45 kg · .*(Tap for why\.)?$'
+      FIND: '^Target 45 kg · .*$'
 - assertNotVisible: '.*Stuck at 45 kg.*'
 - assertNotVisible: "^Try 40 kg$"
 - takeScreenshot: rel-24-leg-extension-plus-one

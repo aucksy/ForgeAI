@@ -42,7 +42,7 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "target-reason-Hip Thrust Machine"
 - assertNotVisible:
-    id: "target-why-.*-Hip Thrust Machine"
+    id: "target-tip-open-Hip Thrust Machine"
 - takeScreenshot: rel-r576-b-hip-thrust-normal
 - runFlow:
     file: sub-uat-r454-hint.yaml
@@ -94,7 +94,7 @@ appId: com.mettleup.app
 - assertNotVisible: ".*1,440.kg.*"
 - assertNotVisible: ".*extra reps.*"
 - assertNotVisible:
-    id: "target-why-.*-Lateral Raise"
+    id: "target-tip-open-Lateral Raise"
 - assertNotVisible:
     id: "set-why-Lateral Raise-.*"
 - takeScreenshot: rel-r576-d-weight-step-reason
@@ -110,7 +110,7 @@ appId: com.mettleup.app
     env:
       FIND: "^You reached 15 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
 - assertNotVisible:
-    id: "target-why-.*-Lateral Raise"
+    id: "target-tip-open-Lateral Raise"
 - takeScreenshot: rel-r576-e-weight-step-opened
 # The row shows what the box adds up: set 1 at 22.5 kg x 15.
 - runFlow:

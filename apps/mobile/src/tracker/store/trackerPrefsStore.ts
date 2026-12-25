@@ -26,6 +26,7 @@
  *    the default · Large ~10%) and which rep range routine rows with the default range use
  *    (Match my goal, the default · Strength · Muscle · Higher reps). The Target and the grey
  *    set hints follow both (`targetStore.ts` query, `coachTargets.ts` memo).
+ *  - `closedTips` (R-1154, F352): the tips the member closed with the X on an exercise card, by exercise id.
  *
  * New keys backfill to their default for pre-existing persisted blobs via zustand's
  * default shallow merge (persisted state lacks the key → default kept).
@@ -42,6 +43,7 @@ import { DEFAULT_MACHINE_STEP, isMachineStep, type MachineStep } from '../engine
 import { DEFAULT_REST_SOUND, isRestSoundId, type RestSoundId } from '../services/restSounds';
 import { DEFAULT_METRIC, DEFAULT_RANGE, isChartMetric, isChartRange, type ChartMetric, type ChartRange } from '../engine/historyChart';
 import { cleanInUseChoices } from '../lib/inUse';
+import { cleanClosedTips, withClosed } from '../lib/tipClose';
 
 /** Where an exercise's past numbers come from in a workout: any workout, this routine, this folder. */
 export type PreviousFrom = 'any' | 'routine' | 'folder';
@@ -124,6 +126,11 @@ export interface TrackerPrefsState {
    * the lighter one) or "Stay" (no new offer until 4 more stuck workouts from that day).
    */
   stepBackByExercise: Record<string, StepBackChoice>;
+  /**
+   * R-1154 (F352): per exercise id, the keys (`tipKey`) of the tips the member closed with the X, the newest last, at
+   * most 5. They stay closed in every workout until the "i" on the card is tapped.
+   */
+  closedTips: Record<string, string[]>;
   setAdvancedSets: (value: boolean) => void;
   setCoachNotes: (value: boolean) => void;
   setSounds: (value: boolean) => void;
@@ -145,6 +152,9 @@ export interface TrackerPrefsState {
   setStuckChoice: (value: StuckChoice) => void;
   /** R-308: "Try 40 kg" (tried) or "Stay at 45 kg" (declined), on `dateISO`. */
   setStepBack: (exerciseId: string, kind: 'tried' | 'declined', dateISO: string) => void;
+  /** R-1154: the X on a tip, and the "i" that brings it back. */
+  closeTips: (exerciseId: string, keys: readonly string[]) => void;
+  openTips: (exerciseId: string, keys: readonly string[]) => void;
 }
 
 /** R-308: what the member said to a step-back offer, by day (YYYY-MM-DD). */
@@ -208,6 +218,7 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
       inUseByExercise: {},
       stuckChoice: DEFAULT_STUCK,
       stepBackByExercise: {},
+      closedTips: {},
       setAdvancedSets: (advancedSets) => set({ advancedSets }),
       setCoachNotes: (coachNotes) => set({ coachNotes }),
       setSounds: (sounds) => set({ sounds }),
@@ -230,6 +241,17 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
         if (!exerciseId || !ISO_DAY.test(dateISO)) return;
         // Tried today replaces a decline; a decline replaces today's try.
         set((s) => ({ stepBackByExercise: { ...s.stepBackByExercise, [exerciseId]: kind === 'tried' ? { triedISO: dateISO } : { declinedISO: dateISO } } }));
+      },
+      closeTips: (exerciseId, keys) => {
+        if (!exerciseId || keys.length === 0) return;
+        set((s) => ({ closedTips: { ...s.closedTips, [exerciseId]: withClosed(s.closedTips[exerciseId] ?? [], keys) } }));
+      },
+      openTips: (exerciseId, keys) => {
+        set((s) => {
+          const { [exerciseId]: mine, ...others } = s.closedTips;
+          const left = (mine ?? []).filter((k) => !keys.includes(k));
+          return { closedTips: left.length > 0 ? { ...others, [exerciseId]: left } : others };
+        });
       },
       setInUseFor: (exerciseId, on) => {
         if (!exerciseId) return;
@@ -264,6 +286,7 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
           inUseByExercise: cleanInUseChoices(p.inUseByExercise),
           stuckChoice: isStuckChoice(p.stuckChoice) ? p.stuckChoice : current.stuckChoice,
           stepBackByExercise: cleanStepBackChoices(p.stepBackByExercise),
+          closedTips: cleanClosedTips(p.closedTips),
           bodyWeightAnyWorkout: typeof p.bodyWeightAnyWorkout === 'boolean' ? p.bodyWeightAnyWorkout : current.bodyWeightAnyWorkout,
         };
       },

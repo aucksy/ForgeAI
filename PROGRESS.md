@@ -105,6 +105,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   total says "target". No number changes. Cloud and phone runs not done yet. The help article "The kg to beat box on each
   exercise" says it too: it goes live with a panel deploy after the app release.
   What's new draft: "When the weight of an exercise goes up, the box now says "New weight" and the target."
+- R-1154 part 2 (F352; Android and iPhone), on the same branch, not on main yet: every tip in the box of an exercise has an
+  X. A closed tip stays closed for that exercise in every workout and after a restored backup; the "i" on the box brings it
+  back. "Switch to ..." stands under its open tip. No number changes. Cloud and phone runs not done yet. The same help
+  article says it too (panel deploy after the app release).
+  What's new draft: "Every tip on an exercise now has an X. Tap the "i" to read it again."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,

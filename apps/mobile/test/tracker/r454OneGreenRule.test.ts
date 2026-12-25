@@ -142,6 +142,9 @@ describe('totals never say "each" (owner, 12 Nov 2026)', () => {
     const live = card.slice(card.indexOf('kgLiveLine(kgPlanned'), card.indexOf('beaten: lineGreen'));
     expect(live).not.toMatch(/each/);
     const beat = today.slice(today.indexOf('kgToBeatLine(plan'), today.indexOf('const sets ='));
-    expect(beat).not.toMatch(/each/);
+    // R-1154 (W6): the new weight stands on its own line above the heading, and a weight per dumbbell says "each".
+    const total = beat.split('\n').filter((l) => !l.includes('newWeight') && !l.includes('R-1154 (W6)')).join('\n');
+    expect(total).toContain('kgToBeatLine(plan');
+    expect(total).not.toMatch(/each/);
   });
 });

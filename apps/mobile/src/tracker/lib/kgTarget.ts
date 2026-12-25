@@ -336,7 +336,7 @@ export interface BoxWhy {
   more: string[];
   /** The open working sets those reasons are about. Data only: since R-1052 (14 Dec 2026) no row draws a mark. */
   marks: number[];
-  /** Whether the box has an "i" at all (something behind it: a reason about some sets, or a switch). */
+  /** Whether the box has an "i" at all (something behind it: a reason about some sets, or a tip the member closed). */
   showI: boolean;
   state: 'plain' | 'standout' | 'seen';
   /** What makes the reasons behind the "i" "the same" (`seenKey` next time, through `seenAfterOpen`). */
@@ -381,16 +381,19 @@ export function seenAfterOpen(seenKey: string | null, key: string): string {
  *    since R-1052).
  *  - A reason whose sets are all done is history: dropped (a note too, once every set it names is ticked).
  *  - Every working set done: the box shows only the result (no reasons, no marks, no "i").
- * `workingSets`: how many working sets the card has; `doneSets`: their numbers that are ticked. PURE.
+ * `workingSets`: how many working sets the card has; `doneSets`: their numbers that are ticked. R-1154 (X6):
+ * `closedTips`: the member closed a tip of this box, so it waits behind the "i", which is then still and in the accent
+ * colour; `all`: every reason of this moment, also the closed ones, so that closing one never changes what the others
+ * are (a note, or a reason about some sets). PURE.
  */
 export function boxWhy(
   why: readonly Why[],
-  o: { workingSets: number; doneSets: readonly number[]; finished: boolean; canSwitch: boolean; seenKey: string | null },
+  o: { workingSets: number; doneSets: readonly number[]; finished: boolean; closedTips: boolean; seenKey: string | null; all?: readonly Why[] },
   text: (w: Why) => string,
 ): BoxWhy {
   if (o.finished) return { notes: [], more: [], marks: [], showI: false, state: 'plain', key: '' };
   const all = Array.from({ length: Math.max(0, o.workingSets) }, (_, i) => i + 1);
-  const covered = new Set(whySets(why));
+  const covered = new Set(whySets(o.all ?? why));
   const togetherAll = covered.size > 0 && all.every((n) => covered.has(n));
   const done = new Set(o.doneSets);
   const whole: Why[] = [];
@@ -402,7 +405,7 @@ export function boxWhy(
   }
   const marks = whySets(some).filter((n) => !done.has(n));
   const key = some.length > 0 ? whyKey(some) : '';
-  const showI = some.length > 0 || o.canSwitch;
+  const showI = some.length > 0 || o.closedTips;
   // "seen" while every reason behind the "i" was opened before (in any earlier open), not only this exact list.
   const opened = keysIn(o.seenKey);
   return {
@@ -410,7 +413,7 @@ export function boxWhy(
     more: some.map(text),
     marks,
     showI,
-    state: some.length === 0 ? 'plain' : key === o.seenKey || some.every((w) => opened.has(JSON.stringify(w))) ? 'seen' : 'standout',
+    state: some.length === 0 ? (o.closedTips ? 'seen' : 'plain') : key === o.seenKey || some.every((w) => opened.has(JSON.stringify(w))) ? 'seen' : 'standout',
     key,
   };
 }

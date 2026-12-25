@@ -23,8 +23,8 @@ import type { Why } from '@/tracker/lib/kgTarget';
 
 const src = (p: string) => readFileSync(join(__dirname, '../../src', p), 'utf8');
 const text = (w: Why) => kg.whyText(w, (k) => `${k} kg`);
-const box = (why: Why[], o: Partial<{ workingSets: number; doneSets: number[]; finished: boolean; canSwitch: boolean; seenKey: string | null }> = {}) =>
-  kg.boxWhy(why, { workingSets: 3, doneSets: [], finished: false, canSwitch: false, seenKey: null, ...o }, text);
+const box = (why: Why[], o: Partial<{ workingSets: number; doneSets: number[]; finished: boolean; closedTips: boolean; seenKey: string | null }> = {}) =>
+  kg.boxWhy(why, { workingSets: 3, doneSets: [], finished: false, closedTips: false, seenKey: null, ...o }, text);
 
 describe('F251: an "i" on a set only when that set alone is the exception', () => {
   it('a reason for the whole exercise is a note, with no "i" and no set marks', () => {
@@ -73,11 +73,11 @@ describe('F251: an "i" on a set only when that set alone is the exception', () =
   });
   it('once opened, the same reasons are "seen"; a new one stands out again', () => {
     const why: Why[] = [{ kind: 'catchUp', sets: [3, 4], most: 1 }];
-    const first = kg.boxWhy(why, { workingSets: 4, doneSets: [1, 2], finished: false, canSwitch: false, seenKey: null }, text);
+    const first = kg.boxWhy(why, { workingSets: 4, doneSets: [1, 2], finished: false, closedTips: false, seenKey: null }, text);
     expect(first.marks).toEqual([3, 4]);
-    const seen = kg.boxWhy(why, { workingSets: 4, doneSets: [1, 2], finished: false, canSwitch: false, seenKey: first.key }, text);
+    const seen = kg.boxWhy(why, { workingSets: 4, doneSets: [1, 2], finished: false, closedTips: false, seenKey: first.key }, text);
     expect(seen.state).toBe('seen');
-    const next = kg.boxWhy([{ kind: 'catchUp', sets: [4], most: 2 }], { workingSets: 4, doneSets: [1, 2, 3], finished: false, canSwitch: false, seenKey: first.key }, text);
+    const next = kg.boxWhy([{ kind: 'catchUp', sets: [4], most: 2 }], { workingSets: 4, doneSets: [1, 2, 3], finished: false, closedTips: false, seenKey: first.key }, text);
     expect(next.state).toBe('standout');
   });
   it('a tick that drops one opened reason, or an untick that brings it back, never makes the "i" stand out again', () => {
@@ -85,7 +85,7 @@ describe('F251: an "i" on a set only when that set alone is the exception', () =
       { kind: 'extra', sets: [1], most: 1 },
       { kind: 'liftUp', sets: [3], weightKg: 12 },
     ];
-    const o = { workingSets: 4, finished: false, canSwitch: false };
+    const o = { workingSets: 4, finished: false, closedTips: false };
     const opened = kg.boxWhy(why, { ...o, doneSets: [], seenKey: null }, text);
     expect(opened.state).toBe('standout');
     let seen = kg.seenAfterOpen(null, opened.key);
@@ -97,10 +97,11 @@ describe('F251: an "i" on a set only when that set alone is the exception', () =
     const added = kg.boxWhy([...why, { kind: 'catchUp', sets: [4], most: 2 }], { ...o, doneSets: [1], seenKey: seen }, text);
     expect(added.state).toBe('standout');
   });
-  it('a switch to another version keeps the "i" (it opens the switch), plain', () => {
-    const b = box([], { canSwitch: true });
+  it('R-1154: a tip the member closed keeps the "i", still and in the accent colour; a switch alone shows none', () => {
+    const b = box([], { closedTips: true });
     expect(b.showI).toBe(true);
-    expect(b.state).toBe('plain');
+    expect(b.state).toBe('seen');
+    expect(box([]).showI).toBe(false);
   });
 });
 
@@ -137,7 +138,9 @@ describe('F253: every "i" shows whether it is open', () => {
   it('a plain box is not a switched-off button; the open box speaks its reasons', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
     expect(card).not.toContain('disabled={!boxed.showI}');
-    expect(card).toContain("${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}");
+    // R-1154: the reasons are spoken in their own block, also the opened ones about some sets.
+    expect(card).toContain('const tipLines = [...boxNotes, ...(showWhy ? boxed.more : [])];');
+    expect(card).toContain("accessibilityLabel={tipLines.join(' ')}");
     expect(src('tracker/components/MuscleTipNote.tsx')).toContain('accessibilityState={{ expanded: why }}');
   });
   it('every "i" that opens text uses the one icon (the box, section headings, the easy-week note, the muscle tip)', () => {

@@ -1,0 +1,207 @@
+# Part UAT, R-1154 (25 Dec 2026), flow a, the simpler exercise card with suggestions on:
+#  part 1 (F376): on a day the weight changes, the box opens with the new weight ("New weight 52.5 kg · Target
+#    2,835 kg"), and the heading "TOTAL OF ALL SETS" stands on the done line under it;
+#  part 2 (F352): every tip has an X. The X closes it, the "i" brings it back.
+# Fixture qa/fixtures/qa-r1154.csv (Hevy, 4 workouts, moved to the phone's day by part u1154). "Reps to aim for" is set to
+# "Higher reps", so every range is 12 to 20. Worked out by hand: bench 52.5 kg x 18, 18, 18 = 2,835 kg; squat 55 kg x
+# 13, 12, 12 = 2,035 kg (set 1 gets the extra rep of the rule).
+# Types (R-364): happy path (new weight, lighter weight, close, open again), negative (the closed tip is not on the
+# screen; the "i" is not there while everything is open), edge (a tip open while a reason about one set waits), regression
+# (a tick on the last exercise moves "doing now" there). Unit tests: test/tracker/r1154WeightHead.test.ts and
+# r1154TipClose.test.ts. A text drawn with no-break spaces is read with "." for each space.
+# Pictures rel-r1154-01..06-*.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the history: 4 workouts from qa-r1154.csv
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Bring in from Hevy or Strong"
+- extendedWaitUntil:
+    visible:
+      id: "import-from-hevy"
+    timeout: 15000
+- tapOn:
+    id: "import-from-hevy"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
+- tapOn: "Choose Hevy file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r1154).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-r1154\\.csv"
+- tapOn: "qa-r1154\\.csv"
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 30000
+    optional: true
+# Over the demo the import asks for the member's name first (the demo's name goes with the demo; run 48373978798
+# stopped here). The box is found by its hint.
+- scrollUntilVisible:
+    element: "First and last name"
+    centerElement: true
+    timeout: 15000
+- tapOn: "First and last name"
+- inputText: "Test Member"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^(Import 4 workouts|Add 4 new workouts|Replace with 4 workouts)$'
+- tapOn: '^(Import 4 workouts|Add 4 new workouts|Replace with 4 workouts)$'
+# in-view: the app's own confirm sheet opens over the page (optional)
+- tapOn:
+    text: "^Replace$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^4 workouts imported$"
+    timeout: 120000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^4 workouts imported$'
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- Settings: every range is 12 to 20
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-card-reps-to-aim-for-change"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r1154-01-settings-on
+# in-view: centred by the scroll just above
+- tapOn:
+    id: "workout-prefs-card-reps-to-aim-for-change"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Higher reps$"
+- tapOn: "^Higher reps$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Reps to aim for, Higher reps[.] Change$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 20000
+- tapOn: "Start empty workout"
+# ---------------------------------------------------------------- part 1: the new weight leads the head
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell bench press"
+      EX: "Barbell Bench Press"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New.weight.52[.]5.kg.· Target.2,835.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: 0.kg.done.· 2,835.kg.to.go$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You reached 20 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
+- takeScreenshot: rel-r1154-02-new-weight
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell squat"
+      EX: "Barbell Squat"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Lighter.weight.55.kg.· Target.2,035.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You did under 12 reps in 2 workouts in a row, so the weight goes down[.]$"
+# ---------------------------------------------------------------- part 2: a tip is open, a reason about set 1 waits
+- extendedWaitUntil:
+    visible:
+      id: "target-tip-open-Barbell Squat"
+    timeout: 5000
+- takeScreenshot: rel-r1154-03-lighter-weight
+- tapOn:
+    id: "target-tip-open-Barbell Squat"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Set 1 gets an extra rep so the total beats previous[.]$"
+- assertNotVisible:
+    id: "target-tip-open-Barbell Squat"
+# One X closes both, and only the "i" stays.
+- tapOn:
+    id: "target-tip-close-Barbell Squat"
+- extendedWaitUntil:
+    visible:
+      id: "target-tip-open-Barbell Squat"
+    timeout: 5000
+- assertNotVisible: "^Set 1 gets an extra rep.*"
+- assertNotVisible: "^You did under 12 reps in 2 workouts.*"
+# ---------------------------------------------------------------- part 2: the X closes the tip, the "i" brings it back
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "pull up"
+      EX: "Pull Up"
+- scrollUntilVisible:
+    element:
+      id: "target-tip-close-Pull Up"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Under 12 reps for 4 workouts.*"
+- takeScreenshot: rel-r1154-04-tip-open
+- tapOn:
+    id: "target-tip-close-Pull Up"
+- extendedWaitUntil:
+    visible:
+      id: "target-tip-open-Pull Up"
+    timeout: 5000
+- assertNotVisible: "^Under 12 reps for 4 workouts.*"
+- assertNotVisible: "^Switch to .*"
+- takeScreenshot: rel-r1154-05-tip-closed
+- tapOn:
+    id: "target-tip-open-Pull Up"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Under 12 reps for 4 workouts.*"
+- tapOn:
+    id: "target-tip-close-Pull Up"
+# ---------------------------------------------------------------- D20, his case of 12 December: a tick on the last
+# exercise moves the orange edge there.
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Pull[- ]Up set 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Pull Up, doing now[.] Open its history and how-to$"
+- takeScreenshot: rel-r1154-06-doing-now
+- runFlow: sub-uat-r576-discard.yaml
