@@ -336,6 +336,14 @@ object WatchCopy {
   const val REASON_ALARMS = "Turn on Alarms & reminders so the buzz is not late."
   const val OPEN_SETTINGS = "Open settings"
 
+  /** R-1274: the button on the calm page. */
+  fun offer(what: WatchAsks.Offer): String = when (what) {
+    WatchAsks.Offer.ALERTS -> "Turn on rest alerts"
+    WatchAsks.Offer.HEART_RATE -> "Turn on heart rate"
+    WatchAsks.Offer.ALARMS -> "Get alerts on time"
+    WatchAsks.Offer.STEPS -> "Turn on steps"
+  }
+
   /**
    * UAT 1 Nov 2026: the phone's live-card words when no set is named. The watch showed only the
    * workout's name, so after the last set nothing said the workout was done.

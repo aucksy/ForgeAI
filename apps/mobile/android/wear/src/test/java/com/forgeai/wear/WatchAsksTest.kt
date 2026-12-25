@@ -181,4 +181,82 @@ class WatchAsksTest {
     prefs().edit().clear().putBoolean("asked", true).commit()
     assertFalse("the old app asked it", WatchAsks.alertsLeft(ctx))
   }
+
+  // ---- R-1274: the button on the calm page (T1, T14)
+
+  private val alerts = WatchAsks.Offer.ALERTS
+  private val heartRate = WatchAsks.Offer.HEART_RATE
+  private val alarms = WatchAsks.Offer.ALARMS
+  private val steps = WatchAsks.Offer.STEPS
+
+  @Test
+  fun theOfferIsTheBiggestLossFirst() {
+    val all = setOf(steps, alarms, heartRate, alerts)
+    val none = emptySet<WatchAsks.Offer>()
+    assertEquals(alerts, WatchAsks.offer(all, none))
+    assertEquals(heartRate, WatchAsks.offer(all, setOf(alerts)))
+    assertEquals(alarms, WatchAsks.offer(all, setOf(alerts, heartRate)))
+    assertEquals(steps, WatchAsks.offer(all, setOf(alerts, heartRate, alarms)))
+    assertNull("all put off", WatchAsks.offer(all, all))
+    assertNull("nothing is off", WatchAsks.offer(none, none))
+    assertEquals("only what is off", steps, WatchAsks.offer(setOf(steps), none))
+  }
+
+  @Test
+  fun notNowToAlertsPutsTheAlarmsOffToo() {
+    assertEquals(setOf(alerts, alarms), WatchAsks.putOff(emptySet(), alerts))
+    assertEquals(setOf(heartRate), WatchAsks.putOff(emptySet(), heartRate))
+    assertEquals("what was put off before stays", setOf(steps, heartRate), WatchAsks.putOff(setOf(steps), heartRate))
+  }
+
+  @Test
+  fun aNoFasterThanAFingerHadNoBox() {
+    assertTrue(WatchAsks.noBox(0L))
+    assertTrue(WatchAsks.noBox(999L))
+    assertFalse(WatchAsks.noBox(1_000L))
+    assertFalse(WatchAsks.noBox(-1L))
+  }
+
+  @Test
+  fun theButtonWaitsForTheQuestions() {
+    fun ready(what: WatchAsks.Offer?, waited: Boolean = true, done: Boolean = false, can: Boolean? = null, stepsWaited: Boolean = false) =
+      WatchAsks.offerReady(waited = waited, what = what, stepsDone = done, stepsCan = can, stepsWaited = stepsWaited)
+    assertFalse("the first questions still wait", ready(alerts, waited = false, done = true, can = true, stepsWaited = true))
+    assertFalse("nothing to offer", ready(null, done = true, can = true, stepsWaited = true))
+    assertTrue("the steps question is done", ready(alerts, done = true))
+    assertFalse("the steps question still comes", ready(alerts, can = true, stepsWaited = true))
+    assertFalse("no word about steps yet", ready(alerts))
+    assertTrue("no word about steps after 3 seconds", ready(alerts, stepsWaited = true))
+    assertTrue("this watch cannot count", ready(alerts, can = false))
+    assertTrue("steps on a watch that can count", ready(steps, done = true, can = true))
+    assertFalse("steps with no word yet", ready(steps, done = true, stepsWaited = true))
+    assertFalse("steps on a watch that cannot count", ready(steps, done = true, can = false, stepsWaited = true))
+  }
+
+  @Test
+  fun theButtonSaysWhatItTurnsOn() {
+    assertEquals("Turn on rest alerts", WatchCopy.offer(alerts))
+    assertEquals("Turn on heart rate", WatchCopy.offer(heartRate))
+    assertEquals("Get alerts on time", WatchCopy.offer(alarms))
+    assertEquals("Turn on steps", WatchCopy.offer(steps))
+    // scripts/ci/watch_feel.sh knows the third question by this beginning.
+    for (what in WatchAsks.Offer.values()) assertFalse("$what", WatchCopy.offer(what).startsWith("Turn on Alarms"))
+  }
+
+  @Test
+  fun aButtonThatRests() {
+    val day = 24L * 60 * 60 * 1000
+    val putOffAt = 1_761_650_000_000L
+    assertTrue("at once", WatchAsks.rests(putOffAt, putOffAt))
+    assertTrue("after 29 days", WatchAsks.rests(putOffAt, putOffAt + 29 * day))
+    assertFalse("at exactly 30 days", WatchAsks.rests(putOffAt, putOffAt + 30 * day))
+    assertFalse("after 31 days", WatchAsks.rests(putOffAt, putOffAt + 31 * day))
+    assertFalse("never put off", WatchAsks.rests(0L, putOffAt))
+    assertFalse("never put off, on a clock at its start", WatchAsks.rests(0L, 1_000L))
+    assertFalse("the clock went back", WatchAsks.rests(putOffAt, putOffAt - 1L))
+    assertNull(WatchAsks.restKey(alerts))
+    assertNull(WatchAsks.restKey(alarms))
+    assertEquals("offerRestHr", WatchAsks.restKey(heartRate))
+    assertEquals("offerRestSteps", WatchAsks.restKey(steps))
+  }
 }

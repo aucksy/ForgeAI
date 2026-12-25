@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -268,6 +269,13 @@ internal fun WatchScreen(
   stepsCan: Boolean = false,
   /** F378: the real time at a draw, for the first second of the rest's orange line ([now] can be a second old). */
   wallClock: () -> Long = { now },
+  /** R-1274: the one thing that is off, for the button on the calm page ([WatchAsks.offer]; null = no button). */
+  offer: WatchAsks.Offer? = null,
+  /** R-1274: that button may be drawn ([WatchAsks.offerReady]); before that only its place is kept. */
+  offerReady: Boolean = false,
+  onOffer: () -> Unit = {},
+  /** R-1274: Android shows no box any more for the page that they opened again, so its first button says "Open settings". */
+  toSettings: Boolean = false,
 ) {
   val px = rememberPx()
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
@@ -303,12 +311,13 @@ internal fun WatchScreen(
       return@Box
     }
     when (kind) {
-      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate, step = askStep)
-      WatchScreenKind.PERMISSION_ALERTS -> PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly, step = askStep)
-      WatchScreenKind.PERMISSION_STEPS -> PermissionScreen(false, ambient, px, onAllowSteps, onSkipSteps, steps = true)
+      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate, step = askStep, toSettings = toSettings)
+      WatchScreenKind.PERMISSION_ALERTS ->
+        PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly, step = askStep, toSettings = toSettings)
+      WatchScreenKind.PERMISSION_STEPS -> PermissionScreen(false, ambient, px, onAllowSteps, onSkipSteps, steps = true, toSettings = toSettings)
       WatchScreenKind.PHONE_NOT_CONNECTED -> PhoneNotConnectedScreen(ambient, px)
       WatchScreenKind.PHONE_APP_MISSING -> PhoneAppMissingScreen(ambient, px, phoneAppRequest, onGetPhoneApp)
-      WatchScreenKind.NOTHING_OPEN -> NothingOpenScreen(ambient, px)
+      WatchScreenKind.NOTHING_OPEN -> NothingOpenScreen(ambient, px, offer, offerReady, onOffer)
       WatchScreenKind.WORKOUT_SAVED -> WorkoutSavedScreen(ambient, px)
       WatchScreenKind.REST_TIMER -> snap.rest?.let { r ->
         RestTimerScreen(
@@ -950,9 +959,15 @@ internal fun StrokeIcon(size: Dp, tag: String, vararg key: Any, build: () -> Ima
 
 // ------------------------------------------------------------------ 3. nothing open
 
-/** Nothing open (screen 3). */
+/** Nothing open (screen 3). R-1274: with one quiet button for a thing that is off ([offer]; null = none). */
 @Composable
-internal fun NothingOpenScreen(ambient: Boolean, px: Px) {
+internal fun NothingOpenScreen(
+  ambient: Boolean,
+  px: Px,
+  offer: WatchAsks.Offer? = null,
+  offerReady: Boolean = false,
+  onOffer: () -> Unit = {},
+) {
   val pal = palette(ambient)
   Column(
     Modifier.fillMaxSize().padding(horizontal = px.dp(72f)),
@@ -965,6 +980,31 @@ internal fun NothingOpenScreen(ambient: Boolean, px: Px) {
     Line(WatchCopy.START_A_WORKOUT, px, 26f, FontWeight.ExtraBold, pal.text, lineHeight = 1.15f, maxLines = 3, balanced = true, tag = "title")
     // UAT 1 Nov 2026: what to open, and what then shows here.
     Line(WatchCopy.NOTHING_OPEN_HINT, px, 20f, FontWeight.Medium, pal.grey, lineHeight = 1.3f, maxLines = 3, balanced = true, tag = "reason")
+    if (offer != null) OfferPill(WatchCopy.offer(offer), ambient, px, offerReady, onOffer)
+  }
+}
+
+/**
+ * R-1274: one thing that is off, on the calm page: the quiet outline of "Not now". Until [ready] its place is kept and nothing
+ * is drawn, so no text moves when it comes, and it never flashes up before a first set.
+ */
+@Composable
+private fun OfferPill(text: String, ambient: Boolean, px: Px, ready: Boolean, onTap: () -> Unit) {
+  val pal = palette(ambient)
+  Box(
+    Modifier
+      .padding(top = px.dp(4f))
+      .then(if (ready) Modifier else Modifier.alpha(0f).clearAndSetSemantics {})
+      .height(px.dp(PILL_H))
+      .widthIn(min = px.dp(184f))
+      .clip(Pill)
+      .border(px.dp(2f), pal.done, Pill)
+      .then(if (ambient || !ready) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap))
+      .padding(horizontal = px.dp(24f))
+      .testTag("offer"),
+    contentAlignment = Alignment.Center,
+  ) {
+    Line(text, px, 20f, FontWeight.SemiBold, pal.text, tag = if (ready) "offerText" else "")
   }
 }
 
@@ -1169,6 +1209,7 @@ internal fun PermissionScreen(
   alarmOnly: Boolean = false,
   steps: Boolean = false,
   step: String? = null,
+  toSettings: Boolean = false,
 ) {
   val pal = palette(ambient)
   Column(
@@ -1249,8 +1290,8 @@ internal fun PermissionScreen(
             .testTag("allow"),
           contentAlignment = Alignment.Center,
         ) {
-          // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
-          Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+          // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so. R-1274: so does [toSettings].
+          Line(if (toSettings || (alarmOnly && !heartRate))WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
         }
       }
       // R-1179: a button of its own, quieter than the one over it, with 24 px free between the two for a wet finger.

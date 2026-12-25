@@ -107,4 +107,46 @@ object WatchAsks {
     val p = ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE)
     return !p.getBoolean(KEY_ASKED_NOTIF, false) && !p.getBoolean(KEY_ASKED_OLD, false)
   }
+
+  /** R-1274: what the calm page can open again, in the order of what its loss costs in a rest. */
+  enum class Offer { ALERTS, HEART_RATE, ALARMS, STEPS }
+
+  /** The one offer of the calm page: the first that is [off] and not put off in this opening ([later]). PURE. */
+  fun offer(off: Set<Offer>, later: Set<Offer>): Offer? = Offer.values().firstOrNull { it in off && it !in later }
+
+  /** "Not now" on a page that they opened again: [what] waits for the next opening. Alerts take the alarms with them, as on the first day. PURE. */
+  fun putOff(later: Set<Offer>, what: Offer): Set<Offer> = if (what == Offer.ALERTS) later + Offer.ALERTS + Offer.ALARMS else later + what
+
+  /** A "no" [ms] after the question went to Android: faster than a finger, so Android showed no box. PURE. */
+  fun noBox(ms: Long): Boolean = ms in 0L until NO_BOX_MS
+
+  const val NO_BOX_MS = 1_000L
+
+  /** How long the button for heart rate or steps rests after "Not now" on a page that they opened by it. */
+  const val OFFER_REST_MS = 30L * 24 * 60 * 60 * 1000
+
+  /** Where the date of that "Not now" stands; null = this button does not rest: a rest with no alert is the biggest loss. PURE. */
+  fun restKey(what: Offer): String? = when (what) {
+    Offer.HEART_RATE -> "offerRestHr"
+    Offer.STEPS -> "offerRestSteps"
+    Offer.ALERTS, Offer.ALARMS -> null
+  }
+
+  /** Does a button that was put off at [putOffAt] still rest [now]? 0 = never put off. A clock that went back ends the rest. PURE. */
+  fun rests(putOffAt: Long, now: Long): Boolean = putOffAt > 0L && now - putOffAt in 0L until OFFER_REST_MS
+
+  /** How long the button waits for the watch's word whether it can count steps. */
+  const val STEPS_WORD_MS = 3_000L
+
+  /**
+   * May the button be drawn? Its place is kept before that, so no text moves and nothing flashes up. [waited]: the waiting time of
+   * the first questions is over. [stepsDone]: the question about steps cannot come in this opening. [stepsCan]: can this watch
+   * count steps, null = no word yet ([stepsWaited]: for [STEPS_WORD_MS]). PURE.
+   */
+  fun offerReady(waited: Boolean, what: Offer?, stepsDone: Boolean, stepsCan: Boolean?, stepsWaited: Boolean): Boolean = when {
+    !waited || what == null -> false
+    what == Offer.STEPS -> stepsCan == true
+    stepsDone -> true
+    else -> stepsCan == false || (stepsCan == null && stepsWaited)
+  }
 }
