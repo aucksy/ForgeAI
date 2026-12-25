@@ -1,5 +1,5 @@
 # Part UAT, R-955 + R-1024 (12 Dec 2026, one family: when a lift moves up a weight, and what its box says then).
-# From the demo (part u952 seeds it), qa-r952.csv brings in two "R952 Arms" workouts (newest 9 Dec: Dumbbell Curl
+# From the demo (part u952 seeds it), qa-r952.xlsx (R-1158: a real spreadsheet, made from the .csv) brings in two "R952 Arms" workouts (newest 9 Dec: Dumbbell Curl
 # 20 kg x 18, 13, 11; Barbell Curl 30 kg x 12, 12, 12) and qa-r952.forgeai.json the routine "R952 Arms" (both curls,
 # 3 sets of 8-12). The routine is started:
 #  R-1024 (guard; the owner dropped R-952's fading-sets move up on 12 Dec 2026, decision D5): Dumbbell Curl holds
@@ -38,8 +38,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-picker-downloads.yaml
     env:
-      FILE: "qa-r952\\.csv"
-- tapOn: "qa-r952\\.csv"
+      FILE: "qa-r952\\.xlsx"
+- tapOn: "qa-r952\\.xlsx"
 - extendedWaitUntil:
     visible: "^Date range$"
     timeout: 30000

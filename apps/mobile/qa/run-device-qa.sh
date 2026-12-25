@@ -4835,10 +4835,12 @@ part_u952_life() {
 part_u952() {
   local rc=0
   gate_flow u952_seed gate-demo.yaml || { status=1; return 1; }
-  adb shell rm -f /sdcard/Download/qa-r952.forgeai.json /sdcard/Download/qa-r952.csv >/dev/null 2>&1 || true
+  adb shell rm -f /sdcard/Download/qa-r952.forgeai.json /sdcard/Download/qa-r952.xlsx >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r952.forgeai.json" /sdcard/Download/qa-r952.forgeai.json
   dated_hevy qa-r952.csv 2026-12-12
-  push_fixture "$OUT/qa-r952.csv" /sdcard/Download/qa-r952.csv
+  # R-1158: this one import is a real spreadsheet, so a phone run reads one through the app's spreadsheet library.
+  python3 "$QA_DIR/tools/csv_to_xlsx.py" "$OUT/qa-r952.csv" "$OUT/qa-r952.xlsx" || log "FIXTURE XLSX FAILED: qa-r952"
+  push_fixture "$OUT/qa-r952.xlsx" /sdcard/Download/qa-r952.xlsx
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R952: downloads: $(wait_media qa-r952 2 20 downloads) files"
   mkdir -p "$OUT/uat-release"
