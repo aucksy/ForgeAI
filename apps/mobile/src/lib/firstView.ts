@@ -16,6 +16,12 @@ export const PLACE_FAIL_MS = 3000;
 export const AWAY_VISIT_MS = 60_000;
 /** Opacity only, only when grey shapes were on screen, none with reduced motion. */
 export const FADE_MS = 160;
+/** The logo leaves although no page has said that it is there. */
+export const SPLASH_APP_MS = 800;
+/** From the end of start-up: the logo leaves in every case. */
+export const SPLASH_HARD_MS = 9000;
+/** Start-up gives no answer: the logo leaves, the page "MettleUp is still starting" shows. */
+export const START_SLOW_MS = 15_000;
 
 export type Reads<T> = { [K in keyof T]: () => Promise<T[K]> };
 export type Answer = 'wait' | 'ok' | 'failed';

@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -48,6 +48,7 @@ import { applyQaVideosLink } from '@/lib/helpVideosStore';
 import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
 import { setSlowReads } from '@/db';
 import { slowReads, steadyBuild } from '@/lib/qaSteady';
+import { noteFirstShown, splashWatch, useFirstShown, type SplashNow, type SplashWatch } from '@/lib/splashGate';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
@@ -95,6 +96,7 @@ import {
   setPendingCheckIn,
   setPendingInvite,
   takePageTook,
+  peekPendingCheckIn,
   takePendingCheckIn,
   takePendingInvite,
   whenLinksKept,
@@ -298,6 +300,8 @@ function PathNote(): null {
   const path = usePathname();
   useEffect(() => {
     pathNow = path;
+    // R-1287: a join link or a check-in poster opens its page first: the logo does not wait for the Workout tab.
+    if (path !== '/' && path !== '/workout') noteFirstShown();
   }, [path]);
   return null;
 }
@@ -455,6 +459,28 @@ export default function RootLayout() {
   }, []);
 
   const ready = fontsLoaded && status !== 'loading' && themeReady;
+  // R-1287: the logo stays until the first page can be seen, never longer than the limits of lib/splashGate.ts. It leaves
+  // in the effect after `splashGone`, so the page is drawn before it goes.
+  const [splashGone, setSplashGone] = useState(false);
+  const splash = useRef<SplashWatch | null>(null);
+  const firstShown = useFirstShown((s) => s.shown);
+  const splashNow: SplashNow = {
+    ready,
+    status,
+    signInShown: gate === 'signFirst' || (gate === 'open' && upView === 'ask'),
+    firstShown,
+    gymOpening: opening != null,
+  };
+  useEffect(() => {
+    splash.current ??= splashWatch(() => setSplashGone(true));
+    splash.current.set(splashNow);
+    // `splashNow` is made in each draw; its five facts decide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [splashNow.ready, splashNow.status, splashNow.signInShown, splashNow.firstShown, splashNow.gymOpening]);
+  useEffect(() => () => splash.current?.stop(), []);
+  useEffect(() => {
+    if (splashGone) SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; nothing is lost
+  }, [splashGone]);
   // R-1054 B: asked once per run, when start-up first reaches ready (also after the error screen's "Try again"); the
   // welcome marks it seen (finishing setup never blanks the screen, and the install mark is written).
   useEffect(() => {
@@ -568,7 +594,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; nothing is lost
+    // R-1287: a gym link or a check-in waits and opens its own page: no extra time for the logo.
+    if (peekPendingInvite() != null || peekPendingCheckIn() != null) noteFirstShown();
     // Gym branding: the gym's name and look as they are now (the owner may have changed them).
     // Back while the logo is still up → shown at once; later → the next time the app comes back
     // with no workout open (below). Joined phones only; quiet on failure.

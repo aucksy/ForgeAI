@@ -44,6 +44,7 @@ import { installMetEarlierVersion } from '@/lib/whatsNew';
 import { pickNotice, restNoticesToday, upNextExtra, type NoticeKind } from '@/lib/workoutNotices';
 import { useGymShop } from '@/shop/gymStore';
 import { reportCaught } from '@/lib/reportCaught';
+import { noteFirstShown } from '@/lib/splashGate';
 import { tell } from '@/lib/tell';
 import { useFirstView } from '@/lib/useFirstView';
 import { useNoticeForVisit, useVisitOpen } from '@/lib/useNoticeForVisit';
@@ -280,6 +281,10 @@ export default function WorkoutScreen() {
     wod: true,
   });
   const notice = view.notice;
+  // R-1287: the page, or the card of an open workout, can be seen: the logo of the start may leave.
+  useEffect(() => {
+    if (view.above) noteFirstShown();
+  }, [view.above]);
   // R-1287: only what takes the place of grey shapes fades in; the card of an open workout is there before and stands still.
   const upFades = useCameFromGrey(view.upNext === 'grey');
   const listFades = useCameFromGrey(view.routines === 'bars');
