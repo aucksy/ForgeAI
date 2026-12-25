@@ -129,6 +129,30 @@ class Facts(unittest.TestCase):
             self.assertEqual(wp.facts_of(log, "W99"), "unknown")
 
 
+class SwiftFiles(unittest.TestCase):
+    """R-1273: the pictures take the gym's colour from the picture app, so they stay green when the real watch app never
+    hands one over. These two read the files of the real app."""
+    WATCH = Path(__file__).resolve().parents[2] / "apps/mobile/targets/watch"
+    PAGES = ("SetPage", "EffortPage", "RestPage", "RestOverPage", "MessagePage", "QuestionPage", "NewsPage")
+
+    def read(self, name):
+        return (self.WATCH / name).read_text(encoding="utf-8")
+
+    def test_the_watch_app_hands_the_gym_colour_to_every_page(self):
+        self.assertIn(".environment(\\.gymColour, model.gym())", self.read("WatchRoot.swift"))
+        for page_ in self.PAGES:
+            text = self.read(f"Screens/{page_}.swift")
+            self.assertIn("@Environment(\\.gymColour) private var gym", text, page_)
+            self.assertIn("Paint(dim: dim, gym: gym)", text, page_)
+        for file in sorted((self.WATCH / "Screens").glob("*.swift")):
+            self.assertNotIn("Paint(dim: dim)", file.read_text(encoding="utf-8"), file.name)
+
+    def test_the_watch_app_says_the_words_to_a_screen_reader(self):
+        drew = self.read("WatchModel.swift").split("func drew(at date: Date) {")[1].split("\n  }\n")[0]
+        self.assertIn("takeSpoken()", drew)
+        self.assertIn("AccessibilityNotification.Announcement(", drew)
+
+
 @unittest.skipUnless(PILLOW, "needs Pillow")
 class Pixels(unittest.TestCase):
     def draw(self, *boxes):

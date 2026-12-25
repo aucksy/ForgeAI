@@ -4,9 +4,10 @@ import SwiftUI
 struct RestOverPage: View {
   let face: RestOverFace
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
-    let paint = Paint(dim: dim)
+    let paint = Paint(dim: dim, gym: gym)
     Stage(fill: dim ? .black : paint.accent) { screen in
       // From both ends: with one end the page has a line only at its right side after half of the time.
       EdgeLine(

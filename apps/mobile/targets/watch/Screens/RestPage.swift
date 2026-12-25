@@ -8,11 +8,12 @@ struct RestPage: View {
   var onPlus: () -> Void = {}
   var onEnd: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
     Stage { screen in
       RestPageBody(
-        face: face, screen: screen, paint: Paint(dim: dim), onMinus: onMinus, onPlus: onPlus, onEnd: onEnd)
+        face: face, screen: screen, paint: Paint(dim: dim, gym: gym), onMinus: onMinus, onPlus: onPlus, onEnd: onEnd)
     }
   }
 }
@@ -194,7 +195,7 @@ private struct RestPageBody: View {
           Color.clear
         }
         .buttonStyle(NextLook(words: { pressed in nextWords(pressed ? .white : paint.accent) }, above: 8, below: 18))
-        .accessibilityLabel(Text(verbatim: WatchWords.endRestSpoken))
+        .accessibilityLabel(Text(verbatim: WatchWords.restLineSpoken(face.line)))
         .inkRow(ink)
       } else if face.line != WatchWords.endRest {
         // Nothing can be tapped on the dim screen, so there is no arrow and no "End rest". The size of the bright page:

@@ -11,11 +11,13 @@ struct SetPage: View {
   /// the crown, as in the pictures.
   var onCrown: ((Int) -> Bool)? = nil
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
     Stage { screen in
       SetPageBody(
-        face: face, screen: screen, paint: Paint(dim: dim), onWeight: onWeight, onReps: onReps, onDone: onDone)
+        face: face, screen: screen, paint: Paint(dim: dim, gym: gym), onWeight: onWeight, onReps: onReps,
+        onDone: onDone)
     }
     .modifier(CrownIfAsked(picked: face.picked, onCrown: onCrown))
   }
@@ -179,10 +181,10 @@ private struct SetPageBody: View {
     return (words: words, like: words)
   }
 
-  /// "Saved" or "Saved on your watch", for 2 seconds after Done when no rest came. As on the pill of the rest page, the
-  /// tick stands beside the words only when both fit.
+  /// "Saved · Next set" or "Saved on your watch", for 2 seconds after Done when no rest came. As on the pill of the rest
+  /// page, the tick stands beside the words only when both fit.
   private func savedLine(_ saved: SavedLine, height: CGFloat) -> some View {
-    let text = saved == .phone ? WatchWords.saved : WatchWords.savedOnWatch
+    let text = saved == .phone ? WatchWords.savedNextSet : WatchWords.savedOnWatch
     let size = screen.pick(14, 12)
     let bold = paint.weight(.bold)
     let mark = screen.c(16)

@@ -6,9 +6,10 @@ struct MessagePage: View {
   var onOK: () -> Void = {}
   var onLink: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
-    let paint = Paint(dim: dim)
+    let paint = Paint(dim: dim, gym: gym)
     Stage { screen in
       if face.list.isEmpty {
         page(screen, paint).underClock(screen)

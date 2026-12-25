@@ -5,9 +5,10 @@ struct NewsPage: View {
   let face: NewsFace
   var onOK: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
-    let paint = Paint(dim: dim)
+    let paint = Paint(dim: dim, gym: gym)
     Stage { screen in
       page(screen, paint).underClock(screen)
     }

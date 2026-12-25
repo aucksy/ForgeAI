@@ -6,9 +6,10 @@ struct EffortPage: View {
   var onEffort: (Double) -> Void = { _ in }
   var onSkip: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
-    let paint = Paint(dim: dim)
+    let paint = Paint(dim: dim, gym: gym)
     Stage { screen in
       EdgeLine(
         screen: screen, left: face.left, thickness: dim ? 1.5 : 2, color: paint.effortLine, track: paint.track)

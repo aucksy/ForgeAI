@@ -6,9 +6,10 @@ struct QuestionPage: View {
   let face: QuestionFace
   var onYes: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
+  @Environment(\.gymColour) private var gym
 
   var body: some View {
-    let paint = Paint(dim: dim)
+    let paint = Paint(dim: dim, gym: gym)
     Stage { screen in
       QuestionBody(face: face, screen: screen, paint: paint, onYes: onYes)
     }

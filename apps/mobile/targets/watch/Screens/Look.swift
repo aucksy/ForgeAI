@@ -124,24 +124,38 @@ extension Color {
   }
 }
 
+private struct GymColourKey: EnvironmentKey {
+  static let defaultValue: GymColour? = nil
+}
+
+extension EnvironmentValues {
+  /// The colour of the member's gym; nil = no gym, or a gym with no colour: the pages are orange.
+  var gymColour: GymColour? {
+    get { self[GymColourKey.self] }
+    set { self[GymColourKey.self] = newValue }
+  }
+}
+
 /// The colours and weights of a page, bright or dim. The dim screen has no fill at all.
 struct Paint {
   let dim: Bool
+  /// Its colours stand in the place of our orange.
+  var gym: GymColour? = nil
 
   var ink: Color { dim ? Color(rgb: 0xBDBDBD) : .white }
   var grey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xB0B0B0) }
-  var accent: Color { dim ? Color(rgb: 0xB9592C) : Color(rgb: 0xF26B2A) }
+  var accent: Color { dim ? Color(rgb: gym?.dim ?? 0xB9592C) : Color(rgb: gym?.bright ?? 0xF26B2A) }
 
   var boxFill: Color { dim ? .clear : Color(rgb: 0x161616) }
   var boxLine: Color { dim ? .clear : Color(rgb: 0x4A4A4A) }
-  var pickedFill: Color { dim ? .clear : Color(rgb: 0x2A1A12) }
+  var pickedFill: Color { dim ? .clear : Color(rgb: gym?.picked ?? 0x2A1A12) }
 
   /// A round or wide button: filled when bright, only a line when dim.
   var buttonFill: Color { dim ? .clear : Color(rgb: 0x2A2A2A) }
   var buttonLine: Color { dim ? Color(rgb: 0x4A4A4A) : .clear }
 
   /// The mark on Done, when Done works and when it is grey.
-  var doneFill: Color { dim ? .clear : Color(rgb: 0xF26B2A) }
+  var doneFill: Color { dim ? .clear : Color(rgb: gym?.bright ?? 0xF26B2A) }
   var doneMark: Color { dim ? Color(rgb: 0x7A7A7A) : .black }
   var greyMark: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0x808080) }
 

@@ -120,16 +120,27 @@ enum LinkTestCommands {
     await look()
   }
 
-  /// Writes down each new page for one minute.
+  /// Writes down each new page for one minute, and before it each new colour of the gym.
   @MainActor
   private static func look() async {
     var was = ""
+    var gymWas = ""
     for _ in 0..<60 {
       let now = words(face)
+      let gym = gymWords
+      if gym != gymWas { LinkTestLog.write("gym \(gym)") }
+      gymWas = gym
       if now != was { LinkTestLog.write("page \(now)") }
       was = now
       await pause(1000)
     }
+  }
+
+  /// "#3473E1" = the colour that the pages draw with; "none" = our orange.
+  @MainActor
+  private static var gymWords: String {
+    guard let gym = WatchModel.shared.gym() else { return "none" }
+    return String(format: "#%06X", gym.bright)
   }
 
   @MainActor

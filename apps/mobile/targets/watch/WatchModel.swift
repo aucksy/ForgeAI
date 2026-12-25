@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Observation
 import WatchKit
@@ -29,6 +30,9 @@ final class WatchModel {
   @ObservationIgnored private var newest: Int64 = 0
   /// The last moment of the plan: when it is drawn, a new plan is needed. nil = nothing changes by itself.
   @ObservationIgnored private var until: Int64?
+  /// The gym's colour, and the text of the phone that it was made from.
+  @ObservationIgnored private var colour: GymColour?
+  @ObservationIgnored private var colourText = ""
 
   private let clock = SystemLinkClock()
 
@@ -75,6 +79,17 @@ final class WatchModel {
     guard let pages else { return Self.notReady }
     let face = pages.page(now: moment(date))
     return dim ? Self.withoutSaved(face) : face
+  }
+
+  /// The gym's colour for the page; nil = our orange. It is made anew only when the phone sent another text.
+  func gym() -> GymColour? {
+    _ = change
+    let text = pages?.accent ?? ""
+    if text != colourText {
+      colourText = text
+      colour = GymColour(hex: text)
+    }
+    return colour
   }
 
   /// When the page is drawn: now, and then the moments up to the next change that comes by itself. No moment after now
@@ -131,8 +146,9 @@ final class WatchModel {
     }
   }
 
-  /// A tick was drawn. The last one of a plan asks for the next plan.
+  /// A tick was drawn. A screen reader hears its new words one time. The last tick of a plan asks for the next plan.
   func drew(at date: Date) {
+    if let words = pages?.takeSpoken() { AccessibilityNotification.Announcement(AttributedString(words)).post() }
     guard let until, moment(date) >= until else { return }
     if pages == nil { _ = ready() }
     redraw()

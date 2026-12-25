@@ -41,7 +41,8 @@ struct SetFace: Equatable, Sendable {
   var saved: SavedLine? = nil
 }
 
-/// `phone` = the phone has the set: "Saved". `watch` = the phone is not near: "Saved on your watch".
+/// `phone` = the phone has the set: "Saved · Next set". `watch` = the phone is not near, or gives no answer: "Saved on
+/// your watch".
 enum SavedLine: Equatable, Sendable { case phone, watch }
 
 struct EffortFace: Equatable, Sendable {
