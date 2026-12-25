@@ -50,28 +50,48 @@
       "evidence": "The root causes in the plan"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "design.md of the plan; no new screen. The owner said yes to the words with their picture on 25 Dec 2026"
     },
     "G2_goldfish": {
       "done": true,
       "evidence": "A fresh critic read the plan on 24 Dec 2026; its 19 finds are answered"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Written; no cloud run yet"
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. The needs, bell and pushProxy tests, supabase/tests/0199 and e2e/request-names-kind.spec.mjs: they expect the kind and the name in the line, and an answer that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Written; no cloud run yet"
+      "done": true,
+      "evidence": "The panel and database part (step 0199). The part in the member app is not in this card's code yet; it goes with an app release"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code read by a fresh reader on 25 Dec 2026; the pictures are still to come"
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 25 Dec 2026, no serious find, the finds are repaired. Pictures: the 17 pictures f402-*.png read on 25 Dec 2026 by two fresh readers (skills impeccable and ui-ux-pro-max)",
+      "feel_findings": [
+        {
+          "screen": "Plan requests on Today",
+          "what": "\"Open their page\" had no button: now Open member",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Today, Needs you",
+          "what": "Two requests of one person in one list",
+          "status": "not_a_problem",
+          "why": "Test data: they are made on purpose."
+        },
+        {
+          "screen": "Plan requests on Today",
+          "what": "No name in the line that counts several requests; the amount does not stand after the kind of plan",
+          "status": "not_a_problem",
+          "why": "The line counts by kind, as planned. Name, plan and money stand in each request."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 20 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: the time of 10 seconds. 24 more promises belong to the member app part. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

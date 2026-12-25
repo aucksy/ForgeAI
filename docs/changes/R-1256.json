@@ -58,17 +58,30 @@
       "evidence": "apps/dashboard/test/crm/visiblePoll.test.ts (3), webPush.test.ts (1), alertTaps.test.ts (1) and the browser test in e2e/r1189-desk-side.spec.mjs with a real push"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/review.md: a fresh critic read plan and code, 10 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. A fresh reader looked at the picture r1189-computer-owner-r1256-new-at-once on 25 Dec 2026.",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "the new row looks the same as an older one",
+          "status": "not_a_problem",
+          "why": "the row, its words and its place are the same as in the panel of 24 Dec 2026; this card changes only the moment when the row comes, and a tap on the alert opens the request itself"
+        },
+        {
+          "screen": "Today",
+          "what": "\"Make them a member on Today\" and \"Joined online\" are weak words",
+          "status": "not_a_problem",
+          "why": "the row, its words and its place are the same as in the panel of 24 Dec 2026; this card changes only the moment when the row comes, and a tap on the alert opens the request itself"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/verify.md: a fresh reader on c29d09e51, 11 of 11 scenarios PASS"
     },
     "G7_delivered": {
       "done": false,

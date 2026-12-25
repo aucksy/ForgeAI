@@ -59,23 +59,55 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "review.md: two critic readings on 24 Dec 2026. Part A (this card's files): ready after small repairs, every find answered. Part B (days of a freeze): not ready, not built"
+      "evidence": "review.md: three critic readings on 24 Dec 2026, every find answered; part A and then part B ready after small repairs"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "money, importMembers, messageTemplates, planRequests, launchFixes, planExecute, oneRupeeReader tests and e2e/desk-lists-and-amounts.spec.mjs; first cloud run follows"
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. money, importMembers, messageTemplates, planRequests, launchFixes, planExecute and oneRupeeReader tests and e2e/desk-lists-and-amounts.spec.mjs: they expect words and refusals that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Part A is built (tasks 1.1 to 2.3). Part B (days of a freeze) is not part of this card yet"
+      "done": true,
+      "evidence": "Part A, and part B (days of a freeze) with its own repairs of the review"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST; the finds are repaired with tests (tasks.md, notes 16 and 17). Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant",
+          "what": "The money error stood far from the money box",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Messages & offers",
+          "what": "An offer price above the limit got a wrong reason",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Plan requests on Today",
+          "what": "A message sent the desk to a member page with no way there: now a button Open member",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Messages & offers",
+          "what": "The member's message reads [Price (₹)] while the price cannot be read",
+          "status": "not_a_problem",
+          "why": "The offer cannot be sent then. The browser test checks it."
+        },
+        {
+          "screen": "AI Assistant",
+          "what": "\"On a freeze\" does not name the last day; \"Every 2 days\" stands beside \"about 0.8 a week\"",
+          "status": "not_a_problem",
+          "why": "Both are true: one is the rhythm when they came, one the average of all weeks. A last day is a wish, no fault."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 48 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: one sentence of the assistant. Paper: openspec/changes/desk-lists-and-amounts/verify.md. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

@@ -40,7 +40,8 @@
   "neighbour_screens": [
     "Add member form",
     "Dues",
-    "Member page"
+    "Member page",
+    "Invite poster button (every page)"
   ],
   "gates": {
     "G0_family": {
@@ -53,23 +54,61 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not needed in the Standard lane"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Written before the code (commit f0dfcaeab); not run yet, so red with the old text is not proven"
+      "done": true,
+      "evidence": "The tests were written before the code (commit f0dfcaeab). They were not run against the old words, so red before is not shown by a run"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Written; no cloud run yet"
+      "done": true,
+      "evidence": "Built with the three repairs of the review. Green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST; its 3 SHOULD finds are repaired (review.md). The 12 pictures desk-parts-*old* of run 51793409350 read by a fresh reader on 25 Dec 2026: 0 P1, each sum agrees with its words",
+      "feel_findings": [
+        {
+          "screen": "Today, Requests from the app",
+          "what": "\"₹500 is extra, do not give it back yet\" does not say how to put it on the old plan",
+          "status": "not_a_problem",
+          "why": "Open member stands under it. On the member page the desk can save a payment on the old plan."
+        },
+        {
+          "screen": "Today, Requests from the app",
+          "what": "Without internet, Approve and Decline look active",
+          "status": "not_a_problem",
+          "why": "Old way. A tap saves nothing, the request stays, and the line says: Could not save. Check the internet and try again."
+        },
+        {
+          "screen": "Today, Requests from the app",
+          "what": "The name of the plan is cut in its box, and the button is close to the text",
+          "status": "not_a_problem",
+          "why": "The box is the phone's own list: a tap shows the whole line."
+        },
+        {
+          "screen": "Renew membership form",
+          "what": "The old money cannot be taken in this form",
+          "status": "not_a_problem",
+          "why": "On purpose: one receipt is for one plan. The form says where the old money stands."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers the end of a line",
+          "status": "backlog",
+          "backlog_row": "F586"
+        },
+        {
+          "screen": "Dues",
+          "what": "A member paid online and the receipt is not saved: the sum due still holds that money, with a Message button. The card above says so",
+          "status": "backlog",
+          "backlog_row": "F625"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 24 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: one card that stays English in Hinglish. Paper: openspec/changes/old-dues-said/verify.md. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

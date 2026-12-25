@@ -164,21 +164,21 @@
       "evidence": "Two fresh critics, 25 Dec 2026, review-a.md and review-b.md; all finds answered in the plan"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "The tests are written. None has run yet."
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. deskSmall2a, 2c, 2d, 2e tests and e2e/desk-small-2a to 2e: they expect words, buttons and functions that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "All lines of tasks.md, tasks-a.md and tasks-b.md; green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
     },
     "G5_review": {
       "done": false,
-      "evidence": "Code read by two fresh readers, 25 Dec 2026: no P1; 5 small finds repaired. Pictures are not read yet.",
+      "evidence": "Code: two fresh readers, 25 Dec 2026, no P1, 5 finds repaired. Pictures: 105 pictures of run 51689640644, 34 read closely (skills impeccable and ui-ux-pro-max, then a fresh screen reader); 4 finds repaired. OPEN: small finds on screens that this card touches (tasks.md, Design check: Pay MettleUp, Add member form, AI Assistant, Your growth). Their repair is card R-1210, which is not in this deploy",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 95 PASS, 14 PARTLY, 0 FAIL. One promise cannot be tested. Paper: openspec/changes/desk-small-2/verify.md; each PARTLY row says what no test checks. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

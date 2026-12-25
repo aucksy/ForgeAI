@@ -192,3 +192,7 @@ Lines are of commit 8c60fade3. Watch files are in apps/mobile/android/wear/src/m
 - L20, L21, L22, D12 and the phone half of N3 rest on tests that read the Kotlin as text.
 - The watch tests use a fake phone that this change wrote. The wiring in WearSync.kt (probeWatch, openWatch, settingsChanged) was read, not run.
 - The check K-done-home had no phone: "went once" means one try to send.
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. The 5 rows that are NOT PROVEN stay so: only a real watch can show them.
