@@ -4,7 +4,11 @@
 - [x] 1.2 Replay on land/help-videos (runs 51764129910, 51764132048 and the iPhone runs of d5edab5e5; head fab5306f7)
 - [x] 1.3 MAIN confirmed the rebase point in design.md
 - [x] 1.4 Cards docs/changes/R-1293.json and R-1294.json; one line in docs/LANDING.md; the system-map row
-- [ ] 1.5 preview_parts_check.py: accept a green owner part of an older commit with only_red's rules (now: same commit)
+- [x] 1.5 `scripts/ci/preview_parts_check.py`: a green owner part of an older commit counts, by only_red's rules; the
+      refusal names only the parts that must run. Proof: test_preview_parts_check.py (24 tests, red first)
+- [x] 1.8 `scripts/ci/only_red.py` check_only, `scripts/ci/land.py` files_naming: a check script that no phone run uses,
+      or a code test, beside the repair is no change of the app. Reason: many repairs bring their lock in the same
+      push. Proof: test_only_red.py, test_a_lock_or_a_code_test_beside_the_repair_is_the_same_app
 - [ ] 1.6 Finish the family table: qa-autostart.yml, ci.yml, quick check, nightly
 - [ ] 1.7 Fresh-eyes review done (review.md, 13 finds). Repairs and tests are written, NOT RUN: run test_only_red.py,
       test_land.py, test_flows_gate.py one at a time, mend, commit part A. Then land; read the first real repair in the robot's summary

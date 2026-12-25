@@ -16,6 +16,14 @@ green on the same app with unchanged flow files, and SHALL start only the other 
 - **WHEN** the push changes the app, a phone-test tool or a flow that no part is known for
 - **THEN** every part runs again
 
+#### Scenario: The repair brings its lock
+- **WHEN** the push also changes a check script that no phone run uses, or a code test of the app
+- **THEN** the green parts still count, and the checks of ci.yml test that script
+
+#### Scenario: A Preview link after a repaired test
+- **WHEN** a Preview round was red in some parts, and only those parts ran again green on the repaired commit
+- **THEN** the link goes out; the other parts count from the first round, when the branch's app and their flows are the same
+
 #### Scenario: A result cannot be proven
 - **WHEN** a run was cut off, found a crash, or its log is gone
 - **THEN** its parts run again

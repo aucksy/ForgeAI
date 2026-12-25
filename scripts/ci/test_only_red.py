@@ -303,6 +303,28 @@ class RealGit(unittest.TestCase):
             self.assertFalse(self.runs(self.base, self.save({p: "9\n"})).same(r), p)
         self.assertFalse(x.same(run(1, "t", sha="f" * 40)))
 
+    def test_a_lock_or_a_code_test_beside_the_repair_is_the_same_app(self):
+        # 25 Dec 2026: most repairs of a wrong test come with a lint rule or a code test, and each of them started the
+        # whole round again. A script that a phone run uses, also through another script, still does.
+        self.g("checkout", "-q", "--detach", self.base)
+        base = self.save({".github/workflows/qa-device.yml": "run: python3 scripts/ci/shards.py\n",
+                          ".github/workflows/ci.yml": "run: python3 scripts/ci/lint.py\n",
+                          QA + "run-device-qa.sh": "python3 ../../scripts/ci/label.py\n",
+                          "scripts/ci/shards.py": "import os, deep\n# not a use: lint.py\n",
+                          "scripts/ci/deep.py": "RUN = ['by_name.py']\n", "scripts/ci/by_name.py": "1\n",
+                          "scripts/ci/label.py": "1\n", "scripts/ci/lint.py": "1\n",
+                          "scripts/ci/test_lint.py": "import lint\n"})
+        old = self.save({"apps/mobile/src/a.ts": "2\n", QA + "u1.yaml": "wrong\n"})
+        fix = {QA + "u1.yaml": "right\n"}
+        for more, same in (({"scripts/ci/lint.py": "2\n", "scripts/ci/test_lint.py": "import lint  # 2\n",
+                             "scripts/ci/brand_new_lint.py": "1\n", "apps/mobile/test/a.test.ts": "1\n"}, True),
+                           ({"scripts/ci/deep.py": "2\n"}, False),
+                           ({"scripts/ci/by_name.py": "2\n"}, False),
+                           ({"scripts/ci/label.py": "2\n"}, False),
+                           ({"scripts/ci/list.json": "{}\n"}, False)):
+            self.g("checkout", "-q", "--detach", old)
+            self.assertIs(self.runs(base, self.save({**fix, **more})).same(run(1, "t", sha=old)), same, more)
+
     def test_a_branch_that_changes_only_flows_keeps_its_greens_too(self):
         self.g("checkout", "-q", "--detach", self.base)
         old = self.save({QA + "u1.yaml": "wrong\n"})
