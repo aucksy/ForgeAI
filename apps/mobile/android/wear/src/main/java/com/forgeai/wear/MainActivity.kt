@@ -1427,14 +1427,9 @@ class MainActivity : ComponentActivity() {
     try {
       Wearable.getNodeClient(this).connectedNodes
         .addOnSuccessListener { nodes ->
-          if (nodes.isEmpty()) {
-            emptyChecks += 1
-            if (emptyChecks >= 2) phoneConnected = false
-          } else {
-            emptyChecks = 0
-            phoneConnected = true
-            checkPhoneApp()
-          }
+          emptyChecks = PhoneApp.emptyInARow(emptyChecks, nodes.isNotEmpty())
+          phoneConnected = PhoneApp.connected(phoneConnected, emptyChecks)
+          if (nodes.isNotEmpty()) checkPhoneApp()
         }
         .addOnFailureListener { e -> Log.w("ForgeWear", "phone check failed", e) }
     } catch (e: Exception) {

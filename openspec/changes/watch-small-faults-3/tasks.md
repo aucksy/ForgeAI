@@ -38,7 +38,7 @@ Card R-1274. Read design.md first (WEAR, WEARTEST, WEARRES, JS and T1 to T16 sta
   All right: K-offer PASS. A step whose page could not be read (`E_IS` = `?`): INFO with the step's number, never FAIL. `e_ask_settings` comes after it and begins with `e_fresh`, so nothing has to be put back.
 
 ## 5. Two rules that had no test (apps/mobile)
-- [ ] 5.1 WEAR/`WatchLayout.kt` (`PhoneApp.connected`) and WEAR/`MainActivity.kt` (`checkPhone`): part 2.8 (V16; still works: the link to the phone). Proof: T13 in `WatchLayoutTest.kt`; the cases of `PhoneApp` in `WatchLinkTest.kt` unchanged and green. V15 has its proof in task 1.3 (T12, `BootReceiverTest.kt`).
+- [x] 5.1 WEAR/`WatchLayout.kt` (`PhoneApp.connected`) and WEAR/`MainActivity.kt` (`checkPhone`): part 2.8 (V16; still works: the link to the phone). Proof: T13 in `WatchLayoutTest.kt`; the cases of `PhoneApp` in `WatchLinkTest.kt` unchanged and green. V15 has its proof in task 1.3 (T12, `BootReceiverTest.kt`).
 
 ## 6. Proof and papers
 - [ ] 6.1 One run of wear-build.yml and one of ci.yml on the whole branch. Read the pictures 07, 07b (four), 08, 09, 09b, 21, L07, L21, L69, L71, L72 and L73 on 384, 450 and 480 px, bright and dim, beside those of wear-build 51692593063; the before and after of 07, 09b, L21 and L71 go to the main manager for the owner's morning list. Proof: both runs green, ids and pictures in `openspec/changes/watch-small-faults-3/verify.md`.

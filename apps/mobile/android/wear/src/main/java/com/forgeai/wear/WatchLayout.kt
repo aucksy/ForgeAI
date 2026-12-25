@@ -141,6 +141,9 @@ object PhoneApp {
   /** R-1161 (P2): empty answers in a row after one more answer; an answer that names the app starts over. PURE. */
   fun emptyInARow(before: Int, has: Boolean): Int = if (has) 0 else before + 1
 
+  /** R-1274: is the phone there after one more answer? One empty answer changes nothing. PURE. */
+  fun connected(before: Boolean, empty: Int): Boolean = empty == 0 || (before && empty < 2)
+
   /** R-1161 (P2): the same as [missing] on a connected phone, but only after two empty answers in a row. PURE. */
   fun missingAfter(empty: Int, seenBefore: Boolean, declared: Boolean): Boolean =
     empty >= 2 && missing(connected = true, hasCapability = false, seenBefore = seenBefore, declared = declared)

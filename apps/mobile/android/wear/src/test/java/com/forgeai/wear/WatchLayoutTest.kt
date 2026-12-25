@@ -895,6 +895,27 @@ class WatchLayoutTest {
     assertEquals(WatchCopy.ALL_SETS_DONE, WatchCopy.status(done))
   }
 
+  /** R-1274, V16: the answers come one by one, as MainActivity.checkPhone counts them. */
+  @Test
+  fun oneEmptyAnswerIsNotEnough() {
+    var there = true
+    var empty = 0
+    fun answer(phone: Boolean): Boolean {
+      empty = PhoneApp.emptyInARow(empty, phone)
+      there = PhoneApp.connected(there, empty)
+      return there
+    }
+    assertTrue("one empty answer", answer(false))
+    assertFalse("two in a row", answer(false))
+    assertFalse("a third one", answer(false))
+    assertTrue("one answer with a phone is enough", answer(true))
+    assertTrue("the count starts over", answer(false))
+    assertTrue(answer(true))
+    assertTrue("two empty answers that are not in a row", answer(false))
+    assertFalse("not there, and one empty answer: still not there", PhoneApp.connected(before = false, empty = 1))
+    assertTrue("not there, and a phone answers", PhoneApp.connected(before = false, empty = 0))
+  }
+
   @Test
   fun bannedMemberWordsNeverShow() {
     val words = listOf(
