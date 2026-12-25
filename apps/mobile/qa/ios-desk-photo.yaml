@@ -427,6 +427,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your photo is added[.] The staff at ${TGYM} can see it with your request[.]$"
     timeout: 20000
+# in-view: the same line, seen right above
+- assertVisible:
+    id: "desk-photo-note"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -708,6 +711,9 @@ appId: com.mettleup.app
     visible: "^We could not remove your photo[.] The desk may still see it[.] Please try again[.]$"
     timeout: 20000
 # in-view: the buttons of this page are pinned at its bottom
+- assertVisible:
+    id: "desk-photo-keep"
+# in-view: the buttons of this page are pinned at its bottom
 - tapOn:
     id: "desk-photo-try-again"
     waitToSettleTimeoutMs: 300
@@ -845,6 +851,9 @@ appId: com.mettleup.app
 - assertVisible: "^Choose from gallery$"
 # in-view: the buttons of this page are pinned at its bottom
 - assertVisible: "^Open settings$"
+# in-view: the same button, seen right above
+- assertVisible:
+    id: "desk-photo-settings"
 - assertNotVisible:
     id: "desk-photo-take"
 - takeScreenshot: ios-r1135-22-camera-refused
