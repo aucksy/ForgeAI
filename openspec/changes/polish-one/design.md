@@ -1,6 +1,6 @@
 # Design: R-1288, the first group of polish
 
-Paths that start with `src/`, `test/` or `qa/` are under `apps/mobile/`. Code read at commit 2ca7e0935. The words are in the table "Texts and functions that change" of proposal.md (T1 to T18, F1 to F7); that table wins.
+Paths that start with `src/`, `test/` or `qa/` are under `apps/mobile/`. Code read at commit 2ca7e0935. The words are in the table "Texts and functions that change" of proposal.md (T1 to T19, F1 to F10); that table wins.
 
 ## The one file with motion values
 
@@ -61,8 +61,70 @@ The choice is a pure function `androidBuzz(kind, version)`, so a test covers it.
 
 ## C. Join and the first page (changes 1, 2, 3)
 
-- `src/onboarding/components/JoinQuiet.tsx`. The last block (`join-quiet-go` and "Verify later") leaves the scrolling part. `JoinQuiet` owns its layout: a `flex: 1` view with its own `ScrollView` (the form, and the Hindi video row as its last thing) and the button block under it. New prop `scrollRef`. In `src/onboarding/components/WelcomeScreen.tsx` (three uses: 1039, 1073, 1085) the quiet form stands in place of the `ScrollView` of line 910, inside the same `KeyboardAvoidingView` (909), never inside a second scroll. In `src/shop/InviteScreen.tsx:512` the `Screen` gets `scroll={false}` while the quiet form shows. The keyboard lifts the button block on both phones; when less than 200 of height is left above it, "Verify later" hides while the keyboard is open and comes back after it. Logo 48 (was 64), title one size smaller.
-- Phone error: `JOIN_VERIFIED_WORDS.phoneError` (`src/onboarding/joinVerified.ts:14`) gets the words T2 and shows under the phone box, not in `VerifyTapButton`. Red border, scroll into view, focus, `warn()`. Other errors stay at the button.
+### C.1 The page and its button block
+
+`JoinQuiet` stands on two pages: the welcome (`src/onboarding/components/WelcomeScreen.tsx`) and the page that a gym's QR code opens (`src/shop/InviteScreen.tsx`). The rule for both: **the page gives the room for the keyboard, `JoinQuiet` fills what is left.**
+
+`src/onboarding/components/JoinQuiet.tsx` draws one frame in each of its states (loading, offline, failed, none, form, verified):
+
+```tsx
+<View style={{ flex: 1 }} onLayout={/* frameH */} testID={/* form and verified only, as today: the phone tests wait for this name to know that the form is back */}>
+  <ScrollView ref={scrollRef} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+    contentContainerStyle={{ flexGrow: 1, gap: space.lg, paddingBottom: space.lg }} /* onLayout: viewH, onScroll: offsetY, scrollEventThrottle 32 */>
+    {/* head, name and phone card, captions, benefits card, 18+ box, "Not your gym? Other ways to start", then the video row as the last thing */}
+  </ScrollView>
+  {/* only in form and verified: the button block */}
+</View>
+```
+
+- States without the block (loading, offline, failed, none) have `paddingBottom: space.xxl + usePinnedBarEnd()` in the scroll and keep their words and buttons. Their `testID`s stay.
+- The button block, from top to bottom: a line of 1 (`borderTopWidth: 1`, `borderColor: color.border`, `paddingTop: space.sm`), the sharing line (C.2), the button `join-quiet-go` with its error above it as today (`VerifyTapButton`), "Verify later" (`join-quiet-later`) as today. `gap: space.xs`. `paddingBottom` is `usePinnedBarEnd()` with the keyboard closed and `space.sm` with it open.
+- The page keeps the phone's bottom bar clear through that number only. No other bottom room: in `InviteScreen` `<BubbleRoom />` is drawn only when the page scrolls.
+- "Not your gym? Other ways to start" stays in the scrolling part. At the end of the scroll the whole line, 48 high, is above the block, so it never lies under the phone's bottom bar.
+- Logo, photo and first letter: 48 (were 64); the picture in the logo tile 39 (was 52), the letter 22 (was 28). Title: `type.size.h2` (was `h1`).
+
+`WelcomeScreen.tsx`: the three uses (lines 1039, 1073, 1085) leave the `ScrollView` of line 910. In their place, inside the same `KeyboardAvoidingView` (909):
+
+```tsx
+const before = (!started && ((view === 'phone' && phoneOn) || view === 'gym' || view === 'bring')) || (joinVerifyShown && joined != null);
+const quietHere = !before && !started && shownJoinView === 'quiet' && !!quietCode;
+const backHere = !before && !quietHere && !started && back && !quietCode && !joined && pastSignIn;
+const backForm = backHere && (backFind?.route?.kind === 'verified' || (backFind?.route?.kind !== 'taken' && !backVerifyShown));
+// quietHere or backForm: <Animated.View key="quiet" or "backFind" entering={as today} style={{ flex: 1, paddingTop: space.lg }}><JoinQuiet …/></Animated.View>
+// else: the ScrollView of today with every other view, unchanged
+```
+
+`InviteScreen.tsx:512`: `const quietShown = (quietVerified || quietFresh) && !!code && look.state === 'found' && hydrated && !opening && !shownProgress;`. `<Screen scroll={!quietShown} …>`; when `quietShown`, `JoinQuiet` stands inside `<KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>`. `Screen` itself makes no keyboard room when it does not scroll (`Screen.tsx:282`), so this view is needed on the iPhone. On Android `KeyboardRoom` makes the room for the whole app. `useTypingRoom` is never used inside this view (two rooms for one keyboard).
+
+### C.2 The sharing line in the block
+
+- Left the words T19 (`type.size.sub`, `color.inkSecondary`, `flex: 1`, at most 3 lines), right the link "Change" (`TextLink`, spoken "Change additional benefits", `testID="join-quiet-benefits-change"`). Row `minHeight: 48`. `testID="join-quiet-benefits-line"`.
+- Pure `sharingLine(choice, keys)` in new `src/onboarding/joinBlock.ts`: the names of the shown benefits that are on, in the order trainers, machines, messages: "Trainer coaching", "live gym crowd", "gym news"; the first one starts with a capital; joined with ", " and " and "; then " is on." for one, " are on." for more. None on: "Additional benefits are off."
+- It shows in form and verified, also with the keyboard open, and it changes in the same frame as the switches. It never goes away, so the block does not jump.
+- "Change": `Keyboard.dismiss()`, then the page scrolls to the card "Additional benefits". No switch changes, and the list stays open or closed as it was. While the page waits (`wait`) the link still scrolls; the switches are off as today.
+- The card, its switches and "Review benefits" stay as they are.
+
+### C.3 Words at the place of the mistake
+
+- Pure `scrollToShow({ top, bottom, viewH, offset })` in `joinBlock.ts`: `null` when `top - space.md >= offset` and `bottom + space.md <= offset + viewH`; else `Math.max(0, top - space.md)`. Four places are measured with `onLayout`, each as its top in the page (the top of its card added): `name` (both boxes), `phone` (the row with its error), `benefits` (the card), `terms` (the 18+ box). `show(place)` calls `scrollRef.current?.scrollTo({ y, animated: !reduced })`.
+- Phone error: new state `phoneError`. Wrong number: `phoneError` gets `JOIN_VERIFIED_WORDS.phoneError` (T2, `src/onboarding/joinVerified.ts:14`) when `onLater` is there, else `typed.error` as today. It stands in the phone card under the box (`InlineError`), the row gets a border of 1 in `color.criticalText` (transparent before, so nothing moves), `show('phone')`, the cursor goes in the box, `warn()`. Nothing is sent. Typing or a new tap takes it away. The general words (`error`, `storeError`) keep their two places.
+- Missing name: as today, and `show('name')`.
+- Missing 18+ tick: the words of today at the button (`AGREE_NEEDED`), and `show('terms')`. When the box comes only now (`terms.ask` was still unread), a ref `termsWanted` is set and the box's `onLayout` calls `show('terms')`.
+- The box with the cursor stays in sight: `onFocus` of first name, last name and phone notes the place, `onBlur` clears it, and each new height of the scrolling part calls `show(place)`. This covers the opening keyboard and a block that grows, on both phones.
+
+### C.4 "Verify later" when there is little room
+
+Pure `laterShown({ keyboardOpen, namesLater, frameH, blockH })`: `true` when the keyboard is closed, or `namesLater` (`phoneError` is on screen), or `frameH - blockH >= 200`. `blockH` is the height of the block when "Verify later" was last drawn in it. Nothing else in the block ever hides. The keyboard state is new `useKeyboardOpen()` in `src/components/KeyboardRoom.tsx`: Android `useKeyboardFrame() != null`, iPhone `keyboardWillShow` and `keyboardWillHide`.
+
+### C.5 The line "No internet" goes when the internet is back
+
+- Which lines: `findProblemWords('OFFLINE')` ("No internet. Connect and try again.") and `joinErrorText` for kind `offline` ("No internet. Try again when you're online."). No other words are ever taken away.
+- Pure `offlineLine({ seen, offline })` in `joinBlock.ts` gives `{ seen, drop }`: an offline event gives `seen: true, drop: false`; an online event gives `seen: false, drop: seen`. `JoinQuiet` keeps `seen` in a ref. It feeds it each event of its `NetInfo` listener, and one `readNet()` when one of the two lines comes on screen. `drop`: `setError` and `useGymFirst` lose the line only when it is one of the two.
+- When the phone never said "offline" (Wi-Fi that is connected but dead), the line stays until the next tap: it is still true.
+- It never joins by itself: she taps the button.
+
+### C.6 The first page
+
 - `src/onboarding/components/SignFirst.tsx`: three lines with small icons in the empty middle, 48 high at most each, gone when the window has less than 560 of height, so the sign-in buttons stay in view. The third line replaces the grey sentence. "Your trainer's workouts on your phone" shows only when the gym has that feature on; else two lines.
 - `GoogleG` in `WelcomeParts.tsx`: new prop `brand?: boolean`; true gives #4285F4, #34A853, #FBBC05, #EA4335 to the four paths. Used on the white button only.
 
@@ -88,13 +150,14 @@ The choice is a pure function `androidBuzz(kind, version)`, so a test covers it.
 ## F. Safe question, streak, warm line, chart (changes 9 and 13, ideas 6 and 12)
 
 - `src/tracker/services/workoutStart.ts:84`: `askAboutOpenWorkout({ rest })` with `rest: 'start new' | 'edit this one' | 'log the past one' | 'start this one'`; the button is `Discard <n> set(s) and <rest>` when sets are done. With no set done: "Discard and start new", "Discard it and <rest>". `ConfirmSheet` gets `safeFirst?: boolean`: the cancel button is first as `PrimaryButton`, the other one second, red outline. Six callers: `useWorkoutActions.ts` (2), `calendar.tsx`, `routines/[id].tsx`, `routines/view/[id].tsx`, `session/pick.tsx`, `WorkoutRoutines.tsx`. Closing the sheet does what it does today. "You are editing a saved workout" keeps its words and also gets `safeFirst`.
+- **A past workout that is being logged** has its own words since R-1292 (branch `build/night-apps-3`, `openWorkoutQuestion` in `workoutStart.ts`): "You are logging a past workout", "It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets." (nothing ticked: "Discarding deletes what you typed."), "Resume logging". This change keeps those words, all of them, and only gives this question `safeFirst`. Task F1 starts after R-1292 is in this branch.
 - `src/app/calendar.tsx:136`: pure `streakCards(streak, total)` in `src/tracker/lib/streakCards.ts`. Weeks 0 and total over 0: T13. Rest days over 7: T14 with the date. No workout: as today.
 - Idea 12: pure `warmLine({ firstName, daysSince, total, trainerPlan })` in `upNext.ts`: 14 days or more, total over 0, no plan from a trainer. No first name: "Good to see you. All your numbers are still here."
 - `DateLineChart.tsx` gets `zeroBase?: boolean` and `openEnd?: boolean` (the final part dashed, open dot). Only `HistoryChartCard` on Profile gives them, and only when the period still runs. Body weight, measures, calories, protein, strength and lifts keep their scale.
 
 ## G. Pages, cursor, switch, Restore, opening (changes 24, 25, 27, M7, idea 9)
 
-- `src/app/_layout.tsx:853`: `animation: 'default'`; `session/active`: `slide_from_bottom`; `session/finish`: `fade`. The four pages of `NO_SWIPE_BACK` keep `gestureEnabled: false`. The title rise in `Screen.tsx` on pages with a back arrow: R-1287 owns it; this change does not edit it.
+- After the first part of R-1287 is on main: `src/app/_layout.tsx:853`: `animation: 'default'` in place of `fade_from_bottom`; `session/active`: `slide_from_bottom`; `session/finish`: `fade`. The four pages of `NO_SWIPE_BACK` keep `gestureEnabled: false`. The title rise in `Screen.tsx` on pages with a back arrow: R-1287 owns it; this change does not edit it.
 - Android cursor: `colorAccent`, `colorControlActivated` and `colorControlNormal` stay out of `styles.xml` (one colour cannot follow a gym look). In place of it `cursorColor`, `selectionColor` (accent at 30%) and `selectionHandleColor` in the one shared `ScaledTextInput` (`src/components/ui/scaledText`), Android only, from `color.accent`. Task G1 first proves that the 43 files with a `TextInput` get this part; a file that does not gets it by import.
 - New `src/components/ui/AppSwitch.tsx`: Android 52 × 32, knob inside, `color.accent` when on, `base` ms, `accessibilityRole="switch"`, touch area 48; iPhone: the `Switch` of the phone. Four places: `SettingRow.tsx:109`, `JoinQuiet.tsx:589`, `GymTalkScreen.tsx:352`, `TermsSheetParts.tsx:79`.
 - `src/plan/planWords.ts:102`: `restoreNone` becomes title and text; `plus.tsx:236` calls `tell(title, text)`.
@@ -123,9 +186,27 @@ The same, except: Android gets the cursor, the switch and the short clicks; the 
 - Change 27 names three switches; there are four.
 - Idea 11: "Couldn't load" on workout pages comes from the phone itself, not from the internet, so the new line is only on gym pages.
 
+## Order with smooth-loading (R-1287)
+
+1. The films of R-1287 that show the app of today ("before"). They hold no code of this change.
+2. The first part of R-1287, with its "after" films.
+3. This change, packages A to H.
+4. The second part of R-1287.
+
+| Place | What R-1287 leaves | What this change does then |
+|---|---|---|
+| Page change, `src/app/_layout.tsx` | Its first part keeps `fade_from_bottom` | G3 puts the page change of the phone in its place. The second part of R-1287 keeps that |
+| Gym opening, `src/app/_layout.tsx` | `openingDraft` says that a saved workout is being opened | "Open workout: no opening" reads `active` or `openingDraft`, never the state "not known yet" |
+| "Good to see you" (T15), `workout.tsx` | One first view with `WorkoutFirst` | T15 is worked out from the values of `WorkoutFirst` and shows in the same update. It never comes in later, so it never pushes Start |
+| Gym tab without internet (T17, F7) | Late cards wait for the next visit | "The internet is back" counts as a visit |
+| `WorkoutRoutines.tsx` | New props | Only the question about the open workout changes |
+| `Screen.tsx`, `HeroCard.tsx` | The entrances are gone | This change does not edit these two files |
+| `Skeleton.tsx` | When the shapes come and go | Only the two colours of the light look |
+| `src/app/session/finish.tsx`, Profile, `calendar.tsx`, `routines/[id].tsx`, `routines/view/[id].tsx` | Not touched in the first part | This change edits them first; the second part of R-1287 builds on it |
+
 ## Impact map
 
-The impact scan has not run: it takes long on this laptop. Task 0.2 runs it. These rows come from a word search in the code, tests and flows.
+The impact scan ran on 25 Dec 2026 for the four files of the join page and its words. For the other packages the rows come from a word search in the code, tests and flows; task 0.2 runs the scan for them.
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
@@ -150,7 +231,16 @@ The impact scan has not run: it takes long on this laptop. Task 0.2 runs it. The
 | `DateLineChart` | the strength chart | still works: the strength chart | `r1288Chart.test.ts` |
 | Backup sentence | sign in | still works: sign in | `signFirst.test.ts`, `r1057SignIn.test.ts`, `uat-rel-r1011-a-gym.yaml` |
 | Backup sentence | cancel a sign-in | still works: cancel a sign-in | `uat-rel-r1011-b-cancel.yaml` |
-| Join form | join from an invite link | still works: join from an invite link | `r1288JoinFooter.test.ts` |
+| Join form | join from an invite link | still works: join from an invite link | `r1288JoinFooter.test.ts`, `heldAppResume.test.ts`, `uat-rel-r1023-a-join.yaml`, `ios-r1023-join.yaml`, `ios-r917-join.yaml` |
+| Join form | the number that she verified a moment ago | still works: a number that is verified already | `keptProof.test.ts`, `uat-rel-night-g-found-join.yaml` |
+| Join form | welcome back on a new phone, without a gym code | still works: welcome back on a new phone | `r1061BackNoCode.test.ts`, `uat-rel-night-d-comeback.yaml` |
+| Join form | the page after WhatsApp was opened | still works: the page waits for WhatsApp | `verifyTapPages.test.ts`, `uat-verify-tap-answers.yaml`, `ios-verify-tap-answers.yaml` |
+| Join form | "Verify later" and the remembered name | still works: verify later | `pendingGymDoor.test.ts`, `uat-gym-tab-join.yaml`, `ios-gym-tab-join.yaml` |
+| Join form | the page without internet | still works: the join page without internet | `joinQuietNetBack.test.ts`, `uat-rel-r1023-c-offline.yaml` |
+| Join form | the video in Hindi | still works: the video row on the join page | `helpVideoPlaces.test.ts` |
+| `WelcomeScreen.tsx` | the phone sign-in | still works: the phone sign-in on the welcome | `phoneSignIn.test.ts`, `uat-rel-f203-phone-sign-in.yaml` |
+| `WelcomeScreen.tsx` | typing a gym code | still works: typing a gym code on the welcome | `welcomeGym.test.ts`, and a picture of that page with the keyboard open (task C2; no phone test types a code there today) |
+| `WelcomeScreen.tsx` | setup steps | still works: the setup steps of the welcome | `uat-1a-signup.yaml` |
 | `OPENING_MS` | the welcome after a join | still works: the welcome after a join | `r1288Opening.test.ts` |
 | `OPENING_MS` | verify with WhatsApp | still works: verify with WhatsApp | `waCheckPhase.test.ts` |
 | `OPENING_MS` | the offer of the gym icon | still works: the offer of the gym icon | `gymIconOffer.test.ts` |
@@ -176,8 +266,8 @@ The impact scan has not run: it takes long on this laptop. Task 0.2 runs it. The
 
 ## Risks
 
-1. **The keyboard covers the fixed join button.** It blocks a new member. Proof on Android (font 1.3, large display) and on the smallest and largest iPhone before anything else of package C.
+1. **The keyboard covers the fixed join button.** It blocks a new member. Proof on both pages: Android with the owner's phone settings (font 1.3, large display) and the iPhone SE (3rd generation), before anything else of package C.
 2. **Long movement on a cheap phone.** The rest colour runs for minutes. The native driver moves it; a weak test phone (2 GB) shows it in a video, with the count of slow frames.
 3. **Many flows read changed words.** Each package changes its flows in the same commit and tries them first on `lab/`.
 4. **The short click on Android can be too weak, or silent** when touch vibration is off. A cloud phone cannot feel it. Only a real phone can.
-5. **R-1287 edits `Screen.tsx`, `_layout.tsx`, `HeroCard.tsx` and `Skeleton.tsx` too.** Task 0.3 says who lands first.
+5. **R-1287 edits `Screen.tsx`, `_layout.tsx`, `HeroCard.tsx` and `Skeleton.tsx` too.** The section "Order with smooth-loading" says who lands first and what each one leaves.

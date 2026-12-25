@@ -45,6 +45,8 @@
     "apps/mobile/src/tracker/services/finishSummary.ts",
     "apps/mobile/src/tracker/services/workoutStart.ts",
     "apps/mobile/src/onboarding/joinVerified.ts",
+    "apps/mobile/src/onboarding/joinBlock.ts",
+    "apps/mobile/src/components/KeyboardRoom.tsx",
     "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
     "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
     "apps/mobile/src/onboarding/components/SignFirst.tsx",

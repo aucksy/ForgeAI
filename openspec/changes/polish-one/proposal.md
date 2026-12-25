@@ -26,13 +26,19 @@ You asked for the first group of the polish report, with its movements, and for 
 | T16 | Gym messages without internet | No internet — showing the last messages. | No internet. These are the messages from before. | Calm and in plain words |
 | T17 | Gym pages that only show something, without internet | Couldn't load, in red | No internet. Your workouts are saved on this phone. (grey) | She does not fear for her sets. Never on a payment, a join or a check-in |
 | T18 | Import of workouts | A bar that moves | 140 of 512 workouts. At the end: All 512 workouts are here. The first is from 12 March 2023. | She sees true work |
+| T19 | Join page, above the join button | No line | Trainer coaching, live gym crowd and gym news are on. Beside it: Change. With fewer on, it names those. With none: Additional benefits are off. | She sees her choice without a scroll |
 | F1 | "A workout is already open" | The red delete button is first | "Resume workout" is first, in orange. The delete button is second, with a red outline | One quick tap deleted sets |
-| F2 | Join page | The two buttons scroll away | They stay at the bottom | New members did not find the button |
+| F2 | Join page | The two buttons scroll away | They stay at the bottom, above the keyboard and above the phone's bottom bar. On a small phone "Verify later" waits until the keyboard closes. It stays when a message names it | New members did not find the button |
 | F3 | The gym logo at the start of the app | At each start | One time a day. Never over an open workout | A nice moment must not become a wait |
 | F4 | Android: each buzz | A long, soft buzz | A short click, for a tap, a done set and a warning. It follows the phone's own setting for touch vibration. The buzz for a win stays | It feels exact. A member who switched touch vibration off feels no tap |
 | F5 | iPhone and Android: page changes | A fade from below | The normal page change of the phone. The open workout comes up from the bottom | It feels like the other apps on her phone |
 | F6 | Confetti for a new record | 1.8 seconds, 28 pieces | 0.9 seconds, 20 pieces | Lighter for cheap phones |
 | F7 | The red line without internet on the gym page | It stays after the internet is back | It goes away and the page loads by itself | A known fault |
+| F8 | Join page, the 18+ box is not ticked | The words show, but the box can be out of view | The page scrolls to the box | She sees what to tap |
+| F9 | Join page, "No internet. Connect and try again." | It stays after the internet is back | It goes away by itself. She taps the button again | It was no longer true |
+| F10 | Join page, "Change" (T19) | Not there | The page scrolls to "Additional benefits". No switch changes | One tap to her choices |
+
+Kept as it is: the question about a past workout that is not saved yet. Its words are repaired in another change (R-1292); here only its safe button comes first.
 
 Only colour or movement changes: the empty box for an open set, the green run across the row, the smooth rest bar, the bigger rest clock (24, was 17), the record medal, the bar in the box for the target, the green tick at check-in, the 4 colours of the Google G, the orange cursor and the wide switch on Android, the loading shapes in the light look, digits of equal width, and the pressed look of buttons and rows.
 
@@ -85,6 +91,7 @@ Only colour or movement changes: the empty box for an open set, the green run ac
 
 ## Not in this change
 
+- Order: the first films of R-1287, its first part, this change, then its second part. The page change (F5) comes only after its first part.
 - R-1287 owns how and when pages and cards load or enter: one entrance for each page, the splash, the order of cards. Where a movement here touches the entrance of a page (the rise of the orange card, the title of a page), R-1287 decides it. This change only gives the values.
 - The exercise card has its new form from R-1154. This change touches its bar and its green words only.
 - Changes 4, 6, 8, 10, 12, 14 to 16, 18 to 23 and 26, movements M9 to M15, and idea 7.

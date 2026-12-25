@@ -51,23 +51,69 @@ The clock SHALL be 24 high with digits of equal width, and the line under it SHA
 - **THEN** the clock and the colour show the time that is really left
 
 ### Requirement: The join buttons are always in view
-"Join and verify with WhatsApp" and "Verify later" SHALL stay at the bottom of the join page on both phones.
+"Join and verify with WhatsApp" SHALL stay at the bottom of the join page on both phones, on the welcome and on the page that a gym's QR code opens. "Verify later" SHALL stay under it, except while the keyboard is open and less than 200 of height is left for the form.
 
 #### Scenario: a new member opens the join page
 - **WHEN** an unverified new member opens the page at 360 wide and font 1.3
 - **THEN** both buttons are in view without a scroll, and the last line of the form can be scrolled above them
 
+#### Scenario: the owner's phone settings
+- **WHEN** the page is open with a large display size and font 1.3, and she scrolls to its end
+- **THEN** "Not your gym? Other ways to start" is whole above the buttons, and "Verify later" is whole above the bottom bar of the phone
+
 #### Scenario: the keyboard is open
-- **WHEN** she types in the last box of the form
+- **WHEN** she types in the last name box or in the phone box, on either of the two pages, on Android or on an iPhone
 - **THEN** the box and the join button are both above the keyboard
+
+#### Scenario: a small phone with the keyboard open
+- **WHEN** the keyboard is open, no error shows, and less than 200 of height is left above the buttons
+- **THEN** "Verify later" is hidden, the join button and the sharing line stay, and "Verify later" is back when the keyboard closes
 
 #### Scenario: a verified member joins another gym
 - **WHEN** a verified member opens the page
 - **THEN** the one button that applies to her is at the bottom
 
+#### Scenario: the page has no gym to show yet
+- **WHEN** the gym is still loading, was not found, or the phone is offline
+- **THEN** the page shows the words and buttons of before this change, and no join button
+
+### Requirement: The sharing switches stay in view before the join button
+The button block SHALL hold one line that says which additional benefits are on, with "Change".
+
+#### Scenario: all benefits are on
+- **WHEN** she opens the page and has not touched the switches
+- **THEN** the line above the join button says "Trainer coaching, live gym crowd and gym news are on." with "Change" beside it, without a scroll
+
+#### Scenario: she switches one off
+- **WHEN** she switches off the live gym crowd
+- **THEN** the line says "Trainer coaching and gym news are on."
+
+#### Scenario: she switches all off
+- **WHEN** the switch "Additional benefits" is off
+- **THEN** the line says "Additional benefits are off." and the block keeps its place
+
+#### Scenario: she taps Change
+- **WHEN** she taps "Change"
+- **THEN** the keyboard closes, the page scrolls to the card "Additional benefits", and no switch has changed
+
+### Requirement: A mistake on the join page is shown where it is
+The page SHALL scroll to the box that needs her, and nothing SHALL be sent.
+
 #### Scenario: the phone number is wrong
 - **WHEN** she types 5 digits and taps the join button
-- **THEN** the message T2 shows directly under the phone box, the box has a red border and the cursor, and nothing is sent
+- **THEN** the message T2 shows directly under the phone box, the box has a red border and the cursor, "Verify later" is in view also with the keyboard open, and nothing is sent
+
+#### Scenario: the 18+ box is not ticked
+- **WHEN** the page asks for the 18+ tick, the box is not in view, and she taps the join button
+- **THEN** the page scrolls until the box is in view, the words of before this change stand at the button, and nothing is sent
+
+#### Scenario: the internet comes back
+- **WHEN** "No internet. Connect and try again." stands at the join button and the phone has internet again
+- **THEN** the line goes away by itself within 2 seconds, what she typed stays, and no join starts without a tap
+
+#### Scenario: another problem stands at the button
+- **WHEN** the words at the join button name another problem and the internet goes and comes back
+- **THEN** those words stay until her next tap
 
 ### Requirement: The first page says what she gets
 The first page SHALL show the three lines of T3 and the Google G in its four colours.
@@ -155,6 +201,10 @@ When a workout is open, "Resume workout" SHALL be first and orange, and the dele
 #### Scenario: a workout without done sets is open
 - **WHEN** no set is done
 - **THEN** the text has no number and the button says "Discard and start new" or "Discard it and" with the action
+
+#### Scenario: a past workout is being logged
+- **WHEN** she types in a past workout with 2 done sets and starts another one
+- **THEN** the sheet says "You are logging a past workout" and "It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets.", and "Resume logging" is first
 
 ### Requirement: A break is not held against her
 History SHALL not show a streak of zero, and the Workout tab SHALL greet a member after a long break.
@@ -320,6 +370,42 @@ The neighbours of the changed parts SHALL work as before.
 #### Scenario: still works: join from an invite link
 - **WHEN** a verified member opens an invite link
 - **THEN** the form fills as before and the join button is in view
+
+#### Scenario: still works: a number that is verified already
+- **WHEN** she verified her number a moment ago and opens the join page
+- **THEN** her number is in the box, the button says "Join" with the name of the gym, and no WhatsApp opens
+
+#### Scenario: still works: welcome back on a new phone
+- **WHEN** a member signs in on a new phone and no gym code came back
+- **THEN** the page "Welcome back" shows her name, "Verify with WhatsApp" and "Verify later", and no line "Not your gym?"
+
+#### Scenario: still works: the page waits for WhatsApp
+- **WHEN** she taps the join button and WhatsApp opens
+- **THEN** the button says "Opening WhatsApp…" and keeps its height, and a second tap does nothing
+
+#### Scenario: still works: verify later
+- **WHEN** she taps "Verify later"
+- **THEN** she does not join, and the Gym tab remembers the gym and the name that she typed
+
+#### Scenario: still works: the join page without internet
+- **WHEN** the phone goes offline on the join page and comes back
+- **THEN** "You're offline" shows, then the form comes back by itself with what she typed
+
+#### Scenario: still works: the video row on the join page
+- **WHEN** a member who is not verified scrolls to the end of the form
+- **THEN** the video about joining is the last thing there, and a verified member does not see it
+
+#### Scenario: still works: the phone sign-in on the welcome
+- **WHEN** she types her number on the phone sign-in
+- **THEN** the page scrolls, and its box and button stay above the keyboard as before
+
+#### Scenario: still works: typing a gym code on the welcome
+- **WHEN** she types a gym code on the page "Join your gym" of the welcome
+- **THEN** the join page of that gym opens as before
+
+#### Scenario: still works: the setup steps of the welcome
+- **WHEN** she goes through the setup steps
+- **THEN** each step scrolls, and "Start training" opens the app as before
 
 #### Scenario: still works: verify with WhatsApp
 - **WHEN** she comes back from WhatsApp while the app starts again
