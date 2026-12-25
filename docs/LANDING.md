@@ -37,6 +37,20 @@ or changed test file alone. When this check itself crashes (a full laptop), a pu
 moves (R-1222). Turn it on once per clone: `git config core.hooksPath scripts/githooks` (the ForgeAI
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
+**The quick checks in the cloud (F614, 24 Dec 2026, a trial):** `python scripts/ci/quick_check.py <topic>` sends your
+commit to `check/<topic>`. Only the quick checks run there, on a cloud machine: the same ones as before a push to land/. No
+phone, no Mac and no build starts. Run it in the background. It prints PASS and the push command, or what failed. After a
+PASS, the same commit goes to land/ without a second check on the laptop. For another branch say so first: `--to try`,
+`--to build` or `--to lab` (a few checks are stricter there). A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
+push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it
+is live does not go there. The minutes of each upload: `python scripts/ci/quick_check.py --report`.
+
+**Send with `--no-thin` (F614, 24 Dec 2026, a trial):** `git push --no-thin origin HEAD:<branch>`. In a measured push on 24 Dec,
+385 of 407 seconds were git's search for old objects, because the shared store on the laptop is a shallow copy. The flag
+leaves that search out. It skips no check and no guard. Changed files go whole, so a push of large files sends more. If a push
+with it behaves oddly, push without it. First real upload with it: try/apple-watch-pictures, 24 Dec, 20:05:22 to 20:15:09,
+9 minutes 47 seconds with the checks on the laptop. The sending alone was not timed, so the gain is not proven yet.
+
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
 due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
 land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
