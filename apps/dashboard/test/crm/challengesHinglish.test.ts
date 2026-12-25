@@ -105,3 +105,28 @@ describe('the page', () => {
     expect(box).toContain('formatDay(value)');
   });
 });
+
+// R-1157: the leaderboard shows the kg you lift. The hint of a kg goal and the empty kg list, in both languages.
+describe('what the kg count', () => {
+  const HINT =
+    'Total kg that each member lifts on the days of the challenge, counted from the app. From app version 0.88.0, pull-ups and dips count only the added weight. Older versions also count body weight.';
+  const EMPTY = 'No kg to show yet. Totals appear after members log a weight and open the MettleUp app.';
+  const screen = readFileSync(fileURLToPath(new URL('../../src/crm/ui/screens/Challenges.tsx', import.meta.url)), 'utf8');
+
+  it('the kg goal says what counts and from which app version', () => {
+    expect(screen).toContain(HINT);
+    expect(HINGLISH[HINT]).toBe(
+      'In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.88.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. Purane versions body weight bhi ginte hain.',
+    );
+  });
+
+  it('an empty kg list says how it fills; the empty workouts list keeps its words', () => {
+    expect(screen).toContain(EMPTY);
+    expect(screen).toContain('Nobody to show yet. Totals appear after members train and open the MettleUp app.');
+    expect(HINGLISH[EMPTY]).toBe('Abhi dikhane ke liye koi kg nahi hai. Members ke weight log karne aur MettleUp app kholne ke baad total dikhte hain.');
+  });
+
+  it('the old hint is gone', () => {
+    expect('Total kg a member lifts in these days, counted from the app.' in HINGLISH).toBe(false);
+  });
+});

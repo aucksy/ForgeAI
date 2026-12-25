@@ -462,11 +462,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Run a challenge and see the leaderboard',
     text:
-      'A challenge gives members a goal for a number of days. Everyone who reaches it wins. ' +
-      'The fastest way: open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge, such as "Workout habit". "Change" picks its goal, days or free days. "Turn off" stops it. ' +
-      'To make your own, tap "New challenge", pick "What counts", the "First day", "How many days" and the goal, then tap "Start challenge". ' +
-      'Members see it in the MettleUp app within 10 minutes. ' +
-      'The page also shows the "Leaderboard · last 30 days". "Copy this list" copies it for WhatsApp. Only the owner can start or change a challenge.',
+      'Everyone who reaches a challenge\'s goal in time wins. In Challenges (on a phone, under More), only the owner can "Turn on" a ready-made one, "Change" its goal, days or free days, or "Turn off". ' +
+      'To make your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
+      '"Copy this list" copies the "Leaderboard · last 30 days" for WhatsApp. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app 0.88.0, pull-ups and dips count only added weight. ' +
+      'Older versions add body weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -696,11 +695,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'Open Profile, tap Settings, and look under "Your gym". ' +
-      '1. "What my gym can see" explains what your gym gets. Switch on "Show my name on my gym\'s leaderboard" to show your name; otherwise others see "A member". "Let my gym mates see my workouts" and "Share my workouts with my trainers" are there too. ' +
-      '2. "Gym logo on my home screen" adds your gym\'s icon to your phone. ' +
-      '3. The "Leave" row with your gym\'s name leaves the gym. Your workouts stay on this phone. ' +
-      'The leaderboard is in the Gym tab, under "Ranking". Tap a member\'s name to see the workouts they share.',
+      'Open Profile, Settings, "Your gym". "What my gym can see" lists it all. Turn on "Show my name on my gym\'s leaderboard", or others see "A member". ' +
+      '"Let my gym mates see my workouts" and "Share my workouts with my trainers" are there. "Gym logo on my home screen" adds the icon. "Leave" leaves the gym. This phone keeps your workouts. ' +
+      'The leaderboard is in the Gym tab, "Ranking". Tap a name for shared workouts. "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
+      'From app 0.88.0, pull-ups and dips count only added weight, and assisted exercises 0. Profile adds body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
       'apps/mobile/src/app/settings/gym.tsx',
