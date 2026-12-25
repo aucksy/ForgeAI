@@ -15,7 +15,7 @@ The app reads a list of two old clips that is fixed in the app, and downloads th
 
 ## What Changes
 - A new, separate Cloudflare site with files only (no program): `clips.mettleup.fit`.
-- The files: `<key>.v<N>.mp4` (720 px, no sound), `<key>.v<N>.still.webp` (the first frame), and one list, `list-1.json`.
+- The files: `<key>.v<N>.mp4` (960 px, no sound), `<key>.v<N>.still.webp` (the first frame), and one list, `list-1.json`.
 - The app shows the film with the video part that it already has, and no longer the animated picture.
 - The app's own sounds set their sound mode each time on the iPhone, because a film changes that mode for the whole app.
 - The app reads the list at most one time a day. A list inside the app is the start and the reserve.

@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "rev": 23,
+  "clips": {
+    "barbell_back_squat": {"n": 2, "mp4": 389222, "still": 19110, "sha": "26473057f7758094", "stillSha": "5d3f77cadcc7e2d3"},
+    "barbell_bench_press": {"n": 2, "mp4": 259977, "still": 24194, "sha": "aa84a7b5e0b6d491", "stillSha": "aa356ec907cdb16b"},
+    "barbell_curl": {"n": 1, "mp4": 243571, "still": 18284, "sha": "519081a4b0e4d68e", "stillSha": "6400481b1c8ff5ed"},
+    "barbell_row": {"n": 1, "mp4": 279495, "still": 23004, "sha": "eb8c74efae7b1e10", "stillSha": "f4d86c5676df220f"},
+    "close_grip_barbell_curl": {"n": 1, "mp4": 239750, "still": 18262, "sha": "b826cecbd70ddae6", "stillSha": "c5c2fb4630504ed7"},
+    "close_grip_bench_press": {"n": 1, "mp4": 226150, "still": 22410, "sha": "228bd7a91f94d04c", "stillSha": "8e9bb0950c5ab891"},
+    "deadlift": {"n": 1, "mp4": 397510, "still": 16154, "sha": "38c3f502c0dc2a6b", "stillSha": "3d3094f7fe8c4330"},
+    "dumbbell_curl": {"n": 1, "mp4": 196405, "still": 17234, "sha": "272af3d3b35b4115", "stillSha": "caee54cde81eff51"},
+    "dumbbell_front_raise": {"n": 1, "mp4": 230974, "still": 18868, "sha": "1bb6f9ca906d4970", "stillSha": "714969d512b1b3e5"},
+    "hammer_curl": {"n": 1, "mp4": 232244, "still": 16100, "sha": "bf0fb9f450e802d0", "stillSha": "e93efdddb2839b74"},
+    "lat_pulldown": {"n": 2, "mp4": 191009, "still": 20792, "sha": "8b8c9c73236d3c3d", "stillSha": "efb551180c7be8eb"},
+    "lateral_raise": {"n": 7, "mp4": 224502, "still": 15876, "sha": "6c1d9d3a89ed2fa2", "stillSha": "acce3aa360d3d7cd"},
+    "overhead_press": {"n": 1, "mp4": 218890, "still": 14156, "sha": "a715bb91b58fb120", "stillSha": "f5541d1db933a45d"},
+    "pause_squat": {"n": 1, "mp4": 399382, "still": 18880, "sha": "0c3de9aa7d845a69", "stillSha": "2478557e7549d352"},
+    "pendlay_row": {"n": 1, "mp4": 294988, "still": 25798, "sha": "c09c3319ffdf1b14", "stillSha": "b16d92f97b90cd0e"},
+    "reverse_barbell_curl": {"n": 1, "mp4": 236624, "still": 18078, "sha": "c959f9251a5834c9", "stillSha": "322b43c5cbd07ebe"},
+    "reverse_grip_barbell_row": {"n": 1, "mp4": 241560, "still": 21606, "sha": "6bb078dbfb4d252f", "stillSha": "7f196b982af28b46"},
+    "reverse_grip_lat_pulldown": {"n": 1, "mp4": 188332, "still": 21218, "sha": "54497c4855f19443", "stillSha": "51da17739d72532c"},
+    "romanian_deadlift": {"n": 1, "mp4": 380119, "still": 19714, "sha": "c138a558ae73fc09", "stillSha": "f53d0dcd67fe2402"},
+    "standing_dumbbell_shoulder_press": {"n": 1, "mp4": 179153, "still": 14394, "sha": "bbc6578a8ce6f386", "stillSha": "fd5e6067bf8e6bf0"},
+    "stiff_leg_deadlift": {"n": 1, "mp4": 402190, "still": 19336, "sha": "19e4f05c2f700c47", "stillSha": "72f5e5226bd6d5da"},
+    "wide_grip_barbell_curl": {"n": 1, "mp4": 232304, "still": 18908, "sha": "770eb8e82d15488e", "stillSha": "ed20d333d49de09c"},
+    "wide_grip_bench_press": {"n": 1, "mp4": 260356, "still": 24186, "sha": "7cdd890aefb3397c", "stillSha": "4f71caf3add4cd2b"}
+  }
+}
