@@ -181,9 +181,9 @@ def flow_files(flow: str) -> set[str]:
         if f in seen:
             continue
         seen.add(f)
-        p = QA / f
-        if p.is_file():
-            todo += named_flows(p.read_text(encoding="utf-8", errors="replace")) - seen
+        for p in (QA / f, MAESTRO_IOS / f):
+            if p.is_file():
+                todo += named_flows(p.read_text(encoding="utf-8", errors="replace")) - seen
     return seen
 
 
@@ -202,9 +202,11 @@ def part_flows() -> dict:
     for i, p in enumerate(CHAIN):
         if own[p] and p not in ALONE:
             android[p].update(*(own[q] for q in CHAIN[:i]))
-    ios = {n: {x for f in files for x in flow_files(f)} for n, files in IOS_TRIAL.items()}
+    plus = {p.name for p in MAESTRO_IOS.glob("*.yaml")}  # one step of ios.yml runs this folder: the name ios-r899-plus
+    ios = {n: {x for f in (*files, *(plus if n == "ios-r899-plus" else ())) for x in flow_files(f)}
+           for n, files in IOS_TRIAL.items()}
     wf = ROOT / ".github" / "workflows" / "ios.yml"
-    tops = {f for files in IOS_TRIAL.values() for f in files}
+    tops = plus | {f for files in IOS_TRIAL.values() for f in files}
     used = named_flows(wf.read_text(encoding="utf-8", errors="replace")) if wf.is_file() else set()
     journeys = {p.name for p in QA.glob("xj-*.yaml")}
     journeys |= named_flows(JOURNEYS.read_text(encoding="utf-8", errors="replace")) if JOURNEYS.is_file() else set()

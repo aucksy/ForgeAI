@@ -30,6 +30,14 @@ Read in the code. State: each repair is WRITTEN with a test in test_only_red.py;
 taken by qa_shards.matrix, partial_kind and partial_parts; (i) Android part names are compared in small letters;
 (j) a second attempt: the newest try of each job counts, as before; (k) rebase in between.
 
+## Second fresh review (26 Dec 2026, commit 0f125dac1): 4 finds
+| # | Place | Fault | Proven | Repair |
+|---|---|---|---|---|
+| 14 | only_red.check_only | test_faults.py is a tool that the phone runs import; by its name it counted as a test | yes | TOOLS, with a test on the real files |
+| 15 | preview_parts_check.owner_profile | A run with its own phone setting (", env ...") counted as the owner's size | yes | it does not count |
+| 16 | preview_parts_check.older_proof | No test of its own; two wrong changes stayed green | yes | OlderProof |
+| 17 | preview_parts_check.decide | On the SAME commit a newer red does not beat an older green (older than this change) | yes | left open |
+
 ## Left open, for MAIN
 - change_key (the key in the run names, older than this change) has fault 6 too: a push that changes only a picture or a
   space keeps the old pass. Not touched: a new key makes every waiting branch run again.

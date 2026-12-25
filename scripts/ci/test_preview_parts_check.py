@@ -106,7 +106,10 @@ class Decide(unittest.TestCase):
         code, line = self.check(["a"], runs)
         self.assertEqual(code, 10)
         self.assertIn("owner", line)
-        code, _ = self.check(["a"], runs + [run(25, "Device QA (partial a, api 34, profile owner, env font=1.3)")])
+        # a run with its own phone setting (env) is not his phone either: the runner sets that size over his
+        runs.append(run(25, "Device QA (partial a, api 34, profile owner, env font=1.0,width=411)"))
+        self.assertEqual(self.check(["a"], runs)[0], 10)
+        code, _ = self.check(["a"], runs + [run(26, "Device QA (partial a, api 34, profile owner)")])
         self.assertEqual(code, 0)
 
     def test_a_named_run_on_an_ancestor_with_the_same_app_counts(self):
@@ -153,6 +156,9 @@ class OnlyTheRedPartRunsAgain(unittest.TestCase):
         self.assertEqual(self.kept([self.ROUND], states={1: None}), {})
         default = run(1, "Device QA (Android emulator)", sha=OLD)
         self.assertEqual(self.kept([default]), {})
+        size = run(5, "Device QA (partial a, api 34, profile owner, env font=1.0,width=411)", at="22")
+        self.assertEqual(self.kept([size], states={5: {"a": "green"}}), {})
+        self.assertEqual(self.kept([self.ROUND, size], states={1: self.SAID, 5: {"a": "red"}}), {"a": 1, "b": 1})
         self.assertEqual(self.kept([{**self.ROUND, "path": ".github/workflows/qa-tryout.yml"}]), {})
 
     def test_a_broad_change_needs_every_part_of_the_round(self):
@@ -162,6 +168,40 @@ class OnlyTheRedPartRunsAgain(unittest.TestCase):
             self.assertEqual(got, code, line)
         self.assertIn("the whole round: f.", line)
         self.assertEqual(P.decide(HEAD, ["a"], ["Text.tsx"], [], [], {"a": 1}, ())[0], 10)  # the round is not readable
+
+
+class OlderProof(unittest.TestCase):
+    """What older_proof hands to the readers: the branch's base and head, its own runs, the runs on the tip line."""
+    def ask(self, broad):
+        import land
+        made, mine = [], run(7, "Device QA (partial a, api 34, profile owner)", sha=OLD)
+        named = run(1234567, "Device QA (partial b, api 34, profile owner)", sha=OLD)
+
+        class Reader(Old):
+            def __init__(self, *args):
+                super().__init__({7: {"a": "green"}, 1234567: {"b": "green"}})
+                made.append(args)
+
+            def round_of(self, sha):
+                return {"b", "a", "c"} if sha == HEAD else None
+
+        def gh(path):
+            if path.endswith("/actions/runs/1234567"):
+                return named
+            assert "branch=preview%2Fx&" in path, path
+            return {"workflow_runs": [mine]}
+        said = mock.Mock(stdout="m" * 40 + "\n")
+        with mock.patch.object(land, "OldRuns", Reader), mock.patch.object(P, "gh_json", side_effect=gh), \
+                mock.patch.object(P, "git", return_value=said), \
+                mock.patch.object(P, "tip_message", return_value="Preview tried in: 1234567"), \
+                mock.patch.dict("os.environ", {"GITHUB_REF_NAME": "preview/x"}):
+            got = P.older_proof(HEAD, "base", {"parts": ["a"], "broad": broad}, [])
+        self.assertEqual(made, [("base", HEAD, "m" * 40, None, {})])
+        return got
+
+    def test_the_parts_that_are_needed_and_every_part_after_a_broad_change(self):
+        self.assertEqual(self.ask([]), ({"a": 7}, ()))
+        self.assertEqual(self.ask(["Text.tsx"]), ({"a": 7, "b": 1234567}, ["a", "b", "c"]))
 
 
 class TriedLine(unittest.TestCase):

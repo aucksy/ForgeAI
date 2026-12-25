@@ -1,5 +1,6 @@
 """R-1293: after a repair of a phone test only the red parts run again (only_red.py, land.OldRuns)."""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -185,7 +186,7 @@ class WhichPartsAFlowTouches(unittest.TestCase):
         self.assertEqual(self.hit(["xj-1.yaml"], lane="journeys", parts=("journeys",)), {"journeys"})
 
     def test_unknown_or_common_flow_keeps_nothing(self):
-        for name in ("new-one.yaml", "seed.yaml", ".maestro/ios/plus.yaml", QA + "fixtures/u1.yaml"):
+        for name in ("new-one.yaml", "seed.yaml", ".maestro/new-place/x.yaml", QA + "fixtures/u1.yaml"):
             self.assertIsNone(self.hit([name]), name)
         self.assertIsNone(self.hit(["ios-start.yaml"], lane="ios"))
 
@@ -194,7 +195,19 @@ class WhichPartsAFlowTouches(unittest.TestCase):
 
     def test_a_common_flow_that_main_changed_keeps_nothing(self):
         self.assertIsNone(self.hit(["seed.yaml"], own=[]))
-        self.assertIsNone(self.hit([".maestro/ios/plus.yaml"], own=[], lane="ios"))
+        self.assertIsNone(self.hit([".maestro/new-place/x.yaml"], own=[], lane="ios"))
+
+    def test_the_iphone_plus_folder_touches_only_the_plus_part(self):
+        # 26 Dec 2026: one repaired Plus flow would have started both Android rounds and every iPhone part again
+        plus, names = ".maestro/ios/plus-life.yaml", ("ios-x", "ios-y", "ios-r899-plus")
+        for own in (None, []):
+            for lane in ("owner", "default"):
+                self.assertEqual(self.hit([plus], own=own, lane=lane), set())
+            self.assertEqual(self.hit([plus], own=own, lane="journeys", parts=("journeys",)), set())
+            self.assertEqual(self.hit([plus], own=own, lane="ios", parts=names), {"ios-r899-plus"})
+        self.assertEqual(self.hit([plus, "ios-y.yaml"], lane="ios", parts=names), {"ios-y", "ios-r899-plus"})
+        self.assertEqual(self.hit([plus, "u3.yaml"]), {"u3", "ua"})
+        self.assertIsNone(self.hit([plus, "ios-start.yaml"], lane="ios", parts=names))
 
     def test_a_deleted_flow_that_the_runner_still_names_touches_its_part(self):
         self.assertEqual(self.hit(["u3.yaml"], alive=set(), parts=("u1", "u3")), {"u3"})
@@ -312,7 +325,8 @@ class RealGit(unittest.TestCase):
                           QA + "run-device-qa.sh": "python3 ../../scripts/ci/label.py\n",
                           "scripts/ci/shards.py": "import os, deep\n# not a use: lint.py\n",
                           "scripts/ci/deep.py": "RUN = ['by_name.py']\n", "scripts/ci/by_name.py": "1\n",
-                          "scripts/ci/label.py": "1\n", "scripts/ci/lint.py": "1\n",
+                          "scripts/ci/label.py": "import test_faults\n", "scripts/ci/lint.py": "1\n",
+                          "scripts/ci/test_faults.py": "1\n",
                           "scripts/ci/test_lint.py": "import lint\n"})
         old = self.save({"apps/mobile/src/a.ts": "2\n", QA + "u1.yaml": "wrong\n"})
         fix = {QA + "u1.yaml": "right\n"}
@@ -321,6 +335,7 @@ class RealGit(unittest.TestCase):
                            ({"scripts/ci/deep.py": "2\n"}, False),
                            ({"scripts/ci/by_name.py": "2\n"}, False),
                            ({"scripts/ci/label.py": "2\n"}, False),
+                           ({"scripts/ci/test_faults.py": "2\n"}, False),
                            ({"scripts/ci/list.json": "{}\n"}, False)):
             self.g("checkout", "-q", "--detach", old)
             self.assertIs(self.runs(base, self.save({**fix, **more})).same(run(1, "t", sha=old)), same, more)
@@ -404,6 +419,39 @@ class RealGit(unittest.TestCase):
 
 
 class TheRealFlowMap(unittest.TestCase):
+    def test_only_the_plus_step_uses_the_iphone_plus_folder(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(o.__file__))))
+
+        def read(p):
+            with open(os.path.join(root, p), encoding="utf-8", errors="replace") as f:
+                return "\n".join(x for x in f.read().split("\n") if not x.lstrip().startswith("#"))
+        steps = [s for s in read(".github/workflows/ios.yml").split("\n      - name:") if o.PLUS_FLOWS in s]
+        self.assertEqual(len(steps), 1)
+        self.assertRegex(steps[0], r"(?m)^        if: .*ios-r899-plus")
+        qa = os.path.join(root, "apps", "mobile", "qa")
+        others = [".github/workflows/qa-device.yml", ".github/workflows/qa-journeys.yml"] + [
+            "apps/mobile/qa/" + n for n in os.listdir(qa) if n.endswith((".yaml", ".sh", ".py", ".js", ".mjs"))]
+        self.assertGreater(len(others), 100)
+        self.assertEqual([p for p in others if ".maestro/ios" in read(p)], [])
+        import flows_to_check as ftc
+        plus = set(ftc.part_flows()["ios"][o.PLUS_PART])
+        called = set()
+        folder = os.path.join(root, *o.PLUS_FLOWS.strip("/").split("/"))
+        for n in os.listdir(folder):
+            if n.endswith(".yaml"):
+                called |= set(re.findall(r"apps/mobile/qa/([\w.-]+\.yaml)", read(o.PLUS_FLOWS + n)))
+        self.assertTrue(called)
+        self.assertEqual(called - plus, set())  # a shared step that the Plus flows use touches the Plus part too
+
+    def test_every_tool_with_the_name_of_a_test_is_known(self):
+        # 26 Dec 2026: test_faults.py is a tool that the phone runs use; by its name it counted as a test of ci.yml
+        here, used = os.path.dirname(os.path.abspath(o.__file__)), set()
+        for n in os.listdir(here):
+            if n.endswith(".py") and not n.startswith("test_"):
+                with open(os.path.join(here, n), encoding="utf-8") as f:
+                    used |= set(re.findall(r"^\s*(?:import|from) (test_\w+)", f.read(), re.M))
+        self.assertEqual(used, o.TOOLS)
+
     def test_every_whole_round_part_and_trial_is_in_the_map(self):
         import flows_to_check as ftc
         import qa_shards

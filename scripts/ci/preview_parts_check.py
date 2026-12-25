@@ -80,9 +80,10 @@ def parts_of_title(title: str):
 def owner_profile(title: str) -> bool:
     """True for a run on the owner phone profile (his Pixel width, large display size, his font scale).
     Main chat, 21 Dec 2026: TF-111 and the cut-off "Keep going" failed only at his size, so a default-profile
-    green run proves nothing here."""
+    green run proves nothing here. A run with its own phone setting (", env font=1.0,width=411") is not his size: the
+    runner sets it over the profile."""
     t = title or ""
-    return t.startswith("Device QA (owner phone") or "profile owner" in t
+    return (t.startswith("Device QA (owner phone") or "profile owner" in t) and ", env " not in t
 
 
 def green(r: dict) -> bool:

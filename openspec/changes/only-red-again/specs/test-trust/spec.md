@@ -20,6 +20,14 @@ green on the same app with unchanged flow files, and SHALL start only the other 
 - **WHEN** the push also changes a check script that no phone run uses, or a code test of the app
 - **THEN** the green parts still count, and the checks of ci.yml test that script
 
+#### Scenario: An iPhone Plus flow is repaired
+- **WHEN** a file of `.maestro/ios/` is repaired
+- **THEN** only the iPhone name ios-r899-plus runs again, and no Android part does
+
+#### Scenario: A Preview run used another phone size
+- **WHEN** a green owner run has its own phone setting ("env font=1.0,width=411") in its name
+- **THEN** it is no proof for the link, and it hides no result of the owner's own size
+
 #### Scenario: A Preview link after a repaired test
 - **WHEN** a Preview round was red in some parts, and only those parts ran again green on the repaired commit
 - **THEN** the link goes out; the other parts count from the first round, when the branch's app and their flows are the same
