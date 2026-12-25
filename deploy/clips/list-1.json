@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "rev": 23,
+  "rev": 26,
   "clips": {
     "barbell_back_squat": {"n": 2, "mp4": 389222, "still": 19110, "sha": "26473057f7758094", "stillSha": "5d3f77cadcc7e2d3"},
     "barbell_bench_press": {"n": 2, "mp4": 259977, "still": 24194, "sha": "aa84a7b5e0b6d491", "stillSha": "aa356ec907cdb16b"},
@@ -9,7 +9,9 @@
     "close_grip_barbell_curl": {"n": 1, "mp4": 239750, "still": 18262, "sha": "b826cecbd70ddae6", "stillSha": "c5c2fb4630504ed7"},
     "close_grip_bench_press": {"n": 1, "mp4": 226150, "still": 22410, "sha": "228bd7a91f94d04c", "stillSha": "8e9bb0950c5ab891"},
     "deadlift": {"n": 1, "mp4": 397510, "still": 16154, "sha": "38c3f502c0dc2a6b", "stillSha": "3d3094f7fe8c4330"},
+    "dumbbell_bench_press": {"n": 1, "mp4": 208069, "still": 20816, "sha": "ae4afb06c24280f6", "stillSha": "c9ba57017b69c68b"},
     "dumbbell_curl": {"n": 1, "mp4": 196405, "still": 17234, "sha": "272af3d3b35b4115", "stillSha": "caee54cde81eff51"},
+    "dumbbell_fly": {"n": 1, "mp4": 212398, "still": 19454, "sha": "273daa2b657836a7", "stillSha": "2416eb67a6a7d0a5"},
     "dumbbell_front_raise": {"n": 1, "mp4": 230974, "still": 18868, "sha": "1bb6f9ca906d4970", "stillSha": "714969d512b1b3e5"},
     "hammer_curl": {"n": 1, "mp4": 232244, "still": 16100, "sha": "bf0fb9f450e802d0", "stillSha": "e93efdddb2839b74"},
     "lat_pulldown": {"n": 2, "mp4": 191009, "still": 20792, "sha": "8b8c9c73236d3c3d", "stillSha": "efb551180c7be8eb"},
@@ -23,6 +25,7 @@
     "romanian_deadlift": {"n": 1, "mp4": 380119, "still": 19714, "sha": "c138a558ae73fc09", "stillSha": "f53d0dcd67fe2402"},
     "standing_dumbbell_shoulder_press": {"n": 1, "mp4": 179153, "still": 14394, "sha": "bbc6578a8ce6f386", "stillSha": "fd5e6067bf8e6bf0"},
     "stiff_leg_deadlift": {"n": 1, "mp4": 402190, "still": 19336, "sha": "19e4f05c2f700c47", "stillSha": "72f5e5226bd6d5da"},
+    "triceps_pushdown": {"n": 1, "mp4": 140953, "still": 22768, "sha": "c78f02cec1e1e3cc", "stillSha": "c6243225a62826bd"},
     "wide_grip_barbell_curl": {"n": 1, "mp4": 232304, "still": 18908, "sha": "770eb8e82d15488e", "stillSha": "ed20d333d49de09c"},
     "wide_grip_bench_press": {"n": 1, "mp4": 260356, "still": 24186, "sha": "7cdd890aefb3397c", "stillSha": "4f71caf3add4cd2b"}
   }
