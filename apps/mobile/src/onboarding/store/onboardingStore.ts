@@ -167,6 +167,8 @@ async function showFreshLook(): Promise<void> {
 
 /** One start-up at a time: a double tap on "Try again" joins the run already going. */
 let startRun: Promise<void> | null = null;
+/** R-1287: the same for "Try again", from the moment it lets go of the database: two taps never close or open it twice. */
+let retryRun: Promise<void> | null = null;
 
 /** A one-time repair that failed never stops the start; its "done" mark stays clear. */
 function repairFailed(name: string, e: unknown): void {
@@ -303,9 +305,14 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
 
   retry: async () => {
     if (startRun) return startRun;
-    set({ status: 'loading', bootError: null });
-    await resetDb();
-    await get().start();
+    retryRun ??= (async () => {
+      set({ status: 'loading', bootError: null });
+      await resetDb();
+      await get().start();
+    })().finally(() => {
+      retryRun = null;
+    });
+    return retryRun;
   },
 
   boot: async () => {

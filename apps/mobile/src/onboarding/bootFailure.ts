@@ -70,3 +70,25 @@ export function bootMessage(f: BootFailure): { title: string; body: string } {
       return { title: 'MettleUp could not start', body: `MettleUp couldn't read your data. ${STILL_HERE}` };
   }
 }
+
+/** R-1287: start-up has given no answer for START_SLOW_MS. Nothing failed: it still runs. */
+export function bootSlowMessage(): { title: string; body: string } {
+  return {
+    title: 'MettleUp is still starting',
+    body: 'This takes longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again.',
+  };
+}
+
+/** "Try again" on that page is busy this long at most; then it can be tapped again. */
+export const SLOW_RETRY_BUSY_MS = 10_000;
+
+/** `retry` joins the start that still runs. Ends with its answer, or after SLOW_RETRY_BUSY_MS. Never rejects. */
+export async function joinStart(retry: () => Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((done) => {
+    timer = setTimeout(done, SLOW_RETRY_BUSY_MS);
+  });
+  const answer = retry().catch((e: unknown) => console.warn('[ForgeErr] start-up: "Try again" failed', e));
+  await Promise.race([answer, limit]);
+  clearTimeout(timer);
+}
