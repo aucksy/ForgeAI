@@ -31,6 +31,7 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { completeOnboarding, countOwnWorkouts, hasMemberProfile } from '@/onboarding/db/dataActions';
 import { restoreSafetyCopy, takeSafetyCopy, type SafetyCopy } from '@/onboarding/db/importSafety';
+import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { isAlreadyHere, type KnownWorkout } from '@/tracker/services/hevyImport';
 import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
 
@@ -274,14 +275,15 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   }
 
   // How the member logs library exercises (Add: only where the phone has nothing of its own). The counting went in first.
+  // The file names no type = the library's own: for an exercise that this restore made (R-1330, copyLocal.ts `resolve`).
   for (const [ref, logType] of file.libraryEdits) {
     const r = parseRef(ref);
     if (!r || !r.library) continue;
     await tx.runAsync(
       mode === 'add'
-        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?) WHERE catalog_key = ?'
-        : 'UPDATE exercises SET log_type = COALESCE(?, log_type) WHERE catalog_key = ?',
-      [logType, r.key],
+        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?, ?) WHERE catalog_key = ?'
+        : 'UPDATE exercises SET log_type = COALESCE(?, log_type, ?) WHERE catalog_key = ?',
+      [logType, catalogEntry(r.key)?.type ?? null, r.key],
     );
   }
 

@@ -443,6 +443,11 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCountin
       if (isLoadMode(counting)) {
         await tx.runAsync('UPDATE exercises SET load_mode = ? WHERE id = ? AND catalog_key = ? AND load_mode IS NULL', [counting, id, r.key]);
       }
+      // Its log type: the library's own, never empty (that would read as "weight and reps", a change nobody made). The
+      // account's list then goes over it; an exercise that the file names gets its type there (backupRestore.ts).
+      if (entry && !libraryCounting?.has(ref)) {
+        await tx.runAsync('UPDATE exercises SET log_type = ? WHERE id = ? AND catalog_key = ? AND log_type IS NULL', [entry.type, id, r.key]);
+      }
       if (book) await takeCounting(tx, book, held, r.key);
       // It can be the member's own exercise that took the library's name.
       if (entry) await noteCounting(tx, ref, countingOf(counting, entry), id, keepCounting, fromFile);
