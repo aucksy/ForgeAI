@@ -49,6 +49,7 @@ vi.mock('react-native', () => {
 });
 
 import { KG_PER_LB, setDisplayUnits, type UnitSystem } from '@/lib/units';
+import { phoneState } from '@/tracker/services/appleWatch/phoneState';
 import { watchEntry } from '@/tracker/services/liveCard';
 import { livePlan, type LivePlan } from '@/tracker/services/livePlan';
 import * as runs from '@/tracker/services/restDoneRun';
@@ -184,5 +185,36 @@ describe('R-1172: the next set after other numbers than planned', () => {
     // The closed app shows the same, or the line says why it does not.
     const same = (c.closed.w ?? 0) === (c.open.w ?? 0) && c.closed.r === c.open.r;
     expect(c.simpler === undefined).toBe(same);
+  });
+});
+
+/** The link to the Apple Watch leaves a number that is null out. */
+const withoutNulls = (v: unknown): unknown =>
+  v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (x === null ? [] : [[k, withoutNulls(x)]]))) : v;
+
+describe('R-1167: the same rule on the Apple Watch', () => {
+  it.each(table.cases.map((c) => [c.about, c] as const))('%s: the row for the Apple Watch says the same', (_about, c) => {
+    const state = phoneState({
+      settings: { ringThroughDnd: false, openOnWatch: true, accent: '', askEffort: false },
+      units: c.input.units,
+      lock: null,
+      workout: { startedAt: 1, exercises: workout(c, false) },
+      text: '',
+      ended: null,
+      rest: { endsAt: null, startedAt: null, durationSec: 90, nextLabel: null },
+      defaultRestSec: 90,
+      fillFor: runs.rowFill,
+      carry: runs.rowCarry,
+    });
+    const row = state.workout?.rows[c.done.length];
+    // Not `values`: a number typed on the phone stands in it here, and the Android plan keeps the grey hint.
+    expect({ set: row?.setKey, w: row?.w ?? null, r: row?.r ?? null }).toEqual({ set: c.plan.set, w: c.plan.w, r: c.plan.r });
+    expect(row?.from).toStrictEqual(withoutNulls(c.from));
+  });
+
+  it('the Swift tests read the same table', () => {
+    const text = (file: string): string => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n');
+    const copy = '../../modules/forge-rest/ios/Link/Tests/WatchLinkTests/Fixtures/numbers-carry.json';
+    expect(text(copy)).toBe(text('../fixtures/numbers-carry.json'));
   });
 });

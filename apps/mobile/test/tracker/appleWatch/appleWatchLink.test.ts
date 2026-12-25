@@ -291,6 +291,22 @@ describe('what the watch hears', () => {
     expect(state?.settings).toEqual({ ringThroughDnd: false, openOnWatch: true, accent: '', unit: 'kg', askEffort: expect.any(Boolean) });
   });
 
+  it('a row with numbers tells the watch what changes it (R-1167)', async () => {
+    const previousSets = [
+      { weightKg: 60, reps: 8 },
+      { weightKg: 60, reps: 8 },
+    ];
+    await openWorkout([card([row('a1'), row('a2')], { previousSets, prevTyped: true })]);
+    await startLink();
+    const rows = native.last()?.workout?.rows ?? [];
+    expect(rows.map((r) => [r.setKey, r.w, r.open])).toEqual([
+      ['a1', 60, false],
+      ['a2', 60, false],
+    ]);
+    expect(rows[0].from).toBeUndefined();
+    expect(rows[1].from).toMatchObject({ setKey: 'a1', carry: { w: 60, r: 8 } });
+  });
+
   it('a setting changes with no rest running', async () => {
     await openWorkout([card([row('a1')])]);
     await startLink();

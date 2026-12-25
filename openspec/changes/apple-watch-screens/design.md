@@ -323,6 +323,12 @@ Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written agai
    - The words ("60 kg × 8", "60 kg each × 8", "+20 kg × 8", "8 reps with 20 kg assistance") are made from `from.w` when the weight is above 0 or `from.bare` is empty, else from `from.bare`, as in `OfflinePlan.kt`. They are the goal: they stand in the orange line and on "Rest over". The third line of the set page stays empty: it would read like a previous workout.
    - **The taken numbers also count as the numbers that the phone sent.** So when the phone comes back with the same 60 × 8, his 62.5 stays (rule 6).
    - An older phone app sends no `from`: the boxes stay empty, as in W03.
+8. **A set with planned numbers follows the set above when that one was done with other numbers** (R-1172, B.21; the same rule as the Android phone with its app closed). 60 kg planned, 62.5 kg done, the phone away: the next set shows 62.5 kg.
+   - The row's `from` then also has `carry`: the answers of the app's own rule (`carryFrom` of `livePlan.ts`). The watch only does the short sum `carried` of `OfflinePlan.kt`; it knows nothing of Targets or pyramids.
+   - Only a set that waits in the outbox counts. After the phone's answer its own row counts, also when the set was not saved.
+   - No `carry` = the row keeps its numbers: a warm-up, a back-off, a number typed on the phone, a hold, and every row of an older phone app. An older watch app ignores the field, because it copies only into empty rows.
+   - A drop set follows only a drop set right above it, with numbers or empty.
+   - When the phone's numbers come in the place of the taken ones, a box that he changed keeps his number (`fromPhone`); a later change on the phone counts as in rule 6.
 
 The call [SRC 6], on the whole set page:
 `.focusable().focused($crownFocus).focusEffectDisabled().digitalCrownRotation(detent: $turn, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: false)`.
@@ -554,6 +560,8 @@ Android: no change. iPhone: no new screen; the rest timer can be changed from th
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
 | `LinkRow` gets the field `from` | The rows of a member with earlier numbers | still works: the rows of a member with earlier numbers | `LinkTypesTests` with `contract-v1.json` (a row without `from` reads as before; an older watch app ignores it), `phoneState.test.ts` |
+| `LinkFrom` gets the field `carry`, now also on rows with numbers (B.21) | The next set when all went as planned; an older app on one side | still works: a set as planned; still works: an older app on one side | `NumbersCarryTests.swift`, `LinkTypesTests.swift`, `numbersCarry.test.ts`, `phoneState.test.ts` |
+| `carryFrom` and `fromAbove` of `livePlan.ts` are exported, not changed | The Wear OS app and the Android card | still works: the Wear OS app | `numbersCarry.test.ts`, `NumbersCarryTest.kt` (run again) |
 | `WatchState` gets the field `restAsk` | An iPhone app from before this change | still works: an older iPhone app | `LinkTypesTests` with `contract-v1.json` |
 | `LinkEngine.swift` writes notices before it takes a set out, and asks no effort after a warm-up | No lost and no double sets | still works: no lost and no double sets | `LinkEngineTests`, `OutboxTests`, `BadConnectionTests` (run again) |
 | The phone's rest timer takes the watch's buttons | The rest card and the rest alert on iPhone | still works: the rest card and the rest alert on iPhone | `r720IphoneRestAlert.test.ts`, `phase2RestTimer.test.ts`, `restShift.test.ts` (run again) |

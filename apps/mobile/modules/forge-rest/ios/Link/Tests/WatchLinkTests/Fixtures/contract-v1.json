@@ -39,6 +39,38 @@
           "rest": 90
         },
         {
+          "exKey": "ex-1",
+          "setKey": "set-5",
+          "label": "Bench Press, set 4",
+          "title": "Bench Press",
+          "set": "Set 4 of 4",
+          "last": "60 kg × 8",
+          "goal": "62.5 kg × 8",
+          "values": "62.5|8||",
+          "open": false,
+          "wOn": true,
+          "rOn": true,
+          "w": 62.5,
+          "r": 8,
+          "step": 1.25,
+          "warm": false,
+          "wNeed": true,
+          "askEffort": true,
+          "rest": 90,
+          "from": {
+            "setKey": "set-3",
+            "w": "{w} kg × {r}",
+            "carry": {
+              "w": 62.5,
+              "r": 8,
+              "goal": 8,
+              "target": 62.5,
+              "own": { "w": 60, "goal": 8, "least": 7 },
+              "extra": 2
+            }
+          }
+        },
+        {
           "exKey": "ex-2",
           "setKey": "set-4",
           "label": "Pull Up, set 1",

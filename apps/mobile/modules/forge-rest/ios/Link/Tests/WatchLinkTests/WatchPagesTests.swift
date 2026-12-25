@@ -616,6 +616,74 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(try desk.log().w, 62.5)
   }
 
+  /// A row planned with 60 kg × 8 that follows the set `above`, as the phone sends it (R-1167, task B.21).
+  private func planned(_ set: String, after above: String) throws -> LinkRow {
+    let text = """
+      {"setKey":"\(above)","w":"{w} kg × {r}","carry":{"w":60,"r":8,"goal":8,"target":60,
+       "own":{"w":60,"goal":8,"least":7},"extra":2}}
+      """
+    let from = try LinkWire.read(LinkFrom.self, text: text)
+    return Make.row(set).with {
+      $0.goal = "60 kg × 8"
+      $0.from = from
+    }
+  }
+
+  // Scenario: the next set follows the weight that was used. Red when: the watch says 60 and Done saves 60.
+  func testTheNextSetFollowsTheNumbersThatWereUsed() throws {
+    let rows = [Make.row("s1"), try planned("s2", after: "s1"), try planned("s3", after: "s2")]
+    let desk = try Desk(rows, near: false)
+    _ = desk.page
+    desk.pages.tapWeight()
+    desk.pages.crown(steps: 1, now: desk.now)
+    XCTAssertEqual(try desk.log().w, 62.5)
+    XCTAssertEqual(desk.rest?.line, "Next: 62.5 kg × 8")
+    desk.endRest()
+    XCTAssertEqual(desk.set?.w, 62.5)
+    XCTAssertEqual(desk.set?.r, 8)
+    // The watch app ends and starts again: the set waits in its file, and the rule stands in the phone's message.
+    try desk.restart()
+    XCTAssertEqual(desk.set?.row.setKey, "s2")
+    XCTAssertEqual(desk.set?.w, 62.5)
+    let second = try desk.log()
+    XCTAssertEqual(second.setKey, "s2")
+    XCTAssertEqual(second.w, 62.5)
+    XCTAssertEqual(second.r, 8)
+    XCTAssertEqual(desk.rest?.line, "Next: 62.5 kg × 8")
+  }
+
+  // Scenario: still works: a set as planned. Red when: a set as planned changes the next one.
+  func testASetAsPlannedChangesNothingOnTheNextOne() throws {
+    let second = try planned("s2", after: "s1").with { $0.goal = "60 kg × 8 to 12" }
+    let desk = try Desk([Make.row("s1"), second], near: false)
+    _ = try desk.log()
+    XCTAssertEqual(desk.rest?.line, "Next: 60 kg × 8 to 12")
+    desk.endRest()
+    XCTAssertEqual(desk.set?.w, 60)
+    XCTAssertEqual(desk.set?.r, 8)
+  }
+
+  // Scenario: his own number for the next set stays. Red when: the reps go to 9, or the weight goes back to 60.
+  func testHisOwnNumberForTheNextSetWins() throws {
+    let desk = try Desk([Make.row("s1"), try planned("s2", after: "s1")], near: false)
+    _ = desk.page
+    desk.pages.tapWeight()
+    desk.pages.crown(steps: -1, now: desk.now)
+    let first = try desk.log()
+    XCTAssertEqual(first.w, 57.5)
+    desk.endRest()
+    XCTAssertEqual(desk.set?.w, 57.5)
+    desk.pages.tapReps()
+    XCTAssertTrue(desk.pages.crown(steps: 2, now: desk.now))
+    XCTAssertEqual(desk.set?.r, 10)
+    // The phone is back, and its own rule asks for one rep more than the watch's short sum.
+    desk.rows = [Make.row("s2", w: 57.5, r: 9)]
+    desk.tell(answers: [Make.answer(first.id, .saved)])
+    XCTAssertEqual(desk.set?.w, 57.5)
+    XCTAssertEqual(desk.set?.r, 10)
+    XCTAssertEqual(try desk.log().r, 10)
+  }
+
   // Scenarios: the first turn after waking; one click for each value.
   func testTheCrown() throws {
     let desk = try Desk([Make.row("s1", r: 1)])

@@ -43,7 +43,7 @@ vi.mock('react-native', () => {
 import { parseWaitingSets, type LinkRow, type PhoneState } from '@/tracker/services/appleWatch/linkTypes';
 import { phoneState, type PhoneStateInput } from '@/tracker/services/appleWatch/phoneState';
 import { MAX_ROWS, rowsAhead } from '@/tracker/services/appleWatch/rowsAhead';
-import { livePlan } from '@/tracker/services/livePlan';
+import { livePlan, type CarryRule } from '@/tracker/services/livePlan';
 import type { RowFill } from '@/tracker/services/restDone';
 import { fillForSet, type DraftExercise, type DraftSet } from '@/tracker/store/activeWorkoutStore';
 
@@ -57,6 +57,15 @@ const card = (key: string, name: string, sets: DraftSet[], o: Partial<DraftExerc
 /** The app's own grey hint, with no Target. */
 const realFill: RowFill = (ex, setKey) => fillForSet(ex, setKey, null);
 const hint: RowFill = () => ({ weightKg: 62.5, reps: 12 });
+/** A simple rule for a next set: the weight of the set above, and 7 or 8 reps. */
+const rule: CarryRule = {
+  fill: (ex, setKey) => {
+    const above = ex.sets[ex.sets.findIndex((s) => s.key === setKey) - 1];
+    return { weightKg: above.weightKg ?? 0, reps: Math.max(7, Math.min(8, above.reps ?? 8)) };
+  },
+  extra: () => 2,
+  target: () => 62.5,
+};
 
 const input = (p: Partial<PhoneStateInput> = {}): PhoneStateInput => ({
   settings: { ringThroughDnd: false, openOnWatch: true, accent: '', askEffort: true },
@@ -68,6 +77,7 @@ const input = (p: Partial<PhoneStateInput> = {}): PhoneStateInput => ({
   rest: { endsAt: null, startedAt: null, durationSec: 90, nextLabel: null },
   defaultRestSec: 90,
   fillFor: realFill,
+  carry: null,
   ...p,
 });
 const keys = (o: object): string[] => Object.keys(o).sort();
@@ -81,8 +91,18 @@ describe('the contract with the Swift side', () => {
           startedAt: START,
           workoutName: 'Push day',
           pausedAt: START + 1,
-          exercises: [card('ex-1', 'Bench Press', [row('set-3', { weightKg: 62.5, reps: 8 })]), card('ex-2', 'Pull Up', [row('set-4')], { logType: 'reps' })],
+          exercises: [
+            card('ex-1', 'Bench Press', [row('set-3', { weightKg: 62.5, reps: 8 }), row('set-5')], {
+              previousSets: [
+                { weightKg: 60, reps: 8 },
+                { weightKg: 60, reps: 8 },
+              ],
+              prevTyped: true,
+            }),
+            card('ex-2', 'Pull Up', [row('set-4')], { logType: 'reps' }),
+          ],
         },
+        carry: rule,
         text: '2 of 6 sets done',
         rest: { endsAt: START + 90_000, startedAt: START, durationSec: 90, nextLabel: 'Bench Press' },
       }),
@@ -100,11 +120,12 @@ describe('the contract with the Swift side', () => {
     expect(keys(s.settings)).toEqual(keys(want.settings));
     expect(keys({ ...s.workout, ...over.workout })).toEqual(keys(want.workout ?? {}));
     expect(keys(s.rest ?? {})).toEqual(keys(want.rest ?? {}));
-    // A row with numbers, and an empty one: no `values`, `w` or `r` at all.
+    // A row with numbers, one that follows the set above it, and an empty one: no `values`, `w` or `r` at all.
     expect(rowsOf(s).map(keys)).toEqual(rowsOf(want).map(keys));
     expect(s.workout).toMatchObject({ id: START, title: 'Push day', text: '2 of 6 sets done', paused: true });
     expect(rowsOf(s)[0]).toMatchObject({ exKey: 'ex-1', setKey: 'set-3', label: 'Bench Press, set 1', values: '62.5|8||', w: 62.5, r: 8, wNeed: true, rest: 90 });
-    expect(rowsOf(s)[1]).toMatchObject({ exKey: 'ex-2', open: true, wOn: false, rOn: true, wNeed: false });
+    expect(rowsOf(s)[1].from).toStrictEqual(rowsOf(want)[1].from);
+    expect(rowsOf(s)[2]).toMatchObject({ exKey: 'ex-2', open: true, wOn: false, rOn: true, wNeed: false });
     expect(s.rest).toEqual({ startedAt: START, endsAt: START + 90_000, next: 'Bench Press' });
   });
 
@@ -225,8 +246,15 @@ describe('the rows ahead', () => {
     const same = (plan?.steps ?? []).filter((s) => s.exKey != null);
     expect(same.length).toBeGreaterThan(4);
     expect(rowsAhead(w, hint, 'metric', 90, { rpe: true })).toEqual(same);
+    // With the rule for a next set: the same `from`, and it is there (R-1167).
+    const previousSets = [60, 60, 60].map((weightKg) => ({ weightKg, reps: 8 }));
+    const known = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')], { previousSets, prevTyped: true })] };
+    const ruled = rowsAhead(known, realFill, 'metric', 90, {}, rule);
+    expect(ruled.map((r) => r.from?.carry != null)).toEqual([false, true, true]);
+    expect(ruled).toEqual((livePlan(known, realFill, 'metric', 90, undefined, {}, rule)?.steps ?? []).filter((s) => s.exKey != null));
     // Empty rows with a reps box: the same too, with the row above that their numbers come from.
-    const bare = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')])] };
+    const drop = { setType: 'drop' } as const;
+    const bare = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3'), row('d1', drop), row('d2', drop)])] };
     expect(rowsAhead(bare, realFill, 'metric', 90)).toEqual((livePlan(bare, realFill, 'metric', 90)?.steps ?? []).filter((s) => s.exKey != null));
   });
 
@@ -241,6 +269,8 @@ describe('the rows ahead', () => {
       { setKey: 'a1', w: '{w} kg × {r}' },
       { setKey: 'a2', w: '{w} kg × {r}' },
     ]);
+    // Only a drop set right above it gives a drop set its numbers, as on Android.
+    expect(from([row('a1'), row('d1', { setType: 'drop' }), row('d2', { setType: 'drop' })])).toEqual([undefined, undefined, { setKey: 'd1', w: '{w} kg × {r}' }]);
     const two = [row('a1'), row('a2')];
     expect(from(two, { loadMode: 'both' })[1]).toEqual({ setKey: 'a1', w: '{w} kg each × {r}' });
     expect(from(two, {}, 'imperial')[1]).toEqual({ setKey: 'a1', w: '{w} lb × {r}' });
@@ -252,13 +282,17 @@ describe('the rows ahead', () => {
     expect(from(two, { logType: 'time' })).toEqual([undefined, undefined]);
   });
 
-  it('still works: the rows of a member with earlier numbers have no `from`', () => {
-    const exercises = [card('a', 'Bench Press', [row('a1'), row('a2')], { previousSets: [{ weightKg: 60, reps: 8 }, { weightKg: 60, reps: 8 }] })];
-    const rows = rowsOf(phoneState(input({ workout: { startedAt: START, exercises } })));
-    expect(rows.map((r) => [r.open, 'from' in r])).toEqual([
-      [false, false],
-      [false, false],
+  it('still works: the rows of a member with earlier numbers keep them, and only say what can change them', () => {
+    const previousSets = [60, 60].map((weightKg) => ({ weightKg, reps: 8 }));
+    const workout = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2')], { previousSets, prevTyped: true })] };
+    const before = rowsOf(phoneState(input({ workout })));
+    expect(before.map((r) => [r.open, r.w, 'from' in r])).toEqual([
+      [false, 60, false],
+      [false, 60, false],
     ]);
+    const now = rowsOf(phoneState(input({ workout, carry: rule })));
+    expect(now.map((r) => r.from?.setKey)).toEqual([undefined, 'a1']);
+    expect(now.map((r) => ({ ...r, from: undefined }))).toEqual(before);
   });
 
   it('a number typed in the row goes to the watch, never the grey hint behind it', () => {
@@ -285,10 +319,12 @@ describe('the rows ahead', () => {
     const long = 'Single Arm Half Kneeling Cable Overhead Triceps Extension Rope';
     const uuid = (n: number): string => `3f2504e0-4f89-41d3-9a0c-${String(n).padStart(12, '0')}`;
     const exercises = [0, 1, 2, 3].map((e) =>
-      card(uuid(e), long, Array.from({ length: 15 }, (_, i) => row(uuid(1000 + e * 100 + i))), { previousSets: Array.from({ length: 15 }, () => ({ weightKg: 62.5, reps: 12 })) }),
+      card(uuid(e), long, Array.from({ length: 15 }, (_, i) => row(uuid(1000 + e * 100 + i))), { previousSets: Array.from({ length: 15 }, () => ({ weightKg: 62.5, reps: 12 })), prevTyped: true, loadMode: 'both' }),
     );
-    const s = phoneState(input({ workout: { startedAt: START, exercises }, fillFor: hint }));
+    const s = phoneState(input({ workout: { startedAt: START, exercises }, fillFor: hint, carry: rule }));
     expect(rowsOf(s)).toHaveLength(MAX_ROWS);
+    // All but the first set of each exercise say how they follow the set above (R-1167).
+    expect(rowsOf(s).filter((r) => r.from?.carry?.own != null)).toHaveLength(37);
     expect(MAX_ROWS).toBe(40);
     expect(Buffer.byteLength(JSON.stringify(s), 'utf8')).toBeLessThan(30_000);
   });

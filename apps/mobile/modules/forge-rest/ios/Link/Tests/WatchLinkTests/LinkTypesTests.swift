@@ -84,6 +84,24 @@ final class LinkTypesTests: XCTestCase {
     XCTAssertEqual(sets.first?.w, 5000)
   }
 
+  // Scenario: still works: an older app on one side. Red when: `carry` is required, is written when there is none, gets
+  // lost, or a broken one spoils its row.
+  func testTheCarryIsOptional() throws {
+    func row(_ from: String) throws -> LinkRow {
+      let text = #"{"exKey":"e","setKey":"s2","open":false,"wOn":true,"rOn":true,"w":60,"r":8,"from":\#(from)}"#
+      return try LinkWire.read(LinkRow.self, text: text)
+    }
+    let old = try row(#"{"setKey":"s1","w":"{w} kg × {r}"}"#)
+    XCTAssertEqual(old.from?.setKey, "s1")
+    XCTAssertFalse(try LinkWire.text(old).contains("carry"))
+    // The least that it can hold: nothing planned above, no Target, no previous set.
+    let least = try LinkWire.text(row(#"{"setKey":"s1","carry":{"extra":0}}"#))
+    XCTAssertTrue(least.contains(#""carry":{"extra":0}"#), least)
+    let broken = try row(#"{"setKey":"s1","carry":{"w":"heavy"}}"#)
+    XCTAssertEqual(broken.w, 60)
+    XCTAssertEqual(broken.r, 8)
+  }
+
   // Scenario: still works: an older iPhone app (and an older watch app). Red when: the field is required, is written
   // when there is none, or a broken one spoils the sets of its message.
   func testTheRestAskIsOptional() throws {
