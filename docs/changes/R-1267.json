@@ -45,20 +45,20 @@
       "evidence": "openspec/changes/training-session-is-told/proposal.md, Root cause"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "existing parts only (sheet, language choice, message box, green button); ux-copy and member-words skills for the words; pictures r1267-* of the real build"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/training-session-is-told/review.md: 10 finds, 9 repaired"
     },
     "G3_tests_first": {
       "done": true,
       "evidence": "test/crm/ptMessage.test.ts and trainers-uat steps 5 and 6: the sheet does not exist in the code before this change"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "25 Dec 2026: ptMessage.test 6 passed on the laptop; the whole run follows"
     },
     "G5_review": {
       "done": false,
