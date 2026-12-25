@@ -41,6 +41,7 @@ for i, t in enumerate(top):
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; LAT = bar["type"] == "lat_bar" and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+HANGING = BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 SEATED = spec.get("check", {}).get("seated")
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
@@ -55,6 +56,8 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
             elif pt["shape"] != "rod":
                 things.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), pt["shape"], np.array(ob.matrix_world), pt["size"]))
             continue
+        if BENCH and pt["shape"] == "cyl" and pt.get("role"):   # the rolls that hold the legs on a decline bench
+            machine.append((pt.get("name", f"{i}{s}"), pt["role"], np.array(ob.matrix_world), pt["size"]))
         if pt["shape"] != "box":
             continue
         M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
@@ -151,7 +154,7 @@ for f in range(n):
     if hair is not None and pads and f in at.values():
         ev = hair.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
         r["hair_pad"] = float(BG.box(H, *pads[0]).min())
-    if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and f in at.values():
+    if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and not HANGING and f in at.values():
         ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); on = BG.foot_gap(H, standing() if LEGS else things); r["sole"] = float((H[:, 2] if on is None else on).min()); ev.to_mesh_clear()
     rows.append(r); last = P
 for r in rows:
@@ -194,7 +197,7 @@ if pads:
                ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
     if hair is not None:
         CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", *((.002, 9.) if FREE else (-.010, .003)))))
-if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS:
+if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and not HANGING:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
            ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (42 if CARRY else 25)), *([] if CURL else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
