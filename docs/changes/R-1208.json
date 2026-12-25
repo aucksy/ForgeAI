@@ -71,7 +71,19 @@
   "apps/mobile/src/shop/nearCheckIn.ts",
   "apps/mobile/test/shop/nearCheckIn.test.ts",
   "apps/mobile/src/shop/gymApi.ts",
-  "apps/mobile/test/shop/nearCheckInApi.test.ts"
+  "apps/mobile/test/shop/nearCheckInApi.test.ts",
+  "apps/mobile/src/components/ui/sheetClock.ts",
+  "apps/mobile/src/components/ui/useCountsAsSheet.ts",
+  "apps/mobile/src/components/ui/Sheet.tsx",
+  "apps/mobile/src/components/UpdatePrompt.tsx",
+  "apps/mobile/src/tracker/components/DoneSheet.tsx",
+  "apps/mobile/src/tracker/components/ExerciseDemoSheet.tsx",
+  "apps/mobile/src/tracker/components/HoldTimerSheet.tsx",
+  "apps/mobile/src/tracker/components/MachineInUse.tsx",
+  "apps/mobile/src/tracker/components/PlateCalcSheet.tsx",
+  "apps/mobile/src/tracker/components/WorkoutPhotos.tsx",
+  "apps/mobile/test/components/ui/sheetClock.test.ts",
+  "apps/mobile/test/tracker/batch2Screens.test.ts"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",

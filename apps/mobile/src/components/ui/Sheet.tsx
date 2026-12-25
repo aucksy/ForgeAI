@@ -24,7 +24,7 @@ import { keyboardRoom } from '@/lib/keyboardRoom';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
 
 import { Icon } from './Icon';
-import { noteSheetClosed } from './sheetClock';
+import { useCountsAsSheet } from './useCountsAsSheet';
 import { useReduceMotion } from './useReduceMotion';
 
 export interface SheetProps {
@@ -38,9 +38,17 @@ export interface SheetProps {
   footer?: ReactNode;
   /** Spoken name of the × (default "Close"). */
   closeLabel?: string;
+  /**
+   * R-1208: the member must use a button of the sheet. No ×, and the back key and a tap beside it do nothing. Only for the
+   * page that Apple wants before the phone asks for the location.
+   */
+  mustAnswer?: boolean;
 }
 
-export function Sheet({ visible, title, subtitle, onClose, children, footer, closeLabel = 'Close' }: SheetProps) {
+const scrim = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' } as const;
+const stay = () => {};
+
+export function Sheet({ visible, title, subtitle, onClose, children, footer, closeLabel = 'Close', mustAnswer = false }: SheetProps) {
   const insets = useSafeAreaInsets();
   // Phase 7: with "reduce motion" on, the sheet appears in place instead of sliding up.
   const reduced = useReduceMotion();
@@ -53,38 +61,30 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
   // inside a short sheet keeps its own gestures.
   const overflows = contentH > viewH + 1;
 
-  // Note the moment it closes — hidden, or taken off the screen while showing. A layout effect,
-  // so the time is set before ConfirmHost (a normal effect) looks at it in the same update.
+  // It counts as an open sheet, and notes the moment it closes (hidden, or taken off the screen while showing).
+  useCountsAsSheet(visible);
   const wasVisible = useRef(visible);
   useLayoutEffect(() => {
     if (wasVisible.current && !visible) {
-      noteSheetClosed();
       // A sheet saved or closed while typing takes its keyboard with it (device QA run
       // 38101188970: after "Save" on a weigh-in the keyboard stayed over the page behind).
       Keyboard.dismiss();
     }
     wasVisible.current = visible;
   }, [visible]);
-  useLayoutEffect(
-    () => () => {
-      if (wasVisible.current) noteSheetClosed();
-    },
-    [],
-  );
 
   return (
-    <Modal visible={visible} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={mustAnswer ? stay : onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View
           style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top + space.lg, paddingBottom: keyboardRoom(windowH, kb) }}
           onLayout={(e) => setWindowH(e.nativeEvent.layout.height)}
         >
-          <Pressable
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
-          />
+          {mustAnswer ? (
+            <View style={scrim} />
+          ) : (
+            <Pressable style={scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+          )}
           <View
             accessibilityViewIsModal
             style={{
@@ -103,7 +103,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
               importantForAccessibility="no-hide-descendants"
               style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.borderStrong, marginBottom: space.xs }}
             />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.xl, paddingRight: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingLeft: space.xl, paddingRight: mustAnswer ? space.xl : space.sm }}>
               <View style={{ flex: 1 }}>
                 <Text
                   accessibilityRole="header"
@@ -121,14 +121,16 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
                   </Text>
                 ) : null}
               </View>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel={closeLabel}
-                style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name="close" size={22} color={color.inkMuted} />
-              </Pressable>
+              {mustAnswer ? null : (
+                <Pressable
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel={closeLabel}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icon name="close" size={22} color={color.inkMuted} />
+                </Pressable>
+              )}
             </View>
             <ScrollView
               style={{ flexGrow: 0, flexShrink: 1 }}

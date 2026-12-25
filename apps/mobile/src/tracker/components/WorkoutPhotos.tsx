@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askConfirm, GhostButton, Icon, IconButton } from '@/components/ui';
 import { hitSlopFor } from '@/components/ui/a11y';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { inkTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -56,6 +57,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
   // R-878 G5: the camera pick found no camera; the line says "choose from the gallery", so that button shows.
   const [cameraMissing, setCameraMissing] = useState(false);
   const [viewing, setViewing] = useState<WorkoutPhoto | null>(null);
+  useCountsAsSheet(viewing != null);
   const alive = useRef(true);
   useEffect(
     () => () => {
