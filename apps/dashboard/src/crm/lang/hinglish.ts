@@ -797,8 +797,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Goal (kg lifted in total)': 'Goal (kul kitne kg)',
   'Goal (number of days with a visit)': 'Goal (kitne din gym aana hai)',
   'The app counts up to 3 workouts a day for each member.': 'App har member ke ek din mein 3 workouts tak ginta hai.',
-  'Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.':
-    'In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.88.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. In dono mein purane versions body weight bhi ginte hain.',
+  'Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.87.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.':
+    'In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.87.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. In dono mein purane versions body weight bhi ginte hain.',
   'A member counts once a day, at the desk or with the QR code.': 'Har member ka din mein ek hi visit ginta hai, desk par ya QR code se.',
   'First day': 'Pehla din',
   'Today or a later day, up to 60 days from today.': 'Aaj ya baad ka koi din, aaj se 60 din tak.',

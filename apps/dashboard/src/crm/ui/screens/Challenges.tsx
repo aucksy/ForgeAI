@@ -744,7 +744,7 @@ function ChallengeForm({
     d.measure === 'kg' ? t('Goal (kg lifted in total)') : d.measure === 'checkins' ? t('Goal (number of days with a visit)') : t('Goal (number of workouts)');
   const goalHint =
     d.measure === 'kg'
-      ? t('Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.')
+      ? t('Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.87.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.')
       : d.measure === 'checkins'
         ? t('A member counts once a day, at the desk or with the QR code.')
         : t('The app counts up to 3 workouts a day for each member.');

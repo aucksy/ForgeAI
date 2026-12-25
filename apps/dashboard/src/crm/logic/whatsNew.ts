@@ -1125,12 +1125,12 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   },
   {
     // R-1157 (openspec/changes/leaderboard-kg-you-lift): the leaderboard shows the kg you lift. Moves to ADMIN_NEWS in the
-    // commit of the panel deploy that ships the new hint, BEFORE the app release. When that release is not 0.88.0, change the
+    // commit of the panel deploy that ships the new hint, BEFORE the app release. When that release is not 0.87.0, change the
     // version here, in the hint (Challenges.tsx, hinglish.ts) and in the two help articles first.
     id: 'pending-leaderboard-kg',
     lines: [
       {
-        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
+        text: 'From app version 0.87.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
         go: { label: 'Open Challenges', path: '/challenges' },
       },
       {

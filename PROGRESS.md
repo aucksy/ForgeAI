@@ -12,7 +12,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
 - R-1157 (openspec/changes/leaderboard-kg-you-lift; Android and iPhone): the leaderboard shows the kg you lift. The panel goes
-  live first (news entry `pending-leaderboard-kg`, two help articles). Its words name app version 0.88.0: when the release
+  live first (news entry `pending-leaderboard-kg`, two help articles). Its words name app version 0.87.0: when the release
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.

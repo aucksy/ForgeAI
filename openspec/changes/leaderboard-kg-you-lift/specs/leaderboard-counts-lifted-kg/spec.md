@@ -102,11 +102,11 @@ The panel SHALL say what a kg goal counts and from which app version, in words t
 
 #### Scenario: The owner sets a kg goal
 - **WHEN** the owner picks "Kg lifted" for a new challenge
-- **THEN** the hint says "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.", and the Hinglish panel says the same
+- **THEN** the hint says "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.87.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.", and the Hinglish panel says the same
 
 #### Scenario: The owner reads the news
 - **WHEN** the owner opens the panel after its deploy
-- **THEN** one line says what counts from app version 0.88.0 and that a number can go down, and one line says that older versions still count body weight, what that means in a running kg challenge, and that free days can be added by hand
+- **THEN** one line says what counts from app version 0.87.0 and that a number can go down, and one line says that older versions still count body weight, what that means in a running kg challenge, and that free days can be added by hand
 
 #### Scenario: The panel's kg list is empty
 - **WHEN** no member logged a weight in the past 30 days
