@@ -153,16 +153,20 @@ extension LogRules {
   /// The phone sent the same set again: a box that changed THERE takes the phone's number, the other one keeps his.
   static func fromPhone(_ edit: SetEdit, place: SetPlace) -> SetEdit {
     var mine = edit
+    let was = edit.place
     // Numbers taken from the set above count as the phone's numbers. When that set has left the watch and the phone's
-    // row is still empty for a moment, "empty" is no number that he typed there.
-    if place.w != mine.place.w && !(mine.place.taken && place.w == nil) {
-      mine.w = place.w
+    // row is still empty for a moment, "empty" is no number that he typed there. When the phone's own numbers come in
+    // their place, nobody typed those either: they may differ by a rep, and a box that he changed keeps his number.
+    if place.w != was.w && !(was.taken && place.w == nil) {
+      if !was.taken || edit.w == was.w { mine.w = place.w }
       mine.place.w = place.w
     }
-    if place.r != mine.place.r && !(mine.place.taken && place.r == nil) {
-      mine.r = place.r
+    if place.r != was.r && !(was.taken && place.r == nil) {
+      if !was.taken || edit.r == was.r { mine.r = place.r }
       mine.place.r = place.r
     }
+    // From now on the phone's numbers stand there: the next change is one that he makes on the phone.
+    if place.w != nil || place.r != nil { mine.place.taken = place.taken }
     return mine
   }
 
@@ -178,21 +182,71 @@ extension LogRules {
   }
 }
 
-// MARK: - An empty set takes the numbers of the set above (R-1164, as OfflinePlan.kt)
+// MARK: - A set takes numbers from the set above (R-1164 and R-1172, as OfflinePlan.kt)
 
 extension LogRules {
-  /// The numbers of the set above while only the watch knows them, and their words ("60 kg × 8"). nil = nothing to
+  /// The numbers that this set gets from the set above while only the watch knows that one, and their words
+  /// ("60 kg × 8"). An empty set copies them; a set with planned numbers follows them by `carried`. nil = nothing to
   /// take. `waiting` = the sets that the phone has not answered; once it has, its own message brings the numbers.
   static func takeAbove(
     row: LinkRow, waiting: [WatchSet], workout: Int64, unit: String
   ) -> (w: Double?, r: Int?, goal: String)? {
-    guard row.open, row.w == nil, row.r == nil, WatchWords.kindOfSet(row).isEmpty, let from = row.from else { return nil }
+    // The phone names a set above for a drop set only when that is a drop set right above it.
+    guard let from = row.from, WatchWords.kindOfSet(row) != WatchWords.warmUp else { return nil }
     let same = waiting.filter { $0.workout == workout && $0.exKey == row.exKey && $0.setKey == from.setKey }
-    guard let above = same.last, above.unit == unit else { return nil }
-    let goal = words(from, w: above.w, r: above.r, unit: unit)
+    guard let above = same.last, above.unit == unit, let done = above.r, done > 0 else { return nil }
+    var w = above.w
+    var r = done
+    if let carry = from.carry {
+      guard let numbers = carried(carry, planW: row.w, planR: row.r ?? 0, w: above.w, r: done) else { return nil }
+      w = numbers.w
+      r = numbers.r
+    } else if !row.open || row.w != nil || row.r != nil {
+      return nil  // The boxes and the words must never say two things.
+    }
+    let goal = words(from, w: w, r: r, unit: unit)
     if goal.isEmpty { return nil }
-    return (w: row.wOn ? above.w : nil, r: row.rOn ? above.r : nil, goal: goal)
+    return (w: row.wOn ? w : nil, r: row.rOn ? r : nil, goal: goal)
   }
+
+  /// `carried` of OfflinePlan.kt, line by line: the row planned as `planW` × `planR`, after the set above was logged as
+  /// `w` × `r`; `c` = the app's answers (`PlanCarry` in livePlan.ts). nil = the row stays as planned. The same cases run
+  /// through the app's rule (numbers-carry.json).
+  static func carried(_ c: LinkCarry, planW: Double?, planR: Int, w: Double?, r: Int) -> (w: Double?, r: Int)? {
+    let used = w ?? c.w
+    let asPlanned = isSame(used, c.w)
+    // The planned weight: nothing new, or the next step of a pyramid, which has its own weight.
+    if asPlanned && (r == c.r || !isSame(planW, c.w)) { return nil }
+    // A row that is planned lighter than the set above it (a pyramid down) keeps its own weight.
+    if (planW ?? 0) < (c.w ?? 0) - 0.005 { return nil }
+    var own = c.own
+    if let mine = own, !isSame(mine.w, used) { own = nil }
+    let goal: Int
+    if let own {
+      goal = own.goal
+    } else if let planned = c.goal {
+      goal = goalAtWeight(planned, target: c.target, used: used)
+    } else {
+      goal = r
+    }
+    var reps = min(goal, r)
+    if let own { reps = max(reps, own.least) }
+    let top = own != nil ? planR : max(planR, goal)
+    if reps < top { reps = min(top, reps + c.extra) }
+    if asPlanned && r < (c.r ?? 0) { reps = min(reps, planR) }
+    return isSame(used, planW) && reps == planR ? nil : (w: used, r: reps)
+  }
+
+  /// `goalAtWeight` of the open app: less weight, more reps; never fewer than the goal. At most 999, so that a very small
+  /// weight never gives a number that the watch cannot hold.
+  private static func goalAtWeight(_ goal: Int, target: Double?, used: Double?) -> Int {
+    guard let target, let used, used > 0 else { return goal }
+    let reps = min(Double(goal) * target / used + 1e-9, Double(mostReps))
+    return max(goal, Int(reps.rounded(.down)))
+  }
+
+  /// An empty weight box is no weight: 0.
+  private static func isSame(_ a: Double?, _ b: Double?) -> Bool { abs((a ?? 0) - (b ?? 0)) < 0.005 }
 
   /// "" when there is no form, or when a number that it needs is missing.
   private static func words(_ from: LinkFrom, w: Double?, r: Int?, unit: String) -> String {

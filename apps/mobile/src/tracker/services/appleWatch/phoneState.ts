@@ -6,9 +6,9 @@ import { weightUnitOf, type UnitSystem } from '@/lib/units';
 
 import type { DraftExercise } from '../../store/activeWorkoutStore';
 import { liveCardContent } from '../liveCard';
-import type { PlanFrom } from '../livePlan';
+import type { CarryRule, PlanCarry, PlanFrom } from '../livePlan';
 import type { RowFill } from '../restDone';
-import { LINK_VERSION, type LinkEnded, type LinkFrom, type LinkLock, type LinkRow, type LinkSettings, type PhoneState } from './linkTypes';
+import { LINK_VERSION, type LinkCarry, type LinkEnded, type LinkFrom, type LinkLock, type LinkRow, type LinkSettings, type PhoneState } from './linkTypes';
 import { rowsAhead, type AheadRow } from './rowsAhead';
 
 export interface PhoneStateInput {
@@ -28,6 +28,8 @@ export interface PhoneStateInput {
   restHeard?: string | null;
   defaultRestSec: number;
   fillFor: RowFill;
+  /** The app's rule for a next set after other numbers than planned; null = each row keeps its planned numbers. */
+  carry: CarryRule | null;
 }
 
 function linkRow(row: AheadRow): LinkRow | null {
@@ -58,7 +60,23 @@ function linkRow(row: AheadRow): LinkRow | null {
 }
 
 function linkFrom(from: PlanFrom): LinkFrom {
-  return { setKey: from.setKey, ...(from.w != null ? { w: from.w } : {}), ...(from.bare != null ? { bare: from.bare } : {}) };
+  return {
+    setKey: from.setKey,
+    ...(from.w != null ? { w: from.w } : {}),
+    ...(from.bare != null ? { bare: from.bare } : {}),
+    ...(from.carry ? { carry: linkCarry(from.carry) } : {}),
+  };
+}
+
+function linkCarry(c: PlanCarry): LinkCarry {
+  return {
+    ...(c.w != null ? { w: c.w } : {}),
+    ...(c.r != null ? { r: c.r } : {}),
+    ...(c.goal != null ? { goal: c.goal } : {}),
+    ...(c.target != null ? { target: c.target } : {}),
+    ...(c.own ? { own: { ...(c.own.w != null ? { w: c.own.w } : {}), goal: c.own.goal, least: c.own.least } } : {}),
+    extra: c.extra,
+  };
 }
 
 export function phoneState(p: PhoneStateInput): PhoneState {
@@ -76,7 +94,7 @@ export function phoneState(p: PhoneStateInput): PhoneState {
     if (p.ended) state.ended = p.ended;
     return state;
   }
-  const rows = p.lock ? [] : rowsAhead(w, p.fillFor, p.units, p.defaultRestSec, { rpe: p.settings.askEffort });
+  const rows = p.lock ? [] : rowsAhead(w, p.fillFor, p.units, p.defaultRestSec, { rpe: p.settings.askEffort }, p.carry);
   state.workout = {
     id: w.startedAt,
     // The workout's own name, else the card's words for a workout with none.

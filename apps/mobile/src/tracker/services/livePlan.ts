@@ -178,7 +178,7 @@ function aboveOf(ex: DraftExercise, s: DraftSet): DraftSet | null {
 }
 
 /** The set above whose numbers this empty row takes, while nobody knows them yet (the "typed above" rule of `fillForSet`). PURE. */
-function fromAbove(ex: DraftExercise, s: DraftSet, openKeys: ReadonlySet<string>): string | null {
+export function fromAbove(ex: DraftExercise, s: DraftSet, openKeys: ReadonlySet<string>): string | null {
   const a = aboveOf(ex, s);
   return a && openKeys.has(a.key) ? a.key : null;
 }
@@ -191,9 +191,10 @@ const HEAVY = 99_999;
 /**
  * R-1172: where a row with numbers takes other ones from, when the set above it is done with other numbers than the plan
  * ticked: the app's own rule answers a few "what if" questions here, so the phone's native part needs only the short sum
- * in OfflinePlan.kt `carried` (test/fixtures/numbers-carry.json runs through both). Null = the row keeps its numbers. PURE.
+ * in OfflinePlan.kt `carried` (test/fixtures/numbers-carry.json runs through both). Null = the row keeps its numbers.
+ * R-1167: the Apple Watch gets the same answers (appleWatch/rowsAhead.ts) and does the same sum (LogRules.swift). PURE.
  */
-function carryFrom(
+export function carryFrom(
   ex: DraftExercise,
   s: DraftSet,
   shown: ReadonlyMap<string, { w: number | null; r: number | null }>,

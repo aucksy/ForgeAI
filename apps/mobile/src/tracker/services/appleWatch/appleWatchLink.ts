@@ -32,7 +32,7 @@ import { useTargets } from '../../store/targetStore';
 import { useTrackerPrefs } from '../../store/trackerPrefsStore';
 import { watchAccent } from '../restCard';
 import { WATCH_AT_MAX_MS } from '../restDone';
-import { rowFill, tickFromWatch } from '../restDoneRun';
+import { rowCarry, rowFill, tickFromWatch } from '../restDoneRun';
 import { ongoingText, workoutJustSaved } from '../workoutPresence';
 import { appleWatchLinkOn, appleWatchRestAsk, noAppleWatchApp, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
 import type { LinkEnded, RestAsk, SetAnswer, WatchSet } from './linkTypes';
@@ -167,6 +167,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
           restHeard: heardAsk,
           defaultRestSec: r.defaultSec,
           fillFor: rowFill,
+          carry: rowCarry,
         }),
       );
     } catch (e) {

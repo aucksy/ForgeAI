@@ -44,7 +44,10 @@ export interface LinkRow {
   askEffort: boolean;
   /** Seconds of rest after this set; 0 = none. */
   rest: number;
-  /** R-1167, empty rows only: the set above whose numbers the row takes when it was logged on the watch. */
+  /**
+   * R-1167: the set above that gives this row its numbers (an empty row) or changes them (`carry`) once it was logged on
+   * the watch. An older watch app uses it only for an empty row.
+   */
   from?: LinkFrom;
 }
 
@@ -53,6 +56,18 @@ export interface LinkFrom {
   setKey: string;
   w?: string;
   bare?: string;
+  /** Rows with numbers only. */
+  carry?: LinkCarry;
+}
+
+/** `PlanCarry` of livePlan.ts, field by field; a number that is null there is left out. */
+export interface LinkCarry {
+  w?: number;
+  r?: number;
+  goal?: number;
+  target?: number;
+  own?: { w?: number; goal: number; least: number };
+  extra: number;
 }
 
 export interface LinkWorkout {
