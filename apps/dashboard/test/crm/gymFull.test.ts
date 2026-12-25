@@ -356,6 +356,29 @@ describe('the waiting list when the gym’s space is full', () => {
     expect(paid(server).filter((p) => p === 50_000)).toHaveLength(1);
   });
 
+  it('the internet drops just after the first of two waiting payments is sent: that money is not taken again', async () => {
+    const { server, desk, asha, bina, t } = await threeWaiting();
+    await desk.refresh();
+    for (const m of [asha, bina]) {
+      server.room = null;
+      server.down = true;
+      await expect(desk.recordPayment(pay(m.id, m.membershipId, 50_000))).rejects.toThrow(STUCK_WORDS);
+      server.down = false;
+      server.room = 0;
+      await desk.refresh();
+    }
+    server.room = null;
+    t.now += GYM_FULL_WAIT_MS;
+    server.asked = [];
+    server.refuse = () => {
+      if (server.asked.length > 1) throw new TypeError('Failed to fetch');
+      return null;
+    };
+    await expect(desk.recordPayment(pay(asha.id, asha.membershipId, 50_000))).rejects.toThrow(LATE_SAVE_WORDS);
+    expect(paid(server).filter((p) => p === 50_000)).toHaveLength(1);
+    expect(desk.deskState().waiting).toBe(1);
+  });
+
   it('the desk can go on: a new save goes through while an item waits', async () => {
     const { server, desk, asha } = await threeWaiting();
     server.refuse = (r) => (of(asha.id)(r) ? FULL : null);
