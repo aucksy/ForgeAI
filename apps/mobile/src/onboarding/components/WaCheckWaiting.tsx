@@ -119,7 +119,7 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
           {mode === 'reviewSignIn' ? REVIEW_WORDS.signInFirst : REVIEW_WORDS.demoGymOnly}
         </Text>
       )}
-      <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+      <GhostButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-review-start-again" />
     </>
   ) : phase === 'opening' ? (
       <>

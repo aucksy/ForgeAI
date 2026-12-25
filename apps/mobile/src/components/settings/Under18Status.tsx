@@ -87,10 +87,11 @@ export function Under18Status({ state, onChanged }: { state: Shown; onChanged: (
       {/* iPhone signs in with Apple or Google (R-1057), Android with Google. */}
       {state === 'signInNeeded' ? (
         <View style={{ marginTop: space.md, gap: space.sm }}>
-          {iphone ? <GhostButton label={signingWay === 'apple' ? 'Signing in…' : 'Sign in with Apple'} onPress={() => void signIn('apple')} /> : null}
+          {iphone ? <GhostButton label={signingWay === 'apple' ? 'Signing in…' : 'Sign in with Apple'} onPress={() => void signIn('apple')} testID="under18-sign-in-apple" /> : null}
           <GhostButton
             label={signingWay === 'google' ? 'Signing in…' : iphone ? 'Sign in with Google' : 'Sign in once to delete'}
             onPress={() => void signIn('google')}
+            testID="under18-sign-in-google"
           />
         </View>
       ) : null}

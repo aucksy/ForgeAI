@@ -65,7 +65,7 @@ export function ReviewCodeBox({ start, error, noAnswer }: { start: CheckStart; e
     <>
       <Text style={text}>{REVIEW_WORDS.intro}</Text>
       <Text style={{ ...text, fontFamily: type.bodySemi }}>{REVIEW_WORDS.codeLabel}</Text>
-      <WithPadDone screen="review-code">
+      <WithPadDone screen="review-code" testID="pad-done-done-bar-review-code">
         {(barId) => (
           <TextInput
             value={code}

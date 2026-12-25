@@ -215,6 +215,7 @@ describe('the screens (source check: they draw with React Native)', () => {
     const card = read('onboarding/components/WaCheckWaiting.tsx');
     expect(card).toMatch(/const inside = busyLine \? \([^]*?\) : mode !== 'whatsapp' \? \([^]*?\) : phase === 'opening' \? \(/);
     expect(card).toContain('<ReviewCodeBox key={start.id} ');
+    expect(card).toContain('onPress={onStartAgain} testID="wa-check-review-start-again"');
   });
   it('the box: one send at a time, digits only, and the names that the iPhone test uses', () => {
     const box = read('onboarding/components/ReviewCodeBox.tsx');
@@ -222,7 +223,7 @@ describe('the screens (source check: they draw with React Native)', () => {
     expect(box).toMatch(/if \(code\.length !== 6\) return setLine\(REVIEW_WORDS\.wrong\);[^]*await sendReviewCode\(start\.id, code\)/);
     expect(box).toMatch(/setCode\(t\.replace\(\/\\D\/g, ''\)\.slice\(0, 6\)\)/);
     for (const id of ['review-code-input', 'review-code-verify', 'review-code-sent']) expect(box).toContain(`testID="${id}"`);
-    expect(box).toContain('<WithPadDone screen="review-code">');
+    expect(box).toContain('<WithPadDone screen="review-code" testID="pad-done-done-bar-review-code">');
   });
 });
 

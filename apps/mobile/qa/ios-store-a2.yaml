@@ -16,6 +16,7 @@ appId: com.mettleup.app
 # button says "Reading..." and a bad file shows a red line, so the picture below tells a lost tap (the button still
 # says "Choose Hevy file") from a read that hangs. A lost tap is tapped once more.
 # in-view: the import preview's own line, at the top of the page just opened.
+# removed-check: nothing went: this short wait is new; the required 120 s wait for the same line still stands below.
 - extendedWaitUntil:
     visible: "^Date range$"
     timeout: 15000
@@ -98,6 +99,7 @@ appId: com.mettleup.app
     text: "Rename folder"
     optional: true
 # in-view: the name box is a sheet over the page.
+# removed-check: nothing went: this wait is new; the required wait for "Save name" to close still stands below.
 - extendedWaitUntil:
     visible: "Save name"
     timeout: 10000

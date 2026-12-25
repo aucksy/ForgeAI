@@ -230,7 +230,7 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
 - [ ] C13 One iPhone trial flow, apps/mobile/qa/ios-r1283-review-delete.yaml, for the box and the delete question. Needed: no other flow opens them, and the live server
   says `review: true` only when the key is set. Apple's own sheet cannot run on a cloud iPhone (no Apple ID): his TestFlight
   check 6.8 (a) proves it. Two made-up answers, in test builds only; every iPhone test build has both switches
-  ('backupStopped', 'joinProof'), so no workflow file changes:
+  ('backupStopped', 'joinProof'), so the test build does not change:
   1. src/app/qa-backup.tsx (proof: picture ios-r1283-01 of the flow below): with `lost=1` and `way=apple` the made-up account is `{ userId: QA_USER, email: null, name: null,
      since: Date.now(), way: 'apple' }` in place of the one with phoneEnd '43'. Nothing else changes; `lost=0` clears it.
   2. src/shop/findGymApi.ts: `setQaFind` with `find=review` sets `qaReview = isQaJoinProofBuild()` and `qaFind = null`; any
@@ -249,8 +249,8 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
   d. type 111111, Done, tap id review-code-verify; '^That review code is wrong.*' shows; picture 03;
   e. clear the box, type 123456, Done, tap review-code-verify; id review-code-sent shows; picture 04;
   f. openLink mettleup://qa-plan?find=off and mettleup://qa-backup?lost=0.
-  Run it first in a try-out round on lab/<topic> (the try-out takes a flow with no trial name, as 'ios-tryout'), then read
-  the four pictures. It needs no line in ios.yml.
+  Run it first in a try-out round on lab/<topic>, then read the four pictures of each size (big and small iPhone). Its
+  trial name in ios.yml is ios-r1283 (trial only): the flow map check refuses an iPhone flow with no trial name.
   Built (25 Dec): both switches and the flow; the flow lints find nothing. OPEN: the try-out round and its 4 pictures.
 - [x] C14 (old 5.6) test/words/r910Words.test.ts runs in CI; the words guard hook passes on every new line.
   Proof (25 Dec): r910Words 16 of 16; the guard's own patterns find nothing in the new lines.

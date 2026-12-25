@@ -42,12 +42,13 @@ appId: com.mettleup.app
     env:
       FIND: "^Delete my account$"
 # in-view: brought to the middle right above
-- tapOn: "^Delete my account$"
+- tapOn:
+    id: "account-card-delete"
 # in-view: the question stands in front of the page
 - extendedWaitUntil:
     visible: ".*Apple asks you to confirm.*"
     timeout: 15000
-- takeScreenshot: ios-r1283-01-delete-question
+- takeScreenshot: ios-r1283-01-delete-question-${TAG}
 # in-view: a button of the question. NEVER tap "Delete account" here.
 - tapOn: "^Cancel$"
 # in-view: the question is gone
@@ -92,7 +93,7 @@ appId: com.mettleup.app
       id: "review-code-input"
     timeout: 20000
 - assertNotVisible: "^Opening WhatsApp.*"
-- takeScreenshot: ios-r1283-02-code-box
+- takeScreenshot: ios-r1283-02-code-box-${TAG}
 # in-view: seen right above
 - tapOn:
     id: "review-code-input"
@@ -111,7 +112,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^That review code is wrong.*"
     timeout: 15000
-- takeScreenshot: ios-r1283-03-wrong-code
+- takeScreenshot: ios-r1283-03-wrong-code-${TAG}
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -136,7 +137,7 @@ appId: com.mettleup.app
     visible:
       id: "review-code-sent"
     timeout: 15000
-- takeScreenshot: ios-r1283-04-verifying
+- takeScreenshot: ios-r1283-04-verifying-${TAG}
 # The made-up check and the made-up account go off.
 - openLink: "mettleup://qa-plan?find=off"
 # in-view: iOS's own question, in front of everything

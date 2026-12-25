@@ -131,6 +131,7 @@ describe('R-715 no dead button and no other store named on iPhone', () => {
     const card = read('components/settings/Under18Status.tsx');
     expect(card).toMatch(/\{iphone \? <GhostButton label=[^\n]*'Sign in with Apple'[^\n]*signIn\('apple'\)/);
     expect(card).toContain("iphone ? 'Sign in with Google' : 'Sign in once to delete'");
+    for (const id of ['under18-sign-in-apple', 'under18-sign-in-google']) expect(card).toContain(`testID="${id}"`);
   });
 
   it('a newer backup says App Store on iPhone, Play Store on Android', async () => {

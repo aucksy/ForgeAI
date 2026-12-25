@@ -175,7 +175,7 @@ export function AccountCard() {
           ) : null}
           <GhostButton label={ACCOUNT_WORDS.bringBack} icon="import" onPress={() => void useAccount.getState().bringBack()} />
           <GhostButton label={ACCOUNT_WORDS.signOut} onPress={() => void signOut()} />
-          <GhostButton label={removing ? 'Working…' : ACCOUNT_WORDS.deleteAccount} icon="trash" disabled={removing} onPress={() => void remove()} />
+          <GhostButton label={removing ? 'Working…' : ACCOUNT_WORDS.deleteAccount} icon="trash" disabled={removing} onPress={() => void remove()} testID="account-card-delete" />
         </View>
       ) : (
         <View style={{ gap: space.md, marginTop: space.xs }}>
