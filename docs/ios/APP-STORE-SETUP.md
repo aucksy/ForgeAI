@@ -18,6 +18,7 @@ Done 19 Nov 2026 in the simpleapps108@gmail.com Chrome window. The iPhone app it
 | Marketing URL | https://mettleup.fit |
 | Privacy policy URL | https://mettleup.fit/privacy |
 | Copyright | 2026 Akash Pahuja |
+| Apple Watch app name | `com.mettleup.app.watchkitapp`, "MettleUp Watch", made by ios-release.yml (R-1275) on 25 Dec 2026, no capability |
 
 Nothing is public. A listing goes live only after a build is submitted for review, which needs his "release".
 

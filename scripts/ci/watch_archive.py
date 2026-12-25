@@ -5,6 +5,8 @@
                                                      rights. A missing icon only warns in a try. The build numbers are read
                                                      by build_number.py.
   export <folder> [--summary FILE]                   after a try: what Apple signed, with the profile of each app
+  why <folder>                                       after a red export: the lines of Xcode's own logs that name the
+                                                     reason, with no address, no name and no token (this log is public)
 Red = one ::error:: line for each fault. Plan: openspec/changes/apple-watch-first-test-build, design 3.
 """
 import argparse
@@ -12,6 +14,7 @@ import glob
 import json
 import os
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -172,6 +175,54 @@ def export(folder, app_json, summary):
     return export_problems(both[0][0], both[1][0], app_json)
 
 
+# The words "The data couldn't be read" of the export hide the reason. Xcode writes it into *.xcdistributionlogs (R-1275).
+REASON = re.compile(r"error|exception|fail|unable|denied|invalid|missing|not (found|allowed|permitted)|ipatool|no profile|status code", re.I)
+SECRET = (
+    (re.compile(r"[\w.+%-]+(?:@|%40)[\w.-]*"), "(email)"),
+    (re.compile(r"eyJ[\w-]{8,}[\w.-]*"), "(token)"),
+    (re.compile(r"-----BEGIN.*"), "(key)"),
+    (re.compile(r"[A-Za-z0-9+/=]{80,}"), "(data)"),
+    (re.compile(r"((?:Apple|iPhone|iOS|Mac|Cloud Managed)[\w ]*(?:Distribution|Development|Developer)[\w ]*: ?)[^(\"\n]+"), r"\1(name) "),
+    (re.compile(r"((?:first|last|full|team|developer|company|holder)_?name\"?\s*[:=]+>?\s*)[^,;}\n]+", re.I), r"\1(name)"),
+)
+
+
+def clean(line):
+    """PURE. One line of a log with no address, name, token or long data, 400 characters at most."""
+    for find, put in SECRET:
+        line = find.sub(put, line)
+    return line.strip()[:400]
+
+
+def reasons(text, most=40):
+    """PURE. The lines that can name a reason, each one time, the last `most` of them."""
+    seen = []
+    for line in text.splitlines():
+        if REASON.search(line):
+            line = clean(line)
+            if line and line not in seen:
+                seen.append(line)
+    return seen[-most:]
+
+
+def why(folder):
+    """Prints the reasons of the newest *.xcdistributionlogs in the folder. Never red: the export is red already."""
+    found = sorted(glob.glob(os.path.join(folder, "*.xcdistributionlogs")), key=os.path.getmtime)
+    if not found:
+        print("No log of Xcode is there.")
+        return 0
+    for name in sorted(os.listdir(found[-1])):
+        path = os.path.join(found[-1], name)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = reasons(f.read())
+        print(f"--- {name}: {len(lines)} lines")
+        for line in lines:
+            print("  " + line)
+    return 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="what", required=True)
@@ -182,7 +233,11 @@ def main(argv):
     e = sub.add_parser("export")
     e.add_argument("path")
     e.add_argument("--summary")
+    w = sub.add_parser("why")
+    w.add_argument("path")
     a = ap.parse_args(argv)
+    if a.what == "why":
+        return why(a.path)
     warn = []
     try:
         if a.what == "archive":

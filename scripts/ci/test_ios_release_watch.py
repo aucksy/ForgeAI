@@ -222,6 +222,37 @@ class AppleWatch(unittest.TestCase):
         self.assertEqual(self.options("1", "upload"), marked)
         self.assertEqual(self.options("1", "try"), marked.replace("<string>upload</string>", "<string>export</string>"))
 
+    def export(self, watch, mode, *ends):
+        """The whole upload step with a pretend Xcode that ends with these numbers, one after the other -> (code, out, calls)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = tmp.replace(os.sep, "/")
+            fake = ("sleep() { :; }\npython3() { echo WHY; }\n"
+                    'xcodebuild() { n=$(cat "$RUNNER_TEMP/n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$RUNNER_TEMP/n"; '
+                    'echo "EXPORT $n $(grep -c testFlightInternalTestingOnly "$5")"; set -- ' + " ".join(map(str, ends)) +
+                    '; shift $((n - 1)); return "$1"; }\n')
+            code, out = bash(fake + self.steps[UPLOAD]["run"], RUNNER_TEMP=tmp, TMPDIR=tmp, TEAM_ID="6LR22K4WZ9", KEY_PATH="k",
+                             ASC_KEY_ID="i", ASC_ISSUER_ID="s", METTLEUP_WATCH=watch, APPLE_WATCH_MODE=mode)
+        return code, out, [line for line in out.splitlines() if line.startswith("EXPORT")]
+
+    def test_an_upload_never_sends_two_times(self):
+        for watch, mode in (("", "off"), ("", ""), ("1", "upload")):
+            with self.subTest(mode=mode):
+                code, out, calls = self.export(watch, mode, 70, 0)
+                self.assertEqual((code, len(calls), out.count("WHY")), (70, 1, 1), out)
+                self.assertEqual(self.export(watch, mode, 0)[0], 0)
+
+    def test_a_red_try_asks_again_and_names_the_cause(self):
+        code, out, calls = self.export("1", "try", 0)
+        self.assertEqual((code, len(calls), out.count("WHY")), (0, 1, 0), out)
+        code, out, calls = self.export("1", "try", 70, 0)
+        self.assertEqual((code, len(calls)), (0, 2), out)
+        self.assertIn("::warning::The first export was red", out)
+        # A good export without the mark or with a plain PATH never makes the try green.
+        code, out, calls = self.export("1", "try", 70, 70, 0, 0)
+        self.assertEqual((code, calls), (70, ["EXPORT 1 1", "EXPORT 2 1", "EXPORT 3 0", "EXPORT 4 1"]), out)
+        self.assertIn("Without the mark internal only: end 0", out)
+        self.assertIn("With only the tools of the Mac itself: end 0", out)
+
     def test_the_release_check_stops_only_a_normal_upload(self):
         refused = "git() { :; }; python3() { echo REFUSED; return 1; }\n"
         script = refused + self.steps["iPhone release check (R-924, iPhone proof on every card)"]["run"]

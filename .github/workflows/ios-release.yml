@@ -283,12 +283,36 @@ jobs:
           </dict></plist>
           PLIST
           set +e
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MettleUp.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | tee "$RUNNER_TEMP/export.log"
-          rc=${PIPESTATUS[0]}
+          export_app() { # the options file, the folder of the result, the log
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MettleUp.xcarchive" \
+              -exportOptionsPlist "$1" -exportPath "$2" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              2>&1 | tee "$3"
+            return "${PIPESTATUS[0]}"
+          }
+          export_app "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/export" "$RUNNER_TEMP/export.log"
+          rc=$?
+          # R-1275 (run 51734105894): the words of a red export can hide the reason, so Xcode's own logs are read.
+          [ "$rc" -eq 0 ] || python3 scripts/ci/watch_archive.py why "${TMPDIR:-/tmp}"
+          if [ "$rc" -ne 0 ] && [ "$APPLE_WATCH_MODE" = try ]; then
+            # A try sends nothing, so it may ask again: one run then names the cause. Only the second one, which is the same
+            # as the first, can make the try green (Apple makes the certificate and the profiles the first time).
+            sleep 60
+            rm -rf "$RUNNER_TEMP/export"
+            export_app "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/export" "$RUNNER_TEMP/export.log"
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "::warning::The first export was red, the second one, with nothing changed, is good."
+            else
+              python3 scripts/ci/watch_archive.py why "${TMPDIR:-/tmp}"
+              sed 's#<key>testFlightInternalTestingOnly</key><true/>##' "$RUNNER_TEMP/ExportOptions.plist" > "$RUNNER_TEMP/NoMark.plist"
+              export_app "$RUNNER_TEMP/NoMark.plist" "$RUNNER_TEMP/export-no-mark" "$RUNNER_TEMP/export-no-mark.log"
+              echo "::notice::Without the mark internal only: end $? (0 = the mark is the cause)"
+              PATH=/usr/bin:/bin:/usr/sbin:/sbin export_app "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/export-plain-path" "$RUNNER_TEMP/export-plain-path.log"
+              echo "::notice::With only the tools of the Mac itself: end $? (0 = a tool of the machine is the cause)"
+            fi
+          fi
           set -e
           if [ "$rc" -ne 0 ]; then
             # R-900: Apple lets cloud signing make the App Store certificate only for an API key with the Admin role.

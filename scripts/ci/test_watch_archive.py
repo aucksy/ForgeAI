@@ -289,5 +289,41 @@ class Commands(unittest.TestCase):
         self.assertEqual(wa.rights_problems(want, {}, real), [])
 
 
+class Why(unittest.TestCase):
+    """After a red export: the reason, and nothing that a public log must not hold."""
+
+    def test_the_reason_without_a_name_an_address_or_a_token(self):
+        text = "\n".join((
+            "2026-12-25 Unable to parse empty data. ipatool-json-filepath.x4u",
+            "all is well",
+            "error: signed with Apple Distribution: Some One (6LR22K4WZ9) for some.one+x@example.com",
+            "error: Authorization: Bearer eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJ4In0.abc",
+            'error: {"teamName" : "Some One", "code": 7}',
+            "error: " + "QUJD" * 40,
+            "2026-12-25 Unable to parse empty data. ipatool-json-filepath.x4u"))
+        lines = wa.reasons(text)
+        self.assertEqual(len(lines), 5, lines)
+        self.assertEqual(lines[0], "2026-12-25 Unable to parse empty data. ipatool-json-filepath.x4u")
+        self.assertIn("Apple Distribution: (name) (6LR22K4WZ9)", lines[1])
+        for word in ("Some", "example", "eyJ", "QUJDQUJD", "all is well"):
+            self.assertNotIn(word, "\n".join(lines))
+
+    def test_the_newest_log_is_read_and_no_log_is_not_red(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for age, words in ((9, "error: old"), (1, "error: new")):
+                folder = os.path.join(tmp, f"MettleUp_{age}.xcdistributionlogs")
+                os.makedirs(folder)
+                with open(os.path.join(folder, "IDEDistribution.standard.log"), "w", encoding="utf-8") as f:
+                    f.write(words)
+                os.utime(folder, (1000 - age, 1000 - age))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(wa.main(["why", tmp]), 0)
+            self.assertIn("error: new", out.getvalue())
+            self.assertNotIn("error: old", out.getvalue())
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(wa.main(["why", os.path.join(tmp, "nothing")]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -126,6 +126,7 @@ The release check (`ios_gate.py`) must not stop a watch build: the cards R-1166 
 **When it is red** (each is an answer of Apple, not a faulty test; the log words go under "Open from build"):
 - `watch-first` 4 is refused: the main chat makes the name in the simpleapps108 window, his answer A to question 1 covers it: developer.apple.com, "Certificates, Identifiers & Profiles", "Identifiers", "+", "App IDs", "App", description `MettleUp Watch`, explicit bundle id `com.mettleup.app.watchkitapp`, no tick in any list, "Continue", "Register". Then `try` again.
 - Export: "No profiles for 'com.mettleup.app.watchkitapp'": one more `try` 15 minutes later. The same words again: stop and report the words.
+- Export: "The data couldn't be read because it isn't in the correct format" (run 51734105894): the words hide the reason. The step then prints the lines of Xcode's own logs (`watch_archive.py why`, with no address, name or token, because the log is public). A `try` asks a second time with nothing changed, and only that one can make it green; then one time without the mark "internal only" and one time with a plain PATH, to name the cause. An `upload` never asks two times: it could send two times.
 - Archive: the watch app wants a team or a profile: stop and report the words. No signing setting is changed by guess: the same lines sign the iPhone app of members.
 
 ## 6. The days from 26 December to 12 January
