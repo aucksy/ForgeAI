@@ -221,6 +221,20 @@ describe('R-1205 the other forms', () => {
     expect(renamed.form.own.map((m) => `${m.id} ${m.name}`)).toEqual(['own_1 Rope', 'own_2 Rope']);
   });
 
+  it('busy machines: the count of a ready-made and of an added machine here, other counts, a machine and the switch there', () => {
+    const m = (id: string, name: string, units: number, own = false): SavedMachine => ({ id, name, units, ex: [], own, counted: false, check: null });
+    const setup = (enabled: boolean, machines: SavedMachine[]): MachineSetup => ({ enabled, machines, canEdit: true, membersSending: null, updatedAt: null, updatedByName: null });
+    const opened = setup(false, [m('leg_press', 'Leg press', 2), m('own_1', 'Sled', 1, true), m('own_2', 'Rope', 1, true)]);
+    const newest = setup(true, [m('leg_press', 'Leg press', 2), m('lat_pulldown', 'Lat pulldown', 1), m('own_1', 'Sled', 1, true), m('own_2', 'Rope', 4, true)]);
+    const form = machineDraft(opened);
+    const send = (legPress: string) => ownMachines(opened, { ...form, counts: { leg_press: legPress }, own: form.own.map((o) => (o.id === 'own_1' ? { ...o, units: '5' } : o)) }, newest);
+    const counts = (r: ReturnType<typeof ownMachines>) => r.payload?.map((x) => `${x.name} ${x.units}`);
+    expect(send('3').enabled).toBe(true);
+    expect(counts(send('3'))).toEqual(['Leg press 3', 'Lat pulldown 1', 'Sled 5', 'Rope 4']);
+    // Emptied here: the gym has none, and the other device's machine stays.
+    expect(counts(send(''))).toEqual(['Lat pulldown 1', 'Sled 5', 'Rope 4']);
+  });
+
   it('a trainer page: what they teach here, the hours there; hours that differ by day are always the form’s', () => {
     const opened = { teaches: 'Yoga', hours: { 1: [[360, 600]], 2: [[360, 600]] } as const };
     const newest = { teaches: 'Yoga', hours: { 1: [[420, 660]] } as const };

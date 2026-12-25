@@ -50,6 +50,7 @@ import {
   type TrendPoint,
 } from '../logic/ownerNumbers';
 import { owedSince } from '../logic/membership';
+import { t } from '../lang/lang';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
 import { asksForMoney, type MessageKind } from '../logic/whatsapp';
@@ -742,7 +743,7 @@ function ListEmpty({ id, registerUsed }: { id: NumberId; registerUsed: boolean }
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
     case 'owed':
-      return <EmptyState title="Nobody owes money" body="Every plan is fully paid." />;
+      return <EmptyState title={t('Nobody owes money')} body={t('Members who still have to pay will show here.')} />;
     case 'stopped':
       return registerUsed ? (
         <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />

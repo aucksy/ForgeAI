@@ -25,10 +25,9 @@ import { newRequestId } from '../../data/local';
 import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { HeldMoneyLine } from '../offline';
 import { useOffline } from '../offlineContext';
-import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import type { PayRequest } from '../../pay/payApi';
-import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
+import { justPaidOnline, onlineReference, receiptMethod, upiPlanNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
 import { referenceLabel, referenceToSave, upiToFor } from '../../logic/oneForm';
@@ -199,8 +198,8 @@ export function CollectPaymentSheet({
           <ErrorBanner>{error}</ErrorBanner>
         ) : (
           <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-            <strong style={{ color: color.ink }}>{view.member.fullName}</strong>{' '}
-            has no dues. Every membership is fully paid.
+            {/* R-1207, line 11: never "fully paid": a cancelled plan can have money that nobody collects now. */}
+            {t('{name} owes nothing now.', { name: view.member.fullName })}
           </p>
         )}
       </Sheet>
@@ -270,7 +269,7 @@ export function CollectPaymentSheet({
           memberId={view.member.id}
           payRef={selected.membership.id}
           label={selected.membership.planName}
-          note={upiReceiptNote(nextReceiptNo(snapshot.payments, today, snapshot.gym.receiptPrefix))}
+          note={upiPlanNote(view.member.fullName, selected.membership.planName)}
           memberName={view.member.fullName}
           phone={view.member.phone}
           onUpiShown={() => payBy('upi')}

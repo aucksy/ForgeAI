@@ -2,7 +2,7 @@
 // this person changed, on top of the newest record, and the page shows the newest one.
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { NOW, addMember, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addMember, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -247,4 +247,92 @@ test('R-1205 phone: no answer from the internet, the change stays on the form an
   await save.click();
   await expect.poll(saves).toBe(1);
   expect(server.timings.hours.week.sun.kind).toBe('closed');
+});
+
+/** Challenges, busy machines, the workout of the day and the alert times on the pretend server. Each save replaces the record. */
+function moreForms(server) {
+  const machine = (id, name, units, ex) => ({ id, name, units, ex, own: false });
+  const squat = { name: 'Squat', catalogKey: null, logType: 'weight_reps', sets: 3, repMin: 8, repMax: 10, primary: ['Quads'], restSec: null, note: null };
+  const now = {
+    challenge: { id: 'c-1', title: 'Winter', measure: 'workouts', goal: 12, startsOn: '2026-10-20', endsOn: '2026-11-08', prizeDays: 7, createdByName: null, createdAt: NOW.getTime(), cancelledAt: null, status: 'upcoming', entrants: 0, hitters: [] },
+    machines: { enabled: false, machines: [machine('leg_press', 'Leg press', 2, ['leg_press', 'leg_press_calf_raise', 'single_leg_press'])] },
+    wod: { day: TODAY, name: 'Leg day', dayType: 'legs', exercises: [squat], note: null, byName: null, updatedAt: NOW.getTime() },
+    alerts: { mode: 'daily', minute: 660, weekday: 1 },
+  };
+  const setup = () => ({ ...now.machines, canEdit: true, membersSending: null, updatedAt: null, updatedByName: null });
+  const answers = {
+    owner_challenges: () => ({ canEdit: true, autoRewards: true, challenges: [now.challenge] }),
+    owner_board: () => ({ canEdit: true, members: 0, workouts: { top: [] }, kg: { top: [] }, hiddenMembers: [] }),
+    owner_save_challenge: (a) => ((now.challenge = { ...now.challenge, ...a.p_challenge }), { ok: true }),
+    owner_machine_setup: setup,
+    owner_save_machine_setup: (a) => ((now.machines = { enabled: a.p_enabled, machines: a.p_machines }), setup()),
+    owner_gym_wods: () => ({ today: TODAY, wods: [now.wod] }),
+    owner_save_gym_wod: (a) => (now.wod = { ...a.p_wod, byName: null, updatedAt: NOW.getTime() }),
+    owner_alert_settings: () => ({ ok: true, ...now.alerts, canEdit: true }),
+    owner_save_alert_settings: (a) => ((now.alerts = { mode: a.p_mode, minute: a.p_minute, weekday: a.p_weekday }), { ok: true, ...now.alerts, canEdit: true }),
+    owner_web_push_on: () => ({ ok: true, on: false }),
+  };
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => (answers[fn] ? answers[fn](args) : base(fn, args));
+  return { now, machine };
+}
+
+test('R-1205 phone: five more forms save only what was changed here', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const server = await openApp(page);
+  const { now, machine } = moreForms(server);
+  const day = [[360, 600]];
+  server.scheduleServer = true;
+  server.ptTrainers = [{ id: 'st-rohit', name: 'Rohit Sharma' }];
+  server.ptProfiles.set('st-rohit', { teaches: 'Yoga', hours: { 1: day, 2: day }, photo: null });
+  await startOnlineGym(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const main = page.getByRole('main');
+  const click = (where, name) => where.getByRole('button', { name, exact: true }).click();
+  const trainer = () => server.ptProfiles.get('st-rohit');
+  // In each form: `open` it and change one detail here, `there` another device saves another detail, `save`. Both are there.
+  const forms = [
+    {
+      name: 'challenge', path: 'challenges', box: sheet(page, 'Change the challenge'), save: 'Save changes',
+      open: async (box) => { await click(main, 'Change'); await box.getByLabel('Name', { exact: true }).fill('Diwali'); },
+      there: () => { now.challenge = { ...now.challenge, prizeDays: 3 }; },
+      saved: () => now.challenge, both: { title: 'Diwali', prizeDays: 3, goal: 12, startsOn: '2026-10-20', endsOn: '2026-11-08' },
+    },
+    {
+      name: 'machines', path: 'settings/machines', box: main, save: 'Save',
+      open: (box) => box.getByLabel('Leg press', { exact: true }).fill('3'),
+      there: () => { now.machines = { enabled: true, machines: [...now.machines.machines, machine('lat_pulldown', 'Lat pulldown', 1, ['lat_pulldown'])] }; },
+      saved: () => ({ enabled: now.machines.enabled, counts: now.machines.machines.map((m) => `${m.name} ${m.units}`) }), both: { enabled: true, counts: ['Leg press 3', 'Lat pulldown 1'] },
+    },
+    {
+      name: 'trainer', path: 'trainers', box: sheet(page, 'Edit Rohit Sharma’s page'), save: 'Save page',
+      open: async (box) => { await click(main, 'Open Rohit Sharma’s page'); await click(main, 'Edit page'); await box.getByLabel('What they teach').fill('Yoga, strength'); },
+      there: () => server.ptProfiles.set('st-rohit', { ...trainer(), hours: { 1: [[420, 660]] } }),
+      saved: trainer, both: { teaches: 'Yoga, strength', hours: { 1: [[420, 660]] } },
+    },
+    {
+      name: 'workout', path: 'workouts', box: sheet(page, 'Workout of the day'), save: 'Save workout',
+      open: async (box) => { await click(main, 'Change the workout for Today'); await box.getByLabel('Note for members (optional)').fill('Go slow'); },
+      there: () => { now.wod = { ...now.wod, name: 'Heavy legs' }; },
+      saved: () => now.wod, both: { name: 'Heavy legs', note: 'Go slow', dayType: 'legs' },
+    },
+    {
+      name: 'alerts', path: 'settings', box: main.getByTestId('alerts-when'), save: 'Save',
+      open: (box) => box.getByLabel('Time', { exact: true }).selectOption({ label: '8:00 pm' }),
+      there: () => { now.alerts = { ...now.alerts, mode: 'weekly' }; },
+      saved: () => now.alerts, both: { mode: 'weekly', minute: 1200, weekday: 1 },
+    },
+  ];
+  for (const f of forms) {
+    await test.step(f.name, async () => {
+      await page.goto(`./#/${f.path}`);
+      await f.open(f.box);
+      f.there();
+      await click(f.box, f.save);
+      await expect.poll(f.saved, { message: f.name, timeout: 15_000 }).toMatchObject(f.both);
+      if (f.save !== 'Save') await expect(f.box).toBeHidden();
+      await expectFitsPhone(page, `after the save: ${f.name}`);
+    });
+  }
 });

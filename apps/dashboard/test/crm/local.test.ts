@@ -21,7 +21,8 @@ import {
 } from '../../src/crm/data/local';
 import { freezesOf, unpaidForMembership } from '../../src/crm/logic/membership';
 import { addDays } from '../../src/crm/logic/dates';
-import type { MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
+import { friendRewardReason } from '../../src/crm/logic/referrals';
+import type { Enquiry, MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
 import { makeMembership, openTerm } from './fixtures';
 
 const TODAY = '2026-07-26';
@@ -890,6 +891,67 @@ describe('Freeze / extra days', () => {
     const mine = await sellFrom(a.id, plan.id, TODAY);
     await sellFrom(b.id, plan.id, '2026-12-01');
     expect((await db.extendMembership(mine.id, 3, 'Extra')).endsOn).toBe('2026-10-28');
+  });
+
+  // R-1207 (D18): the thank-you for one friend is given one time, also when two desks tap.
+  describe('the thank-you for a friend', () => {
+    const friend = (id: string, over: Partial<Enquiry> = {}): Enquiry =>
+      ({
+        id,
+        gymId: 'g',
+        name: 'Ravi Kumar',
+        phone: '+919876505611',
+        interest: null,
+        followUpOn: TODAY,
+        status: 'joined',
+        memberId: null,
+        source: 'friend',
+        referral: { by: 'Asha Rao', memberId: 'm-asha' },
+        createdAt: 1,
+        updatedAt: 1,
+        ...over,
+      }) as Enquiry;
+    const gymWith = (enquiries: Enquiry[]) =>
+      new LocalCrmData({
+        store: memoryStore(),
+        now: () => 1_000,
+        today: () => TODAY,
+        seed: () => ({ ...emptySnapshot(0, 'Test Gym'), enquiries, memberships: [makeMembership({ id: 'ms', memberId: 'm-asha', endsOn: '2026-12-01', notes: null })] }),
+      });
+    const ONE = friendRewardReason('Ravi Kumar', 'friend-a1b2c3');
+    const TWO = friendRewardReason('Ravi Kumar', 'friend-d4e5f6');
+    const answer = (days: number) => ({ by: 'Asha Rao', memberId: 'm-asha', rewardGiven: { days, membershipId: 'ms', on: TODAY } });
+
+    it('one friend two times: the days are added once', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      expect((await gym.extendMembership('ms', 7, ONE)).endsOn).toBe('2026-12-08');
+      const again = await gym.extendMembership('ms', 7, ONE);
+      expect(again.endsOn).toBe('2026-12-08');
+      expect(again.notes?.split('\n')).toHaveLength(1);
+    });
+
+    it('two friends with one name: each counts', async () => {
+      const gym = gymWith([friend('friend-a1b2c3'), friend('friend-d4e5f6')]);
+      await gym.extendMembership('ms', 7, ONE);
+      expect((await gym.extendMembership('ms', 7, TWO)).endsOn).toBe('2026-12-15');
+    });
+
+    it('another desk said "Yes, it is done": no day is added', async () => {
+      const gym = gymWith([friend('friend-a1b2c3', { referral: answer(3) })]);
+      expect((await gym.extendMembership('ms', 7, ONE)).endsOn).toBe('2026-12-01');
+    });
+
+    it('two gifts of 7 days are two gifts', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      await gym.extendMembership('ms', 7, 'Gift - extra days');
+      expect((await gym.extendMembership('ms', 7, 'Gift - extra days')).endsOn).toBe('2026-12-15');
+    });
+
+    it('the first answer on the enquiry stays', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      await gym.updateEnquiry('friend-a1b2c3', { referral: answer(3) });
+      expect((await gym.updateEnquiry('friend-a1b2c3', { referral: answer(7) })).referral?.rewardGiven?.days).toBe(3);
+    });
   });
 
   // R-1201 (D1): each freeze keeps its own days, so "who stopped coming" knows when it runs.

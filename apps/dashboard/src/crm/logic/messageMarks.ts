@@ -45,14 +45,14 @@ export function newestMarks(server: readonly MessageMark[], own: readonly Messag
   return newest;
 }
 
-/** "10:40 am" today, then "yesterday", then "22 Dec" (days in India). */
+/** "today, 10:40 am", then "yesterday", then "22 Dec" (days in India). */
 function whenLine(at: number, now: number): string {
   const today = dateISOFromEpoch(now);
   const day = dateISOFromEpoch(at);
   if (day === addDays(today, -1)) return t('yesterday');
   if (day < today) return formatDayShort(day);
   const h = hourOfEpoch(at) ?? 0;
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(minuteOfEpoch(at) ?? 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+  return t('today, {time}', { time: `${h % 12 === 0 ? 12 : h % 12}:${String(minuteOfEpoch(at) ?? 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` });
 }
 
 /** The words of the line, or null when there is none or it is 3 days old. */
@@ -60,7 +60,7 @@ export function markLine(mark: MessageMark | null | undefined, now: number): str
   if (!mark || now - mark.at >= MARK_KEEP_MS) return null;
   const when = whenLine(mark.at, now);
   const { byName: name } = mark;
-  if (mark.kind === 'other') return name ? t('{name} opened WhatsApp, {when}', { name, when }) : t('WhatsApp opened, {when}', { when });
+  if (mark.kind === 'other') return name ? t('{name} opened WhatsApp ({when})', { name, when }) : t('WhatsApp opened ({when})', { when });
   const kind = t(kindLabel(mark.kind));
-  return name ? t('{name} opened WhatsApp: {kind}, {when}', { name, kind, when }) : t('WhatsApp opened: {kind}, {when}', { kind, when });
+  return name ? t('{name} opened WhatsApp with “{kind}” ({when})', { name, kind, when }) : t('WhatsApp opened with “{kind}” ({when})', { kind, when });
 }

@@ -8,6 +8,7 @@
 import type { CrmSnapshot } from '../data/adapter';
 import { IST_OFFSET_MS, dateISOFromEpoch, formatDay } from './dates';
 import { loadPart } from './panelUpdate';
+import { withoutFriendMark } from './referrals';
 
 /**
  * Launch audit 3 Nov 2026: "Last downloaded on 3 Nov 2026 from this browser." under the download
@@ -76,7 +77,7 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
       rows: [
         ['Membership id', 'Member', 'Member id', 'Plan', 'Starts', 'Ends', 'Price (Rs)', 'List price (Rs)', 'Joining fee (Rs)', 'Cancelled', 'Sold by', 'Notes', 'Discount reason', 'Pay the rest by'],
         ...s.memberships.map((m) => [
-          m.id, name(m.memberId), m.memberId, m.planName, m.startsOn, m.endsOn, rupees(m.priceP), rupees(m.listPriceP), rupees(m.joiningFeeP), m.cancelled, m.soldBy, m.notes,
+          m.id, name(m.memberId), m.memberId, m.planName, m.startsOn, m.endsOn, rupees(m.priceP), rupees(m.listPriceP), rupees(m.joiningFeeP), m.cancelled, m.soldBy, m.notes ? withoutFriendMark(m.notes) : m.notes,
           // R-893: why the price was lowered, and the pay-by day (blank when none).
           m.discountReason ?? '', m.dueOn ?? '',
         ]),

@@ -241,7 +241,7 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
           ))}
         </div>
         <p style={{ ...quiet, fontSize: 13, marginTop: space.md }}>{MEMBERS_SEE_TIMINGS}</p>
-        <AppReachLine />
+        <AppReachLine saved={false} />
         {/* "Removed" is said here: the editor is gone once the timings are. */}
         {toast && <Toast message={toast} />}
       </Card>
@@ -314,14 +314,14 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
             </>
           ) : preview ? (
             <>
-              Not saved yet. After you save, members see: <strong>{preview}</strong>
+              Not saved yet. After you save, members see today ({DAY_NAMES[indiaNow(Date.now()).day]}): <strong>{preview}</strong>
             </>
           ) : (
             'Fix the times below to see what members will see.'
           )}
         </p>
         <p style={{ ...quiet, fontSize: 13, marginTop: space.xs }}>{MEMBERS_SEE_TIMINGS}</p>
-        <AppReachLine />
+        <AppReachLine saved={Boolean(saved.hours) && !changed} />
         {saved.hours && saved.updatedAt && (
           <p style={{ ...quiet, fontSize: 12, color: color.inkMuted, marginTop: space.xs }}>
             {`Last saved ${formatDay(dateISOFromEpoch(saved.updatedAt))}${saved.updatedByName ? ` by ${saved.updatedByName}` : ''}.`}

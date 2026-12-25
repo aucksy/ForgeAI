@@ -27,7 +27,7 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await main.getByRole('button', { name: /^Morning and evening/ }).tap();
 
   // R-1202: nothing is saved yet, so the page says what members will see (Saturday 10:00 am, open 5-11 am).
-  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('members see: Open now · closes 11:00 am');
+  await expect(main.getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/)).toContainText('(Saturday): Open now · closes 11:00 am');
   await expect(main).not.toContainText('Right now members see:');
   await expectFitsPhone(page, 'in the timings editor');
 
@@ -37,13 +37,16 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await day(page, 'Monday').getByLabel('Monday closes', { exact: true }).fill('10:30');
   await day(page, 'Monday').getByRole('button', { name: 'Copy Monday to Tue to Sat' }).tap();
   await expect(day(page, 'Saturday')).toContainText('5:00 am to 10:30 am, 4:00 pm to 10:00 pm');
-  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('Closes soon · 10:30 am');
+  await expect(main.getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/)).toContainText('Closes soon · 10:30 am');
 
   // ---- Two times that overlap: refused in plain words, then fixed.
+  await expect(main).not.toContainText('Fix the times below');
   await day(page, 'Wednesday').getByLabel('Wednesday opens again').fill('10:00');
+  await see(main.getByText('Fix the times below to see what members will see.', { exact: true }));
   await main.getByRole('button', { name: 'Save and show members' }).tap();
   await expect(main.getByText('Wednesday: the two times overlap. The second must start after the first ends.')).toBeVisible();
   await day(page, 'Wednesday').getByLabel('Wednesday opens again').fill('16:00');
+  await expect(main).not.toContainText('Fix the times below');
 
   // ---- An am/pm slip (4:00 pm to 9:00 am) is caught.
   await day(page, 'Friday').getByLabel('Friday closes again').fill('09:00');
@@ -102,12 +105,17 @@ test('J71 gym timings: the front desk sees them but cannot change them; Settings
   const server = await openApp(page);
   server.timingsServer = true;
   await startOnlineGym(page);
+  // The set-up step is open now, and done once the first timings are saved (below).
+  await open(page, 'Set up your gym');
+  await see(page.getByRole('button', { name: 'Set your gym timings. Open', exact: true }));
   await open(page, 'Settings');
   await page.getByRole('button', { name: 'Open gym timings' }).tap();
   await expect(page.getByRole('heading', { name: 'Gym timings', exact: true })).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: /^One long day/ }).tap();
   await page.getByRole('main').getByRole('button', { name: 'Save and show members' }).tap();
   await expect(toast(page)).toContainText('Gym timings saved.');
+  await open(page, 'Set up your gym');
+  await see(page.getByRole('button', { name: 'Set your gym timings (done). Open', exact: true }));
 
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);

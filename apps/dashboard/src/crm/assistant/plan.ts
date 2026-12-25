@@ -11,7 +11,7 @@ import { emptyMemberForm, findDuplicatePhone, validateMember, type MemberFormDra
 import { bothTitle } from '../logic/messageTemplates';
 import { dayMonth, weekdayDayMonth, type MessageLang as GymMessageLang } from '../logic/messageWords';
 import { formatINR, rupeesToPaise, type Paise } from '../logic/money';
-import { duesByMember, duesLedger } from '../logic/collections';
+import { duesByMember, duesLedger, owedFor, type DueRow } from '../logic/collections';
 import { saleDefaults, validateSale } from '../logic/selling';
 import { workoutPlanProblem } from '../logic/workoutPlans';
 import type { DietDraft } from '../logic/dietPlans';
@@ -102,7 +102,7 @@ export interface RenewDraft extends MoneyDraftBase {
 export interface PaymentDraft extends MoneyDraftBase {
   tool: 'record_payment';
   memberId: string;
-  /** The open due it pays (their oldest unpaid plan). */
+  /** The open due it pays (the plan he named, else their oldest unpaid plan). */
   membershipId: string | null;
   amountP: Paise;
   method: PaymentMethod;
@@ -321,11 +321,28 @@ function member(typed: string, d: PlanData, chosenId?: string | null): { view: M
   return p.kind === 'one' ? { view: p.view } : p;
 }
 
+/** Lower case, every run of signs and spaces is one space, and one space at each end: names compare as whole words. */
+const plain = (s: string): string => ` ${s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+
+/**
+ * R-1207: the unpaid plan that the owner named in his own words ("Dev paid 800 for Silver"). Null when he named none,
+ * or more than one (two unpaid terms of one plan too): the oldest unpaid plan then. PURE.
+ */
+export function planInWords(said: string, unpaid: readonly DueRow[]): DueRow | null {
+  const words = plain(said);
+  const nameOf = (r: DueRow) => plain(r.membership.planName);
+  const hits = unpaid.filter((r) => nameOf(r).trim() !== '' && words.includes(nameOf(r)));
+  // "Gold" goes out when "Gold Plus" was named.
+  const longest = hits.filter((r) => !hits.some((x) => nameOf(x).length > nameOf(r).length && nameOf(x).includes(nameOf(r))));
+  return longest.length === 1 ? longest[0] : null;
+}
+
 /**
  * The editable draft for one action. `requestId`: made once per proposed action (crypto.randomUUID).
  * `chosenId`: the member he picked after "which one?". Phones and emails must already be put back (mask.ts).
+ * `said`: the owner's request, as typed or from a button (R-1207: it can name the plan that money is for).
  */
-export function planAction(action: Action, d: PlanData, requestId: string, chosenId?: string | null): PlanResult | null {
+export function planAction(action: Action, d: PlanData, requestId: string, chosenId?: string | null, said = ''): PlanResult | null {
   const credits = TOOL_CREDITS[action.tool as ToolName] ?? 0;
   const base = { requestId, credits };
   const { snapshot: s, today } = d;
@@ -434,13 +451,20 @@ export function planAction(action: Action, d: PlanData, requestId: string, chose
       // R-1186: every unpaid plan, booked ones too: a member may pay before the plan starts.
       const due = duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === m.view.member.id);
       const amountP = paise(i.amount);
+      const unpaid = due?.terms ?? [];
+      // R-1207: the panel's own button names one plan at the end of its request. That plan stays, even when it is paid
+      // by now (checkDraft then says so): its money never goes to another plan.
+      const asked = termsOf(m.view.member.id, s.memberships).filter((x) => said.endsWith(owedFor(x)));
+      const open = unpaid.filter((r) => asked.some((x) => x.id === r.membership.id));
+      const named = open.find((r) => r.unpaidP === amountP) ?? open[0] ?? (asked.length === 0 ? planInWords(said, unpaid) : null);
+      const membershipId = named?.membership.id ?? (unpaid.length > 0 ? asked[0]?.id ?? unpaid[0].membership.id : null);
       return {
         kind: 'draft',
         draft: {
           ...base,
           tool: 'record_payment',
           memberId: m.view.member.id,
-          membershipId: due?.terms[0]?.membership.id ?? null,
+          membershipId,
           amountP,
           method: methodOf(i.method),
           note: i.note.trim(),
@@ -654,7 +678,7 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       if (!due || !dr.membershipId) problems.push(problem('memberId', 'This member owes nothing. Sell a plan to take money.'));
       else {
         const term = due.terms.find((t) => t.membership.id === dr.membershipId);
-        if (!term) problems.push(problem('membershipId', 'Pick the plan this money is for.'));
+        if (!term) problems.push(problem('membershipId', 'Nothing is owed for this plan now. Open the member’s page to see what they still owe.'));
         else if (dr.amountP > term.unpaidP) problems.push(problem('amountP', 'They owe {amount} for this plan. Type that or less.', { amount: formatINR(term.unpaidP) }));
       }
       break;

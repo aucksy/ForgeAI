@@ -24,7 +24,7 @@ export interface AssistantData {
 
 export function useAssistantData(key: string | null): AssistantData {
   const { snapshot, memberViews, allMemberViews, today } = useCrm();
-  const { now } = useShop();
+  const { now, orders, ordersLoaded, cloud } = useShop();
   const role = useRole();
   const seeTotals = useCan()('seeTotals');
   const [gymLang] = useMessageLang();
@@ -66,8 +66,11 @@ export function useAssistantData(key: string | null): AssistantData {
       sent,
       appMembers,
       gymLang,
+      // R-1207, line 37: the profit counts the shop. A gym with no shop server has no orders to wait for.
+      shopOrders: orders,
+      shopOrdersKnown: cloud === null || ordersLoaded,
     }),
-    [snapshot, memberViews, allMemberViews, today, now, appMembers, seeTotals, autoWish, role, sent, gymLang],
+    [snapshot, memberViews, allMemberViews, today, now, appMembers, seeTotals, autoWish, role, sent, gymLang, orders, ordersLoaded, cloud],
   );
   return { data, reload };
 }

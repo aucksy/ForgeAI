@@ -14,11 +14,14 @@
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
 import type { Gender, Member, MemberDraft, Membership, Payment, PaymentMethod } from '../types';
+import { batchKey } from './batches';
 import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
-import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
+import { LATE_SAVE_WORDS } from './deskAsk';
+import { emptyMemberForm, splitE164, type MemberFields, type MemberFormDraft } from './members';
 import { formatINR } from './money';
 import { hasRealName } from './oneForm';
+import { passCompanyOf, samePass } from './passMembers';
 import { receiptLinkMessage, receiptMessage, type GymWords, type ReceiptLink } from './whatsapp';
 
 /**
@@ -37,6 +40,54 @@ export function journeyForm(initial: { fullName?: string; phone?: string; gender
     dialCode: phone?.dialCode ?? blank.dialCode,
     phone: phone?.national ?? '',
   };
+}
+
+/**
+ * R-1207 line 3: the details the desk typed for a person who was on the list before. Nothing that is saved is emptied,
+ * and the old notes stay. Never the name, the number, the joining date or the pass. `atOpen`: the form as it opened (a
+ * request fills in the gender by itself; that one is used only when none is saved). PURE.
+ */
+export function linkedDetails(saved: Member, value: MemberFields, atOpen: Pick<MemberFormDraft, 'gender'>): Partial<MemberDraft> {
+  const out: Partial<MemberDraft> = {};
+  for (const k of ['email', 'dateOfBirth', 'address', 'emergencyName', 'emergencyPhone'] as const) {
+    if (value[k] !== null && value[k] !== (saved[k] ?? null)) out[k] = value[k];
+  }
+  const picked = value.gender !== null && value.gender !== atOpen.gender;
+  if (value.gender !== null && value.gender !== (saved.gender ?? null) && (picked || !saved.gender)) out.gender = value.gender;
+  if (value.batch && batchKey(value.batch) !== batchKey(saved.batch)) out.batch = value.batch;
+  // Whole lines: "Knee pain" is new next to "Knee pain since 2024"; the same note twice is not.
+  if (value.notes !== null && !`\n${saved.notes ?? ''}\n`.includes(`\n${value.notes}\n`)) out.notes = saved.notes ? `${saved.notes}\n${value.notes}` : value.notes;
+  return out;
+}
+
+/**
+ * R-1207 line 3: did the desk change one of the three things this form does not save on a person who was on the list
+ * (the joining date, the pass, "Can train at every branch")? PURE.
+ */
+export function detailsLeftOut(
+  saved: Member,
+  now: { joinedOn: string; joinedOnAtOpen: string; passCompany: string | null; allBranches: boolean },
+): boolean {
+  if (now.joinedOn !== now.joinedOnAtOpen && now.joinedOn !== saved.joinedOn) return true;
+  if (now.passCompany !== null && !samePass(now.passCompany, passCompanyOf(saved))) return true;
+  return now.allBranches && saved.allBranches !== true;
+}
+
+/**
+ * R-1207 line 3: sends the details, at most three times. After a slow save the store may only have sent the earlier one
+ * (LATE_SAVE_WORDS), so the first failure always gets a second try. The same details sent twice change nothing.
+ */
+export async function saveDetails(send: () => Promise<unknown>): Promise<boolean> {
+  for (let n = 1; ; n += 1) {
+    try {
+      await send();
+      return true;
+    } catch (e) {
+      if (n === 1 || (n === 2 && e instanceof Error && e.message === LATE_SAVE_WORDS)) continue;
+      console.warn('[ForgeErr] one member form: the details were not saved', e);
+      return false;
+    }
+  }
 }
 
 export interface JourneyDeps {

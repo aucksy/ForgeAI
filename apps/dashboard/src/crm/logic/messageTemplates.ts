@@ -388,6 +388,16 @@ export function templatesIn(group: TemplateGroup): Template[] {
   return TEMPLATES.filter((t) => t.group === group);
 }
 
+/** R-1207 (D36): the messages the page offers. "Couple and family" only when a sale can give its discount (`family`). PURE. */
+export function readyTemplates(group: TemplateGroup, family: boolean): Template[] {
+  return templatesIn(group).filter((t) => family || t.id !== 'family');
+}
+
+/** R-1207 (D36): the message an address opens, by the same rule. PURE. */
+export function readyTemplateById(id: string | null | undefined, family: boolean): Template | null {
+  return id === 'family' && !family ? null : templateById(id);
+}
+
 // ---------------------------------------------------------------- filling the blanks
 
 /** What the boxes hold, by slot key. A choice's own words sit under `<key>.other`; a discount's unit under `<key>.unit`. */
@@ -406,6 +416,12 @@ function wholeIn(raw: string | undefined, min: number, max: number): number | nu
 function offerRupees(raw: string): Paise | null {
   const p = readTypedRupees(raw);
   return p !== null && p >= 100 && p <= 10_00_000 * 100 ? p : null;
+}
+
+/** A typed amount that is a clear number above ₹10,00,000: the box then names the limit, not "cannot be read". PURE. */
+export function offerTooHigh(raw: string): boolean {
+  const p = readTypedRupees(raw);
+  return p !== null && p > 10_00_000 * 100;
 }
 
 /** R-1201 (D5): a typed percent, a whole number from 1 to 100 ("10", "10.0", "10%"); null for anything else, and for rupees. */

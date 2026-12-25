@@ -168,9 +168,8 @@ export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null, ol
     }
     const left = sold ? leftAfterP(s, sold) : 0;
     if (left < 0 && sold) {
-      return owesMore
-        ? `Check your bank or UPI app. They paid ${formatINR(payAmountP(s))}, ${formatINR(-left)} more than this plan costs now: save ${formatINR(sold.unpaidP)} on their member page. Do not give the ${formatINR(-left)} back yet: look at what they still owe below.` // member-words
-        : `Check your bank or UPI app. They paid ${formatINR(payAmountP(s))}, ${formatINR(-left)} more than this plan costs now: save ${formatINR(sold.unpaidP)} on their member page and give the extra back.`; // member-words
+      const save = `Check your bank or UPI app. They paid ${formatINR(payAmountP(s))}, ${formatINR(-left)} more than this plan costs now: save ${formatINR(sold.unpaidP)}`; // member-words
+      return owesMore ? `${save} on their member page. Do not give the ${formatINR(-left)} back yet: look at what they still owe below.` : `${save} on their member page and give the extra back.`; // member-words
     }
     const base = 'Check your bank or UPI app. If the money is there, tap Save payment.'; // member-words
     return left > 0 ? `${base} ${formatINR(left)} more is still due after it.` : base; // member-words

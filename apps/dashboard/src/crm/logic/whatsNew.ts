@@ -1061,6 +1061,16 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-small-2 (R-1207): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-desk-small-repairs',
+    lines: [
+      { text: 'When you add someone who was on your list before, “Bring them back” now keeps what you typed.' },
+      { text: 'When a member pays by UPI from a payment you collect, the note now shows their name and plan.' },
+      { text: 'The AI Assistant can now record a payment for each plan of a member who owes money on two plans.' },
+      { text: 'When a discount is more than the plan price, the Sell form now says so at once and shows no UPI QR.' },
+    ],
+  },
+  {
     // other-forms-own-fields (R-1205), part 2: moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
     id: 'pending-other-forms-own-fields',
     lines: [{ text: 'When you save automatic reminders, gym timings, a diet plan, a challenge or branding, MettleUp now saves only what you changed.' }],

@@ -65,6 +65,7 @@ import type { Member, Membership } from '../../types';
 import { shrinkPickedFile } from '../deskPhotoImage';
 import { Avatar, Button, Card, ChipToggle, EmptyState, ErrorBanner, PageHeader, Pill, SearchField, SectionTitle, SelectField, Sheet, TextField, Toast, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { WriteToMettleUp } from '../SupportLine';
 import { useEntryKey } from '../useEntryMachines';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
@@ -218,6 +219,8 @@ export function TrainersScreen({ trainerId }: { trainerId?: string }) {
                     <Button variant="ghost" onClick={() => void reload()}>
                       Try again
                     </Button>
+                  ) : msg.id === 'trainers-not-ready' ? (
+                    <WriteToMettleUp center />
                   ) : undefined
                 }
               />

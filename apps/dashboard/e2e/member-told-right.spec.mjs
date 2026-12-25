@@ -1,7 +1,7 @@
 // R-1199 (openspec member-told-right), parts D2 and D3, on the real screens of the gym panel against the pretend gym server.
 //  4.1 A "please pay" request in the member's app goes away when the desk took the money or cancelled the plan, also when
 //      there was no internet or no answer; and never when the money was not saved, or when the request is a newer right one.
-//  4.2 "Meena opened WhatsApp: Plan ending, 10:00 am" shows on every device of the gym.
+//  4.2 "Meena opened WhatsApp with “Plan ending” (today, 10:00 am)" shows on every device of the gym.
 // The pretend /api/pay here closes requests by the rule of deploy/panel/pay.js settleForDesk (the real one has its own tests).
 // Made-up people only. Pictures go to e2e/.results/uat/told-right-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
@@ -93,7 +93,7 @@ async function goOnline(page) {
  * `settles`: each try to close, in order (`ok`: it was answered). `events`: closing and saving, in order. `noAnswer`: paths that get none.
  */
 function payDesk(server) {
-  const pay = { requests: [], settles: [], events: [], noAnswer: new Set(), refuse: false, refused: 0 };
+  const pay = { requests: [], settles: [], events: [], noAnswer: new Set(), refuse: false, refused: 0, paidOnline: null };
   const base = server.answer;
   server.answer = (fn, args) => {
     if (fn !== 'crm_push' || !args.p_records.some((r) => r.k === 'payment')) return base.call(server, fn, args);
@@ -125,6 +125,7 @@ function payDesk(server) {
         pay.requests.push(r);
         return json({ request: view(r) });
       }
+      if (path === 'settle' && pay.paidOnline) return json({ paidOnline: view(pay.paidOnline), closed: 0, onlineP: 0 });
       if (path === 'settle') {
         const before = body.agoS ? now - body.agoS * 1000 : Infinity;
         for (const r of pay.requests) {
@@ -278,6 +279,23 @@ test.describe('a request to pay', () => {
     await twoRounds(page, server);
     expect(pay.settles).toHaveLength(1);
     expect(await notes(page)).toEqual([]);
+  });
+
+  test('still works: she paid online a moment ago: the box says so and saves nothing', async ({ page }) => {
+    const { server, pay, plan } = await payGym(page);
+    await askInApp(page, pay, 1500);
+    Object.assign(pay.requests[0], { status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_1', paidAt: NOW.toISOString() });
+    [pay.paidOnline] = pay.requests;
+    const s = await openCollect(page);
+    await s.getByLabel('Amount received').fill('1500');
+    await s.getByRole('button', { name: 'Save payment' }).click();
+    const said = s.getByText(`${ASHA} has just paid ₹1,500 online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.`);
+    await see(said, { timeout: 15_000 });
+    await shot(page, 'phone-paid-online-a-moment-ago');
+    await settle(page);
+    expect(pay.settles.map((x) => x.body.ref)).toEqual([plan.id]);
+    expect(paid(server)).toEqual([]);
+    expect(pay.events).toEqual([]); // nothing was sent to be saved
   });
 
   test('the panel was opened without internet', async ({ page }) => {
@@ -516,6 +534,40 @@ test.describe('a request to pay', () => {
   }
 });
 
+// ---------------------------------------------------------------- "Gym closed" on the Messages page
+
+test('"Gym closed" as the 3rd message of the day: the page says it still rings; on a day with 10 messages it says it does not', async ({ page }) => {
+  const server = await openApp(page);
+  server.appMembers = [{ member_id: 'app-asha', name: ASHA, phone: '+919876543201', roster_id: null, joined_at: NOW.toISOString(), last_seen: NOW.toISOString(), orders: 0, spent_p: 0 }];
+  // Written yesterday and set for this morning, so today's own limit of 10 sent messages is not reached.
+  const news = (n) => ({
+    id: `news-${n}`, kind: 'announcement', title: `News ${n}`, body: '', createdAt: '2026-10-16T12:00:00+05:30', sendAt: '2026-10-17T08:00:00+05:30',
+    recipients: 1, seen: 0, withdrawn: false, toGroup: false, quiet: n > 2,
+  });
+  const line = page.getByTestId('message-nudge');
+  const writeOwn = async (count) => {
+    server.messages = Array.from({ length: count }, (_, i) => news(i + 1));
+    await fresh(page, 'phone', '/messages');
+    const own = page.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Write my own' });
+    await see(own, { timeout: 15_000 });
+    await own.click();
+    await page.getByRole('group', { name: 'Type of message' }).getByRole('button', { name: 'Gym closed', exact: true }).click();
+    await see(line, { timeout: 15_000 });
+  };
+  await startDemo(page);
+  await writeOwn(2);
+  await expect(line).toHaveText('This is your 3rd message today. A “Gym closed” message still shows a phone pop-up.');
+  await shot(page, 'phone-gym-closed-3rd');
+  const quiet = (nth) => `This is your ${nth} message today, so members get it in the app without a phone pop-up. Members who get many messages start to ignore them.`;
+  for (const kind of ['Announcement', 'Event']) {
+    await page.getByRole('group', { name: 'Type of message' }).getByRole('button', { name: kind, exact: true }).click();
+    await expect(line).toHaveText(quiet('3rd'));
+  }
+  await writeOwn(10);
+  await expect(line).toHaveText(quiet('11th'));
+  await shot(page, 'phone-gym-closed-full-day');
+});
+
 // ---------------------------------------------------------------- 4.2 who opened WhatsApp
 
 const RAVI = 'Ravi Kumar';
@@ -616,7 +668,7 @@ async function today(page, marks, size = 'phone') {
   await expect.poll(() => marks.reads, { timeout: 15_000 }).toBeGreaterThan(n);
 }
 
-const LINE = `${DESK.name} opened WhatsApp: Plan ending, 10:00 am`;
+const LINE = `${DESK.name} opened WhatsApp with “Plan ending” (today, 10:00 am)`;
 
 for (const size of SIZES) {
   test.describe(`who opened WhatsApp, ${size}`, () => {
@@ -634,7 +686,7 @@ for (const size of SIZES) {
       await see(box.getByRole('button', { name: 'Plan ending', pressed: true }));
       await expect(mark(box)).toHaveCount(0);
       expect(await opensWhatsApp(desk, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[ASHA]);
-      await expect(mark(box)).toHaveText(/^Sunita Verma opened WhatsApp: Plan ending, 10:\d\d am$/);
+      await expect(mark(box)).toHaveText(/^Sunita Verma opened WhatsApp with “Plan ending” \(today, 10:\d\d am\)$/);
       await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind, m.byName])).toEqual([[asha, 'ending', DESK.name]]);
       marks.list[0].at = NOW.getTime(); // the server's own clock
 
@@ -668,7 +720,7 @@ test.describe('who opened WhatsApp', () => {
     const { marks, asha } = await talkGym(page);
     await today(page, marks);
     await opensWhatsApp(page, messageLink(page, ASHA));
-    const plain = /^Ramesh Sharma opened WhatsApp, 10:\d\d am$/; // an empty chat: no message is named
+    const plain = /^Ramesh Sharma opened WhatsApp \(today, 10:\d\d am\)$/; // an empty chat: no message is named
     await expect(mark(rowOf(page, ASHA))).toHaveText(plain);
     await goTo(page, '/attendance/risk');
     await opensWhatsApp(page, messageLink(page, RAVI));
@@ -698,7 +750,7 @@ test.describe('who opened WhatsApp', () => {
     await expect(mark(list)).toHaveCount(0);
     await opensWhatsApp(page, list.getByRole('link', { name: 'Open WhatsApp for Dev Mehta' }));
     await see(list.getByText('2 of 3: Kabir Singh', { exact: true }));
-    await expect(mark(list)).toHaveText(`${DESK.name} opened WhatsApp: Plan ending, 9:30 am`);
+    await expect(mark(list)).toHaveText(`${DESK.name} opened WhatsApp with “Plan ending” (today, 9:30 am)`);
     await expect(list.getByRole('link', { name: 'Open WhatsApp for Kabir Singh' })).toHaveCount(1);
     await shot(page, 'phone-line-one-by-one');
     await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['kabir', 'ending'], ['dev', 'ending']]);
@@ -708,7 +760,7 @@ test.describe('who opened WhatsApp', () => {
     await see(list.getByText('2 of 3: Kabir Singh', { exact: true }));
     await list.getByRole('button', { name: 'Back', exact: true }).click();
     await see(list.getByText('1 of 3: Dev Mehta · done', { exact: true }));
-    await expect(mark(list)).toHaveText(/^Ramesh Sharma opened WhatsApp: Plan ending, 10:\d\d am$/);
+    await expect(mark(list)).toHaveText(/^Ramesh Sharma opened WhatsApp with “Plan ending” \(today, 10:\d\d am\)$/);
   });
 
   test('a server without the functions: no line, no error, and WhatsApp opens', async ({ page }) => {
@@ -749,7 +801,7 @@ test.describe('who opened WhatsApp', () => {
       if (lost) marks.lose = 1;
       else marks.down = true;
       await opensWhatsApp(page, messageLink(page, ASHA));
-      const plain = /^Ramesh Sharma opened WhatsApp, (9:5\d|10:\d\d) am$/;
+      const plain = /^Ramesh Sharma opened WhatsApp \(today, (9:5\d|10:\d\d) am\)$/;
       await expect(mark(rowOf(page, ASHA))).toHaveText(plain); // at once, without an answer
       await expect.poll(() => marks.tries.length).toBe(1);
       expect(marks.list).toHaveLength(lost ? 1 : 0);

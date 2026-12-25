@@ -64,6 +64,7 @@ import { SaveOnlinePayment } from '../pay/SaveOnlinePayment';
 import { savedReceipt } from '../pay/saveOnline';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
+import { navigate } from './router';
 import { useCrm } from '../store';
 import { t } from '../lang/lang';
 import type { Member } from '../types';
@@ -90,7 +91,7 @@ export function PlanRequestsCard() {
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   // desk-day-fixes: the plan is saved from the request, but this member could not be brought back to the Members list.
-  const [stillArchived, setStillArchived] = useState<string | null>(null);
+  const [stillArchived, setStillArchived] = useState<{ id: string; name: string } | null>(null);
   // The question takes the place of the button that was tapped, so the focus goes to its first button, once.
   const askBox = useRef<HTMLDivElement | null>(null);
   const focused = useRef<Question | null>(null);
@@ -205,7 +206,7 @@ export function PlanRequestsCard() {
 
   /** An archived member with a new plan is back on the Members list; when that fails, the card says what to tap. */
   const backOnList = async (member: Member): Promise<void> => {
-    if ((await bringBackAfterSale(member, setMemberArchived)) === 'still-archived') setStillArchived(member.fullName);
+    if ((await bringBackAfterSale(member, setMemberArchived)) === 'still-archived') setStillArchived({ id: member.id, name: member.fullName });
   };
 
   const approve = async (r: PlanRequestRow, now: CrmSnapshot, sellAnyway: boolean): Promise<void> => {
@@ -304,7 +305,12 @@ export function PlanRequestsCard() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
         {stillArchived !== null && (
           <div role="status" data-testid="request-still-archived" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
-            {t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: stillArchived })}
+            {t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: stillArchived.name })}
+            <div style={{ marginTop: space.sm }}>
+              <Button variant="ghost" onClick={() => navigate(`/members/${stillArchived.id}`)} data-testid="request-still-archived-open">
+                {t('Open member')}
+              </Button>
+            </div>
           </div>
         )}
         {(rows ?? []).map((r) => {

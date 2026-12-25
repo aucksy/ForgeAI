@@ -49,7 +49,7 @@ import {
 } from './adapter';
 import { authErrorCode, authErrorWords, PLAN_REFUSALS, RECEIPT_REFUSALS, SUSPENDED_WORDS } from '../auth/signin';
 import type { Role } from '../logic/receiptRules';
-import { todayISO, type DateISO } from '../logic/dates';
+import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
 import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
@@ -1514,6 +1514,12 @@ export class CloudCrmData implements CrmData {
       total.memberships += r.memberships;
       total.payments += r.payments;
       total.skipped += r.skipped;
+      for (const c of r.cameWithPlan ?? []) {
+        const came = (total.cameWithPlan ??= []);
+        const there = came.find((x) => x.id === c.id);
+        if (there) there.startsOn = maxDate(there.startsOn, c.startsOn);
+        else came.push({ ...c });
+      }
     }
     return total;
   }

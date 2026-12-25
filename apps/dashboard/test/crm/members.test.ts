@@ -1,3 +1,4 @@
+import { mobileOrAsTyped } from '@forgeai/theme';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -173,6 +174,36 @@ describe('validateMember', () => {
     const result = validateMember(form({ emergencyPhone: '98765 43211' }), TODAY);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.emergencyPhone).toBe('+919876543211');
+  });
+
+  it.each([
+    ['98765 43211', '+919876543211'],
+    ['098765 43210', '+919876543210'],
+    ['011 2345 6789', '011 2345 6789'],
+    ['+91 11 2345 6789', '+91 11 2345 6789'],
+    ['080 2345 6789', '080 2345 6789'],
+    ['  079  2345 6789 ', '079 2345 6789'],
+    // Known limit: the box cuts these two to ten digits that read as a mobile too.
+    [mobileOrAsTyped('+91 80 2345 6789'), '+918023456789'],
+    [mobileOrAsTyped('+91 79 2345 6789'), '+917923456789'],
+    ['', null],
+  ])('R-1207: the emergency number "%s" is saved as %s', (typed, saved) => {
+    expect(validateMember(form({ emergencyPhone: typed }), TODAY)).toMatchObject({ ok: true, value: { emergencyPhone: saved } });
+  });
+
+  it.each(['12345', '2345 6789', '011 2345 678'])('R-1207: the emergency number "%s" is refused, with what to type', (typed) => {
+    expect(validateMember(form({ emergencyPhone: typed }), TODAY)).toMatchObject({
+      ok: false,
+      field: 'emergencyPhone',
+      message: 'This emergency number looks wrong. Type a 10-digit mobile number, or a landline with its area code, like 011 2345 6789.',
+    });
+  });
+
+  it('R-1207: a saved landline and nothing changed: nothing is sent', () => {
+    const m = makeMember({ emergencyPhone: '011 2345 6789' });
+    const r = validateMember(memberToForm(m), TODAY);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(memberEditPatch(m, r.value, { passCompany: null })).toEqual({});
   });
 
   it('keeps only a recognised gender and treats anything else as unstated', () => {

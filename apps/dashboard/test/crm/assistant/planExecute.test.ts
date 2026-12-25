@@ -3,13 +3,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Action, ToolInputs } from '../../../src/crm/assistant/catalogue';
+import { cardsFor, chooseOnCard } from '../../../src/crm/assistant/conversation';
 import { executeTask, resetExecuteMemory, saveTask, type AssistWriter, type ExecuteDeps } from '../../../src/crm/assistant/execute';
 import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, messageWords, pickedPlan, planAction, type AddMemberDraft, type Draft, type MessageDraftA, type PlanData, type RenewDraft } from '../../../src/crm/assistant/plan';
 import { unpaidForMembership } from '../../../src/crm/logic/membership';
 import { formatINR } from '../../../src/crm/logic/money';
 import type { PayRequest } from '../../../src/crm/pay/payApi';
 import { whenWords, type SentMessage } from '../../../src/crm/shop/messages';
-import { makePlan } from '../fixtures';
+import { makeMember, makeMembership, makePayment, makePlan } from '../fixtures';
 import { fixtureGym, NOW, planData, TODAY } from './gym';
 
 const d = planData();
@@ -107,6 +108,90 @@ describe('drafts', () => {
 });
 
 // R-1201 (D4): price and joining fee come from the picked plan, by the rule of the Sell form.
+describe('R-1207: which plan the money is for', () => {
+  type Term = { id: string; name: string; from: string; to: string; priceP: number };
+  const GOLD: Term = { id: 'ms_gold', name: 'Gold', from: '2026-10-01', to: '2026-10-31', priceP: 100_000 };
+  const SILVER: Term = { id: 'ms_silver', name: 'Silver', from: '2026-11-01', to: '2026-11-30', priceP: 80_000 };
+  const GOLD_ASKS = 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026';
+  const SILVER_ASKS = 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026';
+  const NOTHING_OWED = 'Nothing is owed for this plan now. Open the member’s page to see what they still owe.';
+
+  /** Dev Patel with these terms; `paid` = the ids that are paid in full. */
+  const dev = (terms: Term[] = [GOLD, SILVER], paid: string[] = [], more: (s: ReturnType<typeof fixtureGym>) => void = () => {}): PlanData => {
+    const s = fixtureGym();
+    s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }));
+    for (const x of terms) {
+      s.memberships.push(makeMembership({ id: x.id, memberId: 'm_dev', planName: x.name, priceP: x.priceP, startsOn: x.from, endsOn: x.to }));
+      if (paid.includes(x.id)) s.payments.push(makePayment({ id: `p_${x.id}`, memberId: 'm_dev', membershipId: x.id, amountP: x.priceP, paidOn: TODAY }));
+    }
+    more(s);
+    return planData({ snapshot: s });
+  };
+  const pays = (amount: number): Action => ({ tool: 'record_payment', input: { member: 'Dev Patel', amount, method: 'cash', note: '' } });
+  const drafted = (data: PlanData, amount: number, said?: string) => {
+    const r = said === undefined ? planAction(pays(amount), data, 'r') : planAction(pays(amount), data, 'r', null, said);
+    if (r?.kind !== 'draft' || r.draft.tool !== 'record_payment') throw new Error(`no payment draft: ${JSON.stringify(r)}`);
+    return r.draft;
+  };
+  const planOf = (data: PlanData, amount: number, said?: string) => drafted(data, amount, said).membershipId;
+  const troubles = (data: PlanData, amount: number, said: string) => checkDraft(drafted(data, amount, said), data).problems.map((p) => [p.field, p.message.text]);
+
+  it('R-1207: a payment button pays its own plan', () => {
+    const both = dev();
+    expect(planOf(both, 800, SILVER_ASKS)).toBe('ms_silver');
+    expect(troubles(both, 800, SILVER_ASKS)).toEqual([]);
+    expect(planOf(both, 1000, GOLD_ASKS)).toBe('ms_gold');
+    expect(troubles(both, 1000, GOLD_ASKS)).toEqual([]);
+
+    // The plan of the button is paid by now: the card says so, and the money never goes to the other plan.
+    const goldPaid = dev([GOLD, SILVER], ['ms_gold']);
+    expect(planOf(goldPaid, 1000, GOLD_ASKS)).toBe('ms_gold');
+    expect(troubles(goldPaid, 1000, GOLD_ASKS)).toEqual([['membershipId', NOTHING_OWED]]);
+    const silverPaid = dev([GOLD, SILVER], ['ms_silver']);
+    expect(planOf(silverPaid, 800, SILVER_ASKS)).toBe('ms_silver');
+    expect(troubles(silverPaid, 800, SILVER_ASKS)).toEqual([['membershipId', NOTHING_OWED]]);
+
+    // No request is known: the oldest unpaid plan.
+    expect(planOf(both, 800)).toBe('ms_gold');
+  });
+
+  it('R-1207: a plan named in his own words', () => {
+    const both = dev();
+    expect(planOf(both, 800, 'dev paid 800 for silver')).toBe('ms_silver');
+    expect(planOf(both, 800, 'Dev paid 800 for Silver.')).toBe('ms_silver');
+    expect(planOf(both, 800, 'Dev paid 800')).toBe('ms_gold');
+    expect(planOf(both, 800, 'Dev paid 800 for Gold and Silver')).toBe('ms_gold');
+    expect(planOf(both, 800, 'Dev paid 800 for Silverline')).toBe('ms_gold'); // whole words only
+    const plus: Term = { ...SILVER, id: 'ms_plus', name: 'Gold Plus' };
+    expect(planOf(dev([GOLD, plus]), 800, 'dev paid 800 for gold plus')).toBe('ms_plus');
+    const monthly = [{ ...GOLD, id: 'ms_oct', name: 'Monthly' }, { ...SILVER, id: 'ms_nov', name: 'Monthly' }];
+    expect(planOf(dev(monthly), 800, 'dev paid 800 for monthly')).toBe('ms_oct');
+  });
+
+  it('R-1207: with two payments in one request, a named plan steers neither', () => {
+    const data = dev([GOLD, SILVER], [], (s) => {
+      s.members.push(makeMember({ id: 'm_rahul_2', fullName: 'Rohan Iyer', phone: '+919800000024' }));
+      s.memberships.push(makeMembership({ id: 'ms_rohan', memberId: 'm_rahul_2', planName: 'Silver', priceP: 80_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }));
+    });
+    const rohan: Action = { tool: 'record_payment', input: { member: 'Rohan Iyer', amount: 800, method: 'cash', note: '' } };
+    let n = 0;
+    const cards = cardsFor([rohan, pays(500)], data, () => `id${(n += 1)}`, 'Rohan paid 800 for Silver and Dev paid 500');
+    const plans = cards.map((c) => (c.kind === 'draft' && c.result.kind === 'draft' && c.result.draft.tool === 'record_payment' ? c.result.draft.membershipId : c.kind));
+    expect(plans).toEqual(['ms_rohan', 'ms_gold']);
+  });
+
+  it('R-1207: the card keeps the request, so the plan stays after "Which Dev Patel?"', () => {
+    const data = dev([GOLD, SILVER], [], (s) => s.members.push(makeMember({ id: 'm_dev_2', fullName: 'Dev Patel', phone: '+919800000023' })));
+    let n = 0;
+    const [card] = cardsFor([pays(800)], data, () => `id${(n += 1)}`, SILVER_ASKS);
+    if (card?.kind !== 'draft') throw new Error('no draft card');
+    expect(card.said).toBe(SILVER_ASKS);
+    expect(card.result.kind).toBe('choose');
+    const picked = chooseOnCard(card, 'm_dev', data);
+    expect(picked.kind === 'draft' && picked.result).toMatchObject({ kind: 'draft', draft: { memberId: 'm_dev', membershipId: 'ms_silver', amountP: 80_000 } });
+  });
+});
+
 describe('another plan brings its own fee', () => {
   const s = fixtureGym();
   const gold = makePlan({ id: 'plan_gold', name: 'Gold', priceP: 200_000, joiningFeeP: 50_000, sortOrder: 4 });

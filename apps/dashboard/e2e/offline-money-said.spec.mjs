@@ -480,7 +480,7 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
 
   await b.getByRole('button', { name: 'Remove from this device' }).tap();
   await expect(page.getByTestId('held-remove-question')).toHaveText(
-    'Remove Ravi Kumar from this device for good? Their plan and ₹2,000 taken on 17 Oct 2026 will be gone too. They were never saved.',
+    'Remove Ravi Kumar from this device for good? Their plan and ₹2,000 taken on 17 Oct 2026 will be gone too. They were never saved. The member may have a receipt for this money. Tell them first.',
   );
   await shot(page, 'phone-new-member-remove-question', false);
   await b.getByRole('button', { name: 'Keep it' }).tap();

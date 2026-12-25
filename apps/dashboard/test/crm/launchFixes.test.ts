@@ -210,7 +210,7 @@ describe('Monday summary', () => {
     expect(n).toMatchObject({ collectedP: 100000, newMembers: 1, checkIns: 1, duesP: 20000, duesPeople: 1, endingThisWeek: 1 });
     const text = weekSummaryText('Iron Temple', n);
     expect(text.split('\n')[0]).toBe('Iron Temple: last week (26 Oct to 1 Nov)');
-    expect(text).toContain('Money collected: ₹1,000');
+    expect(text).toContain('Fees collected: ₹1,000');
     expect(text).toContain('Fees still due today: ₹200 from 1 member');
   });
 });

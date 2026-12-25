@@ -160,7 +160,7 @@ function DeviceSwitch({ apiKey, gymId, on, setOn, asked }: { apiKey: string; gym
           </Button>
           {rings ? (
             <Button data-testid="alerts-quiet-page" variant="ghost" disabled={busy} needsInternet onClick={turnOff}>
-              {W.turnOff}
+              {t(W.stopSound)}
             </Button>
           ) : null}
         </div>

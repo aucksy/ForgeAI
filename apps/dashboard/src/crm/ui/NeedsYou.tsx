@@ -64,6 +64,7 @@ import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
+import { alertSound } from './alertSound';
 import { landOn, ringRow } from './landOn';
 import { showNotice } from './notice';
 import { askRow, openPanelRoute } from './openRequest';
@@ -131,28 +132,9 @@ export function useNeedsYou(): NeedsValue {
   return useContext(NeedsContext) ?? EMPTY;
 }
 
-/** A short two-note chime made in the browser (no sound file). Logged when the browser refuses. */
+/** Two short notes made in the browser (ui/alertSound.ts, no sound file). */
 function chime(): void {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    [660, 880].forEach((hz, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = hz;
-      const at = ctx.currentTime + i * 0.18;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.17);
-    });
-    window.setTimeout(() => void ctx.close(), 800);
-  } catch (e) {
-    console.warn('[needs] sound not played', e);
-  }
+  void alertSound.chime();
 }
 
 function canNotify(): boolean {
@@ -189,6 +171,8 @@ function ringAlerts(off: boolean, fresh: GymAlert[]): void {
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
+  // R-1207: the first tap or key after the page is loaded lets the alert sound play.
+  useEffect(() => (key ? alertSound.arm() : undefined), [key]);
   const role = useRole();
   const { orders, refreshOrders } = useShop();
   const ordersRef = useRef(refreshOrders);
@@ -650,6 +634,7 @@ function alertState(): AlertState {
 /** The list at the top of Today. Hidden when nothing waits. */
 export function NeedsYouCard() {
   const { items, devices, elsewhere, readSettings } = useNeedsYou();
+  const gymName = useCrm().snapshot.gym.name;
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -659,6 +644,8 @@ export function NeedsYouCard() {
   const [lostNote, setLostNote] = useState<string | null>(null);
   // Turned on again from here: say so once ("Alerts are on for this device.") instead of the card just vanishing.
   const [lostOn, setLostOn] = useState(false);
+  // R-1207: a new request came, but the browser played no sound: nobody has tapped on this page yet.
+  const soundBlocked = useSyncExternalStore(alertSound.subscribe, alertSound.blocked, () => false);
   const lines = needsLines(items);
   // R-1200: no phone or computer of the gym gets alerts.
   const nobody = devices === 0;
@@ -723,6 +710,15 @@ export function NeedsYouCard() {
           : null;
 
   const small = { margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary } as const;
+  // Turned on just now and nothing else waits: good news, so no red edge and no "Needs you".
+  if (lostOn && !lost && !nobody && lines.length === 0) {
+    return (
+      <Card style={{ marginBottom: space.lg }}>
+        <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t(PUSH_WORDS.onTitle)}</h2>
+        <p style={{ ...small, marginTop: space.sm }}>{t(PUSH_WORDS.onNow)}</p>
+      </Card>
+    );
+  }
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.critical }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{W.title}</h2>
@@ -754,16 +750,21 @@ export function NeedsYouCard() {
         ))}
       </ul>
       ) : null}
+      {soundBlocked ? (
+        <p role="status" data-testid="needs-sound-blocked" style={{ ...small, marginTop: space.sm }}>
+          {t('Tap anywhere on this page to turn the alert sound on.')}
+        </p>
+      ) : null}
       {nobody ? (
         <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }} data-testid="needs-nobody-told">
-          <p style={{ ...small, fontSize: 14, color: color.ink }}>{t(PUSH_WORDS.nobodyTold)}</p>
+          <p style={{ ...small, fontSize: 14, color: color.ink }}>{elsewhere ? t(PUSH_WORDS.nobodyToldAt, { gym: gymName }) : t(PUSH_WORDS.nobodyTold)}</p>
           {cannot !== null ? (
             <p style={small}>{cannot}</p>
           ) : (
             <>
               {lostNote ? <p style={small}>{lostNote}</p> : null}
-              <div>
-                <Button data-testid="nobody-turn-on" variant="ghost" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
+              <div style={{ marginTop: space.sm }}>
+                <Button data-testid="nobody-turn-on" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
                   {PUSH_WORDS.turnOn}
                 </Button>
               </div>

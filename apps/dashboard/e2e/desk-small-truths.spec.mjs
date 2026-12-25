@@ -137,7 +137,7 @@ for (const look of LOOKS) {
       await fresh(page, look, '/settings/timings');
       await mark(page);
       await main(page).getByRole('button', { name: /^Morning and evening/ }).tap();
-      await see(main(page).getByText(/^Not saved yet\. After you save, members see:/));
+      await see(main(page).getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/));
       const closes = main(page).getByLabel('Monday closes', { exact: true });
       await closes.fill('10:30');
       await shot(page, look, 'timings-not-saved', main(page).getByText(/^Not saved yet\./));
@@ -237,6 +237,55 @@ for (const look of LOOKS) {
       await expect(reloadButton(page)).toBeEnabled({ timeout: 20_000 });
       await expect.poll(() => server.rows('member').length).toBe(2);
       expect(await sameLoad(page)).toBe(true);
+    });
+
+    test('typing alone asks, and so does a colour picked in Branding; after Save nothing is asked', async ({ page }) => {
+      await openApp(page);
+      const our = await site(page);
+      await startOnlineGym(page);
+      await fresh(page, look, '/settings');
+      our.now = 'newer';
+      await wait(page, HOUR_AND_MORE);
+      await see(line(page));
+      await mark(page);
+      const asked = [];
+      page.on('dialog', (d) => {
+        asked.push(d.message());
+        void d.dismiss();
+      });
+
+      // Settings does not say by itself that it holds work, so only the typing makes the question.
+      const gstin = main(page).getByLabel('GSTIN (optional)');
+      await gstin.fill('08ABC');
+      await reloadButton(page).tap();
+      expect(asked).toEqual([ASK]);
+      await expect(gstin).toHaveValue('08ABC');
+      expect(await sameLoad(page)).toBe(true);
+
+      // A colour is picked. Only "change" is sent, not "input": so nothing counts as typed, and Branding itself must say it.
+      await go(page, '/settings/branding');
+      const picker = main(page).getByLabel('Your brand colour: picker');
+      await see(picker, { timeout: 15_000 });
+      await picker.evaluate((el) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '#15803d');
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      const code = main(page).getByRole('textbox', { name: 'Your brand colour', exact: true });
+      await expect(code).toHaveValue('#15803D');
+      await reloadButton(page).tap();
+      expect(asked).toEqual([ASK, ASK]);
+      await expect(code).toHaveValue('#15803D');
+      expect(await sameLoad(page)).toBe(true);
+
+      // Saved: the page loads new, with no question.
+      const save = main(page).getByRole('button', { name: 'Save', exact: true });
+      await save.tap();
+      await expect(save).toBeDisabled();
+      await expect(save).toHaveText('Save');
+      our.now = 'same';
+      await reloadButton(page).tap();
+      await expect.poll(() => sameLoad(page).catch(() => true), { timeout: 15_000 }).toBe(false);
+      expect(asked).toHaveLength(2);
     });
 
     test('a payment waits, then Reload: it is still there and is sent once', async ({ page }) => {
@@ -362,7 +411,7 @@ for (const look of LOOKS) {
       const said = pay.getByText('The internet dropped while saving', { exact: false });
       await see(said, { timeout: 25_000 });
       await expect(said).toContainText('Don\'t take this payment again');
-      await expect(pay.getByText('has no dues', { exact: false })).toHaveCount(0);
+      await expect(pay.getByText('owes nothing now', { exact: false })).toHaveCount(0);
       await shot(page, look, 'payment-dropped', said);
       // It is sent once, by itself, when the internet is back.
       await pay.getByRole('button', { name: 'Close' }).tap();
@@ -439,6 +488,7 @@ for (const look of LOOKS) {
 
       // All is sent: it opens again by itself, with no reload.
       first.hqStatus = 'active';
+      await wait(page, 61_000); // the panel tries again by itself, at most a minute later
       await expect(openNew).toBeEnabled({ timeout: 25_000 });
       expect(first.rows('payment').filter((p) => p.amountP === 100_000)).toHaveLength(1);
 
@@ -468,6 +518,32 @@ for (const look of LOOKS) {
 
       await page.getByTestId('branch-open').first().tap();
       await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+    });
+
+    test('no internet after "Add branch": Open is grey with "Needs internet", and no line about sending', async ({ page }) => {
+      const net = new BranchNetwork();
+      await net.attach(page.context());
+      await fixClock(page, NOW);
+      await page.goto('./');
+      await startOnlineGym(page, { gym: 'Shakti Gym' });
+      await fresh(page, look, '/settings');
+      await main(page).getByRole('button', { name: 'Add a branch' }).tap();
+      const s = sheet(page, 'Add a branch');
+      await s.getByLabel('Branch name').fill('Shakti Gym, Vaishali');
+      await s.getByRole('button', { name: 'Add branch' }).tap();
+      await expect(s).toBeHidden();
+      const openNew = page.getByTestId('branch-open-new');
+      await expect(openNew).toBeEnabled();
+      const added = main(page).getByRole('status').filter({ hasText: 'Shakti Gym, Vaishali is added.' });
+      await expect(added).not.toContainText('Needs internet');
+
+      await page.route(/\/rest\/v1\/rpc\//, (route) => route.abort('internetdisconnected'));
+      await page.context().setOffline(true);
+      await knowsOffline(page);
+      await expect(openNew).toBeDisabled();
+      await expect(added).toContainText('Needs internet');
+      await expect(page.getByText('Another branch opens when everything saved on this device is sent.')).toHaveCount(0);
+      await shot(page, look, 'branch-added-offline', openNew);
     });
 
     test('no AI credits: Help starts the message, and the assistant is still there', async ({ page }) => {
@@ -533,11 +609,11 @@ for (const look of LOOKS) {
       await startOnlineGym(page);
       const people = (n) =>
         Array.from({ length: n }, (_, i) => ({ member_id: `app-${i}`, name: `Sample Person ${i}`, phone: `+9198292${10_000 + i}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }));
-      const NOBODY = 'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).';
+      const NOBODY = 'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. To bring members in, open “Invite members” (on a phone, it is under More).';
       const JOINED = { 1: '1 member has joined your gym in the MettleUp app.', 12: '12 members have joined your gym in the MettleUp app.' };
       const PAGES = [
         ['branding', '/settings/branding', 'They can see this.'],
-        ['timings', '/settings/timings', 'They can see this.'],
+        ['timings', '/settings/timings', 'They will see this after you save.'],
         ['challenges', '/challenges', 'They can see this.'],
         ['reminders', '/messages', 'They get these if reminders are on in their app.'],
       ];
@@ -550,7 +626,7 @@ for (const look of LOOKS) {
           server.appMembers = people(n);
           await openPage(path);
           await expect(reach(page), `${name}, ${n}`).toHaveCount(1, { timeout: 15_000 });
-          await expect(reach(page)).toHaveText(n === 0 ? NOBODY : `${JOINED[n]} ${second}`);
+          await expect(reach(page)).toHaveText(n === 0 ? (name === 'reminders' ? NOBODY.replace('sees this', 'gets these') : NOBODY) : `${JOINED[n]} ${second}`);
           if (n !== 1) await shot(page, look, `reach-${name}-${n}`, reach(page));
         }
       }

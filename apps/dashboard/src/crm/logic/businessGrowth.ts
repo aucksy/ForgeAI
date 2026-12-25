@@ -3,7 +3,7 @@
  *
  * Month by month, six numbers, each read from the rows the admin app already holds (no server or
  * database change):
- *  - Money collected      receipts by their date; cancelled (voided) receipts never count
+ *  - Fees collected       receipts by their date; cancelled (voided) receipts never count
  *                         (the Money screen's collectionSummary rule)
  *  - Active members       members with a running plan on the month's last day (today for this month)
  *  - New members          members whose join date falls in the month
@@ -444,7 +444,7 @@ export function growthReport(s: GrowthSnapshot, today: DateISO): GrowthReport {
 export function metricLabel(metric: GrowthMetric): string {
   switch (metric) {
     case 'money':
-      return 'Money collected';
+      return 'Fees collected';
     case 'active':
       return 'Active members';
     case 'joined':
@@ -513,7 +513,7 @@ export function summaryLines(r: GrowthReport): string[] {
   const dir = (a: number, b: number) => (a > b ? 'up' : 'down');
   const money = c.money;
   if (money.change !== null && money.after !== null && money.before !== null) {
-    lines.push(money.change === 0 ? 'Money collected: about the same each month' : `Money collected: ${dir(money.after, money.before)} ${Math.abs(money.change)}% a month`);
+    lines.push(money.change === 0 ? 'Fees collected: about the same each month' : `Fees collected: ${dir(money.after, money.before)} ${Math.abs(money.change)}% a month`);
   }
   const active = c.active;
   if (active.after !== null && active.before !== null && active.before > 0) {
@@ -567,7 +567,7 @@ export const GROWTH_CSV_HEADERS = [
   'Month',
   'Part',
   'Month finished',
-  'Money collected (INR)',
+  'Fees collected (INR)',
   'Active members at month end',
   'New members',
   'Plans ended',

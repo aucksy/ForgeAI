@@ -13,7 +13,7 @@ import { dialMobileInput } from '@forgeai/theme';
 
 import { useCan } from '../../auth/AuthProvider';
 import { useCrm } from '../../store';
-import { formatDay, relativeDay } from '../../logic/dates';
+import { dateISOFromEpoch, formatDay, relativeDay } from '../../logic/dates';
 import {
   asLostReason,
   asSource,
@@ -40,11 +40,11 @@ import {
   type EnquiryFilter,
   type EnquiryFormDraft,
 } from '../../logic/enquiries';
-import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, referralOf, type FriendReward } from '../../logic/referrals';
+import { friendReward, invitedAgainOf, invitedAgainWords, referralOf, rewardLineFor, type ByHand, type FriendReward } from '../../logic/referrals';
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
-import { deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
+import { LATE_SAVE_WORDS, deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
 import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
 import { useOffline } from '../offlineContext';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
@@ -127,7 +127,7 @@ export function EnquiriesScreen({
   /** R-687: from /enquiries/find/<name>: a bell card's person, or the one the Assistant just saved. */
   find?: string;
 } = {}) {
-  const { snapshot, today, updateEnquiry, extendMembership } = useCrm();
+  const { snapshot, today, updateEnquiry, extendMembership, freshSnapshot } = useCrm();
   const enquiries = snapshot.enquiries ?? [];
   // F147: adding free days to a plan is the owner's (the same right as "Freeze / extra days").
   const canReward = useCan()('freeze');
@@ -256,9 +256,10 @@ export function EnquiriesScreen({
   /**
    * F147: the owner's one tap. The days go on the member's plan as ordinary "extra days" (the note names
    * the friend), then the enquiry remembers it so the offer never shows again. A second tap after a lost
-   * save finds the note already on the plan and only marks the enquiry.
+   * save finds the note already on the plan and only marks the enquiry. R-1207: `byHand` = "Yes, it is done".
    */
-  const giveReward = (e: Enquiry) => giveFriendReward(e, snapshot, today, extendMembership, updateEnquiry);
+  const giveReward = (e: Enquiry, byHand: ByHand | null) =>
+    giveFriendReward(e, snapshot, today, extendMembership, updateEnquiry, byHand, freshSnapshot);
 
   /** After "Add as member": a referred friend opens the thank-you first, when there is one to give. */
   const joined = (e: Enquiry, member: Member) => {
@@ -424,7 +425,7 @@ export function EnquiriesScreen({
           reward={friendReward(thankingEnquiry, snapshot, today)}
           friendName={thankingEnquiry.name}
           afterJoin={thanking.memberId !== null}
-          onGive={() => giveReward(thankingEnquiry)}
+          onGive={(byHand) => giveReward(thankingEnquiry, byHand)}
           onClose={() => {
             const next = thanking.memberId;
             setThanking(null);
@@ -436,21 +437,45 @@ export function EnquiriesScreen({
   );
 }
 
-/** F147: the owner's one tap (see giveReward above). Shared with Today's "Joined online" (R-513). */
+/** R-1207 (D18): what the thank-you did. 'already': the days were given before, and none was added now. */
+type ThankResult = { kind: 'added'; days: number; to: string } | { kind: 'already' };
+
+/**
+ * F147: the owner's one tap (see giveReward above). Shared with Today's "Joined online" (R-513). With `byHand` (days the
+ * owner gave by hand were the thank-you) no day is added. The answer is read from the newest records: another desk may
+ * have answered the same question a second ago.
+ */
 async function giveFriendReward(
   e: Enquiry,
   snapshot: CrmSnapshot,
   today: string,
   extendMembership: (membershipId: string, days: number, reason: string) => Promise<unknown>,
   updateEnquiry: (id: string, patch: { referral: NonNullable<Enquiry['referral']> }) => Promise<unknown>,
-): Promise<void> {
+  byHand: ByHand | null,
+  freshSnapshot: () => Promise<CrmSnapshot>,
+): Promise<ThankResult> {
   const r = friendReward(e, snapshot, today);
   const ref = referralOf(e);
-  if (r.kind !== 'ready' || !ref) return;
-  if (!alreadyRewarded(snapshot.memberships, r.member.id, e.name)) {
-    await extendMembership(r.membership.id, r.days, r.reason);
+  // Another desk answered while this sheet was open.
+  if (r.kind === 'given') return { kind: 'already' };
+  if (r.kind !== 'ready' || !ref) throw new Error(t('Could not add the free days. Try again.'));
+  // A first tap can have added the days and then failed: those days count, also when he now says "Yes, it is done".
+  const done = rewardLineFor(snapshot.memberships, snapshot.enquiries ?? [], r.member.id, e);
+  if (!byHand && !done) await extendMembership(r.membership.id, r.days, r.reason);
+  const rewardGiven = done
+    ? { days: done.days, membershipId: done.membership.id, on: today }
+    : byHand
+    ? { days: byHand.days, membershipId: byHand.membershipId, on: byHand.at === null ? today : dateISOFromEpoch(byHand.at) }
+    : { days: r.days, membershipId: r.membership.id, on: today };
+  await updateEnquiry(e.id, { referral: { ...ref, rewardGiven } });
+  try {
+    const now = await freshSnapshot();
+    const line = rewardLineFor(now.memberships, now.enquiries ?? [], r.member.id, e);
+    return line ? { kind: 'added', days: line.days, to: line.membership.endsOn } : { kind: 'already' };
+  } catch {
+    // Saved, but the newest records could not be read: what this desk did itself.
+    return byHand ? { kind: 'already' } : { kind: 'added', days: r.days, to: r.newEnd };
   }
-  await updateEnquiry(e.id, { referral: { ...ref, rewardGiven: { days: r.days, membershipId: r.membership.id, on: today } } });
 }
 
 /**
@@ -471,7 +496,7 @@ export function MakeMemberFlow({
   onClose: () => void;
   onError: (message: string) => void;
 }) {
-  const { snapshot, today, updateEnquiry, extendMembership } = useCrm();
+  const { snapshot, today, updateEnquiry, extendMembership, freshSnapshot } = useCrm();
   const canReward = useCan()('freeze');
   const [thankFor, setThankFor] = useState<string | null>(null);
   const thanking = useRef(false);
@@ -483,7 +508,7 @@ export function MakeMemberFlow({
         reward={friendReward(fresh, snapshot, today)}
         friendName={fresh.name}
         afterJoin
-        onGive={() => giveFriendReward(fresh, snapshot, today, extendMembership, updateEnquiry)}
+        onGive={(byHand) => giveFriendReward(fresh, snapshot, today, extendMembership, updateEnquiry, byHand, freshSnapshot)}
         onClose={() => {
           onClose();
           navigate(`/members/${thankFor}`);
@@ -846,15 +871,45 @@ function EnquiryRow({
 
 /** F147: why the thank-you is not offered on a joined friend's row (or that it was given). */
 function rewardNote(r: Exclude<FriendReward, { kind: 'none' } | { kind: 'ready' }>): string {
-  const days = `${r.days} free ${r.days === 1 ? 'day' : 'days'}`;
+  const vars = { by: r.by, n: r.days };
+  const one = r.days === 1;
   switch (r.kind) {
     case 'given':
-      return `${r.by} got ${days} for this friend.`;
+      return t(one ? '{by} got 1 free day for this friend.' : '{by} got {n} free days for this friend.', vars);
     case 'no_member':
-      return `${r.by} is not on your member list, so the ${days} cannot be added here.`;
+      return t(
+        one
+          ? '{by} is not on your member list, so the 1 free day cannot be added here.'
+          : '{by} is not on your member list, so the {n} free days cannot be added here.',
+        vars,
+      );
     case 'no_plan':
-      return `${r.by} has no plan running, so there is nothing to add the ${days} to. Add them by hand when ${r.by} renews.`;
+      return t(
+        one
+          ? '{by} has no plan running, so there is nothing to add the 1 free day to. Add it by hand when {by} renews.'
+          : '{by} has no plan running, so there is nothing to add the {n} free days to. Add them by hand when {by} renews.',
+        vars,
+      );
   }
+}
+
+/** R-1207 (D18): the question about days given by hand. With a date only when the plan says when. */
+function byHandQuestion(x: ByHand, by: string, friend: string): string {
+  const one = x.days === 1;
+  if (x.at === null) {
+    return t(
+      one
+        ? '{by} also got 1 extra day by hand. Was that the thank-you for {friend}?'
+        : '{by} also got {n} extra days by hand. Was that the thank-you for {friend}?',
+      { by, n: x.days, friend },
+    );
+  }
+  return t(
+    one
+      ? '{by} got 1 extra day on {date}, after {friend} joined. Was that the thank-you for {friend}?'
+      : '{by} got {n} extra days on {date}, after {friend} joined. Was that the thank-you for {friend}?',
+    { by, n: x.days, date: formatDay(dateISOFromEpoch(x.at)), friend },
+  );
 }
 
 function StatusPill({ bucket, declined }: { bucket: ReturnType<typeof enquiryBucket>; declined?: boolean }) {
@@ -1045,6 +1100,7 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
   // After a call the box starts empty: today's date would change nothing.
   const [custom, setCustom] = useState(!afterContact && enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
   const [error, setError] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const save = async (date: string) => {
@@ -1058,11 +1114,13 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
     }
     setSaving(true);
     setError(null);
+    setEarlier(false);
     try {
       await updateEnquiry(enquiry.id, { followUpOn: date });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save that.');
+      if (e instanceof Error && e.message === LATE_SAVE_WORDS) setEarlier(true);
+      else setError(e instanceof Error ? e.message : 'Could not save that.');
     } finally {
       setSaving(false);
     }
@@ -1086,11 +1144,17 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
       <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         {afterContact
           ? t(
-              'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.',
+              'When do you want to call {name} again? Tap a day to save it, or pick a date and tap “Save date”. If they want to join or said no, tap “Cancel” and use the buttons under their name.',
               { name: enquiry.name },
             )
-          : 'Pick a day. One tap saves it.'}
+          : t('Tap a day to save it, or pick a date and tap “Save date”.')}
       </p>
+      {/* An earlier change went through and this one was stopped: not a fault of the date box. */}
+      {earlier && (
+        <p role="alert" data-testid="follow-up-earlier" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+          {t('An earlier change was saved just now, because the internet came back. This day is not saved. Tap “Cancel”, look at the call-back day of {name}, and set the day again if it is wrong.', { name: enquiry.name })}
+        </p>
+      )}
       <div style={{ ...actionsGrid, marginTop: space.md }}>
         {followUpPicks(today).map((p) => (
           <Button key={p.date} variant="ghost" onClick={() => void save(p.date)} disabled={saving}>
@@ -1278,10 +1342,11 @@ function ConvertFlow({
 /**
  * One tap by the owner: add the gym's free days to the plan of the member who invited this friend.
  * Opens right after "Add as member" for a referred friend, or from the joined row's button. Never
- * automatic; "Not now" leaves the button on the row for later.
+ * automatic; "Not now" leaves the button on the row for later. R-1207 (D18): when the member got days by hand
+ * after the friend joined, it first asks whether those were the thank-you. A question, never a block.
  */
 function ThankSheet({
-  reward,
+  reward: live,
   friendName,
   afterJoin,
   onGive,
@@ -1291,66 +1356,99 @@ function ThankSheet({
   friendName: string;
   /** Opened straight after "Add as member": closing opens the new member's page. */
   afterJoin: boolean;
-  onGive: () => Promise<void>;
+  onGive: (byHand: ByHand | null) => Promise<ThankResult>;
   onClose: () => void;
 }) {
+  // Read once, so the words do not change while a save runs.
+  const [first, setFirst] = useState<FriendReward | null>(live.kind === 'ready' ? live : null);
+  if (!first && live.kind === 'ready') setFirst(live);
+  const byHand = first?.kind === 'ready' ? first.byHand : null;
+  const by = first?.kind === 'ready' ? first.by : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ by: string; days: number; to: string } | null>(null);
+  const [done, setDone] = useState<ThankResult | null>(null);
+  const reward = busy && first ? first : live;
   const p = { margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' } as const;
-  const closeWords = afterJoin ? `Open ${friendName}` : 'Close';
+  const closeWords = afterJoin ? t('Open {friend}', { friend: friendName }) : t('Close');
 
   if (done) {
     return (
-      <Sheet title="Free days added" onClose={onClose} footer={<Button onClick={onClose}>{closeWords}</Button>}>
-        <p style={p}>{`${done.by} got ${done.days} free ${done.days === 1 ? 'day' : 'days'}. Their plan now ends on ${formatDay(done.to)}.`}</p>
+      <Sheet
+        title={done.kind === 'added' ? t('Free days added') : t('Marked as given')}
+        onClose={onClose}
+        footer={<Button onClick={onClose} data-testid="thank-done-close">{closeWords}</Button>}
+      >
+        <p style={p}>
+          {done.kind === 'already'
+            ? t('{by} already got the days for {friend}. No more days were added.', { by, friend: friendName })
+            : t(
+                done.days === 1
+                  ? '{by} got 1 free day. Their plan now ends on {day}.'
+                  : '{by} got {n} free days. Their plan now ends on {day}.',
+                { by, n: done.days, day: formatDay(done.to) },
+              )}
+        </p>
       </Sheet>
     );
   }
   if (reward.kind !== 'ready') {
     return (
-      <Sheet title="Free days" onClose={onClose} footer={<Button onClick={onClose}>{closeWords}</Button>}>
-        <p style={p}>{reward.kind === 'none' ? 'There are no free days to give for this friend.' : rewardNote(reward)}</p>
+      <Sheet title={t('Free days')} onClose={onClose} footer={<Button onClick={onClose} data-testid="thank-none-close">{closeWords}</Button>}>
+        <p style={p}>{reward.kind === 'none' ? t('There are no free days to give for this friend.') : rewardNote(reward)}</p>
       </Sheet>
     );
   }
-  const days = `${reward.days} free ${reward.days === 1 ? 'day' : 'days'}`;
+  const one = reward.days === 1;
+  const give = async (answer: ByHand | null) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setDone(await onGive(answer));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('Could not add the free days. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Sheet
-      title={`Thank ${reward.by}`}
+      title={t('Thank {by}', { by: reward.by })}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>
-            Not now
+            {t('Not now')}
           </Button>
-          <Button
-            wrap
-            needsInternet
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              try {
-                await onGive();
-                setDone({ by: reward.by, days: reward.days, to: reward.newEnd });
-              } catch (e) {
-                setError(e instanceof Error ? e.message : 'Could not add the free days. Try again.');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {`Give ${days}`}
+          {byHand && (
+            <Button wrap variant="ghost" needsInternet disabled={busy} onClick={() => void give(byHand)} data-testid="thank-by-hand">
+              {t('Yes, it is done')}
+            </Button>
+          )}
+          <Button wrap needsInternet disabled={busy} onClick={() => void give(null)} data-testid="thank-give">
+            {byHand
+              ? t(one ? 'No, give 1 free day' : 'No, give {n} free days', { n: reward.days })
+              : t(one ? 'Give 1 free day' : 'Give {n} free days', { n: reward.days })}
           </Button>
         </>
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <p style={p}>{`${friendName} joined. ${reward.by} invited them from the MettleUp app.`}</p>
-      <p style={p}>{`${reward.by}’s plan ends on ${formatDay(reward.membership.endsOn)}. With ${days} it ends on ${formatDay(reward.newEnd)}.`}</p>
+      {byHand && (
+        <p data-testid="friend-by-hand" style={{ ...p, fontWeight: 700 }}>
+          {byHandQuestion(byHand, reward.by, friendName)}
+        </p>
+      )}
+      <p style={p}>{t('{friend} joined. {by} invited them from the MettleUp app.', { friend: friendName, by: reward.by })}</p>
+      <p style={p}>
+        {t(
+          one
+            ? '{by}’s plan ends on {end}. With 1 free day it ends on {newEnd}.'
+            : '{by}’s plan ends on {end}. With {n} free days it ends on {newEnd}.',
+          { by: reward.by, n: reward.days, end: formatDay(reward.membership.endsOn), newEnd: formatDay(reward.newEnd) },
+        )}
+      </p>
       <p style={{ ...p, fontSize: 13, color: color.inkSecondary }}>
-        You set these free days in Settings → Member app. If you tap Not now, you can still give them later from this enquiry.
+        {t('You set these free days in Settings → Member app. If you tap Not now, you can still give them later from this enquiry.')}
       </p>
     </Sheet>
   );

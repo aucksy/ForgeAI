@@ -97,6 +97,14 @@ describe('desk-day-fixes: the plans the import will make, with their lengths', (
   it('the gym has a plan of that name', async () => {
     const snapshot = { ...emptySnapshot(1, 'Gym'), plans: [makePlan({ name: 'Gold 1500 Monthly', durationCount: 2 })] };
     expect(await plansOf([['Ravi Kumar', '9829050001', 'Gold 1500 Monthly', '01/10/2026', '']], snapshot)).toEqual([]);
+    // The import itself: the plan of the gym is used, and it still runs 2 months.
+    const { adds, terms } = inputs([HEAD, ['Ravi Kumar', '9829050001', 'Gold 1500 Monthly', '01/10/2026', '']]);
+    const db = new LocalCrmData({ store: memoryStore(JSON.stringify({ version: SCHEMA_VERSION, snapshot })), today: () => TODAY });
+    await db.createMembers(adds.map((d) => ({ ...d, importId: 'real' })));
+    await db.importTerms(terms, 'real');
+    const after = await db.load();
+    expect(after.plans.map((p) => [p.name, p.durationUnit, p.durationCount])).toEqual([['Gold 1500 Monthly', 'month', 2]]);
+    expect(after.memberships.map((m) => m.planId)).toEqual([snapshot.plans[0]!.id]);
   });
 
   it('rows with dates and no plan name', async () => {

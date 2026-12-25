@@ -1,5 +1,5 @@
 /**
- * R-1199: "Meena opened WhatsApp: Plan ending, 10:40 am" beside a member; nothing when nobody did in the last 3 days.
+ * R-1199: "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)" beside a member; nothing when nobody did in the last 3 days.
  * The page or the box around it does the reading (useMessageMarks), never this row.
  */
 import type { CSSProperties } from 'react';

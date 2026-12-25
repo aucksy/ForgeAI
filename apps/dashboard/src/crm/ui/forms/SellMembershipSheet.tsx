@@ -30,7 +30,7 @@ import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
 import { oldDueLabel } from '../../logic/oldDueWords';
-import { bringBackAfterSale, discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
+import { bringBackAfterSale, discountPaise, discountTooHigh, discountTooHighWords, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, joiningFeeProblem, overPaidWords, PAID_UPFRONT, saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
@@ -38,9 +38,8 @@ import { initialPlanFor } from '../../logic/memberFormPlan';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
 import type { SellMembershipInput, SellMembershipResult } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
-import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
-import { upiReceiptNote } from '../../pay/payWords';
+import { upiPlanNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { HeldMoneyLine } from '../offline';
@@ -172,8 +171,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   // R-893 G5 (feel review, 4 Dec 2026): a lower price IS the discount, so the Discount box shows that gap and takes
   // nothing more (never two different discount numbers on one sheet); clearing the price box gives the box back.
   const typedDiscount = ownLower || discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
+  // R-1207 (D38): more off than the plan costs cannot be saved, so it gives no price, no total and no UPI QR.
+  const tooHigh = typedDiscount !== null && baseP !== null && discountTooHigh(baseP, typedDiscount, percent);
   // Percent: rupees = floor(price x % / 100), whole rupees; the stored value is rupees.
-  const discountP = typedDiscount === null || baseP === null ? null : discountPaise(baseP, typedDiscount, percent);
+  const discountP = typedDiscount === null || baseP === null || tooHigh ? null : discountPaise(baseP, typedDiscount, percent);
   const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
   // Everything off the plan's price (a price set lower, then the Discount box), or the box alone off a higher price.
   const shownDiscountP =
@@ -182,11 +183,25 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const joiningP =
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
 
-  const totalP = priceP !== null && joiningP !== null ? priceP + joiningP : null;
+  // R-1207 (D38): a joining fee that this desk may not lower gives no total too.
+  const feeWords = joiningP === null ? null : joiningFeeProblem(role, memberships.length > 0, joiningP, defaults?.joiningFeeP ?? null);
+  const totalP = priceP !== null && joiningP !== null && !feeWords ? priceP + joiningP : null;
   const collectText = collectTyped ?? '';
   const collectP = collectText.trim() === '' ? 0 : parseRupeeInput(collectText);
   const endsOn = plan && isValidDateISO(startsOn) ? endDateForPlan(startsOn, plan) : null;
-  const balanceP = totalP !== null && collectP !== null ? Math.max(0, totalP - collectP) : null;
+  const overPaid = totalP !== null && collectP !== null && collectP > totalP;
+  const balanceP = totalP !== null && collectP !== null && !overPaid ? totalP - collectP : null;
+  /** What the UPI QR asks for: what they pay now, or the whole total. Null = a number is wrong, so no QR. */
+  const payNowP = totalP === null || collectP === null || overPaid ? null : collectP > 0 ? collectP : totalP;
+  /** The problem to say while the desk types. Not `problem`: that one moves the form to its step. */
+  const live: SaleProblem | null =
+    tooHigh && baseP !== null
+      ? { field: 'priceP', message: discountTooHighWords(baseP) }
+      : feeWords
+        ? { field: 'joiningFeeP', message: feeWords }
+        : overPaid
+          ? { field: 'collectNowP', message: overPaidWords() }
+          : null;
   const dueNeeded = balanceP !== null && balanceP > 0;
   // R-893 G5: "Paid upfront" only for a sale paid in full now; with money still due it is not offered (and not kept).
   const reasonOptions: readonly string[] = dueNeeded ? DISCOUNT_REASONS.filter((r) => r !== PAID_UPFRONT) : DISCOUNT_REASONS;
@@ -208,6 +223,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
    * true = ready to save.
    */
   const check = (): boolean => {
+    if (live) {
+      setProblem(live);
+      return false;
+    }
     if (upiWaiting) {
       setProblem({ field: 'collectNowP', message: t(SALE_WORDS.upiSeenFirst, { amount: formatINR(collectP!) }) });
       return false;
@@ -296,7 +315,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
     baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
-    upiTo, problem, setProblem, warned, check, input,
+    payNowP, live, upiTo, problem, setProblem, warned, check, input,
   };
 }
 
@@ -402,9 +421,10 @@ export function SalePaymentFields({
   /** They use the MettleUp app: the pay-by hint says the app reminds them too. */
   appUser?: boolean;
 }) {
-  const { snapshot, today } = useCrm();
+  const { today } = useCrm();
   const { plan, defaults, role, priceOpen, ownLower, shownDiscountP, discountP, percent, totalP, collectP, balanceP, dueNeeded, joiningP } = sale;
-  const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
+  const errorFor = (field: SaleProblem['field']) =>
+    sale.problem?.field === field ? sale.problem.message : sale.live?.field === field ? sale.live.message : null;
   const feeP = joiningP ?? defaults?.joiningFeeP ?? 0;
   // R-978 ask B: shown only when asked for (or when it already holds something to look at).
   const [feeOpen, setFeeOpen] = useState(false);
@@ -625,14 +645,16 @@ export function SalePaymentFields({
             prefix="₹"
             error={errorFor('collectNowP')}
           />
-          <Row gap={space.sm}>
-            <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
-              {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
-            </Button>
-            <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
-              {t('Nothing now')}
-            </Button>
-          </Row>
+          <div style={{ marginTop: space.sm }}>
+            <Row gap={space.sm}>
+              <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
+                {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
+              </Button>
+              <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
+                {t('Nothing now')}
+              </Button>
+            </Row>
+          </div>
           {collectP !== null && collectP > 0 && (
             <div style={{ marginTop: space.md }}>
               <div style={label}>Paid by</div>
@@ -642,7 +664,8 @@ export function SalePaymentFields({
                   {t(SALE_WORDS.goesTo, { upi: sale.upiTo })}
                 </div>
               )}
-              {sale.method === 'upi' && (
+              {/* Not for a sum over the total: that number is wrong, so nobody ticks that they saw it. */}
+              {sale.method === 'upi' && totalP !== null && collectP <= totalP && (
                 <div style={{ marginTop: space.sm }}>
                   <CheckField checked={sale.upiSeen} onChange={sale.setUpiSeen}>
                     {t(SALE_WORDS.upiSeen, { amount: formatINR(collectP) })}
@@ -694,15 +717,16 @@ export function SalePaymentFields({
       )}
 
       {/* F79 (R-328): a UPI QR for what they pay now (the whole total when nothing is typed). A payment
-          link needs a saved membership: save with nothing received, then Collect payment makes one. */}
+          link needs a saved membership: save with nothing received, then Collect payment makes one.
+          R-1207 (D38): null when a number cannot be saved: then no QR and no link. */}
       {!cashNow && (
       <CollectOnline
-        amountP={collectP !== null && collectP > 0 ? collectP : totalP}
+        amountP={sale.payNowP}
         kind="fee"
         memberId={memberId}
         payRef={null}
         label={plan?.name ?? ''}
-        note={upiReceiptNote(nextReceiptNo(snapshot.payments, isValidDateISO(sale.paidOn) ? sale.paidOn : today, snapshot.gym.receiptPrefix))}
+        note={upiPlanNote(memberName, plan?.name)}
         memberName={memberName}
         phone={phone}
         autoUpi={stepped && sale.method === 'upi' && collectP !== null && collectP > 0}
@@ -924,7 +948,7 @@ export function SellMembershipSheet({
     { key: 'check', summary: null },
   ];
   const stepNo = SELL_STEPS.indexOf(step) + 1;
-  const total = sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const total = sale.totalP !== null ? formatINR(sale.totalP) : '—';
   const bill = <JourneyBill name={view.member.fullName} phone={phoneShown} sale={sale} withSale />;
 
   return (

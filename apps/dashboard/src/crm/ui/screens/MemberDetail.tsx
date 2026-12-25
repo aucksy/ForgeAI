@@ -430,7 +430,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     today,
   );
   const laterP = bookedP(view);
-
+  // R-1207, line 11: "Fully paid" only with a plan that stands, and no cancelled plan that was not fully paid.
+  const mine = snapshot.memberships.filter((m) => m.memberId === memberId);
+  const allPaid = mine.some((m) => !m.cancelled) && !mine.some((m) => m.cancelled && unpaidForMembership(m, snapshot.payments) > 0);
   if (joined.saved && joined.done) {
     return (
       <>
@@ -597,7 +599,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 ? 'Booked, not started'
                 : passCompany
                   ? t('No dues on a pass')
-                  : 'Fully paid'
+                  : allPaid
+                    ? 'Fully paid'
+                    : t('Nothing due now')
           }
         />
         <StatTile

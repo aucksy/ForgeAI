@@ -2,8 +2,15 @@
  * Messages & offers step 1 (22 Oct 2026): the ready messages, their boxes, English · हिन्दी · Both,
  * and the server's letter limits (60 / 300, 0008_gym_messages.sql) with the boxes filled in.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+const rpc = vi.fn();
+vi.mock('../../src/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
+vi.mock('../../src/lib/demoLock', () => ({ isDemoLocked: () => false }));
+// call() times out with window.setTimeout; this lane runs in Node.
+vi.stubGlobal('window', globalThis);
+
+import { sendMessage } from '../../src/crm/shop/api';
 import {
   BROADCAST_TEMPLATES,
   FESTIVALS,
@@ -13,6 +20,8 @@ import {
   composeWords,
   fillWords,
   missingSlots,
+  readyTemplateById,
+  readyTemplates,
   slotWords,
   templateById,
   templatesIn,
@@ -91,6 +100,35 @@ describe('the ready messages', () => {
       // The Hindi is Devanagari, not Hinglish.
       expect(t.hi.body, t.id).toMatch(/[ऀ-ॿ]/);
     }
+  });
+
+  it('the message "Couple and family" is hidden until a sale can give the discount', () => {
+    const offers = readyTemplates('offers', false).map((t) => t.id);
+    expect(offers).toHaveLength(5);
+    expect(offers).not.toContain('family');
+    expect(readyTemplates('offers', true)).toHaveLength(6);
+    for (const group of ['news', 'events', 'personal'] as const) expect(readyTemplates(group, false)).toEqual(templatesIn(group));
+    expect(readyTemplateById('family', false)).toBeNull();
+    expect(readyTemplateById('family', true)?.id).toBe('family');
+    for (const id of ['birthday', 'festival-offer']) expect(readyTemplateById(id, false)?.id).toBe(id);
+    for (const id of [null, undefined, 'nothing']) expect(readyTemplateById(id, false)).toBeNull();
+  });
+
+  it('a planned message is given to the server as finished words with its time, so hiding "Couple and family" changes none', async () => {
+    const family = templateById('family') as BroadcastTemplate;
+    const words = composeWords(family, { discount: '10', till: '2026-11-30' }, 'en');
+    expect(words).toEqual({
+      title: 'Couple and family offer',
+      body: 'Join together and save: 10% off each for 2 or more family members, any plan. Till 30 Nov.',
+    });
+    const sendAt = '2026-11-15T03:30:00.000Z';
+    rpc.mockResolvedValueOnce({
+      data: { id: 'msg-1', kind: 'offer', ...words, createdAt: '2026-11-12T09:00:00+05:30', recipients: 1, seen: 0, withdrawn: false, sendAt, toGroup: false, quiet: false },
+      error: null,
+    });
+    await sendMessage('key', { kind: family.kind, ...words }, { sendAt });
+    // Nothing names the ready message: the server keeps the words alone.
+    expect(rpc).toHaveBeenLastCalledWith('owner_send_message', { p_key: 'key', p_kind: 'offer', p_title: words.title, p_body: words.body, p_send_at: sendAt });
   });
 
   it('offers and events are the capped kinds; gym news never is', () => {

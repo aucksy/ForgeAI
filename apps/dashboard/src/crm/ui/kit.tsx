@@ -1174,13 +1174,15 @@ export function Toast({ message }: { message: string }) {
         zIndex: 60,
         background: color.surfaceRaised,
         border: `1px solid ${color.borderStrong}`,
-        borderRadius: radius.pill,
+        // A long message (two or three lines on a phone) uses the width of the screen, and is a box, not a round blob.
+        borderRadius: 16,
         padding: '10px 20px',
         color: color.ink,
         fontFamily: font.body,
         fontSize: 14,
         boxShadow: '0 8px 30px rgba(0,0,0,0.45)',
-        maxWidth: 'calc(100vw - 32px)',
+        width: 'max-content',
+        maxWidth: 'min(560px, calc(100vw - 32px))',
         textAlign: 'center',
       }}
     >

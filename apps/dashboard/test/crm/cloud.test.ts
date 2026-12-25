@@ -15,7 +15,9 @@ import {
 } from '../../src/crm/data/cloud';
 import { emptySnapshot, normalizeSnapshot } from '../../src/crm/data/local';
 import { rowsToRecords } from '../../src/crm/data/savedCopy';
+import { addDays } from '../../src/crm/logic/dates';
 import { LATE_SAVE_WORDS } from '../../src/crm/logic/deskAsk';
+import { friendRewardReason } from '../../src/crm/logic/referrals';
 import type { MemberDraft, PlanDraft } from '../../src/crm/types';
 import { openTerm } from './fixtures';
 
@@ -160,6 +162,30 @@ describe('CloudCrmData', () => {
     expect(p1.receiptNo).not.toBe(p2.receiptNo);
     const snap = await new CloudCrmData('k', server).load();
     expect(snap.payments).toHaveLength(2);
+  });
+
+  it('R-1207: two desks thank a member for one friend at once: the free days are added one time', async () => {
+    const server = new FakeServer();
+    const deskA = new CloudCrmData('k', server);
+    const asha = await deskA.createMember(member());
+    const term = await openTerm(deskA, asha.id, TODAY);
+    const e = await deskA.createEnquiry({ name: 'Ravi Kumar', phone: '+919876505611', interest: null, followUpOn: null });
+    const referral = { by: 'Riya Sharma', memberId: asha.id };
+    await deskA.updateEnquiry(e.id, { status: 'joined', referral });
+    const deskB = new CloudCrmData('k', server);
+    const before = (await deskB.load()).memberships.find((m) => m.id === term)!.endsOn;
+    const reason = friendRewardReason('Ravi Kumar', e.id);
+    const rewardGiven = { days: 7, membershipId: term, on: TODAY };
+    await deskA.extendMembership(term, 7, reason);
+    const second = await deskB.extendMembership(term, 7, reason); // built on an old copy -> STALE -> redone on top
+    expect(second.endsOn).toBe(addDays(before, 7));
+    await deskA.updateEnquiry(e.id, { referral: { ...referral, rewardGiven } });
+    await deskB.updateEnquiry(e.id, { referral: { ...referral, rewardGiven: { ...rewardGiven, days: 3 } } });
+    const snap = await new CloudCrmData('k', server).load();
+    const plan2 = snap.memberships.find((m) => m.id === term)!;
+    expect(plan2.endsOn).toBe(addDays(before, 7));
+    expect(plan2.notes?.split('\n').filter((l) => l.includes('Bring a friend'))).toHaveLength(1);
+    expect(snap.enquiries[0]?.referral?.rewardGiven?.days).toBe(7);
   });
 
   const pay = (memberId: string, membershipId: string) => ({

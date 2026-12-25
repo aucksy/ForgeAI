@@ -23,7 +23,7 @@
 import { countOf } from './plural';
 import type { Gender, Member, MemberDraft } from '../types';
 import { csvDocument } from './csv';
-import { addDays, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
+import { addDays, dateISOFromEpoch, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
 import { DuplicatePhoneError, EARLIEST_DATE, PartialSaveError } from '../data/adapter';
 import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
@@ -1580,8 +1580,18 @@ export function termsPreview(rows: readonly ImportRow[]): { members: number; nam
   };
 }
 
-/** One plain line: what happens to this row. */
-export function rowVerdict(row: ImportRow): string {
+/**
+ * R-1207 line 4: does a new plan from this day bring an archived member back? Only when it starts on the day he was
+ * archived, or later: somebody may have archived him on purpose while an older plan ran. Archiving writes `updatedAt`; a
+ * later edit moves that day too, and then the answer is no, never a wrong return. PURE.
+ */
+export function planBringsBack(member: Pick<Member, 'archived' | 'updatedAt'>, startsOn: DateISO): boolean {
+  const day = dateISOFromEpoch(member.updatedAt);
+  return member.archived && day !== '' && startsOn >= day;
+}
+
+/** One plain line: what happens to this row. `planToday`: the day of now when this import saves plans (the owner's), else null. */
+export function rowVerdict(row: ImportRow, planToday: DateISO | null = null): string {
   if (row.status === 'add') return 'Will be added';
   // #36: a problem row can be fixed on the screen now ("Rows to check"), so it is not "skipped" yet.
   if (row.status === 'problem') return row.ownerSkipped ? 'Skipped' : 'Not added yet. See “Rows to check”';
@@ -1593,6 +1603,9 @@ export function rowVerdict(row: ImportRow): string {
     return `Same mobile as row ${row.sameAsRow} — skipped`;
   }
   const who = row.existing?.fullName ?? '';
+  if (row.existing && planToday !== null && row.term && row.term.endsOn >= planToday && planBringsBack(row.existing, row.term.startsOn)) {
+    return `Already a member (${who}, archived). Back on your Members list if this plan is new`; // member-words
+  }
   return row.existing?.archived
     ? `Already a member (${who}, archived)`
     : `Already a member (${who})`;

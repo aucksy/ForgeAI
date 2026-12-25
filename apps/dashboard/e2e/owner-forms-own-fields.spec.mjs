@@ -2,7 +2,7 @@
 // newest saved texts. Two devices of one gym use Gym details and Edit plan.
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { addPlan, deskSaves, expectFitsPhone, freshGym, openApp, openSettings, see, settle, sheet, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, deskSaves, expectFitsPhone, freshGym, openApp, openMember, openSettings, see, sell, settle, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -197,4 +197,137 @@ test('R-1204 a save with a late answer: the page follows the gym again, a text t
   await expect(save).toBeDisabled({ timeout: 20_000 });
   await expect(address).toHaveValue('Third street');
   await page.screenshot({ path: `${DIR}/r1204-late-2-no-internet.png` });
+});
+
+/** An online gym on a phone of 360 x 800. */
+async function phoneGym(page) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  return server;
+}
+const onWhatsApp = (page) => page.getByRole('checkbox', { name: 'This number is on WhatsApp', exact: true });
+
+test('R-1204 Edit plan: a save fails, the first price is typed back, and the next save sends the price on the form', async ({ page }) => {
+  const server = await phoneGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500' });
+  await expect.poll(() => server.rows('plan').length).toBe(1);
+  const plan = () => server.rows('plan')[0];
+  await page.getByRole('button', { name: 'Edit Monthly' }).click();
+  const edit = sheet(page, 'Edit plan');
+  const price = edit.getByLabel('Price (₹)');
+  const save = edit.getByRole('button', { name: 'Save plan' });
+  await price.fill('1600');
+  server.dropAfterCalls('crm_push', 0);
+  await save.click();
+  await see(edit.getByRole('alert'), { timeout: 30_000 });
+  await expect(price).toHaveValue('1600');
+
+  // The first save reaches the gym late, after the first price was typed back.
+  await price.fill('1500');
+  server.reconnect();
+  await look(page);
+  await expect.poll(() => plan().priceP, { timeout: 30_000 }).toBe(160_000);
+  await settle(page);
+  await expect(price).toHaveValue('1500');
+  await save.click();
+  await expect(edit).toBeHidden();
+  expect(plan()).toMatchObject({ name: 'Monthly', priceP: 150_000 });
+});
+
+test('R-1204 Gym details: a save fails, the first number and switch are put back, and the next save sends them', async ({ page }) => {
+  const server = await phoneGym(page);
+  const { phone, save, gym } = await gymDetails(page, server);
+  const whatsApp = onWhatsApp(page);
+  server.dropAfterCalls('crm_push', 0);
+  await phone.fill('98290 22222');
+  await whatsApp.check();
+  await save.click();
+  await see(page.locator('main').getByRole('alert'), { timeout: 30_000 });
+  await expect(phone).toHaveValue('98290 22222');
+
+  await phone.fill('98290 11111');
+  await whatsApp.uncheck();
+  server.reconnect();
+  await look(page);
+  await expect.poll(() => gym().phone, { timeout: 30_000 }).toBe('98290 22222');
+  expect(gym().phoneWhatsApp).toBe(true);
+  await settle(page);
+  await expect(phone).toHaveValue('98290 11111');
+  await expect(whatsApp).not.toBeChecked();
+  await save.click();
+  await expect.poll(() => gym().phone, { timeout: 20_000 }).toBe('98290 11111');
+  expect(gym()).toMatchObject({ phoneWhatsApp: false, address: 'First street', upiId: 'first@okhdfc' });
+});
+
+test('R-1204 Gym details: what is typed while a save runs stays, and the next tap saves it', async ({ page }) => {
+  const server = await phoneGym(page);
+  const { upi, phone, address, save, gym } = await gymDetails(page, server);
+  await see(save);
+  let answer;
+  const gate = new Promise((done) => (answer = done));
+  await page.route(/\/rpc\/crm_push$/, async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await upi.fill('second@okhdfc');
+  await address.fill('Second street');
+  await phone.fill('98290 22222');
+  await save.click();
+  await see(page.getByRole('button', { name: 'Saving…' }));
+  await address.fill('Third street');
+  await phone.fill('98290 33333');
+  answer();
+  await see(save);
+  expect(gym()).toMatchObject({ upiId: 'second@okhdfc', address: 'Second street', phone: '98290 22222' });
+  await expect(address).toHaveValue('Third street');
+  await expect(phone).toHaveValue('98290 33333');
+  await save.click();
+  await expect.poll(() => gym().address).toBe('Third street');
+  expect(gym()).toMatchObject({ upiId: 'second@okhdfc', phone: '98290 33333' });
+});
+
+test('R-1204 Set up your gym, the phone step: only the switch was changed, so another device’s new number stays', async ({ page }) => {
+  const server = await phoneGym(page);
+  const { gym } = await gymDetails(page, server);
+  await page.goto('./#/setup/phone');
+  const phone = page.getByRole('main').getByLabel('Phone', { exact: true });
+  const save = page.getByTestId('gym-phone-save');
+  await see(save);
+  await expect(phone).toHaveValue('98290 11111');
+  await page.getByRole('checkbox', { name: 'This number is on WhatsApp (recommended)' }).check();
+  otherDevice(server, 'gym:gym', { phone: '98290 66666' });
+  await save.click();
+  await expect.poll(() => gym().phoneWhatsApp).toBe(true);
+  expect(gym()).toMatchObject({ phone: '98290 66666', address: 'First street' });
+  await expect(phone).toHaveValue('98290 66666');
+});
+
+test('R-1204 Edit plan: a wrong price is said on the form, and a sale takes the newest saved price and joining fee', async ({ page }) => {
+  const server = await phoneGym(page);
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await addPlan(page, { name: 'Monthly', price: '1500' });
+  await expect.poll(() => server.rows('plan').length).toBe(1);
+  await page.getByRole('button', { name: 'Edit Monthly' }).click();
+  const edit = sheet(page, 'Edit plan');
+  const save = edit.getByRole('button', { name: 'Save plan' });
+  const sent = deskSaves(server);
+  await edit.getByLabel('Price (₹)').fill('abc');
+  await save.click();
+  await expect(edit.getByRole('alert')).toHaveText('The price looks wrong. Type it again.');
+  await edit.getByLabel('Price (₹)').fill('1800');
+  await edit.getByLabel('Joining fee (₹)').fill('-5');
+  await save.click();
+  await expect(edit.getByRole('alert')).toHaveText('The joining fee looks wrong. Type it again.');
+  expect(deskSaves(server)).toBe(sent);
+  await edit.getByLabel('Joining fee (₹)').fill('300');
+  await save.click();
+  await expect(edit).toBeHidden();
+
+  await openMember(page, 'Asha Verma');
+  await sell(page, { received: '2100' });
+  await expect.poll(() => server.rows('membership').length).toBe(1);
+  expect(server.rows('membership')[0]).toMatchObject({ priceP: 180_000, joiningFeeP: 30_000 });
+  expect(server.rows('payment')[0]).toMatchObject({ amountP: 210_000 });
 });

@@ -30,6 +30,13 @@ describe('gym export (D8)', () => {
     expect(sheet('Enquiries')).toHaveLength(1);
   });
 
+  it('R-1207: a friend’s free days keep the name, without the mark of the panel', () => {
+    const notes = 'Paid cash\n+7 days (Reward - Bring a friend: Ravi Kumar #a1b2c3): 2026-10-31 -> 2026-11-07';
+    const withNote = { ...snap, memberships: [{ ...snap.memberships[0]!, notes }] };
+    const rows = gymExportSheets(withNote, new Date('2026-10-21T10:00:00Z')).find((s) => s.name === 'Memberships')!.rows;
+    expect(rows[1]).toContain('Paid cash\n+7 days (Reward - Bring a friend: Ravi Kumar): 2026-10-31 -> 2026-11-07');
+  });
+
   it('money in rupees, names next to their rows, voided payments kept and marked', () => {
     expect(sheet('Payments')[1].slice(0, 5)).toEqual(['R-2026-27/1', 'Asha Verma', 'm1', '2026-10-01', 2000]);
     expect(sheet('Payments')[2]).toContain('(removed member)');

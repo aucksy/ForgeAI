@@ -825,6 +825,41 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
 
 // R-1235 D (F570, F571): 1 member has the app and 1 does not. A message for later names its time and keeps the WhatsApp button.
 // A message that did not save, whose credit could not be given back: the card says that the next try takes no other credit, and it takes none.
+test.describe('an old page', () => {
+  // The questions of the page to our site are answered here, so no service worker may stand between.
+  test.use({ serviceWorkers: 'block' });
+
+  test('AI Assistant R-1202: an answer that this page does not know: say it another way, and the page says that it is old', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const server = await openApp(page);
+    const ai = installAi(server);
+    await installWorker(page);
+    await startOnlineGym(page);
+    ai.on = true;
+    await go(page, '/');
+    await page.reload();
+    await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+    await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+
+    // From now on our site has another version, and the assistant answers with a task that only that version knows.
+    await page.route((url) => url.pathname === '/', async (route) => {
+      if (route.request().resourceType() !== 'fetch') return route.fallback();
+      const response = await route.fetch();
+      return route.fulfill({ response, body: (await response.text()).replace(/(src="\/assets\/[^"]+)(\.js")/, '$1NEXT$2') });
+    });
+    await page.route('**/assets/*NEXT.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await page.route('**/api/assist', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ actions: [{ tool: 'a_task_of_next_year', input: {} }], note: '', left: 40, masked: 0 }) }),
+    );
+    await expect(page.getByTestId('update-line')).toHaveCount(0);
+    await ask(page, 'Do the new thing');
+    await see(page.getByRole('main').getByText('The AI Assistant did not understand. Say it another way.'));
+    await see(page.getByTestId('update-line'));
+    await expect(page.getByTestId('update-line')).toContainText('MettleUp was updated. Save what you are doing, then reload this page.');
+    await expectFitsPhone(page, 'the assistant with the update line');
+  });
+});
+
 test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a failed save takes no second credit', async ({ page }) => {
   test.setTimeout(150_000);
   const server = await openApp(page);

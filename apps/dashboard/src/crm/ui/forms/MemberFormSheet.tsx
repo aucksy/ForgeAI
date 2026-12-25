@@ -19,7 +19,7 @@ import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 
 import { useCrm } from '../../store';
 import type { Gender, Member, MemberDraft } from '../../types';
-import { journeyForm, journeySale, JourneyPlanError, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
+import { detailsLeftOut, journeyForm, journeySale, JourneyPlanError, linkedDetails, saveDetails, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
 import { noteJoinedHow, rememberJoined } from '../JoinedNote';
 import {
   DIAL_CODES,
@@ -30,6 +30,7 @@ import {
   validateMember,
   type MemberField,
   type MemberFieldError,
+  type MemberFields,
   type MemberFormDraft,
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
@@ -135,6 +136,8 @@ export function MemberFormSheet({
   // R-978: the member the desk said is the same person (same number, another name), or the one already saved when
   // the plan did not save (pressing the button again sells to them: never a second member).
   const [linked, setLinked] = useState<Member | null>(null);
+  // R-1207 line 3: the person "Bring them back" put on the list again from this form; the form goes on with them.
+  const [broughtBack, setBroughtBack] = useState<string | null>(null);
   const [savedMember, setSavedMember] = useState<Member | null>(null);
   const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
   const [noPlan, setNoPlan] = useState(false);
@@ -232,6 +235,7 @@ export function MemberFormSheet({
     if (key === 'phone' || key === 'dialCode') {
       setAsk(null);
       if (!savedMember) setLinked(null);
+      setBroughtBack(null);
     }
   };
 
@@ -283,6 +287,25 @@ export function MemberFormSheet({
       console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
       return FORM_PHOTO_WORDS.notSaved(member.fullName, e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e)));
     }
+  };
+
+  /**
+   * R-1207 line 3: the details typed for a person who was on the list before are saved too. Null = nothing is missing;
+   * else the words that say so.
+   */
+  const detailsNotSaved = async (member: Member, link: Member | null, value: MemberFields): Promise<string | null> => {
+    if (!link || madeHere.current === member.id) return null;
+    const saved = snapshot.members.find((m) => m.id === member.id) ?? link;
+    const atOpen = journeyForm(initial, today);
+    const patch = linkedDetails(saved, value, atOpen);
+    const ok = Object.keys(patch).length === 0 || (await saveDetails(() => updateMember(member.id, patch)));
+    const left = detailsLeftOut(saved, {
+      joinedOn: value.joinedOn,
+      joinedOnAtOpen: atOpen.joinedOn,
+      passCompany: pass ? normalizePassCompany(passCompany) : null,
+      allBranches: canSetBranches && allBranches,
+    });
+    return ok && !left ? null : t(ONE_FORM_WORDS.detailsNotSaved, { name: member.fullName });
   };
 
   const save = async () => {
@@ -402,10 +425,18 @@ export function MemberFormSheet({
           return;
         }
       }
+      if (!done.created) {
+        const missing = await detailsNotSaved(done.member, link, result.value);
+        if (missing) {
+          setAddedNoPhoto(done.member);
+          setFormError(missing);
+          return;
+        }
+      }
       // Steps 5 and 6: the member's page opens with the same note for every way in (receipt, WhatsApp message).
       // (Nothing new saved, e.g. an Approve finished earlier on another press: no note.)
       // R-995 item 1: the Saved screen says "is back" for an archived member brought back, "paid online" for a paid request.
-      noteJoinedHow({ back: !done.created && Boolean(link?.archived), online: Boolean(locked) });
+      noteJoinedHow({ back: !done.created && (Boolean(link?.archived) || broughtBack === link?.id), online: Boolean(locked) });
       if (done.created || done.sold) rememberJoined(done);
       onSaved?.(done.member, done);
       onClose();
@@ -422,8 +453,9 @@ export function MemberFormSheet({
           setAddedNoPhoto(e.member);
           setFormError(waits);
           const notSaved = madeHere.current === e.member.id ? await photoNotSaved(e.member) : null;
+          const missing = e.created ? null : await detailsNotSaved(e.member, link, result.value);
           madeHere.current = null;
-          if (notSaved) setFormError(`${waits} ${notSaved}`);
+          if (notSaved || missing) setFormError([waits, notSaved, missing].filter(Boolean).join(' '));
           return;
         }
         setStep('plan');
@@ -459,17 +491,18 @@ export function MemberFormSheet({
     setSaving(true);
     try {
       await setMemberArchived(archivedClash.id, false);
-      if (locked) {
-        // R-978: a request paid online is not done until Approve records the money: bring them back, then the same
-        // form links the request to them on the next press.
-        setLinked({ ...archivedClash, archived: false });
-        setArchivedClash(null);
+      const back = { ...archivedClash, archived: false };
+      setArchivedClash(null);
+      setFormError(null);
+      if (editing) {
+        // The details in this form are of the person who is edited, never of the one who came back.
+        setFieldErrors([{ field: 'phone', message: t('{name} already has this mobile number in Members.', { name: back.fullName }) }]);
         return;
       }
-      // The restored member IS the one being saved (an enquiry being converted links to them).
-      onSaved?.({ ...archivedClash, archived: false }, null);
-      onClose();
-      navigate(`/members/${archivedClash.id}`);
+      // R-1207 line 3: the form stays open with everything typed, and goes on with the person who is back (R-978: a
+      // request paid online is not done until Approve records the money).
+      setLinked(back);
+      setBroughtBack(back.id);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not bring back that member. Please try again.');
     } finally {
@@ -793,7 +826,7 @@ export function MemberFormSheet({
   const stepNo = shown.findIndex((it) => it.key === step) + 1;
   const prev = prevStep(step);
   const next = step === 'check' ? null : nextStep(step);
-  const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '—';
   // R-995 item 2 (board "dup"): while the same-number question is open it is the whole step: no bill, footer only Cancel.
   const asking = step === 'number' && ask?.answer === 'open';
   const askProps = ask
@@ -920,7 +953,8 @@ export function MemberFormSheet({
               {askProps && <SameNumberAsk {...askProps} />}
               {linked && !savedMember && (
                 <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
-                  {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
+                  {broughtBack === linked.id && <span>{t(ONE_FORM_WORDS.broughtBack, { name: linked.fullName })}</span>}
+                  <span>{t(ONE_FORM_WORDS.linked, { name: linked.fullName })}</span>
                 </div>
               )}
             </>
@@ -1087,8 +1121,8 @@ function SameNumberAsk({ member, answer, coversUntil, onSame, onOther }: { membe
   );
 }
 
-const NEW_BATCH = ' new';
-const NONE = ' none';
+const NEW_BATCH = '\u0000new';
+const NONE = '\u0000none';
 
 /**
  * The member's batch: chips of the batches already in use (most used first), "None", and

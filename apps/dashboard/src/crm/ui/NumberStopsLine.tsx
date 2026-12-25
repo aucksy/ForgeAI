@@ -23,7 +23,7 @@ export function NumberStopsLine({ member, after }: { member: Member; after: stri
         borderRadius: 14,
         background: color.surface,
         padding: `${space.md}px ${space.lg}px`,
-        marginBottom: space.lg,
+        margin: `${space.md}px 0 ${space.lg}px`,
         fontFamily: font.body,
         fontSize: 14,
         color: color.ink,
