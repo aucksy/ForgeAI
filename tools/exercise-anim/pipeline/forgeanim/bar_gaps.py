@@ -747,7 +747,8 @@ MOVING = ("foot", "slide", "load", "shin")   # roles of the parts that move; "ra
 # ---- pull-ups: the bar stands still, the body goes up and down (26 Dec 2026) ----
 # out = hands from the middle (m), tuck = upper arm off the trunk's down line at the top (deg), fore = forearm off upright at the top (deg)
 PULLS = {"pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30), "chin_up": dict(out=(.17, .25), tuck=(0, 40), fore=30, front=True), "wide_pull_up": dict(out=(.40, .50), tuck=(25, 70), fore=40),
-         "neutral_pull_up": dict(out=(.17, .30), tuck=(0, 45), fore=30, between=True), "weighted_pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30, weight=True)}
+         "neutral_pull_up": dict(out=(.17, .30), tuck=(0, 45), fore=30, between=True), "weighted_pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30, weight=True),
+         "weighted_chin_up": dict(out=(.17, .25), tuck=(0, 40), fore=30, front=True, weight=True)}
 
 
 def chin_point(rest, head):
