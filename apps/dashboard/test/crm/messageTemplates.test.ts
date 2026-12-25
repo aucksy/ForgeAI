@@ -11,6 +11,7 @@ vi.mock('../../src/lib/demoLock', () => ({ isDemoLocked: () => false }));
 vi.stubGlobal('window', globalThis);
 
 import { sendMessage } from '../../src/crm/shop/api';
+import { familySlots } from '../../src/crm/logic/familyDiscount';
 import {
   BROADCAST_TEMPLATES,
   FESTIVALS,
@@ -118,8 +119,8 @@ describe('the ready messages', () => {
     const family = templateById('family') as BroadcastTemplate;
     const words = composeWords(family, { discount: '10', till: '2026-11-30' }, 'en');
     expect(words).toEqual({
-      title: 'Couple and family offer',
-      body: 'Join together and save: 10% off each for 2 or more family members, any plan. Till 30 Nov.',
+      title: 'Train with your family: 10% off',
+      body: 'When someone from your family trains here, you get 10% off any gym plan. Join or renew at the front desk to get it. Offer till 30 Nov.',
     });
     const sendAt = '2026-11-15T03:30:00.000Z';
     rpc.mockResolvedValueOnce({
@@ -129,6 +130,41 @@ describe('the ready messages', () => {
     await sendMessage('key', { kind: family.kind, ...words }, { sendAt });
     // Nothing names the ready message: the server keeps the words alone.
     expect(rpc).toHaveBeenLastCalledWith('owner_send_message', { p_key: 'key', p_kind: 'offer', p_title: words.title, p_body: words.body, p_send_at: sendAt });
+  });
+
+  it('F314: "Couple and family" says the gym\'s own discount; the last day is optional', () => {
+    const family = templateById('family') as BroadcastTemplate;
+    const pct = familySlots({ percent: 10 });
+    const rupees = familySlots({ amountP: 20_000 });
+    const till = { till: '2027-01-31' };
+    expect(family.label).toBe('Couple and family');
+    expect(family.slots.map((s) => s.label)).toEqual(['Discount', 'Till (optional)']);
+    expect(composeWords(family, pct, 'en')).toEqual({
+      title: 'Train with your family: 10% off',
+      body: 'When someone from your family trains here, you get 10% off any gym plan. Join or renew at the front desk to get it.',
+    });
+    expect(composeWords(family, { ...rupees, ...till }, 'en')).toEqual({
+      title: 'Train with your family: ₹200 off',
+      body: 'When someone from your family trains here, you get ₹200 off any gym plan. Join or renew at the front desk to get it. Offer till 31 Jan.',
+    });
+    expect(composeWords(family, rupees, 'hi')).toEqual({
+      title: 'परिवार के साथ ट्रेन करें: ₹200 की छूट',
+      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको किसी भी जिम प्लान पर ₹200 की छूट मिलेगी। फ्रंट डेस्क पर जॉइन या रिन्यू करें।',
+    });
+    expect(composeWords(family, { ...pct, ...till }, 'hi').body).toMatch(/10% की छूट मिलेगी। .* ऑफ़र 31 जनवरी तक।$/);
+    // The biggest discount the owner can set, with the longest day.
+    for (const d of [pct, rupees, familySlots({ percent: 100 }), familySlots({ amountP: 10_00_000 * 100 })]) {
+      for (const v of [d, { ...d, till: '2026-09-30' }]) {
+        expect(missingSlots(family, v)).toEqual([]);
+        for (const lang of ['en', 'hi', 'both'] as const) {
+          const w = composeWords(family, v, lang);
+          expect(letterCount(w.title), w.title).toBeLessThanOrEqual(TITLE_MAX);
+          expect(letterCount(w.body), w.body).toBeLessThanOrEqual(BODY_MAX);
+          expect(draftProblem({ kind: family.kind, ...w })).toBeNull();
+        }
+      }
+    }
+    expect(missingSlots(family, till).map((s) => s.key)).toEqual(['discount']);
   });
 
   it('offers and events are the capped kinds; gym news never is', () => {

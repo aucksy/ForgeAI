@@ -2260,6 +2260,54 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'The person who runs MettleUp’s systems can also read or change records without support access. Those reads and changes are not in this list. Automatic work by our servers, and looks at the nightly backup copy, are not in this list either.':
     'MettleUp ke systems chalane wala support access ke bina bhi records padh ya badal sakta hai. Aisa padhna ya badalna is list mein nahi dikhta. Hamare servers ka automatic kaam aur raat ki backup copy ko dekhna bhi is list mein nahi dikhta.',
   'This list shows only the newest entries. There may be older ones.': 'List mein sirf sabse nayi entries hain. Isse purani entries bhi ho sakti hain.',
+  // F314: the family discount (Plans, the Payment step, the member's page, the ready message).
+  'Family discount': 'Family discount',
+  'Set one discount for families. When the front desk sells a plan, they tap “Family discount” and pick the family member. The discount is then filled in.':
+    'Families ke liye ek discount set karein. Plan bechte waqt front desk par “Family discount” dabakar family member chunna hota hai. Phir discount apne aap bhar jayega.',
+  'Percent off the plan price': 'Plan ki keemat par kitne percent kam',
+  'Rupees off the plan price': 'Plan ki keemat par kitne rupaye kam',
+  'It is not taken off the joining fee or a PT plan.': 'Yeh joining fee ya PT plan par nahi lagta.',
+  'Save family discount': 'Family discount save karein',
+  'Type a whole number from 1 to 100.': '1 se 100 tak poora number likhiye.',
+  'Type whole rupees, from ₹1 to ₹10,00,000.': 'Poore rupaye likhiye, ₹1 se ₹10,00,000 tak.',
+  'Saved. The family discount is {rate} off.': 'Save ho gaya. Family discount {rate} hai.',
+  'Saved. The family discount is off.': 'Save ho gaya. Family discount band hai.',
+  '“{plan}” costs less than this discount. The front desk cannot use the family discount for it.':
+    '“{plan}” ki keemat is discount se kam hai. Front desk par is plan ke liye family discount nahi diya ja sakta.',
+  '{n} plans cost less than this discount. The front desk cannot use the family discount for them.':
+    '{n} plans ki keemat is discount se kam hai. Front desk par in plans ke liye family discount nahi diya ja sakta.',
+  'If a family message is set to go out later, it still shows the old discount. Cancel it in “Messages & offers”.':
+    'Agar koi family message baad mein jaane ke liye set hai, to usmein purana discount hi rahega. Use “Messages aur offers” mein cancel karein.',
+  'Family discount: {rate} off the plan price': 'Family discount: plan ki keemat par {rate} kam',
+  'Family discount ({rate})': 'Family discount ({rate})',
+  'Family discount with {name} again ({rate})': '{name} ke saath phir se family discount ({rate})',
+  'The family discount of {rate} is more than this plan’s price. You can type a lower discount yourself.':
+    '{rate} ka family discount is plan ki keemat se zyada hai. Aap khud kam discount likh sakte hain.',
+  'Who from their family is on your list?': 'Unki family mein se kaun aapki list mein hai?',
+  'Name or phone number': 'Naam ya phone number',
+  'Plan till {day}': 'Plan {day} tak',
+  'Plan starts {day}': 'Plan {day} se shuru',
+  'Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.':
+    'List mein koi nahi mila. Spelling dekhiye, ya khud discount likhne ke liye “Discount dijiye” dabaiye.',
+  'Close search': 'Search band karein',
+  'Family discount with {name}': '{name} ke saath family discount',
+  '{name} has no plan now. You can still give the discount.':
+    '{name} ka abhi koi plan nahi hai. Aap phir bhi discount de sakte hain.',
+  'There is no amount in the discount box, so no discount is given.':
+    'Discount box mein koi rakam nahi hai, isliye koi discount nahi milega.',
+  'Change person': 'Member badliye',
+  'Remove family discount': 'Family discount hataiye',
+  '{amount} · Family discount with {name}': '{amount} · {name} ke saath family discount',
+  'Sold by {name}': '{name} ne becha',
+  'Named in 1 family discount': '1 family discount mein inka naam hai',
+  'Named in {n} family discounts': '{n} family discounts mein inka naam hai',
+  'The discount comes from your Plans page: {rate} off.':
+    'Discount aapke Plans page se aata hai: {rate} kam.',
+  'Switch the discount off on Plans after this day.': 'Is din ke baad Plans page par discount band karein.',
+  'The family discount is off now, so this message is not in the list any more.':
+    'Family discount ab band hai, isliye yeh message ab list mein nahi hai.',
+  'The family discount is now {rate}. Check the message before you send it.':
+    'Family discount ab {rate} hai. Bhejne se pehle message dekh lijiye.',
   // F484: under the button that sends a receipt on WhatsApp (ui/useReceiptLink.ts RECEIPT_SEND_WORDS).
   'Making the receipt link…': 'Receipt ka link ban raha hai…',
   'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':

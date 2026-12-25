@@ -4,7 +4,7 @@ import { CloudCrmData, OFFLINE_SAVE_WORDS, type CrmCloudApi, type CrmRecord, typ
 import { isNetworkFailure, keyId, rowsToRecords, usableCopy, type SavedCopyStore, type SavedGym } from '../../src/crm/data/savedCopy';
 import { emptyRows } from '../../src/crm/data/cloud';
 import { memoryOutbox } from '../../src/crm/data/outbox';
-import type { MemberDraft } from '../../src/crm/types';
+import type { MemberDraft, Membership } from '../../src/crm/types';
 
 const TODAY = '2026-10-22';
 
@@ -280,6 +280,28 @@ describe('R-55: offline front desk, step 2 (check-ins kept offline, sent later; 
     server.down = false;
     await desk.refresh();
     expect(visitsOnServer(server)).toEqual([expect.objectContaining({ checkedInAt: 5_000 })]);
+  });
+
+  it('F314: a plan sold with no internet keeps its family member, and is sent once', async () => {
+    const server = new Server();
+    const desk = new CloudCrmData('key-1', server, { ...opts(memoryCopy()), outbox: memoryOutbox() });
+    const meena = await desk.createMember(member('Meena Kumar', '+919800000001'));
+    const ravi = await desk.createMember(member('Ravi Kumar', '+919800000002'));
+    const plan = await desk.createPlan({
+      name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 150_000, joiningFeeP: 0, description: null, active: true, sortOrder: 1,
+    });
+    server.down = true;
+    await expect(desk.refresh()).rejects.toThrow();
+    const { membership } = await desk.sellMembership({
+      memberId: meena.id, planId: plan.id, startsOn: TODAY, priceP: 135_000, joiningFeeP: 0, discountReason: 'Family discount', familyWith: ravi.id,
+      notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: 'press-1',
+    });
+    const sold = () => [...server.rows.values()].filter((r) => r.k === 'membership' && !r.x).map((r) => r.d as Membership);
+    expect(sold()).toEqual([]);
+    server.down = false;
+    await desk.refresh();
+    await desk.refresh();
+    expect(sold()).toEqual([expect.objectContaining({ id: membership.id, priceP: 135_000, discountReason: 'Family discount', familyWith: ravi.id })]);
   });
 
   it('other saving still waits for the internet, in words that say what still works', async () => {

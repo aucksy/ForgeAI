@@ -288,13 +288,37 @@ describe('CloudCrmData', () => {
     expect('kept' in d2).toBe(false);
   });
 
+  it('F314: the family discount goes to the server and back; "Off" removes the key; other keys stay', async () => {
+    const server = new FakeServer();
+    server.version = 1;
+    server.rows.set('gym:gym', { r: { k: 'gym', id: 'gym', d: { name: 'Iron Temple', phone: null, address: null, gstin: null, joinTrialDays: 3, laterKey: { on: true } } }, v: 1 });
+    const desk = new CloudCrmData('k', server);
+    const stored = () => server.rows.get('gym:gym')!.r.d as Record<string, unknown>;
+    expect((await desk.load()).gym.familyDiscount).toBeNull();
+
+    await desk.updateGym({ familyDiscount: { percent: 10 } });
+    expect(stored()).toMatchObject({ familyDiscount: { percent: 10 }, joinTrialDays: 3, laterKey: { on: true } });
+    // Another desk reads it, and its own save of another detail keeps it.
+    const other = new CloudCrmData('k2', server);
+    expect((await other.load()).gym.familyDiscount).toEqual({ percent: 10 });
+    await other.updateGym({ phone: '0141 1234' });
+    expect(stored().familyDiscount).toEqual({ percent: 10 });
+
+    await desk.updateGym({ familyDiscount: { amountP: 50_000 } });
+    expect(stored().familyDiscount).toEqual({ amountP: 50_000 });
+    await desk.updateGym({ familyDiscount: null });
+    expect('familyDiscount' in stored()).toBe(false);
+    expect(stored()).toMatchObject({ phone: '0141 1234', joinTrialDays: 3, laterKey: { on: true } });
+    expect((await desk.load()).gym.familyDiscount).toBeNull();
+  });
+
   it('the copy kept on this device keeps those keys too, flat, through any number of reads', () => {
     const rows = emptyRows();
     applyRecords(rows, [{ k: 'gym', id: 'gym', d: { name: 'G', phone: null, address: null, gstin: null, laterKey: 7 } }]);
     const again = emptyRows();
     applyRecords(again, rowsToRecords(rows));
     applyRecords(again, rowsToRecords(again));
-    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null });
+    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null, familyDiscount: null });
   });
 
   it('R-950: "This number is on WhatsApp" is saved on the gym record (0147 reads phoneWhatsApp); never set = no key', async () => {

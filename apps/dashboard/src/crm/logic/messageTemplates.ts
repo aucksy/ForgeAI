@@ -299,14 +299,15 @@ export const BROADCAST_TEMPLATES: readonly BroadcastTemplate[] = [
     label: 'Couple and family',
     kind: 'offer',
     audience: 'everyone',
-    slots: [discount, date('till', 'Till')],
+    // F314: the discount is the gym's own number from Plans (logic/familyDiscount.ts familySlots), never typed here.
+    slots: [discount, { ...date('till', 'Till (optional)'), optional: true }],
     en: {
-      title: 'Couple and family offer',
-      body: 'Join together and save: {discount} off each for 2 or more family members, any plan. Till {till}.',
+      title: 'Train with your family: {discount} off',
+      body: 'When someone from your family trains here, you get {discount} off any gym plan. Join or renew at the front desk to get it.<< Offer till {till}.>>',
     },
     hi: {
-      title: 'कपल और फ़ैमिली ऑफ़र',
-      body: 'साथ जॉइन करें: परिवार के 2 या ज़्यादा लोगों में हर सदस्य को किसी भी प्लान पर {discount} की छूट। {till} तक।',
+      title: 'परिवार के साथ ट्रेन करें: {discount} की छूट',
+      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको किसी भी जिम प्लान पर {discount} की छूट मिलेगी। फ्रंट डेस्क पर जॉइन या रिन्यू करें।<< ऑफ़र {till} तक।>>',
     },
   },
   {

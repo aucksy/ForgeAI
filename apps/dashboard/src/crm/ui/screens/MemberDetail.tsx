@@ -106,6 +106,7 @@ import { passCompanyOf, passVisitsForTile } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { discountOf } from '../../logic/receiptDoc';
+import { familyNamedCount } from '../../logic/familyDiscount';
 import { boughtAfterArchive } from '../../logic/selling';
 
 /** R-579: the member page's button that sends the smart app link on WhatsApp (help articles name it). */
@@ -431,6 +432,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     today,
   );
   const laterP = bookedP(view);
+  // F314: how often this person was named as the family member of a sale. For the owner only.
+  const familyNamed = allowed('manageGym') ? familyNamedCount(memberId, snapshot.memberships) : 0;
   // R-1207, line 11: "Fully paid" only with a plan that stands, and no cancelled plan that was not fully paid.
   const mine = snapshot.memberships.filter((m) => m.memberId === memberId);
   const allPaid = mine.some((m) => !m.cancelled) && !mine.some((m) => m.cancelled && unpaidForMembership(m, snapshot.payments) > 0);
@@ -684,6 +687,11 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
 
       <Card style={{ marginBottom: space.lg }}>
         <SectionTitle>Memberships</SectionTitle>
+        {familyNamed > 0 && (
+          <p data-testid="family-named" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+            {familyNamed === 1 ? t('Named in 1 family discount') : t('Named in {n} family discounts', { n: familyNamed })}
+          </p>
+        )}
         {memberships.length === 0 && passCompany ? (
           // UAT 5 Nov 2026: a pass member needs no plan (F123), so no second "Sell membership" here:
           // the one at the top stays for a pass member who also buys a plan.
@@ -705,6 +713,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 membership={m}
                 payments={payments}
                 today={today}
+                familyName={m.familyWith ? (snapshot.members.find((x) => x.id === m.familyWith)?.fullName ?? null) : null}
                 onCancel={canCancel ? () => setCancelling(m) : undefined}
                 onExtend={canExtendRow(m) ? () => setExtending(m) : undefined}
                 // R-250: owners only (the server refuses a Staff change to a plan), a plan not started yet.
@@ -1341,6 +1350,7 @@ function MembershipRow({
   membership,
   payments,
   today,
+  familyName,
   onCancel,
   onRestore,
   onExtend,
@@ -1350,6 +1360,8 @@ function MembershipRow({
   membership: Membership;
   payments: Payment[];
   today: string;
+  /** F314: the family member this plan's discount was for; null when there is none, or he is not in the records. */
+  familyName: string | null;
   /** Owners only: absent for Staff, and the button is not drawn. */
   onCancel?: () => void;
   onRestore?: () => void;
@@ -1449,10 +1461,15 @@ function MembershipRow({
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.goodText }}>Paid</span>
           )}
           {discountOf(membership) > 0 && (
-            <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+            <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, minWidth: 0, overflowWrap: 'anywhere' }}>
               {/* R-893: the reason the desk or the owner picked (never on the receipt or a member message). */}
               {`${formatINR(discountOf(membership))} discount`}
-              {membership.discountReason ? ` · ${membership.discountReason}` : ''}
+              {familyName ? ` · ${t('Family discount with {name}', { name: familyName })}` : membership.discountReason ? ` · ${membership.discountReason}` : ''}
+            </span>
+          )}
+          {discountOf(membership) > 0 && membership.soldByName && (
+            <span data-testid="sold-by" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, minWidth: 0, overflowWrap: 'anywhere' }}>
+              {t('Sold by {name}', { name: membership.soldByName })}
             </span>
           )}
         </div>

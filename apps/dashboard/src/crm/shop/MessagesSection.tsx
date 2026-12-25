@@ -20,7 +20,7 @@
  * "Take back" removes a sent message from every inbox (a typo, a cancelled offer).
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   AUDIENCE_LABEL,
@@ -37,7 +37,9 @@ import {
   type AudienceData,
   type AudienceType,
 } from '../logic/audience';
+import { t } from '../lang/lang';
 import { activeBatches } from '../logic/batches';
+import { familyDiscountOf, familyRateWords, familySlots } from '../logic/familyDiscount';
 import { lengthState, lengthWords, letterCount } from '../logic/messageWords';
 import {
   TEMPLATE_GROUPS,
@@ -129,11 +131,13 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [laterText, setLaterText] = useState('');
 
-  // R-1207: no sale can give the family discount yet, so its message is not offered.
-  const opening = readyTemplateById(startWith, false);
+  // F314: "Couple and family" only while the gym has a family discount (Plans), and with that number.
+  const familyRate = useMemo(() => familyDiscountOf(snapshot.gym), [snapshot.gym]);
+  const familyWords = familyRate ? familyRateWords(familyRate) : '';
+  const opening = readyTemplateById(startWith, familyRate !== null);
   const [group, setGroup] = useState<GroupPick>(opening?.group ?? 'news');
   const [templateId, setTemplateId] = useState<string | null>(opening?.id ?? null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [typedValues, setTypedValues] = useState<Record<string, string>>({});
   /** Words the owner changed by hand (a ready message), or wrote (their own). */
   const [manual, setManual] = useState<Words | null>(null);
   const [customKind, setCustomKind] = useState<MessageKind>('announcement');
@@ -174,11 +178,34 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   usePoll(load, 2 * 60_000, key !== null); // R-522: was 30 s; in view only
 
   // ------------------------------------------------ the message
-  const template = templateById(templateId);
+  const template = readyTemplateById(templateId, familyRate !== null);
   const personal = template && isPersonal(template) ? template : null;
   const broadcast: BroadcastTemplate | null = template && !isPersonal(template) ? template : null;
   const custom = group === 'custom';
   const picked = custom || template !== null;
+  const isFamily = template?.id === 'family';
+  const values = useMemo(
+    () => (isFamily && familyRate ? { ...typedValues, ...familySlots(familyRate) } : typedValues),
+    [isFamily, familyRate, typedValues],
+  );
+
+  // F314: the setting changed on another device while the family message is open: nothing with the old number goes out.
+  const seenFamilyWords = useRef(familyWords);
+  useEffect(() => {
+    if (seenFamilyWords.current === familyWords) return;
+    seenFamilyWords.current = familyWords;
+    if (templateId !== 'family') return;
+    setQueueOpen(false);
+    setManual(null);
+    setConfirming(false);
+    if (familyWords === '') setTemplateId(null);
+    setToast(
+      familyWords === ''
+        ? t('The family discount is off now, so this message is not in the list any more.')
+        : t('The family discount is now {rate}. Check the message before you send it.', { rate: familyWords }),
+    );
+    window.setTimeout(() => setToast(null), 3000);
+  }, [familyWords, templateId]);
 
   const ready = useMemo(() => (broadcast ? composeWords(broadcast, values, lang) : null), [broadcast, values, lang]);
   const words: Words = manual ?? ready ?? { title: '', body: '' };
@@ -304,7 +331,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   };
 
   const setValue = (k: string, v: string) => {
-    setValues((prev) => ({ ...prev, [k]: v }));
+    setTypedValues((prev) => ({ ...prev, [k]: v }));
     setConfirming(false);
   };
 
@@ -408,7 +435,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
             ? MESSAGE_KINDS.map((k) => (
                 <ChoiceButton key={k.kind} label={k.label} pressed={customKind === k.kind} onClick={() => pickCustom(k.kind)} />
               ))
-            : readyTemplates(group, false).map((t) => (
+            : readyTemplates(group, familyRate !== null).map((t) => (
                 <ChoiceButton key={t.id} label={t.label} pressed={templateId === t.id} onClick={() => pickTemplate(t.id)} />
               ))}
         </div>
@@ -450,10 +477,19 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
 
               {broadcast && (
                 <div style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', columnGap: space.md }}>
-                  {broadcast.slots.map((s) => (
-                    <SlotBox key={s.key} slot={s} values={values} setValue={setValue} planNames={plans.map((p) => p.name)} />
-                  ))}
+                  {broadcast.slots.map((s) =>
+                    isFamily && s.key === 'discount' ? (
+                      <p key={s.key} style={{ ...quiet, marginTop: space.md }}>
+                        {t('The discount comes from your Plans page: {rate} off.', { rate: familyWords })}
+                      </p>
+                    ) : (
+                      <SlotBox key={s.key} slot={s} values={values} setValue={setValue} planNames={plans.map((p) => p.name)} />
+                    ),
+                  )}
                 </div>
+              )}
+              {isFamily && (typedValues.till ?? '') !== '' && (
+                <p style={{ ...quiet, marginTop: space.sm }}>{t('Switch the discount off on Plans after this day.')}</p>
               )}
 
               {!personal && (
@@ -693,7 +729,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
         </>
       )}
 
-      {queueOpen && (
+      {queueOpen && picked && (
         <SendQueueSheet
           group={queueGroup}
           textFor={textFor}

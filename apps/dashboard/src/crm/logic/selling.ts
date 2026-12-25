@@ -167,6 +167,8 @@ export const STAFF_BACKDATE_DAYS = DESK_BACKDATE_DAYS;
 export const DISCOUNT_REASONS = ['Festival offer', 'Friend or family', 'Paid upfront'] as const;
 /** R-893 G5: the one reason that only fits a sale paid in full now (never offered while money is still due). */
 export const PAID_UPFRONT = 'Paid upfront';
+/** F314: the reason saved with the family discount. Not a chip: it comes only from the link (logic/familyDiscount.ts). */
+export const FAMILY_REASON = 'Family discount';
 /** The most a typed reason may be (0126's check too). */
 export const DISCOUNT_REASON_MAX = 60;
 /** The furthest a pay-by day may be from the sale's day (0126's check too). */

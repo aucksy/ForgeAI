@@ -11,6 +11,7 @@
  * has to learn about pagination or query state to switch backends.
  */
 
+import type { FamilyDiscount } from '../logic/familyDiscount';
 import type { ImportTerm } from '../logic/importTerms';
 import type {
   DateISO,
@@ -74,6 +75,11 @@ export interface GymRecord {
    * owner ticks or unticks it, true or false. Not the web page's "Show my phone number" switch.
    */
   phoneWhatsApp?: boolean | null;
+  /**
+   * F314: the one family discount for all gym plans (Plans page). Absent or null = off (the default). Kept on the gym's
+   * details record; only the panel reads it (logic/familyDiscount.ts familyDiscountOf).
+   */
+  familyDiscount?: FamilyDiscount | null;
   createdAt: number;
 }
 
@@ -118,6 +124,8 @@ export interface SellMembershipInput {
   /** R-893: why a discount was given, and the day the rest is paid (the sell sheet; others leave them out). */
   discountReason?: string | null;
   dueOn?: DateISO | null;
+  /** F314: the family member the discount is for (an id). Saved only with a discount, and never the buyer's own id. */
+  familyWith?: string | null;
   /**
    * R-893 G5 B4: the owner's own price ABOVE the plan's ("Change price"), so a discount off it is recorded as that
    * discount. Lower or absent: the plan's price is kept (a lower price is a discount off the plan's, with a reason).
