@@ -102,6 +102,10 @@ if TRI:   # long head on the inside reaches highest, outer head slopes along the
     SHAPES["triceps"] = ("arm", [("p", .15, 191), ("p", .15, 178), ("p", .175, 162), ("p", .215, 145), ("p", .28, 128), ("p", .38, 112), ("p", .50, 104), ("p", .60, 104), ("p", .71, 114), ("p", .81, 136), ("p", .89, 159), ("p", .97, 170),
                                  ("p", .985, 178), ("p", .97, 186), ("p", .89, 193), ("p", .79, 202), ("p", .64, 208), ("p", .46, 209), ("p", .30, 207), ("p", .20, 202)],
                          [[("p", .27, 170), ("p", .48, 170), ("p", .68, 174)], [("p", .43, 136), ("p", .59, 132), ("p", .76, 149)], [("p", .33, 194), ("p", .54, 196), ("p", .75, 190)]])
+if LEG and os.environ.get("FA_INNER", "0") == "1":   # recipe env FA_INNER "1" (with FA_LEG): the inner thigh as it is seen from the front: in the upper half everything inside the tailor's muscle, up to the quads (which lie on top); for clips where it is a main muscle (26 Dec 2026, sumo squat)
+    SHAPES["adductors"] = ("leg", [("p", .06, -10), ("p", .20, 6), ("p", .30, -2), ("p", .46, -18), ("p", .58, -38), ("p", .68, -62), ("p", .74, -86), ("p", .72, -106), ("p", .58, -116), ("p", .40, -124), ("p", .20, -130), ("p", .06, -128)],
+                           [[("p", .20, -34), ("p", .38, -50), ("p", .60, -78)], [("p", .20, -66), ("p", .38, -78), ("p", .60, -96)], [("p", .20, -100), ("p", .36, -104), ("p", .52, -108)]])
+    q_ = SHAPES["quads"]; SHAPES["quads"] = ("leg", q_[1][:13] + [("p", .62, -50), ("p", .46, -27), ("p", .30, -12), ("p", .19, -4)], [q_[2][0], [("p", .44, -8), ("p", .62, -22), ("p", .78, -26), ("p", .88, -14)], *q_[2][2:]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
 ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",

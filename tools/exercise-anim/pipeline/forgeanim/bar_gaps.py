@@ -427,6 +427,9 @@ FREE = {"lunge_free": "waist", "air_squat": "front"}
 SPLITS["lunge_free"] = dict(SPLITS["lunge"], bar=True, free=True); WRISTS["lunge_free"] = 60
 HANGS["air_squat"] = HANGS["db_squat"]; DBS["air_squat"] = dict(DBS["db_squat"], free=True)
 # Bulgarian split squat with the bar on the back (26 Dec 2026): over = the bar between the front ankle (0) and the back foot (1): nearly all the weight is on the front leg
+# good morning (26 Dec 2026, set before any measuring): the bar lies ON the back (back = True), as in the squats: trunk at the top as they stand, arms as they hold it (press). foot = bar against the middle of the foot (m): it goes a little
+# in front of it at the bottom, because the hips and thighs go far behind it and both together must balance; hips go back at least 20 cm
+HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_morning"] = dict(back=True, foot=(-.12, .02), press=-.020); WRISTS["good_morning"] = 42
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS)
 
@@ -511,11 +514,14 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         else:
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
                   ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
+    if db.get("back"):
+        C = [c for c in C if not c[0].startswith(("bar to the trunk", "bar to the head", "bar stays", "bar at the bottom", "arms straight", "shoulders over", "trunk at the top"))] + [
+            ("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 10)]
     if db.get("free"):   # empty hands: what is said of a bar or weights says nothing
         C = [c for c in C if not c[0].startswith(("bar", "plates", "dumbbell", "arms straight", "shoulders over"))] + free_checks(rows, start, end, move)
     return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
                 ("belly and thigh pressed together, deepest (m); the trunk lies on the thighs, less than half a thigh", mn("belly_thigh"), mn("belly_thigh") > -.080),
-                ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > db.get("press", -.012)), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
