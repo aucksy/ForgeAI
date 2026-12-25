@@ -308,5 +308,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-385 | 2026-12-25 | The list of forms that save a whole record (run 51689654703) | The new location card was not on the list | The list works as it should: each new save needs one line with its reason. The line is there now. | 1 | 10 |
 | TF-385 | 2026-12-25 | The page test of "another branch opens" (run 51689654703, green on the second try) | The test waited 25 seconds of real time; the panel tries again by its own clock | The test now moves the clock one minute. | 1 | 0 |
 | TF-392 | 2026-12-25 | The page test of a payment with no answer (run 51714541679) | A name was used but no longer imported | When a part was taken out of the package, the import line went with it. "node --check" does not see a missing name. Next time: after a part is taken out, look in each changed page test for names of support.mjs that are used and not imported. | 1 | 20 |
+| TF-438 | 2026-12-26 | The test of the mail program when the database gives no answer (run 51852110364, job panel) | The test counted turns; a slow machine needed more | The test now waits until the program asks the database. | 1 | 7 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
