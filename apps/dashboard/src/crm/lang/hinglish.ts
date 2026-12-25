@@ -2469,4 +2469,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'How to start the first workout': 'Pehla workout kaise shuru karein',
   'Watch on YouTube': 'YouTube par dekho',
   'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
+  // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
+  'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',
+  'Read the reply': 'Jawab padhein',
 };
