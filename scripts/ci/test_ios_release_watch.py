@@ -3,10 +3,14 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import watch_app_stays as was  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILE = os.path.join(ROOT, ".github", "workflows", "ios-release.yml")
@@ -19,6 +23,7 @@ WRITE = "The build number is the run number (R-1275)"
 ARCHIVE = "Archive (ad hoc signed; App Store signing happens at upload)"
 READ = "The archive has this build number (R-1275)"
 UPLOAD = "Upload to App Store Connect (TestFlight)"
+NO_WATCH = "A normal build has no Apple Watch app (R-1275)"
 WATCH = "(inputs.watch == 'try' || inputs.watch == 'upload')"
 TITLE = "iPhone upload to TestFlight (draft, not in use yet)"
 # The export options of 25 Dec 2026, byte for byte.
@@ -186,12 +191,13 @@ class AppleWatch(unittest.TestCase):
         self.assertEqual(env["METTLEUP_WATCH"], "${{ " + WATCH + " && '1' || '' }}")
         self.assertEqual(env["APPLE_WATCH_MODE"], "${{ inputs.watch }}")
 
-    def test_four_steps_ask_for_the_watch(self):
+    def test_five_steps_ask_for_the_watch(self):
         asks = {name: s["if"] for name, s in self.steps.items()
                 if "METTLEUP_WATCH" in s.get("if", "") or "APPLE_WATCH_MODE" in s.get("if", "")}
         self.assertEqual(asks, {
             "Does this upload take the Apple Watch app away (R-1275)": KEY + " && env.METTLEUP_WATCH != '1'",
             "Apple Watch, the package that makes the watch app": KEY + " && env.METTLEUP_WATCH == '1'",
+            NO_WATCH: KEY + " && env.METTLEUP_WATCH != '1'",
             "Apple Watch, the watch app is in the archive (R-1275)": KEY + " && env.METTLEUP_WATCH == '1'",
             "Apple Watch, what Apple signed (R-1275)": KEY + " && env.APPLE_WATCH_MODE == 'try'"})
 
@@ -230,6 +236,72 @@ class AppleWatch(unittest.TestCase):
             with self.subTest(mode=mode):
                 out = bash(self.steps[AGAIN]["run"], GITHUB_RUN_NUMBER="57", GITHUB_REF_NAME="b", APPLE_WATCH_MODE=mode)[1]
                 self.assertTrue(out.rstrip().endswith(f"gh workflow run ios-release.yml --ref b -f watch={mode}"), out)
+
+    def test_a_re_run_of_a_try_does_not_say_that_a_build_was_sent(self):
+        code, out = bash(self.steps[AGAIN]["run"], GITHUB_RUN_NUMBER="57", GITHUB_REF_NAME="b", APPLE_WATCH_MODE="try")
+        self.assertEqual((code, len(out.splitlines())), (1, 1), out)
+        self.assertTrue(out.startswith("::error::"), out)
+        self.assertIn("A try sends nothing", out)
+        self.assertNotIn("TestFlight", out)
+
+    def test_a_normal_archive_with_a_watch_app_is_red(self):
+        names = list(self.steps)
+        self.assertLess(names.index(ARCHIVE), names.index(NO_WATCH))
+        self.assertLess(names.index(NO_WATCH), names.index(UPLOAD))
+        self.assertNotIn("continue-on-error", self.steps[NO_WATCH])
+        with tempfile.TemporaryDirectory() as tmp:
+            app = os.path.join(tmp, "MettleUp.xcarchive", "Products", "Applications", "MettleUp.app")
+            os.makedirs(app)
+            for wanted in (0, 1):
+                code, out = bash(self.steps[NO_WATCH]["run"], RUNNER_TEMP=tmp.replace(os.sep, "/"))
+                self.assertEqual(code, wanted, out)
+                self.assertEqual("::error::" in out, bool(wanted), out)
+                if not wanted:
+                    os.makedirs(os.path.join(app, "Watch"))
+
+    def test_the_last_job_knows_how_the_upload_step_ended(self):
+        self.assertEqual(self.steps[UPLOAD]["id"], "send")
+        self.assertEqual(self.jobs["upload"]["outputs"], {"sent": "${{ steps.send.outcome }}"})
+        self.assertEqual(self.after[self.mark]["env"]["UPLOAD"], "${{ needs.upload.outputs.sent }}")
+
+    @property
+    def after(self):
+        return {s.get("name"): s for s in self.jobs["watch-after"]["steps"]}
+
+    @property
+    def mark(self):
+        """The name of the step that watch_app_stays.py --settled looks for."""
+        found = [n for n in self.after if n and n.startswith(was.MARK_STEP)]
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def test_mark_and_give_are_two_steps(self):
+        self.assertTrue(self.jobs["watch-after"]["name"].startswith(was.AFTER))
+        mark, give = self.after[self.mark], self.after["give (only Aakash gets it)"]
+        self.assertEqual(mark["id"], "mark")
+        self.assertNotIn("if", mark)
+        self.assertEqual(mark["run"], 'python3 -u scripts/ci/asc_watch.py mark --number "$GITHUB_RUN_NUMBER" --upload "$UPLOAD"')
+        self.assertEqual(give["if"], "steps.mark.outputs.give != 'no'")  # no answer at all: `give` looks itself
+        self.assertEqual(give["run"], 'python3 -u scripts/ci/asc_watch.py give --number "$GITHUB_RUN_NUMBER" '
+                                      '--notes docs/release/apple-watch-test.txt')
+        names = list(self.after)
+        self.assertLess(names.index(self.mark), names.index("give (only Aakash gets it)"))
+        for step in (mark, give):
+            self.assertNotIn("continue-on-error", step)
+            self.assertEqual(step["env"]["GITHUB_TOKEN"], "${{ github.token }}")
+        self.assertEqual(self.jobs["watch-after"]["permissions"], {"contents": "read", "actions": "read"})
+        self.assertIn("python3 -u scripts/ci/asc_watch.py first", str(self.jobs["watch-first"]))
+
+    def test_a_red_end_says_that_the_build_may_be_there(self):
+        step = next(s for s in self.after.values() if s.get("if") == "failure()")
+        for answer, how in (("echo 'gh run rerun --job 9'", "gh run rerun --job 9"),
+                            ("return 1", "open this run at GitHub")):
+            with self.subTest(how=how):
+                code, out = bash("python3() { " + answer + "; }\n" + step["run"], GITHUB_RUN_NUMBER="57", GITHUB_RUN_ID="570")
+                self.assertEqual((code, len(out.splitlines())), (0, 1), out)
+                self.assertTrue(out.startswith("::error::Build 57 may be at Apple and is not checked, unless a line above"), out)
+                self.assertIn("Start only this job again: " + how, out)
+        self.assertIn('watch_app_stays.py --again "$GITHUB_RUN_ID"', step["run"])
 
     def test_the_warning_never_stops_a_normal_upload(self):
         s = self.steps["Does this upload take the Apple Watch app away (R-1275)"]
