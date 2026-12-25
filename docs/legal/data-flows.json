@@ -945,14 +945,14 @@
     },
     {
       "id": "join-online",
-      "what": "The website's join and trial form: name and mobile number sent to the gym; numbers that already started a gym's free trial",
+      "what": "The website's join and trial form: name and mobile number sent to the gym, with the time of the two ticks (18 or older; no medical condition that stops exercise, or will tell the trainer); numbers that already started a gym's free trial",
       "from": "website (join-online page) and admin app sign-up",
       "to": "gym server (crm_records enquiry; gym_self_joins; trial_phones)",
       "platform": "web",
       "who_sees": "the gym's staff; MettleUp for trial numbers",
       "why": "join a gym online; one free trial per number",
-      "keep_for": "unknown: no clean-up found for gym_self_joins or trial_phones",
-      "how_deleted": "unknown: no delete path found",
+      "keep_for": "enquiry: as long as the gym keeps it; join record: 12 months, then for a trial only a coded number, gym and day; trial_phones: while MettleUp offers free trials",
+      "how_deleted": "every night after the backup (0194 _self_join_tidy); with the gym",
       "switch": "the visitor sends the form",
       "live_or_test": "live",
       "under18": "keep",
@@ -963,7 +963,7 @@
     },
     {
       "id": "gym-own-records",
-      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings",
+      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings; for a member under 18, the name of the parent or guardian who agreed, the day and the staff name",
       "from": "admin app",
       "to": "gym server (crm_records and the gym tables listed)",
       "platform": "web",
@@ -974,8 +974,8 @@
       "switch": "none: the gym's use of MettleUp",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "charge, collect/E",
-      "notice_section_hi": "hi-charge, hi-collect/E",
+      "notice_section_en": "charge, collect/E, kids",
+      "notice_section_hi": "hi-charge, hi-collect/E, hi-kids",
       "source_link": "docs/legal/data-agreement.body.html",
       "code": {
         "tables": [

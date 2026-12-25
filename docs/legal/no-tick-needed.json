@@ -4,9 +4,9 @@
     {
       "notice": "2026-12-25",
       "tick": "2026-12-21",
-      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone.",
-      "en": "41e7af7376928bc4c4ce35df96a29f4af479dfb410fd00245185a64911ed21e2",
-      "hi": "4e9890378a7f6c89164fdebb235869e9a56e05dfa94c24da27063eeea51285ba"
+      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone. R-1244 (27 Dec 2026): four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent.",
+      "en": "c712096ed9644e792bad8ecd1e15b58b16fb4f8310bf75d2e9f061ef359aea08",
+      "hi": "d5b893f4c4d39580d783b05600cc2750a0faf2a75d091d3ec5ef2649dd059282"
     }
   ]
 }

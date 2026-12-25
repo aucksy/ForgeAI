@@ -57,10 +57,12 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
       name: 'Members',
       rows: [
         // #47: the gym's own extra details (from an import) follow, one column each, when there are any.
-        ['Member id', 'Name', 'Mobile', 'Email', 'Gender', 'Date of birth', 'Address', 'Emergency contact', 'Emergency mobile', 'Joined on', 'Batch', 'Notes', 'Archived', 'Uses the app', ...extraLabels],
+        ['Member id', 'Name', 'Mobile', 'Email', 'Gender', 'Date of birth', 'Address', 'Emergency contact', 'Emergency mobile', 'Joined on', 'Batch', 'Notes', 'Archived', 'Uses the app', 'Guardian who agreed', 'Guardian agreed on', ...extraLabels],
         ...s.members.map((m) => [
           m.id, m.fullName, m.phone, m.email, m.gender, m.dateOfBirth, m.address, m.emergencyName, m.emergencyPhone,
           m.joinedOn, m.batch ?? null, m.notes, m.archived, Boolean(m.appUserId),
+          // R-1244: the parent or guardian who agreed, for a member under 18.
+          m.guardian?.name ?? null, m.guardian?.on ?? null,
           ...extraLabels.map((k) => m.extra?.[k] ?? null),
         ]),
       ],

@@ -26,6 +26,7 @@ import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../..
 import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
+import { GUARDIAN_WORDS, isUnder18 } from '../../logic/guardian';
 import { memberBatch } from '../../logic/batches';
 import { methodLabel, savedPaymentWords } from '../../logic/payments';
 import {
@@ -790,6 +791,13 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           <Detail label="Mobile" value={formatPhone(member.phone)} />
           <Detail label="Email" value={member.email} />
           <Detail label="Date of birth" value={member.dateOfBirth ? formatDay(member.dateOfBirth) : null} />
+          {/* R-1244: a member under 18: who agreed and when, or that nobody was asked yet. */}
+          {isUnder18(member.dateOfBirth, today) && (
+            <Detail
+              label={t(GUARDIAN_WORDS.pageLabel)}
+              value={member.guardian ? t(GUARDIAN_WORDS.pageYes, { name: member.guardian.name, day: formatDay(member.guardian.on) }) : t(GUARDIAN_WORDS.pageEmpty)}
+            />
+          )}
           <Detail label="Address" value={member.address} />
           <Detail
             label="Emergency contact"
