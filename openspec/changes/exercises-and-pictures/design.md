@@ -450,9 +450,9 @@ is not released yet.
 ## D15. A clean floor in the library pictures (25 Dec 2026)
 Found by the MAIN chat in the real phone pictures of round 51723592944: the End picture of Wide-Grip Bench Press stood on a light blue disc.
 Cause: `recolour()` in `apps/mobile/scripts/build-exercise-pictures.py` made only the outer 9 dots of the floor shadow dark. Checked on all 520 pictures:
-75 pictures of 63 exercises had such a disc or bits of one, most of them in the live app too.
+79 pictures of 65 exercises had such a disc or bits of one, most of them in the live app too.
 Repair: `floor_shadow()`. The shadow has the colour of metal, but no dark line between it and the ground; a mat, a bench and a plate have that line.
-Proof: all 75 looked at before and after, the other 445 are the same dot for dot (limit 38 of 255, 40 dots). No file name, count, word or credit changes.
+Proof: all 79 looked at before and after, the other 441 are the same dot for dot (limit 38 of 255, 40 dots). No file name, count, word or credit changes.
 Phone proof: `uat-rel-pics-own` shows Wide-Grip Bench Press.
 
 ## Impact map
