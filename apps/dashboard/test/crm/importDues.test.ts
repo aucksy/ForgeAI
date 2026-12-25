@@ -3,7 +3,7 @@
  * column is not "paid nothing": the owner answers for those members, the review page shows the dues
  * before Add, and money an import records is never "collected". Every name and number is invented.
  */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { answerAsk } from '../../src/crm/assistant/answer';
 import { branchSummary } from '../../src/crm/branches/logic';
@@ -25,6 +25,8 @@ import { answerData, fixtureGym } from './assistant/gym';
 import { makeMember, makeMembership, makePayment } from './fixtures';
 
 const TODAY = '2026-10-15';
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(`${TODAY}T12:00:00+05:30`) }));
+afterAll(() => void vi.useRealTimers());
 const HEAD = ['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till', 'Plan price'];
 const RUNNING = ['01/10/2026', '31/10/2026'];
 
