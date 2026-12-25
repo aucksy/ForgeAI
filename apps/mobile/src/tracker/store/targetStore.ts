@@ -163,6 +163,11 @@ interface TargetState {
 
 export const useTargets = create<TargetState>()(() => ({ sig: null, plus: null, targets: new Map() }));
 
+/** R-1154 (S2): suggested weight and reps show: the plan has them, and the member did not turn them off. */
+export function suggestionsOn(): boolean {
+  return canUseNow('weightSuggestions') && useTrackerPrefs.getState().suggestNext !== false;
+}
+
 /** Whether the kept targets already answer `q` with this plan answer. */
 function answered(q: TargetQuery, plus: boolean): boolean {
   const st = useTargets.getState();
@@ -175,7 +180,7 @@ let lastQuery: TargetQuery | null = null;
 
 /** Compute the Targets for `q` unless they are already there (or on their way). Never throws. */
 export async function loadTargets(q: TargetQuery): Promise<void> {
-  const plus = canUseNow('weightSuggestions');
+  const plus = suggestionsOn();
   const sig = targetSignature(q, plus);
   lastQuery = q;
   if (answered(q, plus) || inflight === sig) return;
@@ -226,7 +231,7 @@ export async function preloadTargets(
   exerciseIds: readonly string[],
   opts: { easy: boolean; effort: boolean; previousFrom?: PreviousFrom; jump?: WeightJump; repRange?: RepRangeChoice; gym?: GymPlates | null },
 ): Promise<Map<string, ProgressionTarget>> {
-  if (!planDayId || !canUseNow('weightSuggestions')) return new Map();
+  if (!planDayId || !suggestionsOn()) return new Map();
   try {
     return await getTargetsForCards(
       planDayId,
@@ -248,19 +253,24 @@ export function seedTargets(q: TargetQuery, byIndex: Map<string, ProgressionTarg
   });
   inflight = null;
   lastQuery = q;
-  useTargets.setState({ sig: querySignature(q), plus: canUseNow('weightSuggestions'), targets });
+  useTargets.setState({ sig: querySignature(q), plus: suggestionsOn(), targets });
 }
 
 // R-633: the plan opened (a purchase came through) or closed (the free month ended) with a workout open: the
 // suggested weights follow at once, not at the next card change.
-useMemberPlan.subscribe(() => {
+function followSuggestions(): void {
   const q = lastQuery;
   if (!q) return;
   try {
-    if (!answered(q, canUseNow('weightSuggestions'))) void loadTargets(q);
+    if (!answered(q, suggestionsOn())) void loadTargets(q);
   } catch (e) {
     console.warn('[ForgeErr] targets: the plan change could not be followed', e);
   }
+}
+useMemberPlan.subscribe(followSuggestions);
+// R-1154 (S2): the switch in Settings changed with a workout open: the same.
+useTrackerPrefs.subscribe((p, prev) => {
+  if (p.suggestNext !== prev.suggestNext) followSuggestions();
 });
 
 /**

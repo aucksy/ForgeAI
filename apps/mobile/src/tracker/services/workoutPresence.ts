@@ -363,7 +363,8 @@ export function startWorkoutPresence(): () => void {
     if (p.sounds !== prev.sounds) setRestQuiet(!p.sounds);
     if (p.restSound !== prev.restSound) setRestSoundNative(p.restSound);
     // Watch logging: "Track RPE" turned on or off: the watch's effort question follows.
-    if (p.advancedSets !== prev.advancedSets) update();
+    // R-1154 (S3): so do the rows' numbers when suggestions are turned on or off.
+    if (p.advancedSets !== prev.advancedSets || p.suggestNext !== prev.suggestNext) update();
   });
   const u4 = useRestAlertPrefs.subscribe((p, prev) => {
     if (p.ringThroughDnd !== prev.ringThroughDnd) setRestRingThroughDnd(p.ringThroughDnd);

@@ -85,10 +85,12 @@ import {
   seenAfterOpen,
   targetWhy,
   whyText,
+  previousPlan,
   stayedPlan,
   type LiveBox,
   type Why,
 } from '../lib/kgTarget';
+import { splitTips, tipKey } from '../lib/tipClose';
 import { TotalHead } from './TotalHead';
 import { WhyIcon } from './WhyIcon';
 import { afterTick, CardWidthContext, SetRow, useRowLayout } from './SetRow';
@@ -127,6 +129,22 @@ function hasCountingChoice(ex: Pick<DraftExercise, 'equipment' | 'logType' | 'lo
  * the others with identical props. Holds only while the caller keeps
  * `existingGroups` and `target` referentially stable (active.tsx does).
  */
+/** R-1154 (X8): the X beside an open tip. */
+function TipClose({ name, onClose }: { name: string; onClose: () => void }) {
+  return (
+    <Pressable
+      onPress={onClose}
+      hitSlop={16}
+      accessibilityRole="button"
+      accessibilityLabel="Close this tip"
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      testID={`target-tip-close-${name}`}
+    >
+      <Icon name="close" size={16} color={color.inkMuted} />
+    </Pressable>
+  );
+}
+
 export const ExerciseLogCard = memo(function ExerciseLogCard({
   exercise,
   target,
@@ -300,9 +318,18 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // OWNER-INBOX #9: the kg to beat and what the open sets need (decision 2 A: at most 2 extra reps a
   // set; it never blocks anything). Last time = this card's own PREVIOUS sets, drops left out.
   // R-60: a move with no kilos gets the same line in reps.
+  // R-1154 (S5): suggestions turned off in Settings (with Plus, live workout, no easy week): only Previous, to match.
+  const suggestNext = useTrackerPrefs((s) => s.suggestNext);
+  const previousOnly = !target && !suggestNext && !plusLocked && !editing && !easyWeek;
+  const workingCount = exercise.sets.filter((s) => !s.isWarmup && s.setType !== 'drop').length;
   const kgPlanned = useMemo(
-    () => (target ? beatPlan(target, exercise.previousSets.filter((p) => p.setType !== 'drop')) : null),
-    [target, exercise.previousSets],
+    () =>
+      target
+        ? beatPlan(target, exercise.previousSets.filter((p) => p.setType !== 'drop'))
+        : previousOnly
+          ? previousPlan(exercise.previousSets, workingCount, logType)
+          : null,
+    [target, exercise.previousSets, previousOnly, workingCount, logType],
   );
 
   // Working weight = first entered working set, else today's Target, else last session's first working set.
@@ -357,7 +384,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       // and how hard a set felt no longer moves the rows after it (fillForSet).
       return { set: s, label, spoken, planNo, previous, fill: fillForSet(exercise, s.key, fillTarget), record: flags.get(s.key) ?? null };
     });
-  }, [exercise, fillTarget, earlier, easyWeek]);
+    // suggestNext: fillForSet reads it (R-1154 S3).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise, fillTarget, earlier, easyWeek, suggestNext]);
   const exerciseRef = useRef(exercise);
   exerciseRef.current = exercise;
 
@@ -383,7 +412,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     // R-516 (owner, 14 Nov 2026, "build it"): while a working set is open, the box is "Previous total:
     // 840 kg · Today's target: 880 kg" over a bar with "720 kg done · 160 kg to go" (no "Next set" words: the
     // row shows them). Every set ticked: the finished line below (green R-498 words), as before.
-    const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt) : null;
+    const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt, kgWords) : null;
     // R-576: open rows topped up after a short set (R-304) say so, and so does a target the sets left cannot reach.
     const topped = rowsRef.current.flatMap((r) => (r.planNo != null && (br?.extra.get(r.set.key) ?? 0) > 0 ? [r.planNo] : []));
     // R-660 (2.1): a planned set turned into a drop set leaves the target. R-673 item 6 (owner, 29 Nov 2026):
@@ -421,18 +450,24 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // once every working set is ticked the box shows only the result. The open box says only why (the rows show the plan).
   const working = rows.filter((r) => r.planNo != null);
   const [seenWhy, setSeenWhy] = useState<string | null>(null);
-  const boxed = boxWhy(
-    why,
+  // R-1154 (F352): the tips the member closed on this card. A closed tip waits behind the box's "i".
+  const [closedKeys, setClosedKeys] = useState<string[]>([]);
+  const tips = splitTips(why, closedKeys, target);
+  const boxOf = (list: readonly Why[], closedTips: boolean, text: (w: Why) => string) => boxWhy(
+    list,
     {
       workingSets: working.length,
       doneSets: working.flatMap((r) => (r.set.done ? [r.planNo!] : [])),
       finished: working.length > 0 && working.every((r) => r.set.done),
-      // The switch to another version (`canSwitch` below) waits behind the "i" too.
-      canSwitch: target?.version?.id != null && !editing,
+      closedTips,
       seenKey: seenWhy,
     },
-    (w) => whyText(w, (kg) => fmtWeight(kg, units)),
+    text,
   );
+  // A closed reason whose sets are all done is history: no "i" for it.
+  const shut = boxOf(tips.closed, false, (w) => tipKey(w, target));
+  const closedTips = shut.notes.length + shut.more.length > 0;
+  const boxed = boxOf(tips.open, closedTips, (w) => whyText(w, (kg) => fmtWeight(kg, units)));
   // R-732 (F286, owner's gym note 28 Nov 2026): with no live total box, the box's top line is only what the set rows
   // cannot show, each thing once: the reason note when there is one ("You did 65, 40. That's plenty: try Pistol
   // Squat next ..."), else the short news (a first time, another version). Nothing to say: no box. A box that only
@@ -444,17 +479,29 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const headIsNote = plainHead?.head != null && plainHead.note;
   // The live box's head (R-1047: one sentence with its heading, see the Text below); never a note on top.
   const oneLineHead = kgLine?.box != null && !headIsNote;
-  // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
-  const iconState = boxed.state;
+  // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again. R-1154 (X6):
+  // for a closed tip alone it is still and in the accent colour.
+  const iconState = boxed.more.length > 0 ? boxed.state : 'seen';
+  /** The words under the totals: the open tips, then the reasons about some sets once opened. */
+  const tipLines = [...boxNotes, ...(showWhy ? boxed.more : [])];
+  const tipOpen = headIsNote || tipLines.length > 0;
+  const showI = closedTips || (boxed.more.length > 0 && !showWhy);
   const openWhy = useCallback(() => {
     setShowWhy(true);
     setSeenWhy((prev) => seenAfterOpen(prev, boxed.key));
+    setClosedKeys([]);
   }, [boxed.key]);
+  const closeTips = (): void => {
+    tap();
+    const keys = boxOf(tips.open, false, (w) => tipKey(w, target)).notes;
+    setClosedKeys((prev) => [...new Set([...prev, ...keys])]);
+    setShowWhy(false);
+  };
   // R-707 review: once nothing is left behind the "i" (its sets were ticked), the box closes, so a later reason
   // never arrives already open.
   useEffect(() => {
-    if (!boxed.showI) setShowWhy(false);
-  }, [boxed.showI]);
+    if (boxed.more.length === 0) setShowWhy(false);
+  }, [boxed.more.length]);
   // R-498: a green line with a previous workout comes as two lines (kgTarget `greenLines`); the rest is one.
   const greenSplit = kgLine?.beaten ? kgLine.text.split(GREEN_LINE_BREAK) : [];
   const greenHead = greenSplit.length === 2 ? greenSplit[0] : null;
@@ -785,16 +832,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           live line instead — done so far and what the open sets need — and turns green once every set is
           done at last time's total or more (owner, 12 Nov 2026, `lineGreen`). The
           suggestion and its why stay one tap away (ⓘ). */}
-      {target && line && (kgLine || plainTop) ? (
-        <Pressable
-          // R-707: the box opens only when something waits behind its "i" (reasons about some sets, a switch).
-          // R-707 review: no "i", no tap; a plain box is not a switched-off button (a screen reader said "disabled").
-          onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}
-          accessibilityRole={boxed.showI ? 'button' : 'text'}
-          accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
-          // R-951 (family fix): the live box's "Target 1,000 kg" is the TOTAL; spoken after "Target 60 kg · 10, 9, 7" it
-          // said "Target" twice for two different things, so a screen reader hears "Total target 1,000 kg".
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
+      {(target && line && (kgLine || plainTop)) || (previousOnly && kgLine) ? (
+        // R-1154 (X8): a plain View: on an iPhone a control inside an accessible block cannot be reached, so the words
+        // are two accessible blocks and the X, the "i" and Switch stand beside them.
+        <View
           style={{
             gap: 4,
             borderRadius: radius.sm,
@@ -806,10 +847,20 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             paddingHorizontal: space.md,
             paddingVertical: 8,
           }}
-          // R-951 (family fix, lint R-874): the box's own name, per exercise. The words inside (`target-line-*`) sit in
-          // this accessible box, so an iPhone test cannot see them; it reads the box by this name (its spoken label).
-          testID={`target-box-${exercise.name}`}
         >
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+          {/* R-951 (lint R-874): the box's own name, per exercise; an iPhone test reads the box by it (its spoken
+              label), never the words inside. */}
+          <View
+            accessible
+            accessibilityLabel={[
+              ...(target && line ? [`Target ${line}.`] : []),
+              ...(kgLine ? [`${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true, kgLine.box?.titleOn)}.`] : []),
+              ...(headIsNote && plainTop ? [plainTop] : []),
+            ].join(' ')}
+            style={{ flex: 1, gap: 4 }}
+            testID={`target-box-${exercise.name}`}
+          >
           {/* TG-10: the whole Target, wrapping onto a second or third line at large text —
               never "42.5 kg each · aim f…". 13 Oct 2026 (owner: the pill sat low and the ⓘ high):
               ◎, the words, the pill and ⓘ share ONE vertical centre with even 8 dp gaps; when the
@@ -845,9 +896,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             >
               {oneLineHead && kgLine?.box ? (
                 <>
-                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
-                    {liveBoxLine(kgLine.box.head).title}
-                  </Text>{' '}
+                  {/* R-1154 (W3): on a weight-change day the heading stands on the done line. */}
+                  {kgLine.box.titleOn === 'head' ? (
+                    <>
+                      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
+                        {liveBoxLine(kgLine.box.head).title}
+                      </Text>{' '}
+                    </>
+                  ) : null}
                   <Text style={{ fontFamily: type.bodyBold }}>{liveBoxLine(kgLine.box.head).words}</Text>
                 </>
               ) : kgLine?.box ? (
@@ -866,10 +922,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 plainTop
               )}
             </Text>
-            {!kgLine && targetBadge(target) ? (
+            {target && !kgLine && targetBadge(target) ? (
               <Badge label={targetBadge(target)!} tone={BADGE_TONE[targetBadge(target)!]} />
             ) : null}
-            {boxed.showI ? <WhyIcon state={iconState} open={showWhy} testID={`target-why-${iconState}-${exercise.name}`} /> : null}
           </View>
           {/* R-516: the progress bar (orange on a darker track, thin, rounded) and what is done / to go. Full once
               the target is passed ("+40 kg over target"). The words wrap at a large text size, never cut. */}
@@ -878,6 +933,13 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             <View style={{ gap: 6 }}>
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
               >
+                {kgLine.box.titleOn === 'done' ? (
+                  <>
+                    <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
+                      {liveBoxLine(kgLine.box.head).title}
+                    </Text>{' '}
+                  </>
+                ) : null}
                 {kgLine.box.done}
               </Text>
               <View
@@ -892,19 +954,40 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               </View>
             </View>
           ) : null}
-          {/* R-576 / R-707: why the target is unusual, in the box itself. A reason about the whole exercise is always
-              shown (no "i"); reasons about some sets show once the box is opened (their rows carry the mark). The
-              plan itself is never told again here: the rows show it (owner O-09, O-12). */}
-          {boxNotes.length > 0 || (showWhy && boxed.more.length > 0) ? (
-            <View style={{ gap: 2 }} testID={`target-reason-${exercise.name}`}>
-              {[...boxNotes, ...(showWhy ? boxed.more : [])].map((w) => (
-                <Text key={w} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink, lineHeight: 18 }}>
-                  {w}
-                </Text>
-              ))}
+          </View>
+          {showI ? (
+            <Pressable
+              onPress={() => {
+                tap();
+                openWhy();
+              }}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Show the tip again"
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+              testID={`target-tip-open-${exercise.name}`}
+            >
+              <WhyIcon state={iconState} open={false} testID={`target-why-${iconState}-${exercise.name}`} />
+            </Pressable>
+          ) : null}
+          {headIsNote ? <TipClose name={exercise.name} onClose={closeTips} /> : null}
+          </View>
+          {/* R-576 / R-707: why the target is unusual, in the box itself: the tips, then the reasons about some sets
+              once the "i" opened them. R-1154 (X1): one X on their first line closes them all. */}
+          {tipLines.length > 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+              <View accessible accessibilityLabel={tipLines.join(' ')} style={{ flex: 1, gap: 2 }} testID={`target-reason-${exercise.name}`}>
+                {tipLines.map((w) => (
+                  <Text key={w} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink, lineHeight: 18 }}>
+                    {w}
+                  </Text>
+                ))}
+              </View>
+              {headIsNote ? null : <TipClose name={exercise.name} onClose={closeTips} />}
             </View>
           ) : null}
-          {showWhy && boxed.showI && version && canSwitch ? (
+          {/* R-1154 (X7): the switch stands under its open tip, and closes with it. */}
+          {tipOpen && version && canSwitch && tips.open.some((w) => w.kind === 'said') ? (
             <Pressable
               onPress={() => void onSwitch()}
               hitSlop={7}
@@ -928,7 +1011,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               </Text>
             </Pressable>
           ) : null}
-        </Pressable>
+        </View>
       ) : null}
       {/* R-308: a stuck lift asks first: Try the lighter weight today, or Stay. Inline, never a pop-up. */}
       {ask ? (
@@ -989,7 +1072,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       ) : null}
       {/* R-65 / R-73: the live kg line now sits in the Target box above (green by `lineGreen`). A plan with
           no Target line to hold it (never today) shows it here. */}
-      {kgLine && !(target && line) ? (
+      {kgLine && !(target && line) && !previousOnly ? (
         <Text numberOfLines={2} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: kgLine.beaten ? color.goodText : color.inkSecondary, paddingHorizontal: space.xs }}>
           {kgLine.text}
         </Text>

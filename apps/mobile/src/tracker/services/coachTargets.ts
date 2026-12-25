@@ -48,6 +48,7 @@ import {
   type StuckChoice,
   type VersionLink,
   type WeightJump,
+  offTarget,
 } from '@/tracker/engine/progression';
 import { defaultRepRange, isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { DEFAULT_MACHINE_STEP, isMachineStep, type MachineStep } from '@/tracker/engine/weightLadder';
@@ -683,7 +684,9 @@ export async function getTargetsForPlanDay(
   const cards = day.exercises
     .filter((pe) => !seen.has(pe.exerciseId) && seen.add(pe.exerciseId))
     .map((pe) => ({ key: pe.exerciseId, exerciseId: pe.exerciseId }));
-  return getTargetsForCards(planDayId, cards, opts);
+  const targets = await getTargetsForCards(planDayId, cards, opts);
+  if (useTrackerPrefs.getState().suggestNext !== false) return targets;
+  return new Map([...targets].map(([id, t]) => [id, offTarget(t)] as const));
 }
 
 /**
@@ -736,10 +739,9 @@ export async function getTodaysWorkoutWithTargets(): Promise<Omit<TodaysWorkout,
       return null;
     }),
   ]);
-  return {
-    ...tw,
-    targets: now?.easy
-      ? targets.map((t) => toEasyTarget(t, EASY_REASON, easySets))
-      : targets.map((t) => withEffort(t, rir, rir != null ? effortReason(rir) : '')),
-  };
+  const shown = now?.easy
+    ? targets.map((t) => toEasyTarget(t, EASY_REASON, easySets))
+    : targets.map((t) => withEffort(t, rir, rir != null ? effortReason(rir) : ''));
+  // R-1154 (S6): suggestions off: the same list, each exercise with its sets and range only.
+  return { ...tw, targets: useTrackerPrefs.getState().suggestNext === false ? shown.map(offTarget) : shown };
 }

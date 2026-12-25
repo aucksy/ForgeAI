@@ -1,0 +1,422 @@
+# Lab, R-1154 (25 Dec 2026, branch lab/r1154-design, never merged): the 14 pictures P1 to P14 of
+# openspec/changes/simpler-exercise-card/design.md, for the owner's yes to the look. Part u1154d seeds the demo, sets
+# the phone to dark, 360 x 800 dp and text size 1.0, and pushes fixtures/qa-r1154.csv (Hevy) to Downloads.
+#  demo: P12 (See exercises, a new weight), P13 (the same list, suggestions off)
+#  import, "Higher reps" (12 to 20): P8, then one workout: P1, P2, P3, P4, P7, P5, P6
+#  suggestions off: P9, then one workout: P10, P11, P14
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- P12: See exercises, a new weight day (demo)
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^See exercises$"
+- tapOn: "^See exercises$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*pre-filled with your previous numbers[.].*"
+# below: the page has just opened at its top; the exercises are under that line
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New weight .*"
+- takeScreenshot: lab-r1154-p12
+# ---------------------------------------------------------------- P13: the same list with suggestions off
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-suggest-next"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows only your previous numbers and your previous total[.].*"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^See exercises$"
+- tapOn: "^See exercises$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*pre-filled with your previous numbers[.].*"
+# below: the page has just opened at its top; the exercises are under that line
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^[0-9]+ sets? · [0-9]+(–[0-9]+)? reps$"
+- scrollUntilVisible:
+    element:
+      id: "today-start"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: lab-r1154-p13
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-suggest-next"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows the weight and the reps to aim for[.]$"
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the history: qa-r1154.csv
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Bring in from Hevy or Strong"
+- extendedWaitUntil:
+    visible:
+      id: "import-from-hevy"
+    timeout: 15000
+- tapOn:
+    id: "import-from-hevy"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
+- tapOn: "Choose Hevy file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r1154).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-r1154\\.csv"
+- tapOn: "qa-r1154\\.csv"
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 30000
+    optional: true
+# Over the demo the import asks for the member's name first (the demo's name goes with the demo; run 48373978798
+# stopped here). The box is found by its hint.
+- scrollUntilVisible:
+    element: "First and last name"
+    centerElement: true
+    timeout: 15000
+- tapOn: "First and last name"
+- inputText: "Test Member"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^(Import 4 workouts|Add 4 new workouts|Replace with 4 workouts)$'
+- tapOn: '^(Import 4 workouts|Add 4 new workouts|Replace with 4 workouts)$'
+# in-view: the app's own confirm sheet opens over the page (optional)
+- tapOn:
+    text: "^Replace$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^4 workouts imported$"
+    timeout: 120000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^4 workouts imported$'
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- P8: Settings, the switch on; every range is 12 to 20
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-card-reps-to-aim-for-change"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "workout-prefs-card-reps-to-aim-for-change"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Higher reps$"
+- tapOn: "^Higher reps$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Reps to aim for, Higher reps[.] Change$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows the weight and the reps to aim for[.]$"
+- takeScreenshot: lab-r1154-p08
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 20000
+- tapOn: "Start empty workout"
+# ---------------------------------------------------------------- P1: a normal day
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "lateral raise"
+      EX: "Lateral Raise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: Previous.430.kg.· Target.460.kg$"
+- takeScreenshot: lab-r1154-p01
+# ---------------------------------------------------------------- P2: a new weight, the tip open
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell bench press"
+      EX: "Barbell Bench Press"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New.weight.52[.]5.kg.· Target.2,835.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: 0.kg done · 2,835.kg to go$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You reached 20 reps on every set, so the weight goes up[.] It is normal to do fewer reps at a heavier weight[.]$"
+- takeScreenshot: lab-r1154-p02
+# ---------------------------------------------------------------- P3: a new weight, dumbbells
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dumbbell curl"
+      EX: "Dumbbell Curl"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New.weight.22[.]5.kg.each.· Target.1,080.kg$"
+- takeScreenshot: lab-r1154-p03
+# ---------------------------------------------------------------- P4: a lighter day, its tip open, a reason about set 1 waits
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell squat"
+      EX: "Barbell Squat"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Lighter.weight.55.kg.· Target.2,035.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You did under 12 reps in 2 workouts in a row, so the weight goes down[.]$"
+- extendedWaitUntil:
+    visible:
+      id: "target-tip-open-Barbell Squat"
+    timeout: 5000
+- takeScreenshot: lab-r1154-p04
+# ---------------------------------------------------------------- P7: both reasons open, one X, no "i"
+- tapOn:
+    id: "target-tip-open-Barbell Squat"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Set 1 gets an extra rep so the total beats previous[.]$"
+- assertNotVisible:
+    id: "target-tip-open-Barbell Squat"
+- takeScreenshot: lab-r1154-p07
+# ---------------------------------------------------------------- P5: a long tip, the Switch button under it
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "pull up"
+      EX: "Pull Up"
+- scrollUntilVisible:
+    element:
+      id: "target-tip-close-Pull Up"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Under 12 reps for 4 workouts.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Switch to .*"
+- takeScreenshot: lab-r1154-p05
+# ---------------------------------------------------------------- P6: the same, the tip closed
+- tapOn:
+    id: "target-tip-close-Pull Up"
+- extendedWaitUntil:
+    visible:
+      id: "target-tip-open-Pull Up"
+    timeout: 5000
+- assertNotVisible: "^Under 12 reps for 4 workouts.*"
+- takeScreenshot: lab-r1154-p06
+- runFlow: sub-uat-r576-discard.yaml
+# ---------------------------------------------------------------- P9: Settings, the switch off, both rows stay
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-suggest-next"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows only your previous numbers and your previous total[.].*"
+# below: the two rows sit under the switch just tapped
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-card-weight-step-change"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "workout-prefs-card-reps-to-aim-for-change"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: lab-r1154-p09
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 20000
+- tapOn: "Start empty workout"
+# ---------------------------------------------------------------- P10: one set done; set 2 keeps its own 13
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell row"
+      EX: "Barbell Row"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: Previous.1,520.kg$"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Row set 1"
+# in-view: the pop-up opens over the page (optional)
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Row"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^520.kg done · 1,000.kg to match$"
+- takeScreenshot: lab-r1154-p10
+# ---------------------------------------------------------------- P11: every set done with the numbers the rows show
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Row set 2"
+# in-view: the pop-up opens over the page (optional)
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Row set 3"
+# in-view: the pop-up opens over the page (optional)
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Row"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Total of all sets: Previous total matched[.] Done 1,520.kg · Previous 1,520.kg[.]$"
+- takeScreenshot: lab-r1154-p11
+# ---------------------------------------------------------------- P14: fewer sets than before
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "lateral raise"
+      EX: "Lateral Raise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Lateral Raise set 3.*Change set type"
+- tapOn: "Lateral Raise set 3.*Change set type"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Remove set"
+- tapOn: "Remove set"
+# in-view: the "Set removed" bar is pinned at the bottom of the workout screen; the picture waits until it goes
+- extendedWaitUntil:
+    notVisible: "Set removed"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "target-box-Lateral Raise"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: Previous.290.kg.for.2.sets$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^0.kg done · 290.kg to match$"
+- takeScreenshot: lab-r1154-p14
+- runFlow: sub-uat-r576-discard.yaml
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml

@@ -383,7 +383,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1154d"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4659,6 +4659,38 @@ part_u951() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1154 lab try-out (25 Dec 2026, branch lab/r1154-design, never merged): 14 pictures of the simpler exercise card for
+# the owner's yes, dark, 360 x 800 dp, text size 1.0. A copy of part u951 without the life events. Pictures
+# lab-r1154-p01 .. p14 (copied into uat-release). Runs alone with only=u1154d (one try).
+part_u1154d() {
+  local rc=0 was dpi font QA_ONE_TRY_PART=u1154d  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  log "LAB R1154: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r'), $(adb shell cmd uimode night | tr -d '\r')"
+  if gate_flow u1154d_seed gate-demo.yaml; then
+    adb shell rm -f /sdcard/Download/qa-r1154.csv >/dev/null 2>&1 || true
+    dated_hevy qa-r1154.csv 2026-11-15
+    push_fixture "$OUT/qa-r1154.csv" /sdcard/Download/qa-r1154.csv
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+    log "LAB R1154: downloads: $(wait_media qa-r1154 1 20 downloads) history file"
+    mkdir -p "$OUT/uat-release"
+    uat_flow u1154d_shots uat-lab-r1154.yaml || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "lab-r1154-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "lab-r1154-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+    log "LAB R1154: $(find "$OUT/uat-release" -name "lab-r1154-*.png" 2>/dev/null | wc -l | tr -d ' ') of 14 pictures"
+  else
+    rc=1
+  fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # Part UAT, R-957 (10 Dec 2026, owner on item 96: "applied everywhere"): the heading "TOTAL OF ALL SETS" on every
 # exercise total: the first welcome screen's example card (uat-rel-r957-intro.yaml), See exercises (demo), the workout card's box after the last set and the finish screen's exercise
 # list (qa-r951.csv + the R727 routine file, as part u951). Pictures rel-r957-*.png. Runs alone with only=u957.
@@ -6279,6 +6311,7 @@ part_unight() {
 qa_runs unight && ! qa_runs uat && { upart unight part_unight; }
 qa_runs ulab1b && ! qa_runs uat && { upart ulab1b part_ulab1b; }
 qa_runs ulab1bt && ! qa_runs uat && { upart ulab1bt part_ulab1bt; }
+qa_runs u1154d && ! qa_runs uat && { upart u1154d part_u1154d; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

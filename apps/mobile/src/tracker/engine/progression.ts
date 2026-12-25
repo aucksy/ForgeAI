@@ -140,6 +140,8 @@ export interface ProgressionTarget extends OverloadTarget {
    * today's workout still lists it, the workout card shows no Target line.
    */
   free?: boolean;
+  /** R-1154 (S6): suggestions are off in Settings (`offTarget`): the line says the sets and the range only. */
+  off?: true;
   /** Phase 4: an easy week of the followed plan (`toEasyTarget`). */
   easy?: boolean;
   /**
@@ -1038,7 +1040,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       });
       const build = goals.some((g) => g < min) ? ` Add reps at this weight until you reach ${min}.` : '';
       return withDrop(
-        `Your range is ${min}-${max}, so a step back to ${targetKgText(down)}.`,
+        `Your range is ${min}-${max} reps, so the weight goes down.`,
         out('R3', down, Math.max(...goals), `Your range is ${min}-${max}, so a lighter weight: ${targetKgText(down)} × ${goals.join(', ')}.${build}`, null, goals, max),
       );
     }
@@ -1062,7 +1064,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       const b = beat(down, Array.from({ length: nSets }, () => min), max);
       const aim = b.extra ? `: ${b.goals.join(', ')}` : ` × ${min}`;
       return withDrop(
-        `Reps fell under ${min} in ${count} in a row, so a step back to ${targetKgText(down)}.`,
+        `You did under ${min} reps in ${count} in a row, so the weight goes down.`,
         marked(
           out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${prevKgText(w)}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
           { extra: b.extra },
@@ -1260,6 +1262,23 @@ export function freeTarget(input: Pick<ProgressionInput, 'exercise' | 'target'> 
   };
 }
 
+/** R-1154 (S6): a Target while suggestions are off: the exercise stays listed, with its sets and range and no advice. PURE. */
+export function offTarget(t: ProgressionTarget): ProgressionTarget {
+  return {
+    ...t,
+    free: true,
+    off: true,
+    action: t.action === 'start' ? 'start' : 'hold',
+    version: null,
+    tipNumbers: undefined,
+    change: null,
+    dropNote: undefined,
+    setGoals: [],
+    repGoal: null,
+    reason: '',
+  };
+}
+
 // ---------------------------------------------------------------- timed holds (§4.5)
 
 /**
@@ -1417,6 +1436,8 @@ type LineInput = Pick<OverloadTarget, 'targetWeightKg' | 'targetRepsMin' | 'targ
   perSide?: boolean;
   /** No Target rule: the line says what to log. */
   free?: boolean;
+  /** R-1154: suggestions are off (`offTarget`). */
+  off?: boolean;
   /** Phase 4: an easy week ("Easy week · 40 kg · 2 sets"). */
   easy?: boolean;
   targetSets?: number;
@@ -1443,6 +1464,11 @@ export function targetKgText(kg: number): string {
 export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetKgText): string {
   const range = t.targetRepsMin === t.targetRepsMax ? `${t.targetRepsMin}` : `${t.targetRepsMin}–${t.targetRepsMax}`;
   const lt = t.logType ?? 'weight_reps';
+  if (t.off && lt !== 'time_distance' && lt !== 'distance') {
+    // R-1154 (T15): "3 sets · 8–12 reps"; a hold "3 sets".
+    const sets = `${t.targetSets ?? 1} ${(t.targetSets ?? 1) === 1 ? 'set' : 'sets'}`;
+    return lt === 'time' ? sets : `${sets} · ${range} reps`;
+  }
   if (t.free) return lt === 'time_distance' ? 'Time and distance' : lt === 'distance' ? 'Distance' : 'Time';
   const easySets = t.easy && t.targetSets ? ` · ${t.targetSets} ${t.targetSets === 1 ? 'set' : 'sets'}` : '';
   // R-698: a version tip with numbers names the numbers first, then the tip once.

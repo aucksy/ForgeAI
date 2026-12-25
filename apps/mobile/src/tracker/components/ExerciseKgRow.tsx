@@ -14,7 +14,7 @@ import { color, space, type } from '@/theme/tokens';
 import type { UnitSystem } from '@/types/models';
 
 import { targetLine } from '../engine/progression';
-import { BOX_TITLE, beatPlan, kgSetLines, kgToBeatLine, repSetLines, repsToBeatLine, targetWhy, whyText } from '../lib/kgTarget';
+import { BOX_TITLE, beatPlan, kgSetLines, kgToBeatLine, repSetLines, repsToBeatLine, targetWhy, weightDayLine, whyText } from '../lib/kgTarget';
 import type { KgTarget } from '../services/coachTargets';
 import { TotalHead } from './TotalHead';
 
@@ -30,6 +30,8 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
     : plan.reps
       ? repsToBeatLine(plan, t.perSide === true)
       : kgToBeatLine(plan, (kg) => `${fmtInt(Math.round(kgToDisplay(kg, units)))} ${weightUnit(units)}`);
+  // R-1154 (W6): the weight on its own line above the heading: a weight is no total.
+  const newWeight = plan ? weightDayLine(plan, (kg) => `${weight(kg)}${t.each ? ' each' : ''}`) : null;
   const sets = plan && open ? (plan.reps ? repSetLines(plan) : kgSetLines(plan, weight)) : null;
   // R-576: an unusual target says why here too (the first reason; the workout card lists them all).
   const why = (plan ? plan.why ?? [] : targetWhy(t))[0];
@@ -45,6 +47,7 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
             the same "TOTAL OF ALL SETS" heading as the workout card's box, a little apart from the per-set Target line. */}
         {toBeat ? (
           <>
+            {newWeight ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright, marginTop: space.xs }}>{newWeight}</Text> : null}
             <TotalHead marginTop={space.xs} />
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright }}>{toBeat}</Text>
           </>
@@ -81,7 +84,7 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
       onPress={() => setOpen((v) => !v)}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${t.exerciseName}. ${line}. ${BOX_TITLE}: ${toBeat}.${reason ? ` ${reason}` : ''}`}
+      accessibilityLabel={`${t.exerciseName}. ${line}. ${newWeight ? `${newWeight}. ` : ''}${BOX_TITLE}: ${toBeat}.${reason ? ` ${reason}` : ''}`}
       accessibilityHint={
         plan.reps
           ? open

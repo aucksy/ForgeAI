@@ -16,7 +16,7 @@
  *
  * Every setting keeps its store and its key, so nothing a member set is lost by the move.
  */
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
@@ -24,7 +24,11 @@ import { SettingRow, ToggleRow } from '@/components/settings/SettingRow';
 import { Card, Icon, SheetRow } from '@/components/ui';
 import { todayISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
+import { explainLocked } from '@/plan/locked';
+import { useMemberAccess } from '@/plan/memberPlanStore';
+import { suggestionLockedLine } from '@/plan/planWords';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { BODY_WEIGHT_SWITCH, PREVIOUS_FROM_CHOICES } from '../db/historyScope';
@@ -300,6 +304,11 @@ type Followed = Awaited<ReturnType<typeof followedFolder>>;
  * A: + Easy weeks for the plan you follow (it was only in the folder's ⋯ menu, which keeps it too).
  */
 export function NextWeightCard() {
+  const router = useRouter();
+  // R-1154 (S9): part of MettleUp Plus: without it the row is off, says so, and a tap explains.
+  const plusLocked = !useMemberAccess().all;
+  const suggestNext = useTrackerPrefs((s) => s.suggestNext);
+  const setSuggestNext = useTrackerPrefs((s) => s.setSuggestNext);
   const weightJump = useTrackerPrefs((s) => s.weightJump);
   const setWeightJump = useTrackerPrefs((s) => s.setWeightJump);
   const repRange = useTrackerPrefs((s) => s.repRange);
@@ -335,6 +344,23 @@ export function NextWeightCard() {
   return (
     <>
       <Card style={{ paddingVertical: space.xs }}>
+        <ToggleRow
+          icon="sparkle"
+          title="Suggest my next weight and reps"
+          caption={
+            plusLocked
+              ? suggestionLockedLine(onIphone())
+              : suggestNext
+                ? 'Each exercise shows the weight and the reps to aim for.'
+                : 'Each exercise shows only your previous numbers and your previous total. Weight step works again when you turn this on.'
+          }
+          value={!plusLocked && suggestNext}
+          onChange={(on) => {
+            if (plusLocked) void explainLocked('weightSuggestions', () => router.push('/plus'));
+            else setSuggestNext(on);
+          }}
+          testID="workout-prefs-suggest-next"
+        />
         <Pressable onPress={() => setChoosing('jump')} accessibilityRole="button" accessibilityLabel={`Weight step, ${jumpLabel}. Change`} testID="workout-prefs-card-weight-step-change">
           <SettingRow
             icon="trend"
@@ -345,6 +371,7 @@ export function NextWeightCard() {
                 {jumpLabel}
               </Text>
             }
+            divider
           />
         </Pressable>
         <Pressable onPress={() => setChoosing('range')} accessibilityRole="button" accessibilityLabel={`Reps to aim for, ${rangeLabel}. Change`} testID="workout-prefs-card-reps-to-aim-for-change">

@@ -92,10 +92,12 @@ export interface ToggleRowProps {
   locked?: boolean;
   divider?: boolean;
   dot?: DotSpot | null;
+  /** The switch's own name for phone tests. */
+  testID?: string;
 }
 
 /** SettingRow with an ember-tracked RN Switch. */
-export function ToggleRow({ icon, title, caption, value, onChange, locked, divider, dot }: ToggleRowProps) {
+export function ToggleRow({ icon, title, caption, value, onChange, locked, divider, dot, testID }: ToggleRowProps) {
   return (
     <SettingRow
       icon={icon}
@@ -105,6 +107,7 @@ export function ToggleRow({ icon, title, caption, value, onChange, locked, divid
       dot={dot}
       right={
         <Switch
+          testID={testID}
           value={value}
           disabled={locked}
           // Screen readers name the switch, not just "switch, on" (every toggle row).

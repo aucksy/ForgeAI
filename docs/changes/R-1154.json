@@ -1,0 +1,93 @@
+{
+  "id": "R-1154",
+  "title": "A simpler exercise card: the box names a new weight, every tip has an X, and a switch turns suggestions off",
+  "lane": "full",
+  "family": "RULE-ADDED-WITHOUT-ONE-REMOVED: each new line on the exercise card was added and none was taken away",
+  "findings": [
+    "F376",
+    "F352",
+    "F357",
+    "R-1155",
+    "openspec/changes/simpler-exercise-card"
+  ],
+  "approved_by": "\"If most of the data issues and privacy issues and security issues, the serious ones are done, let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (24 Dec 2026, about 20:10 IST, main chat; this is the yes to start, not the yes to the look)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/src/tracker/lib/tipClose.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/ExerciseKgRow.tsx",
+    "apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx",
+    "apps/mobile/src/components/settings/SettingRow.tsx",
+    "apps/mobile/src/tracker/store/trackerPrefsStore.ts",
+    "apps/mobile/src/tracker/store/targetStore.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/services/coachTargets.ts",
+    "apps/mobile/src/tracker/services/workoutPresence.ts",
+    "apps/mobile/test/tracker/r1154LabCard.test.ts",
+    "apps/mobile/qa/fixtures/qa-r1154.csv",
+    "apps/mobile/qa/uat-lab-r1154.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/whole-run-allowlist.json",
+    "docs/changes/R-1154.json",
+    "openspec/changes/simpler-exercise-card/"
+  ],
+  "screens": [
+    "Workout in progress",
+    "See exercises",
+    "How the app picks your next weight (Settings)"
+  ],
+  "neighbour_screens": [
+    "Up next",
+    "Finish workout",
+    "Notification card",
+    "Watch: workout"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript only; no native file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/simpler-exercise-card/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "waits for his yes: the 14 pictures P1 to P14 of design.md, part u1154d on lab/r1154-design (never merged)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/simpler-exercise-card/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

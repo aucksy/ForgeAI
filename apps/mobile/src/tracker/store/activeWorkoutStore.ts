@@ -1774,7 +1774,8 @@ export function fillForSet(
   setKey: string,
   target?: TargetFillLike | null,
 ): SetFill | null {
-  const base = baseFillForSet(ex, setKey, target);
+  // R-1154 (S3): suggestions off: a row shows its own previous set and nothing else.
+  const base = baseFillForSet(ex, setKey, target, useTrackerPrefs.getState().suggestNext === false);
   // R-576 (owner, 15 Nov 2026): an open row topped up to still reach today's target shows those reps too.
   const add = base && base.reps > 0 ? (beatRows(ex, target)?.extra.get(setKey) ?? 0) : 0;
   return add > 0 && base ? { ...base, reps: base.reps + add } : base;
@@ -2035,14 +2036,16 @@ function baseFillForSet(
   setKey: string,
   /** The card's Target fill (`targetFill` / `rowTargetFill`), or null off-plan / before it is known. */
   target?: TargetFillLike | null,
+  previousOnly = false,
 ): SetFill | null {
-  return onLbRack(ex, rawFillForSet(ex, setKey, target), target);
+  return onLbRack(ex, rawFillForSet(ex, setKey, target, previousOnly), target);
 }
 
 function rawFillForSet(
   ex: DraftExercise,
   setKey: string,
   target?: TargetFillLike | null,
+  previousOnly = false,
 ): SetFill | null {
   const lt: LogType = ex.logType ?? 'weight_reps';
   const idx = ex.sets.findIndex((s) => s.key === setKey);
@@ -2074,6 +2077,18 @@ function rawFillForSet(
   const planOff =
     plan?.weightKg != null && lt === 'weight_reps' && mainRef != null && mainRef > 0 && Math.abs(plan.weightKg - mainRef) >= mainRef * OFF_MAIN_SHARE - 1e-9;
   if (plan && planOff && plan.reps != null) return { weightKg: plan.weightKg as number, reps: plan.reps };
+  // R-1154 (S3): suggestions off: a working row with its own previous set shows that set, whatever was ticked above.
+  // A machine of another routine still asks for its weight, below.
+  if (previousOnly && !row.isWarmup && row.setType !== 'drop' && !(ex.prevElsewhere === true && (ex.equipment === 'machine' || ex.equipment === 'cable'))) {
+    const p = prevForSet(ex, setKey);
+    if (p && (lt === 'time' || lt === 'distance' || lt === 'time_distance')) {
+      const sec = lt === 'distance' ? null : positive(p.durationSec);
+      const m = lt === 'time' ? null : positive(p.distanceM);
+      if (sec != null || m != null) return { weightKg: 0, reps: 0, ...(sec != null ? { durationSec: sec } : {}), ...(m != null ? { distanceM: m } : {}) };
+    } else if (p && p.reps > 0) {
+      return { weightKg: lt === 'reps' ? 0 : p.weightKg, reps: p.reps };
+    }
+  }
   // R-698 (H3 = a): a pyramid card. Before the 10 % off-main rule, so a close step (75 under 80) is still a lighter row.
   if (target?.topSet && lt === 'weight_reps' && !row.isWarmup && row.setType !== 'drop') {
     const top = pyramidFill(ex, idx, target);

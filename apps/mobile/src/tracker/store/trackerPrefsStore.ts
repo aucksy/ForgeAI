@@ -102,6 +102,8 @@ export interface TrackerPrefsState {
   weightJump: WeightJump;
   /** Settings → Workouts → Rep range. */
   repRange: RepRangeChoice;
+  /** R-1154 (S1): "Suggest my next weight and reps"; off = the card shows only the previous numbers. On by default. */
+  suggestNext: boolean;
   /** F194 (owner R-352): Settings → Plates and bars → "Machine and cable steps" (learn = the app guesses). */
   machineStep: MachineStep;
   /**
@@ -142,6 +144,7 @@ export interface TrackerPrefsState {
   setInUseAfterSet: (value: boolean) => void;
   setInUseFor: (exerciseId: string, on: boolean) => void;
   setRepRange: (value: RepRangeChoice) => void;
+  setSuggestNext: (value: boolean) => void;
   setStuckChoice: (value: StuckChoice) => void;
   /** R-308: "Try 40 kg" (tried) or "Stay at 45 kg" (declined), on `dateISO`. */
   setStepBack: (exerciseId: string, kind: 'tried' | 'declined', dateISO: string) => void;
@@ -203,6 +206,7 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
       shareGym: true,
       weightJump: DEFAULT_JUMP,
       repRange: 'goal',
+      suggestNext: true,
       machineStep: DEFAULT_MACHINE_STEP,
       inUseAfterSet: true,
       inUseByExercise: {},
@@ -224,6 +228,7 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
       setWeightJump: (value) => set({ weightJump: isWeightJump(value) ? value : DEFAULT_JUMP }),
       setMachineStep: (value) => set({ machineStep: isMachineStep(value) ? value : DEFAULT_MACHINE_STEP }),
       setRepRange: (value) => set({ repRange: isRepRangeChoice(value) ? value : 'goal' }),
+      setSuggestNext: (value) => set({ suggestNext: value !== false }),
       setInUseAfterSet: (inUseAfterSet) => set({ inUseAfterSet: inUseAfterSet === true }),
       setStuckChoice: (value) => set({ stuckChoice: isStuckChoice(value) ? value : DEFAULT_STUCK }),
       setStepBack: (exerciseId, kind, dateISO) => {
@@ -258,6 +263,7 @@ export const useTrackerPrefs = create<TrackerPrefsState>()(
           shareGym: typeof p.shareGym === 'boolean' ? p.shareGym : current.shareGym,
           weightJump: isWeightJump(p.weightJump) ? p.weightJump : current.weightJump,
           repRange: isRepRangeChoice(p.repRange) ? p.repRange : current.repRange,
+          suggestNext: typeof p.suggestNext === 'boolean' ? p.suggestNext : current.suggestNext,
           machineStep: isMachineStep(p.machineStep) ? p.machineStep : current.machineStep,
           restSound: isRestSoundId(p.restSound) ? p.restSound : current.restSound,
           inUseAfterSet: typeof p.inUseAfterSet === 'boolean' ? p.inUseAfterSet : current.inUseAfterSet,
