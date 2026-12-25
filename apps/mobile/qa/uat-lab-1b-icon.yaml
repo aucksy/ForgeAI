@@ -134,6 +134,22 @@ appId: com.mettleup.app
     env:
       WHO: "Dumbbell Pullover set 1"
 - runFlow: sub-uat-r358-finish.yaml
+# R-801 (G1): the app goes away and comes back on the summary (it looks for the offer then): no offer here.
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 3000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "^Put ${BGYM} on your home screen$"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "^Put ${BGYM} on your home screen$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- takeScreenshot: rel-1b-5-00-summary-no-offer
 - scrollUntilVisible:
     element: "^Done$"
     timeout: 15000

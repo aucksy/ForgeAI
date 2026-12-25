@@ -43,3 +43,6 @@ Read design.md first; every new text stands there, copy it. Lane Standard. Work 
 
 ## Open from build
 - Is the plan built on main? Answer: it is built on e41d90831 (the Saturday batch), as the main manager said on 25 Dec 2026, 06:12; it lands only after that batch, on main.
+- Does another old test read the changed line of the gym icon offer? Answer: yes, `test/shop/r77GymTab.test.ts` ("a join lands on Workout") reads `if (!queued || opening) return undefined`; it now reads the line with `|| !quiet`, in commit 1.
+- Does another phone flow meet the free month's pop-up on a summary? Answer: yes, the watch lock test: `qa/watchlock-p4.yaml` starts on "Workout complete", where the pop-up no longer comes, and it would then open over the start of the next workout. P4 now taps "Done" first, and `qa/watchlock-popup.yaml` waits 12 seconds, not 6. Proof: watch-lock.yml, one run with the code.
+- Does `qa/uat-rel-r729-import-limit.yaml` also wait for "Your free month has ended"? Answer: yes, up to 30 seconds and on a main tab, so it needs no change; design.md 7 did not name it.

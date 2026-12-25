@@ -2,6 +2,15 @@
 # Preacher Curl). The phone must now hand the watch the "needs MettleUp Plus" screen.
 appId: com.mettleup.app
 ---
+# R-801: the free month's pop-up waits for a main tab: leave P3's "Workout complete" first, then close it.
+- runFlow:
+    when:
+      visible: "Workout complete"
+    commands:
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
 - runFlow: watchlock-popup.yaml
 - runFlow:
     file: sub-uat-r358-start.yaml

@@ -4478,8 +4478,10 @@ part_u461() {
   qa_gym shop || true
   gate_flow u461_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr461 uat-rel-r461-plus.yaml -e TCODE="$TCODE" || rc=1
+  # R-801: the free month's pop-up waits for its turn. A fresh start with the demo.
+  gate_flow u801_seed gate-demo.yaml && uat_flow uatr801 uat-rel-r801-one-popup.yaml || rc=1
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r461-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r461-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r461-*.png" -o -name "rel-r801-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r461-*.png" -o -name "rel-r801-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }

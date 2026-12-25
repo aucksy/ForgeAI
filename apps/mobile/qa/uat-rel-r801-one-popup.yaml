@@ -1,0 +1,134 @@
+# Part UAT, R-801 (audit C-69): the free month's pop-up waits for its turn. Starts from the demo (gate-demo).
+#  PASS 1: an update is up and day 26 comes: only the update shows; the app is closed; on the next start the
+#          free month's pop-up comes (the old code had marked it as seen, so it never came).
+#  PASS 2: the same with "Later": the free month's pop-up comes after it, with no restart.
+#  PASS 3: the free month ends during a workout: nothing in the workout or on its summary; after Done it comes.
+# Links: qa-update?behind=N (made-up update; one version is not shown twice within 24 hours, so 5 and then 6)
+# and qa-plan (made-up day). Pictures rel-r801-*.png. Runs with only=u461.
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- PASS 1: update up, app closed, next start
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- openLink: "mettleup://qa-update?behind=5"
+- extendedWaitUntil:
+    visible: "A new MettleUp is here"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'A new MettleUp is here'
+- openLink: "mettleup://qa-plan?reset=1&day=26&today=2026-12-01"
+- extendedWaitUntil:
+    visible: "^Your free month has 5 days left$"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "^Your free month has 5 days left$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'A new MettleUp is here'
+- takeScreenshot: rel-r801-01-update-only
+- stopApp
+- launchApp
+# in-view: a pop-up sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Your free month has 5 days left$"
+    timeout: 60000
+- takeScreenshot: rel-r801-02-next-start
+# The backdrop and the x are also called "Close": tap the button under "See your plan" (as uat-rel-r461-plus.yaml).
+- tapOn:
+    text: "^Close$"
+    below:
+      text: "^See your plan$"
+- extendedWaitUntil:
+    notVisible: "^Your free month has 5 days left$"
+    timeout: 10000
+# ---------------------------------------------------------------- PASS 2: "Later", then the free month
+- openLink: "mettleup://qa-update?behind=6"
+- extendedWaitUntil:
+    visible: "A new MettleUp is here"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'A new MettleUp is here'
+- openLink: "mettleup://qa-plan?reset=1&day=26&today=2026-12-01"
+- extendedWaitUntil:
+    visible: "^Your free month has 5 days left$"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "^Your free month has 5 days left$"
+- tapOn: "^Later$"
+# in-view: a pop-up sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Your free month has 5 days left$"
+    timeout: 30000
+- takeScreenshot: rel-r801-03-after-later
+- tapOn:
+    text: "^Close$"
+    below:
+      text: "^See your plan$"
+- extendedWaitUntil:
+    notVisible: "^Your free month has 5 days left$"
+    timeout: 10000
+- openLink: "mettleup://qa-update?behind=0"
+# ---------------------------------------------------------------- PASS 3: the free month ends during a workout
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+- openLink: "mettleup://qa-plan?reset=1&day=31"
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "^Your free month has ended$"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Dumbbell Preacher Curl set 1 weight, .*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Dumbbell Preacher Curl set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Dumbbell Preacher Curl set 1"
+- runFlow: sub-uat-r358-finish.yaml
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "^Your free month has ended$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- takeScreenshot: rel-r801-04-summary-clean
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn: "^Done$"
+# in-view: a pop-up sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 30000
+- takeScreenshot: rel-r801-05-after-summary
+- tapOn:
+    text: "^Close$"
+    below:
+      text: "^See your plan$"
+- extendedWaitUntil:
+    notVisible: "^Your free month has ended$"
+    timeout: 10000
+- openLink: "mettleup://qa-plan?reset=1"
