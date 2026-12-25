@@ -173,7 +173,10 @@ class Clip:
                 # cable is a machine "rod" from {"prop": "bar", "loc": [0, 0, 0.05]} to the wheel (25 Dec 2026)
                 self.props[name] = P.lat_bar("FA_" + name, **{k: p[k] for k in ("half", "out", "drop", "r") if k in p})
                 self.lever = p; self.lever_ob = self.props[name]
-            elif p["type"] in ("v_handle", "side_grips"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
+            elif p["type"] == "rope":   # "bar": {"type": "rope", "lead": true, "length": m, "wheel": [x, y, z]}: leads the hands; pose "lever" has "rope": {"x", "dir"}, see arc.rope (25 Dec 2026)
+                self.lever = p; q = next(v["lever"] for v in self.spec["poses"].values() if "lever" in v)
+                self.lever_ob, self.rope_pieces, eye = P.lead_rope("FA_" + name, arc.rope(p, q)["parts"]); self.props[name] = self.lever_ob; self.props[name + "_eye"] = eye
+            elif p["type"] in ("v_handle", "side_grips", "v_bar"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
                 self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}
@@ -399,6 +402,8 @@ class Clip:
         if pose.get("lever"):
             if self.lever["type"] == "dumbbell":
                 self.place_dumbbells(pose, T)
+            elif self.lever["type"] == "rope":
+                self.place_rope(pose, T)
             elif "at" in pose["lever"]:
                 self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])); R.update()
             else:
@@ -456,10 +461,35 @@ class Clip:
                 self.hand_obs[s].matrix_world = R.frame_from(at, ax, Vector((0, 0, 1)))
         R.update()
 
+    def place_rope(self, pose, T):
+        """The rope takes this frame's shape (arc.rope); each fist's grip line follows its end of the rope (25 Dec 2026)."""
+        q = pose["lever"]; now = self.lever_now = arc.rope(self.lever, q); c = Vector(q["at"])
+        self.lever_ob.matrix_world = Matrix.Translation(c); R.update()
+        for e, (a, b, r, grip) in zip(self.rope_pieces, now["parts"]):
+            self._stretch(e, c + Vector(a), c + Vector(b))
+            if "joint" in e:
+                bpy.data.objects[e["joint"]].matrix_world = Matrix.Translation(c + Vector(a))
+        eye = c + Vector(now["eye"]); up = Vector(self.lever["wheel"]) - eye
+        next(o for n, o in self.props.items() if n.endswith("_eye")).matrix_world = Matrix.Translation(eye) @ up.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for s in R.SIDES:
+            pose["hands"][s] = {**pose["hands"][s], "axis": list(T.to_3x3().inverted() @ Vector(arc.grip_line(now, s)))}
+        R.update()
+
+    def rope_seen(self):
+        """bar_check: the rope as its pieces stand in the scene on this frame, in the form arc.rope gives it"""
+        c = self.lever_ob.matrix_world.translation; o = []
+        for e, (_, _, r, grip) in zip(self.rope_pieces, self.lever_now["parts"]):
+            a = e.matrix_world.translation; o.append((list(a - c), list(a + e.matrix_world.to_3x3().col[2] - c), r, grip))
+        lo, up = (Vector(v) for v in o[0][:2]); d = (up - lo).normalized(); at = lo + d * self.lever.get("low", .070); n = len(o) // 2
+        eye = next(q for k, q in self.props.items() if k.endswith("_eye")).matrix_world.translation - c
+        return {**self.lever, "grip_x": at.x, "dir": list(d), "parts": o, "eye": list(eye), "strand": sum((Vector(b) - Vector(a)).length for a, b, *_ in o[1:n - 1])}
+
     def lever_grip(self, s):
         """World centre of the grip for that hand: a fixed point of the lever (or of a leading bar)."""
         if hasattr(self, "hand_goal"):
             return self.hand_goal[s]
+        if self.lever["type"] == "rope":
+            return self.lever_ob.matrix_world @ Vector((self.lever_now["grip_x"] * (1 if s == "L" else -1), 0, 0))
         if self.lever.get("lead"):
             return self.lever_ob.matrix_world @ Vector((self.lever["grip_x"] * (1 if s == "L" else -1), 0, 0))
         gx = self.lever["grip_x"]; y, z = self.lever["grip"]
@@ -475,7 +505,7 @@ class Clip:
         pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
         pv = T.to_3x3() @ pv
         off = (S - goal).normalized() * hoff
-        step = 0.6 if hasattr(self, "hand_goal") else 1.0   # a dumbbell under a nearly straight arm: full steps swing back and forth
+        step = 0.6 if hasattr(self, "hand_goal") or self.lever["type"] == "rope" else 1.0   # a dumbbell or a rope under a nearly straight arm: full steps swing back and forth
         for _ in range(14):
             W = goal + off
             d = W - S; dist = d.length; u = d.normalized()
@@ -543,7 +573,7 @@ class Clip:
 
     def cable_movers(self):
         """Every object place_cables moves (keyed with location, rotation and scale in bake)."""
-        out = []
+        out = [q for o in getattr(self, "rope_pieces", []) for q in (o, *([bpy.data.objects[o["joint"]]] if "joint" in o else []))]
         for c in getattr(self, "cables", {}).values():
             out += [c["line"], c["obj"]]
             if c["kind"] == "rope":
@@ -1242,7 +1272,7 @@ class Clip:
             # {"counter": "bar", "from": 1.635, "rest": [x, y, z]}: hangs on the other end of that prop's cable, so it
             # rises from `rest` by as much as the prop is below height `from` (weight plates, 25 Dec 2026)
             if "wheel" in P:   # {"counter": "bar", "wheel": [x, y, z], "length": m, "rest": [...]}: rises by as much cable as is pulled out past `length`, in any direction
-                p = self.spec["props"][P["counter"]]
+                p = self.spec["props"][P["counter"]]; p = self.lever_now if p["type"] == "rope" else p
                 return Vector(P["rest"]) + Vector((0, 0, arc.pulled(self.props[P["counter"]].matrix_world.translation, p, P["wheel"]) - P["length"])) + off
             return Vector(P["rest"]) + Vector((0, 0, P["from"] - self.props[P["counter"]].matrix_world.translation.z)) + off
         if "fist" in P:

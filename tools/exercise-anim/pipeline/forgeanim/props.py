@@ -329,9 +329,9 @@ def lat_bar(name="FA_LatBar", half=0.44, out=0.12, drop=0.09, r=0.016):
 
 def v_handle(name, p):
     """Close neutral row handle (25 Dec 2026, our own design); its shape stands in arc.v_handle, which the checks use too.
-    "side_grips" (leg machines): the two fixed handles beside the hips, arc.side_grips."""
+    "side_grips" (leg machines): the two fixed handles beside the hips, arc.side_grips; "v_bar" (pushdown): arc.v_bar."""
     M = _mats(); root = _empty(name); i = 0
-    for a, b, r, grip in (arc.side_grips if p["type"] == "side_grips" else arc.v_handle)(p):
+    for a, b, r, grip in arc.SHAPES[p["type"]](p):
         i += 1
         _rod(name + (f"_Grip{i}" if grip else f"_Side{i}"), a, b, r, M["rubber" if grip else "chrome"], root)
         if not grip:
@@ -340,6 +340,20 @@ def v_handle(name, p):
             for q in (a, b):
                 _ball(name + f"_End{i}{'u' if q is a else 'l'}", r * 0.9, q, M["chrome"], root)
     return root
+
+
+def lead_rope(name, parts):
+    """The pushdown rope that LEADS the hands (25 Dec 2026, our own design); its shape on every frame comes from arc.rope, animate.place_rope puts the
+    pieces there. Returns (root, [one empty per part, local Z 0..1 along the part], the eye)."""
+    M = _mats(); root = _empty(name); o = []
+    for i, (a, b, r, grip) in enumerate(parts):
+        e = _empty(name + f"_Part{i}", parent=root); o.append(e); knob = r > .02
+        if not knob:
+            _cyl(name + f"_Part{i}_Mesh", r, 1.0, verts=32, axis="Z", mat=M["rubber"], loc=(0, 0, .5), parent=e)
+        # a ball at the start of each piece closes the bend (never stretched: its own empty); the knob is only its ball
+        j = _empty(name + f"_Joint{i}", parent=root); _ball(name + f"_Joint{i}_Mesh", r * (1 if knob else .995), (0, 0, 0), M["rubber"], j); e["joint"] = j.name
+    eye = _empty(name + "_Eye"); _cyl(name + "_Eye_Mesh", .021, .05, verts=32, axis="Z", mat=M["chrome"], loc=(0, 0, -.022), parent=eye)
+    return root, o, eye
 
 
 def rope_parts(name="FA_Rope"):

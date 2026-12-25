@@ -37,6 +37,10 @@ def swing(a, b, u):
     o = {"at": [mix(a["at"][0], b["at"][0]), p[1] - k * math.sin(w), p[2] - k * math.cos(w)], "pivot": p, "pole": [mix(x, y) for x, y in zip(a["pole"], b["pole"])]}
     if "palm" in a:
         o["palm"] = mix(a["palm"], b["palm"])
+    if "rope" in a:   # a rope (pushdown): the ends go apart late in the way; the elbow (pivot x too) keeps its place although the hands leave their plane
+        x, z = a["rope"], b["rope"]; s = u * u; h = x["x"] + (z["x"] - x["x"]) * s; e = lambda q: q["pivot"][0] - q["rope"]["x"]
+        k = math.sqrt(mix(math.hypot(r[0], e(a)), math.hypot(r[1], e(b))) ** 2 - (p[0] - h) ** 2)
+        o["at"] = [0., p[1] - k * math.sin(w), p[2] - k * math.cos(w)]; o["rope"] = {"x": h, "dir": [m + (n - m) * u for m, n in zip(x["dir"], z["dir"])]}
     return o
 
 
@@ -83,8 +87,49 @@ def side_grips(p):
     return o
 
 
+def v_bar(p):
+    """The angled pushdown bar ("v_bar", 25 Dec 2026, our own shape), like v_handle: two grips that fall outward from the middle by `slope` degrees, a knob
+    at each outer end, thin necks that meet under the cable's eye. up / low = length toward the thumb (inward) / the little finger."""
+    g, h, w, r, a = p["grip_x"], p.get("up", .062), p.get("low", .087), p.get("r", .016), math.radians(p["slope"]); c, n = math.cos(a), math.sin(a); o = []
+    for s in (1, -1):
+        q = lambda d: [s * (g - d * c), 0., d * n]   # d = way along the grip toward the middle
+        o += [(q(h), q(-w), r, True), (q(h), [0., 0., g * n / c], .010, False), (q(-w), q(-w - .012), .021, False)]
+    return o + [([0., 0., g * n / c], p["eye"], .010, False)]
+
+
+ROPE_N = 7   # straight pieces of one side of a rope, from the fist to the eye
+
+
+def rope(p, q):
+    """The pushdown rope ("rope", 25 Dec 2026, our own shape) as it hangs on this frame: the recipe's prop plus grip_x, dir, eye (off the hands' middle) and
+    parts. q = the pose's lever: {"at": middle between the hands, "rope": {"x": hand off the middle, "dir": the grip toward the thumb, left hand}}.
+    Each side is straight inside the fist, has a knob under the little finger and runs in one soft bend to the eye, which lies on the line to
+    the wheel; from fist to eye it is always `length` long: a rope does not stretch."""
+    n = lambda v: math.sqrt(sum(x * x for x in v)); un = lambda v: [x / n(v) for x in v]; x = q["rope"]["x"]; d = un(q["rope"]["dir"]); w = un([a - b for a, b in zip(p["wheel"], q["at"])])
+    h, lo, r = p.get("up", .045), p.get("low", .070), p.get("r", .016); on = lambda k: [x * (i == 0) + v * k for i, v in enumerate(d)]; top = on(h); mid = on(h + p.get("bend", .05))
+
+    def line(t):
+        e = [v * t for v in w]; return [[(1 - k) ** 2 * a + 2 * k * (1 - k) * b + k * k * c for a, b, c in zip(top, mid, e)] for k in (i / ROPE_N for i in range(ROPE_N + 1))]
+    size = lambda t: sum(n([a - b for a, b in zip(y, z)]) for y, z in zip(line(t), line(t)[1:])); lo_, hi = .02, p["length"] + .2
+    for _ in range(40):
+        t = (lo_ + hi) / 2; lo_, hi = (t, hi) if size(t) < p["length"] else (lo_, t)
+    L = line(t); o = []
+    for s in (1, -1):
+        m = lambda v: [s * v[0], v[1], v[2]]
+        o += [(m(on(-lo)), m(top), r, True)] + [(m(a), m(b), r, False) for a, b in zip(L, L[1:])] + [(m(on(-lo - .022)), m(on(-lo - .023)), .024, False)]   # the knob is a ball
+    return {**p, "grip_x": x, "dir": d, "parts": o, "eye": [v * (t + .035) for v in w], "knot": L[-1], "strand": size(t)}
+
+
+SHAPES = {"v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
+
+
 def grip_line(p, s="L"):
     """direction of the grip toward the thumb of a palm-in hand; a straight bar: along X"""
+    m = 1. if s == "L" else -1.
+    if p["type"] == "rope":
+        return [m * p["dir"][0], p["dir"][1], p["dir"][2]]
+    if p["type"] == "v_bar":
+        a = math.radians(p["slope"]); return [-m * math.cos(a), 0., math.sin(a)]
     if p["type"] not in ("v_handle", "side_grips"):
         return [1., 0., 0.]
     a = math.radians(p.get("slant", 0)); return [0., -math.sin(a), math.cos(a)]

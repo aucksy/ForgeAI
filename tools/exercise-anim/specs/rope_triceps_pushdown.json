@@ -1,40 +1,76 @@
 {
  "key": "rope_triceps_pushdown",
  "name": "Rope Triceps Pushdown",
+ "style": "muscle",
  "primary": [
   "triceps"
  ],
  "secondary": [],
- "scene": {
-  "cables": [
-   {
-    "loc": [
-     0,
-     -0.72
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
     ],
-    "pulley_h": 2.0,
-    "face": [
-     0,
-     1
-    ]
-   }
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
   ]
  },
  "props": {
-  "rope": {
-   "type": "cable",
-   "handle": "rope",
-   "column": 0,
-   "rope_len": 0.36
+  "bar": {
+   "type": "rope",
+   "lead": true,
+   "r": 0.016,
+   "length": 0.34,
+   "wheel": [
+    0,
+    -0.42,
+    1.93
+   ]
   }
  },
  "camera": {
-  "yaw": -125,
-  "pitch": 10,
+  "yaw": 120,
+  "pitch": 12,
   "lens": 50,
   "fill": 0.9,
-  "res": 640,
-  "samples": 20
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
  },
  "timing": {
   "fps": 30,
@@ -44,87 +80,119 @@
     "start"
    ],
    [
-    1,
+    1.0,
     "end"
    ],
    [
-    2,
+    1.2,
+    "end"
+   ],
+   [
+    2.8,
+    "start"
+   ],
+   [
+    3.0,
     "start"
    ]
   ]
  },
- "defaults": {},
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "rope_pushdown"
+ },
+ "defaults": {
+  "feet": {
+   "L": {
+    "at": [
+     0.13,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     10
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.3,
+    -1.0,
+    0.97
+   ]
+  },
+  "bones": {
+   "neck01": [
+    -3,
+    0,
+    0
+   ],
+   "head": [
+    -2,
+    0,
+    0
+   ]
+  }
+ },
  "poses": {
   "start": {
    "root": {
     "loc": [
      0,
-     0.075,
-     0.965
+     0.066,
+     0.976
     ],
     "rot": [
-     8,
+     7,
      0,
      0
     ]
    },
-   "feet": {
-    "L": {
-     "at": [
-      0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      6
-     ]
-    },
-    "R": {
-     "at": [
-      -0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -6
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   },
+   "lever": {
+    "at": [
+     0.0,
+     -0.4486,
+     1.2666
+    ],
+    "pivot": [
+     0.25,
+     -0.1183,
+     1.1893
+    ],
+    "pole": [
+     0.1392,
+     0.3015,
+     -0.9432
+    ],
+    "rope": {
+     "x": 0.085,
+     "dir": [
+      -0.10453,
+      -0.06937,
+      0.9921
      ]
     }
    },
-   "knees": {
-    "L": [
-     0.16,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.16,
-     -1.0,
-     0.52
-    ]
-   },
    "hands": {
     "L": {
-     "prop": "rope",
+     "lever": true,
      "axis": [
-      0,
-      0.15,
-      1
-     ],
-     "arm": {
-      "elev": 8,
-      "plane": 70,
-      "elbow": 95,
-      "bend": [
-       -0.15,
-       1,
-       0.1
-      ],
-      "tilt": 0
-     }
+      -0.10453,
+      -0.06465,
+      0.99242
+     ]
     }
    }
   },
@@ -132,75 +200,576 @@
    "root": {
     "loc": [
      0,
-     0.075,
-     0.965
+     0.066,
+     0.976
     ],
     "rot": [
-     8,
+     7,
      0,
      0
     ]
    },
-   "feet": {
-    "L": {
-     "at": [
-      0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      6
-     ]
-    },
-    "R": {
-     "at": [
-      -0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -6
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   },
+   "lever": {
+    "at": [
+     0.0,
+     -0.2705,
+     0.8547
+    ],
+    "pivot": [
+     0.25,
+     -0.1183,
+     1.1893
+    ],
+    "pole": [
+     0.1392,
+     0.3015,
+     -0.9432
+    ],
+    "rope": {
+     "x": 0.22,
+     "dir": [
+      -0.13917,
+      -0.87435,
+      0.4649
      ]
     }
    },
-   "knees": {
-    "L": [
-     0.16,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.16,
-     -1.0,
-     0.52
-    ]
-   },
    "hands": {
     "L": {
-     "prop": "rope",
+     "lever": true,
      "axis": [
-      0.1,
-      0.1,
-      1
-     ],
-     "arm": {
-      "elev": 10,
-      "plane": 60,
-      "elbow": 6,
-      "bend": [
-       0.3,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
+      -0.13917,
+      0.80391,
+      0.57824
+     ]
     }
    }
   }
  },
- "research": "Standing ~0.5 m from a high pulley (2.0 m), trunk leaning 8 deg forward (root rot X +8), feet hip-width. Upper arms by the sides (elev 8-10, plane 60-70 = elbows a little in front of the side line because of the lean). Start: elbow 95 (hands at the lower chest, forearms just above level), neutral grip with the thumbs up toward the rope's join (axis [0,0.15,1]). End: elbow 6 (straight), hands beside the thighs and pulled apart (bend x +0.3), palms facing back/in (axis [0.2,1,0]). The rope runs through each fist index-side first, knob past the pinky."
+ "machine": {
+  "parts": [
+   {
+    "name": "floor beam",
+    "shape": "box",
+    "size": [
+     0.08,
+     0.62,
+     0.06
+    ],
+    "at": [
+     0.0,
+     -0.74,
+     0.03
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "rear floor bar",
+    "shape": "box",
+    "size": [
+     0.6,
+     0.07,
+     0.05
+    ],
+    "at": [
+     0.0,
+     -0.44,
+     0.027
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "front floor bar",
+    "shape": "box",
+    "size": [
+     0.7,
+     0.07,
+     0.05
+    ],
+    "at": [
+     0.0,
+     -1.03,
+     0.027
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "post",
+    "shape": "box",
+    "size": [
+     0.08,
+     0.08,
+     2.01
+    ],
+    "at": [
+     0.0,
+     -0.77,
+     1.005
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "top arm",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.625,
+     0.07
+    ],
+    "at": [
+     0.0,
+     -0.6725,
+     2.04
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "wheel over bar",
+    "shape": "cyl",
+    "size": [
+     0.055,
+     0.035
+    ],
+    "at": [
+     0.0,
+     -0.475,
+     1.93
+    ],
+    "mat": "rubber",
+    "rot": [
+     0,
+     0,
+     90
+    ]
+   },
+   {
+    "name": "wheel over stack",
+    "shape": "cyl",
+    "size": [
+     0.055,
+     0.035
+    ],
+    "at": [
+     0.0,
+     -0.895,
+     1.93
+    ],
+    "mat": "rubber",
+    "rot": [
+     0,
+     0,
+     90
+    ]
+   },
+   {
+    "name": "wheel holder",
+    "shape": "box",
+    "size": [
+     0.008,
+     0.04,
+     0.11
+    ],
+    "at": [
+     0.024,
+     -0.475,
+     1.97
+    ],
+    "mat": "frame",
+    "mirror": true
+   },
+   {
+    "name": "wheel holder",
+    "shape": "box",
+    "size": [
+     0.008,
+     0.04,
+     0.11
+    ],
+    "at": [
+     0.024,
+     -0.895,
+     1.97
+    ],
+    "mat": "frame",
+    "mirror": true
+   },
+   {
+    "name": "cross piece over the plates",
+    "shape": "box",
+    "size": [
+     0.32,
+     0.06,
+     0.07
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     2.04
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "foot of the plates",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.15,
+     0.022
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.062
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "guide rod",
+    "shape": "rod",
+    "size": [
+     0.01
+    ],
+    "a": [
+     0.12,
+     -0.95,
+     0.05
+    ],
+    "b": [
+     0.12,
+     -0.95,
+     2.01
+    ],
+    "mat": "chrome",
+    "mirror": true
+   },
+   {
+    "name": "plate 1",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.09
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 2",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.128
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 3",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.166
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 4",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.204
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 5",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.242
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 6",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.28
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 7",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": [
+     0.0,
+     -0.95,
+     0.318
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 8",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.356
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 9",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.394
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 10",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.432
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 11",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.47
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 12",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.13,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.508
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "cable over the wheels",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": [
+     0,
+     -0.475,
+     1.9849999999999999
+    ],
+    "b": [
+     0,
+     -0.8949999999999999,
+     1.9849999999999999
+    ],
+    "mat": "rubber",
+    "check": false
+   },
+   {
+    "name": "cable to the handle",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "prop": "bar_eye",
+     "loc": [
+      0,
+      0,
+      0
+     ]
+    },
+    "b": [
+     0.0,
+     -0.42,
+     1.93
+    ],
+    "mat": "rubber",
+    "check": false,
+    "role": "cable"
+   },
+   {
+    "name": "cable to the plates",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      -0.42,
+      1.93
+     ],
+     "length": 0.25444,
+     "rest": [
+      0.0,
+      -0.95,
+      0.508
+     ]
+    },
+    "b": [
+     0.0,
+     -0.95,
+     1.93
+    ],
+    "mat": "rubber",
+    "check": false
+   }
+  ]
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_TRI": "1"
+ }
 }

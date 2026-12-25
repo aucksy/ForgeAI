@@ -74,6 +74,8 @@ if CURL:
 
 def grip(s):
     """where the hand must be on THIS frame. A dumbbell itself moves; clip.lever_grip only knows the last frame that was baked (25 Dec 2026)"""
+    if ROPE:
+        return clip.lever_ob.matrix_world.translation + Vector((bar["grip_x"] * (1 if s == "L" else -1), 0, 0))
     if not DB:
         return clip.lever_grip(s)
     return clip.hand_obs[s].matrix_world.translation.copy() if s in clip.hand_obs else (rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]).translation
@@ -98,9 +100,11 @@ def twist(s):
     return (deg(2 * math.atan2(q.y, q.w)) + 180) % 360 - 180
 
 
-rows = []; first = last = before = None; jump = 0.
+ROPE = bar["type"] == "rope"; rows = []; first = last = before = None; jump = 0.
 for f in range(n):
     sc.frame_set(f); R.update(); P = REP.posed_positions(body); M = clip.lever_ob.matrix_world; c = M.translation
+    if ROPE:   # its shape changes from frame to frame
+        bar = clip.rope_seen()
     if first is None:
         first = P; root = W("root"); sh = (W("upperarm01.L") + W("upperarm01.R")) / 2; near = lambda q, d: np.linalg.norm(P[:, 1:] - np.array(q)[1:], axis=1) < d
         part["hips"] = part["trunk"] & near(root, .11) & (np.abs(P[:, 0]) < .14); part["back"] = part["trunk"] & near(sh, .24)
@@ -134,7 +138,7 @@ for f in range(n):
         S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"); fo = (Wr - E).normalized()
         r["hand_" + s] = (real.translation - grip(s)).length; r["axis_" + s] = deg(min(ax.angle(Vector((1, 0, 0))), ax.angle(Vector((-1, 0, 0)))))
         if CABLE or LEGS:
-            gl = Vector(BG.arc.grip_line(bar)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
+            gl = Vector(BG.arc.grip_line(bar, s)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))
         r["elbow_" + s] = deg((E - S).angle(Wr - E)); r["wrist_" + s] = deg(clip._wrist_off_rest(s)); r["fore_" + s] = deg(math.acos(min(1, abs(fo.z))))
