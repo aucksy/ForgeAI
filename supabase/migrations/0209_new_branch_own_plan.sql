@@ -11,6 +11,9 @@
 --      now would have. The sheet "Add a branch" shows it before the tap.
 -- Branches that exist keep what they have.
 --
+-- RE-RUNNING 0031 puts back its own owner_add_branch and owner_branches (a new branch then gets the plan for free again):
+-- always run this file again after 0031.
+--
 -- Undo: run again owner_add_branch and owner_branches of 0031, then drop function public._new_branch_trial_end(uuid).
 
 set lock_timeout = '3s';

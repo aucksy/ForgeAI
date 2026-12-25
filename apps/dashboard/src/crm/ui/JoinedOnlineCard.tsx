@@ -212,9 +212,13 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     setError(null);
     let known: readonly JoinPay[] = pays;
     if (mayPay && (fresh || !payOk)) {
+      let got: readonly JoinPay[] | null = null;
       setBusy(enquiry.id);
-      const got = await load();
-      setBusy(null);
+      try {
+        got = await load();
+      } finally {
+        setBusy(null);
+      }
       if (!got) {
         setError(t('Could not check their online payment. Check your internet and try again.'));
         return;

@@ -1180,7 +1180,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
       {
         // R-1310.
-        text: 'A new branch starts with the same free trial as your first branch. After that it needs its own MettleUp plan, at half price. “Add a branch” now tells you the day.',
+        text: 'A new branch is free until your first branch’s free trial ends, and for at least 7 days. After that it needs its own MettleUp plan, at half price. “Add a branch” now shows the day.',
         go: { label: 'Open Settings', path: '/settings' },
       },
       {

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { useBranches } from '../../branches/context';
+import { isExtraBranch } from '../../branches/logic';
 import { t } from '../../lang/lang';
 import { formatINR } from '../../logic/money';
 import {
@@ -89,8 +90,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 export function PayMettleUpScreen() {
-  // R-1310: each branch after the first one has a start of its own for its receipt numbers (0031), and pays half price.
-  const extraBranch = Boolean(useBranches().branches.find((b) => b.isCurrent)?.receiptPrefix);
+  const extraBranch = isExtraBranch(useBranches().branches);
   const key = useOwnerKey();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [plan, setPlan] = useState<PayPlan>('pro');

@@ -31,7 +31,7 @@ export function BranchesCard() {
   const { session } = useAuth();
   const online = session?.online === true && Boolean(session.person);
   const { branches, groupName, multi, currentGymId } = useBranches();
-  const { list, serverReady, addBranch, renameGroup, switchTo } = useBranchActions();
+  const { list, serverReady, addBranch, renameGroup, switchTo, refresh } = useBranchActions();
 
   // R-1202: the rule of the branch list at the top: what waits on this device is sent first.
   const { offline, waiting } = useOffline();
@@ -52,6 +52,11 @@ export function BranchesCard() {
     setAdding(false);
     setError(null);
   }, []);
+  /** R-1310: the sheet names the last day of the free trial, so the list is read again now (it can be days old). */
+  const openSheet = () => {
+    void refresh();
+    setAdding(true);
+  };
 
   if (!online) {
     return (
@@ -162,7 +167,7 @@ export function BranchesCard() {
       )}
 
       <div style={{ marginTop: space.lg }}>
-        <Button variant={made ? 'ghost' : 'primary'} needsInternet onClick={() => setAdding(true)}>
+        <Button variant={made ? 'ghost' : 'primary'} needsInternet onClick={openSheet}>
           Add a branch
         </Button>
       </div>

@@ -15,6 +15,7 @@ import {
   branchListFromRow,
   branchSummary,
   clearBranchKeys,
+  isExtraBranch,
   newBranchPlanWords,
   readBranchKeys,
   searchAcross,
@@ -136,6 +137,14 @@ describe('the branch list and this device’s keys', () => {
     );
     // An older server, the desk (null) and a broken day: the same line with no date.
     for (const none of [undefined, null, 'soon', 5]) expect(newBranchPlanWords(read(none))).toMatch(/^Its free trial ends when your first branch’s does\. After that it needs its own MettleUp plan, at half price\./);
+  });
+
+  it('R-1310 the oldest branch pays the full price, also when the first one is gone', () => {
+    const list = (...open: boolean[]) => open.map((isCurrent) => ({ isCurrent }));
+    expect(isExtraBranch(list(true))).toBe(false);
+    expect(isExtraBranch(list(true, false))).toBe(false);
+    expect(isExtraBranch(list(false, true))).toBe(true);
+    expect(isExtraBranch([])).toBe(false);
   });
 
   it('keys are kept per owner: another person signing in on this device never gets them', () => {

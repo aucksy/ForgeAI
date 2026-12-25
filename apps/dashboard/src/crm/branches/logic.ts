@@ -47,6 +47,19 @@ export function newBranchPlanWords(endsOn: DateISO | undefined): string {
   return `${trial} After that it needs its own MettleUp plan, at half price. Write to MettleUp for your amount before you pay.`;
 }
 
+/**
+ * R-1310: the open branch pays half price: each branch but the first of the list, which is the oldest one there is.
+ * Not the receipt code: a branch keeps "B2" also when the first branch is gone. PURE.
+ */
+export function isExtraBranch(branches: readonly { isCurrent: boolean }[]): boolean {
+  return branches.length > 1 && branches[0].isCurrent === false;
+}
+
+/** The day in India of a time the server sent; anything that is not a full time gives no day. */
+function dayOfTime(v: unknown): DateISO | undefined {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? dateISOFromEpoch(Date.parse(v)) || undefined : undefined;
+}
+
 function str(v: unknown): string {
   return typeof v === 'string' ? v : v == null ? '' : String(v);
 }
@@ -77,7 +90,7 @@ export function branchListFromRow(raw: unknown, fallback: { gymId: string; name:
     groupName: str(r.groupName) || fallback.name,
     canOpen: r.canOpen === true,
     branches,
-    newBranchTrialEndsOn: dateISOFromEpoch(Date.parse(str(r.newBranchTrialEndsAt))) || undefined,
+    newBranchTrialEndsOn: dayOfTime(r.newBranchTrialEndsAt),
   };
 }
 
