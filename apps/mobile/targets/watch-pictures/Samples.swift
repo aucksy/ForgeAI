@@ -137,8 +137,28 @@ enum Samples {
     case "W36-weight-missing":
       return message(.phone, WatchWords.weightNeeded, [WatchWords.addTheWeight], ok: true)
 
+    // MARK: The phone gives no answer, and the gym's colour (R-1273)
+    case "W70-rest-open-phone":
+      // As the live app is before R-1168, and the line nearest to the ring.
+      return .rest(rest(previous: "", status: WatchWords.openOnPhoneShort, heart: nil, steps: nil))
+    case "W71-open-mettleup-on-phone":
+      return message(.phone, WatchWords.openOnPhone, [WatchWords.safeOnWatch(2)])
+    case "W72-gym-dark-blue-set", "W76-gym-black-set":
+      return .set(benchPress())
+    case "W73-gym-dark-blue-rest", "W75-gym-green-rest":
+      return .rest(rest())
+    case "D73-gym-dark-blue-rest":
+      return .rest(rest(seconds: 60))
+    case "W74-gym-dark-blue-rest-over":
+      return restOver(nextSet, left: 0.8)
+    case "W78-set-saved-long-new-exercise":
+      return .set(
+        SetFace(
+          workout: 1, row: row(longName, "Warm-up 1 of 2", last: "20 kg × 10", w: 20, r: 10, warm: true), unit: "kg",
+          w: 20, r: 10, picked: .none, isNew: true, heart: heart, saved: .phone))
+
     // MARK: The question, the tip and the news (R-1168)
-    case "W41-question":
+    case "W41-question", "W77-gym-dark-blue-question":
       return .question(
         QuestionFace(
           title: WatchWords.vitalsTitle, text: WatchWords.vitalsText, small: WatchWords.vitalsSmall,
@@ -154,6 +174,14 @@ enum Samples {
     default:
       return nil
     }
+  }
+
+  /// The colour of the member's gym in this picture; nil = our orange.
+  static func gym(_ name: String) -> GymColour? {
+    if name.contains("gym-dark-blue") { return GymColour(hex: "#0A1F44") }
+    if name.contains("gym-green") { return GymColour(hex: "#1DB954") }
+    if name.contains("gym-black") { return GymColour(hex: "#000000") }
+    return nil
   }
 
   // MARK: - Parts

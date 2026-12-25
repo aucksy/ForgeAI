@@ -104,7 +104,7 @@ class Facts(unittest.TestCase):
         self.assertEqual(wp.small(page(line, fact("minusBox", [11, 80, 40, 40]))), [], "a button over it is another matter")
 
     def test_each_name_stands_one_time_and_the_picture_app_knows_the_same_names(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (58, 58, ("W01-next-set", "W13-rest")))
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (68, 68, ("W01-next-set", "W13-rest")))
         samples = Path(__file__).resolve().parents[2] / "apps/mobile/targets/watch-pictures/Samples.swift"
         known = set(re.findall(r'"([WD][0-9]{2}-[a-z-]+)"', samples.read_text(encoding="utf-8")))
         self.assertEqual(known, set(wp.NAMES))
@@ -117,6 +117,21 @@ class Facts(unittest.TestCase):
         self.assertEqual(wp.chosen("", ""), (wp.NAMES, wp.SIZES), "nothing named = all")
         with self.assertRaises(SystemExit):
             wp.chosen("Z99", "")
+
+    def test_the_run_in_the_cloud_takes_every_name(self):
+        """The old list had no W24, and nobody saw it (R-1273)."""
+        text = (Path(__file__).resolve().parents[2] / ".github/workflows/apple-watch.yml").read_text(encoding="utf-8")
+        lists = re.findall(r"(?m)^ +ONLY: (\S+)$", text)
+        self.assertEqual(len(lists), 1)
+        self.assertEqual(set(wp.NAMES) - set(wp.chosen(lists[0], "")[0]), set())
+
+    def test_the_picture_app_gives_the_page_the_gym_of_its_name(self):
+        folder = Path(__file__).resolve().parents[2] / "apps/mobile/targets/watch-pictures"
+        self.assertIn(".environment(\\.gymColour, Samples.gym(name))", (folder / "PicturesApp.swift").read_text(encoding="utf-8"))
+        samples = (folder / "Samples.swift").read_text(encoding="utf-8")
+        for part, colour in (("gym-dark-blue", "#0A1F44"), ("gym-green", "#1DB954"), ("gym-black", "#000000")):
+            self.assertIn(f'if name.contains("{part}") {{ return GymColour(hex: "{colour}") }}', samples)
+            self.assertTrue([n for n in wp.NAMES if part in n], part)
 
     def test_only_a_whole_line_with_the_exact_name_counts(self):
         with tempfile.TemporaryDirectory() as d:
@@ -161,6 +176,20 @@ class Pixels(unittest.TestCase):
         for x, y, w, h in boxes:
             ImageDraw.Draw(img).rectangle([x * 2, y * 2, (x + w) * 2 - 1, (y + h) * 2 - 1], fill=(255, 255, 255))
         return img
+
+    def test_our_orange_on_a_page_with_a_gym_is_found(self):
+        """R-1273: a page that forgot the colour of the gym. Both oranges, the bright one and the dim one."""
+        from PIL import Image, ImageDraw
+
+        def finds(name, colour):
+            img = Image.new("RGB", (416, 496))
+            ImageDraw.Draw(img).rectangle([100, 100, 119, 119], fill=colour)
+            return wp.check(name, page(), img, None)[0].get("gym", [])
+        for orange in ((0xF2, 0x6B, 0x2A), (0xB9, 0x59, 0x2C), (0xF2 - 23, 0x6B + 23, 0x2A)):
+            self.assertEqual(finds("W72-gym-dark-blue-set", orange), ["400 pixels in our orange, on a page with the colour of a gym"])
+        self.assertEqual(finds("W01-next-set", (0xF2, 0x6B, 0x2A)), [], "no gym: our orange is right")
+        self.assertEqual(finds("W72-gym-dark-blue-set", (0x34, 0x73, 0xE1)), [])
+        self.assertEqual(finds("W72-gym-dark-blue-set", (0xF2 - 24, 0x6B, 0x2A)), [], "24 away is another colour")
 
     def test_an_empty_place_is_found(self):
         facts = page(NAME)
@@ -288,6 +317,88 @@ class Pixels(unittest.TestCase):
         self.assertEqual((lost, list(finds)), (300, [wp.CORNER]))
         self.assertEqual(wp.check(wp.FULL_PAGE, page(), square, rounded)[0], {}, "the orange page is not a find")
         self.assertEqual(wp.check("W45-rest-over-new-exercise", page(), square, rounded)[0], {}, "nor is the other one")
+
+
+@unittest.skipUnless(PILLOW, "needs Pillow")
+class Same(unittest.TestCase):
+    """R-1273: the command `same` finds each old page that is not as it was."""
+    NAMES = ("W01-next-set", "W13-rest", "W29-phone-app-too-old", "W70-rest-open-phone")
+    OLD = NAMES[:3]
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        names = mock.patch.object(wp, "NAMES", self.NAMES)
+        names.start()
+        self.addCleanup(names.stop)
+
+    def folder(self, name, pictures, dots=None, texts_=None):
+        """A folder as `run` writes it, 40 mm. `dots`: a white pixel in this picture. T = 10 points = 20 pixels."""
+        from PIL import Image
+        out, done = self.root / name, {}
+        out.mkdir()
+        for one in pictures:
+            img = Image.new("RGB", (40, 60))
+            if one in (dots or {}):
+                img.putpixel(dots[one], (255, 255, 255))
+            img.save(out / f"40mm-{one}.png")
+            text = (texts_ or {}).get(one, "Bench Press")
+            done[one] = {"finds": {}, "clock": {}, "facts": {"T": 10.0, "width": 20.0, "height": 30.0,
+                                                             "facts": [fact("name", [1, 12, 10, 4], text)]}}
+        (out / "facts.json").write_text(json.dumps({"40mm": done}), encoding="utf-8")
+        return out
+
+    NEW_W29 = {"W29-phone-app-too-old": "Update the app on your phone"}
+
+    def same(self, *new, old=None):
+        import contextlib
+        import io
+        said = io.StringIO()
+        argv = ["watch_pictures.py", "same", "--old", str(old or self.folder("old", self.OLD)), "--new", *map(str, new),
+                "--changed", "W29", "--added", "W70", "--sizes", "40mm"]
+        with mock.patch("sys.argv", argv), contextlib.redirect_stdout(said):
+            code = wp.main()
+        return code, said.getvalue().splitlines()
+
+    def test_the_wanted_run(self):
+        self.assertEqual(self.same(self.folder("new", self.NAMES, texts_=self.NEW_W29)), (0, []))
+
+    def test_only_the_clock_of_apple_is_another_one(self):
+        self.assertEqual(self.same(self.folder("new", self.NAMES, {"W01-next-set": (30, 19)}, self.NEW_W29)), (0, []))
+
+    def test_one_pixel_under_the_clock(self):
+        self.assertEqual(self.same(self.folder("new", self.NAMES, {"W01-next-set": (30, 20)}, self.NEW_W29)),
+                         (1, ["40mm W01-next-set: the picture differs under the clock"]))
+
+    def test_one_fact(self):
+        self.assertEqual(self.same(self.folder("new", self.NAMES, texts_={**self.NEW_W29, "W13-rest": "Squat"})),
+                         (1, ["40mm W13-rest: the facts differ"]))
+
+    def test_a_name_that_is_missing(self):
+        good = self.folder("new", self.NAMES, texts_=self.NEW_W29)
+        self.assertEqual(self.same(good, old=self.folder("less", ("W13-rest", "W29-phone-app-too-old"))),
+                         (1, ["40mm W01-next-set: missing in the old run"]))
+        self.assertEqual(self.same(self.folder("no-13", [n for n in self.NAMES if n != "W13-rest"], texts_=self.NEW_W29)),
+                         (1, ["40mm W13-rest: missing in the new run"]))
+        self.assertEqual(self.same(self.folder("no-70", self.OLD, texts_=self.NEW_W29), old=self.root / "old"),
+                         (1, ["40mm W70-rest-open-phone: missing in the new run"]))
+        self.assertEqual(self.same(self.folder("no-29", ("W01-next-set", "W13-rest", "W70-rest-open-phone")), old=self.root / "old"),
+                         (1, ["40mm W29-phone-app-too-old: missing in the new run"]))
+
+    def test_a_picture_that_had_to_change_and_did_not(self):
+        self.assertEqual(self.same(self.folder("new", self.NAMES)),
+                         (1, ["40mm W29-phone-app-too-old: it had to change, and it is the same"]))
+
+    def test_the_second_new_folder_gives_what_it_has(self):
+        first = self.folder("first", self.OLD, {"W01-next-set": (30, 40)}, self.NEW_W29)
+        second = self.folder("second", ("W01-next-set", "W70-rest-open-phone"))
+        self.assertEqual(self.same(first, second), (0, []))
+
+    def test_a_name_or_a_watch_that_does_not_exist_stops_it(self):
+        for changed, sizes in (("W99", "40mm"), ("W29", "41mm")):
+            with self.assertRaises(SystemExit):
+                wp.same(self.root, [self.root], changed, "W70", sizes)
 
 
 if __name__ == "__main__":

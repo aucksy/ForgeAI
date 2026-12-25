@@ -439,7 +439,7 @@ jobs:
       - name: Pictures and checks
         # On the smallest and the usual watch, without the pages of the looks that he refused. Empty = all pages, all watches.
         env:
-          ONLY: W01,W13,W02,W03,W04,W05,W06,W07,W08,W09,W10,W11,W32,W33,W34,W35,W36,W37,W38,W42,W60,W61,W12,W59,W15,W16,W17,W18,W19,W20,W50,W53,W63,W64,W21,W65,W45,W57,W66,W67,D,W22,W23,W25,W26,W27,W28,W29,W30,W31,W41,W43,W44
+          ONLY: W01,W13,W02,W03,W04,W05,W06,W07,W08,W09,W10,W11,W32,W33,W34,W35,W36,W37,W38,W42,W60,W61,W12,W59,W15,W16,W17,W18,W19,W20,W50,W53,W63,W64,W21,W65,W45,W57,W66,W67,D,W22,W23,W24,W25,W26,W27,W28,W29,W30,W31,W41,W43,W44,W70,W71,W72,W73,W74,W75,W76,W77,W78
           WATCHES: 40mm,46mm
         run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT" --only "$ONLY" --sizes "$WATCHES"
 

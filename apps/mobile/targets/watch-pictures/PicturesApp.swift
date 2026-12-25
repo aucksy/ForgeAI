@@ -36,6 +36,7 @@ struct PictureView: View {
     let name = picture.name
     page
       .environment(\.isLuminanceReduced, picture.isDim)
+      .environment(\.gymColour, Samples.gym(name))
       .onPreferenceChange(ScreenKey.self) { screen in
         PictureLog.shared.take(screen: screen, for: name)
       }

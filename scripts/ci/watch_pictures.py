@@ -3,12 +3,14 @@
 
     python3 scripts/ci/watch_pictures.py start
     python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder> [--only W01,W13] [--sizes 40mm,46mm]
+    python3 scripts/ci/watch_pictures.py same --old <folder> --new <folder> [<folder>] --changed W29 --added W70 --sizes 40mm,46mm
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
 (apps/mobile/targets/watch-pictures) on 3 watch sizes and takes all pictures of NAMES on each (or only the ones that are named). The app writes one line
 "READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. The checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
+`same` needs no simulator: it compares the folders of two runs and ends with 1 when an old page is not as it was (R-1273).
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
 """
 from __future__ import annotations
@@ -37,15 +39,20 @@ NAMES = FIRST + (
     "W22-not-saved", "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done",
     "W27-nothing-open", "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
     "W34-three-sets-not-saved", "W35-removed-on-phone", "W36-weight-missing", "W37-set-saved", "W38-set-saved-on-watch",
-    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link")   # these four for R-1168
-NO_HEART = ("W16", "W61", "W63")         # these samples have no heart rate on purpose: its place stays empty
+    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
+    # R-1273: the phone gives no answer, and the colour of the member's gym.
+    "W70-rest-open-phone", "W71-open-mettleup-on-phone", "W72-gym-dark-blue-set", "W73-gym-dark-blue-rest",
+    "W74-gym-dark-blue-rest-over", "W75-gym-green-rest", "W76-gym-black-set", "W77-gym-dark-blue-question",
+    "W78-set-saved-long-new-exercise", "D73-gym-dark-blue-rest")
+NO_HEART = ("W16", "W61", "W63", "W70")         # these samples have no heart rate on purpose: its place stays empty
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
 CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM, SMALL = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm", "small"
-BALANCE = "balance"
+BALANCE, GYM = "balance", "gym"
+ORANGES, NEAR_ORANGE = ((0xF2, 0x6B, 0x2A), (0xB9, 0x59, 0x2C)), 24    # ours, bright and dim (Paint in Look.swift)
 MOST_LINES, CLEAR, HEAP, FINGER = 5, 6, 3, 5.5                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
 WIDEST_TIME, BEFORE_CLOCK = 3.9, 7.5    # "20:48" is 3.9 times as wide as high; real points from our words to it
 LEAST_WORDS, UNDER_NEXT = 11.4, 7.5     # real points: the smallest words, and the space from "Next: ..." down to a button
@@ -367,6 +374,17 @@ def clock(img, facts: dict) -> tuple[list[str], dict]:
     return found, {"T": band, "clock": [round(v, 1) for v in place], "middle": round((y0 + y1) / 2, 1)}
 
 
+def our_orange(img) -> int:
+    """How many pixels are near one of our two oranges: each channel less than NEAR_ORANGE away."""
+    from PIL import ImageChops
+    count = 0
+    for orange in ORANGES:
+        near = [band.point([255 if abs(v - want) < NEAR_ORANGE else 0 for v in range(256)])
+                for band, want in zip(img.convert("RGB").split(), orange)]
+        count += ImageChops.darker(ImageChops.darker(near[0], near[1]), near[2]).histogram()[255]
+    return count
+
+
 def corner(square, rounded) -> int:
     """How many bright pixels the round corner of the glass takes away."""
     from PIL import ImageChops
@@ -383,10 +401,69 @@ def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]]
     if FULL_PAGE_PART not in name:
         finds[CLOCK], seen = clock(square, facts)
     finds[BALANCE] = balance(square, facts, heart=name.split("-")[0] not in NO_HEART)
+    left = our_orange(square) if "gym-" in name else 0
+    finds[GYM] = [f"{left} pixels in our orange, on a page with the colour of a gym"] if left else []
     lost = corner(square, rounded) if rounded is not None else 0
     if lost > 3 and FULL_PAGE_PART not in name:
         finds[CORNER] = [f"the round corner takes {lost} bright pixels away"]
     return {k: v for k, v in finds.items() if v}, seen, lost
+
+
+# ---- two runs, side by side ------------------------------------------------------------------------------------------
+
+def named(numbers: str) -> set[str]:
+    """"W29,W70" -> the names of these pictures. A number that no picture has stops the command."""
+    asked = {n.strip() for n in numbers.split(",") if n.strip()}
+    unknown = asked - {n.split("-")[0] for n in NAMES}
+    if unknown:
+        raise SystemExit(f"::error::No picture has this name: {', '.join(sorted(unknown))}")
+    return {n for n in NAMES if n.split("-")[0] in asked}
+
+
+def taken(folder: Path, known: dict, size: str, name: str):
+    """(facts, the picture under the band of Apple's clock) of one picture of a run, or None when the run has none."""
+    from PIL import Image
+    file, made = folder / f"{size}-{name}.png", known.get(size, {}).get(name)
+    if made is None or not file.exists():
+        return None
+    facts = made["facts"]
+    with Image.open(file) as img:
+        top = min(img.height, math.ceil(facts["T"] * img.width / facts["width"]))
+        return facts, img.convert("RGB").crop((0, top, img.width, img.height))
+
+
+def same(old: Path, new: list[Path], changed: str, added: str, sizes: str) -> list[str]:
+    """One line for each picture that is not as it has to be (design.md section 7 of apple-watch-phone-silent). With two
+    new folders the later one wins for the pictures that it has: it holds what the first run had no time for."""
+    wanted_new, wanted_other = named(added), named(changed)
+    watches = [s.strip() for s in sizes.split(",") if s.strip()]
+    if not watches or set(watches) - {s for s, _ in SIZES}:
+        raise SystemExit(f"::error::These are not sizes of a watch: {sizes!r}")
+    known = {f: json.loads((f / "facts.json").read_text(encoding="utf-8")) for f in [old, *new]}
+    found = []
+    for size in watches:
+        for name in NAMES:
+            now = next((got for f in reversed(new) if (got := taken(f, known[f], size, name))), None)
+            if now is None:
+                found.append(f"{size} {name}: missing in the new run")
+            if name in wanted_new:
+                continue
+            before = taken(old, known[old], size, name)
+            if before is None:
+                found.append(f"{size} {name}: missing in the old run")
+            if now is None or before is None:
+                continue
+            facts = now[0] == before[0]
+            drawn = now[1].size == before[1].size and now[1].tobytes() == before[1].tobytes()
+            if name in wanted_other:
+                if facts and drawn:
+                    found.append(f"{size} {name}: it had to change, and it is the same")
+                continue
+            if not facts:
+                found.append(f"{size} {name}: the facts differ")
+            if not drawn:
+                found.append(f"{size} {name}: the picture differs under the clock")
+    return found
 
 
 # ---- the simulator ---------------------------------------------------------------------------------------------------
@@ -656,7 +733,17 @@ def main() -> int:
     r.add_argument("--out", required=True, type=Path)
     r.add_argument("--only", default="")
     r.add_argument("--sizes", default="")
+    s = commands.add_parser("same")
+    s.add_argument("--old", required=True, type=Path)
+    s.add_argument("--new", required=True, type=Path, nargs="+")
+    s.add_argument("--changed", default="")
+    s.add_argument("--added", default="")
+    s.add_argument("--sizes", default=",".join(size for size, _ in SIZES))
     a = parser.parse_args()
+    if a.command == "same":
+        found = same(a.old, a.new, a.changed, a.added, a.sizes)
+        print("\n".join(found), end="\n" if found else "")
+        return 1 if found else 0
     if a.command == "start":
         udid = device("watchOS", SIZES[0][1])
         sim("boot", udid)
