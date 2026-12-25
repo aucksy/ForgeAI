@@ -76,7 +76,7 @@ enum WatchWords {
   static let phoneNotConnected = "Phone not connected"
   static let keepPhoneNear = "Keep your phone near you with Bluetooth on."
   static let updateTitle = "Update your phone app"
-  static let updatePhoneApp = "Your sets are safe on your watch. Update MettleUp on your iPhone to send them."
+  static let updatePhoneApp = "Your sets are safe on your watch. Update MettleUp on your phone to send them."
   /// The same as `openOnPhoneShort`, as the title of a page: no set is left, or no workout is open.
   static let openOnPhone = "Open MettleUp on your phone"
   static let workoutSaved = "Workout saved"
@@ -142,7 +142,9 @@ extension WatchWords {
   static func finishedOne(_ label: String) -> String { "You finished this workout. Open your phone to add \(label)." }
 
   /// "Your set is safe on your watch.", "Your 3 sets are safe on your watch."
-  static func safeOnWatch(_ count: Int) -> String { "" }
+  static func safeOnWatch(_ count: Int) -> String {
+    count == 1 ? "Your set is safe on your watch." : "Your \(count) sets are safe on your watch."
+  }
 
   /// "3 sets not saved"
   static func setsNotSaved(_ count: Int) -> String { "\(count) sets not saved" }
@@ -241,7 +243,9 @@ extension WatchWords {
   }
 
   /// What a screen reader says for the orange line: first the numbers, then what the tap does.
-  static func restLineSpoken(_ line: String) -> String { "" }
+  static func restLineSpoken(_ line: String) -> String {
+    line == endRest ? endRestSpoken : "\(line). \(endRestSpoken)"
+  }
 
   /// "Warm-up", "Drop set"; "" for a normal set. Never which set it is: the phone shows that.
   static func kindOfSet(_ row: LinkRow) -> String {

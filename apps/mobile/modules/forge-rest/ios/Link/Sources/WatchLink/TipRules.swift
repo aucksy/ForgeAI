@@ -17,8 +17,15 @@ enum TipRules {
   static let mostExercises = 10
 
   /// `isHere`: the tip was counted for this exercise already, so the 10th one keeps it for its whole first set.
-  static func shows(_ count: TipCount, isHere: Bool, row: LinkRow, picked: Box) -> Bool { false }
+  static func shows(_ count: TipCount, isHere: Bool, row: LinkRow, picked: Box) -> Bool {
+    guard count.uses < mostUses, isHere || count.shown < mostExercises else { return false }
+    return picked == .none && (row.wOn || row.rOn) && LogRules.firstSet(row.set)
+  }
 
   /// A tap that picks another box, or the first turn on a set.
-  static func isUse(before: SetEdit?, after: SetEdit?) -> Bool { false }
+  static func isUse(before: SetEdit?, after: SetEdit?) -> Bool {
+    guard let after, after.picked != .none else { return false }
+    guard let before, before.place.isSameSet(as: after.place) else { return true }
+    return before.picked != after.picked
+  }
 }

@@ -188,7 +188,7 @@ struct LinkRow: Codable, Equatable, Sendable {
 
   enum CodingKeys: String, CodingKey {
     case exKey, setKey, label, title, set, last, goal, values, open, wOn, rOn, w, r, step, warm, wNeed, askEffort, rest
-    case from
+    case from, typed
   }
 }
 
@@ -252,6 +252,7 @@ extension LinkRow {
     self.askEffort = box.value(.askEffort, or: false)
     self.rest = box.value(.rest, or: 0)
     self.from = box.maybe(.from)
+    self.typed = box.maybe(.typed)
   }
 }
 

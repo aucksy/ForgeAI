@@ -4,7 +4,7 @@ import Foundation
 ///
 /// It has no clock of its own: the caller asks `page(now:)` again at `nextChange(now:)`, each second of a rest, and
 /// after each message. All calls come from one thread (the main actor in the app). What must stay over a restart is in
-/// `WatchEngine` and in `rest.json`; the rest of it is only memory.
+/// `WatchEngine`, `rest.json` and `tip.json`; the rest of it is only memory.
 final class WatchPages {
   static let overMs: Int64 = 5000
   static let savedPageMs: Int64 = 4000
@@ -18,9 +18,12 @@ final class WatchPages {
   static let sameRestMs: Int64 = 1900
   private static let buttonStep: Int64 = 15_000
   private static let file = "rest.json"
+  private static let tipFile = "tip.json"
 
   /// The phone can be reached now. `WatchSession` sets it.
-  var phoneNear = false
+  var phoneNear = false {
+    didSet { silent.near(phoneNear, now: clock.now()) }
+  }
 
   private let engine: WatchEngine
   private let storage: any LinkStorage
@@ -45,12 +48,21 @@ final class WatchPages {
   private var wokeAt: Int64?
   private var front = Front.nothing
   private var frontSince: Int64 = 0
+  /// Is the phone in reach, and gives it no answer (plan apple-watch-phone-silent, design.md section 2)?
+  private var silent = SilentPhone()
+  /// The start of the rest in which the pill already said "Saved on your watch" for a silent phone.
+  private var saidIn: Int64?
+  /// A screen reader heard the words of this silence.
+  private var isSpoken = false
+  private var toSpeak: String?
+  private var tips: TipCount
 
   init(engine: WatchEngine, storage: any LinkStorage, clock: any LinkClock) throws {
     self.engine = engine
     self.storage = storage
     self.clock = clock
     kept = try storage.load(KeptRest.self, from: Self.file) ?? KeptRest()
+    tips = try storage.load(TipCount.self, from: Self.tipFile) ?? TipCount()
     seen = engine.state
     let now = clock.now()
     // A rest that is over is no rest any more. Its button may still have to reach the phone.
@@ -93,6 +105,7 @@ final class WatchPages {
     if let at = workoutSavedAt, within(now - at, Self.savedPageMs) {
       return message(.check, WatchWords.workoutSaved, [WatchWords.workoutSavedReason])
     }
+    if let open = openPhonePage(now) { return open }
     if state == nil && !phoneNear {
       return message(.phoneOff, WatchWords.phoneNotConnected, [WatchWords.keepPhoneNear])
     }
@@ -103,7 +116,13 @@ final class WatchPages {
     let shown = shownNow
     if let rest = runningRest(now) {
       show(.rest(rest.startedAt), now)
-      return .rest(restFace(rest, workout: workout, shown: shown, now: now))
+      let silentNow = isSilent(now)
+      if silentNow && !isAsleep && saidIn != rest.startedAt {
+        saidIn = rest.startedAt
+        // Before `restFace` reads the pill.
+        if pill(now) == .none { mark = SavedMark(pill: .savedOnWatch, at: now, isForSetPage: false) }
+      }
+      return .rest(restFace(rest, workout: workout, shown: shown, now: now, silent: silentNow))
     }
     if let rest = restJustOver(now) {
       show(.message, now)
@@ -112,19 +131,31 @@ final class WatchPages {
     if let shown {
       show(.set(RowKey(shown), opens: opensWith(shown)), now)
       let numbers = numbersNow(shown)
-      return .set(
-        SetFace(
-          workout: shown.workout, row: shown.row, unit: shown.unit, w: numbers.w, r: numbers.r, picked: numbers.picked,
-          isNew: LogRules.newExercise(exercise, row: shown.row), heart: nil, saved: savedLine(now)))
+      var face = SetFace(
+        workout: shown.workout, row: shown.row, unit: shown.unit, w: numbers.w, r: numbers.r, picked: numbers.picked,
+        isNew: LogRules.newExercise(exercise, row: shown.row), heart: nil, saved: savedLine(now))
+      addTip(to: &face)
+      return .set(face)
     }
     show(.message, now)
+    if let open = openPhonePage(now) { return open }
     let words = noRowWords(workout)
     let title = WatchWords.trimmed(workout.title)
     return message(
       hasNoExercise(workout) ? .phone : .check, title.isEmpty ? WatchWords.allSetsDoneShort : title, [words])
   }
 
-  private func restFace(_ rest: KeptRest.Rest, workout: LinkWorkout, shown: ShownSet?, now: Int64) -> RestFace {
+  /// The phone is in reach and gives no answer, and no set is left or no workout is open. nil = it is not silent.
+  private func openPhonePage(_ now: Int64) -> WatchFace? {
+    guard isSilent(now) else { return nil }
+    let text = WatchWords.safeOnWatch(unanswered.count)
+    speak("\(WatchWords.openOnPhone). \(text)")
+    return message(.phone, WatchWords.openOnPhone, [text])
+  }
+
+  private func restFace(
+    _ rest: KeptRest.Rest, workout: LinkWorkout, shown: ShownSet?, now: Int64, silent: Bool
+  ) -> RestFace {
     var face = RestFace(
       name: WatchWords.allSetsDoneShort, startedAt: min(rest.startedAt, rest.endsAt), endsAt: rest.endsAt, now: now,
       frozen: false, pill: pill(now), previous: "", status: WatchWords.tapFinish, line: "",
@@ -133,6 +164,11 @@ final class WatchPages {
       face.name = shown.row.title
       face.previous = WatchWords.previous(shown.row.last)
       face.status = ""
+      if silent {
+        face.previous = ""
+        face.status = WatchWords.openOnPhoneShort
+        speak("\(WatchWords.savedOnWatch). \(WatchWords.openOnPhoneShort)")
+      }
     } else if hasNoExercise(workout) {
       face.name = workout.title
       face.status = WatchWords.addAnExercise
@@ -172,10 +208,63 @@ final class WatchPages {
   }
 
   /// The gym's colour as the phone sent it; "" = no gym.
-  var accent: String { "" }
+  var accent: String { seen?.settings.accent ?? "" }
+
+  // MARK: - The phone does not answer
+
+  private var isAsleep: Bool { silent.isAsleep }
+
+  /// The sets that the phone has said nothing about, in the order of their Done. The one whose effort question is open
+  /// has not left yet.
+  private var unanswered: [WatchSet] {
+    let answered = Set((seen?.answers ?? []).map { $0.id })
+    return engine.waitingSets.filter { !answered.contains($0.id) && $0.id != asking?.id }
+  }
+
+  private func isSilent(_ now: Int64) -> Bool {
+    let isIt = silent.says(unanswered, now: now)
+    if !silent.isSaying { isSpoken = false }
+    return isIt
+  }
+
+  /// One time for each silence, and only when he can see the page.
+  private func speak(_ words: String) {
+    if isAsleep || isSpoken { return }
+    isSpoken = true
+    toSpeak = words
+  }
 
   /// The words that a screen reader says now, one time.
-  func takeSpoken() -> String? { nil }
+  func takeSpoken() -> String? {
+    defer { toSpeak = nil }
+    return toSpeak
+  }
+
+  // MARK: - The tip
+
+  /// "Tap a box, turn the crown". It counts one time for an exercise, and only when he can see it.
+  private func addTip(to face: inout SetFace) {
+    let exercise = "\(face.workout) \(face.row.exKey)"
+    let isHere = tips.countedFor == exercise
+    face.tip = TipRules.shows(tips, isHere: isHere, row: face.row, picked: face.picked)
+    guard !isHere, !isAsleep, face.saved == nil else { return }
+    guard LogRules.thirdLine(face).text == WatchWords.tapThenTurn else { return }
+    tips.shown += 1
+    tips.countedFor = exercise
+    saveTips()
+  }
+
+  /// His numbers after a tap or a turn.
+  private func change(to new: SetEdit?) {
+    if tips.uses < TipRules.mostUses && TipRules.isUse(before: edit, after: new) {
+      tips.uses += 1
+      saveTips()
+    }
+    edit = new
+  }
+
+  /// A count that cannot be written still counts; only a restart would forget it.
+  private func saveTips() { try? storage.save(tips, to: Self.tipFile) }
 
   // MARK: - When to draw again
 
@@ -189,6 +278,7 @@ final class WatchPages {
     if let at = workoutSavedAt { moments.append(at + Self.savedPageMs) }
     if let rest = kept.rest, !rest.isCut { moments += [rest.endsAt, rest.endsAt + Self.overMs] }
     if case .rest = front { moments.append(frontSince + Self.settleMs) }
+    moments += silent.nextChanges(unanswered, now: now)
     return moments.filter { $0 > now }.min()
   }
 
@@ -216,7 +306,7 @@ final class WatchPages {
 
   private func tap(_ box: Box) {
     guard let shown = setInFront(clock.now()) else { return }
-    edit = LogRules.tap(edit, box: box, row: shown.row, place: opened(shown).place)
+    change(to: LogRules.tap(edit, box: box, row: shown.row, place: opened(shown).place))
   }
 
   /// True = a number on the page changed: one click for the finger.
@@ -224,7 +314,7 @@ final class WatchPages {
   func crown(steps: Int, now: Int64) -> Bool {
     guard let shown = setInFront(now) else { return false }
     let before = numbersNow(shown)
-    edit = LogRules.crown(edit, row: shown.row, place: opened(shown).place, steps: steps)
+    change(to: LogRules.crown(edit, row: shown.row, place: opened(shown).place, steps: steps))
     let after = numbersNow(shown)
     return before.w != after.w || before.r != after.r
   }
@@ -376,10 +466,15 @@ final class WatchPages {
   /// The wrist went down, or another app came. The 4-second timer may stop with our app, so the set leaves now.
   func leaveScreen(now: Int64) {
     if asking != nil { closeEffort(nil, now) }
+    silent.slept()
+    toSpeak = nil
     sync(now)
   }
 
-  func woke(at: Int64) { wokeAt = at }
+  func woke(at: Int64) {
+    wokeAt = at
+    silent.woke(now: at)
+  }
 
   // MARK: - What follows from a message or from the time
 
@@ -392,6 +487,8 @@ final class WatchPages {
     followRow(state)
     followRest(state, now)
     if let waits = notSaved, waits.isLogged(in: state) { notSaved = nil }
+    // The answer may have got lost: the phone gives the same one again.
+    if silent.asksAgain(unanswered, now: now) { engine.connected() }
   }
 
   private func followWorkout(_ state: PhoneState?, _ now: Int64) {
@@ -489,9 +586,12 @@ final class WatchPages {
     newestLeft(now)
   }
 
-  /// The newest set goes to the phone now. When the phone is not near, the watch says that it keeps the set.
+  /// The newest set goes to the phone now. When the phone is not near, or gives no answer, the watch says that it keeps
+  /// the set.
   private func newestLeft(_ now: Int64) {
-    guard let newest, !phoneNear else { return }
+    guard let newest else { return }
+    if !phoneNear { silent.leftWithoutPhone(newest.id) }
+    guard !phoneNear || isSilent(now) else { return }
     mark = SavedMark(pill: .savedOnWatch, at: now, isForSetPage: !newest.hasRest)
   }
 
@@ -504,7 +604,8 @@ final class WatchPages {
   private func opened(_ shown: ShownSet) -> (place: SetPlace, goal: String) {
     let row = shown.row
     var place = SetPlace(
-      workout: shown.workout, exKey: row.exKey, setKey: row.setKey, unit: shown.unit, w: row.w, r: row.r)
+      workout: shown.workout, exKey: row.exKey, setKey: row.setKey, unit: shown.unit, w: row.w, r: row.r,
+      typedW: row.typedW, typedR: row.typedR)
     guard
       let above = LogRules.takeAbove(
         row: row, waiting: engine.waitingSets, workout: shown.workout, unit: shown.unit)
@@ -516,10 +617,12 @@ final class WatchPages {
   }
 
   /// The unit and the numbers that the boxes open with. His own turn of the crown is not in them, and it is no change
-  /// when the phone sends the same numbers that were taken from the set above.
+  /// when the phone sends the same numbers that were taken from the set above, or marks one of them as typed.
   private func opensWith(_ shown: ShownSet) -> SetPlace {
     var place = opened(shown).place
     place.taken = false
+    place.typedW = false
+    place.typedR = false
     return place
   }
 

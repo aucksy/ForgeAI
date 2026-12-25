@@ -148,30 +148,39 @@ extension LogRules {
       let before = mine
       if mine.picked == .weight {
         mine.w = stepWeight(mine.w, step: row.step, up: steps > 0)
+        if mine.w != before.w { mine.mineW = true }
       } else {
         mine.r = stepReps(mine.r, up: steps > 0)
+        if mine.r != before.r { mine.mineR = true }
       }
       if mine == before { break }  // At a limit.
     }
     return mine
   }
 
-  /// The phone sent the same set again: a box that changed THERE takes the phone's number, the other one keeps his.
+  /// The phone sent the same set again. A box that they turned keeps its number until Done; only a number that was typed
+  /// on the phone for this set wins over it. A box that they did not turn follows the phone. `place` always follows the
+  /// phone, so the same message again changes nothing.
   static func fromPhone(_ edit: SetEdit, place: SetPlace) -> SetEdit {
     var mine = edit
     let was = edit.place
-    // Numbers taken from the set above count as the phone's numbers. When that set has left the watch and the phone's
-    // row is still empty for a moment, "empty" is no number that he typed there. When the phone's own numbers come in
-    // their place, nobody typed those either: they may differ by a rep, and a box that he changed keeps his number.
-    if place.w != was.w && !(was.taken && place.w == nil) {
-      if !was.taken || edit.w == was.w { mine.w = place.w }
+    // When the set above has left the watch and the phone's row is still empty for a moment, "empty" is no number.
+    if !(was.taken && place.w == nil) && (place.w != was.w || (place.typedW && !was.typedW)) {
+      if place.typedW || !edit.mineW {
+        mine.w = place.w
+        mine.mineW = false
+      }
       mine.place.w = place.w
     }
-    if place.r != was.r && !(was.taken && place.r == nil) {
-      if !was.taken || edit.r == was.r { mine.r = place.r }
+    if !(was.taken && place.r == nil) && (place.r != was.r || (place.typedR && !was.typedR)) {
+      if place.typedR || !edit.mineR {
+        mine.r = place.r
+        mine.mineR = false
+      }
       mine.place.r = place.r
     }
-    // From now on the phone's numbers stand there: the next change is one that he makes on the phone.
+    mine.place.typedW = place.typedW
+    mine.place.typedR = place.typedR
     if place.w != nil || place.r != nil { mine.place.taken = place.taken }
     return mine
   }
