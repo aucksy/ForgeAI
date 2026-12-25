@@ -34,8 +34,9 @@ function markSeen(seen: boolean): void {
   try {
     if (seen) localStorage.setItem(SPOT_SEEN_KEY, '1');
     else localStorage.removeItem(SPOT_SEEN_KEY);
-  } catch {
+  } catch (e) {
     // No storage: the card then stays hidden after a failed first read.
+    console.info('[check-in spot] this browser keeps no note', e instanceof Error ? e.name : 'unknown');
   }
 }
 

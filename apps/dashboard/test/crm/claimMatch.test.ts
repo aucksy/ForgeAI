@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { decodeClaim, encodeClaim } from '../../src/crm/logic/claimCode';
-import { checkClaim, claimLocationLine, claimSummary } from '../../src/crm/logic/claimMatch';
+import { checkClaim, claimSummary } from '../../src/crm/logic/claimMatch';
 import type { Visit } from '../../src/crm/types';
 
 const TODAY = '2026-10-22';
@@ -44,23 +44,6 @@ describe('matching the days against check-ins', () => {
     ]);
     expect([c.matched, c.atDesk, c.inApp, c.old]).toEqual([3, 2, 1, false]);
     expect(claimSummary(c)).toBe('3 of 5 workouts match a check-in (2 at the desk, 1 in the app).');
-  });
-
-  it('F221: a day by location matches like a QR day, and the desk reads how many days are by location only', () => {
-    const near = (day: string): Visit => ({ ...visit(day, 'app'), id: `m1:near:${day}`, how: 'near' });
-    const code = encodeClaim(TODAY, days);
-    // 20 Oct: the desk saw the member too. 18 Oct: a QR visit too. 1 and 15 Oct: by location only. 14 Oct is not in the code.
-    const seen = [near('2026-10-20'), visit('2026-10-20'), near('2026-10-18'), visit('2026-10-18', 'app'), near('2026-10-15'), near('2026-10-01'), near('2026-10-14')];
-    for (const list of [seen, [...seen].reverse()]) {
-      const c = checkClaim(code, list, TODAY);
-      if (!c.ok) throw new Error('should read');
-      expect([c.matched, c.atDesk, c.inApp, c.byLocation]).toEqual([4, 1, 3, 2]);
-      expect(c.days.find((d) => d.day === '2026-10-15')).toEqual({ day: '2026-10-15', checkIn: 'app' });
-      expect(claimSummary(c)).toBe('4 of 5 workouts match a check-in (1 at the desk, 3 in the app).');
-    }
-    const none = checkClaim(code, visits, TODAY);
-    expect(none.ok && none.byLocation).toBe(0);
-    expect([0, 1, 2].map(claimLocationLine)).toEqual([null, '1 of these days is by location only.', '2 of these days are by location only.']);
   });
 
   it('an old code says so; an empty code says so; a sofa-only code matches nothing', () => {

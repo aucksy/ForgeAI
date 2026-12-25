@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 
-import { checkClaim, claimLocationLine, claimSummary, CODE_OLD_DAYS, type ClaimCheck } from '../logic/claimMatch';
+import { checkClaim, claimSummary, CODE_OLD_DAYS, type ClaimCheck } from '../logic/claimMatch';
 import { formatDay } from '../logic/dates';
 import type { Visit } from '../types';
 import { Button, Sheet, TextField, color, font, space } from './kit';
@@ -68,11 +68,6 @@ export function WorkoutCodeCheckSheet({
           <p role="status" style={{ ...body, color: color.ink, fontWeight: 700, fontSize: 15 }}>
             {claimSummary(result)}
           </p>
-          {result.byLocation > 0 && (
-            <p data-testid="claim-by-location" style={{ ...body, marginTop: 4, color: color.ink }}>
-              {claimLocationLine(result.byLocation)}
-            </p>
-          )}
           <p style={{ ...body, marginTop: 4 }}>
             {`Code made on ${formatDay(result.madeOn)}.`}
             {result.old ? ` It is more than ${CODE_OLD_DAYS} days old: ask for a new code to see the newest workouts.` : ''}
