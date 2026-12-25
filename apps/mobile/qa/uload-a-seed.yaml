@@ -1,0 +1,220 @@
+# R-1287 (plan smooth-loading, design 7.3), part uload: the phone before the films. Copied from real-workout-w1.yaml
+# (part W): the first screens, then (HISTORY=yes) the big Hevy file of tools/make_big_hevy.py and its 3 routines
+# followed as the plan. HISTORY=no: a new member with no data. It checks nothing about the app; the films do.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# R-248: the intro screens (2-3, before the welcome) come first on a fresh install or after an
+# erase. Skip them; an older build without them goes straight on.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+# in-view: the wait above ended on the first screen; its Skip stands at the top (as in real-workout-w1.yaml).
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
+- runFlow: sub-other-ways.yaml
+# HISTORY=yes: the member comes from Hevy (its import opens after Start training). HISTORY=no: a new member (c12).
+- runFlow:
+    when:
+      true: ${HISTORY == 'yes'}
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Bring workouts$"
+      - tapOn: "^Bring workouts$"
+      - scrollUntilVisible:
+          element: "^From Hevy$"
+          centerElement: true
+          timeout: 30000
+      - tapOn: "^From Hevy$"
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 15000
+# Owner phone: the emulator can open the welcome scrolled down (a text box took focus). Back to the top.
+- scrollUntilVisible:
+    element: "Step 1 of 3"
+    direction: UP
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your name'
+- tapOn: "Your name"
+- inputText: "Uma"
+- hideKeyboard
+- takeScreenshot: uload-a-1-welcome
+# Default run 47740051953 (U763): Next was already in view, the centring swipe started on the name box and
+# brought the keyboard back, and a text tap on "^Next$" hit the keyboard's own Next key (focus went to the
+# mobile box). So: no centring swipe here, and Next is found and tapped by its name, never its words.
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+- extendedWaitUntil:
+    visible: "Kilograms or pounds\\?"
+    timeout: 15000
+- tapOn: "^Kilograms$"
+- scrollUntilVisible:
+    element: "^Next$"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+- extendedWaitUntil:
+    visible: "Step 3 of 3"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Build muscle'
+- tapOn: "Build muscle"
+- scrollUntilVisible:
+    element: "Intermediate"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Intermediate"
+- scrollUntilVisible:
+    element: "Start training"
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: uload-a-2-step-3
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start training'
+- tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
+- runFlow:
+    when:
+      true: ${HISTORY == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible: "Choose Hevy file"
+          timeout: 60000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Choose Hevy file'
+      - assertVisible: "Bring your Hevy history in"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Choose Hevy file'
+      - tapOn: "Choose Hevy file"
+      - extendedWaitUntil:
+          visible: '(?i).*(recent|downloads|files|qa-hevy).*'
+          timeout: 20000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '(?i).*(recent|downloads|files|qa-hevy).*'
+      - runFlow:
+          file: sub-picker-downloads.yaml
+          env:
+            FILE: "qa-hevy-big.*"
+      - tapOn: "qa-hevy-big.*"
+      - extendedWaitUntil:
+          visible: "^Date range$"
+          timeout: 120000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Date range$'
+      - takeScreenshot: uload-a-2-import-preview
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '.*20[0-9]{2} → .*20[0-9]{2}'
+      # in-view: Merge stands right under the date range that the step above looked for (as in real-workout-w1.yaml).
+      - tapOn:
+          text: "^Merge$"
+          optional: true
+      - scrollUntilVisible:
+          element: 'Import [\d,]+ workouts'
+          centerElement: true
+          timeout: 30000
+      - copyTextFrom: 'Import [\d,]+ workouts'
+      - evalScript: '${output.imported = maestro.copiedText.replace(/^Import /, "")}'
+      - tapOn: 'Import [\d,]+ workouts'
+      - extendedWaitUntil:
+          visible: '[\d,]+ workouts imported'
+          timeout: 300000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '[\d,]+ workouts imported'
+      - assertVisible: "${output.imported} imported"
+      - takeScreenshot: uload-a-3-imported
+      - scrollUntilVisible:
+          element: "Bring my routines in"
+          timeout: 15000
+      - tapOn: "Bring my routines in"
+      - extendedWaitUntil:
+          visible: "We found 3 routines in your Hevy workouts"
+          timeout: 60000
+      - takeScreenshot: uload-a-4-routines-found
+      - tapOn: "Check these 3"
+      - repeat:
+          times: 3
+          commands:
+            - extendedWaitUntil:
+                visible: "[123] of 3"
+                timeout: 20000
+            - scrollUntilVisible:
+                element: "^Next$"
+                centerElement: true
+                timeout: 15000
+            - tapOn: "^Next$"
+      - extendedWaitUntil:
+          visible: "Follow (this|these) as your plan\\?"
+          timeout: 15000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Follow (this|these) as your plan\?'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Follow (it|them)$'
+      - tapOn: "^Follow (it|them)$"
+      - extendedWaitUntil:
+          visible: "3 routines in From Hevy"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Open routines'
+      - tapOn: "Open routines"
+      - runFlow: sub-back-to-tabs.yaml
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 60000

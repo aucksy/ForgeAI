@@ -117,6 +117,10 @@ PART_MINUTES = {
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
               "5-uat-b": 0.0, "6-uat-c": 0.0, "7-uat-d": 0.0, "8-uat-e": 0.0, "9-uat-f": 0.0, "10-uat-g": 0.0}
 SHARD_SLACK = 15.0
+# R-1287: parts that run only when named, each in a piece of its own next to other named parts (uload films about 85 loads,
+# a guess of 45 minutes until its first run); never in UAT_SPLIT or GATE_SPLIT, which every whole run takes.
+OWN_PIECE = ("uload",)
+PART_MINUTES["uload"] = 45.0
 # Every whole run starts a ~10-minute canary next to the shards (fresh install + demo, an empty workout, the
 # What's new card, the Profile chart: the screens most flows pass through). The matrix fails fast, so a red
 # canary stops every shard of the round after ~15 minutes instead of 2 h (owner, 11 Nov 2026).
@@ -233,9 +237,10 @@ def matrix(only, extra, shards=SHARDS, affected=""):
         # emulator and were cancelled at the job limit. Named parts split too, at most AFFECTED_MAX a piece; the
         # extras run once, in the first piece.
         names = list(dict.fromkeys(only.split()))
-        out = [{"shard": "partial" if i == 0 else "partial-%d" % (i // AFFECTED_MAX + 1), "parts": "",
-                "only": " ".join(names[i:i + AFFECTED_MAX]), "extra": extra if i == 0 else ""}
-               for i in range(0, len(names), AFFECTED_MAX)]
+        rest = [n for n in names if n not in OWN_PIECE]
+        pieces = [rest[i:i + AFFECTED_MAX] for i in range(0, len(rest), AFFECTED_MAX)] + [[n] for n in names if n in OWN_PIECE]
+        out = [{"shard": "partial" if i == 0 else "partial-%d" % (i + 1), "parts": "", "only": " ".join(p),
+                "extra": extra if i == 0 else ""} for i, p in enumerate(pieces)]
         named = set(names)
         aff = [p for p in affected.replace(",", " ").split() if p not in named] if not no_aff else []
         aff = list(dict.fromkeys(aff))

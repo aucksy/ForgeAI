@@ -399,7 +399,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab uload"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -6387,7 +6387,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab uload"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6646,6 +6646,132 @@ part_u1051() {
   return $rc
 }
 qa_runs u1051 && ! qa_runs uat && { upart u1051 part_u1051; }
+
+# R-1287 (plan smooth-loading, design 7.3): films how much the pages jump while they load, and counts it. Runs only alone
+# (only=uload,noaffected; ALONE_PARTS, one try). The flows bring the phone to the state of a case; tools/uload_film.py
+# taps, films and, after all films, counts them with tools/steady.py. A case that cannot be filmed leaves its line
+# "case not filmed: why" and the next one goes on; the part is red at its end when one is missing.
+# Evidence: qa-out/uload/ (films, last pictures, rows.jsonl, table.txt, missing.txt).
+ul_state() {  # $1 = CASE of uload-c-open.yaml, $2 = the cases that need it (for the line when it fails)
+  uat_flow "uload_$1_$((UL_N += 1))" uload-c-open.yaml -e "CASE=$1" && { free_maestro; return 0; }
+  echo "$2 case not filmed: the flow uload-c-open.yaml CASE=$1 did not end well" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
+  return 1
+}
+ul_film() {  # $1 = setting, $2 = case, $3 = films, then more arguments
+  local s="$1" c="$2" n="$3"
+  shift 3
+  python3 "$QA_DIR/tools/uload_film.py" film --dir "$UL" --setting "$s" --case "$c" --films "$n" "$@" 2>&1 | tee -a "$OUT/timeline.txt"
+}
+ul_look() {  # $1 = font scale; 1080 px at density 480 = 360 dp wide
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale "$1" >/dev/null 2>&1 || true
+  sleep 3
+  log "ULOAD: density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r')"
+}
+ul_scales() {
+  local k
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb shell settings put global "$k" "$1" >/dev/null 2>&1 || true
+  done
+}
+ul_slow() {  # $1 = ms for each read of the phone's database, from the next start of the app
+  adb shell "am start -W -a android.intent.action.VIEW -d 'mettleup://qa-steady?slow=$1' $PKG" >/dev/null 2>&1 || true
+  sleep 5
+  log "ULOAD: slow reads asked for: $1 ms ($(adb logcat -d -s ReactNativeJS:V 2>/dev/null | tr -d '\r' | grep 'slow reads from the next start' | tail -1 | cut -c1-160))"
+}
+ul_again() {  # $1 = setting, $2 = case (it leaves a workout open), $3 = films: the workout is discarded after each film
+  local i
+  for i in $(seq 1 "$3"); do
+    ul_film "$1" "$2" 1 --first "$i"
+    ul_state c9 "$1-$2 after film $i" || return 1
+  done
+}
+ul_cases() {
+  local today setup code
+  today=$(adb shell date +%Y-%m-%d | tr -d '\r')
+  python3 "$QA_DIR/tools/make_big_hevy.py" "$OUT/qa-hevy-big.csv" --today "$today" | tee -a "$OUT/timeline.txt"
+  adb shell rm -f /sdcard/Download/qa-hevy-big.csv >/dev/null 2>&1 || true
+  push_fixture "$OUT/qa-hevy-big.csv" /sdcard/Download/qa-hevy-big.csv
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "downloads: $(wait_media qa-hevy-big 1 20 downloads) big Hevy history file"
+  ul_look 1.3
+  if uat_flow uload_seed uload-a-seed.yaml -e HISTORY=yes; then
+    # The gym: the same steps and order as part_ugym.
+    setup=$(python3 "$QA_DIR/uat_gym.py" setup U "$today" 4 "Uma Desk" 9876500031 2>&1)
+    echo "$setup" | grep '^::add-mask::' || true
+    echo "$setup" | grep -vE '^(CODE=|::add-mask::)' | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+    code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+    if [ -n "$code" ] && uat_flow uload_gym uat-rel-7-gym-checkin.yaml -e "CODE=$code" -e "GYM=QA UAT Gym"; then
+      python3 "$QA_DIR/uat_gym.py" confirm U +919876500031 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+    else
+      echo "gym case not filmed: the member could not join the test gym (c3, c10b, c11b and c14c show the Gym tab without a gym)" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
+    fi
+    if ul_state c3 "A-c3 A-c10b A-c11b A-c14c"; then ul_film A c3 5; fi
+    if ul_state c1 "A-c1 A-c4 A-c5 A-c6 A-c7 A-c10a A-c11a A-c14a"; then
+      ul_film A c1 5; ul_film A c4 3; ul_film A c5 3; ul_film A c6 3; ul_film A c7 3
+      adb emu network speed gprs >/dev/null 2>&1 || true; adb emu network delay gprs >/dev/null 2>&1 || true
+      ul_film A c10a 3 --seconds 12; ul_film A c10b 3 --seconds 12
+      adb emu network speed full >/dev/null 2>&1 || true; adb emu network delay none >/dev/null 2>&1 || true
+      adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true; sleep 5
+      ul_film A c11a 3; ul_film A c11b 3
+      adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true; sleep 10
+      ul_slow 120
+      ul_film A c14a 3 --seconds 12; ul_film A c14c 3 --seconds 12
+      ul_slow 0
+    fi
+    ul_state c9 "A-c9" && ul_again A c9 3
+    ul_state c9 "A-c13" && ul_again A c13 5
+    if ul_state c2 "A-c2 A-c14b"; then
+      python3 "$QA_DIR/tools/uload_film.py" numbers --dir "$UL" --key before 2>&1 | tee -a "$OUT/timeline.txt"
+      ul_film A c2 5
+      ul_slow 120
+      ul_film A c14b 3 --seconds 12
+      ul_slow 0
+    fi
+    ul_state c8 "A-c8" && ul_film A c8 3
+    # Setting B: 360 wide, text 1.0.
+    ul_look 1.0
+    ul_state c3 "B-c3" && ul_film B c3 5
+    ul_state c1 "B-c1" && ul_film B c1 5
+    ul_state c9 "B-c13" && ul_again B c13 5
+    ul_state c2 "B-c2" && ul_film B c2 5
+  else
+    echo "c1 to c11, c13, c14 case not filmed: the seed uload-a-seed.yaml did not end well" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out U 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+  # A new member with no data, then the same member in a gym with its own look.
+  ul_look 1.3
+  if uat_flow uload_new uload-a-seed.yaml -e HISTORY=no; then
+    free_maestro
+    ul_film A c12 3
+    if qa_gym brand && uat_flow uload_own uload-b-gym.yaml -e "BCODE=$BCODE" -e "BGYM=$BGYM"; then
+      free_maestro
+      ul_film A c15 3
+    else
+      echo "A-c15 case not filmed: the member could not join the gym with its own look" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
+    fi
+  else
+    echo "A-c12 A-c15 case not filmed: the start of a new member did not end well" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
+  fi
+}
+part_uload() {
+  local rc=0 QA_ONE_TRY_PART=uload  # one try (NO_RETRY): maestro() reads it (R-1069)
+  UL="$OUT/uload"; UL_N=0
+  mkdir -p "$UL"
+  phone_snapshot
+  ul_scales 1
+  ul_cases
+  ul_scales 0
+  adb emu network speed full >/dev/null 2>&1 || true
+  adb emu network delay none >/dev/null 2>&1 || true
+  phone_restore
+  python3 "$QA_DIR/tools/uload_film.py" count --dir "$UL" 2>&1 | tee -a "$OUT/timeline.txt"
+  [ "${PIPESTATUS[0]}" = 0 ] || { rc=1; log "PART ULOAD FAILED: a film is missing (qa-out/uload/missing.txt)"; }
+  { find "$OUT" -path "$UL" -prune -o -name "uload-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uload-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$UL/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+qa_runs uload && ! qa_runs uat && { upart uload part_uload; }
 
 # Onboarding night build (15 Dec 2026, R-1057..R-1063, card R-1059 "pictures"): the approved prototype's scenarios
 # walked on the new screens, light AND dark at normal text (R-1050: no largest text). Runs alone only (only=unight,

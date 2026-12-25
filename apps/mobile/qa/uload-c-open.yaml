@@ -1,0 +1,81 @@
+# R-1287 (design 7.3), part uload: brings the phone to the state that a case needs, and checks its words. The act
+# itself is done and filmed by tools/uload_film.py. CASE:
+#   c1   no workout open, the Workout tab with its next workout (also for c4 to c7, c10, c11, c14a, c14c)
+#   c9   no workout open (also after each film of c9 and c13)
+#   c3   the Gym tab of a member with a plan: "Check in" is there
+#   c2   a workout open, set 1 not ticked (also for c14b)
+#   c8   the open workout with a set ticked
+appId: com.mettleup.app
+---
+# A new start of the app each time: it then stands on the tabs, also when a workout is open.
+- launchApp
+# in-view: the word of the tab bar, which always stands on the screen.
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 90000
+- runFlow:
+    when:
+      true: ${CASE == 'c1' || CASE == 'c2' || CASE == 'c3' || CASE == 'c9'}
+    commands:
+      - runFlow: sub-workout-fresh.yaml
+- runFlow:
+    when:
+      true: ${CASE == 'c1' || CASE == 'c2'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "up-next-card-action"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - assertVisible:
+          id: "up-next-card-action"
+- runFlow:
+    when:
+      true: ${CASE == 'c3'}
+    commands:
+      - tapOn:
+          text: "^Gym$"
+          index: 0
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Check in$"
+- runFlow:
+    when:
+      true: ${CASE == 'c2'}
+    commands:
+      # in-view: centred by the step for c1 and c2 just above.
+      - tapOn:
+          id: "up-next-card-action"
+      # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
+      - extendedWaitUntil:
+          visible:
+            id: "active-minimise-workout-it-keeps-running"
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${CASE == 'c8'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "up-next-card-action"
+          direction: UP
+          centerElement: true
+          timeout: 30000
+      - tapOn:
+          id: "up-next-card-action"
+      # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
+      - extendedWaitUntil:
+          visible:
+            id: "active-minimise-workout-it-keeps-running"
+          timeout: 30000
+      - scrollUntilVisible:
+          element:
+            id: "set-tick-.*"
+          centerElement: true
+          timeout: 20000
+      - tapOn:
+          id: "set-tick-.*"
+          index: 0
+- takeScreenshot: "uload-c-${CASE}"

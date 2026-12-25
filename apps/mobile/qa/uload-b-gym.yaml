@@ -1,0 +1,18 @@
+# R-1287, part uload, case c15: the new member joins the run's gym with its own look (the join steps of
+# brand-theme.yaml), so the next start of the app shows the gym's opening.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- runFlow:
+    file: sub-join-gym.yaml
+    env:
+      CODE: "${BCODE}"
+      NAME: "QA Member"
+- extendedWaitUntil:
+    visible: "Your gym: ${BGYM}"
+    timeout: 30000
+- takeScreenshot: uload-b-1-own-look

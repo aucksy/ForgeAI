@@ -242,6 +242,14 @@ class Shards(unittest.TestCase):
         self.assertIn('python3 scripts/ci/qa_shards.py check qa-out "${{ inputs.extra }}"', wf)
         self.assertIn('QA_SHARD="${{ matrix.parts }}"', wf)
 
+    def test_uload_runs_only_when_named_and_in_a_piece_of_its_own(self):
+        # R-1287: about 85 films; a normal whole run must never take it.
+        self.assertNotIn("uload", qa_shards.whole_round_parts())
+        self.assertNotIn("uload", " ".join(i["only"] + i["extra"] for i in qa_shards.matrix("", "")["include"]).split())
+        self.assertEqual([i["only"] for i in qa_shards.matrix("u1154,uload,u951", "")["include"]], ["u1154 u951", "uload"])
+        self.assertEqual([i["shard"] for i in qa_shards.matrix("uload,noaffected", "", affected="u951")["include"]], ["partial"])
+        self.assertEqual(qa_shards.PART_MINUTES["uload"], 45.0)
+
 
 if __name__ == "__main__":
     unittest.main()
