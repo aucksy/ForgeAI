@@ -73,8 +73,10 @@ A land/ branch that changes app screens (apps/mobile/src, apps/dashboard/src) or
 - Journeys: when the change reaches one (one journeys run at a time on the whole repo).
 
 The robot starts them at once, at the same time as the build check, with the branch's change key in each run's name
-("[land <key>]"). A clean rebase keeps the key and the results. A new push changes the key: the robot cancels the old
-runs and starts new ones. What you do:
+("[land <key>]"). A clean rebase keeps the key and the results. A new push changes the key. When it changes the app or a
+phone tool, the robot cancels the old runs and starts new ones. When it changes only phone-test flows (R-1293), each
+part that passed on the same app with the same flows keeps its pass, the runs that go on finish and count, and only the
+red, changed or unproven parts start; the robot's log names what is kept and what runs again. What you do:
 
 - PHONES RED in the robot log: open the named run. An app bug: fix the app. A wrong test: fix the test in the same
   branch. Then push; the robot runs the tests again.
@@ -96,10 +98,8 @@ Release branches (land/release-*) and branches without app or phone-test files l
   minutes. A RED line from the robot names the job.
 - On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
   commit can land.
-- On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
-  check lists the journeys a change reaches, and the robot runs them on the branch before it lands (phone tests
-  before landing, above). A release branch, a skip line or a direct push to main still needs the journey updated or
-  a "Journeys-checked:" line.
+- The build check lists the journeys a change reaches and stops no push for them (R-1294): the robot runs them on the
+  land branch before it lands (phone tests before landing, above), and every night runs them on main.
 - The pre-push check always runs a quick step when the push changes a file that step reads (the fault log, the
   tracker, the cards, the fixed-dates allow list), however long it took on the laptop before, up to 2 minutes.
 - The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is
