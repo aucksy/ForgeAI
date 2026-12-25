@@ -66,8 +66,8 @@
       "evidence": "Not first: the tests were written after the code, in the same change. To show that they can fail, the rules were then broken on purpose one at a time, and a test went red for each. deploy/panel/aiService.test.mjs (14), deploy/hq/aiAlarm.test.mjs (24), one test each in apps/hq/test/logic.test.mjs and deploy/hq/hq.test.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406)"
     },
     "G5_review": {
       "done": false,
@@ -75,8 +75,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/ai-stop-is-told/verify.md: 33 PASS"
     },
     "G7_delivered": {
       "done": false,

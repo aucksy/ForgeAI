@@ -59,7 +59,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "25 Dec 2026: helpVideos.test 5 passed on the laptop; the whole run follows"
+      "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406)"
     },
     "G5_review": {
       "done": false,
@@ -67,8 +67,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/help-videos-in-hindi/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud) is open until a link is set"
     },
     "G7_delivered": {
       "done": false,
