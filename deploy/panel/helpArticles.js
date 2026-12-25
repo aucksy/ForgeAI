@@ -213,7 +213,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'How check-in by location works',
     text:
-      'A member who works out at your gym and saves the workout is checked in by itself. Members allow this in the newest MettleUp app. ' +
+      'A member who works out at your gym and saves the workout is checked in automatically. Members allow this in the newest MettleUp app. ' +
       'Set your spot once: 1. Stand inside your gym with your phone. 2. Open Settings. Under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
       'The visit shows in Visits after the save, with a "Location" tag. A workout that is not saved gives no visit. ' +
       'It counts for a workout offer, unless the offer counts the desk only. You see how many days are by location only. ' +

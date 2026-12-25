@@ -1,13 +1,24 @@
 /** F221: the owner's spot for check-in by location: reading a paste, the 50 m rule, the 7-day count, words and calls. */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callMock = vi.fn();
 vi.mock('../../src/crm/shop/api', () => ({ call: (...a: unknown[]) => callMock(...a) }));
 vi.mock('../../src/lib/demoLock', () => ({ isDemoLocked: () => false }));
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
-import { CHECKIN_SPOT_WORDS, checkinSpotFrom, nearVisitsIn7Days, readPastedSpot, spotMapUrl, spotProblem } from '../../src/crm/logic/checkinSpot';
-import { checkinSpotServer, getCheckinSpot, resetCheckinSpotForTest, saveCheckinSpot, setCheckinSpotOn } from '../../src/crm/shop/checkinSpotApi';
+import {
+  CHECKIN_SPOT_WORDS,
+  checkinSpotFrom,
+  locationErrorWords,
+  locationInUse,
+  nearVisitsIn7Days,
+  readPastedSpot,
+  spotChangeDone,
+  spotMapUrl,
+  spotProblem,
+  spotRefusal,
+} from '../../src/crm/logic/checkinSpot';
+import { SPOT_SEEN_KEY, checkinSpotServer, getCheckinSpot, resetCheckinSpotForTest, saveCheckinSpot, setCheckinSpotOn, spotSeenBefore } from '../../src/crm/shop/checkinSpotApi';
 import { makeVisit } from './fixtures';
 
 beforeEach(() => {
@@ -55,6 +66,60 @@ describe('nearVisitsIn7Days', () => {
   });
 });
 
+describe('the browser gave no location', () => {
+  it('only a "no" and a browser without location talk about permission; not available and too slow talk about the device', () => {
+    expect(locationErrorWords(1)).toBe(CHECKIN_SPOT_WORDS.blocked);
+    expect(locationErrorWords(null)).toBe(CHECKIN_SPOT_WORDS.blocked);
+    expect(locationErrorWords(2)).toBe(CHECKIN_SPOT_WORDS.notExact);
+    expect(locationErrorWords(3)).toBe(CHECKIN_SPOT_WORDS.notExact);
+  });
+});
+
+describe('a change with no clear answer', () => {
+  const now = (on: boolean, lat = 19.076, lng = 72.8777) => ({ spot: { lat, lng, on, savedAt: 1 }, branches: false });
+
+  it('a clear refusal is told apart from a lost answer', () => {
+    expect(spotRefusal('BRANCHES')).toBe('BRANCHES');
+    expect(spotRefusal('P0001 NOT_EXACT')).toBe('NOT_EXACT');
+    expect(spotRefusal('BAD_SPOT')).toBe('BAD_SPOT');
+    expect(spotRefusal('SUSPENDED')).toBe('SUSPENDED');
+    for (const text of ['Failed to fetch', 'timed out', 'NO_SPOT', '']) expect(spotRefusal(text)).toBeNull();
+  });
+
+  it('a save is done when the same spot is there and on', () => {
+    const asked = { lat: 19.076, lng: 72.8777 };
+    expect(spotChangeDone(now(true), asked)).toBe(true);
+    expect(spotChangeDone(now(true, 19.0760005, 72.8776995), asked)).toBe(true);
+    expect(spotChangeDone(now(false), asked)).toBe(false);
+    expect(spotChangeDone(now(true, 19.07601), asked)).toBe(false);
+    expect(spotChangeDone(now(true, 19.076, 72.87771), asked)).toBe(false);
+    expect(spotChangeDone({ spot: null, branches: false }, asked)).toBe(false);
+  });
+
+  it('on and off are done when the server says the same', () => {
+    expect(spotChangeDone(now(false), { on: false })).toBe(true);
+    expect(spotChangeDone(now(true), { on: false })).toBe(false);
+    expect(spotChangeDone(now(true), { on: true })).toBe(true);
+    expect(spotChangeDone({ spot: null, branches: false }, { on: false })).toBe(false);
+  });
+});
+
+describe('locationInUse', () => {
+  const qr = makeVisit({ source: 'app' });
+  const near = makeVisit({ source: 'app', how: 'near' });
+
+  it('not in use: no spot that is on, no visit by location, no day by location', () => {
+    expect(locationInUse({ spotOn: false, visits: [], offerMembers: [] })).toBe(false);
+    expect(locationInUse({ spotOn: false, visits: [qr], offerMembers: [{ byLocation: 0 }] })).toBe(false);
+  });
+
+  it('in use: any one of the three', () => {
+    expect(locationInUse({ spotOn: true, visits: [], offerMembers: [] })).toBe(true);
+    expect(locationInUse({ spotOn: false, visits: [qr, near], offerMembers: [] })).toBe(true);
+    expect(locationInUse({ spotOn: false, visits: [], offerMembers: [{ byLocation: 0 }, { byLocation: 2 }] })).toBe(true);
+  });
+});
+
 describe('words and link', () => {
   it('the map link holds the two numbers', () => {
     expect(spotMapUrl(19.076, 72.8777)).toBe('https://www.google.com/maps/search/?api=1&query=19.076000,72.877700');
@@ -90,6 +155,51 @@ describe('the calls', () => {
     callMock.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValueOnce(answer);
     await expect(getCheckinSpot('k1')).rejects.toThrow('Failed to fetch');
     expect(await getCheckinSpot('k1')).toEqual(read);
+  });
+
+  describe('the mark that this device had a good answer before', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const storage = () => {
+      const kept = new Map<string, string>();
+      vi.stubGlobal('localStorage', {
+        getItem: (k: string) => kept.get(k) ?? null,
+        setItem: (k: string, v: string) => void kept.set(k, v),
+        removeItem: (k: string) => void kept.delete(k),
+      });
+      return kept;
+    };
+
+    it('no mark after a failed first read; set by a good answer, and a later failure keeps it', async () => {
+      const kept = storage();
+      callMock.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValueOnce(answer).mockRejectedValueOnce(new Error('Failed to fetch'));
+      await expect(getCheckinSpot('k1')).rejects.toThrow('Failed to fetch');
+      expect(spotSeenBefore()).toBe(false);
+      await getCheckinSpot('k1');
+      expect(spotSeenBefore()).toBe(true);
+      expect(kept.get(SPOT_SEEN_KEY)).toBe('1');
+      await expect(getCheckinSpot('k1')).rejects.toThrow('Failed to fetch');
+      expect(spotSeenBefore()).toBe(true);
+    });
+
+    it('a server without the calls takes the mark away', async () => {
+      vi.spyOn(console, 'info').mockImplementation(() => {});
+      storage().set(SPOT_SEEN_KEY, '1');
+      expect(spotSeenBefore()).toBe(true);
+      callMock.mockRejectedValueOnce({ code: 'PGRST202', message: 'Could not find the function public.owner_checkin_spot in the schema cache' });
+      expect(await getCheckinSpot('k1')).toBe('missing');
+      expect(spotSeenBefore()).toBe(false);
+    });
+
+    it('a browser that keeps nothing: the answer still comes, and there is no mark', async () => {
+      const no = () => {
+        throw new Error('storage is blocked');
+      };
+      vi.stubGlobal('localStorage', { getItem: no, setItem: no, removeItem: no });
+      callMock.mockResolvedValueOnce(answer);
+      expect(await getCheckinSpot('k1')).toEqual(read);
+      expect(spotSeenBefore()).toBe(false);
+    });
   });
 
   it('saves and switches with the owner key', async () => {

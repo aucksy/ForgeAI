@@ -216,12 +216,21 @@ begin
   perform pg_temp.t208_member(g, 'son', '+919820208006');
   insert into public.crm_records(gym_id, kind, id, data, version)
     values (g, 'member', 'm-father', '{"fullName":"Tess Rao","phone":"+919820208006","archived":false,"createdAt":0}', 1);
-  foreach x in array array['nonumber', 'typed', 'notlisted', 'pass', 'son'] loop
+  -- An archived member. And a person the desk named whose record is archived, while someone else has the same number.
+  perform pg_temp.t208_member(g, 'archived', '+919820208011');
+  perform pg_temp.t208_member(g, 'oldnamed', '+919820208012');
+  update public.gym_members set roster_id = 'm-oldnamed' where key_hash = public._hash_key('t208-oldnamed');
+  update public.crm_records set data = data || '{"archived":true}' where gym_id = g and kind = 'member' and id in ('m-archived', 'm-oldnamed');
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    values (g, 'member', 'm-sister', '{"fullName":"Meera Rao","phone":"+919820208012","archived":false,"createdAt":0}', 1);
+  foreach x in array array['nonumber', 'typed', 'notlisted', 'pass', 'son', 'archived', 'oldnamed'] loop
     checks := checks + 3;
     fails := fails || pg_temp.t208_is('3 ' || x, pg_temp.t208_spots(x), '0');
     fails := fails || pg_temp.t208_is('4 ' || x, pg_temp.t208_near(x, 0, 'T208G01'), 'NOT_SURE');
     fails := fails || pg_temp.t208_is('4 no visit ' || x, pg_temp.t208_visits(g, x), 'none');
   end loop;
+  checks := checks + 1;
+  fails := fails || pg_temp.t208_is('4 not the sister', pg_temp.t208_visits(g, 'sister'), 'none');
   -- The desk named the person: the typed number counts, and on a shared number the right one gets the visit.
   update public.gym_members set roster_id = 'm-typed' where key_hash = public._hash_key('t208-typed');
   update public.gym_members set roster_id = 'm-son' where key_hash = public._hash_key('t208-son');

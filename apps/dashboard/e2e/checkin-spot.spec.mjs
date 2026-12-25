@@ -22,10 +22,10 @@ const GYM = 'Shakti Gym';
 const SPOT = { latitude: 19.076, longitude: 72.8777 };
 const NEAR = { source: 'app', how: 'near' };
 
-const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in by itself. Members can always use the QR poster too.`;
+const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.`;
 const ALWAYS = 'Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location.';
 const BLOCKED = 'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.';
-const NOT_EXACT = 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again.';
+const NOT_EXACT = 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.';
 const BRANCHES = 'Check-in by location is for gyms with one branch for now. Members of your branches use the QR poster or the desk.';
 
 const main = (page) => page.getByRole('main');
@@ -281,11 +281,34 @@ for (const look of LOOKS) {
       await sell(page, { received: '1500' });
       const asha = server.rows('member').find((m) => m.fullName === 'Asha Verma').id;
 
-      // The form says what counts and when the owner has to tap.
+      // No spot and no visit by location: the form and a running offer say nothing about location.
       const auto = page.getByRole('button', { name: 'Give the days by themselves when a member qualifies' });
-      await fresh(page, look, '/messages/offer', auto);
-      await see(main(page).getByRole('button', { name: 'Desk, QR poster and location', exact: true }));
       const waits = main(page).getByText('When some of the days are by location only, the member waits under “Ready for reward” for your tap.');
+      server.spotServer = true;
+      let before = server.calls.length;
+      const spotRead = () => server.calls.slice(before).includes('owner_checkin_spot');
+      await fresh(page, look, '/messages/offer', auto);
+      await expect.poll(spotRead, { timeout: 15_000 }).toBe(true);
+      await settle(page);
+      await see(main(page).getByRole('button', { name: 'Desk and QR poster', exact: true }));
+      await auto.tap();
+      await expect(auto).toHaveAttribute('aria-pressed', 'true');
+      await expect(waits).toHaveCount(0);
+      await expect(main(page).getByRole('button', { name: 'Desk, QR poster and location', exact: true })).toHaveCount(0);
+      await shot(page, look, '21-offer-form-no-spot', auto);
+      putOffer(server, true);
+      const oldWords = main(page).getByText('The days are given by themselves when a member qualifies. Desk and QR poster check-ins count.', { exact: true });
+      before = server.calls.length;
+      await fresh(page, look, '/messages/offer', oldWords);
+      await expect.poll(spotRead, { timeout: 15_000 }).toBe(true);
+      await settle(page);
+      await see(oldWords);
+      server.offers.shift();
+
+      // The spot is on: the form says what counts and when the owner has to tap.
+      server.spot = { lat: 19.076, lng: 72.8777, on: true, savedAt: NOW.toISOString() };
+      await fresh(page, look, '/messages/offer', auto);
+      await see(main(page).getByRole('button', { name: 'Desk, QR poster and location', exact: true }), { timeout: 15_000 });
       await expect(waits).toHaveCount(0);
       await auto.tap();
       await shot(page, look, '15-offer-form', waits);
@@ -327,6 +350,28 @@ for (const look of LOOKS) {
     });
   });
 }
+
+test('F221 the answer to a save is lost: the card reads the spot again and shows it as saved', async ({ page }) => {
+  const server = await gymWithTwo(page);
+  await fresh(page, PHONE_LOOK, '/settings', card(page));
+  // The server saves the spot, and its answer never reaches the page (a page's own route wins over the pretend server's).
+  let lost = 0;
+  await page.route(/\/rest\/v1\/rpc\/owner_save_checkin_spot$/, async (route) => {
+    server.answer('owner_save_checkin_spot', route.request().postDataJSON());
+    lost += 1;
+    await route.abort('internetdisconnected');
+  });
+  await page.getByTestId('checkin-spot-paste').tap();
+  await sheet(page, 'Paste it from Google Maps').getByLabel('Spot from Google Maps').fill('19.0760, 72.8777');
+  await page.getByTestId('checkin-spot-next').tap();
+  await page.getByTestId('checkin-spot-yes').tap();
+  await expect(card(page)).toContainText(`Members check in by location at ${GYM}. Saved on 17 Oct 2026.`, { timeout: 20_000 });
+  await expect(sheet(page, `Is this ${GYM}?`)).toHaveCount(0);
+  await expect(page.getByText('Could not save. Check your internet, then tap again.')).toHaveCount(0);
+  expect(lost).toBe(1);
+  expect(server.spot).toMatchObject({ lat: 19.076, lng: 72.8777, on: true });
+  await shot(page, PHONE_LOOK, '22-lost-answer', card(page));
+});
 
 test('F221 no internet: the desk checks in a member before and after the visit by location; one visit each, the desk’s', async ({ page }) => {
   const server = await gymWithTwo(page);

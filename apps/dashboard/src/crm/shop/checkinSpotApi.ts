@@ -4,7 +4,8 @@
  *
  * Until the server has them, the first read answers PGRST202 ("no such function"): the panel remembers that for the life
  * of the page and the card stays hidden, with one quiet note in the console (the same as plan requests). Any other
- * failure (no internet) is not remembered. The position is never written to the console.
+ * failure (no internet) is not remembered; the card says so only on a device that had a good answer before.
+ * The position is never written to the console.
  */
 
 import { isDemoLocked } from '../../lib/demoLock';
@@ -17,6 +18,27 @@ export type CheckinSpotServer = 'unknown' | 'yes' | 'no';
 
 let server: CheckinSpotServer = 'unknown';
 
+/** This device had a good answer from the gym's server before, so a failed read can say "We could not load this". */
+export const SPOT_SEEN_KEY = 'mettleup.checkinSpot.seen.v1';
+
+export function spotSeenBefore(): boolean {
+  try {
+    return localStorage.getItem(SPOT_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markSeen(seen: boolean): void {
+  if (isDemoLocked()) return; // the demo's pretend server says nothing about the real one
+  try {
+    if (seen) localStorage.setItem(SPOT_SEEN_KEY, '1');
+    else localStorage.removeItem(SPOT_SEEN_KEY);
+  } catch {
+    // No storage: the card then stays hidden after a failed first read.
+  }
+}
+
 export function checkinSpotServer(): CheckinSpotServer {
   return isDemoLocked() && !demoServer() ? 'no' : server;
 }
@@ -27,11 +49,13 @@ export async function getCheckinSpot(key: string): Promise<CheckinSpotAnswer | '
   try {
     const answer = checkinSpotFrom(await call<unknown>('owner_checkin_spot', { p_key: key }));
     server = 'yes';
+    markSeen(true);
     return answer;
   } catch (e) {
     if (isNoSuchFunction(e)) {
       if (server !== 'no') console.info('[check-in spot] this gym server has no check-in by location yet; the card stays hidden');
       server = 'no';
+      markSeen(false);
       return 'missing';
     }
     throw e;

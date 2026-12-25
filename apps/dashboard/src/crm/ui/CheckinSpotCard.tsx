@@ -12,9 +12,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { SUSPENDED_WORDS } from '../auth/signin';
 import { t } from '../lang/lang';
-import { CHECKIN_SPOT_WORDS as W, nearVisitsIn7Days, readPastedSpot, spotInIndia, spotMapUrl, spotProblem, type CheckinSpotAnswer } from '../logic/checkinSpot';
+import {
+  CHECKIN_SPOT_WORDS as W,
+  locationErrorWords,
+  nearVisitsIn7Days,
+  readPastedSpot,
+  spotChangeDone,
+  spotInIndia,
+  spotMapUrl,
+  spotProblem,
+  spotRefusal,
+  type CheckinSpotAnswer,
+  type SpotChange,
+} from '../logic/checkinSpot';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
-import { checkinSpotServer, getCheckinSpot, saveCheckinSpot, setCheckinSpotOn, type NewSpot } from '../shop/checkinSpotApi';
+import { checkinSpotServer, getCheckinSpot, saveCheckinSpot, setCheckinSpotOn, spotSeenBefore, type NewSpot } from '../shop/checkinSpotApi';
 import { errorText } from '../shop/logic';
 import { useCrm } from '../store';
 import { Button, Card, ErrorBanner, Row, SectionTitle, Sheet, TOUCH, TextField, color, font, space } from './kit';
@@ -73,7 +85,8 @@ export function CheckinSpotCard() {
       setNotLoaded(false);
     } catch (e) {
       console.warn('[check-in spot] reading the spot', e);
-      if (keyNow.current === key) setNotLoaded(true);
+      // A device that never had an answer cannot know if this gym's server has the calls: the card stays hidden.
+      if (keyNow.current === key && spotSeenBefore()) setNotLoaded(true);
     }
   }, [key]);
 
@@ -100,7 +113,7 @@ export function CheckinSpotCard() {
     setError(null);
     if (!navigator.geolocation) {
       console.info('[check-in spot] this browser cannot give a location');
-      setError(W.blocked);
+      setError(locationErrorWords(null));
       return;
     }
     const startedFor = key;
@@ -121,7 +134,7 @@ export function CheckinSpotCard() {
         console.info('[check-in spot] the browser gave no location, code', e.code);
         if (keyNow.current !== startedFor) return;
         setFinding(false);
-        setError(W.blocked);
+        setError(locationErrorWords(e.code));
       },
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
     );
@@ -161,29 +174,55 @@ export function CheckinSpotCard() {
     if (keyNow.current === key) setBusy(false);
   };
 
-  /** One change on the server; the card then shows the server's answer. */
-  const change = async (what: string, run: () => Promise<CheckinSpotAnswer>) => {
+  /** The change is on the server: the card shows the server's answer, and every sheet closes. */
+  const showDone = (r: CheckinSpotAnswer) => {
+    setAnswer(r);
+    setAsk(null);
+    setPasting(false);
+    setAgain(false);
+    setAskOff(false);
+  };
+
+  /** What the server has now, after a change with no clear answer; null when that cannot be read either. */
+  const readAgain = async (): Promise<CheckinSpotAnswer | null> => {
+    try {
+      const r = await getCheckinSpot(key);
+      return r === 'missing' ? null : r;
+    } catch (e) {
+      console.warn('[check-in spot] reading the spot again', e);
+      return null;
+    }
+  };
+
+  /** One change on the server. The answer can get lost after the save, so a failure that is no clear "no" reads once more. */
+  const change = async (what: string, asked: SpotChange, run: () => Promise<CheckinSpotAnswer>) => {
     setError(null);
     setBusy(true);
     try {
       const r = await run();
-      if (keyNow.current !== key) return;
-      setAnswer(r);
-      setAsk(null);
-      setPasting(false);
-      setAgain(false);
-      setAskOff(false);
+      if (keyNow.current === key) showDone(r);
     } catch (e) {
       console.warn(`[ForgeErr] check-in spot: ${what}`, e);
       if (keyNow.current !== key) return;
-      const code = errorText(e);
-      if (/\bBRANCHES\b/.test(code)) {
+      const refusal = spotRefusal(errorText(e));
+      if (refusal === 'BRANCHES') {
         // A second branch was opened meanwhile: the card says so.
         setAnswer((cur) => ({ spot: cur?.spot ?? null, branches: true }));
         setAsk(null);
         setPasting(false);
         setAskOff(false);
-      } else setError(/\bNOT_EXACT\b/.test(code) ? W.notExact : /\bBAD_SPOT\b/.test(code) ? W.outside : /\bSUSPENDED\b/.test(code) ? SUSPENDED_WORDS : W.failed);
+      } else if (refusal) {
+        setError(refusal === 'NOT_EXACT' ? W.notExact : refusal === 'BAD_SPOT' ? W.outside : SUSPENDED_WORDS);
+      } else {
+        const now = await readAgain();
+        if (keyNow.current !== key) return;
+        if (now && (now.branches || spotChangeDone(now, asked))) {
+          showDone(now);
+        } else {
+          if (now) setAnswer(now);
+          setError(W.failed);
+        }
+      }
     } finally {
       if (keyNow.current === key) setBusy(false);
     }
@@ -254,7 +293,7 @@ export function CheckinSpotCard() {
                     </Button>
                   </Row>
                 ) : (
-                  <Button needsInternet disabled={busy} onClick={() => change('turning on', () => setCheckinSpotOn(key, true))} data-testid="checkin-spot-on">
+                  <Button needsInternet disabled={busy} onClick={() => change('turning on', { on: true }, () => setCheckinSpotOn(key, true))} data-testid="checkin-spot-on">
                     {t(W.turnOn)}
                   </Button>
                 )}
@@ -309,7 +348,7 @@ export function CheckinSpotCard() {
               <Button variant="ghost" disabled={busy} onClick={closeAsk} data-testid="checkin-spot-back">
                 {t(W.back)}
               </Button>
-              <Button needsInternet disabled={busy} onClick={() => change('saving', () => saveCheckinSpot(key, ask))} data-testid="checkin-spot-yes">
+              <Button needsInternet disabled={busy} onClick={() => change('saving', ask, () => saveCheckinSpot(key, ask))} data-testid="checkin-spot-yes">
                 {t(W.yes)}
               </Button>
             </>
@@ -329,7 +368,7 @@ export function CheckinSpotCard() {
               <Button variant="ghost" disabled={busy} onClick={closeOff} data-testid="checkin-spot-keep">
                 {t(W.keepOn)}
               </Button>
-              <Button tone="danger" needsInternet disabled={busy} onClick={() => change('turning off', () => setCheckinSpotOn(key, false))} data-testid="checkin-spot-off-yes">
+              <Button tone="danger" needsInternet disabled={busy} onClick={() => change('turning off', { on: false }, () => setCheckinSpotOn(key, false))} data-testid="checkin-spot-off-yes">
                 {t(W.turnOff)}
               </Button>
             </>

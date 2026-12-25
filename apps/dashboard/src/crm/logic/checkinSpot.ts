@@ -1,6 +1,6 @@
 /**
  * F221, check-in by location (openspec checkin-by-location, D12 and "Words, Panel card"): the owner saves the gym's one
- * spot, and a member who works out there and saves the workout is checked in by itself. This file holds the rules and the words of the
+ * spot, and a member who works out there and saves the workout is checked in automatically. This file holds the rules and the words of the
  * card in Settings (ui/CheckinSpotCard.tsx). The calls are in shop/checkinSpotApi.ts. PURE: no position is ever logged.
  */
 
@@ -16,7 +16,7 @@ const INDIA = { latMin: 6, latMax: 38, lngMin: 68, lngMax: 98 } as const;
 export const CHECKIN_SPOT_WORDS = {
   title: 'Check-in by location',
   noSpot:
-    'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in by itself. Members can always use the QR poster too.',
+    'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.',
   always:
     'Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location.',
   here: 'Use this spot',
@@ -39,7 +39,7 @@ export const CHECKIN_SPOT_WORDS = {
   offAsk: 'Turn off check-in by location?',
   offAskBody: 'Members then check in at the desk or with the QR poster.',
   keepOn: 'Keep it on',
-  notExact: 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again.',
+  notExact: 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.',
   blocked:
     'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.',
   bad: 'We cannot read a spot in this text. Paste two numbers, for example 19.0760, 72.8777.',
@@ -94,6 +94,43 @@ export function readPastedSpot(text: string): PastedSpot {
 /** 'notExact' when the device's own error is over 50 m, or not known. PURE. */
 export function spotProblem(accuracyM: number | null | undefined): 'notExact' | null {
   return typeof accuracyM === 'number' && Number.isFinite(accuracyM) && accuracyM >= 0 && accuracyM <= SPOT_MAX_ERROR_M ? null : 'notExact';
+}
+
+/**
+ * The words when the browser gave no location. `code` is the browser's own error code; null = a browser that cannot give
+ * a location at all. Only a "no" (1) is about permission; 2 (not available) and 3 (too slow) are about the device. PURE.
+ */
+export function locationErrorWords(code: number | null): string {
+  return code === null || code === 1 ? CHECKIN_SPOT_WORDS.blocked : CHECKIN_SPOT_WORDS.notExact;
+}
+
+export type SpotRefusal = 'BRANCHES' | 'NOT_EXACT' | 'BAD_SPOT' | 'SUSPENDED';
+
+/** The server's clear "no" in an error's text; null = any other failure, where the change may still have been saved. PURE. */
+export function spotRefusal(text: string): SpotRefusal | null {
+  return (['BRANCHES', 'NOT_EXACT', 'BAD_SPOT', 'SUSPENDED'] as const).find((code) => new RegExp(`\\b${code}\\b`).test(text)) ?? null;
+}
+
+/** What the owner asked for: this spot (a save also switches it on), or on / off. */
+export type SpotChange = { lat: number; lng: number } | { on: boolean };
+
+/** Two numbers of a spot this close are the same spot. */
+const SAME_SPOT = 0.000001;
+
+/** Does the server already have what the owner asked for? The answer to a change can get lost on the way back. PURE. */
+export function spotChangeDone(now: CheckinSpotAnswer, asked: SpotChange): boolean {
+  const s = now.spot;
+  if (!s) return false;
+  if ('on' in asked) return s.on === asked.on;
+  return s.on && Math.abs(s.lat - asked.lat) <= SAME_SPOT && Math.abs(s.lng - asked.lng) <= SAME_SPOT;
+}
+
+/**
+ * Is check-in by location in use at this gym? Only then do the words of the workout offer name it: the spot is on (the
+ * owner's screen knows this), a visit came by location, or a counted day of an offer is by location only. PURE.
+ */
+export function locationInUse(o: { spotOn: boolean; visits: readonly Pick<Visit, 'how'>[]; offerMembers: readonly { byLocation: number }[] }): boolean {
+  return o.spotOn || o.visits.some((v) => v.how === 'near') || o.offerMembers.some((m) => m.byLocation > 0);
 }
 
 /** The spot on Google Maps, for the owner to look at before saving. PURE. */

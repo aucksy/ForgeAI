@@ -964,8 +964,8 @@
     },
     {
       "id": "gym-checkin-spot",
-      "what": "The gym's own spot for check-in by location: two numbers on the map, how the owner set them (this device or pasted), the device's error in metres, on or off, and the day. It is the place of the gym, not of a person",
-      "from": "admin app, the owner only",
+      "what": "The gym's own spot for check-in by location: two numbers on the map, how the owner set them (this device or pasted), the device's error in metres, on or off, and the day. With \"Use this spot\" it is the exact position of the owner's device, read once on that tap and saved only after \"Yes, save\", as the place of the gym",
+      "from": "admin app, the owner only: the browser's position of the owner's device on the tap \"Use this spot\", or two numbers the owner pastes",
       "to": "gym server (gym_checkin_spots)",
       "platform": "web",
       "who_sees": "the gym's owner; the apps of the gym's own verified members, which compare it with the phone's position on the phone",
@@ -975,8 +975,8 @@
       "switch": "the owner's card Check-in by location in Settings",
       "live_or_test": "not deployed",
       "under18": "not_collected",
-      "notice_section_en": "charge",
-      "notice_section_hi": "hi-charge",
+      "notice_section_en": "collect/E",
+      "notice_section_hi": "hi-collect/E",
       "source_link": "supabase/migrations/0208_checkin_by_location.sql",
       "code": { "tables": ["supabase:public.gym_checkin_spots"] }
     },

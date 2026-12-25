@@ -2462,7 +2462,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
   // F221, check-in by location (words: openspec checkin-by-location, design.md)
   'Check-in by location': 'Location se check-in',
-  'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in by itself. Members can always use the QR poster too.':
+  'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.':
     '{gym} ki jagah ek baar set karein. Uske baad jo member aapke gym mein workout karke use MettleUp mein save karega, uska check-in apne aap ho jayega. Members QR poster bhi hamesha use kar sakte hain.',
   'Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location.':
     'Members ke paas sabse naya MettleUp app hona chahiye. Yeh visits workout offer mein bhi gini jaati hain, aur aapko dikhta hai ki kitni location se aayi hain.',
@@ -2485,8 +2485,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Location se check-in abhi sirf ek branch wale gyms ke liye hai. Aapki branches ke members QR poster ya desk se check-in karein.',
   'Turn off check-in by location?': 'Location se check-in off karna hai?',
   'Members then check in at the desk or with the QR poster.': 'Phir members desk par ya QR poster se check-in karenge.',
-  'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again.':
-    'Is device ko sahi jagah nahi mil rahi. Yeh page gym ke andar apne phone par kholein aur phir se tap karein.',
+  'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.':
+    'Is device ko sahi jagah nahi mil rahi. Yeh page gym ke andar apne phone par kholein aur phir se tap karein. Ya Google Maps se jagah paste karein.',
   'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.':
     'Aapka browser is page ko apni location nahi de raha. Is page ke liye location allow karein, phir se tap karein. Ya Google Maps se jagah paste karein.',
   'We cannot read a spot in this text. Paste two numbers, for example 19.0760, 72.8777.':

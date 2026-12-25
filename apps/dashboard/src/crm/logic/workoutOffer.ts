@@ -261,11 +261,13 @@ export function countsLine(o: Pick<WorkoutOffer, 'joined' | 'ready' | 'given'>):
   return `Joined ${o.joined} · Ready ${o.ready} · Rewarded ${o.given}`;
 }
 
-export function modeWords(autoGive: boolean): string {
+/** `location` = check-in by location is in use at this gym (logic/checkinSpot.ts locationInUse). PURE. */
+export function modeWords(autoGive: boolean, location: boolean): string {
+  if (!autoGive) return 'The desk gives the days with one tap.';
   // F221: the server never gives days by itself when one of them is by location only (0208, BY_LOCATION).
-  return autoGive
+  return location
     ? t('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.')
-    : 'The desk gives the days with one tap.';
+    : 'The days are given by themselves when a member qualifies.';
 }
 
 /** How many rewards wait for the desk across the offers. PURE. */
