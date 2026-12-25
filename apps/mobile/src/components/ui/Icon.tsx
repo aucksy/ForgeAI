@@ -42,7 +42,9 @@ export type IconName =
   | 'import'
   | 'gauge'
   // F438 (19 Dec 2026): "Rename" beside a saved routine's name (agreed board 8).
-  | 'edit';
+  | 'edit'
+  // R-1208: check-in by location.
+  | 'pin';
 
 export interface IconProps {
   name: IconName;
@@ -227,6 +229,11 @@ const ICONS: Record<IconName, IconDef> = {
   // Bring in from a file or another app.
   import: {
     p: ['M12 3.5v11', 'M7.5 10 12 14.5 16.5 10', 'M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2'],
+  },
+  // A place: check-in by location.
+  pin: {
+    p: ['M12 21.2s-6.8-5.9-6.8-11.1a6.8 6.8 0 0 1 13.6 0c0 5.2-6.8 11.1-6.8 11.1Z'],
+    c: [{ x: 12, y: 10.1, r: 2.5 }],
   },
   // How hard a set felt (RPE).
   gauge: {

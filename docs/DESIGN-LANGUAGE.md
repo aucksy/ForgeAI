@@ -70,6 +70,7 @@ meaning gets a new icon, never a borrowed one. Many rows need no icon at all —
 | gauge (`gauge`) | how hard a set felt (RPE) |
 | heart (`heart`) | easy weeks, recovery and Health Connect |
 | zap (`zap`) | superset |
+| map pin (`pin`) | a place: check-in by location |
 | route (`route`) | a distance |
 | import (`import`) | bring in from a file or another app |
 | volume (`volume`) | sounds and alerts |

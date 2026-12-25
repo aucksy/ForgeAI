@@ -94,6 +94,28 @@ export interface ToggleRowProps {
   dot?: DotSpot | null;
 }
 
+/** The app's one switch: ember when on. `label` is what a screen reader says. */
+export function EmberSwitch({ value, onChange, disabled, label, testID }: { value: boolean; onChange?: (value: boolean) => void; disabled?: boolean; label: string; testID?: string }) {
+  return (
+    <Switch
+      value={value}
+      disabled={disabled}
+      testID={testID}
+      // Screen readers name the switch, not just "switch, on" (every toggle row).
+      accessibilityLabel={label}
+      onValueChange={(v) => {
+        if (disabled) return;
+        tap();
+        onChange?.(v);
+      }}
+      // Light mode: a white knob on an orange (on) or grey (off) track, as light apps draw it.
+      trackColor={isLightLook() ? { false: '#C4C7CE', true: color.accent } : { false: color.inkDisabled, true: color.accentDeep }}
+      thumbColor={isLightLook() ? '#FAFAFA' : value ? color.accentBright : color.inkSecondary}
+      ios_backgroundColor={isLightLook() ? '#C4C7CE' : color.inkDisabled}
+    />
+  );
+}
+
 /** SettingRow with an ember-tracked RN Switch. */
 export function ToggleRow({ icon, title, caption, value, onChange, locked, divider, dot }: ToggleRowProps) {
   return (
@@ -103,23 +125,7 @@ export function ToggleRow({ icon, title, caption, value, onChange, locked, divid
       caption={caption}
       divider={divider}
       dot={dot}
-      right={
-        <Switch
-          value={value}
-          disabled={locked}
-          // Screen readers name the switch, not just "switch, on" (every toggle row).
-          accessibilityLabel={title}
-          onValueChange={(v) => {
-            if (locked) return;
-            tap();
-            onChange?.(v);
-          }}
-          // Light mode: a white knob on an orange (on) or grey (off) track, as light apps draw it.
-          trackColor={isLightLook() ? { false: '#C4C7CE', true: color.accent } : { false: color.inkDisabled, true: color.accentDeep }}
-          thumbColor={isLightLook() ? '#FAFAFA' : value ? color.accentBright : color.inkSecondary}
-          ios_backgroundColor={isLightLook() ? '#C4C7CE' : color.inkDisabled}
-        />
-      }
+      right={<EmberSwitch value={value} onChange={onChange} disabled={locked} label={title} />}
     />
   );
 }
