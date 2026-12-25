@@ -107,8 +107,8 @@ async function gym(page, { family = { percent: 10 }, plans = ['monthly'], member
   const server = await openApp(page);
   await startOnlineGym(page);
   if (desk) await addDeskPerson(page);
-  await expect.poll(() => server.records.has('gym:gym'), { timeout: 15_000 }).toBe(true);
-  put(server, 'gym', 'gym', { ...gymRow(server), upiId: UPI, friendRewardDays: 7 });
+  // A new gym has no gym record on its server until somebody saves a gym setting; so this one is made here.
+  put(server, 'gym', 'gym', { name: OWNER.gym, phone: null, address: null, gstin: null, ...gymRow(server), upiId: UPI, friendRewardDays: 7 });
   if (family) setFamily(server, family);
   for (const key of plans) putPlan(server, key);
   for (const who of members) putMember(server, who);
