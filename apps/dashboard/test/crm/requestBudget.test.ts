@@ -2,106 +2,140 @@
  * R-1264: every question that an open panel asks again and again, added up. All gyms share 100,000 free Cloudflare requests a
  * day; one panel once used 727 an hour, because each new look was judged alone (R-1188 added 120 and nobody saw it).
  *
- * This test is red when somebody adds a timer that is not in the list. Then:
- *  - it only reads and repeats: put the function's name in LOOKS (src/lib/serverAddress.ts) and in this list as 'direct';
- *  - it saves, signs in, pays or needs our own server: 'ours', and the sums below must still hold;
- *  - it asks no server: ASKS_NOTHING, with the reason.
+ * The seconds and the questions are READ FROM THE CODE (timersOf.ts), and compared with the list below. So a new timer, a
+ * faster one, or one more question in an old one makes this test red. Then:
+ *  - it only reads: put the function's name in LOOKS (src/lib/serverAddress.ts), and the timer in this list;
+ *  - it saves, signs in, pays or needs our own server: 'ours' follows by itself, and the sums below must still hold;
+ *  - it asks no server: QUIET, with the reason.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
+import { testPollMs } from '../../src/crm/logic/webPush';
 import { LOOKS } from '../../src/lib/serverAddress';
+import { constantOf, timersOf, type Timer } from './timersOf';
 
 const CRM = join(__dirname, '../../src/crm');
+const SLOW = 60_000; // the panel has some hundred files
 
 interface Look {
-  /** The file with the timer. */
   file: string;
-  /** The functions of the gym server, or the path on our server. */
+  /** How often its timer runs, in seconds. */
+  s: number;
   asks: string[];
-  everyS: number;
-  way: 'direct' | 'ours';
-  /**
-   * 'today': runs all the time while Today is in view. 'pays': the same, only in a gym with online payments. Two of them have a
-   * wider rule today: paidOnlineJob asks in every gym when our server has its payment key, and JoinedOnlineCard in every gym
-   * while somebody who joined online waits (R-1264, "Open from build").
-   */
+  /** 'today': all the time while Today is in view. 'pays': the same, only in a gym with online payments. */
   when: 'today' | 'pays' | 'other page' | 'short';
+  /** Asked less often than the timer runs: the constant with the least time between two questions. */
+  gap?: [file: string, name: string];
+  /** What the timer can also ask, only when there is something to do (not in the sum). */
+  sometimes?: string[];
+  /** What the reader cannot follow, and the words in the code that show it. */
+  unseen?: { asks: string[]; words: string };
 }
 
 const LIST: Look[] = [
-  { file: 'store.tsx', asks: ['crm_pull'], everyS: 15, way: 'direct', when: 'today' },
-  { file: 'auth/NewPinAsks.tsx', asks: ['staff_new_pin_asks'], everyS: 30, way: 'direct', when: 'today' },
-  { file: 'ui/NeedsYou.tsx', asks: ['owner_alert_list'], everyS: 60, way: 'direct', when: 'today' },
-  { file: 'ui/NeedsYou.tsx', asks: ['owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count', 'owner_alert_settings'], everyS: 300, way: 'direct', when: 'today' },
-  { file: 'ui/NeedsYou.tsx', asks: ['owner_alerts'], everyS: 60, way: 'direct', when: 'short' }, // only a gym server before 0098
-  { file: 'shop/ShopProvider.tsx', asks: ['owner_orders'], everyS: 60, way: 'direct', when: 'today' },
-  { file: 'ui/screens/Today.tsx', asks: ['owner_offers'], everyS: 60, way: 'direct', when: 'today' },
-  { file: 'ui/MemberMessageParts.tsx', asks: ['owner_talk_count'], everyS: 180, way: 'direct', when: 'today' },
-  { file: 'ui/QuestionParts.tsx', asks: ['owner_question_count'], everyS: 180, way: 'direct', when: 'today' },
-  { file: 'assistant/useAssistant.ts', asks: ['owner_ai_wallet'], everyS: 300, way: 'direct', when: 'today' },
-  { file: 'shop/birthdayAuto.ts', asks: ['owner_auto_reminders', 'owner_app_members'], everyS: 300, way: 'direct', when: 'today' },
-  { file: 'shop/messageMarks.ts', asks: ['desk_message_marks'], everyS: 300, way: 'direct', when: 'today' },
-  { file: 'auth/NewPinWaiting.tsx', asks: ['staff_new_pin_state'], everyS: 5, way: 'direct', when: 'other page' },
-  { file: 'shop/AppMembers.tsx', asks: ['owner_app_members'], everyS: 60, way: 'direct', when: 'other page' },
-  { file: 'shop/ShopScreen.tsx', asks: ['owner_products'], everyS: 60, way: 'direct', when: 'other page' },
-  { file: 'shop/MessagesSection.tsx', asks: ['owner_messages', 'owner_app_members'], everyS: 120, way: 'direct', when: 'other page' },
-  { file: 'shop/OffersSection.tsx', asks: ['owner_offers'], everyS: 120, way: 'direct', when: 'other page' },
+  { file: 'store.tsx', s: 15, asks: [], when: 'today', unseen: { asks: ['crm_pull'], words: 'await refresh()' } },
+  { file: 'auth/NewPinAsks.tsx', s: 30, asks: ['staff_new_pin_asks'], when: 'today' },
+  {
+    file: 'ui/NeedsYou.tsx', s: 60, asks: ['owner_alert_list'], when: 'today',
+    // The five lists, every LISTS_EVERY_MS or after an alert; owner_alerts on a server before 0098; owner_questions while a
+    // trainer's question waits; owner_web_push_on when this device's alerts are of another branch.
+    sometimes: ['owner_alert_settings', 'owner_alerts', 'owner_phone_links', 'owner_plan_requests', 'owner_question_count', 'owner_questions', 'owner_talk_count', 'owner_web_push_on'],
+  },
+  { file: 'shop/ShopProvider.tsx', s: 60, asks: ['owner_orders'], when: 'today' },
+  { file: 'ui/screens/Today.tsx', s: 60, asks: ['owner_offers'], when: 'today' },
+  { file: 'ui/MemberMessageParts.tsx', s: 180, asks: ['owner_talk_count'], when: 'today' },
+  { file: 'ui/QuestionParts.tsx', s: 180, asks: ['owner_question_count'], when: 'today' },
+  { file: 'assistant/useAssistant.ts', s: 300, asks: ['owner_ai_questions', 'owner_ai_wallet'], when: 'today' },
+  { file: 'shop/birthdayAuto.ts', s: 300, asks: ['owner_app_members', 'owner_auto_reminders'], when: 'today' },
+  { file: 'shop/messageMarks.ts', s: 300, asks: ['desk_message_marks'], when: 'today', sometimes: ['desk_mark_message'] }, // a mark that waits to be saved
+  { file: 'auth/NewPinWaiting.tsx', s: 5, asks: ['staff_new_pin_state'], when: 'other page' },
+  { file: 'shop/AppMembers.tsx', s: 60, asks: ['owner_app_members'], when: 'other page' },
+  { file: 'shop/ShopScreen.tsx', s: 60, asks: ['owner_products'], when: 'other page' },
+  { file: 'shop/MessagesSection.tsx', s: 120, asks: ['owner_app_members', 'owner_messages'], when: 'other page' },
+  { file: 'shop/OffersSection.tsx', s: 120, asks: ['owner_offers'], when: 'other page' },
 
-  // Looks every 15 minutes, but asks only when the last answer is an hour old (CHECK_GAP_MS).
-  { file: 'gympage/pagesOpen.ts', asks: ['/api/switches'], everyS: 3600, way: 'ours', when: 'today' },
-  { file: 'ui/WhatsNew.tsx', asks: ['/api/hq-news'], everyS: 900, way: 'ours', when: 'today' },
-  { file: 'logic/panelUpdate.ts', asks: ['/'], everyS: 3600, way: 'ours', when: 'today' },
-  { file: 'logic/renewLooks.ts', asks: ['/api/pay/renews'], everyS: 300, way: 'ours', when: 'pays' },
-  { file: 'pay/paidOnlineJob.tsx', asks: ['/api/pay/paid'], everyS: 300, way: 'ours', when: 'pays' },
-  { file: 'ui/JoinedOnlineCard.tsx', asks: ['/api/pay/joins'], everyS: 120, way: 'ours', when: 'pays' }, // with a join waiting
-  { file: 'pay/paidOnlineJob.tsx', asks: ['/api/pay/settle', '/api/pay/desk'], everyS: 60, way: 'ours', when: 'short' }, // while an open request waits to be closed
-  { file: 'pay/CollectOnline.tsx', asks: ['/api/pay/check'], everyS: 4, way: 'ours', when: 'short' }, // while a payment link is on the screen
-  { file: 'ui/screens/Feedback.tsx', asks: ['/api/help'], everyS: 5, way: 'ours', when: 'short' }, // while an answer is made
-  { file: 'move/MoveBanner.tsx', asks: ['/api/moved'], everyS: 5, way: 'ours', when: 'short' }, // only on the old address
-  { file: 'auth/WhatsAppVerify.tsx', asks: ['/api/phone-code/inbound/status'], everyS: 2.5, way: 'ours', when: 'short' }, // while a person verifies
-  { file: 'ui/AlertsCards.tsx', asks: ['owner_test_alert'], everyS: 5, way: 'ours', when: 'short' }, // after "Send a test alert"
+  { file: 'gympage/pagesOpen.ts', s: 900, asks: ['/api/switches'], when: 'today', gap: ['gympage/pagesOpen.ts', 'CHECK_GAP_MS'] },
+  { file: 'logic/panelUpdate.ts', s: 900, asks: [], when: 'today', gap: ['logic/panelUpdate.ts', 'CHECK_GAP_MS'], unseen: { asks: ['/'], words: "askSite('/'," } },
+  { file: 'ui/WhatsNew.tsx', s: 900, asks: ['/api/hq-news'], when: 'today' },
+  { file: 'ui/PlanRequestsCard.tsx', s: 300, asks: ['/api/pay/renews'], when: 'pays' },
+  { file: 'pay/paidOnlineJob.tsx', s: 300, asks: ['/api/pay/paid'], when: 'pays', sometimes: ['/api/pay/check', '/api/pay/claim', '/api/pay/recorded'] }, // a payment without a receipt
+  { file: 'ui/JoinedOnlineCard.tsx', s: 120, asks: ['/api/pay/joins'], when: 'pays' }, // with somebody who joined online
+  { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/settle'], when: 'short' }, // while an open request waits to be closed
+  { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/desk'], when: 'short' }, // the same, and the payment state is not known
+  { file: 'pay/CollectOnline.tsx', s: 4, asks: ['/api/pay/check'], when: 'short', sometimes: ['/api/pay/claim', '/api/pay/recorded'] }, // a payment link on the screen
+  { file: 'ui/screens/Feedback.tsx', s: 5, asks: ['/api/help/replies'], when: 'short' }, // while an answer is made
+  { file: 'move/MoveBanner.tsx', s: 5, asks: ['/api/moved'], when: 'short' }, // only on the old address
 ];
 
-const ASKS_NOTHING: Record<string, string> = {
-  'logic/visiblePoll.ts': 'the timer itself',
-  'assistant/ui/VoiceSheet.tsx': 'the seconds of a recording',
-  'assistant/voice.ts': 'the sound meter',
-  'ui/RefreshButton.tsx': 'the words "2 minutes ago"',
-  'ui/screens/EntryMachines.tsx': 'the clock of "last seen"',
-  'ui/screens/Trainers.tsx': 'the clock of the day plan',
-};
+/** Timers that ask no server: file, seconds (null: the caller decides), reason. */
+const QUIET: [file: string, s: number | null, why: string][] = [
+  ['store.tsx', 60, 'is it still the same day?'],
+  ['assistant/voice.ts', 0.066, 'the sound meter'],
+  ['assistant/ui/VoiceSheet.tsx', 0.25, 'the seconds of a recording'],
+  ['auth/WhatsAppVerify.tsx', 1, 'the clock of the code'],
+  ['logic/renewLooks.ts', null, 'the helper itself; its users are in the list'],
+  ['shop/ShopProvider.tsx', null, 'usePoll itself; its users are in the list'],
+  ['shop/ShopProvider.tsx', 30, 'the clock of the orders'],
+  ['ui/RefreshButton.tsx', 5, 'the words "2 minutes ago"'],
+  ['ui/screens/EntryMachines.tsx', null, 'the clock of "last seen"'],
+  ['ui/screens/Trainers.tsx', 60, 'the clock of the day plan'],
+];
 
-const files = (readdirSync(CRM, { recursive: true }) as string[])
-  .filter((f) => /\.tsx?$/.test(f))
-  .map((f) => ({ name: relative(CRM, join(CRM, f)).replace(/\\/g, '/'), text: readFileSync(join(CRM, f), 'utf8') }));
+const line = (file: string, s: number | null, asks: string[]) => `${file} | ${s === null ? 'caller' : `${s} s`} | ${[...asks].sort().join(', ') || 'nothing'}`;
+const inCode = (t: Timer[]) => t.map((x) => line(x.file, x.everyMs === null ? null : x.everyMs / 1000, x.asks)).sort();
+const inList = [...LIST.map((l) => line(l.file, l.s, [...l.asks, ...(l.sometimes ?? [])])), ...QUIET.map(([f, s]) => line(f, s, []))].sort();
 
-const perHour = (when: Look['when'][]) => LIST.filter((l) => l.way === 'ours' && when.includes(l.when)).reduce((n, l) => n + (l.asks.length * 3600) / l.everyS, 0);
+const isOurs = (q: string) => !LOOKS.has(q);
+const always = (l: Look) => [...l.asks, ...(l.unseen?.asks ?? [])];
+const perHour = (when: Look['when'][]) =>
+  LIST.filter((l) => when.includes(l.when)).reduce((n, l) => {
+    const seconds = l.gap ? Math.max(l.s, constantOf(CRM, l.gap[0], l.gap[1]) / 1000) : l.s;
+    return n + (always(l).filter(isOurs).length * 3600) / seconds;
+  }, 0);
 
 describe('R-1264: every repeated question of an open panel is counted', () => {
-  it('each file with a repeating timer is in the list, or asks no server for a written reason', () => {
-    const known = new Set([...LIST.map((l) => l.file), ...Object.keys(ASKS_NOTHING)]);
-    const timers = files.filter((f) => /\b(?:setInterval|startVisiblePoll|startRenewLooks|usePoll)\(/.test(f.text)).map((f) => f.name);
-    expect(timers.length).toBeGreaterThan(20);
-    expect(timers.filter((f) => !known.has(f) && f !== 'ui/PlanRequestsCard.tsx'), 'new timers: see the head of this test').toEqual([]);
+  let timers: Timer[] = [];
+  beforeAll(() => {
+    timers = timersOf(CRM);
+  }, SLOW);
+
+  it('the timers in the code, their seconds and their questions are exactly the ones of the list', () => {
+    expect(inCode(timers), 'a timer is new, faster or asks more: see the head of this test').toEqual(inList);
   });
 
-  it('nothing in the list is gone from the code', () => {
-    const names = new Set(files.map((f) => f.name));
-    expect([...LIST.map((l) => l.file), ...Object.keys(ASKS_NOTHING)].filter((f) => !names.has(f))).toEqual([]);
+  it('what the reader of the code cannot follow is still there', () => {
+    for (const l of LIST) if (l.unseen) expect(readFileSync(join(CRM, l.file), 'utf8'), l.file).toContain(l.unseen.words);
   });
 
-  it('the direct ones are exactly the names of LOOKS', () => {
-    const direct = new Set(LIST.filter((l) => l.way === 'direct').flatMap((l) => l.asks));
-    expect([...direct].sort()).toEqual([...LOOKS].sort());
-    for (const l of LIST.filter((x) => x.way === 'ours')) for (const a of l.asks) expect(LOOKS.has(a), a).toBe(false);
+  it('each repeated question to the gym server goes the direct way, and LOOKS holds no name that nothing repeats', () => {
+    const asked = new Set(LIST.flatMap((l) => [...always(l), ...(l.sometimes ?? [])]).filter((q) => !q.startsWith('/')));
+    asked.delete('desk_mark_message'); // a save
+    expect([...asked].sort()).toEqual([...LOOKS].sort());
   });
 
   it('our server gets at most 10 requests an hour from Today, and at most 65 in a gym with online payments', () => {
     expect(perHour(['today'])).toBe(6);
-    expect(perHour(['today'])).toBeLessThanOrEqual(10);
     expect(perHour(['today', 'pays'])).toBeLessThanOrEqual(65);
   });
+
+  it('the two chains of setTimeout: a sign-in with WhatsApp, and the test alert', () => {
+    expect(constantOf(CRM, 'auth/WhatsAppVerify.tsx', 'POLL_MS')).toBe(2_500);
+    expect(testPollMs('waiting', 0)).toBe(5_000);
+  });
+
+  it('it sees a faster timer, a new question and a new timer', () => {
+    const diff = (change: (file: string, text: string) => string) => inCode(timersOf(CRM, change)).filter((x) => !inList.includes(x));
+    const swap = (file: string, a: string, b: string) => (f: string, text: string) => {
+      if (f !== file) return text;
+      expect(text, `${file}: ${a}`).toContain(a);
+      return text.replace(a, b);
+    };
+    expect(diff((_f, text) => text)).toEqual([]);
+    expect(diff(swap('store.tsx', 'const REFRESH_MS = 15_000;', 'const REFRESH_MS = 1_000;'))).toEqual(['store.tsx | 1 s | nothing']);
+    expect(diff(swap('ui/MemberMessageParts.tsx', 'await api.getTalkCount(key);', 'await api.getTalkCount(key); await api.getTalkList(key);'))[0]).toContain('owner_talk_list');
+    expect(diff(swap('ui/screens/Trainers.tsx', '60_000);', "60_000); window.setInterval(() => void fetch('/api/new'), 9_000);"))).toEqual(['ui/screens/Trainers.tsx | 9 s | /api/new']);
+  }, SLOW);
 });

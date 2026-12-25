@@ -65,6 +65,10 @@ When the direct way does not answer, the panel SHALL ask the same look through o
 - WHEN the direct way is known not to work and the desk saves a payment
 - THEN the payment does not wait for a test of the direct way
 
+#### Scenario: small answers pass and the records hang
+- WHEN the direct way holds the records but lets the other looks through
+- THEN a save waits for it at most one time, and the records use our server for the next hour
+
 #### Scenario: after 10 minutes
 - WHEN 10 minutes are over after the first failure
 - THEN one look tries the direct way again, and the other looks stay on our server until it worked
@@ -104,6 +108,22 @@ The panel SHALL ask for renewal payments again only in a gym that takes online p
 - WHEN MettleUp switches a feature on and a panel stays in view
 - THEN the panel shows it within 75 minutes, and at once after a reload
 
+#### Scenario: a feature is switched off
+- WHEN MettleUp switches a feature off and a panel stays in view
+- THEN the panel stops showing it within 75 minutes, and at once after a reload
+
+#### Scenario: the payment state is not known
+- WHEN join payments are live and our server gives no answer, or an error, about the gym's payments
+- THEN the panel goes on asking for renewal payments, so a paid one is not missed
+
+#### Scenario: a gym that never had a payment company
+- WHEN the panel of such a gym is in view for an hour
+- THEN it asks for payments without a receipt one time
+
+#### Scenario: a late payment after a disconnect
+- WHEN a gym disconnected its payment company and an old payment link is paid
+- THEN the panel still finds it within 5 minutes and makes the receipt
+
 #### Scenario: no clear answer about features
 - WHEN our server answers with status 429 or 500 and more
 - THEN the features on the screen stay as they are
@@ -114,6 +134,10 @@ When Cloudflare refuses a request because the free requests of the day are used,
 #### Scenario: a payment at the limit
 - WHEN the desk saves a payment and Cloudflare answers 429 without our mark
 - THEN the panel sends it one time by the direct way, it is saved one time, and the desk sees the receipt with no error
+
+#### Scenario: the limit comes while the direct way rests
+- WHEN the direct way failed two times before, works again, and Cloudflare then answers 429 without our mark
+- THEN the payment goes by the direct way at once, there is one receipt, and the next requests go the direct way too
 
 #### Scenario: the answer to that payment is lost
 - WHEN the direct way saves the payment and its answer does not come back
@@ -143,6 +167,10 @@ When Cloudflare refuses a request because the free requests of the day are used,
 - WHEN that device opens the kept page on a limit day, and our site no longer has its script files
 - THEN the kept script files are used, and the page is not empty
 
+#### Scenario: a release file that fails
+- WHEN a page under /dl/ gives an error on that day
+- THEN the browser shows that error, and not the kept panel
+
 #### Scenario: a device that never opened the panel
 - WHEN a new device opens the panel on that day
 - THEN it shows the error page of Cloudflare, as before (not solved here)
@@ -162,8 +190,8 @@ Icons, brand files, the app list file, the offline helper file and the vendor fi
 A test SHALL hold the list of all looks of the panel with their number for each hour.
 
 #### Scenario: somebody adds a look
-- WHEN a new timer that asks a server is not in the list, or the sum for our server is over 10 an hour on Today with payments off
-- THEN the test is red and names the file
+- WHEN a timer is new, runs faster or asks one more question than the list says, or the sum for our server is over 10 an hour on Today with payments off
+- THEN the test is red and names the file, the seconds and the questions, which it reads from the code
 
 ## Still works
 

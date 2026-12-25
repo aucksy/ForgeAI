@@ -46,3 +46,16 @@ Fresh critic, 25 Dec 2026. Code read at 3b841ea36 (paths under apps/dashboard/sr
 - 0.4 and 0.5 (main chat). Without them nobody may write code.
 - My own new text (D1 code) had no second reader. The code review of task 6.1 must read it as new code.
 - If the timer of HQ runs over the daily limit, and which status our site gives at the limit: NOT PROVEN; both are written so in the plan.
+
+## Code review, 25 Dec 2026 (a fresh reader of e43345ae1)
+
+| No | Find | Answer |
+| --- | --- | --- |
+| 1 | P1. The direct way failed two times and rests for an hour; then the free requests of the day end: the desk is stuck for up to 60 minutes | A 429 without our mark opens the direct way at once and for the next requests. Tests 1.3 (f), (f2), and "the limit comes while the direct way rests" |
+| 2 | P2. A network lets small answers through and holds the records: a save waits again every 10 minutes | After one failure the records use our address for an hour (`recordsUntil`). Test 1.2 (j3) |
+| 3 | P2. An unknown payment state stopped the look for paid renewals | It goes on while join payments are live (`asksRenewsAgain`). Test in renewLooks.test.ts |
+| 4 | The receipts job asked every 5 minutes in every gym | Again and again only with a payment company, also a disconnected one (`hasPayCompany`); the first look stays |
+| 5 | "Joined online" asked every 2 minutes in every gym with a join waiting | Only while join payments are live or a payment is open; else until one answer came. Its 2 minutes stay |
+| 6 | A failed /dl/ page would show the kept panel | `/dl/` is in `SKIP` of sw.js. Test in swKeeps.test.ts |
+| 7 | The plan did not say how long a switched-off feature stays | Up to 75 minutes on an open panel; a reload shows it at once. Spec and design say it |
+| 8 | The count test held seconds typed by hand | It reads timers, seconds and questions from the code (test/crm/timersOf.ts), and found three questions that no table had |

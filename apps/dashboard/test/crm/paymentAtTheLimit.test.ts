@@ -8,7 +8,7 @@ import type { MemberDraft, Payment } from '../../src/crm/types';
 import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
 import { memoryOutbox } from '../../src/crm/data/outbox';
-import { routedFetch, STAMP } from '../../src/lib/serverAddress';
+import { FALLBACK_MS, routedFetch, STAMP } from '../../src/lib/serverAddress';
 
 const TODAY = '2026-12-23';
 const NOW = Date.parse('2026-12-23T12:00:00+05:30');
@@ -114,7 +114,9 @@ async function desk() {
     crm.recordPayment({ memberId: asha.id, membershipId: membership.id, amountP: 200_000, method: 'cash', paidOn: TODAY, reference: null, note: null, collectedBy: null, requestId: newRequestId() });
   sent.length = 0;
   waits.length = 0;
-  return { server, way, sent, waits, crm, pay };
+  /** One of the other looks (they run beside the desk's queue). */
+  const look = () => f(`${OURS}/rest/v1/rpc/owner_orders`, { method: 'POST', body: '{"p_key":"k"}' });
+  return { server, way, sent, waits, crm, pay, look };
 }
 
 const pushes = (sent: string[]) => sent.filter((s) => s.endsWith('crm_push'));
@@ -137,6 +139,21 @@ describe('R-1264: a payment on a limit day', () => {
     expect(d.server.payments()).toHaveLength(1);
     expect((await d.crm.load()).payments).toHaveLength(1);
     expect(pushes(d.sent)).toEqual(['ours crm_push', 'direct crm_push', 'direct crm_push']);
+  });
+
+  it('the limit comes while the direct way rests: the payment goes there all the same, one receipt', async () => {
+    const d = await desk();
+    d.way.blocked = true;
+    await d.look();
+    vi.setSystemTime(NOW + FALLBACK_MS);
+    await d.look(); // two failures: the direct way would rest for an hour
+    d.way.blocked = false;
+    d.way.limitDay = true;
+    d.sent.length = 0;
+    expect((await d.pay()).receiptNo).toBeTruthy();
+    expect(d.server.payments()).toHaveLength(1);
+    expect(pushes(d.sent)).toEqual(['ours crm_push', 'direct crm_push']);
+    vi.setSystemTime(NOW);
   });
 
   it('no way works: the payment waits on this device and is sent one time when a way works', async () => {

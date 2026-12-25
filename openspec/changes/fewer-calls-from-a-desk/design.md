@@ -35,13 +35,14 @@ All paths are at commit 3b841ea36. "Our server" = the Cloudflare Worker forgeai-
 | 7 | Alerts again, 3 s after those lists | ui/NeedsYou.tsx | 5 min | 12 | 0 | 0 |
 | 8 | Menu count of messages (`owner_talk_count`) | ui/MemberMessageParts.tsx | 3 min | 20 | 0 | 0 |
 | 9 | AI credits, owner only (`owner_ai_wallet`) | assistant/useAssistant.ts | 5 min | 12 | 0 | 0 |
+| 9b | Counted AI questions, owner only (`owner_ai_questions`; found by the count test after the review) | assistant/useAssistant.ts | 5 min | 12 | 0 | 0 |
 | 10 | Birthday wish (`owner_auto_reminders`, `owner_app_members`), Today | shop/birthdayAuto.ts | 5 min | 24 | 0 | 0 |
 | 11 | Who opened WhatsApp (`desk_message_marks`), Today | shop/messageMarks.ts | 5 min | 12 | 0 | 0 |
 | 12 | Renewal payments (/api/pay/renews), Today | ui/PlanRequestsCard.tsx | 2 min, also with payments off | 30 | 0 | 0 (12 with payments on) |
 | 13 | Features that are on (/api/switches) | gympage/pagesOpen.ts | 5 min, **also hidden** | 12 | 12 | 1 |
 | 14 | News of MettleUp (/api/hq-news) | ui/WhatsNew.tsx | 15 min | 4 | 0 | 4 |
 | 15 | The "new version" question (/) | logic/panelUpdate.ts | 1 h | 1 | 0 | 1 |
-| | **Sum** | | | **727** | **12** | **6** |
+| | **Sum** (727 without row 9b, which was found later; the sums below and in the proposal use 727) | | | **739** | **12** | **6** |
 
 Rows 1 to 11 = 680, all through /sb. On another page than Today the sum is 601. A trainer also has the menu count of questions (20). A gym with online payments also has the paid-online look (12) and, with a join waiting, the join payments (30).
 
@@ -59,6 +60,8 @@ Rows 1 to 11 = 680, all through /sb. On another page than Today the sum is 601. 
 | A payment link on the screen (/api/pay), only while it is open | pay/CollectOnline.tsx | 4 s | ours, not changed |
 | Paid online, join payments, closing of requests (/api/pay), only with payments on | pay/paidOnlineJob.tsx, ui/JoinedOnlineCard.tsx | 5 min, 1 min | ours, not changed |
 | Answer to a help question (our server), only while one waits | ui/screens/Feedback.tsx | 5 s | ours, not changed |
+| Open questions to trainers (`owner_questions`), in the round of the five lists, while one waits | ui/NeedsYou.tsx | 5 min | direct (in `LOOKS`) |
+| Alerts of another branch on this device (`owner_web_push_on`) | ui/NeedsYou.tsx | 5 min | direct (in `LOOKS`) |
 | Verify with WhatsApp (/api/phone-code/inbound/status), a chain of `setTimeout` (found at the build) | auth/WhatsAppVerify.tsx | 2.5 s | ours, not changed: it is part of a sign-in |
 | "Send a test alert" (`owner_test_alert`), only after that tap, a chain of `setTimeout` (found at the build) | ui/AlertsCards.tsx | 5 s, later 20 s | ours, not changed: rare and short |
 
@@ -96,6 +99,7 @@ export const LOOKS: ReadonlySet<string> = new Set([
   'crm_pull', 'staff_new_pin_asks', 'staff_new_pin_state', 'owner_alert_list', 'owner_alerts', 'owner_alert_settings',
   'owner_orders', 'owner_offers', 'owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count',
   'owner_ai_wallet', 'owner_auto_reminders', 'owner_app_members', 'owner_products', 'owner_messages', 'desk_message_marks',
+  'owner_ai_questions', 'owner_questions', 'owner_web_push_on',
 ]);
 /** The direct address has this long for the first sign of an answer, and this long for the whole answer. */
 export const DIRECT_WAIT_MS = 4_000;
@@ -119,6 +123,7 @@ export function lookOf(path: string, body: unknown): string | null {
   let ourUntil = 0; // R-1264: the direct address failed: ours until then
   let fails = 0; // failures of the direct address in a row
   let proven = false; // a look came back the direct way since the last failure
+  let recordsUntil = 0; // the records hung the direct way, though smaller answers pass: ours for them until then
   let trying = false; // after a failure one look at a time tries again
   const fail = (why: string, e?: unknown) => {
     if (now() < ourUntil) return void console.warn(`[server] our address failed (${why}); the direct one does not work here either`, e ?? '');
@@ -157,7 +162,7 @@ export function lookOf(path: string, body: unknown): string | null {
     const look = ours ? lookOf(path, init?.body) : null;
     const online = typeof navigator === 'undefined' || navigator.onLine !== false;
     // 1. A look: the direct address first. The records (crm_pull) hold the desk's queue, so they never try a way that is not proven.
-    if (look && online && now() >= ourUntil && (look === 'crm_pull' ? proven : fails === 0 || !trying)) {
+    if (look && online && now() >= ourUntil && (look === 'crm_pull' ? proven && now() >= recordsUntil : fails === 0 || !trying)) {
       trying = true;
       let res: Response | null;
       try {
@@ -176,6 +181,8 @@ export function lookOf(path: string, body: unknown): string | null {
       proven = false;
       const second = await call(input, init); // no answer here too: the internet is gone, nothing is remembered
       if (proxyFailed(second)) throw new TypeError('Failed to fetch');
+      // A network can let small answers through and hold the records: each new try of them would hold a save (R-1264 review).
+      if (second.status < 500 && look === 'crm_pull') recordsUntil = now() + AGAIN_MS;
       if (second.status < 500 && now() >= ourUntil) {
         fails += 1;
         proven = false; // another look may have come back between the two asks (test j2)
@@ -185,17 +192,18 @@ export function lookOf(path: string, body: unknown): string | null {
       }
       return second;
     }
-    // 3. Everything else: as before R-1264, and never the direct address while it is known not to work.
+    // 3. Everything else: as before R-1264, and not the direct address while it is known not to work (but see `refused`).
     if (ours && now() < directUntil && now() >= ourUntil) return call(direct + path, init);
     const viaProxy = url.startsWith(proxyBase + '/');
     try {
       const res = await call(input, init);
       if (viaProxy && proxyFailed(res)) {
+        // D3a: Cloudflare refused it before our code ran (the free requests of the day are used up), so the gym server never got
+        // it. Our address stays shut until 05:30, so the direct one is used now, also when it failed before.
+        const refused = ours && res.status === 429 && res.headers.get(STAMP) === null;
+        if (refused) ourUntil = 0;
         fail(`answer ${res.status} without the gym server's stamp`);
-        // D3a: Cloudflare refused it before our code ran, so the gym server never got it.
-        if (ours && res.status === 429 && res.headers.get(STAMP) === null && now() >= ourUntil && now() - startedAt <= RESEND_WITHIN_MS) {
-          return call(direct + path, init);
-        }
+        if (refused && now() - startedAt <= RESEND_WITHIN_MS) return call(direct + path, init);
       }
       return res;
     } catch (e) {
@@ -209,10 +217,11 @@ Why it is so:
 - **The whole answer has a limit, not only its first sign.** Each panel call gives up after 15 seconds (shop/api.ts `TIMEOUT_MS`). A network that lets the first part through and holds the rest would use up these 15 seconds, our address would never be asked, and the desk would stand on "offline" with every look (critic, find 1).
 - **`crm_pull` only on a proven way.** All records and saves of the desk stand in one queue (data/cloud.ts `serial`). A look that hangs there makes a payment wait. The other looks run beside the queue, so they do the test. On a blocked network a save waits at most one time, when the block begins.
 - **10 minutes, then 1 hour.** No switching back and forth: on a blocked network one look loses up to 8 seconds after 10 minutes, then one in each hour.
-- **Both ways never point at each other.** While the direct address is known not to work, a short fault of ours does not send the desk there for 10 minutes (today it does).
+- **Both ways never point at each other.** While the direct address is known not to work, a short fault of ours does not send the desk there for 10 minutes (today it does). One exception: a 429 without the stamp is no short fault. Our address stays shut until 05:30, so the direct one is used at once, also when it rests (code review, find 1).
+- **The records rest longer.** On a network that lets small answers through and holds the records, each new try of them would hold a save. After one such failure the records use our address for an hour, whatever the other looks say (code review, find 2).
 - **Not JSON = not the gym server** (a login page of a wifi, a page of a filter): our address is asked.
 
-Why a list of names and not "all reads": a new function goes through our address until somebody puts its name here and has seen that it only reads. Seen for all 18 in supabase/migrations: 15 only read. `crm_pull` marks the sign-in as used at most once an hour (0178). `owner_offers` tidies old offers (0025). `owner_ai_wallet` gives the free credits of the month, under a lock (0071). All three run again and again today from several devices.
+Why a list of names and not "all reads": a new function goes through our address until somebody puts its name here and has seen that it only reads. Seen for all 21 in supabase/migrations: 17 only read. `owner_questions` deletes questions older than 180 days (0053), each time the same. `crm_pull` marks the sign-in as used at most once an hour (0178). `owner_offers` tidies old offers (0025). `owner_ai_wallet` gives the free credits of the month, under a lock (0071). All four run again and again today from several devices.
 
 **No older data than before.** Both ways end at the same database; there is no copy that lags. Records and record saves stand in one queue, so they never overtake each other. The other lists drop an old answer by a turn number that is taken when the look starts (NewPinAsks `turn`, ShopProvider and Messages `gate`, NeedsYou `step`), so it does not matter which way is faster. App members and Offers have no such guard today; nothing changes for them.
 
@@ -224,15 +233,17 @@ What the desk loses: nothing on a good network. The browser first asks for permi
 
 ### D2. The panel asks our server only what it needs (41 of 727 in view, 12 of 12 hidden)
 
-a. apps/dashboard/src/crm/ui/PlanRequestsCard.tsx: read `state` with `useDeskPay()` (as JoinedOnlineCard.tsx does). **Changed at the build:** `state.on` is true for EVERY gym (deploy/panel/pay.js `deskState`), so it cannot say "takes online payments". `payOn = takesRenewPays(state, joinPay, upiId)`, the same rule as our server's `renewOffer`: JOIN_PAY live, the owner's app switch on, and a company or a UPI ID. Load the renewals one time when the card opens, for every gym (an old payment never gets lost from the screen); when no answer came, the next look asks again until one comes. Repeat only while `payOn`. The rule and the timer are in logic/renewLooks.ts (`RENEW_PAYS_EVERY_MS = 5 * 60_000`), because the test lane draws no page. Loss: a renewal that was paid online shows up to 3 minutes later on this card. An alert still makes it look at once. Online payments are off for all gyms today.
+a. apps/dashboard/src/crm/ui/PlanRequestsCard.tsx: read `state` with `useDeskPay()` (as JoinedOnlineCard.tsx does). **Changed at the build:** `state.on` is true for EVERY gym (deploy/panel/pay.js `deskState`), so it cannot say "takes online payments". `payOn = takesRenewPays(state, joinPay, upiId)`, the same rule as our server's `renewOffer`: JOIN_PAY live, the owner's app switch on, and a company or a UPI ID. Load the renewals one time when the card opens, for every gym (an old payment never gets lost from the screen); when no answer came, the next look asks again until one comes. Repeat only while `payOn`. While nobody knows the payment state (no internet, a server error) it goes on too, when JOIN_PAY is live (`asksRenewsAgain`). The rule and the timer are in logic/renewLooks.ts (`RENEW_PAYS_EVERY_MS = 5 * 60_000`), because the test lane draws no page. Loss: a renewal that was paid online shows up to 3 minutes later on this card. An alert still makes it look at once. Online payments are off for all gyms today.
 
-b. apps/dashboard/src/crm/gympage/pagesOpen.ts: `watch()` uses `startVisiblePoll` with `LOOK_MS = 15 * 60_000`, in place of its own focus, visibility and interval code. New `CHECK_GAP_MS = 60 * 60_000`: a look asks only when the last REAL answer is an hour old or there is none. The time of the last real answer is `Date.now()` in a module variable; `setSwitchesForTests` sets it back to none. A direct call of `checkPagesOpen()` asks always, as today. A switch changes only with a deploy (wrangler.jsonc, "SWITCHES CHANGE IN THIS FILE"), and after a deploy the "new version" line also comes. Loss: an open panel shows a new feature within 75 minutes, not 5.
+a2. (code review, finds 4 and 5) The same timer in two more places. pay/paidOnlineJob.tsx: again and again only in a gym that has, or had, a payment company (`hasPayCompany`: a connection row, also a disconnected one, because a late payment can still come); the one look at the start, the look after a failed save and Refresh stay for every gym as before. ui/JoinedOnlineCard.tsx: again every 2 minutes while JOIN_PAY is live or a payment of the list is open; else until one answer came. The owner's own switch does not stop it, because "Make member" trusts this list.
+
+b. apps/dashboard/src/crm/gympage/pagesOpen.ts: `watch()` uses `startVisiblePoll` with `LOOK_MS = 15 * 60_000`, in place of its own focus, visibility and interval code. New `CHECK_GAP_MS = 60 * 60_000`: a look asks only when the last REAL answer is an hour old or there is none. The time of the last real answer is `Date.now()` in a module variable; `setSwitchesForTests` sets it back to none. A direct call of `checkPagesOpen()` asks always, as today. A switch changes only with a deploy (wrangler.jsonc, "SWITCHES CHANGE IN THIS FILE"), and after a deploy the "new version" line also comes. Loss: an open panel shows a new feature within 75 minutes, not 5. The same is true for a feature that is switched OFF: an open panel can show it for up to 75 minutes more. A reload shows it at once, both ways.
 
 c. The same file, `checkPagesOpen`: an answer with status 429 or 500 and more keeps what was known (today it turns all features off on the screen). Any other answer without JSON stays "off", as today.
 
 ### D3. A limit day does not stop a desk (0 of 727; the largest effect for people)
 
-a. serverAddress.ts, step 3 of D1: an answer with status 429 and WITHOUT the stamp was given by Cloudflare before our code ran, so the request never reached the gym server. The same request goes ONE time to the direct address, at most 5 seconds after its start, and never while the direct address is known not to work. Every other answer without a stamp, and no answer at all: as today, never sent again. A 429 with the stamp comes from the gym server: given back as it is.
+a. serverAddress.ts, step 3 of D1: an answer with status 429 and WITHOUT the stamp was given by Cloudflare before our code ran, so the request never reached the gym server. The same request goes ONE time to the direct address, at most 5 seconds after its start, also while the direct address rests: nothing was saved yet, and our address cannot answer before 05:30. Every other answer without a stamp, and no answer at all: as today, never sent again. A 429 with the stamp comes from the gym server: given back as it is.
 
 **A payment, step by step** (read in the code, 25 Dec 2026). `crm_push` carries a push id. In the database it locks the gym's row, looks for the push id, and gives the old version back when it is there (0024, lines 63 to 67 and 160 to 163). So:
 - Cloudflare says 429: the payment goes direct at once, one time.
@@ -244,6 +255,8 @@ Saves without a push id (an answer to a member, an order step, an offer) go agai
 b. apps/dashboard/public/sw.js, `page(req)`: when the answer has status 429 or 500 and more, give the kept page (`caches.match(SHELL)`) if there is one; else the answer. Not for other statuses. Nothing is kept from such an answer (as today).
 
 c. The same file, `file(req)`: when the path starts with /assets/ and the answer is not ok, or is a page (`isPage`), give the kept file (`caches.match(req)`) if there is one; else the answer. Without this, a panel that was last opened before a deploy stays EMPTY on a limit day: the kept page names old script files, our site answers a file that is gone with the normal page and status 200, and today `file` gives that page back as the script although the right file is kept.
+
+d. The same file, `SKIP`: `/dl/` (our release files) is never answered by the kept panel.
 
 What still does not work on a limit day, and we say it: the AI Assistant, online payments, help questions, the news of MettleUp, the website and the join pages. A message to a member after a save leaves with the timer of HQ and not at once; if that timer runs over the limit is NOT PROVEN.
 

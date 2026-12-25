@@ -38,6 +38,7 @@ export const LOOKS: ReadonlySet<string> = new Set([
   'crm_pull', 'staff_new_pin_asks', 'staff_new_pin_state', 'owner_alert_list', 'owner_alerts', 'owner_alert_settings',
   'owner_orders', 'owner_offers', 'owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count',
   'owner_ai_wallet', 'owner_auto_reminders', 'owner_app_members', 'owner_products', 'owner_messages', 'desk_message_marks',
+  'owner_ai_questions', 'owner_questions', 'owner_web_push_on',
 ]);
 /** The direct address has this long for the first sign of an answer, and this long for the whole answer. */
 export const DIRECT_WAIT_MS = 4_000;
@@ -81,6 +82,7 @@ export function routedFetch(proxyBase: string, direct: string, base: Fetch, now:
   let ourUntil = 0; // R-1264: the direct address failed: ours until then
   let fails = 0; // failures of the direct address in a row
   let proven = false; // a look came back the direct way since the last failure
+  let recordsUntil = 0; // the records hung the direct way, though smaller answers pass: ours for them until then
   let trying = false; // after a failure one look at a time tries again
   const fail = (why: string, e?: unknown) => {
     if (now() < ourUntil) return void console.warn(`[server] our address failed (${why}); the direct one does not work here either`, e ?? '');
@@ -119,7 +121,7 @@ export function routedFetch(proxyBase: string, direct: string, base: Fetch, now:
     const look = ours ? lookOf(path, init?.body) : null;
     const online = typeof navigator === 'undefined' || navigator.onLine !== false;
     // 1. A look: the direct address first. The records (crm_pull) hold the desk's queue, so they never try a way that is not proven.
-    if (look && online && now() >= ourUntil && (look === 'crm_pull' ? proven : fails === 0 || !trying)) {
+    if (look && online && now() >= ourUntil && (look === 'crm_pull' ? proven && now() >= recordsUntil : fails === 0 || !trying)) {
       trying = true;
       let res: Response | null;
       try {
@@ -138,6 +140,8 @@ export function routedFetch(proxyBase: string, direct: string, base: Fetch, now:
       proven = false;
       const second = await call(input, init); // no answer here too: the internet is gone, nothing is remembered
       if (proxyFailed(second)) throw new TypeError('Failed to fetch');
+      // A network can let small answers through and hold the records: each new try of them would hold a save (R-1264 review).
+      if (second.status < 500 && look === 'crm_pull') recordsUntil = now() + AGAIN_MS;
       if (second.status < 500 && now() >= ourUntil) {
         fails += 1;
         proven = false; // another look may have come back between the two asks (test j2)
@@ -147,17 +151,18 @@ export function routedFetch(proxyBase: string, direct: string, base: Fetch, now:
       }
       return second;
     }
-    // 3. Everything else: as before R-1264, and never the direct address while it is known not to work.
+    // 3. Everything else: as before R-1264, and not the direct address while it is known not to work (but see `refused`).
     if (ours && now() < directUntil && now() >= ourUntil) return call(direct + path, init);
     const viaProxy = url.startsWith(proxyBase + '/');
     try {
       const res = await call(input, init);
       if (viaProxy && proxyFailed(res)) {
+        // D3a: Cloudflare refused it before our code ran (the free requests of the day are used up), so the gym server never got
+        // it. Our address stays shut until 05:30, so the direct one is used now, also when it failed before.
+        const refused = ours && res.status === 429 && res.headers.get(STAMP) === null;
+        if (refused) ourUntil = 0;
         fail(`answer ${res.status} without the gym server's stamp`);
-        // D3a: Cloudflare refused it before our code ran, so the gym server never got it.
-        if (ours && res.status === 429 && res.headers.get(STAMP) === null && now() >= ourUntil && now() - startedAt <= RESEND_WITHIN_MS) {
-          return call(direct + path, init);
-        }
+        if (refused && now() - startedAt <= RESEND_WITHIN_MS) return call(direct + path, init);
       }
       return res;
     } catch (e) {

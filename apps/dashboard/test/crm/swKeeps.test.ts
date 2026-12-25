@@ -91,6 +91,12 @@ describe('R-1264: the panel is opened on a limit day', () => {
     expect((await w.openPage()).status).toBe(404);
   });
 
+  it('a release file under /dl/ that fails is not our page: the panel is never shown for it', async () => {
+    const w = run({ '/dl/v1.0.0.aab': error(503) });
+    w.store.set('/', new Response(KEPT));
+    expect(await w.fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `${SITE}/dl/v1.0.0.aab` } })).toBeUndefined();
+  });
+
   it('after a deploy: the kept script is used when our site gives the page or an error in its place', async () => {
     for (const answer of [pageAnswer, error(429)]) {
       const w = run({ '/assets/main-OLD.js': answer }, ['/assets/main-OLD.js']);

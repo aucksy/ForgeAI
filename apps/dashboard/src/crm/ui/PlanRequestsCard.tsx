@@ -64,7 +64,7 @@ import { diffDays } from '../logic/dates';
 import { oldDueTotalP } from '../logic/membership';
 import { oldDueLine } from '../logic/oldDueWords';
 import { boughtAfterArchive, bringBackAfterSale } from '../logic/selling';
-import { startRenewLooks, takesRenewPays } from '../logic/renewLooks';
+import { asksRenewsAgain, startRenewLooks } from '../logic/renewLooks';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
 import { SaveOnlinePayment } from '../pay/SaveOnlinePayment';
@@ -125,7 +125,7 @@ export function PlanRequestsCard() {
 
   // R-950: the renewal payments (an older server, no internet, or payments not set up: none, as before).
   // R-1264: asked again and again only in a gym that takes online payments; else one time (logic/renewLooks.ts).
-  const payOn = takesRenewPays(useDeskPay().state, useJoinPayOn(), snapshot.gym.upiId);
+  const payOn = asksRenewsAgain(useDeskPay().state, useJoinPayOn(), snapshot.gym.upiId);
   const [pays, setPays] = useState<RenewPay[]>([]);
   /** False: no answer came (no internet, or our server is ill). A refusal is an answer: nothing to show. */
   const loadPays = useCallback(async (): Promise<boolean> => {

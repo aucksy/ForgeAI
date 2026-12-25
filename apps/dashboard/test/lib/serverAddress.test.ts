@@ -126,11 +126,12 @@ function network(direct: Send, ours: Send) {
 const records = { p_key: 'k', p_since: 12 };
 
 describe('R-1264: what is a look', () => {
-  it('each of the 18 names, and nothing that saves, signs in or stores', () => {
+  it('each of the 21 names, and nothing that saves, signs in or stores', () => {
     const names = [
       'crm_pull', 'staff_new_pin_asks', 'staff_new_pin_state', 'owner_alert_list', 'owner_alerts', 'owner_alert_settings',
       'owner_orders', 'owner_offers', 'owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count',
       'owner_ai_wallet', 'owner_auto_reminders', 'owner_app_members', 'owner_products', 'owner_messages', 'desk_message_marks',
+      'owner_ai_questions', 'owner_questions', 'owner_web_push_on',
     ];
     expect([...LOOKS].sort()).toEqual([...names].sort());
     for (const n of names) expect(lookOf(`/rest/v1/rpc/${n}`, JSON.stringify(records)), n).toBe(n);
@@ -278,6 +279,27 @@ describe('R-1264: a look goes to the gym server directly, and by our address whe
     expect(n.calls).toEqual(['ours crm_pull']);
   });
 
+  it('(j3) small answers pass and the records hang: they hold the queue one time, not again every 10 minutes', async () => {
+    const n = network((url, init) => (url.endsWith('crm_pull') ? halfAnswer(url, init) : json([1])), () => oursSays([2]));
+    await n.ask('owner_orders');
+    const first = n.ask('crm_pull', records);
+    await vi.advanceTimersByTimeAsync(DIRECT_WHOLE_MS);
+    await first;
+    for (const wait of [FALLBACK_MS, FALLBACK_MS, FALLBACK_MS]) {
+      vi.advanceTimersByTime(wait);
+      await n.ask('owner_orders'); // small answers prove the way again
+      n.calls.length = 0;
+      await n.ask('crm_pull', records);
+      expect(n.calls).toEqual(['ours crm_pull']);
+    }
+    vi.advanceTimersByTime(AGAIN_MS);
+    await n.ask('owner_orders');
+    n.at.direct = () => json([1]);
+    n.calls.length = 0;
+    await n.ask('crm_pull', records);
+    expect(n.calls).toEqual(['direct crm_pull']);
+  });
+
   it('(k) five looks fail together: one failure; after 10 minutes ONE look tries; then once an hour', async () => {
     const n = network(noAnswer, () => oursSays([2]));
     const five = ['owner_orders', 'owner_alert_list', 'owner_offers', 'owner_talk_count', 'owner_ai_wallet'];
@@ -389,12 +411,25 @@ describe('R-1264: a save is sent again only when Cloudflare refused it before ou
     expect(n.calls).toEqual(['ours crm_push']);
   });
 
-  it('(f) 429 while the direct address is known not to work: the 429 comes back', async () => {
+  it('(f) 429 while the direct address rests after two failures: it is tried now, and it stays the way', async () => {
+    const n = network(noAnswer, () => oursSays([2]));
+    await n.ask('owner_orders');
+    vi.advanceTimersByTime(FALLBACK_MS);
+    await n.ask('owner_orders'); // the second failure: the direct address would rest for an hour
+    n.at.ours = limit;
+    n.at.direct = () => json(13);
+    n.calls.length = 0;
+    expect(await (await n.ask('crm_push')).json()).toBe(13);
+    await n.ask('crm_push');
+    await n.ask('crm_pull', records);
+    expect(n.calls).toEqual(['ours crm_push', 'direct crm_push', 'direct crm_push', 'direct crm_pull']);
+  });
+  it('(f2) and when the direct address still does not work, the save is sent there one time and its error is shown', async () => {
     const n = network(noAnswer, () => oursSays([2]));
     await n.ask('owner_orders');
     n.at.ours = limit;
     n.calls.length = 0;
-    expect((await n.ask('crm_push')).status).toBe(429);
-    expect(n.calls).toEqual(['ours crm_push']);
+    await expect(n.ask('owner_talk_reply')).rejects.toThrow('Failed to fetch');
+    expect(n.calls).toEqual(['ours owner_talk_reply', 'direct owner_talk_reply']);
   });
 });
