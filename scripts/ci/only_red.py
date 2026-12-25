@@ -202,13 +202,15 @@ def small_try(run, runs, whole, read=states_of):
     if not lane:
         return None, ""
     parts = {p.lower() for p in pg.partial_parts(title)} - {NO_AFFECTED} or set(whole)
+    # an earlier red run of this push: this run is the second try. A later run of it: the second try was started
+    if any(r.get("id") != run.get("id") and key_of(r) == key and covers(r, lane, parts)
+           and (r.get("conclusion") in pg.RED_END or (r.get("created_at") or "") > (run.get("created_at") or ""))
+           for r in runs):
+        return None, "second"
     states = read(run, lane, sorted(parts))
     if not states:
         return None, ""
     red = sorted(p for p in parts | set(states) if states.get(p) not in pg.GOOD)
-    if any(r.get("id") != run.get("id") and key_of(r) == key and r.get("conclusion") in pg.RED_END
-           and (r.get("created_at") or "") < (run.get("created_at") or "") and covers(r, lane, red) for r in runs):
-        return None, "second"
     if not red or len(red) > MANY_AGAIN:
         return None, ""
     return {"only": ",".join([*red, NO_AFFECTED]), "api": "34", "profile": lane, "key": key}, ""

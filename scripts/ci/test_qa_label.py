@@ -11,6 +11,7 @@ driver not ready in time'), R-862 (no Mac runner).
 Run: python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'   (seconds, stdlib only)
 """
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -642,11 +643,13 @@ class CloudRetry(unittest.TestCase):
     NOT_CLOUD = "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
     NEWER = "a newer run started (a later run of the same kind, or one for a newer change key)"
 
+    tip, lost = "c" * 40, None  # the branch's newest commit; what reading its file raises
+
     def go(self, log, run=None, job=None, others=None, small=(None, "")):
         r = {"id": 7, "run_attempt": 1, "conclusion": "failure", "event": "workflow_dispatch",
              "head_repository": {"full_name": self.REPO}, "head_branch": "land/x",
              "path": ".github/workflows/qa-device.yml", "display_title": "Device QA (Android emulator) [land aaaaaaaaaaaa]",
-             "created_at": "2026-12-18T10:00:00Z", "workflow_id": 1}
+             "created_at": "2026-12-18T10:00:00Z", "workflow_id": 1, "head_sha": "c" * 40}
         r.update(run or {})
         j = {"id": 1, "name": "device-qa (8-uat-e)", "conclusion": "failure",
              "steps": [{"name": "Set up job", "conclusion": "success"},
@@ -660,7 +663,11 @@ class CloudRetry(unittest.TestCase):
                 return {}
             if path.endswith("/actions/runs/7"):
                 return r
-            if "/contents/scripts/ci/qa_shards.py" in path:
+            if path.endswith("/git/ref/heads/land/x"):
+                return {"object": {"sha": self.tip}}
+            if path.endswith("/contents/scripts/ci/qa_shards.py?ref=" + "c" * 40):
+                if self.lost:
+                    raise self.lost
                 return b"SHARDS = [('1', 'a b'), ('2', 'c')]\nUAT_SPLIT = {}\nGATE_SPLIT = {}\n"
             if "/actions/runs/7/jobs" in path:
                 return {"jobs": [j]}
@@ -699,6 +706,21 @@ class CloudRetry(unittest.TestCase):
                                   {"ref": "land/x", "inputs": only})])
         self.assertIn("**Second try started** (land/ branch: no red job is an app bug): only u728.", text)
         self.assertEqual(sorted(self.asked.args[2]), ["a", "b", "c"])  # the parts of the branch's own round
+
+    def test_b5_a_moved_branch_or_an_unreadable_file_goes_as_before(self):
+        only = {"only": "u728,noaffected", "api": "34", "profile": "owner", "key": "a" * 12}
+        for tip, lost in (("d" * 40, None), ("c" * 40, http.client.IncompleteRead(b""))):
+            self.tip, self.lost = tip, lost
+            got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, small=(only, ""))
+            self.assertTrue(got, text)
+            self.assertIsNone(self.asked)
+            self.assertTrue(posts[0].endswith("/actions/runs/7/rerun-failed-jobs"), posts)
+
+    def test_b6_the_start_sends_its_inputs(self):
+        with unittest.mock.patch.object(qa_label._OPENER, "open") as sent:
+            sent.return_value.__enter__.return_value.read.return_value = b""
+            qa_label.api("/x", "t", method="POST", data={"ref": "land/x"})
+        self.assertEqual(json.loads(sent.call_args.args[0].data), {"ref": "land/x"})
 
     def test_b3_no_third_try(self):
         got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, small=(None, "second"))

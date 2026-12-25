@@ -759,10 +759,13 @@ class OldRuns:
 
     def settled(self, run, lane, parts):
         """A run of THIS push on the same phone that began after `run` ended is still going or red: the reds of `run`
-        were read when it was started, and the item waits (or is red) anyway. Saves about 15 API calls."""
-        return any(only_red.key_of(r) == self.key and only_red.covers(r, lane, parts) and (r.get("created_at") or "") > (run.get("updated_at") or "9")
-                   and (r.get("status") != "completed" or r.get("conclusion") in RED)
-                   for rs in self.runs.values() for r in rs)
+        were read when it was started, and the item waits (or is red) anyway. Saves about 15 API calls. A red one with
+        a newer green one after it (its second try) settles nothing: the item can pass now."""
+        after = [r for rs in self.runs.values() for r in rs if only_red.key_of(r) == self.key
+                 and only_red.covers(r, lane, parts) and (r.get("created_at") or "") > (run.get("updated_at") or "9")]
+        green = max((r.get("created_at") or "" for r in after if r.get("conclusion") == "success"), default="")
+        return any(r.get("status") != "completed" or r.get("conclusion") in RED and (r.get("created_at") or "") > green
+                   for r in after)
 
     def read(self, run, lane, parts):
         """{part: state}; None = not readable now (network, limit), so the robot waits and starts nothing twice."""

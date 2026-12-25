@@ -94,15 +94,35 @@ class OnlyTheRedPartRunsAgain(unittest.TestCase):
         # the second try holds not all reds of the first: nothing passes without a proof
         less = run(2, android("u1,noaffected")["title"], "success", "12", sha="new")
         self.assertEqual(judge(whole, [first, less], states)["result"], "fail")
+        # a part with no result in the first run, or beside a crash find, is not proven either
+        for no in ({"u1": "red", "u2": "none", "u3": "green"}, {"u1": "red", "u3": "green"}):
+            self.assertEqual(judge(whole, [first, less], {1: no})["result"], "fail")
         first = run(1, android()["title"], sha="new")  # a partial run never names what ran beside it: the lost one runs
         self.assertEqual(list(judge(android(), [first, less], states)["again"]), ["u9"])
+
+    def test_a_green_second_try_ends_the_wait_for_every_older_run(self):
+        # review 26 Dec 2026: the red first try of this push hid the older greens for ever (the real land.OldRuns.read)
+        table = {1: RED1, 2: {"u1": "red", "u2": "green", "u3": "green"}, 3: {"u1": "green", "u2": "red"}}
+        whole = land.phone_items({"broad": ["x"]}, KEY)[1]
+        small = lambda rid, only, end, at: run(rid, android(only + ",noaffected")["title"], end, at, sha="new")  # noqa: E731
+        repair = [self.old, small(2, "u1", "failure", "12"), small(3, "u1", "success", "13")]
+        by_hand = [run(2, whole["title"], sha="new"), small(3, "u1,u2", "failure", "12"), small(4, "u2", "success", "13")]
+        for item, runs, hit in ((android(), repair, FLOW1), (whole, repair, FLOW1), (whole, by_hand, (set(), ""))):
+            for n in range(len(runs), 1, -1):
+                old = land.OldRuns("mb", "new", "main", KEY, {land.QA_WF: runs[:n]})
+                old.round_of = lambda sha: set(PARTS)
+                with mock.patch.object(o, "states_of", side_effect=lambda r, lane, parts: table[r["id"]]):
+                    j = judge(item, runs[:n], hit=hit, read=lambda r: old.read(r, "owner", PARTS))
+                self.assertEqual(j["result"], "pass" if n == len(runs) else "fail", (item["title"], n))
 
     def test_no_third_try_and_no_small_try_without_a_proof(self):
         whole = land.phone_items({"broad": ["x"]}, KEY)[1]
         first = run(1, whole["title"])
         second = run(2, android("u1,noaffected")["title"], at="12")
         said = lambda states: lambda r, lane, parts: states  # noqa: E731
-        self.assertEqual(o.small_try(second, [second, first], PARTS, said({"u1": "red"})), (None, "second"))
+        for states in ({"u1": "red"}, {}):  # {} = the second run says nothing: still no third try
+            self.assertEqual(o.small_try(second, [second, first], PARTS, said(states)), (None, "second"))
+        self.assertEqual(o.small_try(first, [second, first], PARTS, said(RED1)), (None, "second"))  # asked two times
         # a red run of another push, or of the other phone, is no first try
         for other in (run(1, android(key=OLD)["title"]), run(1, android(prof="default")["title"])):
             self.assertEqual(o.small_try(second, [second, other], PARTS, said({"u1": "red"}))[0]["only"], "u1,noaffected")

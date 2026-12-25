@@ -38,6 +38,17 @@ taken by qa_shards.matrix, partial_kind and partial_parts; (i) Android part name
 | 16 | preview_parts_check.older_proof | No test of its own; two wrong changes stayed green | yes | OlderProof |
 | 17 | preview_parts_check.decide | On the SAME commit a newer red does not beat an older green (older than this change) | yes | left open |
 
+## Third fresh review (26 Dec 2026, commit 0b20b6eb9, the second try of the red parts): 8 finds
+| # | Place | Fault | Proven | Repair |
+|---|---|---|---|---|
+| 18 | land.OldRuns.settled | After a red first run and a green small second try, older runs were never read: the branch waited for ever | yes | a red with a newer green after it settles nothing; test with the real reader |
+| 19 | only_red.small_try | A second run whose logs say nothing got a third try | yes | the earlier red is looked for before the reading |
+| 20 | only_red.small_try | Asked two times for one red run, it started two small runs | yes | a later run of the same push refuses it |
+| 21 | only_red.judge | "Not red" in place of "green" stayed green in the tests | yes | a test with a part that has no result |
+| 22 | qa_label.only_red_parts | A start names a branch: a newer commit would be tested under the old name | suspected | then GitHub's own re-run, as before |
+| 23 | qa_label.only_red_parts | An unusual read error ended the job with no second try | yes | any error: GitHub's own re-run |
+| 24 | only_red.judge | "A red beside the only named part is lost" | no fault | the item then runs as planned, with the parts beside it (narrowed) |
+
 ## Left open, for MAIN
 - change_key (the key in the run names, older than this change) has fault 6 too: a push that changes only a picture or a
   space keeps the old pass. Not touched: a new key makes every waiting branch run again.

@@ -892,16 +892,21 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
 
 def only_red_parts(repo, run, others, token):
     """R-1293 (owner, 25 Dec 2026: "running only the failed test ... and not the whole test"): only_red.small_try with
-    the parts of the branch's own round. What cannot be read now = (None, ""): GitHub's re-run of the failed jobs."""
+    the parts of the branch's own round. What cannot be read now = (None, ""): GitHub's re-run of the failed jobs. The
+    same when the branch has a newer commit: a start names a branch, and it must test the code of the red run."""
     if not LAND_KEY.search(run.get("display_title") or ""):
         return None, ""
     import only_red
     only_red.pg.REPO, only_red.pg.TOKEN = repo, token
     try:
+        tip = api("/repos/%s/git/ref/heads/%s" % (repo, run.get("head_branch")), token)["object"]["sha"]
+        if tip != run.get("head_sha"):
+            return None, ""
         text = api("/repos/%s/contents/scripts/ci/qa_shards.py?ref=%s" % (repo, run.get("head_sha")), token, raw=True,
                    accept="application/vnd.github.raw+json").decode("utf-8")
         return only_red.small_try(run, others, only_red.round_parts(text) or ())
-    except (urllib.error.URLError, OSError):
+    except Exception as e:  # noqa: BLE001 whatever could not be read, the red jobs still get their second try
+        print("::warning::The red parts of run %s could not be read (%s: %s)" % (run.get("id"), type(e).__name__, e))
         return None, ""
 
 
