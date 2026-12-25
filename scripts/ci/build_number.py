@@ -17,7 +17,7 @@ import sys
 KEY = "CFBundleVersion"
 # Not GENERATE_INFOPLIST_FILE. A setting for one system stands as "INFOPLIST_FILE[sdk=...]" = ...;
 NAMED = re.compile(r'(?<![A-Z_])INFOPLIST_FILE(?:\[[^\]]*\]")?\s*=\s*(?:"([^"]*)"|([^;"]*));')
-ROOT = re.compile(r"^\$\((?:SRCROOT|PROJECT_DIR)\)/")
+ROOT = re.compile(r"^\$(?:\((?:SRCROOT|PROJECT_DIR)\)|\{(?:SRCROOT|PROJECT_DIR)\})/")
 
 
 def plists_of(project_text):

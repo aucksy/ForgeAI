@@ -5,12 +5,12 @@ Member states (new, unverified, paused, signed out) do not apply: no member gets
 ## ADDED Requirements
 
 ### Requirement: A normal iPhone upload stays as it is
-An upload with `watch` off, or with no input at all, SHALL build, sign and send the same iPhone app with the same steps as before this change. New SHALL be only two things: the build number is the run number, and a warning.
+An upload with `watch` off, or with no input at all, SHALL build, sign and send the same iPhone app with the same steps as before this change. New SHALL be only three things: the build number is the run number, a re-run of the job `upload` stops, and a warning.
 
 #### Scenario: still works: the normal iPhone upload
 - **WHEN** `ios-release.yml` starts with no input, as `release.py` does, or with `watch` = `off`
 - **THEN** the steps of before run in the same order with the same conditions, the export options are the same byte for byte, and the app has no watch app, no `MettleUpWatchLink` and no mark "internal only"
-- **AND** the only new steps write the build number, read it back, and warn
+- **AND** the only new steps stop a re-run, write the build number, read it back, and warn
 - **AND** a refusal of the iPhone release check stops the run as before
 
 #### Scenario: still works: a waiting normal upload
@@ -48,6 +48,11 @@ In EACH run of `ios-release.yml`, also with `watch` off, the iPhone app, each ex
 #### Scenario: a wrong number in the archive
 - **WHEN** the app or one extension in the archive has another number
 - **THEN** the run stops before anything is sent, and names the file, the number found and the number wanted
+
+#### Scenario: somebody presses "Re-run" on an upload
+- **WHEN** the job `upload` of run 57 is started a second time, whether its build is at Apple or not
+- **THEN** it ends red in seconds, before the checkout, and says: look in TestFlight for build 57, and when it is not there, start a new run with the command that it prints
+- **AND** a re-run of only the job `watch-after` is not stopped
 
 #### Scenario: no Info.plist is found
 - **WHEN** the project names no `Info.plist`, names one that is not there, or the archive has none

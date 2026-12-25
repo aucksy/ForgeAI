@@ -17,6 +17,19 @@ A fresh reviewer, 25 Dec 2026, on branch `watch-health-plan`, tip 97541b5a8. Rea
 | 7 | small | `.github/workflows/try-build-number.yml:7` | No `concurrency`: a second push takes a second Mac. The file also stands on the plan branch, so a landing of the whole branch would bring it to main. Harmless there (its trigger is one branch), but it is meant never to be there | A group with `cancel-in-progress: true`. Land by file name, as task 1.5 says, and delete the file and the branch after the proof |
 | 8 | small | `.github/workflows/try-build-number.yml:45` | The try shows the number, not that everything else stayed the same on Expo's REAL file. That is proven only on a made-up one (`test_build_number.py:73`) | Before the write step: copy `Info.plist`; after it: `diff` of both as `plutil -convert xml1 -o -`. Exactly one line may differ. Seconds, in the same run |
 
+**Answers, 25 Dec 2026.** "Repaired" = in the commit "R-1275 A re-run of the iPhone upload sends no build".
+
+| # | Answer |
+|---|---|
+| 1 | Repaired: the step "A re-run sends no build (R-1275)", only in the job `upload`. A re-run of `watch-after` alone does not come to it (design.md 2a) |
+| 2 | Agreed, that way is not taken |
+| 3 | Repaired: the five cases. All five were green on the script as it was, so the script had no fault there; each goes red when its fault is planted. No case for the check after the writing and for `OSError`: only a broken disk reaches them, and the read-back of the archive finds a wrong number all the same |
+| 4 | Repaired: one test |
+| 5 | Repaired for `${SRCROOT}/` and `${PROJECT_DIR}/`. `$SRCROOT/` without brackets stays red with its path: it is not proven that Xcode reads it as the folder |
+| 6 | Repaired: line 2 of the workflow |
+| 7 | Not changed: the try runs already, and a push to its branch would take one more Mac. The file does not land and goes away after the proof (task 1.5 lands by file name) |
+| 8 | Not in this try, for the same reason. It is in the next try with a Mac, task 2.7 |
+
 ## The seven questions
 
 **1. Only the number? Yes.**
