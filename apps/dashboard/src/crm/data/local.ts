@@ -548,7 +548,24 @@ export class LocalCrmData implements CrmData {
         room -= out.size;
         return out;
       };
-      const pay = take(plan.payments);
+      // R-1065: a receipt that goes can change the price of an old plan too. Both are records in the same
+      // push, so both count.
+      const old = new Map(db.memberships.filter((m) => m.owedAgain || notChasedLine(m.notes) !== null).map((m) => [m.id, m]));
+      const msOf = new Map(db.payments.map((p) => [p.id, p.membershipId]));
+      const changed = new Set<string>();
+      const pay = new Set<string>();
+      for (const id of plan.payments) {
+        const msId = msOf.get(id);
+        const both = !!msId && old.has(msId) && !changed.has(msId);
+        if (pay.size > 0 ? room < (both ? 2 : 1) : room < 1) break;
+        pay.add(id);
+        if (both) changed.add(msId);
+        room -= both ? 2 : 1;
+      }
+      const withReceipts = new Set(plan.payments.map((id) => msOf.get(id)));
+      const balanceOnly = [...old.values()].filter((m) => !withReceipts.has(m.id) && m.owedAgain?.balances.some((b) => b.importId === importId)).map((m) => m.id);
+      const balances = take(balanceOnly);
+      for (const id of balances) changed.add(id);
       const ms = take(plan.memberships);
       const mem = take(plan.members);
       const pl = take(plan.plans);
@@ -560,7 +577,7 @@ export class LocalCrmData implements CrmData {
       db.memberships = db.memberships.filter((m) => !ms.has(m.id));
       db.members = db.members.filter((m) => !mem.has(m.id));
       db.plans = db.plans.filter((p) => !pl.has(p.id));
-      for (const m of db.memberships) undoOldPlanPrice(m, importId, gone.get(m.id) ?? 0, db.payments);
+      for (const id of changed) undoOldPlanPrice(old.get(id)!, importId, gone.get(id) ?? 0, db.payments);
       const all = plan.payments.length + plan.memberships.length + plan.members.length + plan.plans.length;
       return {
         payments: pay.size,
@@ -568,7 +585,7 @@ export class LocalCrmData implements CrmData {
         members: mem.size,
         plans: pl.size,
         kept: plan.kept,
-        more: pay.size + ms.size + mem.size + pl.size < all,
+        more: pay.size + ms.size + mem.size + pl.size < all || balances.size < balanceOnly.length,
       };
     });
   }
@@ -585,8 +602,6 @@ export class LocalCrmData implements CrmData {
       const plans = new Map(db.plans.map((p) => [planKey(p.name), p]));
       let order = db.plans.reduce((max, p) => Math.max(max, p.sortOrder), 0);
       const priceOnlyIds = new Set<string>();
-      /** R-1065: plans whose balance this file gave: a price in another row adds nothing to them. */
-      const balanceSaid = new Set<string>();
       items.forEach(({ phone, term }, i) => {
         const member = byPhone.get(phone);
         if (!member) {
@@ -643,8 +658,12 @@ export class LocalCrmData implements CrmData {
           // R-1065: a payment row came first and made the plan at what was paid. The row with the price
           // says the rest is still due, as it does the other way round.
           const markedPaid = db.payments.some((p) => p.membershipId === same.id && !p.voided && p.note === MARKED_PAID_NOTE);
-          if (same.importId === importId && term.paidP <= 0 && term.priceKnown && !markedPaid && !balanceSaid.has(same.id) && notChasedLine(same.notes) === null) {
-            same.priceP = Math.max(same.priceP, term.priceP);
+          const notChased = notChasedLine(same.notes);
+          const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+          const ownPlan = same.importId === importId && !markedPaid && notChased === null && !same.owedAgain;
+          if (ownPlan && term.paidP <= 0) {
+            if (term.balanceOnlyP != null) same.priceP = Math.max(same.priceP, paidSoFar + term.balanceOnlyP);
+            else if (term.priceKnown && !term.balanceInFile) same.priceP = Math.max(same.priceP, term.priceP);
           }
           if ((same.importId !== importId && !earlierImport) || term.paidP <= 0) {
             result.skipped += 1;
@@ -662,22 +681,21 @@ export class LocalCrmData implements CrmData {
             result.skipped += 1;
             return;
           }
-          const notChased = notChasedLine(same.notes);
-          const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
           // The same amount on the same day twice is a copied row, when the sheet dates payments.
           if (term.paidOnGiven && db.payments.some((p) => p.membershipId === same.id && !!p.importId && p.amountP === term.paidP && p.paidOn === paidOn)) {
             result.skipped += 1;
             return;
           }
           let amount = term.paidP;
-          if (term.dueP != null) balanceSaid.add(same.id);
           if (term.dueP != null && (notChased !== null || same.owedAgain)) {
             // R-1065: a balance for a plan that was "Not chased" (its own price is in its note). The
             // receipt is never more than the row says was paid; what is owed is the row's balance.
             const price = Math.max(same.priceP, term.totalP ?? 0, notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0);
             amount = Math.min(amount, Math.max(0, price - term.dueP - paidSoFar));
+            const was = same.priceP;
             same.priceP = paidSoFar + amount + term.dueP;
-            if (term.dueP > 0 || same.owedAgain) {
+            // A file that only repeats what is already here leaves nothing for its Undo.
+            if ((term.dueP > 0 || same.owedAgain) && (amount > 0 || same.priceP !== was)) {
               const { line, balances } = same.owedAgain ?? { line: notChased!, balances: [] };
               const counts = new Set([importId, ...db.payments.filter((p) => p.membershipId === same.id && p.importId).map((p) => p.importId!)]);
               same.owedAgain = {
@@ -698,12 +716,13 @@ export class LocalCrmData implements CrmData {
             // the difference. Never more than what is still unpaid.
             if (paidSoFar + amount > price && amount > paidSoFar && amount <= price) amount -= paidSoFar;
             amount = Math.min(amount, Math.max(0, price - paidSoFar));
-            // R-1065: an old plan that is not chased never gets its due back from a payment row.
-            same.priceP = notChased !== null ? paidSoFar + amount : price;
+            // R-1065: an old plan that is not chased never gets its due back from a payment row, and one
+            // that is owed again owes what a balance said, less what is paid.
+            same.priceP = notChased !== null ? paidSoFar + amount : same.owedAgain ? Math.max(same.priceP, paidSoFar + amount) : price;
           } else {
             // No price in this row: the price is what was paid, so no due is made up. R-1065: a higher
             // price an earlier row gave stays, or the rest of a real due would be lost.
-            same.priceP = Math.max(same.priceP, paidSoFar + amount);
+            same.priceP = Math.max(same.priceP, paidSoFar + amount + (ownPlan ? (term.balanceOnlyP ?? 0) : 0));
           }
           // updatedAt stays: "Undo this import" reads a later save as the gym's own change.
           if (amount <= 0) {
@@ -780,7 +799,6 @@ export class LocalCrmData implements CrmData {
         };
         db.memberships.push(membership);
         result.memberships += 1;
-        if (term.dueP != null) balanceSaid.add(membership.id);
         if (receiptP > 0) {
           db.payments.push({
             id: newId(),
@@ -1280,12 +1298,13 @@ function undoOldPlanPrice(m: Membership, importId: string, goneP: Paise, payment
     .filter((b) => b.importId !== importId)
     .map((b) => (b.counts.includes(importId) ? { ...b, priceP: Math.max(0, b.priceP - goneP) } : b));
   const last = left[left.length - 1];
+  const receiptsP = payments.filter((p) => p.membershipId === m.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
   if (last) {
-    m.priceP = last.priceP;
+    m.priceP = Math.max(last.priceP, receiptsP);
     m.owedAgain = { line, balances: left };
     return;
   }
-  m.priceP = payments.filter((p) => p.membershipId === m.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+  m.priceP = receiptsP;
   m.notes = appendNote(m.notes, line);
   delete m.owedAgain;
 }
@@ -1293,13 +1312,16 @@ function undoOldPlanPrice(m: Membership, importId: string, goneP: Paise, payment
 /**
  * R-1065: a plan is asked about as a whole. When another row of the same plan (the same match
  * `importTerms` uses) says anything about paying, its price-only rows stop being price-only, so a part
- * payment is never marked as paid in full. Run on the whole file, before it is cut into parts; it only
- * ever clears, so running it twice is safe. PURE.
+ * payment is never marked as paid in full. Run on the whole file, before it is cut into parts;
+ * running it twice is safe.
+ *
+ * It also tells every row of a plan what the file says is still due (`balanceInFile`, `balanceOnlyP`),
+ * so the order of the rows, and the parts a big file is saved in, change nothing. PURE.
  */
 export function settlePriceOnly(items: readonly ImportTermItem[]): ImportTermItem[] {
   const said = new Map<string, ImportTermItem['term'][]>();
   for (const { phone, term } of items) {
-    if (!term.moneySaid && term.paidP <= 0) continue;
+    if (!term.moneySaid && term.paidP <= 0 && term.dueP == null) continue;
     const list = said.get(phone);
     if (list) list.push(term);
     else said.set(phone, [term]);
@@ -1307,12 +1329,16 @@ export function settlePriceOnly(items: readonly ImportTermItem[]): ImportTermIte
   const near = (a: DateISO, b: DateISO) => Math.abs(diffDays(a, b)) <= 3;
   return items.map((item) => {
     const { term } = item;
-    const answered =
-      !!term.priceOnly &&
-      (said.get(item.phone) ?? []).some(
-        (o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName),
-      );
-    return answered ? { ...item, term: { ...term, priceOnly: false } } : item;
+    const rows = (said.get(item.phone) ?? []).filter(
+      (o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName),
+    );
+    if (rows.length === 0) return item;
+    const next = { ...term };
+    if (term.priceOnly) next.priceOnly = false;
+    if (rows.some((o) => o.dueP != null)) next.balanceInFile = true;
+    const only = rows.filter((o) => o.dueP != null && o.dueP > 0 && o.totalP == null && o.paidP <= 0).map((o) => o.dueP!);
+    if (only.length > 0) next.balanceOnlyP = Math.max(...only);
+    return { ...item, term: next };
   });
 }
 

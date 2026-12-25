@@ -71,6 +71,10 @@ export interface ImportTerm {
   moneySaid?: boolean;
   /** The owner's answer for a `priceOnly` row. Without one the price stays due, never paid. */
   priceOnlyAnswer?: PriceOnlyAnswer;
+  /** R-1065, set on the whole file: a row of this plan gives a balance, so a price alone adds no due. */
+  balanceInFile?: boolean;
+  /** R-1065, set on the whole file: a row of this plan gives ONLY a balance: what is left after its payments. */
+  balanceOnlyP?: Paise;
   /** The plan's length, for a NEW plan of this name. */
   length: { unit: DurationUnit; count: number };
 }

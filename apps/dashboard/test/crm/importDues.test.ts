@@ -218,6 +218,31 @@ describe('what the answer saves', () => {
     expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(0);
   });
 
+  it('a balance anywhere in the file speaks before a price, also when the file is saved in parts', async () => {
+    const head = [...HEAD, 'Amount paid', 'Balance'];
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const owed = (s: Awaited<ReturnType<typeof importInto>>) => unpaidForMembership(s.memberships[0]!, s.payments);
+    const late = await importInto(newDb(), [head, [...plan, '', '5000', ''], [...plan, '6000', '', ''], [...plan, '', '5000', '0']], 'paid');
+    expect([late.payments.map((p) => p.amountP), owed(late)]).toEqual([[500000], 0]);
+
+    const db = newDb();
+    const { adds, items } = itemsOf([head, [...plan, '6000', '5000', '0'], [...plan, '6000', '', '']], 'owe');
+    await db.createMembers(adds.map((d) => ({ ...d, importId: 'imp' })));
+    const settled = settlePriceOnly(items);
+    for (const one of settled) await db.importTerms([one], 'imp');
+    expect(owed(await db.load())).toBe(0);
+  });
+
+  it('a row with only a balance is what is left after the payments, in either order', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const pay = [...plan, '', '2000', ''];
+    const left = [...plan, '', '', '3000'];
+    for (const lines of [[pay, left], [left, pay]]) {
+      const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Balance'], ...lines], 'paid');
+      expect([s.payments.map((p) => p.amountP), unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([[200000], 300000]);
+    }
+  });
+
   it('with no answer a price-only row keeps its due: it is never treated as paid', async () => {
     const db = newDb();
     const { adds, items } = itemsOf(one('01/10/2026', '31/10/2026'));
@@ -302,6 +327,50 @@ describe('an old plan that is not chased, a later file, and Undo', () => {
         }
       }
     }
+  });
+
+  it('a payment file without a balance never raises what an old plan owes, whatever file is undone', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    await importInto(db, noPrice(['2000', '05/01/2026', '4000']), 'owe', 'imp-2');
+    const three = await importInto(db, [[...HEAD, 'Amount paid', 'Payment date'], [...OLD, '7000', '1000', '05/02/2026']], 'owe', 'imp-3');
+    expect(owedOn(three)).toBe(300000);
+    expect(owedOn(await importInto(db, noPrice(['1000', '05/03/2026', '2500']), 'owe', 'imp-4'))).toBe(250000);
+    await db.undoImport('imp-4');
+    expect(owedOn(await db.load())).toBe(300000);
+    await db.undoImport('imp-2');
+    expect(owedOn(await db.load())).toBe(0);
+  });
+
+  it('a file that repeats what an old plan already has leaves nothing behind to undo', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    await importInto(db, noPrice(['2000', '05/01/2026', '4000']), 'owe', 'imp-2');
+    const s = await importInto(db, noPrice(['2000', '06/01/2026', '4000']), 'owe', 'imp-3');
+    expect([s.payments.length, owedOn(s)]).toEqual([1, 400000]);
+    await db.undoImport('imp-2');
+    expect(owedOn(await db.load())).toBe(0);
+  });
+
+  it('a big Undo counts the plans it changes, so one part never holds more records than asked', async () => {
+    const db = newDb();
+    const who = Array.from({ length: 12 }, (_, i) => [`Member ${String.fromCharCode(65 + i)}`, `98290500${10 + i}`, ...OLD.slice(2)]);
+    await importInto(db, [HEAD, ...who.map((w) => [...w, '6000'])], 'owe');
+    const before = (await db.load()).memberships;
+    await importInto(db, [noPrice([])[0]!, ...who.map((w, i) => [...w, '2000', '05/01/2026', i % 2 ? '4000' : ''])], 'owe', 'imp-2');
+    let more = true;
+    let parts = 0;
+    while (more && parts < 50) {
+      const was = await db.load();
+      more = (await db.undoImport('imp-2', 10)).more;
+      const now = await db.load();
+      const changed = now.memberships.filter((m) => JSON.stringify(m) !== JSON.stringify(was.memberships.find((x) => x.id === m.id)));
+      expect(changed.length + was.payments.length - now.payments.length).toBeLessThanOrEqual(10);
+      parts += 1;
+    }
+    expect(parts).toBeGreaterThan(1);
+    const end = await db.load();
+    expect([end.payments.length, end.memberships]).toEqual([0, before]);
   });
 
   it('Undo after the desk cancelled one of its receipts adds no due', async () => {
