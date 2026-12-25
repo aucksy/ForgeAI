@@ -1007,7 +1007,7 @@ function feedbackCard(r, after = null) {
     replySent,
     // Only messages sent from the help box can be replied to (they carry the app's reply secret).
     r.covered ? h('div', { class: 'stack' },
-      field(r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
+      field(after?.text ? 'Your reply is saved. The same words again send only the pop-up; other words go as a new reply.' : r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
           ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
           : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
