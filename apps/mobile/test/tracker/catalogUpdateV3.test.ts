@@ -121,31 +121,31 @@ beforeEach(() => {
 describe('the name repair', () => {
   it('repairs a raw name: 3 sets kept, name and facts from the library', async () => {
     await oldPhone();
-    const id = rawRow('pendulum_squat');
+    const id = rawRow('plate_loaded_t_bar_row');
     await logSets(id, 3);
     await update();
     updated();
     const { catalogEntry } = await import('@/tracker/catalog/exerciseCatalog');
     const { COARSE_OF, coarseSecondaryOf } = await import('@/tracker/catalog/muscles');
-    const e = catalogEntry('pendulum_squat')!;
+    const e = catalogEntry('plate_loaded_t_bar_row')!;
     const r = byId(id);
-    expect(r.name).toBe('Pendulum Squat');
+    expect(r.name).toBe('Standing T-Bar Row Machine');
     expect(r).toMatchObject({ equipment: 'machine', increment_kg: 5, is_compound: 1, log_type: 'weight_reps', muscle_group: COARSE_OF[e.primary[0]], muscles: null });
     expect(JSON.parse(r.secondary_muscles)).toEqual(coarseSecondaryOf({ primary: [...e.primary], secondary: [...e.secondary] }));
     expect(JSON.parse(r.aliases)).toEqual([...e.aliases]);
     expect(setsOf(id)).toBe(3);
   });
 
-  it(`name taken by an own exercise: "Pendulum Squat 2", 3 and 5 sets kept, version 3, the other ${NEW_KEYS.length - 1} added`, async () => {
+  it(`name taken by an own exercise: "Standing T-Bar Row Machine 2", 3 and 5 sets kept, version 3, the other ${NEW_KEYS.length - 1} added`, async () => {
     await oldPhone();
-    const mine = await own('Pendulum Squat');
+    const mine = await own('Standing T-Bar Row Machine');
     await logSets(mine, 5);
     const before = byId(mine);
-    const raw = rawRow('pendulum_squat');
+    const raw = rawRow('plate_loaded_t_bar_row');
     await logSets(raw, 3, T + DAY);
     await update();
     updated();
-    expect(byId(raw).name).toBe('Pendulum Squat 2');
+    expect(byId(raw).name).toBe('Standing T-Bar Row Machine 2');
     expect(setsOf(raw)).toBe(3);
     expect(byId(mine)).toEqual(before);
     expect(setsOf(mine)).toBe(5);

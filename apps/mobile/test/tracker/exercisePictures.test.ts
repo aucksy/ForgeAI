@@ -66,10 +66,9 @@ describe('the RepDB match list', () => {
   });
 });
 
-// F597, F603 (openspec exercises-and-pictures, design D13): both T-bar pictures are late, so 404 and 17. One of
-// them ready: the chest-supported one gives 405 and 16, the standing one (a new exercise) 405 and 17; both 406 and 16.
-const WITH_PICTURE = 404;
-const WITHOUT_PICTURE = 17;
+// F597, F603 (openspec exercises-and-pictures, design D14): both T-bar pictures came in on 25 Dec 2026.
+const WITH_PICTURE = 406;
+const WITHOUT_PICTURE = 16;
 /** The own pictures of design D10, each had no picture before: 21, less zottman_curl, which design D13 took out again. */
 const PART_2 = [
   'barbell_spider_curl', 'cable_hip_adduction', 'cable_preacher_curl', 'cable_shrug', 'cable_side_bend',
@@ -96,6 +95,8 @@ const PART_5_NOT_REPDB = [
   'arnold_press', 'barbell_sumo_squat', 'dumbbell_triceps_kickback', 'fire_hydrant', 'rear_delt_fly',
   'seated_leg_press', 'single_arm_cable_pushdown', 'weighted_back_extension', 'weighted_push_up',
 ];
+/** Design D14: the two T-bar machines. The chest-supported one had steps only; the standing one is new. */
+const T_BAR = ['chest_supported_t_bar_row', 'plate_loaded_t_bar_row'];
 const PART_5 = [...PART_5_NEW, ...PART_5_NOT_REPDB];
 /** Design D13 (c): our own picture was wrong and is drawn again. The value is the SHA-256 of the old start picture. */
 const PART_5_REDRAWN: Record<string, string> = {
@@ -128,10 +129,10 @@ describe('F597: how many exercises have a picture, and what one picture is calle
     expect([have, CATALOG.length - have]).toEqual([WITH_PICTURE, WITHOUT_PICTURE]);
   });
 
-  it(`${WITHOUT_PICTURE} without: 5 keep the old line drawing and 12 show steps only`, () => {
+  it(`${WITHOUT_PICTURE} without: 5 keep the old line drawing and 11 show steps only`, () => {
     const without = CATALOG.filter((e) => picturesFor(e.key) == null);
     const drawn = without.filter((e) => mediaFor(e.key) != null).length;
-    expect([drawn, without.length - drawn]).toEqual([5, 12]);
+    expect([drawn, without.length - drawn]).toEqual([5, 11]);
     for (const e of without) expect(e.steps.length, e.key).toBeGreaterThan(0);
   });
 
@@ -185,12 +186,22 @@ describe('what the exercise page shows', () => {
     const hidden = [...flow('uat-rel-new-exercises').matchAll(/assertNotVisible: "Start position of ([^"]+)"/g)]
       .map((m) => m[1]).filter((n) => n !== 'Treadmill Run');
     expect(own).toBeDefined();
-    expect(new Set(hidden).size).toBeGreaterThan(1);
+    expect(hidden).toContain('Single-Leg Seated Leg Curl');
     for (const name of [own, ...hidden]) {
       const key = CATALOG.find((e) => e.name === name)?.key;
       expect(key, name).toBeDefined();
       expect(picturesFor(key), name).toBeNull();
     }
+  });
+
+  it('the phone tests of the new exercises see Start and End of both T-bar machines', () => {
+    const flow = (name: string): string => readFileSync(resolve(MOBILE, `qa/${name}.yaml`), 'utf8');
+    for (const name of ['Chest-Supported T-Bar Row', 'Standing T-Bar Row Machine']) {
+      for (const pose of ['Start', 'End']) expect(flow('uat-rel-new-exercises'), name).toMatch(new RegExp(`isible: "${pose} position of ${name}"`));
+      expect(flow('uat-rel-new-exercises'), name).not.toContain(`assertNotVisible: "Start position of ${name}"`);
+    }
+    expect(flow('ios-r985-whole-words')).toMatch(/isible: "Start position of Chest-Supported T-Bar Row"/);
+    expect(flow('ios-r985-whole-words')).not.toContain('assertNotVisible: "Start position of Chest-Supported T-Bar Row"');
   });
 
   it('the phone test of our own pictures opens exercises that show our own picture', () => {
@@ -282,6 +293,8 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
     ...PART_3,
     // Part 5 (design D13, 25 Dec 2026).
     ...PART_5,
+    // The two T-bar machines (design D14, 25 Dec 2026).
+    ...T_BAR,
   ];
   // Holds: one picture, no end picture.
   const HOLDS = ['hollow_hold', 'knee_plank', 'l_sit', 'side_plank', 'wall_sit'];
@@ -331,6 +344,7 @@ describe.each([
   { part: 'part 2: 20 more own pictures (design D10)', keys: PART_2, count: 20 },
   { part: 'part 3: 19 more own pictures (design D11)', keys: PART_3, count: 19 },
   { part: 'part 5: 17 more own pictures (design D13)', keys: PART_5, count: 17 },
+  { part: 'the two T-bar machines (design D14)', keys: T_BAR, count: 2 },
 ])('F597 $part', ({ keys, count }) => {
   it(`the list has ${count} different exercises`, () => {
     expect([keys.length, new Set(keys).size]).toEqual([count, count]);

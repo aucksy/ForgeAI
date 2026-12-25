@@ -2,13 +2,13 @@
  * F597: a phone as it was with library version 2, for the tests of the update to version 3
  * (test/tracker/catalogUpdateV3.test.ts, test/cloud/cloudCopy.test.ts).
  *
- * The numbers stand here ONE time. Both T-bar pictures are late (openspec exercises-and-pictures, design D9), so
- * "Standing T-Bar Row Machine" (plate_loaded_t_bar_row) is not in the library yet. It comes with its picture: then add
- * its key to NEW_KEYS; every number below follows.
+ * The numbers stand here ONE time: 20 new keys, 422 exercises (openspec exercises-and-pictures, design D14). Both T-bar
+ * pictures came in on 25 Dec 2026, and "Standing T-Bar Row Machine" (plate_loaded_t_bar_row) came with its picture.
  */
 import type { RealDb } from './realDb';
 
 export const NEW_KEYS: readonly string[] = [
+  'plate_loaded_t_bar_row',
   'plate_loaded_shoulder_press', 'plate_loaded_incline_chest_press', 'v_squat_machine', 'single_arm_machine_row',
   'smith_machine_romanian_deadlift', 'smith_machine_reverse_lunge', 'smith_machine_bulgarian_split_squat',
   'single_leg_lying_leg_curl', 'single_leg_seated_leg_curl', 'behind_the_neck_lat_pulldown', 'smith_machine_front_squat',

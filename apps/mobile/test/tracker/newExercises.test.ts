@@ -1,7 +1,6 @@
 /**
  * F597: the new library exercises, what search answers, and every place that reads a library exercise by name, muscle
- * or key (openspec exercises-and-pictures, design D1 to D7). Both T-bar pictures are late (D9): "Standing T-Bar Row
- * Machine" is not in the library, so it is in no list here. NEW_KEYS and LIBRARY_SIZE stand in test/helpers/libraryV2.ts.
+ * or key (openspec exercises-and-pictures, design D1 to D7 and D14). NEW_KEYS and LIBRARY_SIZE stand in test/helpers/libraryV2.ts.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -68,6 +67,14 @@ describe('the new rows', () => {
     expect(NEW_KEYS.filter((k) => !catalogEntry(k))).toEqual([]);
   });
 
+  it('Standing T-Bar Row Machine: the steps say to stand and never name a chest pad', () => {
+    const e = entry('plate_loaded_t_bar_row');
+    expect(e).toMatchObject({ name: 'Standing T-Bar Row Machine', type: 'weight_reps', equipment: 'machine', incrementKg: 5, loadMode: 'one', primary: ['upper_back'], secondary: ['lats', 'biceps', 'rear_delts'] });
+    const text = e.steps.join(' ');
+    expect(text).toContain('stand on the platform');
+    expect(text).not.toMatch(/\bpad\b|chest[- ]support|lie face down/i);
+  });
+
   it('Single-Arm Machine Row: weight and reps, 5 kg step, upper back', () => {
     expect(entry('single_arm_machine_row')).toMatchObject({ name: 'Single-Arm Machine Row', type: 'weight_reps', incrementKg: 5, loadMode: 'side', primary: ['upper_back'] });
   });
@@ -120,6 +127,7 @@ describe('search', () => {
     const TABLE: Record<string, string[]> = {
       'Chest-Supported T-Bar Row': ['t bar row machine', 't bar machine', 'plate loaded', 'plate loaded t bar row', 'chest supported', 'chest supported t bar row', 'chest supported row machine'],
       'Chest-Supported Dumbbell Row': ['chest supported row'],
+      'Standing T-Bar Row Machine': ['standing t bar row machine', 'standing t bar row'],
       'T-Bar Row': ['t bar row'],
       'Neutral-Grip Lat Pulldown': ['neutral grip pulldown'],
       'Close-Grip Lat Pulldown': ['close grip pulldown'],
@@ -144,8 +152,8 @@ describe('search', () => {
     expect(search('plate loaded t bar')).toEqual(['Chest-Supported T-Bar Row']);
     expect(two('t bar')).toEqual(['T-Bar Row', 'Chest-Supported T-Bar Row']);
     expect(two('t bar row')).toEqual(['T-Bar Row', 'Chest-Supported T-Bar Row']);
-    // The standing machine is second here once it is in the library.
-    expect(search('t bar row machine')).toEqual(['Chest-Supported T-Bar Row']);
+    expect(two('t bar row machine')).toEqual(['Chest-Supported T-Bar Row', 'Standing T-Bar Row Machine']);
+    expect(search('standing t bar')).toEqual(['Standing T-Bar Row Machine']);
   });
 
   it('unchanged first results', () => {
@@ -172,7 +180,7 @@ describe('muscles', () => {
 });
 
 describe('what the app suggests', () => {
-  it('soreAreasOf: the nine new entries', () => {
+  it('soreAreasOf: the ten new entries', () => {
     const PAIRS: [SoreArea, string][] = [
       ['shoulder', 'plate_loaded_shoulder_press'],
       ['shoulder', 'single_arm_machine_shoulder_press'],
@@ -180,6 +188,7 @@ describe('what the app suggests', () => {
       ['shoulder', NECK],
       ['elbow', 'smith_machine_close_grip_bench_press'],
       ['wrist', 'smith_machine_front_squat'],
+      ['lower_back', 'plate_loaded_t_bar_row'],
       ['lower_back', 'smith_machine_romanian_deadlift'],
       ['knee', 'smith_machine_reverse_lunge'],
       ['knee', 'smith_machine_bulgarian_split_squat'],
@@ -231,7 +240,7 @@ describe('the other places that read an exercise', () => {
 
   it('In use names the new machines: Machine, Cable, EZ bar', () => {
     const kit = (key: string) => inUseKit({ name: entry(key).name, key, equipment: entry(key).equipment });
-    expect(['pendulum_squat', 'neutral_grip_lat_pulldown', 'ez_bar_upright_row'].map(kit)).toEqual(['Machine', 'Cable', 'EZ bar']);
+    expect(['plate_loaded_t_bar_row', 'neutral_grip_lat_pulldown', 'ez_bar_upright_row'].map(kit)).toEqual(['Machine', 'Cable', 'EZ bar']);
   });
 
   it('import suggests Pendulum Squat for "Pendulum Squat (Machine)" and still Seated Cable Row for "Seated Cable Row - V Grip (Cable)"', () => {
