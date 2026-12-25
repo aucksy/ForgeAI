@@ -30,6 +30,13 @@ describe('gym export (D8)', () => {
     expect(sheet('Enquiries')).toHaveLength(1);
   });
 
+  it('R-1207: a friend’s free days keep the name, without the mark of the panel', () => {
+    const notes = 'Paid cash\n+7 days (Reward - Bring a friend: Ravi Kumar #a1b2c3): 2026-10-31 -> 2026-11-07';
+    const withNote = { ...snap, memberships: [{ ...snap.memberships[0]!, notes }] };
+    const rows = gymExportSheets(withNote, new Date('2026-10-21T10:00:00Z')).find((s) => s.name === 'Memberships')!.rows;
+    expect(rows[1]).toContain('Paid cash\n+7 days (Reward - Bring a friend: Ravi Kumar): 2026-10-31 -> 2026-11-07');
+  });
+
   it('money in rupees, names next to their rows, voided payments kept and marked', () => {
     expect(sheet('Payments')[1].slice(0, 5)).toEqual(['R-2026-27/1', 'Asha Verma', 'm1', '2026-10-01', 2000]);
     expect(sheet('Payments')[2]).toContain('(removed member)');
@@ -39,9 +46,18 @@ describe('gym export (D8)', () => {
     expect(sheet('Members')[1].at(-1)).toBe(true);
   });
 
+  it('R-1202: clock times are India time, and the file says so', () => {
+    expect(sheet('Check-ins')[1]).toEqual(['Asha Verma', 'm1', '2026-10-02', '2026-10-02 07:00', 'desk']);
+    const about = Object.fromEntries(sheet('About') as [string, unknown][]);
+    expect(about['Downloaded on']).toBe('2026-10-21 15:30');
+    expect(about.Money).toBe('In rupees. Dates are year-month-day. Times are India time.');
+  });
+
   it('a file name any phone or computer accepts', () => {
     expect(exportFileBase('Shakti Gym', new Date('2026-10-21T10:00:00Z'))).toBe('Shakti Gym data 2026-10-21');
     expect(exportFileBase('A/B: "Gym"*', new Date('2026-10-21T10:00:00Z'))).toBe('A B Gym data 2026-10-21');
+    // R-1202: 1:00 am in India is still the day before in UTC.
+    expect(exportFileBase('Shakti Gym', new Date('2026-10-20T19:30:00Z'))).toBe('Shakti Gym data 2026-10-21');
     expect(exportFileBase('???', new Date('2026-10-21T10:00:00Z'))).toBe('Gym data 2026-10-21');
   });
 });

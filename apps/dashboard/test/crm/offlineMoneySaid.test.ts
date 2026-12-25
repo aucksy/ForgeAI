@@ -203,11 +203,15 @@ describe('the words', () => {
     expect(HELD_MONEY_SHORT_WORDS).toBe('A payment or plan of this member is not saved. Open their page first.');
   });
   it('the question before a removal', () => {
-    const h = { memberName: 'Asha Verma', moneyWithIt: { amountP: 200_000, at: NOW, n: 1 }, planWithIt: true };
-    expect(removeHeldWords(h)).toBe('Remove Asha Verma from this device for good? Their plan and ₹2,000 taken on 23 Dec 2026 will be gone too. They were never saved.');
-    expect(removeHeldWords({ ...h, moneyWithIt: { amountP: 250_000, at: NOW, n: 2 } })).toBe('Remove Asha Verma from this device for good? Their plan and ₹2,500 taken in 2 payments will be gone too. They were never saved.');
+    const h = { memberName: 'Asha Verma', moneyWithIt: { amountP: 200_000, at: NOW, n: 1 }, planWithIt: true, hasReceipt: false, memberMissing: false };
+    expect(removeHeldWords(h)).toBe('Remove Asha Verma from this device for good? Their plan and ₹2,000 taken on 23 Dec 2026 will be gone too. They were never saved. The member may have a receipt for this money. Tell them first.');
+    expect(removeHeldWords({ ...h, moneyWithIt: { amountP: 250_000, at: NOW, n: 2 } })).toBe('Remove Asha Verma from this device for good? Their plan and ₹2,500 taken in 2 payments will be gone too. They were never saved. The member may have a receipt for this money. Tell them first.');
     expect(removeHeldWords({ ...h, moneyWithIt: null })).toBe('Remove Asha Verma from this device for good? Their plan will be gone too. It was never saved.');
     expect(removeHeldWords({ ...h, moneyWithIt: null, planWithIt: false })).toBe('Remove it from this device for good? It was never sent, so it will be gone.');
+    // R-1207: a refused receipt may be in the member's hands already.
+    const receipt = { ...h, moneyWithIt: null, planWithIt: false, hasReceipt: true };
+    expect(removeHeldWords(receipt)).toBe('Remove it from this device for good? It was never sent, so it will be gone. The member may have this receipt. Tell them, or tap “Save as cancelled receipt” instead.');
+    expect(removeHeldWords({ ...receipt, memberMissing: true })).toBe('Remove it from this device for good? It was never sent, so it will be gone. The member may have a receipt for this money. Tell them first.');
     expect(heldMemberMoneyWords(h)).toBe('₹2,000 taken on 23 Dec 2026 waits with this member and is not saved.');
     expect(heldMemberMoneyWords({ ...h, moneyWithIt: null })).toBeNull();
   });
@@ -270,7 +274,7 @@ describe('a refused payment', () => {
     }
   });
 
-  it('removing it takes only that one thing; its question is as today', async () => {
+  it('removing it takes only that one thing', async () => {
     const { desk, asha, server } = await refusedPayment();
     await desk.refresh();
     await offline(server, desk);

@@ -9,7 +9,7 @@
  * logic/askQuestions.ts.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { usePanelRefresh } from '../usePanelRefresh';
 
@@ -30,7 +30,7 @@ import * as questionsApi from '../../shop/questionsApi';
 import { useCrm } from '../../store';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, Row, SectionTitle, TextField, color, font, space } from '../kit';
 import { navigate } from '../router';
-import { refreshQuestionCount } from '../QuestionParts';
+import { questionCountFor, refreshQuestionCount, subscribeQuestionCountChange } from '../QuestionParts';
 
 type Load =
   | { state: 'loading' }
@@ -73,6 +73,16 @@ export function QuestionsScreen() {
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
+
+  // R-1256: a new question while the page is open, as on Member messages: the count of the menu moves first, and when it no
+  // longer matches the page, the page reads the list again. A half-typed reply stays.
+  const openNow = useSyncExternalStore(subscribeQuestionCountChange, () => questionCountFor(key));
+  const pageOpen = useRef<number | null>(null);
+  pageOpen.current = load.state === 'ready' ? load.data.open : null;
+  useEffect(() => {
+    const shown = pageOpen.current;
+    if (openNow !== null && shown !== null && openNow !== shown) void fetchList();
+  }, [openNow, fetchList]);
 
   const parts = useMemo(() => (load.state === 'ready' ? splitQuestions(load.data.questions) : null), [load]);
 

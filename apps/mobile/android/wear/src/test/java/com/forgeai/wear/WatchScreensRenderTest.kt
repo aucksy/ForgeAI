@@ -2,19 +2,45 @@ package com.forgeai.wear
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Recomposer
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.math.hypot
 
 /**
@@ -86,6 +112,12 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
      * The ink near the round edge is checked by [checkRoundCapture].
      */
     val onGlass: List<String> = emptyList(),
+    /** F378: the one-time question about steps is still to ask. */
+    val askSteps: Boolean = false,
+    /** F378: tagged lines and the exact words they must show. */
+    val words: Map<String, String> = emptyMap(),
+    /** R-1171: the number on a question; null = no number. */
+    val askStep: String? = null,
   )
 
   /** Each screen in its active and its ambient form. */
@@ -114,11 +146,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           askHeartRate = s.askHeartRate,
           askAlerts = s.askAlerts,
           alertsAlarmOnly = s.alertsAlarmOnly,
+          askStep = s.askStep,
           phoneConnected = s.phoneConnected,
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
           bpmAgeMs = s.bpmAgeMs,
           news = s.news,
+          askSteps = s.askSteps,
         )
       } }
     }
@@ -132,6 +166,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
     for (tag in s.onGlass) checkOnGlass(file.name, tag, size.px.toFloat())
+    for ((tag, words) in s.words) assertEquals("${file.name}: the words of \"$tag\"", words, TextFit.shown[tag])
   }
 
   /** R-730: [tag]'s line is where the member can read it on a round screen [w] px wide ([Shot.onGlass]). */
@@ -210,9 +245,29 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun nothingOpen() = both("07-nothing-open", Shot(idle, ring = false, bpm = null))
 
-  @Test fun permissionHeartRate() = both("08-permission-heart-rate", Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true))
+  // R-1171: the three pages with the numbers of a new watch where "Alarms & reminders" are off.
+  @Test fun permissionHeartRate() = both(
+    "08-permission-heart-rate",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3", words = mapOf("step" to "1 of 3", "title" to "Heart rate")),
+  )
 
-  @Test fun permissionAlerts() = both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true))
+  /** R-1171: one question only has no number. */
+  @Test fun permissionHeartRateAlone() = both(
+    "08b-permission-heart-rate-alone",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, present = listOf("title", "reason"), absent = listOf("step")),
+  )
+
+  /** R-1171: both questions are left and a set is open: the set, and nothing of a question ("step", "title", "reason"). */
+  @Test fun questionsLeftInAWorkout() = both(
+    "08c-questions-left-in-a-workout",
+    Shot(
+      workout("Bench Press", betweenSet), ring = true, bpm = null, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3",
+      present = listOf("exercise"), absent = listOf("step", "title", "reason"),
+    ),
+  )
+
+  @Test fun permissionAlerts() =
+    both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true, askStep = "2 of 3", words = mapOf("step" to "2 of 3", "title" to "Rest alerts")))
 
   @Test fun heartRateDeclined() = both("10-heart-rate-declined", Shot(resting(), ring = true, bpm = null, hrAllowed = false))
 
@@ -237,7 +292,10 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // R-269: right after Finish on the phone (saved 1 s ago).
   @Test fun workoutSaved() = both("14-workout-saved", Shot(idle.copy(savedAt = now - 1_000L), ring = false, bpm = null))
 
-  @Test fun permissionAlarmsOnly() = both("09b-permission-alarms", Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true))
+  @Test fun permissionAlarmsOnly() = both(
+    "09b-permission-alarms",
+    Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", words = mapOf("step" to "3 of 3")),
+  )
 
   @Test fun allSetsDoneResting() = both(
     "x10-all-sets-done-resting",
@@ -325,6 +383,208 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // Never during a workout: the rest timer stays, the card waits.
   @Test fun newOnYourWatchWaitsForTheWorkout() =
     shot("17d-new-on-your-watch-not-during-rest", Shot(resting(), ring = true, news = news90, absent = newsTags), ambient = false)
+
+  // F378: the one-time question about steps, bright and dim: its words whole, and no "1 of 2" line (it stands alone).
+  private val stepsTags = listOf("title", "reason")
+
+  @Test fun permissionSteps() = both(
+    "21-permission-steps",
+    Shot(
+      idle, ring = false, askSteps = true, present = stepsTags, whole = stepsTags, onGlass = stepsTags, absent = listOf("step", "heart"),
+      words = mapOf("title" to "Steps", "reason" to "See your daily steps while you rest."),
+    ),
+  )
+
+  /**
+   * R-1179, Z9: "Not now" is a button of its own on each question: far enough from the button over it, as wide as it,
+   * whole on the glass, and with an outline that is drawn. Measured on the bright page (the dim one takes no tap).
+   */
+  @Test fun allowAndNotNowStandApart() {
+    val dp = size.px / size.dp.toFloat()
+    val scale = size.px / RingMath.DESIGN_PX
+    val pages = listOf(
+      "heart-rate" to Triple(true, false, false),
+      "alerts" to Triple(false, true, false),
+      "alarms" to Triple(false, true, true),
+      "steps" to Triple(false, false, false),
+    )
+    for ((page, ask) in pages) {
+      val (heartRate, alerts, alarmOnly) = ask
+      val file = File(out, "${size.name}-22-apart-$page.png")
+      val pills = mutableMapOf<String, Rect>()
+      captureRoboImage(file.absolutePath) {
+        val root = LocalView.current as RootForTest
+        Box(
+          Modifier.onGloballyPositioned {
+            for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+              val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
+              if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+            }
+          },
+        ) {
+          WatchScreen(
+            idle,
+            132.0,
+            HeartRate.Status.READING,
+            hrAllowed = !heartRate,
+            ambient = false,
+            now = now,
+            askHeartRate = heartRate,
+            askAlerts = alerts,
+            alertsAlarmOnly = alarmOnly,
+            askStep = if (heartRate || alerts) "2 of 3" else null,
+            askSteps = !heartRate && !alerts,
+          )
+        }
+      }
+      val name = file.name
+      val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
+      val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val free = (notNow.top - allow.bottom) / dp
+      assertTrue("$name: only $free dp free between the two buttons", free >= 9.5f)
+      val apart = (notNow.center.y - allow.center.y) / dp
+      assertTrue("$name: only $apart dp from the middle of one to the middle of the other", apart >= 31.5f)
+      assertEquals("$name: the left edges", allow.left, notNow.left, 1.5f)
+      assertEquals("$name: the right edges", allow.right, notNow.right, 1.5f)
+      // Whole on the round glass: the far side of each round end is inside it.
+      val c = size.px / 2f
+      for ((tag, b) in pills) for (x in listOf(b.left + b.height / 2f, b.right - b.height / 2f)) {
+        val far = hypot(x - c, b.center.y - c) + b.height / 2f
+        assertTrue("$name: \"$tag\" $b runs past the edge of the glass", far <= c)
+      }
+      // The outline (2 px of the design) is there on each side, and the button is not filled.
+      val img = BitmapFactory.decodeFile(file.absolutePath)
+      fun light(x: Float, y: Float): Int {
+        val p = img.getPixel(x.toInt().coerceIn(0, img.width - 1), y.toInt().coerceIn(0, img.height - 1))
+        return maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF)
+      }
+      val sides = mapOf(
+        "upper" to light(notNow.center.x, notNow.top + 1f * scale),
+        "lower" to light(notNow.center.x, notNow.bottom - 1f * scale),
+        "left" to light(notNow.left + 1f * scale, notNow.center.y),
+        "right" to light(notNow.right - 1f * scale, notNow.center.y),
+      )
+      for ((side, l) in sides) assertTrue("$name: no outline on the $side side ($l)", l > 60)
+      assertTrue("$name: \"Not now\" is filled", light(notNow.center.x, notNow.top + 7f * scale) < 30)
+    }
+  }
+
+  /** The four questions, by the name that their answers get in [tapTheButtons]. */
+  private val questions = listOf("heart rate", "alerts", "alarms", "steps")
+
+  /** What a real touch answers on the [page]: the lower half of the upper button, then the upper half of "Not now", then the words. */
+  private class Taps(val onAllow: List<String>, val onNotNow: List<String>, val onTheWords: List<String>)
+
+  /**
+   * Real touches on the real [WatchScreen], in the way of RestTapTest (its own frames, so no test waits for the loop that
+   * all tests share). The places are read from the page itself, bright or dim.
+   */
+  private fun tapTheButtons(page: String, ambient: Boolean): Taps {
+    val name = "${size.name}, $page${if (ambient) ", dim" else ""}"
+    val answers = mutableListOf<String>()
+    var root: RootForTest? = null
+    val controller = Robolectric.buildActivity(ComponentActivity::class.java).create()
+    val activity = controller.get()
+    activity.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    activity.window.setDecorFitsSystemWindows(false)
+    val main = Handler(Looper.getMainLooper()).asCoroutineDispatcher().immediate
+    val frames = BroadcastFrameClock()
+    val recomposer = Recomposer(main + frames)
+    val drawing = CoroutineScope(main + frames).launch { recomposer.runRecomposeAndApplyChanges() }
+
+    fun pass(ms: Long) {
+      shadowOf(Looper.getMainLooper()).idle()
+      frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000L)
+      shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    }
+    activity.setContent(parent = recomposer) {
+      root = LocalView.current as RootForTest
+      WatchScreen(
+        idle,
+        132.0,
+        HeartRate.Status.READING,
+        hrAllowed = page != "heart rate",
+        ambient = ambient,
+        now = now,
+        askHeartRate = page == "heart rate",
+        onAllowHeartRate = { answers.add("heart rate: allow") },
+        onSkipHeartRate = { answers.add("heart rate: not now") },
+        askAlerts = page == "alerts" || page == "alarms",
+        alertsAlarmOnly = page == "alarms",
+        onAllowAlerts = { answers.add("$page: allow") },
+        onSkipAlerts = { answers.add("$page: not now") },
+        askStep = if (page == "steps") null else "2 of 3",
+        askSteps = page == "steps",
+        onAllowSteps = { answers.add("steps: allow") },
+        onSkipSteps = { answers.add("steps: not now") },
+      )
+    }
+    try {
+      controller.start().postCreate(null).resume().visible()
+      repeat(2) { pass(50L) }
+      val content = activity.findViewById<ViewGroup>(android.R.id.content)
+      val pills = mutableMapOf<String, Rect>()
+      for (node in root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+        val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
+        if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+      }
+      val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
+      val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val scale = size.px / RingMath.DESIGN_PX
+      // Both are whole on this window, else the places below would be wrong.
+      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 52f * scale, b.height, 2f)
+
+      fun tap(x: Float, y: Float): List<String> {
+        answers.clear()
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+          val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+          e.source = InputDevice.SOURCE_TOUCHSCREEN
+          content.dispatchTouchEvent(e)
+          e.recycle()
+          pass(if (action == MotionEvent.ACTION_DOWN) 40L else 400L)
+        }
+        return answers.toList()
+      }
+      return Taps(
+        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f),
+        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f),
+        // Compose lets a small button answer up to 48 dp high: this is over that.
+        onTheWords = tap(allow.center.x, allow.top - 45f * scale),
+      )
+    } finally {
+      controller.pause().stop().destroy()
+      recomposer.cancel()
+      drawing.cancel()
+      shadowOf(Looper.getMainLooper()).idle()
+    }
+  }
+
+  /**
+   * R-1179, Z9: a wet finger on the lower half and the lower edge of "Allow" allows, one on the upper edge and the upper
+   * half of "Not now" says not now, each one time. Red when the two answers are swapped or one button reaches over the other.
+   */
+  @Test fun theTouchedButtonIsTheOneThatAnswers() {
+    for (page in questions) {
+      val t = tapTheButtons(page, ambient = false)
+      assertEquals("${size.name}, $page", List(2) { "$page: allow" }, t.onAllow)
+      assertEquals("${size.name}, $page", List(2) { "$page: not now" }, t.onNotNow)
+      // Negative: the words over the buttons answer nothing.
+      assertEquals("${size.name}, $page", emptyList<String>(), t.onTheWords)
+    }
+  }
+
+  /** R-1179, still works: the questions. The same places on the dim page answer nothing (bright, they do: the test above). */
+  @Test fun theDimQuestionTakesNoTap() {
+    for (page in questions) {
+      val t = tapTheButtons(page, ambient = true)
+      assertEquals("${size.name}, $page, dim", emptyList<String>(), t.onAllow + t.onNotNow + t.onTheWords)
+    }
+  }
+
+  // Never during a workout: the rest timer stays, the question waits.
+  @Test fun permissionStepsWaitsForTheWorkout() =
+    shot("21b-permission-steps-not-during-rest", Shot(resting(), ring = true, askSteps = true, absent = stepsTags), ambient = false)
 
   @Test fun longOvertime() = both("x9-long-overtime", Shot(workout("Bench Press", restSet).copy(overAt = now - 3_725_000L), ring = false))
 }

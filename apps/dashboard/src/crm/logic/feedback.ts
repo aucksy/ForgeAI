@@ -38,11 +38,25 @@ export const FEEDBACK_WORDS = {
     'When you send, Claude, an AI from Anthropic (USA), may read your message and which page you are on, to write a quick answer. We never send it your name or phone number.',
   // F209: the owner's way to more AI credits when an answer came from the help pages for want of credits.
   getCredits: 'Open AI Assistant',
+  // R-1202: with no credits the assistant led back to Help. This button starts the message to us; it sends nothing.
+  askCredits: 'Ask for credits',
+  creditsStart: 'Please add AI credits to our gym. How many we want: ',
+  /** The server's sentence (deploy/panel/helpPages.js): left out once he asked. */
+  serverAsk: ' To get more, write to us here how many credits you want.',
+  creditsAsked: 'We have your message about AI credits.',
   empty: 'Write something first.',
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
   /** R-946 (owner-approved 9 Dec 2026): no answer came back, so it may have been saved; sending again is safe (once id). */
   notConfirmed: 'We could not confirm this was sent. Try again.',
 } as const;
+
+/** Words with "credit" that are not about AI credits: a credit card, selling on credit, the sessions of a PT pack. */
+const OTHER_CREDIT = /\bcredit\s*cards?\b|\bon\s+credit\b|\bpt[\s-]*credits?\b|क्रेडिट\s*(?:कार्ड|पर(?![\u0900-\u097F]))/gi;
+
+/** Is this message about AI credits? PURE. */
+export function asksForCredits(text: string): boolean {
+  return /\bai[\s-]*credit|\bcredits\b|\d\s*credit\b|क्रेडिट/i.test(text.replace(OTHER_CREDIT, ' '));
+}
 
 /**
  * T22 (R-277): the help box's answer. `id` is the saved message, `ai` false = the plain thanks. F209: `credits` is why

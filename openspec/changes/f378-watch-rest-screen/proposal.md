@@ -55,7 +55,7 @@ The time is a target for a watch in reach of the phone.
 | Watch, rest screen, next set has no numbers | (no line) | "Next: set 1 of 3 ›" |
 | Watch, rest screen, no next set, or the phone does not answer for 3 seconds | (no line; Skip was there) | "End rest ›" |
 | Watch, rest screen, for a screen reader | "Skip" | "End the rest and open the next set" |
-| Watch, new question | - | "Steps", "Shows the steps of your day while you rest.", "Allow", "Not now" (no "1 of ..." line) |
+| Watch, new question | - | "Steps", "See your daily steps while you rest.", "Allow", "Not now" (no "1 of ..." line) |
 | Privacy notice, "Your watch" | (nothing about steps) | "If you allow it on the watch, the watch also shows the steps it counted today, during a workout. MettleUp does not save or send your steps. You can turn this off in the watch's settings." |
 
 The privacy notice changes in English and Hindi. It goes live with a panel deploy, before the app release. The deploy needs his yes.
@@ -68,7 +68,7 @@ The privacy notice changes in English and Hindi. It goes live with a panel deplo
 - **Do most members need it?** Only members with a Wear OS watch see it. We have no count of them.
 - **Why not the steps of the phone?** The phone reads steps only while the MettleUp app is in front. With the phone in a pocket the number would stand still.
 - **What does it cost?** One more question on the watch. The number can differ from "Steps today" on the phone, because another device counted that one.
-  The help article says so.
+  The privacy notice says that the watch counts them itself.
 - **Do not hide the way out.** Hevy and Strong both let a member end a rest early. So the orange line is always there, with a small arrow, and it is the
   largest line under the countdown. The phone and the rest card on the watch keep their Skip.
 - **Battery:** the watch counts steps all day anyway. MettleUp only listens while its screen is open in a workout. Not measured yet.

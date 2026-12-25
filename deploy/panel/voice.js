@@ -61,6 +61,35 @@ export function cleanText(text, max = 2000) {
     .slice(0, max);
 }
 
+/** A short error code of another service (small letters with underscores), or 'none'. PURE. */
+export function codeWord(v) {
+  return typeof v === 'string' && v.length <= 60 && /^[a-z][a-z0-9]*(_[a-z0-9]+){1,6}$/.test(v) ? v : 'none';
+}
+
+const GOOGLE_WORDS = new Set(['INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'UNAUTHENTICATED', 'PERMISSION_DENIED', 'NOT_FOUND', 'RESOURCE_EXHAUSTED', 'INTERNAL', 'UNAVAILABLE', 'DEADLINE_EXCEEDED']);
+/** Google's own word for a refusal ("INVALID_ARGUMENT"), else codeWord, else 'none'. `text`: the answer as it came. PURE. */
+export function codeIn(text) {
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return 'none'; // quiet: an answer that is not JSON has no code; the status is logged
+  }
+  return GOOGLE_WORDS.has(body?.error?.status) ? body.error.status : codeWord(body?.error?.code ?? body?.error?.type ?? body?.code);
+}
+
+/** R-1249: a failed call of the AI for the log: the kind of error, the status and a short code. PURE. */
+export function aiFault(e) {
+  if (e instanceof SyntaxError) return 'SyntaxError: the answer was not JSON';
+  const status = Number.isInteger(e?.status) ? e.status : 'none';
+  return `${e?.constructor?.name ?? 'error'}, status ${status}, code ${codeWord(e?.error?.error?.type ?? e?.type)}`;
+}
+
+/** R-1249: the log keeps the status and a short code of a refused call. -> the code or 'none'. Never throws. */
+export async function errorCode(res) {
+  return codeIn(await res.text().catch(() => '')); // quiet: an unreadable body has no code; the status is logged
+}
+
 async function hashIp(ip, salt, day) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${day}:${ip}`));
   return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -143,12 +172,12 @@ export async function handleVoice(request, env, { now = new Date(), fetchImpl = 
     clearTimeout(timer);
   }
   if (res.status === 429) {
-    console.warn('[voice] Groq is busy (429)', (await res.text().catch(() => '')).slice(0, 200));
+    console.warn(`[voice] Groq is busy (429), code ${await errorCode(res)}`);
     return answer(429, { reason: 'busy', error: 'Too many people are speaking right now. Wait a minute and try again.' });
   }
   if (!res.ok) {
     // 404 = Groq retired the model (it did so without warning in Oct 2026): set var GROQ_MODEL.
-    console.error('[voice] Groq answered', res.status, (await res.text().catch(() => '')).slice(0, 300));
+    console.error(`[voice] Groq answered ${res.status}, code ${await errorCode(res)}`);
     return answer(502, { reason: 'failed', error: 'Could not turn your voice into text. Try again, or type.' });
   }
   const body = await res.json().catch(() => {

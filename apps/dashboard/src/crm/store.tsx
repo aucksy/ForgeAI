@@ -39,6 +39,7 @@ import { downloadTextFile } from './ui/download';
 import { emptySnapshot, LocalCrmData } from './data/local';
 import { todayISO, type DateISO } from './logic/dates';
 import { markFresh } from './logic/freshness';
+import { NEWS_GAP_MS, onNews } from './logic/panelNews';
 import { noteAccessChange } from './machines/accessChanges';
 import { color } from '../theme';
 import { buildMemberView } from './logic/membership';
@@ -87,13 +88,15 @@ interface CrmContextValue {
    * newest records (the `snapshot` of the running tap is an old one). Throws when the server cannot be reached.
    */
   freshSnapshot: () => Promise<CrmSnapshot>;
+  /** R-1199: the same, with the ids of the records that still wait on this device (the server does not have them). */
+  freshRecords: () => Promise<{ snapshot: CrmSnapshot; waitingIds: ReadonlySet<string> }>;
   createMember: (draft: MemberDraft) => Promise<Member>;
   /** Import: many members in one save (see CrmData.createMembers). */
   createMembers: (drafts: readonly MemberDraft[]) => Promise<Member[]>;
   /** Data migration: imported memberships and receipts (see CrmData.importTerms). */
   importTerms: (items: readonly ImportTermItem[], importId: string) => Promise<ImportTermsResult>;
   undoImport: (importId: string) => Promise<UndoImportResult>;
-  updateMember: (id: string, patch: Partial<MemberDraft>) => Promise<Member>;
+  updateMember: (id: string, patch: Partial<MemberDraft>, moveFrom?: string | null) => Promise<Member>;
   setMemberArchived: (id: string, archived: boolean) => Promise<void>;
   createPlan: (draft: PlanDraft) => Promise<void>;
   updatePlan: (id: string, patch: Partial<PlanDraft>) => Promise<void>;
@@ -113,9 +116,10 @@ interface CrmContextValue {
   updateEnquiry: (id: string, patch: EnquiryPatch) => Promise<void>;
   addExpense: (draft: ExpenseDraft) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
-  extendMembership: (id: string, days: number, reason: string) => Promise<void>;
+  /** R-1201: `pause` = the days a member asked for in the app (data/adapter.ts). */
+  extendMembership: (id: string, days: number, reason: string, pause?: { from: string; to: string }) => Promise<void>;
   /** R-1182: the days given by hand were this pause request (its mark in the plan's notes; no change of days). */
-  markPauseByHand: (membershipId: string, requestId: string) => Promise<void>;
+  markPauseByHand: (membershipId: string, requestId: string, pause?: { from: string; to: string }) => Promise<void>;
   moveMembershipStart: (id: string, newStart: string) => Promise<void>;
   /** R-893: "Remind me later" on the Due amount reminders card. */
   snoozeFeeDue: (id: string, day: DateISO, who: { id: string | null; name: string | null }) => Promise<void>;
@@ -283,7 +287,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     await reload();
   }, [db, reload]);
 
-  const freshSnapshot = useCallback(async () => {
+  const freshRecords = useCallback(async () => {
     try {
       if (db.refresh) {
         await db.refresh();
@@ -291,11 +295,12 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       }
       const snap = await db.load();
       setSnapshot(snap);
-      return snap;
+      return { snapshot: snap, waitingIds: new Set(db.deskState?.().waitingIds ?? []) };
     } finally {
       syncOffline();
     }
   }, [db, syncOffline]);
+  const freshSnapshot = useCallback(async () => (await freshRecords()).snapshot, [freshRecords]);
 
   // Online records: pick up what other devices saved — every few seconds while this tab is in
   // front, and at once when it comes back. Only a real change redraws the screens.
@@ -303,9 +308,13 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     const refresh = db.refresh?.bind(db);
     if (!refresh) return;
     let busy = false;
+    // R-1256: an alert came in: look at once, but not twice in NEWS_GAP_MS; one that comes during a look gets a look after it.
+    let last = -Infinity;
+    let soon: number | null = null;
     const tick = async () => {
       if (busy || document.visibilityState !== 'visible') return;
       busy = true;
+      last = Date.now();
       try {
         if (await refresh()) setSnapshot(await db.load());
         markFresh('records');
@@ -316,6 +325,20 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         syncOffline();
       }
     };
+    const heard = () => {
+      if (soon !== null) return;
+      const left = busy ? NEWS_GAP_MS : last + NEWS_GAP_MS - Date.now();
+      if (left <= 0) {
+        void tick();
+        return;
+      }
+      soon = window.setTimeout(() => {
+        soon = null;
+        if (busy) heard();
+        else void tick();
+      }, left);
+    };
+    const offNews = onNews(heard);
     const timer = window.setInterval(() => void tick(), REFRESH_MS);
     const onShow = () => void tick();
     window.addEventListener('focus', onShow);
@@ -323,6 +346,8 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     // R-55: the internet is back: look at once (not up to 15 s later).
     window.addEventListener('online', onShow);
     return () => {
+      offNews();
+      if (soon !== null) window.clearTimeout(soon);
       window.clearInterval(timer);
       window.removeEventListener('focus', onShow);
       document.removeEventListener('visibilitychange', onShow);
@@ -424,11 +449,12 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       reload,
       refreshNow,
       freshSnapshot,
+      freshRecords,
       createMember: (draft) => mutate((a) => a.createMember(draft)),
       createMembers: (drafts) => mutate((a) => a.createMembers(drafts)),
       importTerms: (items, importId) => mutate((a) => a.importTerms(items, importId)),
       undoImport: (importId) => mutate((a) => a.undoImport(importId)),
-      updateMember: (id, patch) => mutate((a) => a.updateMember(id, patch)),
+      updateMember: (id, patch, moveFrom) => mutate((a) => a.updateMember(id, patch, moveFrom)),
       // F103 step 2 (entry machines): each act that can change who may come in tells the machine job
       // (ui/EntryMachineJob.tsx), which does nothing while the gym has no machine.
       setMemberArchived: async (id, archived) => {
@@ -460,11 +486,11 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       updateEnquiry: async (id, patch) => void (await mutate((a) => a.updateEnquiry(id, patch))),
       addExpense: async (draft) => void (await mutate((a) => a.addExpense(draft))),
       removeExpense: async (id) => void (await mutate((a) => a.removeExpense(id))),
-      extendMembership: async (id, days, reason) => {
-        await mutate((a) => a.extendMembership(id, days, reason));
+      extendMembership: async (id, days, reason, pause) => {
+        await mutate((a) => a.extendMembership(id, days, reason, pause));
         noteAccessChange({ membershipId: id });
       },
-      markPauseByHand: async (membershipId, requestId) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId))),
+      markPauseByHand: async (membershipId, requestId, pause) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId, pause))),
       moveMembershipStart: async (id, newStart) => {
         await mutate((a) => a.moveMembershipStart(id, newStart));
         noteAccessChange({ membershipId: id });
@@ -501,7 +527,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         }
       },
     };
-  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, freshSnapshot, mutate, db, desk, syncOffline, prepareOffline]);
+  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, freshSnapshot, freshRecords, mutate, db, desk, syncOffline, prepareOffline]);
 
   const sendAgain = useCallback(async () => {
     try {

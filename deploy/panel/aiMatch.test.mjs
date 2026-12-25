@@ -168,6 +168,11 @@ test('masks mobiles, Aadhaar, long numbers, emails and PAN; keeps dates, money a
   assert.equal(maskCell('2345 6789 0123'), '23XXXXXXXX23');
   assert.equal(maskCell('ramesh.g@gmail.com'), '[email]');
   assert.equal(maskCell('pan ABCDE1234F ok'), 'pan [PAN] ok');
+  assert.equal(maskCell('mail:a.b@x.in,c@y.in or p@q@r'), 'mail:[email],[email] or [email]@r');
+  // R-1255: a long text without "@" took 77 seconds on a laptop; now it is read one time.
+  const from = Date.now();
+  assert.equal(maskCell('a'.repeat(200_000)).length, 60);
+  assert.ok(Date.now() - from < 5_000);
   // R-1241: the same rule as maskCell in apps/dashboard/src/crm/logic/aiImport.ts.
   for (const pan of ['ABCPE 1234 F', 'ABCPE-1234-F', 'ABCDE१२३४F', 'ABCPE\u20131234\u2013F', 'ABCPE/1234/F']) assert.equal(maskCell(pan), '[PAN]', pan);
   for (const id of ['2345\u20136789\u20130124', '2345,6789,0124', '2345_6789_0124']) assert.equal(maskCell(id), '23XXXXXXXX24', id);

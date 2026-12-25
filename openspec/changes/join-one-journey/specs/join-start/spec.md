@@ -78,10 +78,6 @@ The app SHALL count Play's answer as read only when Play really answered. A fail
 - **WHEN** the member scanned the QR, waits for WhatsApp, and Play answers now
 - **THEN** no second join screen opens, and the running join goes on
 
-#### Scenario: reset or erased on the welcome, came by the QR
-- **WHEN** the owner reset the person, or the person tapped "Erase and start fresh", and the app was opened or installed by the gym's QR
-- **THEN** the new member screens open, and after sign-in "Join {gym}" opens
-
 #### Scenario: Play does not say when the link was tapped
 - **WHEN** the install is less than 7 days old and Play gives a gym code but no tap time
 - **THEN** "Join {gym}" opens on the welcome; a set-up app with no gym only shows its card on the Gym tab; a phone in another gym sees nothing

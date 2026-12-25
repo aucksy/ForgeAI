@@ -189,6 +189,32 @@ test('the app was deleted: the card can say so, and nothing is sent there again;
   assert.equal(w.app.length, 1);
 });
 
+test('R-1249: a phone that is not added, or not taken off, gets a second Log line "Not saved"; a browser that joins gets one line', async () => {
+  const w = await hq();
+  const actions = () => w.logged.splice(0).map((l) => l.p_action);
+  assert.equal((await w.ask('/api/app-phone', { what: 'yes', id: 999 })).status, 400);
+  assert.deepEqual(actions(), ['alarm_phone_on', 'alarm_phone_on_not_saved']);
+  const put = w.env.BACKUP.put;
+  w.env.BACKUP.put = async () => { throw new Error('store down'); };
+  assert.notEqual((await w.ask('/api/app-phone', { what: 'off' })).status, 200);
+  assert.deepEqual(actions(), ['alarm_phone_off', 'alarm_phone_off_not_saved']);
+  w.env.BACKUP.put = put;
+  const mine = await browserPhone();
+  assert.equal((await w.ask('/api/alarm-phone', mine)).isNew, true);
+  assert.equal((await w.ask('/api/alarm-phone', mine)).isNew, false);
+  assert.deepEqual(actions(), ['alarm_phone_on'], 'a known browser writes no new line');
+  // The push service refuses the browser: two lines, with the reason, and the browser is not kept.
+  await w.ask('/api/alarm-phone', await browserPhone('dead'));
+  assert.deepEqual(w.logged.splice(0).map((l) => [l.p_action, l.p_reason]), [['alarm_phone_on', null], ['alarm_phone_on_not_saved', 'The push service did not take the phone']]);
+  assert.ok(![...w.kv.values()].some((v) => String(v).includes('/dead')));
+  // Saved, then an old phone cannot be taken out: the browser rings, so no line says "Not saved".
+  const del = w.env.BACKUP.delete;
+  w.env.BACKUP.delete = async () => { throw new Error('store down'); };
+  assert.equal((await w.ask('/api/alarm-phone', { ...(await browserPhone('second')), was: mine.endpoint })).isNew, true);
+  w.env.BACKUP.delete = del;
+  assert.deepEqual(actions(), ['alarm_phone_on']);
+});
+
 test('"Take this phone off" and "Sign out of all devices": no alarm, also when an alarm of the same minute writes late', async () => {
   const w = await hq();
   await w.addMine();

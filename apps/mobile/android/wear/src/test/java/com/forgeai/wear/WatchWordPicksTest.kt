@@ -22,20 +22,33 @@ class WatchWordPicksTest {
   }
 
   @Test fun theTipNamesTheCrown() {
-    assertEquals("Tap a number, then turn the crown", WatchCopy.DIAL_TIP)
+    // R-1179: the crown works with no tap (R-455), so it stands first.
+    assertEquals("Turn the crown for reps, tap for weight", WatchCopy.DIAL_TIP)
+    // The tip names the number that a turn changes on this set: the rule of the crown itself.
+    val repsOnly = e.copy(wOn = false, w = null)
+    val weightOnly = e.copy(rOn = false, r = null)
+    assertEquals("Turn the crown for reps, tap for weight", WatchCopy.dialTip(e))
+    assertEquals(Adjust.REPS, LogMath.crownPick(e))
+    assertEquals("Turn the crown to change the reps", WatchCopy.dialTip(repsOnly))
+    assertEquals(Adjust.REPS, LogMath.crownPick(repsOnly))
+    assertEquals("Turn the crown to change the weight", WatchCopy.dialTip(weightOnly))
+    assertEquals(Adjust.WEIGHT, LogMath.crownPick(weightOnly))
+    for (tip in listOf(WatchCopy.DIAL_TIP, WatchCopy.DIAL_TIP_REPS, WatchCopy.DIAL_TIP_WEIGHT)) assertEquals(tip, 0, tip.indexOf("Turn the crown"))
   }
 
   @Test fun theRestScreenSaysWhichSetIsNext() {
-    assertEquals("Next: set 3 of 4, 62.5 kg × 8", WatchCopy.restNext(card("Set 3 of 4"), warm = false))
-    assertEquals("Next: final set, 62.5 kg × 8", WatchCopy.restNext(card("Set 4 of 4"), warm = false))
+    // R-1177 (F604): never which set it is, only what kind it is.
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card("Set 3 of 4"), warm = false))
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card("Set 4 of 4"), warm = false))
+    assertEquals("Next: drop set, 40 kg × 10", WatchCopy.restNext(card("Set 4 of 4 · drop", "40 kg × 10"), warm = false))
     assertEquals("Next: warm-up, 20 kg × 10", WatchCopy.restNext(card("Warm-up 1 of 2", "20 kg × 10"), warm = true))
     // No set count from the phone: the numbers alone.
     assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card(""), warm = false))
     assertNull(WatchCopy.restNext(card("Set 3 of 4", ""), warm = false))
   }
 
-  @Test fun theSetScreenKeepsItsSetCount() {
-    // "Final set" is only for the rest screen; the set screen still reads "Set 4 of 4".
+  @Test fun theCardKeepsThePhonesLabel() {
+    // R-1177: the label stays for the rules of the watch; no logging page draws it.
     assertEquals("Set 4 of 4", card("Set 4 of 4").setLabel)
   }
 

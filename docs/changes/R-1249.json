@@ -1,0 +1,94 @@
+{
+  "id": "R-1249",
+  "title": "Six small server repairs: the reply pop-up, the Log of HQ, speech that is refused, true words, the Razorpay check, short log lines",
+  "lane": "standard",
+  "family": "a result is written down, counted or forgotten before it is known",
+  "findings": [
+    "openspec/changes/server-small-repairs"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/hq/alarmPhones.js",
+    "deploy/hq/api.js",
+    "deploy/hq/appPhone.test.mjs",
+    "deploy/hq/english.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/web.js",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/assist.js",
+    "deploy/panel/assistCredits.test.mjs",
+    "deploy/panel/brokenBody.test.mjs",
+    "deploy/panel/help.js",
+    "deploy/panel/help.test.mjs",
+    "deploy/panel/razorpayExit.test.mjs",
+    "deploy/panel/razorpayTestMode.check.mjs",
+    "deploy/panel/voice.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1249.json",
+    "docs/system-map/features.json",
+    "openspec/changes/server-small-repairs"
+  ],
+  "screens": [
+    "HQ Feedback",
+    "HQ Log",
+    "AI Assistant (speaking)"
+  ],
+  "neighbour_screens": [
+    "HQ Leads",
+    "HQ Messages",
+    "AI Assistant (typing)",
+    "Help and feedback (member app)"
+  ],
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/server-small-repairs/proposal.md, root cause; every change that deploy/hq/api.js makes in the web database (twelve) and both voice routes read"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design: words in HQ, no new part on any screen (openspec/changes/server-small-repairs/design.md)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/server-small-repairs/review.md: 15 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "24 Dec 2026, 18:41 to 18:45 IST, one file at a time: on the old code hq.test.mjs 7 red, appPhone 1, logic 1, assistCredits 5, brokenBody 3, help 1, razorpayExit 1; on the new code all green (hq 67, appPhone 12, logic 42, assistCredits 11, assist 21, assistPlan 12, aiMatch 32, brokenBody 11, voice 11, help 23, razorpayExit 2, signOutAll 10, alarmPhones 20)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic read plan and code on 24 Dec 2026, 15 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the four drawn HQ pages (r1249-01 to 04 of run 51794160614) on 25 Dec 2026: after a failed pop-up the button \"Send reply\" sends only the pop-up, and the box above it says \"Send another reply\"; the error of a limit does not name the limit. HQ is read by the owner of MettleUp only.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/server-small-repairs/verify.md: a fresh reader on c29d09e51, 23 of 23 scenarios PASS"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

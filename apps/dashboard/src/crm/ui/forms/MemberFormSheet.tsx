@@ -19,16 +19,18 @@ import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 
 import { useCrm } from '../../store';
 import type { Gender, Member, MemberDraft } from '../../types';
-import { journeyForm, journeySale, JourneyPlanError, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
+import { detailsLeftOut, journeyForm, journeySale, JourneyPlanError, linkedDetails, saveDetails, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
 import { noteJoinedHow, rememberJoined } from '../JoinedNote';
 import {
   DIAL_CODES,
+  memberEditPatch,
   memberToForm,
   formatPhone,
   normalizePhone,
   validateMember,
   type MemberField,
   type MemberFieldError,
+  type MemberFields,
   type MemberFormDraft,
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
@@ -53,8 +55,9 @@ import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
 import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
-import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
+import { earlierPassVisits, isPassMember, moveBackFrom, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX, samePass } from '../../logic/passMembers';
 import { DayField } from '../DayField';
+import { NumberStopsLine } from '../NumberStopsLine';
 import { HeldMoneyLine, RefusedMemberNote } from '../offline';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
@@ -113,6 +116,7 @@ export function MemberFormSheet({
   enquiryId,
   onClose,
   onSaved,
+  onMoved,
 }: {
   editing?: Member;
   /** A new member's name and E.164 mobile, filled in already (an enquiry being converted; R-513: and the gender
@@ -125,6 +129,8 @@ export function MemberFormSheet({
   onClose: () => void;
   /** `done`: what the save made (the member, the plan and its receipt); null after an edit. */
   onSaved?: (member: Member, done: JourneyResult | null) => void;
+  /** R-829: earlier pass visits moved with this save; the line to show after the form closes. */
+  onMoved?: (message: string) => void;
 }) {
   const { snapshot, today, memberViews, createMember, updateMember, setMemberArchived, sellMembership, prepareOffline } = useCrm();
   const mode: FormMode = oneForm?.mode ?? 'add';
@@ -133,6 +139,8 @@ export function MemberFormSheet({
   // R-978: the member the desk said is the same person (same number, another name), or the one already saved when
   // the plan did not save (pressing the button again sells to them: never a second member).
   const [linked, setLinked] = useState<Member | null>(null);
+  // R-1207 line 3: the person "Bring them back" put on the list again from this form; the form goes on with them.
+  const [broughtBack, setBroughtBack] = useState<string | null>(null);
   const [savedMember, setSavedMember] = useState<Member | null>(null);
   const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
   const [noPlan, setNoPlan] = useState(false);
@@ -147,6 +155,10 @@ export function MemberFormSheet({
   }, [sells, prepareOffline]);
   // The batches this gym already uses, most used first: the usual pick is one tap.
   const batches = useMemo(() => listBatches(memberViews.map((v) => v.member)), [memberViews]);
+  // member-edit-own-fields: the member at the moment this form opened. What this person changed is measured from here.
+  const [opened] = useState(() => editing);
+  // The details an earlier tap on "Save changes" sent from this open form (memberEditPatch).
+  const tried = useRef<(keyof MemberDraft)[]>([]);
   const [form, setForm] = useState<MemberFormDraft>(() => {
     if (editing) return memberToForm(editing);
     // R-978 ask A: the same boxes for every way in; a request or an enquiry only fills in what the person gave.
@@ -165,6 +177,15 @@ export function MemberFormSheet({
   const [pass, setPass] = useState(() => (editing ? isPassMember(editing) : false));
   const [passCompany, setPassCompany] = useState(() => (editing ? (passCompanyOf(editing) ?? '') : ''));
   const [passError, setPassError] = useState<string | null>(null);
+  // R-829: the owner may say that the old company was picked by mistake: its earlier visits then move to the new one too.
+  // Only when one company is changed to another (after an untick a move could never be undone), and only for owners.
+  const [moveEarlier, setMoveEarlier] = useState(false);
+  // A tap on Save that asked to move the earlier visits and got no answer (moveBackFrom).
+  const movedUnsure = useRef<{ from: string; to: string } | null>(null);
+  const oldPass = opened ? passCompanyOf(opened) : null;
+  const newPass = pass ? normalizePassCompany(passCompany) : null;
+  const canMove = oldPass !== null && newPass !== null && !samePass(oldPass, newPass) && allowed('manageGym');
+  const earlier = opened && canMove ? earlierPassVisits(opened, snapshot.visits, today) : null;
   const passChoices = useMemo(() => passCompanyChoices(memberViews.map((v) => v.member)), [memberViews]);
   // F107: a photo taken at the desk, saved right after the new member is. Only on "Add member" and
   // only when this gym's server keeps photos (the key is null otherwise, and the row stays hidden).
@@ -226,6 +247,7 @@ export function MemberFormSheet({
     if (key === 'phone' || key === 'dialCode') {
       setAsk(null);
       if (!savedMember) setLinked(null);
+      setBroughtBack(null);
     }
   };
 
@@ -277,6 +299,25 @@ export function MemberFormSheet({
       console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
       return FORM_PHOTO_WORDS.notSaved(member.fullName, e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e)));
     }
+  };
+
+  /**
+   * R-1207 line 3: the details typed for a person who was on the list before are saved too. Null = nothing is missing;
+   * else the words that say so.
+   */
+  const detailsNotSaved = async (member: Member, link: Member | null, value: MemberFields): Promise<string | null> => {
+    if (!link || madeHere.current === member.id) return null;
+    const saved = snapshot.members.find((m) => m.id === member.id) ?? link;
+    const atOpen = journeyForm(initial, today);
+    const patch = linkedDetails(saved, value, atOpen);
+    const ok = Object.keys(patch).length === 0 || (await saveDetails(() => updateMember(member.id, patch)));
+    const left = detailsLeftOut(saved, {
+      joinedOn: value.joinedOn,
+      joinedOnAtOpen: atOpen.joinedOn,
+      passCompany: pass ? normalizePassCompany(passCompany) : null,
+      allBranches: canSetBranches && allBranches,
+    });
+    return ok && !left ? null : t(ONE_FORM_WORDS.detailsNotSaved, { name: member.fullName });
   };
 
   const save = async () => {
@@ -334,13 +375,34 @@ export function MemberFormSheet({
     // Note what is NOT passed on edit: `archived` and `photoUri` are lifecycle
     // state, changed by their own actions, never as a side effect of a save.
     const branchPart = canSetBranches ? { allBranches } : {};
-    const passPart = passFields(pass, passCompany, editing, today);
-    if (editing) {
+    if (editing && opened) {
+      const sentBefore = tried.current;
+      const movedBefore = movedUnsure.current;
       try {
-        const saved = await updateMember(editing.id, { ...result.value, ...branchPart, ...passPart });
+        const patch = memberEditPatch(opened, result.value, {
+          ...branchPart,
+          passCompany: pass ? normalizePassCompany(passCompany) : null,
+        }, sentBefore);
+        tried.current = Object.keys(patch) as (keyof MemberDraft)[];
+        // Nothing was changed: nothing is sent, and the form closes as after a save.
+        const moveFrom = earlier && moveEarlier ? oldPass : moveBackFrom(movedUnsure.current, newPass);
+        if (moveFrom !== null && newPass !== null && oldPass !== null && !samePass(oldPass, newPass)) movedUnsure.current = { from: oldPass, to: newPass };
+        const saved = Object.keys(patch).length > 0 ? await updateMember(opened.id, patch, moveFrom) : editing;
         onSaved?.(saved, null);
+        if (earlier && moveEarlier && oldPass && newPass) {
+          onMoved?.(
+            earlier.n === 1
+              ? t('Saved. 1 {old} visit moved to {new}.', { old: oldPass, new: newPass })
+              : t('Saved. {n} {old} visits moved to {new}.', { n: earlier.n, old: oldPass, new: newPass }),
+          );
+        }
         onClose();
       } catch (e) {
+        // The number is on the list already: this tap sent nothing.
+        if (e instanceof DuplicatePhoneError) {
+          tried.current = sentBefore;
+          movedUnsure.current = movedBefore;
+        }
         if (e instanceof DuplicatePhoneError && !e.existing.archived) {
           setFieldErrors([{ field: 'phone', message: t('{name} already has this mobile number in Members.', { name: e.existing.fullName }) }]);
         } else if (e instanceof DuplicatePhoneError) {
@@ -357,6 +419,7 @@ export function MemberFormSheet({
     // R-978 ask A (owner, 10 Dec 2026): ONE journey. Steps 3 and 4 (the person, then the plan and its receipt) save
     // through saveMemberJourney for every way in; a request paid online runs the same save inside its Approve
     // (locked.approve), between the server's checks. Every box of the form is passed, More details included.
+    const passPart = passFields(pass, passCompany, undefined, today);
     const person: MemberDraft = {
       ...result.value,
       archived: false,
@@ -387,10 +450,18 @@ export function MemberFormSheet({
           return;
         }
       }
+      if (!done.created) {
+        const missing = await detailsNotSaved(done.member, link, result.value);
+        if (missing) {
+          setAddedNoPhoto(done.member);
+          setFormError(missing);
+          return;
+        }
+      }
       // Steps 5 and 6: the member's page opens with the same note for every way in (receipt, WhatsApp message).
       // (Nothing new saved, e.g. an Approve finished earlier on another press: no note.)
       // R-995 item 1: the Saved screen says "is back" for an archived member brought back, "paid online" for a paid request.
-      noteJoinedHow({ back: !done.created && Boolean(link?.archived), online: Boolean(locked) });
+      noteJoinedHow({ back: !done.created && (Boolean(link?.archived) || broughtBack === link?.id), online: Boolean(locked) });
       if (done.created || done.sold) rememberJoined(done);
       onSaved?.(done.member, done);
       onClose();
@@ -407,8 +478,9 @@ export function MemberFormSheet({
           setAddedNoPhoto(e.member);
           setFormError(waits);
           const notSaved = madeHere.current === e.member.id ? await photoNotSaved(e.member) : null;
+          const missing = e.created ? null : await detailsNotSaved(e.member, link, result.value);
           madeHere.current = null;
-          if (notSaved) setFormError(`${waits} ${notSaved}`);
+          if (notSaved || missing) setFormError([waits, notSaved, missing].filter(Boolean).join(' '));
           return;
         }
         setStep('plan');
@@ -444,17 +516,18 @@ export function MemberFormSheet({
     setSaving(true);
     try {
       await setMemberArchived(archivedClash.id, false);
-      if (locked) {
-        // R-978: a request paid online is not done until Approve records the money: bring them back, then the same
-        // form links the request to them on the next press.
-        setLinked({ ...archivedClash, archived: false });
-        setArchivedClash(null);
+      const back = { ...archivedClash, archived: false };
+      setArchivedClash(null);
+      setFormError(null);
+      if (editing) {
+        // The details in this form are of the person who is edited, never of the one who came back.
+        setFieldErrors([{ field: 'phone', message: t('{name} already has this mobile number in Members.', { name: back.fullName }) }]);
         return;
       }
-      // The restored member IS the one being saved (an enquiry being converted links to them).
-      onSaved?.({ ...archivedClash, archived: false }, null);
-      onClose();
-      navigate(`/members/${archivedClash.id}`);
+      // R-1207 line 3: the form stays open with everything typed, and goes on with the person who is back (R-978: a
+      // request paid online is not done until Approve records the money).
+      setLinked(back);
+      setBroughtBack(back.id);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not bring back that member. Please try again.');
     } finally {
@@ -609,20 +682,46 @@ export function MemberFormSheet({
   );
 
   const passField = (
-    <PassField
-      on={pass}
-      onToggle={(v) => {
-        setPass(v);
-        setPassError(null);
-      }}
-      company={passCompany}
-      onCompany={(v) => {
-        setPassCompany(v);
-        setPassError(null);
-      }}
-      choices={passChoices}
-      error={passError}
-    />
+    <>
+      <PassField
+        on={pass}
+        onToggle={(v) => {
+          setPass(v);
+          setPassError(null);
+          setMoveEarlier(false);
+        }}
+        company={passCompany}
+        onCompany={(v) => {
+          setPassCompany(v);
+          setPassError(null);
+          setMoveEarlier(false);
+        }}
+        choices={passChoices}
+        error={passError}
+      />
+      {earlier && oldPass && newPass && (
+        <div data-testid="r829-move-earlier" style={{ width: 0, minWidth: '100%', overflowWrap: 'anywhere' }}>
+          <CheckField
+            checked={moveEarlier}
+            onChange={setMoveEarlier}
+            hint={
+              earlier.n === 1
+                ? t('Tick this only if {old} was picked by mistake. If you do not tick it, this visit stays with {old}. You may not be able to undo this later.', { old: oldPass })
+                : t('Tick this only if {old} was picked by mistake. If you do not tick it, these {n} visits stay with {old}. You may not be able to undo this later.', { n: earlier.n, old: oldPass })
+            }
+          >
+            {earlier.n === 1
+              ? t('Move 1 earlier {old} visit ({day}) to {new} too', { old: oldPass, day: formatDay(earlier.since), new: newPass })
+              : t('Move {n} earlier {old} visits (since {day}) to {new} too', {
+                  n: earlier.n,
+                  old: oldPass,
+                  day: formatDay(earlier.since),
+                  new: newPass,
+                })}
+          </CheckField>
+        </div>
+      )}
+    </>
   );
 
   // F453 (R-1103 #7): the photo row sits on the name step, under the name box (it was under More details).
@@ -712,6 +811,8 @@ export function MemberFormSheet({
 
   // ------------------------------------------------------------------ editing: one page, as before
   if (editing) {
+    // R-1200: a new whole number in the box; the line under it says when the person's app stops with it.
+    const after = normalizePhone(form.dialCode, form.phone)?.e164 ?? null;
     return (
       <Sheet
         title={t('Edit member')}
@@ -732,6 +833,7 @@ export function MemberFormSheet({
         {archivedBanner}
         {nameField}
         {numberFields}
+        {after !== null && opened && after !== opened.phone && <NumberStopsLine member={opened} after={after} />}
         {passField}
         {moreFields}
         {editing.archived && (
@@ -775,7 +877,7 @@ export function MemberFormSheet({
   const stepNo = shown.findIndex((it) => it.key === step) + 1;
   const prev = prevStep(step);
   const next = step === 'check' ? null : nextStep(step);
-  const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '—';
   // R-995 item 2 (board "dup"): while the same-number question is open it is the whole step: no bill, footer only Cancel.
   const asking = step === 'number' && ask?.answer === 'open';
   const askProps = ask
@@ -902,7 +1004,8 @@ export function MemberFormSheet({
               {askProps && <SameNumberAsk {...askProps} />}
               {linked && !savedMember && (
                 <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
-                  {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
+                  {broughtBack === linked.id && <span>{t(ONE_FORM_WORDS.broughtBack, { name: linked.fullName })}</span>}
+                  <span>{t(ONE_FORM_WORDS.linked, { name: linked.fullName })}</span>
                 </div>
               )}
             </>
@@ -1069,8 +1172,8 @@ function SameNumberAsk({ member, answer, coversUntil, onSame, onOther }: { membe
   );
 }
 
-const NEW_BATCH = ' new';
-const NONE = ' none';
+const NEW_BATCH = '\u0000new';
+const NONE = '\u0000none';
 
 /**
  * The member's batch: chips of the batches already in use (most used first), "None", and
@@ -1190,6 +1293,8 @@ function PassField({
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>
             {t('Pass company')}
           </div>
+          {/* A long company name must not make the form wider than the phone: the row takes the width of the form and scrolls. */}
+          <div style={{ width: 0, minWidth: '100%' }}>
           <ChipToggle
             label={t('Pass company')}
             value={picked}
@@ -1204,6 +1309,7 @@ function PassField({
             }}
             options={[...choices.map((c) => ({ value: c, label: c })), { value: OTHER_PASS, label: t('+ Other company') }]}
           />
+          </div>
           {typing ? (
             <TextField
               label={t('Pass company name')}

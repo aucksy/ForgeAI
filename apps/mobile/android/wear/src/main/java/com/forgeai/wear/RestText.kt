@@ -34,12 +34,18 @@ object RestText {
     return left.coerceIn(0f, 1f)
   }
 
-  /** The line under the countdown: "Next: Bench Press, set 3", or nothing. */
+  /** The line of the watch's own rest cards: "Next: Bench Press" (the phone sends "Bench Press, set 3"), or nothing. */
   fun nextLine(next: String?): String? {
     val n = next?.trim().orEmpty()
     if (n.isEmpty()) return null
-    return if (n.startsWith("All sets done")) n else "Next: $n"
+    return if (n.startsWith("All sets done")) n else "Next: ${withoutNumber(n)}"
   }
+
+  private val NUMBER = Regex(", (?:set|(warm-up|drop set)) [0-9]+$")
+
+  /** R-1177 (F604): "Bench Press, set 3" -> "Bench Press"; "Squat, warm-up 1" -> "Squat, warm-up". Only at the end. PURE. */
+  fun withoutNumber(next: String): String =
+    NUMBER.replace(next) { m -> m.groupValues[1].let { if (it.isEmpty()) "" else ", $it" } }
 
   /** The heart-rate number: "—" until a reading arrives (or it is not a real one). */
   fun bpm(value: Double?): String {
@@ -65,9 +71,22 @@ object RestText {
   fun buzzOnLateArrival(nowMs: Long, endsAtMs: Long): Boolean =
     endsAtMs > 0L && nowMs >= endsAtMs && nowMs - endsAtMs <= LATE_MS
 
+  /**
+   * R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 7.5 s after ours).
+   * "+15 s" gives a later end. PURE.
+   */
+  fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Boolean =
+    startedAt > 0L && startedAt == overStart && endsAt - overEnd <= SAME_END_MS
+
+  /** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
+  const val SAME_END_MS = 7_500L
+
   /** How near the watch's own clock the phone's end must be for [buzzOnPhoneEnd]. */
   const val RECENT_MS = 60_000L
 
   /** How late a rest may arrive and still buzz ([buzzOnLateArrival]). */
   const val LATE_MS = 5_000L
+
+  /** R-1171: how late the rest's own alarm may come and still buzz ([WatchState.onAlarm]); later it is quiet. */
+  const val LATE_ALARM_MS = 5 * 60_000L
 }

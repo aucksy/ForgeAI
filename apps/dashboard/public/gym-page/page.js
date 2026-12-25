@@ -169,6 +169,11 @@ function say(el, text, ok) {
   el.className = `msg ${ok ? 'ok' : 'bad'}`;
 }
 
+/** R-1200: "To talk sooner, call the gym on 98765 43210.", only when the gym shows its number on this page. */
+function soonLine(d) {
+  return /^[6-9]\d{9}$/.test(d.phone || '') ? `To talk sooner, call the gym on ${d.phone.slice(0, 5)} ${d.phone.slice(5)}.` : '';
+}
+
 const form = $('ask-form');
 // R-946: one once-only id per question, kept for every resend of the same words (saved and alerted once).
 let askAct = newOnceAction();
@@ -195,7 +200,7 @@ if (form) {
       askAct = newOnceAction();
       form.reset();
       // Owner (15 Nov 2026): the visitor has no app; the gym calls or sends a WhatsApp message to this number.
-      say(msg, `Your question is sent to ${data.gymName || 'the gym'}. The gym will call you or send you a WhatsApp message on ${phone.slice(0, 2)}XXXXXX${phone.slice(8)}.`, true);
+      say(msg, `Your question is sent to ${data.gymName || 'the gym'}. The gym will call you or send you a WhatsApp message on ${phone.slice(0, 2)}XXXXXX${phone.slice(8)}. ${soonLine(data)}`.trim(), true);
     } else say(msg, sayFail(r.error), false);
   });
 }
@@ -352,7 +357,7 @@ if (chatForm && chatLog && data.chat) {
         keepChat(st);
         chatContact.reset();
         for (const el of chatContact.querySelectorAll('label, input, .tel, .two, h3')) el.hidden = true;
-        say(msg, `Your number is sent to ${data.gymName || 'the gym'}. They will call you or send you a WhatsApp message on ${phone.slice(0, 2)}XXXXXX${phone.slice(8)}.`, true);
+        say(msg, `Your number is sent to ${data.gymName || 'the gym'}. They will call you or send you a WhatsApp message on ${phone.slice(0, 2)}XXXXXX${phone.slice(8)}. ${soonLine(data)}`.trim(), true);
       } else say(msg, sayFail(r.error), false);
     });
   }

@@ -1,9 +1,9 @@
 {
   "id": "R-829",
   "framework": 3,
-  "title": "A pass visit (FITPASS, cultpass...) keeps the company it was made for, so editing, switching or unticking a pass member no longer moves or wipes past months on Visits -> Pass visits",
+  "title": "Edit member sends only what this person changed, and a pass visit (FITPASS, cultpass...) keeps the company it was made for",
   "lane": "full",
-  "family": "C-16: QR, branch-desk and door-machine visits are saved with no pass company, so the admin app reads the company from the member as they are today",
+  "family": "C-16: a pass visit keeps the company it was made for",
   "sub_families": [
     "C-16"
   ],
@@ -24,34 +24,46 @@
   "findings": [
     "FN-A5-panel-logic-2-2-01"
   ],
-  "approved_by": "",
-  "status": "waiting",
+  "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 4 of the report of 09:38 = A, the FITPASS to cultpass tick box). The live database step and the panel deploy wait for his evening yes.",
+  "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "supabase/migrations/0126_pass_visit_company.sql (new; next free number)",
-    "supabase/tests/0126_pass_visit_company.sql (new)",
-    "supabase/migrations/0127_pass_visit_company_door.sql (new; door part, goes live after 0111; owner Q6)",
-    "supabase/tests/0127_pass_visit_company_door.sql (new)",
-    "supabase/migrations/0111_door_punch_keep.sql (go-live comment line only)",
-    "apps/dashboard/src/crm/logic/passMembers.ts",
-    "apps/dashboard/src/crm/data/local.ts (checkIn and updateMember's pass part only)",
-    "apps/dashboard/src/crm/types.ts (Visit.passCompany note only)",
-    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (pass tile, check-in button words and message only)",
-    "apps/dashboard/src/crm/ui/screens/Attendance.tsx (Pass visits tab condition only)",
-    "apps/dashboard/src/crm/ui/screens/PassVisits.tsx (the 'still count' note only)",
-    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS_PENDING entry)",
-    "apps/dashboard/src/crm/lang/hinglish.ts (the new line only)",
-    "deploy/panel/helpArticles.js (pass-members article, one sentence; owner Q5)",
-    "apps/dashboard/test/crm/passMembers.test.ts",
-    "apps/dashboard/test/crm/local.test.ts",
-    "apps/dashboard/test/crm/checkin.test.ts",
-    "apps/dashboard/test/crm/offlineDesk.test.ts",
+    "apps/dashboard/e2e/member-edit-own-fields.spec.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs",
+    "apps/dashboard/e2e/pass-visits-stay-uat.spec.mjs",
     "apps/dashboard/e2e/pass.spec.mjs",
-    "docs/designs/R-829.md",
-    "docs/changes/R-829.json"
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/members.ts",
+    "apps/dashboard/src/crm/logic/passMembers.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/test/crm/members.test.ts",
+    "apps/dashboard/test/crm/offlinePayments.test.ts",
+    "apps/dashboard/test/crm/passMembers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-829.json",
+    "docs/system-map/**"
+  ],
+  "screens": [
+    "Edit member form",
+    "Member page",
+    "Pass visits"
+  ],
+  "neighbour_screens": [
+    "Members",
+    "Today",
+    "Visits"
   ],
   "gates": {
     "G0_family": {
@@ -68,12 +80,12 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "G2 review 2 Dec 2026, NOT done (owner Q1-Q6 open). Findings: C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_newcomer.md, C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_critic.md, C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_promises.md. Each checked against code in _wt_r731 (f56c91697). Note changes: (1) S8 offline sibling removed: offline check-in runs at press time (cloud.ts 1196-1234), outbox sends the row unchanged (outbox.ts 426-432); cloud.ts out of boundary, S-f replaced. (2) Key rule defined: company / null = not a pass visit / absent = old rule; old-app difference bounded. (3) Same-day rule: a member made a pass member after a same-day visit gets that visit stamped (critic 1); button words and message read the saved visit (N-g). (4) crm_push keeps a saved visit company (0024 replaces rows whole; N-j; abuse line fixed). (5) Fill gives each filled row the new version so crm_pull returns it. (6) Month count one per member per day (S12, passMembers.ts 144 vs 151-159; S-j, N-c). (7) Door part split to 0127 after 0111 (0111 not live); go-live order and rollout section 14 added; today's app already reads the visit's company first. (8) Own check: member_check_in was edited in place by 0104, so 0126 edits live text, never pastes 0048. (9) 0031 live status checked at go-live; branch function edited only if present. (10) Server treats a future passSince as today (wrong desk clock). (11) N-a exception for door visits over 13 months (0111 keep rule). (12) S-c and S-h: only visits after the change; members removed before stay gone. (13) Tab condition kept (N-h), tile label rule (N-i), Q2 rename splits lines, N-d narrowed. (14) Promises: help article helpArticles.js 143-149 added, whatsNew line 441 (not 509), privacy 81 and 249 checked, under-18 and erase lines added, What's new + Hinglish + help sentence drafted (Q5). (15) Tests: server row through the admin reading, old+new app rows, 0104 still holds, 0127 test. (16) Boundary: +0127 and its test, 0111 comment, local.ts updateMember, MemberDetail button, PassVisits.tsx note, helpArticles.js; -cloud.ts. Glossary added; Q1-Q4 tightened to (a)/(b) with My view and an if-no path; Q5 words and Q6 go-live added; work may start before answers. Rejected or narrowed: critic 10 'passFields has no caller' (MemberFormSheet.tsx 154 calls it; no-passSince case stated in Q1); newcomer 15 'Excel shows mixed spellings' (passCompanyOfVisit normalises the visit's own name); critic 9 branch visits counted at home branch, critic 2 door stamp at upload time, newcomer 12 offline drop of a removed member, promises 9 Excel name+mobile: pre-existing, recorded as later cards C2-C4 or a known limit; promises 6 HQ hand-erase: no such code in this copy, G5 code review re-checks."
+      "done": true,
+      "evidence": "Two fresh critic readings of the present plan, 24 Dec 2026, both not ready; every find is answered in the plan. The older note of 2 Dec 2026 is replaced"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. The pass visit tests, the store tests and e2e of this card: they call functions and look for a tick box that are not in the old code",
       "checks": {
         "examples": "",
         "item_kinds": "n/a: no watch",
@@ -81,15 +93,15 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Part A and part B, with the repairs of the reviews; green in run 51782971176 and in cloud run 51793409350 on c29d09e51 (25 Dec 2026)",
       "checks": {
         "iphone_build": ""
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: two fresh reviewers, 24 Dec 2026; 1 MUST and 2 SHOULD, all repaired. Pictures: 33 read on 24 Dec 2026 (skills impeccable and ui-ux-pro-max): 1 P1 and 5 P2, all repaired; the new pictures read again on 25 Dec 2026. The owner saw the tick box and said yes on 25 Dec 2026",
       "checks": {
         "pictures": "",
         "screen_facts": "",
@@ -97,11 +109,55 @@
         "words": "",
         "iphone_pictures": "",
         "design_match": "n/a: no board"
-      }
+      },
+      "feel_findings": [
+        {
+          "screen": "Pass visits",
+          "what": "P1: the tile counted lines, not people",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Edit member form",
+          "what": "The last sentence of the small line was hard, in English and in Hinglish",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Edit member form",
+          "what": "Nothing said that visits were moved after a save",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Member page",
+          "what": "The box kept the name from before the edit",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Edit member form",
+          "what": "The front desk is not told that earlier visits stay",
+          "status": "not_a_problem",
+          "why": "Only the owner can move them, and the owner sees the tick box. Nothing is lost for the desk."
+        },
+        {
+          "screen": "Edit member form",
+          "what": "The gap between a tick box and its small line is wide on a computer",
+          "status": "not_a_problem",
+          "why": "Old spacing. The words can be read."
+        },
+        {
+          "screen": "Member page",
+          "what": "\"Pass counted today\" is close to the edge of its button; \"Fully paid\" for a member with no plan",
+          "status": "not_a_problem",
+          "why": "Old parts. No amount is wrong: nothing is due."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "OPEN: two rows on pass visits have no test: the Excel file after a move, and another choice of the pass company clears the tick to move old visits. Also PARTLY: a browser that is closed before the save (two rows), and a question to the assistant. Two rare limits are known and written down: a visit of the same day after two changes of the pass on that day, and a move back after a save that got no answer. Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. 62 PASS, 5 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy.",
       "checks": {
         "life_events": "",
         "regression_30d": "",

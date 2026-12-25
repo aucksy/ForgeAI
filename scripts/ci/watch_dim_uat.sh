@@ -159,7 +159,7 @@ workout_state() { # rest-ends-ms (0 = none)
     echo "    <string name=\"last\">60 kg × 8</string>"
     echo "    <string name=\"goal\">60 kg × 8</string>"
     echo "    <string name=\"accent\"></string>"
-    echo "    <string name=\"next\">Set 3 of 4 · Bench Press</string>"
+    echo "    <string name=\"next\">Bench Press, set 3</string>"
     echo "    <boolean name=\"ringThroughDnd\" value=\"false\" />"
     echo "    <string name=\"restDone\"></string>"
     echo "    <boolean name=\"phoneAppSeen\" value=\"true\" />"

@@ -59,7 +59,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 
 #### Scenario: F11 what shows next with the phone app closed
 - **WHEN** he logged set 1 of a new exercise with 60 kg and 8 reps and the phone app is closed
-- **THEN** the watch shows "Next: set 2 of 3, 60 kg × 8" during the rest and set 2 with 60 kg and 8 reps in the boxes after it
+- **THEN** the watch shows "Next: 60 kg × 8" during the rest and set 2 with 60 kg and 8 reps in the boxes after it
 - **AND** the phone's card says "Set 2 of 3 · 60 kg × 8", not "add reps in the app"
 - **AND** after the last set of that exercise the watch shows the next exercise, with empty boxes when that one is new too, and "All sets done" at the end
 
@@ -77,7 +77,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 - **WHEN** the phone keeps set 4 with 65 kg and 6 reps, and a second Done for set 4 comes 40 seconds after the first with 65 kg and 5 reps
 - **THEN** the phone keeps 65 kg and 5 reps, with the time of the first Done
 - **AND** when the second Done comes 90 seconds after the first with 70 kg and 5 reps, the phone keeps 65 kg and 6 reps. The watch shows "Not saved" and "Log this set on your phone" 10 seconds after it sent the set, and after OK it shows set 4 with his 70 kg and 5 reps and a lit Done
-- **AND** the phone's note names set 4 and goes 10 minutes after the newest Done, and the kept set waits for the phone app up to 3 hours
+- **AND** the phone's note names the exercise and set 4 (R-1179: the title is "Set 4 is not saved yet", the exercise is in the second line) and goes 10 minutes after the newest Done, and the kept set waits for the phone app up to 3 hours
 
 #### Scenario: F15 a set that he unticked on the phone
 - **WHEN** he logged a set on the watch, the phone app saved it, he unticks it on the phone and closes the app
@@ -91,7 +91,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 #### Scenario: still works: a Done for a ticked set changes nothing (F17)
 - **WHEN** the phone app is open and ticked set 1 of a new exercise with 60 kg and 8 reps, and a second Done for set 1 comes with 62.5 kg
 - **THEN** set 1 keeps 60 kg, 8 reps, its effort and its time, and no rest starts
-- **AND** when the item with set 2 is on the watch, it says "Saved" and shows "Next: set 2 of 3, 60 kg × 8" with 60 kg and 8 reps in the boxes: the numbers that were saved
+- **AND** when the item with set 2 is on the watch, it says "Saved" and shows "Next: 60 kg × 8" with 60 kg and 8 reps in the boxes: the numbers that were saved
 
 #### Scenario: F18 a Done without a needed number does not hold the place
 - **WHEN** the phone cannot name the next set and keeps a Done for set 4 that has reps and no weight (a watch app from before 0.81.0), or that has no watch numbers, and 3 minutes later a Done for set 4 comes with 60 kg and 8 reps
@@ -150,7 +150,7 @@ phone would offer other numbers now. A set that carries no numbers SHALL be open
 
 ### Requirement: The rest screens draw when the digits change
 On the bright screen, the rest countdown and the "Rest over" count-up SHALL draw when the shown second changes. The watch SHALL show every
-second once: none skipped, none late by more than 0.1 seconds. The end buzz SHALL come no later than today, 0.3 seconds after the end. The effort ring
+second once: none skipped, none late by more than 0.1 seconds. The end buzz SHALL come as today, about 0.3 seconds after the end. The effort ring
 SHALL keep its smooth movement. This requirement says nothing about battery.
 
 #### Scenario: T1 a bright rest of 60 seconds
@@ -172,7 +172,7 @@ SHALL keep its smooth movement. This requirement says nothing about battery.
 
 #### Scenario: still works: the end buzz comes on time without exact alarms (T5)
 - **WHEN** the watch does not allow exact alarms and a rest ends while MettleUp is on the screen
-- **THEN** the watch buzzes once, at most 300 ms after the end
+- **THEN** the watch buzzes once, about 0.3 seconds after the end
 
 #### Scenario: still works: the effort ring moves smoothly (T6)
 - **WHEN** the watch asks "How hard was it?" while a rest from the set before still runs or "Rest over" counts
