@@ -323,9 +323,11 @@ Three new files in WEARRES, white, 24 dp, viewport 24, in the form of `ic_stat_f
 JS/restDone.ts:370-373 becomes:
 ```ts
     const shown = fillFromSignature(req.values);
-    // R-1274: a box that the watch showed empty stays empty; the hint of now counts only when the card carried no word about it (`none` is a word).
+    // R-1274: a box that the watch showed empty stays empty (`none` is a word too). Help and added weight may be empty, so there the hint of now
+    // never counts, also not for an open row, which carries no hint. A normal exercise needs a weight: with no word about it the hint of now counts.
     // Late: only the numbers that the watch showed, as for a queued tick; the hint of now can be another one.
-    const hint = late || req.values != null ? shown : fillFor(ex, s.key);
+    const mayBeEmpty = lt === 'assisted' || lt === 'weighted';
+    const hint = late || mayBeEmpty || req.values != null ? shown : fillFor(ex, s.key);
     // R-1179: the box was made from the hint that the card carried; after a cold start the hint of now is last session's.
     const kg = rowKg(s, req.values != null ? shown : hint, lt);
 ```
@@ -388,7 +390,7 @@ In `LogMath`, after `workoutOf`:
 ```
  `baseW` and `baseR` always follow the phone, so the same number that comes again changes nothing.
 - **Kilos and pounds (code review, find 3):** `LogUi` gets `val unit: String = ""`, the unit of the copy; `own` and `notSaved` set it. `LogMath.otherUnit(ui, e)` is true when the phone uses another unit now. Then `inUnit` (used by `fromPhone` and `own`) takes the phone's weight into `weight` and `baseW` and sets `mineW = false`; the reps keep their number and their mark. `LogMath.weight` shows the phone's weight at once, and `hold` does not count the weight as turned. SetSender.kt, `send`: the set that waits for its answer keeps the entry of Done when the unit changed since, so that "Not saved" knows the unit of its weight. A set that waits or goes keeps its own number with its own unit (`heldNow`, `withLog`), as before.
-- `hold`: `wMine = mine && ui.mineW`, `rMine = mine && ui.mineR`. `notSaved` gives them back: `mineW = back.wMine, mineR = back.rMine`. `heldNow` does not change.
+- `hold`: `wMine = mine && ui.mineW`, `rMine = mine && ui.mineR`. `notSaved` gives them back: `mineW = back.wMine, mineR = back.rMine`. `heldNow` changes only for a box that was empty at Done (design 3).
 - WEAR/MainActivity.kt:965: `snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row), LogMath.typedOnPhone(snap.row, it)) }`.
 
 **When the phone's plan changes because they typed a number on the phone after the turn:**
@@ -419,7 +421,7 @@ Each fact of today stays in it: installing, opening with the workout, the crown,
 ## 3. Source of truth and known limits
 - **What is on or off** is always read from the watch itself, at each start of the page and after each answer. MettleUp saves no "wants alerts".
 - **"Not now" on an opened page:** for rest alerts and "Get alerts on time" it holds until MettleUp leaves the screen and is not saved. For heart rate and steps its date is saved on the watch, and the button rests for 30 days.
-- **"Track RPE" and an empty box** (known and left): with "Track RPE" on, the effort question stands up to 4 seconds after Done. When MettleUp opens on the phone in that time and needs more than 3 seconds for its targets, the phone sends the 5 kg of the workout before for the same set, and `LogFlow.heldNow` (WEAR/WatchLog.kt:458) takes them, because the member did not turn that box. The phone itself shows the same number then. So V14 promises only what the watch showed at Done and sent.
+- **"Track RPE" and an empty box** (was left, repaired on 25 Dec 2026 after the check of the 30 scenarios): with "Track RPE" on, the effort question stands up to 4 seconds after Done. When MettleUp opens on the phone in that time, the phone sends the 5 kg of the workout before for the same set. `LogFlow.heldNow` leaves a box empty that was empty at Done, and keeps the row of Done, because the phone reads in the row what the box showed. Only a weight that they typed on the phone fills it (`typedOnPhone`). After "Not saved" the box shows the phone's weight, so that the next Done saves what they see (`notSaved`). When the closed phone app has another plan by then, it refuses the row of Done, and the watch says "Not saved".
 - **A number typed on the phone that is the grey hint's own number** looks like the hint: a number that they turned on the watch then stays (2.9).
 - **Kilos to pounds with no weight on the phone's row** (known and left): they turned help or added weight on the watch, the phone's row has none, and then the unit changes. The box is then empty and says so, and Done saves the set with no help. The number is not converted.
 - **Steps are the only thing that is off, and the watch never says whether it can count** (known and left, code review find 5): the button's place stays empty, so the page stands about 35 px higher than without it. Taking the place away after 3 seconds would move the texts while the member reads them, which V6 forbids.
@@ -508,11 +510,13 @@ Made by reading, and by a search on 25 Dec 2026, one folder at a time: `apps/mob
     }
   });
 ```
-  Negative: `values` null gives 5 as before; a weight typed on the phone's row wins; `weight_reps` with `none` and no weight anywhere still opens the row; the same Done 20 minutes later and from the queue give 0, as before.
+  An open row (`values` null, no hint in the row) with an empty box of help or added weight is a tick with no fill (old: 5). `SetSenderTest`: `anEmptyBoxAtDoneIsNeverFilledByThePhone` (the row of Done with `0|8||`, and an open row; the phone then sends 5 kg) and the guard `helpTypedOnThePhoneDuringTheQuestionFillsTheEmptyBox`.
+  Negative: `values` null of a normal exercise takes the hint as before; a weight typed on the phone's row wins; `weight_reps` with `none` and no weight anywhere still opens the row; the same Done 20 minutes later and from the queue give 0, as before.
 - **T12 (V15), new BootReceiverTest:** each of the three system messages with a saved rest that still runs: alarm and card are back, no buzz; a rest that ended a minute ago: nothing shows, and it is deleted; another message: nothing changes; a second message right after: still one card.
 - **T13 (V16), WatchLayoutTest.oneEmptyAnswerIsNotEnough:** true with one empty answer stays true, with two false; false with one empty answer stays false; one answer with a phone is true at once.
 
-- **T14 (V17), WatchAsksTest.aButtonThatRests:** put off on day 0: after 29 days `rests` is true, after 31 days false, at exactly 30 days false; 0 (never put off) false; a clock that stands before the "Not now" false. `restKey` is null for alerts and alarms, and two different names for heart rate and steps.
+- **T14 (V17), WatchAsksTest.aButtonThatRests:** put off on day 0: after 29 days `rests` is true, after 31 days false, at exactly 30 days false; 0 (never put off) false; a clock that stands before the "Not now" false. `restKey` is null for alerts and alarms, and two different names for heart rate and steps. `theDateOfNotNowIsSavedReadAndForgotten`: the same with what the watch saves (`startRest`, `offerRests`, `forgetRest`), read again as after a new start.
+- **T17 (V2, V3), WatchAsksTest.whenAndroidShowsNoBoxAnyMoreThePageLeadsToTheSettings:** `boxSaidNo` and `needsSettings` for alerts, heart rate and steps, before and after Android's last box; the alarms always, and alerts before Android 13, lead to the settings.
 - **T15 (V18, V19), WatchR689Test, SetSenderTest:** `aTurnedNumberStaysWhenThePhoneSendsAnother` (WatchR689Test): 15 reps turned to 17, the phone sends 12 and then 14: 17 stays; the weight, not touched, follows from 20 to 25; a tap with no turn follows too. `aTurnedNumberIsSentAfterTheAppOpened` (SetSenderTest, with FakePhone): "bench-2" is 60 kg × 8, `dial(60.0, 10)`, the phone names it with 9 reps: the boxes say 60 × 10, and Done sends 60 × 10. `typedOnPhone` (new name, WatchR689Test): hint "22.5|8||" with 22.5 kg, and with 49.6 lb: nothing typed; with 50 lb: the weight; with 9 reps: the reps; "none" with 60 × 8: both; "0|8||" with an empty box: nothing; an open row with all its numbers, or a row with no `values`: nothing; an open row with a weight and no reps: the weight; a set with no weight box: never the weight.
  From the code review: `aTurnedWeightStaysWhenThePhoneSendsAnother` (a turned weight, kilos and pounds), `typedRepsWinOverTurnedReps`, `anotherUnitOnThePhoneTakesThePhonesWeight` (kilos to pounds and back) in WatchR689Test, and `aChangeToPoundsDuringTheQuestionNeverMakesPoundsOfKilos` in SetSenderTest. Every call of `fromPhone` in WatchR689Test names its fourth argument.
  The old case `thePhonesLaterChangeToTheSameBoxWins` keeps its expectations; its call gets the fourth argument `LogMath.typedOnPhone("{\"setKey\":\"set-2\",\"values\":\"20|15||\"}", e.copy(w = 25.0))`. The other cases of WatchR689Test keep their expectations. In `phoneSpoke` of SetSenderTest.kt:963 and FirstSetPathTest.kt:249 the call gets `LogMath.typedOnPhone(s.row, it)`, as in MainActivity.

@@ -135,6 +135,40 @@ object WatchAsks {
   /** Does a button that was put off at [putOffAt] still rest [now]? 0 = never put off. A clock that went back ends the rest. PURE. */
   fun rests(putOffAt: Long, now: Long): Boolean = putOffAt > 0L && now - putOffAt in 0L until OFFER_REST_MS
 
+  /** "Not now" to [what] at [now]: its date is saved, also for the next start of MettleUp. Alerts and alarms save none. */
+  fun startRest(p: SharedPreferences, what: Offer, now: Long) {
+    restKey(what)?.let { p.edit().putLong(it, now).apply() }
+  }
+
+  /** Does the button for [what] rest [now], by its saved date ([startRest])? */
+  fun offerRests(p: SharedPreferences, what: Offer, now: Long): Boolean = restKey(what)?.let { rests(p.getLong(it, 0L), now) } == true
+
+  /** [what] is on: an old "Not now" does not count when it goes off again. */
+  fun forgetRest(p: SharedPreferences, what: Offer) {
+    restKey(what)?.let { if (p.contains(it)) p.edit().remove(it).apply() }
+  }
+
+  /** Where the watch's word stands that Android shows no box for [what] any more; null = the alarms never have a box. PURE. */
+  fun blockedKey(what: Offer): String? = when (what) {
+    Offer.ALERTS -> "notifBlocked"
+    Offer.HEART_RATE -> "hrBlocked"
+    Offer.STEPS -> "stepsBlocked"
+    Offer.ALARMS -> null
+  }
+
+  /** Does the page of [what] say "Open settings"? When Android shows no box (any more): before Android 13 it has none for alerts. */
+  fun needsSettings(p: SharedPreferences, what: Offer, sdk: Int = Build.VERSION.SDK_INT): Boolean {
+    if (what == Offer.ALERTS && sdk < Build.VERSION_CODES.TIRAMISU) return true
+    return blockedKey(what)?.let { p.getBoolean(it, false) } ?: true
+  }
+
+  /**
+   * The watch's own box for [what] gave its answer [ms] after the question: was it a "Not now"? Not when the thing is [on], and not
+   * when Android showed no box ([noBox]) and will show none any more: then the next tap leads to "Open settings".
+   */
+  fun boxSaidNo(p: SharedPreferences, what: Offer, on: Boolean, ms: Long): Boolean =
+    !on && !(noBox(ms) && blockedKey(what)?.let { p.getBoolean(it, false) } == true)
+
   /** How long the button waits for the watch's word whether it can count steps. */
   const val STEPS_WORD_MS = 3_000L
 

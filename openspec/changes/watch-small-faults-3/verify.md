@@ -25,7 +25,9 @@ Branch red/watch-small-faults-3 = 3f0f70e54: the landing code c095b8d58 with the
 - RestCardActionsTest `completeSetIsOnTheRestCardOnlyWithARow`, `plusFifteenOnTheRestCardTellsThePhone`, `eachButtonOfTheRestCardHasItsOwnPicture`
 - WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother`; SetSenderTest `aTurnedNumberIsSentAfterTheAppOpened`
 
-Green, as planned: BootReceiverTest (T12). Task 1.3 stays open: the phone app part (T11, four cases) needs one run of ci.yml on the same branch.
+Green, as planned: BootReceiverTest (T12).
+
+**Phone app part (T11): ci.yml 51761974423, started by the push of the same commit 3f0f70e54, red on purpose, 25 Dec 2026.** 4 of 10,271 tests red in the jobs `mobile` and `mobile-zones`, exactly the four of T11: three cases of watchLogging.test.ts ("a weighted exercise is saved with no added weight", "an assisted exercise is saved with no help", "a card with no hint at all is an empty box too") and one of restDone.test.ts ("a box of help that was empty on the watch stays empty, not the 5 kg of the workout before": the old code saved 5 where 0 is right). The job `watch-tests` is red for the same watch cases as above. The jobs `check`, `panel`, `database` and `journeys` are green, as planned.
 
 ## The watch build (task 6.1, watch part)
 **wear-build 51759464592 GREEN on d06b7cbaf, 25 Dec 2026:** the watch tests, 4,377 pictures, and the checks on 3 cloud watches (Wear OS 5 large and small, Wear OS 5.1 large). Compared with the pictures of 51744329593 (02f85889d), whose changed pages were read before (code-review.md): but for the clock, only two things differ. L71 with a long name says "Saved · New exercise" now (V11), whole on 384 and 456 px. Four pages L73 are new; they came in with the landing batch. Read on 384 and 456 px: right.

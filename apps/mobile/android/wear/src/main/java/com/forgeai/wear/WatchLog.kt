@@ -506,15 +506,18 @@ object LogFlow {
 
   /**
    * R-1160: the kept set with what the phone sent for the SAME set since Done: a box he did not change on the watch
-   * takes the phone's new number (never an empty one). Another set named by the phone changes nothing. PURE.
+   * takes the phone's new number (never an empty one). Another set named by the phone changes nothing.
+   * R-1274: a weight box that was empty at Done (no help, no added weight) stays empty, but for a weight that they typed on the
+   * phone. The row of Done stays with it: the phone reads in the row what the box showed, and the hint of now would fill it. PURE.
    */
   fun heldNow(held: HeldSet, snap: WatchState.Snapshot): HeldSet {
     val was = held.entry ?: return held
     val e = snap.entry ?: return held
     if (LogMath.setKeyOf(snap.row) != held.key || e.unit != was.unit) return held
+    val staysEmpty = held.weight == null && e.w != null && !LogMath.typedOnPhone(snap.row, e).weight
     return held.copy(
-      row = snap.row,
-      weight = if (!held.wMine && e.w != null && e.w != was.w) e.w else held.weight,
+      row = if (staysEmpty) held.row else snap.row,
+      weight = if (!held.wMine && !staysEmpty && e.w != null && e.w != was.w) e.w else held.weight,
       reps = if (!held.rMine && e.r != null && e.r > 0 && e.r != was.r) e.r else held.reps,
     )
   }
@@ -584,7 +587,8 @@ object LogFlow {
    * The phone refused it, did not answer, or could not be reached. [keepKey] (no answer in time): the set may still
    * arrive late, so the key stays and a late confirm can still turn "Not saved" into "Saved".
    * R-1164: his numbers come back into the boxes of that set (the phone's may be empty); a number typed on the phone
-   * after that still wins ([fromPhone]).
+   * after that still wins ([fromPhone]). R-1274: a box that went empty shows the phone's weight, if it has one by now: the
+   * next Done then saves what the box shows.
    */
   fun notSaved(ui: LogUi, now: Long, keepKey: Boolean = false): LogUi {
     val back = ui.sentSet
@@ -593,7 +597,7 @@ object LogFlow {
       ui
     } else {
       ui.copy(
-        rowKey = back.key, weight = back.weight, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r,
+        rowKey = back.key, weight = back.weight ?: sentEntry.w, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r,
         mineW = back.wMine, mineR = back.rMine, unit = sentEntry.unit,
       )
     }

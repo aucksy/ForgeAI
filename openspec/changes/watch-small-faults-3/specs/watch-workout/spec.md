@@ -95,6 +95,7 @@ When a set comes from the watch without a weight, and the watch got its numbers 
 - **WHEN** the plan says no help (or no added weight), the watch shows an empty weight box, MettleUp has just started on the phone, and they tap Done on the watch
 - **THEN** the set reaches the phone with the numbers that the watch showed at Done, and it is saved with no help, not with the 5 kg of the workout before
 - **AND** the same with the app open, closed, or read up to 3 hours later
+- **AND** the same when MettleUp opens on the phone while the watch still asks "How hard was it": only a weight that they type on the phone in that time fills the box
 #### Scenario: still works: a weight that the watch showed
 - **WHEN** a set comes with a weight, in kilos or pounds, from the watch or as "Complete set" from a card, or the member typed a weight on the phone's row, or a normal exercise has no weight anywhere
 - **THEN** the saved number is that of before: the weight of the watch, the typed weight, or the row opens and asks for the weight

@@ -278,7 +278,7 @@ class MainActivity : ComponentActivity() {
     afterNotificationChange()
     // R-297: heart rate just allowed mid-workout: the health-type service may start now.
     if (hrAllowed) WorkoutLive.onScreenUp(this)
-    offerAnswered(hrAllowed, "hrBlocked")
+    offerAnswered(hrAllowed)
   }
 
   private val askNotif = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
     }
     answered(KEY_ASKED_NOTIF)
     afterNotificationChange()
-    offerAnswered(notificationsOn(), "notifBlocked")
+    offerAnswered(notificationsOn())
   }
 
   /** F378: any answer to the system question about steps is the answer: it never comes again. */
@@ -302,7 +302,7 @@ class MainActivity : ComponentActivity() {
     stepsAllowed = hasStepsPermission()
     prefs().edit().putBoolean("stepsBlocked", !stepsAllowed && !shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION)).apply()
     stepsAnswered()
-    offerAnswered(stepsAllowed, "stepsBlocked")
+    offerAnswered(stepsAllowed)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -1309,42 +1309,29 @@ class MainActivity : ComponentActivity() {
     val now = mutableSetOf<WatchAsks.Offer>()
     if (!notificationsOn() && !needNotifAsk()) now += WatchAsks.Offer.ALERTS
     if (hasHeartPermission()) {
-      forgetRest(WatchAsks.Offer.HEART_RATE)
+      WatchAsks.forgetRest(prefs(), WatchAsks.Offer.HEART_RATE)
     } else if (asked(KEY_ASKED_HR) && packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HEART_RATE)) {
       now += WatchAsks.Offer.HEART_RATE
     }
     if (!exactAllowed && !needExactAsk()) now += WatchAsks.Offer.ALARMS
     if (hasStepsPermission()) {
-      forgetRest(WatchAsks.Offer.STEPS)
+      WatchAsks.forgetRest(prefs(), WatchAsks.Offer.STEPS)
     } else if (stepsAsked() && stepsCan != false) {
       now += WatchAsks.Offer.STEPS // its question only ever came on a watch that can count, so its place is kept from the first drawing
     }
     if (offered?.let { it !in now } == true) offered = null // it is on now
-    off = now.filterNot { offerRests(it) }.toSet()
-  }
-
-  private fun offerRests(what: WatchAsks.Offer): Boolean =
-    WatchAsks.restKey(what)?.let { WatchAsks.rests(prefs().getLong(it, 0L), System.currentTimeMillis()) } == true
-
-  /** The thing is on: an old "Not now" does not count when it goes off again. */
-  private fun forgetRest(what: WatchAsks.Offer) {
-    WatchAsks.restKey(what)?.let { if (prefs().contains(it)) prefs().edit().remove(it).apply() }
+    off = now.filterNot { WatchAsks.offerRests(prefs(), it, System.currentTimeMillis()) }.toSet()
   }
 
   private fun openOffer(what: WatchAsks.Offer) {
-    offerSettings = when (what) {
-      WatchAsks.Offer.ALERTS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || prefs().getBoolean("notifBlocked", false)
-      WatchAsks.Offer.HEART_RATE -> prefs().getBoolean("hrBlocked", false)
-      WatchAsks.Offer.ALARMS -> true
-      WatchAsks.Offer.STEPS -> prefs().getBoolean("stepsBlocked", false)
-    }
+    offerSettings = WatchAsks.needsSettings(prefs(), what)
     offered = what
   }
 
   /** "Not now" on that page, or "no" in the watch's own box: back to the calm page, with the next thing or none. Heart rate and steps rest from now on. */
   private fun skipOffer() {
     val what = offered ?: return
-    WatchAsks.restKey(what)?.let { prefs().edit().putLong(it, System.currentTimeMillis()).apply() }
+    WatchAsks.startRest(prefs(), what, System.currentTimeMillis())
     later = WatchAsks.putOff(later, what)
     offered = null
     refreshOffers()
@@ -1362,13 +1349,12 @@ class MainActivity : ComponentActivity() {
   }
 
   /**
-   * The watch's own box answered. Android showed none ([WatchAsks.noBox]) and will show none any more ([blockedKey] is saved now): that
-   * was no "Not now", so the page closes, the button stays, and its next tap shows the page with "Open settings" ([openOffer]).
+   * The watch's own box answered ([WatchAsks.boxSaidNo]). With no "Not now" the page closes; when Android shows no box any more, the
+   * button stays, and its next tap shows the page with "Open settings" ([openOffer]).
    */
-  private fun offerAnswered(on: Boolean, blockedKey: String) {
-    if (offered == null) return
-    val noBox = WatchAsks.noBox(SystemClock.elapsedRealtime() - boxAt) && prefs().getBoolean(blockedKey, false)
-    if (on || noBox) offered = null else skipOffer()
+  private fun offerAnswered(on: Boolean) {
+    val what = offered ?: return
+    if (WatchAsks.boxSaidNo(prefs(), what, on, SystemClock.elapsedRealtime() - boxAt)) skipOffer() else offered = null
   }
 
   /** The switch of [what] in the watch's settings, else MettleUp's own page there. Nothing is saved: the watch itself says what is on. */
