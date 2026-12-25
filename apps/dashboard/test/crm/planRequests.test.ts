@@ -23,14 +23,19 @@ import {
   planRequestRowFrom,
   planRequestRowsFrom,
   planToPause,
+  requestIsGone,
+  requestKindWords,
   requestMark,
+  requestName,
+  requestTitle,
+  savedFromRequest,
   requestWhat,
   sortRequests,
   staffPause,
   type PlanRequestRow,
 } from '../../src/crm/logic/planRequests';
 import { decidePlanRequest, listPlanRequests, planRequestServer, resetPlanRequestsForTest } from '../../src/crm/shop/planRequestApi';
-import type { MemberDraft, PlanDraft } from '../../src/crm/types';
+import type { MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
 import { makeMember, makeMembership, makePayment, makePlan } from './fixtures';
 
 const TODAY = '2026-10-30';
@@ -43,6 +48,40 @@ const freezeRow = (over: Partial<PlanRequestRow> = {}): PlanRequestRow => ({
 });
 const renewRow = (over: Partial<PlanRequestRow> = {}): PlanRequestRow =>
   freezeRow({ id: '9f8e7d6c-0000-4000-8000-000000000002', kind: 'renew', from: null, to: null, planId: 'pl-gold', planName: 'Gold 3 months', ...over });
+
+describe('F402: a request says what it is and who asks', () => {
+  it('names the kind and the member', () => {
+    expect(requestKindWords('freeze')).toBe('Pause request');
+    expect(requestKindWords('renew')).toBe('Renewal request');
+    expect(requestTitle(freezeRow({ memberName: 'Ravi Kumar' }))).toBe('Pause request from Ravi Kumar');
+    expect(requestTitle(renewRow({ memberName: 'Asha Rao' }))).toBe('Renewal request from Asha Rao');
+  });
+
+  it('a missing name reads well inside the sentence', () => {
+    const row = planRequestRowFrom({ id: 'a', kind: 'freeze', from: '2026-11-03', to: '2026-11-09', status: 'pending', rosterId: 'm1' })!;
+    expect(requestName(row)).toBe('a member');
+    expect(requestTitle(row)).toBe('Pause request from a member');
+  });
+
+  it('knows what is saved from the request itself', () => {
+    const pause = freezeRow();
+    const renew = renewRow();
+    const plan = (o: Partial<Membership>) => makeMembership({ id: 'p1', memberId: pause.rosterId, ...o });
+    expect(savedFromRequest(pause, [plan({ notes: `Freeze - asked in the app (${requestMark(pause.id)})` })])).toBe('days');
+    expect(savedFromRequest(pause, [plan({ notes: 'Freeze - asked at the desk' })])).toBe(null);
+    expect(savedFromRequest(pause, [plan({ notes: requestMark(pause.id), cancelled: true })])).toBe(null);
+    const sold = (o: Partial<Membership>) => makeMembership({ id: 'p2', memberId: renew.rosterId, ...o });
+    expect(savedFromRequest(renew, [sold({ requestId: renew.id })])).toBe('plan');
+    expect(savedFromRequest(renew, [sold({ requestId: 'another' })])).toBe(null);
+    expect(savedFromRequest(renew, [sold({ requestId: renew.id, memberId: 'somebody-else' })])).toBe(null);
+  });
+
+  it('tells "taken back" from every other refusal', () => {
+    expect(requestIsGone({ message: 'GONE' })).toBe(true);
+    expect(requestIsGone(new Error('GONE'))).toBe(true);
+    for (const e of [{ message: 'ALREADY_DECIDED' }, { message: 'NOT_DONE' }, new Error('Failed to fetch'), null, undefined]) expect(requestIsGone(e)).toBe(false);
+  });
+});
 
 describe('reading the server', () => {
   it('keeps the rows it can read', () => {

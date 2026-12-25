@@ -28,7 +28,7 @@ import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { twoPlansNote } from '../logic/planRequests';
-import { passFields, samePass } from '../logic/passMembers';
+import { passFields, samePass, settlePassVisits } from '../logic/passMembers';
 import { isPtMembership } from '../logic/pt';
 import type { Member, MemberDraft, Membership, Payment, Visit } from '../types';
 
@@ -62,6 +62,8 @@ export interface OutboxItem {
   baseValues?: Record<string, unknown>;
   /** memberEdit: those fields as an earlier save with no answer sent them. It may have reached the gym, or not. */
   sentValues?: Record<string, unknown>;
+  /** memberEdit (R-829): the pass company the owner picked by mistake; its earlier visits move to the new one. */
+  moveFrom?: string;
   /** push: the version the push was built on. */
   base?: number;
   /** payment / sale / push: who took the money (null: no person, an old owner key). */
@@ -635,6 +637,10 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const changedElsewhere = item.baseUpdatedAt !== undefined && s.updatedAt !== item.baseUpdatedAt;
       let merged: Member;
       let clash: 'ours' | 'theirs' | null = null;
+      const day = dateISOFromEpoch(item.at);
+      // R-829: the owner's tick counts only while the member has the company picked with it.
+      let moveFrom: string | null = null;
+      let notMoved = '';
       if (item.baseValues) {
         // Review nit: field by field against the member as it was when the edit started. A field
         // only this desk changed is ours; one only another device changed is theirs; one both
@@ -664,10 +670,16 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
           }
           out[k] = ours;
           changes += 1;
-          if (pass) Object.assign(out, passFields(typeof ours === 'string', typeof ours === 'string' ? ours : '', s, dateISOFromEpoch(item.at)));
+          if (pass) Object.assign(out, passFields(typeof ours === 'string', typeof ours === 'string' ? ours : '', s, day, item.moveFrom ?? null));
         }
+        if (item.moveFrom && samePass(out.passCompany, patch.passCompany)) moveFrom = item.moveFrom;
+        else if (item.moveFrom) notMoved = ' Earlier visits were not moved.';
         if (changes === 0) {
-          return clash ? { records: [], note: `${s.fullName}’s details were changed on another device later, so that newer change was kept.` } : { records: [] };
+          // Both desks picked the same company: the tick is still done, with the visits alone.
+          const moved = moveFrom ? settlePassVisits(s, s, server.visits, day, moveFrom).map((v) => rec('visit', v)) : [];
+          return clash
+            ? { records: moved, note: `${s.fullName}’s details were changed on another device later, so that newer change was kept.${notMoved}` }
+            : { records: moved };
         }
         merged = { ...(out as unknown as Member), updatedAt: Math.max(item.at, s.updatedAt + 1) };
       } else {
@@ -685,11 +697,13 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const note = merged.duplicateOf && merged.duplicateOf !== s.duplicateOf
         ? `Check ${merged.fullName}: ${members.get(merged.duplicateOf)?.fullName ?? 'another member'} already has the same mobile number. Both are kept.`
         : clash === 'ours'
-          ? `${s.fullName}’s details were also changed on another device, but the change made here is newer, so it was kept.`
+          ? `${s.fullName}’s details were also changed on another device, but the change made here is newer, so it was kept.${notMoved}`
           : clash === 'theirs'
-            ? `${s.fullName}’s details were changed on another device later, so that newer change was kept.`
+            ? `${s.fullName}’s details were changed on another device later, so that newer change was kept.${notMoved}`
             : undefined;
-      return { records: [rec('member', merged)], ...(note ? { note } : {}) };
+      // R-829: the visits as the server has them now, with the India day on which the desk made the edit.
+      const visits = settlePassVisits(s, merged, server.visits, day, moveFrom);
+      return { records: [rec('member', merged), ...visits.map((v) => rec('visit', v))], ...(note ? { note } : {}) };
     }
     case 'payment':
     case 'sale':

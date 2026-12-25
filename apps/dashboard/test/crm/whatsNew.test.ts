@@ -261,10 +261,10 @@ it('the updates stand newest first, one per deploy', () => {
 });
 
 describe('the evening deploy of 25 Dec 2026', () => {
-  it('stands on top with 8 lines, tells to load the page again once, and no word of it still waits', () => {
+  it('stands on top with 10 lines, tells to load the page again once, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-25');
-    expect(entry.lines).toHaveLength(8);
+    expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
     expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);

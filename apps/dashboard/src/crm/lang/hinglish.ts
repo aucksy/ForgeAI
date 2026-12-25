@@ -1062,6 +1062,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '+ Other company': '+ Doosri company',
   'Pass company name': 'Pass company ka naam',
   'Pick or type the pass company.': 'Pass company chuno ya naam likho.',
+  // R-829: the owner's tick box after a wrong pick.
+  'Move {n} earlier {old} visits (since {day}) to {new} too': '{old} ki {n} purani visits ({day} se) ko bhi {new} mein daalo',
+  'Move 1 earlier {old} visit ({day}) to {new} too': '{old} ki 1 purani visit ({day}) ko bhi {new} mein daalo',
+  'Tick this only if {old} was picked by mistake. If you do not tick it, this visit stays with {old}. You may not be able to undo this later.':
+    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh visit {old} mein hi rahegi. Baad mein ise shayad wapas nahi kar payenge.',
+  'Tick this only if {old} was picked by mistake. If you do not tick it, these {n} visits stay with {old}. You may not be able to undo this later.':
+    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh {n} visits {old} mein hi rahengi. Baad mein ise shayad wapas nahi kar payenge.',
+  'Saved. 1 {old} visit moved to {new}.': 'Save ho gaya. {old} ki 1 visit {new} mein chali gayi.',
+  'Saved. {n} {old} visits moved to {new}.': 'Save ho gaya. {old} ki {n} visits {new} mein chali gayin.',
   'Pass visit': 'Pass visit',
   'Pass counted today': 'Aaj ka pass gin liya',
   '{company} pays for each visit. Sell a membership only if they also want a plan of their own.':
@@ -2284,6 +2293,17 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{name} aapki Members list mein wapas hain.',
   'The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.':
     'Plan save ho gaya hai, par {name} abhi bhi archived hain. Unka page kholein aur “Restore member” dabayein.',
+  // pause-request-told (F402): a member took a request back while the desk answered it.
+  'The pause request from {name} is no longer there. They may have taken it back.':
+    '{name} ki pause request ab yahan nahi hai. Shayad unhone use wapas le liya hai.',
+  'The renewal request from {name} is no longer there. They may have taken it back.':
+    '{name} ki renewal request ab yahan nahi hai. Shayad unhone use wapas le liya hai.',
+  'Their plan is changed already. Open their page and look at the last day.':
+    'Unka plan pehle hi badal chuka hai. Unka page kholein aur plan ka aakhri din dekhein.',
+  'A new plan is already saved for them, and its fee is due. If they do not want it, open their page and cancel that plan.':
+    'Unke liye naya plan pehle hi save ho gaya hai, aur uski fee baaki hai. Agar unhe yeh plan nahi chahiye, to unka page kholein aur woh plan cancel karein.',
+  'A new plan is already saved for them, and its fee is due. If they do not want it, ask the owner to cancel that plan.':
+    'Unke liye naya plan pehle hi save ho gaya hai, aur uski fee baaki hai. Agar unhe yeh plan nahi chahiye, to owner se woh plan cancel karne ko kahein.',
   '{name} is archived but has a plan. When the internet is on, tap “Restore member”.':
     '{name} archived hain, par unke paas plan hai. Internet aane par “Restore member” dabayein.',
   'When do you want to call {name} again? Tap a day to save it, or pick a date and tap “Save date”. If they want to join or said no, tap “Cancel” and use the buttons under their name.':

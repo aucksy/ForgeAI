@@ -61,7 +61,7 @@ import { findDuplicatePhone } from '../logic/members';
 import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
 import { PAID_UPFRONT } from '../logic/selling';
-import { passCompanyOf, passFields } from '../logic/passMembers';
+import { passCompanyOfVisit, passFields, settlePassVisits } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { alreadyRewarded, friendMarkIn, friendMarkOf, referralOf } from '../logic/referrals';
@@ -379,7 +379,7 @@ export class LocalCrmData implements CrmData {
     return { ...member };
   }
 
-  async updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member> {
+  async updateMember(id: string, patch: Partial<MemberDraft>, moveFrom: string | null = null): Promise<Member> {
     return this.update((db) => {
       const member = db.members.find((m) => m.id === id);
       if (!member) throw new NotFoundError('That member');
@@ -391,8 +391,12 @@ export class LocalCrmData implements CrmData {
 
       const clean = 'batch' in patch ? { ...patch, batch: normalizeBatch(patch.batch) } : patch;
       // The first pass day follows the member on the list at this moment.
-      const passPart = 'passCompany' in patch ? passFields(Boolean(patch.passCompany), patch.passCompany ?? '', member, this.today()) : {};
+      const before = { ...member };
+      const passPart = 'passCompany' in patch ? passFields(Boolean(patch.passCompany), patch.passCompany ?? '', before, this.today(), moveFrom) : {};
       Object.assign(member, clean, passPart, { updatedAt: this.now() });
+      // R-829: earlier pass visits keep the company they were made for, in the same save.
+      const again = new Map(settlePassVisits(before, member, db.visits, this.today(), moveFrom).map((v) => [v.id, v]));
+      if (again.size > 0) db.visits = db.visits.map((v) => again.get(v.id) ?? v);
       return { ...member };
     });
   }
@@ -917,7 +921,7 @@ export class LocalCrmData implements CrmData {
         source,
       };
       // F123: a pass member's visit names the pass company it counts for (logic/passMembers.ts).
-      const pass = passCompanyOf(member);
+      const pass = passCompanyOfVisit({ visitedOn: day }, member);
       if (pass) visit.passCompany = pass;
       db.visits.push(visit);
       return { ...visit };

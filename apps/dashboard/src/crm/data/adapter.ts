@@ -339,7 +339,8 @@ export interface CrmData {
    * `PartialSaveError` with the members already saved.
    */
   createMembers(drafts: readonly MemberDraft[]): Promise<Member[]>;
-  updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member>;
+  /** `moveFrom` (R-829): the pass company the owner picked by mistake; its earlier visits move to the new one. */
+  updateMember(id: string, patch: Partial<MemberDraft>, moveFrom?: string | null): Promise<Member>;
   setMemberArchived(id: string, archived: boolean): Promise<Member>;
 
   createPlan(draft: PlanDraft): Promise<Plan>;

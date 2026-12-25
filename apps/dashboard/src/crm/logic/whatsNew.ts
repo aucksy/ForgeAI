@@ -102,8 +102,8 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
-    // The panel deploy of the evening of 25 Dec 2026 (R-829 part A, R-1198 to R-1205, R-1207, R-1256), after 0196, 0197 and 0198. If it goes
-    // out on a later day, this id becomes that day. 22 waiting lines became 8. Words: member-words.
+    // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
+    // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
     id: '2026-12-25',
     lines: [
       {
@@ -126,6 +126,13 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       {
         text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.',
+      },
+      {
+        text: 'Requests from the app now say what they are and who asks, for example "Pause request from Ravi Kumar". Your member gets your answer on their Android phone within seconds.',
+      },
+      {
+        text: 'When a member changes from one pass company to another, the earlier visits now stay with the company they were made for.',
+        go: { label: 'Open Pass visits', path: '/attendance/pass' },
       },
       {
         text: 'We also repaired many small things in Members, Visits, the Sell form, Messages & offers and the AI Assistant.',

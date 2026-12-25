@@ -224,3 +224,52 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   await expect(page.getByText(NOT_SURE, { exact: true })).toHaveCount(0);
   await page.screenshot({ path: `${DIR}/desk-small-2-offline-receipt-sure.png`, animations: 'disabled' });
 });
+
+test('R-829 offline: the pass company is changed with no internet, and old pass visits keep their company', async ({ page }) => {
+  const { openApp } = await import('./support.mjs');
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addMember(page, { name: 'Riya Shah', phone: '98290 44444' });
+  await expect.poll(() => server.rows('member').length).toBe(1);
+  // She comes with FITPASS since 15 October; two QR visits, as the gym server writes them.
+  const riya = server.rows('member')[0];
+  server.version += 1;
+  const put = (k, id, d) => server.records.set(`${k}:${id}`, { k, id, d, x: false, ver: server.version });
+  put('member', riya.id, { ...riya, passCompany: 'FITPASS', passSince: '2026-10-15' });
+  for (const day of ['2026-10-15', '2026-10-16']) {
+    put('visit', `qr-${day}`, { id: `qr-${day}`, gymId: riya.gymId, memberId: riya.id, visitedOn: day, checkedInAt: Date.parse(`${day}T07:00:00+05:30`), source: 'app' });
+  }
+  await page.reload();
+  const comesWith = (company) => page.getByRole('main').getByText(`Comes with ${company}. No plan and no dues: ${company} pays your gym for each visit.`);
+  await see(comesWith('FITPASS'), { timeout: 15_000 });
+  await readyForOffline(page, server, { series: false });
+
+  await page.context().setOffline(true);
+  server.disconnect();
+  await page.reload();
+  const bar = page.getByRole('status').filter({ hasText: 'Offline: ' });
+  await see(bar, { timeout: 15_000 });
+  await see(comesWith('FITPASS'), { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Edit', exact: true }).tap();
+  const edit = sheet(page, 'Edit member');
+  await edit.getByRole('group', { name: 'Pass company' }).getByRole('button', { name: 'cultpass', exact: true }).tap();
+  await edit.getByRole('button', { name: 'Save changes' }).tap();
+  await expect(edit).toBeHidden({ timeout: 15_000 });
+  await see(comesWith('cultpass'));
+  await expect(bar).toContainText('Offline: 1 waiting to send.');
+
+  // The page is closed and opened again, still with no internet: the edit still waits.
+  await page.reload();
+  await expect(bar).toContainText('Offline: 1 waiting to send.', { timeout: 15_000 });
+  await see(comesWith('cultpass'), { timeout: 15_000 });
+
+  // The internet is back: the member and the visits arrive together, once.
+  await page.context().setOffline(false);
+  server.reconnect();
+  await expect.poll(() => server.rows('member')[0].passCompany, { timeout: 25_000 }).toBe('cultpass');
+  expect(server.rows('visit').map((v) => [v.visitedOn, v.passCompany]).sort()).toEqual([
+    ['2026-10-15', 'FITPASS'],
+    ['2026-10-16', 'FITPASS'],
+  ]);
+  expect(timesSent(server, 'visit', 'qr-2026-10-15')).toBe(1);
+});
