@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
 import {
-  DESK, NOW, OWNER, Refusal, TODAY, addDeskPerson, addMember, addPlan, expectFitsPhone, formNext, openApp, openSaleBox, personSteps, secondPhone, see, sell, sheet, signIn, startOnlineGym, tile,
+  DESK, NOW, OWNER, Refusal, TODAY, addDeskPerson, addMember, addPlan, expectFitsPhone, formNext, openApp, openSaleBox, personSteps, secondPhone, see, sell, sheet, signIn, startOnlineGym, tile, wait,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -136,6 +136,7 @@ async function refused(s, words) {
   await expect(showQr(s)).toHaveCount(0);
   await expect(anyQr(s)).toHaveCount(0);
   await expect(s.getByTestId('r978-bill')).not.toContainText('till due');
+  await expect(s.getByRole('checkbox', { name: /^I see .* in our UPI app$/ })).toHaveCount(0);
 }
 
 /** The squares of the QR on the screen are those of the UPI link with this sum (the way of PayQr.tsx). */
@@ -383,6 +384,28 @@ for (const look of LOOKS) {
     await shot(page, look, 'dues-empty-hinglish');
   });
 }
+
+test('R-1207 phone: another desk cancels the plan while Collect payment is open: "owes nothing now", never "fully paid"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Gold', price: '1000' });
+  await expect.poll(() => server.rows('plan').length, { timeout: 15_000 }).toBe(1);
+  putMember(server, 'mem-asha', 'Asha Verma', '+919829011003');
+  putPlan(server, 'mem-asha', 'ms-asha');
+  await fresh(page, LOOKS[0], '/members/mem-asha');
+  await page.getByRole('button', { name: 'Collect payment' }).first().click();
+  const pay = sheet(page, 'Collect payment');
+  await see(pay.getByLabel('Amount received'));
+
+  putPlan(server, 'mem-asha', 'ms-asha', { cancelled: true });
+  await wait(page, 16_000); // the panel looks for changes of other desks every 15 seconds
+  const nothing = pay.getByText('Asha Verma owes nothing now.', { exact: true });
+  await see(nothing, { timeout: 15_000 });
+  await expect(pay).not.toContainText(/fully paid/i);
+  await expect(pay.getByRole('button', { name: 'Save payment' })).toHaveCount(0);
+  await shot(page, LOOKS[0], 'collect-nothing-owed', nothing);
+});
 
 /**
  * The credits of the pretend server (0071) and its shop orders: one of ₹900 handed over today. `held`: the shop gives no

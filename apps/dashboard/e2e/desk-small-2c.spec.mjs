@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import * as XLSX from 'xlsx';
 
-import { NOW, OWNER, TODAY, addMember, addPlan, expectFitsPhone, openApp, openMember, openSettings, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
+import { NOW, OWNER, TODAY, addMember, addPlan, expectFitsPhone, openApp, openMember, openSettings, secondPhone, see, sell, sheet, signIn, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -93,6 +93,7 @@ function daysByHand(server, days) {
 /** An online gym with 7 free days for each friend; Asha's Monthly plan ends on 16 Nov 2026. */
 async function friendGym(page) {
   const server = await openApp(page);
+  server.pinServer = true; // the owner signs in on a second device with the PIN
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
@@ -234,6 +235,24 @@ for (const look of LOOKS) {
       await expect(sheet(other, 'Marked as given')).toHaveCount(0);
       expect(planOf(server).endsOn).toBe('2026-11-19');
       expect(server.records.get(`enquiry:${RAVI}`).d.referral.rewardGiven.days).toBe(3);
+    });
+
+    test('no internet: no free day can be given and no answer saved; "Not now" still works', async ({ page }) => {
+      const server = await friendGym(page);
+      friendJoined(server, 'Ravi Kumar', RAVI);
+      daysByHand(server, 3);
+      await openThank(page, look);
+      await expect(page.getByTestId('thank-give')).toBeEnabled();
+      await page.context().setOffline(true);
+      server.disconnect();
+      // The panel's own look every 15 seconds finds no internet.
+      await wait(page, 16_000);
+      await expect(page.getByTestId('thank-give')).toBeDisabled({ timeout: 15_000 });
+      await expect(page.getByTestId('thank-by-hand')).toBeDisabled();
+      await thankSheet(page).getByRole('button', { name: 'Not now' }).tap();
+      await expect(thankSheet(page)).toHaveCount(0);
+      await page.context().setOffline(false);
+      expect(planOf(server).endsOn).toBe('2026-11-19');
     });
 
     test('the whole sheet in Hinglish', async ({ page }) => {

@@ -3,14 +3,15 @@
 //  - a page that says "write to MettleUp" has the e-mail link and the button to Help and feedback;
 //  - Branding of a business with two branches names the branch;
 //  - Profit says when GST is in it, and Settings says that the prices then include GST;
-//  - Your growth calls its first number "Fees collected".
+//  - Your growth calls its first number "Fees collected";
+//  - Visits: the tags of a member's line never lie on the name.
 // Made-up people only. Pictures go to e2e/.results/uat/desk-small-2d-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
 import { BranchNetwork } from './branchNet.mjs';
-import { NOW, addMember, addPlan, expectFitsPhone, fixClock, openApp, see, sell, sheet, startDemo, startOnlineGym, tile, wait } from './support.mjs';
+import { NOW, TODAY, addMember, addPlan, expectFitsPhone, fixClock, openApp, see, sell, sheet, startDemo, startOnlineGym, tile, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -235,5 +236,33 @@ test('R-1207 line 15: Your growth calls its first number "Fees collected"', asyn
     await expect(page.getByRole('region', { name: 'Summary' })).toContainText('Fees collected:');
     await expect(main(page)).not.toContainText('Money collected');
     await shot(page, look, 'growth', head);
+  }
+});
+
+test('Visits: on a small phone the tags stand under the name of the member, and "Undo" stays on the screen', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await expect.poll(() => server.rows('member').length, { timeout: 15_000 }).toBe(1);
+  // She has no plan and checked in with the app: the desk sees two tags in her line.
+  const asha = server.rows('member')[0].id;
+  const id = `${asha}:app:${TODAY}`;
+  server.version += 1;
+  server.records.set(`visit:${id}`, {
+    k: 'visit', id, x: false, ver: server.version,
+    d: { id, gymId: server.gym.gymId, memberId: asha, visitedOn: TODAY, checkedInAt: Date.parse(`${TODAY}T07:10:00+05:30`), source: 'app' },
+  });
+  for (const look of LOOKS) {
+    await fresh(page, look, '/attendance');
+    const undo = main(page).getByRole('button', { name: 'Undo check-in for Asha Verma' });
+    await see(undo, { timeout: 15_000 });
+    await expectFitsPhone(page, `(visits, ${look.size})`);
+    const name = await main(page).getByRole('link', { name: 'Asha Verma' }).locator('span').boundingBox();
+    const tag = await main(page).getByText('No membership', { exact: true }).first().boundingBox();
+    const apart = tag.y >= name.y + name.height - 1 || tag.x >= name.x + name.width;
+    expect(apart, `${look.size}: the tag lies on the name`).toBe(true);
+    expect(name.height, `${look.size}: the name is on one line`).toBeLessThan(60);
+    if (look.size === 'phone') expect(tag.y).toBeGreaterThan(name.y + name.height / 2);
+    await shot(page, look, 'visits-tags', undo);
   }
 });

@@ -188,6 +188,12 @@ describe('All branches: the numbers', () => {
     const inC = (list: 'expired' | 'ending') => acrossBranches([{ gymId: 'gC', name: 'Iron Temple, Sodala', snap: C }], list, TODAY).map((r) => r.view.member.id);
     expect(inC('expired')).toEqual(['c2', 'c3', 'c1']);
     expect(inC('ending')).toEqual(['s2', 's1']);
+    // "Fees due" starts with the most money, whichever branch it is in and whatever the names are.
+    const D = snapOf('gD', 'Iron Temple, Malviya Nagar', {
+      members: [makeMember({ id: 'd1', gymId: 'gD', fullName: 'Aarti Small' }), makeMember({ id: 'd2', gymId: 'gD', fullName: 'Zubin Large' })],
+      memberships: [['d1', 15_000], ['d2', 90_000]].map(([id, priceP]) => makeMembership({ memberId: id as string, startsOn: '2026-10-01', endsOn: '2026-12-31', priceP: priceP as number, listPriceP: priceP as number })),
+    });
+    expect(acrossBranches([...branches, { gymId: 'gD', name: 'Iron Temple, Malviya Nagar', snap: D }], 'owing', TODAY).map((r) => [r.view.member.id, r.dueP])).toEqual([['d2', 90_000], ['a1', 40_000], ['d1', 15_000]]);
     expect(searchAcross([{ gymId: 'gC', name: 'Iron Temple, Sodala', snap: C }], 'member', TODAY, 4)).toHaveLength(4);
     expect(searchAcross(branches, 'chand', TODAY).map((r) => r.gymId)).toEqual(['gB']);
     expect(searchAcross(branches, '31102', TODAY).map((r) => r.view.member.id)).toEqual(['a2']);

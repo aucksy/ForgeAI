@@ -753,6 +753,7 @@ export function ImportMembersScreen() {
             setFilter={setFilter}
             dupMode={dupMode}
             setDupMode={setDupMode}
+            plansToo={role === 'owner' && termsPreview(plan.rows).members > 0}
             branchOf={multi ? branchName : null}
           />
 
@@ -853,6 +854,7 @@ function Review({
   setFilter,
   dupMode,
   setDupMode,
+  plansToo,
   branchOf,
 }: {
   rows: ImportRow[];
@@ -863,6 +865,8 @@ function Review({
   setFilter: (f: Filter) => void;
   dupMode: 'skip' | 'fill';
   setDupMode: (m: 'skip' | 'fill') => void;
+  /** The owner's file has plans too: "Skip them" leaves the details alone, and still adds the plans. */
+  plansToo: boolean;
   /** #41: a gym with several branches: each row says where it goes. */
   branchOf: ((gymId: string) => string) | null;
 }) {
@@ -910,6 +914,11 @@ function Review({
           {dupMode === 'fill' && (
             <p style={{ ...muted, marginTop: space.sm }}>
               Only empty details are filled in. Their name, mobile and joining date stay as they are.
+            </p>
+          )}
+          {dupMode === 'skip' && plansToo && (
+            <p data-testid="import-skip-plans" style={{ ...muted, marginTop: space.sm }}>
+              {t('Their details stay as they are. New plans and payments in this file are still added.')}
             </p>
           )}
         </div>
@@ -1417,6 +1426,9 @@ function DoneCard({
         { plans: 0, memberships: 0, payments: 0, skipped: 0 },
       )
     : null;
+  // Nobody new, only plans for members of the gym: "0 added, 0 skipped" reads as if nothing was saved.
+  const problems = result.branches.some((b) => b.termsError || b.stopped || b.openError);
+  const onlyPlans = added === 0 && updated === 0 && result.skipped.length === 0 && terms !== null && terms.memberships + terms.skipped > 0 && !problems;
   const named = (gymId: string) => branchName(gymId);
   // R-1207 line 4: with more than one branch each line starts with its branch, as the lines above do.
   const inBranch = (gymId: string) => (multi ? `${named(gymId)}: ` : '');
@@ -1431,7 +1443,11 @@ function DoneCard({
     <Card>
       <SectionTitle>Import finished</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink }}>
-        {`${added} added, ${result.skipped.length} skipped`}
+        {onlyPlans
+          ? terms!.memberships > 0
+            ? t(terms!.payments > 0 ? 'Plans added: {plans}. Receipts added: {receipts}.' : 'Plans added: {plans}.', { plans: terms!.memberships, receipts: terms!.payments })
+            : t('Everything in this file was here already.')
+          : `${added} added, ${result.skipped.length} skipped`}
         {updated > 0 ? `, ${updated} filled in` : ''}
       </p>
       {multi &&

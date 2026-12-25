@@ -25,6 +25,16 @@ Read design.md first. Every word stands there. Paths are under apps/dashboard. N
 - 3.4 and 4.5: the pretend servers of the page tests were read, not run. First run in a try-out round. Answer: yes, the first cloud run is the try-out round.
 - 3.6, 4.6, 12.4: old tests, not run yet. Answer: they run in the same try-out round.
 
+- Visits (found by the pictures of another change, 25 Dec, 05:50): at 360 wide the tags of a member's line lay on the name and pushed "Undo" off the screen. Repaired in ui/screens/Attendance.tsx, test in e2e/desk-small-2d.spec.mjs. Answer: yes, a layout repair, no new screen.
+
 ## Code review, 25 Dec 2026, 02:30 (two fresh readers, no P1)
 - Repaired: two payments in one request to the assistant (P2); "Yes, it is done" after a half-failed "No" writes the days that were really added (P3); a short note is compared by whole lines (P3); a type in alertSound.test.ts (P2); one old comment (P3).
 - Not repaired, as D4 says: an import that stops half-way does not name the archived people of the part that was saved; the page tells the person to undo and import again.
+
+## Design check of the real pictures (25 Dec 2026, skills impeccable and ui-ux-pro-max, then a fresh screen-critic; 105 pictures, 34 read closely)
+- P2, repaired: the import said "0 added, 0 skipped" in big letters when it saved 3 plans and 3 receipts. It now says "Plans added: 3. Receipts added: 3."; a file with nothing new says so.
+- P2, repaired: "Skip them" did not say that the plans of these members are still added. It does now.
+- P2, repaired: with more money typed than the total, or with a wrong discount, the box "I see ₹550 in our UPI app" could still be ticked. It is not there until the sum is right.
+- P3, repaired: "Full" and "Nothing now" stood against the red line above them.
+- Read and not a fault: "Paid by UPI" in the assistant's card comes from the test's own request; without a word about the way of paying the card says Cash, and the person sees it before Save.
+- P2, for a later card, not from this change: "How it changed" draws ₹0 in the middle of the box; a member with a cancelled plan reads "Cancelled" and "No membership yet"; "Pay MettleUp" says "Pay ... by UPI" above "not ready yet"; the invite button lies on the due date of a receipt and on a member's tiles; "Nothing is owed for this plan now" has no button to the member's page; "Free. Questions never use credits." stands under buttons that lead to a 1-credit save; "Arjun is saved, but not every detail" does not name the detail.

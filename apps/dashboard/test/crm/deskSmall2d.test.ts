@@ -7,9 +7,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { PAUSED_WORDS } from '../../src/crm/assistant/api';
+import { PAUSED_WORDS, askAssistant } from '../../src/crm/assistant/api';
 import { branchErrorWords } from '../../src/crm/branches/logic';
 import { GROWTH_CSV_HEADERS, metricLabel } from '../../src/crm/logic/businessGrowth';
 import { payErrorWords } from '../../src/crm/logic/payMettleUp';
@@ -47,6 +47,14 @@ describe('R-1207, line 9: one contact line', () => {
   it('the paused line is the same in the panel and on its server, and names a page that exists', () => {
     expect(PAUSED_WORDS).toBe('AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.');
     expect(readFileSync(ASSIST, 'utf8')).toContain(`export const PAUSED_WORDS = '${PAUSED_WORDS}';`);
+  });
+
+  it('the server says "paused": the answer to the owner is that line, whatever words the server sent', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const paused = async () => new Response(JSON.stringify({ error: 'Older words of the server.', reason: 'paused' }), { status: 503 });
+    const answer = await askAssistant('key', { text: 'Who owes?', spoken: false, lang: 'en', ctx: {} as never }, paused as typeof fetch);
+    warned.mockRestore();
+    expect(answer).toMatchObject({ ok: false, reason: 'paused', status: 503, words: { text: PAUSED_WORDS } });
   });
 });
 

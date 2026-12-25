@@ -652,6 +652,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{name} ab aapki Members list mein wapas hai. Aapne jo type kiya hai, woh abhi bhi yahin hai.',
   '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.':
     '{name} save ho gaya hai, lekin aapki type ki hui kuch details save nahi hui. {name} ka page kholein, Edit dabayein aur jo details baaki hain, woh wahan type karein.',
+  'Their details stay as they are. New plans and payments in this file are still added.':
+    'Unki details waisi hi rahengi. Is file ke naye plan aur payments phir bhi add honge.',
+  'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
+  'Plans added: {plans}.': 'Plan add hue: {plans}.',
+  'Everything in this file was here already.': 'Is file ka sab kuch yahan pehle se tha.',
   '{name} was archived and is back on your Members list, because this file has a new plan for them.':
     '{name} archived the. Is file mein unka naya plan hai, isliye woh aapki Members list mein wapas aa gaye hain.',
   '{n} archived members are back on your Members list, because this file has new plans for them: {names}.':

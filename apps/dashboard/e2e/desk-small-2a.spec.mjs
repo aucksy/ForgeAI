@@ -350,6 +350,65 @@ for (const look of LOOKS) {
   });
 }
 
+test('R-1207 phone: "Yes, this is" a person on the list: the address is saved on that person', async ({ page }) => {
+  const server = await gym(page);
+  putMember(server, RIYA);
+  await fresh(page, LOOKS[0], '/members');
+  await page.getByRole('button', { name: '+ Add member' }).first().click();
+  const form = sheet(page, 'Add member');
+  await see(form.getByTestId('r978-step-body-number'));
+  await form.getByLabel('Mobile number').fill('98290 44444');
+  await formNext(form);
+  await form.getByTestId('r978-same-yes').click();
+  await form.getByTestId('r995-same-confirm-yes').click();
+  await see(form.getByTestId('r978-linked'));
+  await formNext(form);
+  await see(form.getByTestId('r978-step-body-name'));
+  await form.getByLabel('Full name').fill('Riya S');
+  await formNext(form);
+  await see(form.getByTestId('r978-step-body-plan'));
+  await noPlanNow(form);
+  await typeAddress(form);
+  await form.getByTestId('member-form-save').click();
+  await expect(form).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(() => memberOf(server, RIYA.id).address, { timeout: 15_000 }).toBe(ADDRESS);
+  expect(memberOf(server, RIYA.id)).toMatchObject({ fullName: RIYA.name, archived: false });
+  expect(withNumber(server, RIYA.phone)).toHaveLength(1);
+});
+
+test('R-1207 phone: no internet at "Bring them back": the reason shows, and the question and the typed words stay', async ({ page }) => {
+  const server = await gym(page);
+  await fresh(page, LOOKS[0], '/members');
+  await page.getByRole('button', { name: '+ Add member' }).first().click();
+  const form = sheet(page, 'Add member');
+  await see(form.getByTestId('r978-step-body-number'));
+  await form.getByLabel('Mobile number').fill('98290 55555');
+  await formNext(form);
+  await see(form.getByTestId('r978-step-body-name'));
+  await form.getByLabel('Full name').fill(ARJUN.name);
+  await form.getByTestId('r978-back').click();
+  await form.getByLabel('Mobile number').fill(ARJUN.typed);
+  await formNext(form);
+  const back = form.getByTestId('member-form-bring-back');
+  await see(back);
+
+  server.disconnect();
+  await page.context().setOffline(true);
+  await back.click();
+  // The panel knows already that it is offline, or it finds out with this save.
+  const reason = alertWith(form, /No internet, so this can't be saved now\.|Can’t reach the internet\./);
+  await see(reason, { timeout: 30_000 });
+  await see(back);
+  await expect(back).toBeEnabled();
+  await expect(form.getByTestId('r978-linked')).toHaveCount(0);
+  await expect(form.getByLabel('Mobile number')).toHaveValue(/98290 ?71111/);
+  await shot(page, LOOKS[0], 'b-no-internet', reason);
+  await form.getByTestId('r978-step-name').click();
+  await expect(form.getByLabel('Full name')).toHaveValue(ARJUN.name);
+  expect(memberOf(server, ARJUN.id).archived).toBe(true);
+  await page.context().setOffline(false);
+});
+
 test('R-1207 phone, Hinglish: (e) "Bring them back" keeps the form, and the address is saved', async ({ page }) => {
   const look = LOOKS[0];
   const server = await gym(page);
@@ -418,11 +477,14 @@ for (const look of LOOKS) {
     await expect(rows).toContainText('Already a member (Ravi Kumar, archived). Back on your Members list if this plan is new');
     await expect(rows).not.toContainText('(Sita Devi, archived). Back');
     await expect(rows).not.toContainText('(Dev Rao, archived). Back');
+    await expect(page.getByTestId('import-skip-plans')).toHaveText('Their details stay as they are. New plans and payments in this file are still added.');
     await shot(page, look, 'import-review', rows.getByText('Already a member (Ravi Kumar, archived)').first());
 
     await importNow(page);
     await expect(backLine(page)).toHaveText(RAVI_BACK);
     await expect(stillLine(page)).toHaveText(STILL('Dev Rao'));
+    await expect(main(page)).toContainText('Plans added: 3. Receipts added: 3.');
+    await expect(main(page)).not.toContainText('0 added');
     await shot(page, look, 'import-finished', backLine(page));
     expect(server.rows('membership')).toHaveLength(3);
     expect([RAVI, SITA, DEV].map((p) => memberOf(server, p.id).archived)).toEqual([false, true, true]);
@@ -436,6 +498,7 @@ for (const look of LOOKS) {
     await review(page, csv);
     await importNow(page);
     await expect(main(page)).toContainText('3 already here, not added again');
+    await expect(main(page)).toContainText('Everything in this file was here already.');
     await expect(backLine(page)).toHaveCount(0);
     await expect(stillLine(page)).toHaveCount(0);
     expect(memberOf(server, RAVI.id).archived).toBe(true);

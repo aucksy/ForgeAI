@@ -9,11 +9,11 @@ The page SHALL say "Right now members see" only for saved times.
 
 #### Scenario: changed and not saved
 - WHEN the owner changes a time that is right
-- THEN "Not saved yet. After you save, members see: ..." shows with the new times
+- THEN "Not saved yet. After you save, members see today (Saturday): ..." shows with the new times
 
 #### Scenario: never saved
 - WHEN a new gym picks "Morning and evening"
-- THEN "Not saved yet. After you save, members see: ..." shows
+- THEN "Not saved yet. After you save, members see today (Saturday): ..." shows
 
 #### Scenario: saved
 - WHEN the save worked, or the owner changed the times back
@@ -64,7 +64,7 @@ Branding, Gym timings, Challenges and Automatic reminders SHALL show one line wi
 
 #### Scenario: nobody has joined in the app
 - WHEN the list was read and is empty
-- THEN "Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More)." shows
+- THEN "Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. To bring members in, open “Invite members” (on a phone, it is under More)." shows; on a reminder it says "nobody gets these now"
 
 #### Scenario: some have joined
 - WHEN 12 members have joined in the app

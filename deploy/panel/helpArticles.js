@@ -70,9 +70,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Set up a new gym (Set up your gym)',
     text:
-      'In the admin app, "Set up your gym" lists the first steps for a new gym, like adding your plans, members, logo, phone number, staff and gym timings. ' +
-      'Tap a step to open the page where you do it. Some steps tick themselves; for the others, tap "Mark done". ' +
-      'While steps are left, it sits under Today in the menu with a green ring that fills as you finish (on a phone, the ring is on More). ' +
+      'In the admin app, "Set up your gym" lists the first steps for a new gym, like your plans, members and staff. ' +
+      'Tap a step to open its page. Some steps tick themselves. For the others, tap "Mark done". ' +
+      'While steps are left, it is under Today in the menu, with a green ring that fills (on a phone, on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
     // R-950: the phone step (/setup/phone).
@@ -142,7 +142,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Tap Members, then "+ Add member". ' +
       '2. Type their mobile number, then their name, with an optional photo under it. ' +
       '3. Pick a plan, or tap "No plan now". On "Payment", type what they paid in "Received now". ' +
-      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and other optional boxes are under "More details". ' +
+      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and more are under "More details". ' +
       '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
       'A number already on your list under another name asks "Is this the same person?" first. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
@@ -178,9 +178,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Members and tap a member. On their page you can: ' +
       '1. Tap "Check in" to mark today\'s visit. ' +
-      '2. Tap "Freeze / extra days" to add days for a break or a gift. Pick the reason, then tap "Add days". Only the owner can do this. ' +
-      '3. Tap "Member card" for an ID card with a QR code. ' +
-      '4. Tap "Share app link" to send the app link on WhatsApp. ' +
+      '2. Tap "Freeze / extra days" to add days for a break or a gift. Pick the reason, then tap "Add days" (owner only). ' +
+      '3. "Member card" is an ID card with a QR code. ' +
+      '4. "Share app link" sends the app link on WhatsApp. ' +
       '5. Under "Body measurements", tap "Add measurements" (weight and tape). ' +
       '6. If they use the app, under "Full workout history" tap "Request workout report", then "Download full history" once their phone sends it. ' +
       '7. Tap "Archive member" when they leave. "Restore member" brings them back.',
@@ -230,7 +230,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'FITPASS, cultpass and other pass members',
     text:
-      'A pass member pays FITPASS, cultpass or another pass company, not your gym. The company pays your gym per visit. ' +
+      'A pass member pays FITPASS, cultpass or another pass company, not your gym. It pays your gym per visit. ' +
       'To add one: tap Members, then "+ Add member", tick "Comes with a pass" and tap their company (or "+ Other company"). For someone already listed: their page, "Edit", the same box. ' +
       'They have no plan and no dues, and are never on the renewal list. ' +
       'Each visit counts: tap "Pass visit" on their page, or they scan your check-in QR in the MettleUp app. ' +
@@ -351,7 +351,7 @@ export const ALL_HELP_ARTICLES = [
       'Their name and verified number show on Today under "Members not on your list", and the bell tells you. ' +
       '"Add as member" opens the Add member form, filled in. Pick their plan and save. ' +
       'If someone with the same name has another number, the owner may see "Update number on this record". Tap it, then "Change number". ' +
-      'If the number is on an old record, tap "Open record" and sell a plan there. ' +
+      'If it is on an old record, tap "Open record" and sell a plan there. ' +
       'The member\'s app then shows their membership. ' +
       '"Close as not a member", then "Close request", closes it, and their app says you could not find their membership.',
   },
@@ -363,7 +363,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Let new people pay online when they join',
     text:
       'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
-      'People who join with your link can then pay for their plan there, straight to your account. ' +
+      'People who join with your link can then pay there, straight to your account. ' +
       'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
@@ -381,7 +381,7 @@ export const ALL_HELP_ARTICLES = [
       'It can also write a workout plan for a member from your gym\'s exercises. Writing it is free. ' +
       'The plan opens in Workout plans for you to change. Saving it uses 3 credits. ' +
       'It cannot write diet plans yet. ' +
-      'The credits at the top show how many you have.',
+      'Your credits show at the top.',
     screens: ['apps/dashboard/src/crm/ui/screens/Assistant.tsx'],
   },
   {
@@ -389,9 +389,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Free MettleUp Plus for your members, and when it ends',
     text:
-      'Your members get every paid feature of the MettleUp app free while their plan is active: the watch app, older charts, suggested weights, the calculators, and more than 4 routines and 7 exercises of their own. ' +
+      'While their plan is active, your members get every paid feature of the MettleUp app free: the watch app, older charts, suggested weights, calculators, and more than 4 routines and 7 own exercises. ' +
       'To choose what happens when a plan ends: open Settings, then "Member app". Under "Free MettleUp Plus for your members", tick or untick "Lock the paid features when a member’s plan ends" and tap "Save". ' +
-      'Ticked (the start setting): members keep the features for 7 more days, then they lock until the member renews. Unticked: members keep them. ' +
+      'Ticked (the start setting): the features stay 7 more days, then lock until the member renews. Unticked: they stay. ' +
       'Members never lose their workouts or history. On iPhone, every feature stays open. Only the owner sees and changes this.',
     screens: ['apps/dashboard/src/crm/ui/screens/PlusLock.tsx'],
   },
@@ -465,12 +465,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Answer members\' workout questions (Member questions)',
     text:
-      'Members ask a workout question from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
+      'Members ask from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
       'Only the person the member picked sees it; "Any trainer or the owner" questions go to every trainer and the owner. ' +
       '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. "Waiting for your reply" lists them, the longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
-      'The reply shows in the member\'s app, with a notification if they allowed messages from the gym. ' +
+      'The member sees it in their app, with an alert if they allowed messages from the gym. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -485,7 +485,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
       '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
-      'The member reads your reply in the app, with a notification if they turned notifications on, and can write back. ' +
+      'The member reads your reply in the app, with an alert if they turned alerts on, and can write back. ' +
       'Feedback sent without a name shows as "A member (name hidden)". You can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
@@ -549,9 +549,9 @@ export const ALL_HELP_ARTICLES = [
       'Members scan the poster, get the MettleUp app, and tap Join. ' +
       'An iPhone gets it from TestFlight, Apple\'s free app; after the install, they scan again. ' +
       'If a member cannot install the app, add them at the desk. ' +
-      'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
+      'Members can also type your gym code (on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
-      'The separate check-in poster is in Visits, under "Check-in QR".',
+      'The check-in poster is in Visits, under "Check-in QR".',
     screens: ['apps/dashboard/src/crm/shop/InviteScreen.tsx'],
   },
   {
@@ -594,9 +594,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Make your free gym web page',
     text:
-      'Your gym gets its own free page at join.mettleup.fit. Open "Your web page" (on a phone, under More). ' +
+      'Your gym has a free page at join.mettleup.fit. Open "Your web page" (on a phone, under More). ' +
       'Check the page address, then add your area, a few lines about your gym, what your gym has, up to 6 photos and your Google Maps link. Fees, timings, logo and address come from their own screens. ' +
-      'Tap "See your page" to look at it. To publish, tick "Show my page to visitors" and the box saying the fees, photos and words are your own, then tap "Save and publish". ' +
+      '"See your page" shows it. To publish, tick "Show my page to visitors" and the box saying the fees, photos and words are your own, then tap "Save and publish". ' +
       'Once published, the address stays the same, and "Invite members" shares it as your gym’s one link. Questions from the page show in Enquiries. Only the owner can change the page.',
     screens: ['apps/dashboard/src/crm/ui/screens/WebPage.tsx'],
   },
@@ -1172,11 +1172,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'both',
     title: 'Get a reply from the MettleUp team',
     text:
-      'When the answer did not solve your question, or there was no answer, the MettleUp team replies. ' +
+      'When the quick answer did not help, or there was none, the MettleUp team replies. ' +
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
-      'All your questions are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own questions there, and signing out clears them from that browser.',
+      'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
+      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
   },
 ];
 

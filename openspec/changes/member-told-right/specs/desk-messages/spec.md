@@ -7,7 +7,7 @@ The panel SHALL write down who opened WhatsApp for which member, with which read
 
 #### Scenario: the next desk person (the reported case)
 - **WHEN** Meena opens the "Plan ending" message for Asha at 10:40, and another desk person opens Today two minutes later
-- **THEN** the row says "Meena opened WhatsApp: Plan ending, 10:40 am"
+- **THEN** the row says "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)"
 
 #### Scenario: the message box
 - **WHEN** a desk person opens WhatsApp for Asha from her page, from a list one by one, or from the Messages page
@@ -15,7 +15,7 @@ The panel SHALL write down who opened WhatsApp for which member, with which read
 
 #### Scenario: a plain chat
 - **WHEN** someone taps "Message" on a row of Today or of Visits, which opens an empty chat
-- **THEN** the line says "Meena opened WhatsApp, 10:40 am"
+- **THEN** the line says "Meena opened WhatsApp (today, 10:40 am)"
 
 #### Scenario: another day
 - **WHEN** the line is from yesterday or the day before

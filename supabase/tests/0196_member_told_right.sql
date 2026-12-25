@@ -222,6 +222,13 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t196_is('is_pack', (select string_agg(public._is_pack(j)::text, ',' order by n) from (values
     (1, '{"ptSessions":12}'::jsonb), (2, '{"ptSessions":"012"}'), (3, '{"ptSessions":0}'), (4, '{"ptSessions":null}'), (5, '{}'), (6, '{"ptSessions":-3}'), (7, '{"ptSessions":1.5}')) as v(n, j)),
     'true,true,false,false,false,false,false');
+  -- Still works: ask a trainer and check in with a plan and a pack (1) and with only a running pack (6); not when the pack ended (10).
+  for w in select * from (values (1, 'ok', 'true/true'), (6, 'ok', 'true/true'), (10, 'NO_PLAN', 'true/false')) as v(n, ask, came) order by n loop
+    checks := checks + 1; fails := fails || pg_temp.t196_is('ask trainer' || w.n,
+      pg_temp.t196_run(format('select public.member_ask_trainer(%L, null, %L)', 't196-row-' || w.n, 'How do I fix my squat?')), w.ask);
+    r := public.member_check_in('t196-row-' || w.n, 'T196PA', null);
+    checks := checks + 1; fails := fails || pg_temp.t196_is('check in' || w.n, coalesce(r->>'error', (r->>'ok') || '/' || (r->>'planOk')), w.came);
+  end loop;
 
   -- ================================================================ calm: who rings
   -- 1. Two announcements, then "Gym closed": it rings. A gym each, because the count is a day's.

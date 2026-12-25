@@ -67,7 +67,7 @@ The panel SHALL not list a member as stopped coming while a freeze runs, and SHA
 
 #### Scenario: the member's page
 - **WHEN** a freeze runs and the last visit is 2 days ago or longer
-- **THEN** the label says "On a freeze" and "Last visit" is not red; after the freeze, the label is 'Not back yet' until she comes or is listed; the red is as before; with a visit today or yesterday both are as before
+- **THEN** the label says "On a freeze" and "Last visit" is not red; after the freeze, the label is 'Not back yet' until she comes or is listed, from the day that her last visit is as long ago as the list allows her (10 days for most members; before that it is "Training", as for every member); the red is as before; with a visit today or yesterday both are as before
 
 #### Scenario: still works, a member with no freeze
 - **WHEN** a member has no freeze, and all visits lie inside one run of plans

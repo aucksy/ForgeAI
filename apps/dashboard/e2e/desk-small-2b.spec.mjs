@@ -200,43 +200,100 @@ const notesHeard = (page) => page.evaluate(() => window.__sounds.flat());
 /** A tap where nothing can be opened. */
 const tapEmptyPlace = (page) => page.getByRole('heading', { level: 1 }).first().click();
 
+/** The tags of the pop-ups that this load of the page made. */
+const popUps = (page) => page.evaluate(() => window.__popUps);
+
+/** Alerts are allowed; as a browser does it, a sound wakes up only after a tap or a key on this load of the page. */
+async function browserWithSound(page) {
+  await page.addInitScript(() => {
+    window.__popUps = [];
+    window.Notification = class {
+      static permission = 'granted';
+      static requestPermission() {
+        return Promise.resolve('granted');
+      }
+      constructor(title, opts = {}) {
+        window.__popUps.push(opts.tag);
+      }
+      close() {}
+    };
+    let touched = false;
+    for (const name of ['pointerup', 'keydown']) window.addEventListener(name, () => { touched = true; }, true);
+    window.__sounds = [];
+    window.AudioContext = class {
+      constructor() {
+        this.state = 'suspended';
+        this.currentTime = 0;
+        this.destination = {};
+        this.notes = [];
+        window.__sounds.push(this.notes);
+      }
+      resume() {
+        if (!touched) return new Promise(() => {});
+        this.state = 'running';
+        return Promise.resolve();
+      }
+      createOscillator() {
+        const { notes } = this;
+        const osc = { frequency: { value: 0 }, connect: (x) => x, start: () => notes.push(osc.frequency.value), stop: () => {} };
+        return osc;
+      }
+      createGain() {
+        return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: (x) => x };
+      }
+    };
+  });
+}
+
+/** The short tag of a sign-in key, as the panel keeps it (logic/pushKeepAlive.ts keyTag). */
+function keyTag(key) {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ key.length;
+  for (let i = 0; i < key.length; i += 1) {
+    const c = key.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c ^ (i & 0xff), 0x5bd1e995) >>> 0;
+  }
+  return `${a.toString(16).padStart(8, '0')}${b.toString(16).padStart(8, '0')}`;
+}
+
+test('R-1207 alert sound, phone: alerts turned off on this device: no ring, no pop-up and no line', async ({ page }) => {
+  const look = LOOKS[0];
+  await browserWithSound(page);
+  let key = null;
+  page.on('request', (r) => {
+    if (r.url().includes('/rpc/owner_alert_list')) key = r.postDataJSON().p_key;
+  });
+  const server = await openApp(page);
+  const box = installAlertInbox(server);
+  box.on = true;
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500' });
+  await asksToJoin(page, server, box, 1, 'Neha Singh');
+  await fresh(page, look, '/');
+  await bellSays(page, 1);
+  // What "Turn off on this device" leaves behind (the button itself: desk-alerts-reach-someone.spec.mjs).
+  await page.evaluate((off) => localStorage.setItem('mu.push.off', JSON.stringify([off])), { gym: server.gym.gymId, key: keyTag(key) });
+
+  await asksToJoin(page, server, box, 2, 'Ravi Kumar');
+  await wait(page, 61_000);
+  await bellSays(page, 2);
+  await see(page.locator('button[data-testid^="needs-you-"]')); // the card of the line is there
+  await expect(quietLine(page)).toHaveCount(0);
+  expect(await popUps(page)).toEqual([]);
+  expect(await notesHeard(page)).toEqual([]);
+
+  // Without that choice the same page does ring for the next one, so the quiet above came from it.
+  await page.evaluate(() => localStorage.removeItem('mu.push.off'));
+  await asksToJoin(page, server, box, 3, 'Meena Joshi');
+  await wait(page, 61_000);
+  await see(quietLine(page), { timeout: 15_000 });
+  expect(await popUps(page)).toEqual([`mettleup-alert-${uuid(3)}`]);
+});
+
 for (const look of LOOKS) {
   test(`R-1207 alert sound, ${look.size}: after a reload the page says that it could not ring, until somebody taps`, async ({ page }) => {
-    await page.addInitScript(() => {
-      window.Notification = class {
-        static permission = 'granted';
-        static requestPermission() {
-          return Promise.resolve('granted');
-        }
-        close() {}
-      };
-      // As a browser does it: a sound wakes up only after a tap or a key on this load of the page.
-      let touched = false;
-      for (const name of ['pointerup', 'keydown']) window.addEventListener(name, () => { touched = true; }, true);
-      window.__sounds = [];
-      window.AudioContext = class {
-        constructor() {
-          this.state = 'suspended';
-          this.currentTime = 0;
-          this.destination = {};
-          this.notes = [];
-          window.__sounds.push(this.notes);
-        }
-        resume() {
-          if (!touched) return new Promise(() => {});
-          this.state = 'running';
-          return Promise.resolve();
-        }
-        createOscillator() {
-          const { notes } = this;
-          const osc = { frequency: { value: 0 }, connect: (x) => x, start: () => notes.push(osc.frequency.value), stop: () => {} };
-          return osc;
-        }
-        createGain() {
-          return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: (x) => x };
-        }
-      };
-    });
+    await browserWithSound(page);
     const server = await openApp(page);
     const box = installAlertInbox(server);
     box.on = true;
@@ -251,6 +308,7 @@ for (const look of LOOKS) {
     await wait(page, 61_000);
     await see(quietLine(page), { timeout: 15_000 });
     await expect(quietLine(page)).toHaveText(TAP);
+    expect(await popUps(page)).toEqual([`mettleup-alert-${uuid(2)}`]);
     expect(await notesHeard(page)).toEqual([]);
     await shot(page, look, 'sound-off-line');
 

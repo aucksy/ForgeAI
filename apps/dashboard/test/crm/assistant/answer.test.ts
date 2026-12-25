@@ -277,6 +277,17 @@ describe('the ask tools', () => {
     expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5' }]);
   });
 
+  it('R-1207: an archived member who owes is under "Fees due", and the line opens that member\'s page', () => {
+    const s = fixtureGym();
+    s.members.push(makeMember({ id: 'm_gone', fullName: 'Kabir Joshi', phone: '+919800000023', archived: true }));
+    s.memberships.push(makeMembership({ id: 'ms_gone', memberId: 'm_gone', planName: 'Gold', priceP: 100_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }));
+    const all = cardOf(answerAsk('who_owes', { member: '' }, answerData({ snapshot: s })));
+    expect(all.headline).toEqual({ text: 'Fees due: {n} members', vars: { n: 2 } });
+    expect(all.number).toBe('₹3,000');
+    // The member id on a line is what makes it a link (assistant/ui/Cards.tsx).
+    expect(all.rows.find((r) => r.label === 'Kabir Joshi')).toMatchObject({ memberId: 'm_gone', detail: { vars: { amount: '₹1,000' } } });
+  });
+
   it('R-1186: a renewed member is on no "ending" list, and their card says when the next plan starts', () => {
     const s = fixtureGym();
     // Preeti's plan ends on 15 Nov; her next one starts after a gap of a week.

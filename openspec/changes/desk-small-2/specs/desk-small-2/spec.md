@@ -397,8 +397,8 @@ The panel SHALL ask before it adds free days for a friend when days given by han
 - WHEN nobody has joined in the app
 - THEN the page says that nobody sees this now, and where "Invite members" is
 #### Scenario: the number is not known
-- WHEN the list is loading, there is no internet, or the gym is not online
-- THEN there is no line
+- WHEN the list is loading, the page opens with no internet, or the gym is not online
+- THEN there is no line; a number that was read a moment before the internet went stays on the open page
 #### Scenario: one member's page
 - WHEN somebody opens "Body measurements" of one member
 - THEN there is no such line
@@ -464,3 +464,14 @@ The sale form SHALL say at once when a number cannot be saved, and SHALL NOT sho
 #### Scenario: still works: a free plan and a higher price
 - **WHEN** the discount is as big as the price, or the owner types a price above the plan's
 - **THEN** the sale can be saved as before
+
+### Requirement: Tags in the visits list never lie on the name
+A member's line in the list of the day on Visits SHALL show the whole name and the "Undo" button on a phone of 360 wide, also with two tags.
+
+#### Scenario: a small phone
+- **WHEN** a member with no plan checked in with the app, and the desk reads the list on a phone of 360
+- **THEN** the tags "No membership" and "App" stand under the name, and "Undo" is fully on the screen
+
+#### Scenario: still works: a computer
+- **WHEN** the same line is read on a computer
+- **THEN** the name and the tags stand on one line, as before

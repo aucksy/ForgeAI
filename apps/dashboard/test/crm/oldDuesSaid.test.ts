@@ -4,6 +4,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import type { Action } from '../../src/crm/assistant/catalogue';
 import { changeRows } from '../../src/crm/assistant/ui/Cards';
 import { planAction, type PlanData, type RenewDraft } from '../../src/crm/assistant/plan';
 import { HINGLISH } from '../../src/crm/lang/hinglish';
@@ -156,5 +157,26 @@ describe('the assistant’s renew card', () => {
     const saved = makeMembership({ id: 'just-sold', memberId: dr.memberId, planName: 'Quarterly', priceP: 450_000, startsOn: '2026-11-12', endsOn: '2027-02-11', requestId: 'req-1' });
     const after = planData({ snapshot: { ...snapshot, memberships: [...snapshot.memberships, saved] } });
     expect(changeRows(dr, after).at(-1)).toMatchObject({ label: LABEL, value: '₹2,000' });
+  });
+});
+
+describe('still works: the other assistant cards keep their rows, also for a member who owes on a plan', () => {
+  const cards: [string, Action, string[]][] = [
+    ['a payment', { tool: 'record_payment', input: { member: 'Pooja', amount: 500, method: 'upi', note: '' } }, ['Member', 'Amount', 'Paid by', 'For']],
+    [
+      'a new member',
+      { tool: 'add_member', input: { name: 'Kiran Rao', phone: '98290 11111', gender: '', plan: 'Monthly', months: 0, start: '', amount_paid: 0, method: 'none', batch: '', notes: '' } },
+      ['Name', 'Mobile', 'Plan', 'Dates', 'Price', 'Paid now'],
+    ],
+    ['extra days', { tool: 'extend', input: { member: 'Pooja', days: 7, reason: 'travel' } }, ['Member', 'Extra days', 'New end date', 'Why']],
+    ['an enquiry', { tool: 'add_enquiry', input: { name: 'Kiran', phone: '9811122233', interest: '3 months', follow_up: '', notes: '' } }, ['Name', 'Mobile', 'Interested in', 'Call back on']],
+    ['an expense', { tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: 'treadmill belt' } }, ['Amount', 'For', 'Date', 'Note']],
+  ];
+
+  it.each(cards)('%s', (_name, action, labels) => {
+    const data = planData();
+    const r = planAction(action, data, 'req-2');
+    if (r?.kind !== 'draft' || r.draft.tool === 'draft_message') throw new Error('no card');
+    expect(changeRows(r.draft, data).map((row) => row.label)).toEqual(labels);
   });
 });

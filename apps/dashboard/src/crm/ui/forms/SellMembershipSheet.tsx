@@ -645,14 +645,16 @@ export function SalePaymentFields({
             prefix="₹"
             error={errorFor('collectNowP')}
           />
-          <Row gap={space.sm}>
-            <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
-              {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
-            </Button>
-            <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
-              {t('Nothing now')}
-            </Button>
-          </Row>
+          <div style={{ marginTop: space.sm }}>
+            <Row gap={space.sm}>
+              <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
+                {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
+              </Button>
+              <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
+                {t('Nothing now')}
+              </Button>
+            </Row>
+          </div>
           {collectP !== null && collectP > 0 && (
             <div style={{ marginTop: space.md }}>
               <div style={label}>Paid by</div>
@@ -662,7 +664,8 @@ export function SalePaymentFields({
                   {t(SALE_WORDS.goesTo, { upi: sale.upiTo })}
                 </div>
               )}
-              {sale.method === 'upi' && (
+              {/* Not for a sum over the total: that number is wrong, so nobody ticks that they saw it. */}
+              {sale.method === 'upi' && totalP !== null && collectP <= totalP && (
                 <div style={{ marginTop: space.sm }}>
                   <CheckField checked={sale.upiSeen} onChange={sale.setUpiSeen}>
                     {t(SALE_WORDS.upiSeen, { amount: formatINR(collectP) })}

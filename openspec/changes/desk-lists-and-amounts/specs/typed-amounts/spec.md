@@ -57,7 +57,7 @@ The ready offer messages SHALL read prices, savings and discounts with the same 
 
 #### Scenario: a price that cannot be read
 - **WHEN** the owner types "abc" or a price above ₹10,00,000
-- **THEN** the box says that the amount cannot be read, and nothing can be sent
+- **THEN** the box says that the amount cannot be read (above ₹10,00,000: "This amount is too high. Type ₹10,00,000 or less."), and nothing can be sent
 
 #### Scenario: still works, whole rupees
 - **WHEN** the owner types 1500

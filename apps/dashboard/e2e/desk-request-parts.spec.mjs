@@ -6,24 +6,31 @@
 //  2. R-1183: a plan that ends and a plan that ended: Today, the numbers page, and the messages one by one.
 //  3. R-1182: Decline with a plan from before the request; two desks in the same second (the question on the screen);
 //     two desks approve one pause and both see it; "said paid by UPI" on a plan that was sold by hand.
+//  4. R-1203: old money offline, at the front desk and for a trainer, in the renew form with two old plans, and beside more
+//     money than the plan costs. R-1201: the WhatsApp box on a freeze. The import when its preview fails.
 // Pictures go to e2e/.results/uat/desk-parts-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
 import {
+  DESK,
   NOW,
   OWNER,
   Refusal,
+  SIGN_IN_CODE,
   TODAY,
+  addDeskPerson,
   addMember,
   addPlan,
   expectFitsPhone,
+  installQuestions,
   openApp,
   openMember,
   secondPhone,
   see,
   sell,
+  sellTo,
   sheet,
   signIn,
   startOnlineGym,
@@ -266,10 +273,10 @@ function planRequests(server) {
 }
 
 /** An online gym with one plan (Monthly, Rs 1,500) and Asha. Ends on her page. */
-async function requestGym(page) {
+async function requestGym(page, { pin = true } = {}) {
   await page.setViewportSize(SETUP);
   const server = await openApp(page);
-  server.pinServer = true; // the owner signs in on a second device with the PIN
+  server.pinServer = pin; // the owner signs in on a second device with the PIN
   const reqs = planRequests(server);
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
@@ -374,6 +381,7 @@ test('R-1182 part: phone: two desks approve one pause at the same second: 7 days
   const [plan] = plansOf(server, asha);
   expect(plan.endsOn).toBe('2026-11-23');
   expect(plan.notes.split(`app #${REQ.slice(0, 8)}`)).toHaveLength(2); // one time
+  expect(plan.freezes.map((f) => [f.from, f.to, f.app])).toEqual([['2026-10-20', '2026-10-26', true]]); // R-1201: the days that she asked for
   await shot(page, 'phone-pause-this-desk');
   await shot(other, 'phone-pause-other-desk');
 });
@@ -550,3 +558,217 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: { wi
     await shot(page, `${size.name}-old-due-two-plans`);
   });
 }
+
+/** Asha owes ₹1,000 on Starter, which ended 2 days ago, and asks in the app to renew Monthly. */
+async function oldDueGym(page) {
+  const g = await requestGym(page, { pin: false });
+  await sell(page, { received: '500' });
+  const at = NOW.getTime() - 30 * 24 * HOUR;
+  const old = { ...plansOf(g.server, g.asha)[0], planName: 'Starter', startsOn: plusDays(TODAY, -31), endsOn: plusDays(TODAY, -2), createdAt: at, updatedAt: at };
+  saveElsewhere(g.server, 'membership', old);
+  g.asks();
+  return { ...g, old };
+}
+
+test('R-1203 part: phone: the internet goes while the card is open: the old money still stands, from the records of this device', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { server } = await oldDueGym(page);
+  // This device's own receipt series must be on the server before the internet goes.
+  await expect.poll(() => server.records.has('enquiry:deskseries-1'), { timeout: 20_000 }).toBe(true);
+  await freshToday(page);
+  await expect(oldDue(page, REQ)).toHaveText('They still owe ₹1,000 on Starter.', { timeout: 15_000 });
+
+  server.disconnect();
+  await wait(page, 16_000); // the panel's own look every 15 seconds finds no internet
+  await see(page.getByRole('status').filter({ hasText: 'Offline: ' }), { timeout: 15_000 });
+  await wait(page, 61_000); // and the look for new requests fails
+  await expect(oldDue(page, REQ)).toHaveText('They still owe ₹1,000 on Starter.');
+  await see(oldDue(page, REQ));
+  await shot(page, 'phone-old-due-offline');
+
+  // ₹400 taken on this device with no internet: the line counts it at once.
+  await openMember(page, 'Asha Verma');
+  await page.getByRole('button', { name: 'Collect payment' }).tap();
+  const collect = sheet(page, 'Collect payment');
+  await collect.getByLabel('Amount received').fill('400');
+  await collect.getByRole('button', { name: 'Save payment' }).tap();
+  await expect(collect).toBeHidden({ timeout: 15_000 });
+  await go(page, '/');
+  await expect(oldDue(page, REQ)).toHaveText('They still owe ₹600 on Starter.', { timeout: 15_000 });
+});
+
+test('R-1203 part: phone: the front desk and a trainer read the same line, and no gym total', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const { server } = await oldDueGym(page);
+  const TRAINER = { name: 'Tara Singh', phone: '98290 77777' };
+  const qs = installQuestions(server);
+  qs.on = true;
+  qs.trainers.add(TRAINER.name);
+  await addDeskPerson(page);
+  await addDeskPerson(page, TRAINER);
+  for (const [who, person] of [['desk', DESK], ['trainer', TRAINER]]) {
+    const other = await secondPhone(browser, server);
+    await other.setViewportSize(PHONE);
+    await signIn(other, person.phone, SIGN_IN_CODE);
+    await see(row(other), { timeout: 15_000 });
+    await expect(oldDue(other, REQ)).toHaveText('They still owe ₹1,000 on Starter.', { timeout: 15_000 });
+    // The only amount in the row is hers.
+    expect((await row(other).innerText()).match(/₹[\d,.]*\d/g)).toEqual(['₹1,000']);
+    await expectFitsPhone(other, `on Today as ${who} with old money in a request`);
+    await shot(other, `phone-old-due-${who}`);
+  }
+});
+
+test('R-1203 part: phone: an old plan with the name of the new one, and two old plans in the renew form', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { server, asha, old } = await oldDueGym(page);
+  saveElsewhere(server, 'membership', { ...old, planName: 'Monthly' });
+  await freshToday(page);
+  await expect(oldDue(page, REQ)).toHaveText('They still owe ₹1,000 on Monthly (from 16 Sep 2026).', { timeout: 15_000 });
+
+  saveElsewhere(server, 'membership', { ...old, id: 'older-plan', requestId: null, planName: 'Morning', priceP: 80000, listPriceP: 80000, startsOn: plusDays(TODAY, -62), endsOn: plusDays(TODAY, -33) });
+  await go(page, `/members/${asha}`);
+  await page.reload();
+  await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }), { timeout: 15_000 });
+  await page.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
+  const sale = page.getByRole('dialog', { name: /^(Sell|Renew) membership$/ });
+  await sellTo(sale, 'payment');
+  await sale.getByLabel('Received now').fill('1500');
+  await expect(sale.getByTestId('sale-other-due')).toHaveText('Still due on their other plans₹1,800');
+  await see(sale.getByTestId('sale-other-due'));
+  await shot(page, 'phone-renew-two-old-plans', false);
+  await sellTo(sale, 'check');
+  await expect(sale.getByTestId('r978-check-other-due')).toContainText('Still due on their other plans');
+  await expect(sale.getByTestId('r978-check-other-due')).toContainText('₹1,800');
+  await see(sale.getByTestId('r978-check-other-due'));
+  await shot(page, 'phone-renew-two-old-plans-check', false);
+});
+
+test('R-1203 part: phone: more money online than the plan costs is not given back while another plan has money due', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { server, asha, old } = await oldDueGym(page);
+  await paidOnline(page, [{
+    id: 'pr_overpaid0000000001', kind: 'renew', memberId: asha, ref: REQ, amountP: 200000, label: 'Monthly', note: 'Renew Monthly', upiId: null, payee: 'Shakti Gym',
+    provider: 'razorpay', providerName: 'Razorpay', testMode: false, url: 'https://rzp.io/i/renewtest', status: 'paid', failed: false, paidP: 200000, method: 'upi',
+    paymentId: 'pay_OVERPAID01', paidAt: '2026-10-17T04:20:00.000Z', late: false, receiptNo: null, recorded: false, createdAt: '2026-10-17T04:00:00.000Z', expiresAt: null, said: false,
+  }]);
+  const stuck = card(page, 'Paid online, receipt not made');
+  const words = (due, extra) => `Only ${due} is due on this plan, so ${extra} is extra`;
+  const KEEP = '. They also owe money on another plan, so do not give it back yet.';
+  /** The top bar's Refresh looks for online payments again, once the records are on the page (r950-renewpay-uat). */
+  const lookAgain = async () => {
+    await expect(row(page)).toContainText('Renewed by Ramesh Sharma', { timeout: 15_000 });
+    const refresh = page.getByTestId('panel-refresh').getByRole('button').first();
+    if (await refresh.count()) await refresh.click();
+    await see(stuck, { timeout: 20_000 });
+  };
+  /** Her other plan was changed on another device. */
+  const change = async (o) => {
+    saveElsewhere(server, 'membership', { ...old, ...o });
+    await freshToday(page);
+    await lookAgain();
+  };
+  await freshToday(page);
+  await expect(row(page)).toContainText('Paid ₹2,000 online', { timeout: 15_000 });
+  await row(page).getByTestId('plan-request-approve').tap();
+  await lookAgain();
+  await expect(stuck).toContainText(words('₹1,500', '₹500') + KEEP, { timeout: 20_000 });
+  await expect(stuck).not.toContainText('give it back to them');
+  await expectFitsPhone(page, 'on Today with more money than the plan costs');
+  await shot(page, 'phone-extra-money-old-plan');
+
+  // The other plan is booked and has not started: she still has to pay it.
+  const monthly = plansOf(server, asha).find((m) => m.requestId === REQ);
+  await change({ planName: 'Quarterly', startsOn: plusDays(TODAY, 60), endsOn: plusDays(TODAY, 150) });
+  await stuck.getByLabel('Save it to').selectOption(monthly.id);
+  await expect(stuck).toContainText(words('₹1,500', '₹500') + KEEP);
+
+  // No other plan with money due: the extra goes back to her.
+  await change({ cancelled: true });
+  await expect(stuck).toContainText(`${words('₹1,500', '₹500')}: give it back to them.`, { timeout: 15_000 });
+  await expect(stuck).not.toContainText('They also owe');
+  expect(paidBy(server, asha).map((p) => p.amountP)).toEqual([50000]); // looked at, nothing saved
+});
+
+// ---------------------------------------------------------------- R-1201: the WhatsApp box of a member on a freeze
+
+test('R-1201 part: phone: the WhatsApp box offers "Haven’t seen you" before a freeze, and not on it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { server, asha } = await requestGym(page);
+  await sell(page, { received: '1500' });
+  // Asha last came 15 days ago, on a plan that runs for months. Meera comes each day, so the register is in use.
+  saveElsewhere(server, 'membership', { ...plansOf(server, asha)[0], startsOn: plusDays(TODAY, -120), endsOn: plusDays(TODAY, 200) });
+  const member = { ...server.rows('member').find((m) => m.id === asha), joinedOn: plusDays(TODAY, -120) };
+  saveElsewhere(server, 'member', member);
+  saveElsewhere(server, 'member', { ...member, id: 'mem-meera', fullName: 'Meera Iyer', phone: '+919829011002' });
+  const came = (id, days) => days.forEach((n) => {
+    const day = plusDays(TODAY, -n);
+    saveElsewhere(server, 'visit', { id: `visit-${id}-${n}`, gymId: server.gym.gymId, memberId: id, visitedOn: day, checkedInAt: Date.parse(`${day}T07:00:00+05:30`), source: 'desk' });
+  });
+  came(asha, [15, 17, 19, 21, 23, 25]);
+  came('mem-meera', [0, 1, 2, 3, 4, 5, 6]);
+  await page.setViewportSize(PHONE);
+  await page.reload();
+  await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }), { timeout: 15_000 });
+
+  const box = sheet(page, 'WhatsApp Asha Verma');
+  const kind = (name) => box.getByRole('button', { name, exact: true });
+  const openBox = async () => {
+    await page.getByRole('main').getByRole('button', { name: 'WhatsApp', exact: true }).first().tap();
+    await see(kind('Welcome'));
+  };
+  await openBox();
+  await see(kind('Haven’t seen you'));
+  await shot(page, 'phone-whatsapp-before-freeze', false);
+  await box.getByRole('button', { name: 'Close' }).first().tap();
+  await expect(box).toBeHidden();
+
+  await page.getByRole('button', { name: 'Freeze / extra days' }).first().tap();
+  const f = sheet(page, 'Freeze / extra days');
+  await f.getByRole('button', { name: 'Add 7 days' }).tap();
+  await expect(f).toBeHidden();
+  await openBox();
+  await expect(kind('Haven’t seen you')).toHaveCount(0);
+  await shot(page, 'phone-whatsapp-on-freeze', false);
+});
+
+// ---------------------------------------------------------------- desk-day-fixes: the import preview
+
+test('import part: phone: a member stands in the file more than once; a preview that fails does not stop the import', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { server } = await requestGym(page);
+  await page.setViewportSize(PHONE);
+  await go(page, '/members/import');
+  const lines = ['Name,Mobile,Plan,Plan start,Valid till', 'Ravi Kumar,9876543201,Silver 1 Month,01/08/2026,31/08/2026', 'Ravi Kumar,9876543201,Gold 3 Months,01/09/2026,30/11/2026'];
+  const choose = async (button, name) => {
+    await see(page.getByRole('button', { name: button, exact: true }));
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: button, exact: true }).tap();
+    await (await chooser).setFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(`${lines.join('\n')}\n`) });
+    await see(page.getByText('Check the list', { exact: true }));
+  };
+  await choose('Choose file', 'first.csv');
+  // Both plans of the one member, in the card of the plans.
+  const plans = card(page, 'Plans and payments');
+  await expect(plans.getByTestId('import-new-plan')).toHaveText(['Silver 1 Month: 1 month', 'Gold 3 Months: 3 months'], { timeout: 15_000 });
+
+  // The trial run (its rows carry the id "import-preview") now fails each time; the import itself has another id.
+  await page.evaluate(() => {
+    const real = JSON.stringify;
+    JSON.stringify = (...a) => {
+      const text = real(...a);
+      if (typeof text === 'string' && text.includes('"importId":"import-preview"')) throw new Error('the trial run fails');
+      return text;
+    };
+  });
+  await choose('Choose another file', 'second.csv');
+  await expect(plans.getByTestId('import-new-plans-failed')).toHaveText('We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.', { timeout: 15_000 });
+  await expect(page.getByTestId('import-new-plan')).toHaveCount(0);
+  await shot(page, 'phone-import-preview-failed');
+  await page.getByTestId('import-run').tap();
+  await expect.poll(() => server.rows('membership').map((m) => [m.planName, m.startsOn, m.endsOn]).sort(), { timeout: 15_000 }).toEqual([
+    ['Gold 3 Months', '2026-09-01', '2026-11-30'],
+    ['Silver 1 Month', '2026-08-01', '2026-08-31'],
+  ]);
+  expect(server.rows('member').filter((m) => m.fullName === 'Ravi Kumar')).toHaveLength(1);
+});

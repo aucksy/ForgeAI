@@ -239,6 +239,55 @@ for (const look of LOOKS) {
       expect(await sameLoad(page)).toBe(true);
     });
 
+    test('typing alone asks, and so does a colour picked in Branding; after Save nothing is asked', async ({ page }) => {
+      await openApp(page);
+      const our = await site(page);
+      await startOnlineGym(page);
+      await fresh(page, look, '/settings');
+      our.now = 'newer';
+      await wait(page, HOUR_AND_MORE);
+      await see(line(page));
+      await mark(page);
+      const asked = [];
+      page.on('dialog', (d) => {
+        asked.push(d.message());
+        void d.dismiss();
+      });
+
+      // Settings does not say by itself that it holds work, so only the typing makes the question.
+      const gstin = main(page).getByLabel('GSTIN (optional)');
+      await gstin.fill('08ABC');
+      await reloadButton(page).tap();
+      expect(asked).toEqual([ASK]);
+      await expect(gstin).toHaveValue('08ABC');
+      expect(await sameLoad(page)).toBe(true);
+
+      // A colour is picked. Only "change" is sent, not "input": so nothing counts as typed, and Branding itself must say it.
+      await go(page, '/settings/branding');
+      const picker = main(page).getByLabel('Your brand colour: picker');
+      await see(picker, { timeout: 15_000 });
+      await picker.evaluate((el) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '#15803d');
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      const code = main(page).getByRole('textbox', { name: 'Your brand colour', exact: true });
+      await expect(code).toHaveValue('#15803D');
+      await reloadButton(page).tap();
+      expect(asked).toEqual([ASK, ASK]);
+      await expect(code).toHaveValue('#15803D');
+      expect(await sameLoad(page)).toBe(true);
+
+      // Saved: the page loads new, with no question.
+      const save = main(page).getByRole('button', { name: 'Save', exact: true });
+      await save.tap();
+      await expect(save).toBeDisabled();
+      await expect(save).toHaveText('Save');
+      our.now = 'same';
+      await reloadButton(page).tap();
+      await expect.poll(() => sameLoad(page).catch(() => true), { timeout: 15_000 }).toBe(false);
+      expect(asked).toHaveLength(2);
+    });
+
     test('a payment waits, then Reload: it is still there and is sent once', async ({ page }) => {
       const server = await openApp(page);
       const our = await site(page);
@@ -439,6 +488,7 @@ for (const look of LOOKS) {
 
       // All is sent: it opens again by itself, with no reload.
       first.hqStatus = 'active';
+      await wait(page, 61_000); // the panel tries again by itself, at most a minute later
       await expect(openNew).toBeEnabled({ timeout: 25_000 });
       expect(first.rows('payment').filter((p) => p.amountP === 100_000)).toHaveLength(1);
 
@@ -468,6 +518,32 @@ for (const look of LOOKS) {
 
       await page.getByTestId('branch-open').first().tap();
       await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+    });
+
+    test('no internet after "Add branch": Open is grey with "Needs internet", and no line about sending', async ({ page }) => {
+      const net = new BranchNetwork();
+      await net.attach(page.context());
+      await fixClock(page, NOW);
+      await page.goto('./');
+      await startOnlineGym(page, { gym: 'Shakti Gym' });
+      await fresh(page, look, '/settings');
+      await main(page).getByRole('button', { name: 'Add a branch' }).tap();
+      const s = sheet(page, 'Add a branch');
+      await s.getByLabel('Branch name').fill('Shakti Gym, Vaishali');
+      await s.getByRole('button', { name: 'Add branch' }).tap();
+      await expect(s).toBeHidden();
+      const openNew = page.getByTestId('branch-open-new');
+      await expect(openNew).toBeEnabled();
+      const added = main(page).getByRole('status').filter({ hasText: 'Shakti Gym, Vaishali is added.' });
+      await expect(added).not.toContainText('Needs internet');
+
+      await page.route(/\/rest\/v1\/rpc\//, (route) => route.abort('internetdisconnected'));
+      await page.context().setOffline(true);
+      await knowsOffline(page);
+      await expect(openNew).toBeDisabled();
+      await expect(added).toContainText('Needs internet');
+      await expect(page.getByText('Another branch opens when everything saved on this device is sent.')).toHaveCount(0);
+      await shot(page, look, 'branch-added-offline', openNew);
     });
 
     test('no AI credits: Help starts the message, and the assistant is still there', async ({ page }) => {

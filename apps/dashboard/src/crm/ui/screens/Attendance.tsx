@@ -615,30 +615,33 @@ function RegisterRowView({
       <span style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, minWidth: 62 }}>
         {timeLabel(visit)}
       </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        {memberId ? (
-          <Link to={`/members/${memberId}`}>
-            <span style={{ ...tapTarget, fontSize: 14, color: color.ink }}>{name}</span>
-          </Link>
-        ) : (
-          <span style={{ ...tapTarget, fontSize: 14, color: color.inkMuted }}>{name}</span>
+      {/* On a narrow phone the tags go under the name; they never lie on it. */}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: `4px ${space.md}px` }}>
+        <span style={{ flex: '1 1 120px', minWidth: 0 }}>
+          {memberId ? (
+            <Link to={`/members/${memberId}`}>
+              <span style={{ ...tapTarget, fontSize: 14, color: color.ink }}>{name}</span>
+            </Link>
+          ) : (
+            <span style={{ ...tapTarget, fontSize: 14, color: color.inkMuted }}>{name}</span>
+          )}
+        </span>
+        {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
+        {pass && (
+          <Pill tone="good" wrap>
+            {t('{company} visit', { company: pass })}
+          </Pill>
         )}
-      </span>
-      {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
-      {pass && (
-        <Pill tone="good" wrap>
-          {t('{company} visit', { company: pass })}
-        </Pill>
-      )}
-      {view !== null && view.dueNowP > 0 && (
-        <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
-      )}
-      {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
-      {visitSourceTag(visit.source) && (
-        <Pill tone="muted">
-          <span title={visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>{visitSourceTag(visit.source)}</span>
-        </Pill>
-      )}
+        {view !== null && view.dueNowP > 0 && (
+          <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
+        )}
+        {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
+        {visitSourceTag(visit.source) && (
+          <Pill tone="muted">
+            <span title={visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>{visitSourceTag(visit.source)}</span>
+          </Pill>
+        )}
+      </div>
       <Button
         variant="quiet"
         onClick={onUndo}

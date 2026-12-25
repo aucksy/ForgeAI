@@ -93,7 +93,7 @@ async function goOnline(page) {
  * `settles`: each try to close, in order (`ok`: it was answered). `events`: closing and saving, in order. `noAnswer`: paths that get none.
  */
 function payDesk(server) {
-  const pay = { requests: [], settles: [], events: [], noAnswer: new Set(), refuse: false, refused: 0 };
+  const pay = { requests: [], settles: [], events: [], noAnswer: new Set(), refuse: false, refused: 0, paidOnline: null };
   const base = server.answer;
   server.answer = (fn, args) => {
     if (fn !== 'crm_push' || !args.p_records.some((r) => r.k === 'payment')) return base.call(server, fn, args);
@@ -125,6 +125,7 @@ function payDesk(server) {
         pay.requests.push(r);
         return json({ request: view(r) });
       }
+      if (path === 'settle' && pay.paidOnline) return json({ paidOnline: view(pay.paidOnline), closed: 0, onlineP: 0 });
       if (path === 'settle') {
         const before = body.agoS ? now - body.agoS * 1000 : Infinity;
         for (const r of pay.requests) {
@@ -278,6 +279,23 @@ test.describe('a request to pay', () => {
     await twoRounds(page, server);
     expect(pay.settles).toHaveLength(1);
     expect(await notes(page)).toEqual([]);
+  });
+
+  test('still works: she paid online a moment ago: the box says so and saves nothing', async ({ page }) => {
+    const { server, pay, plan } = await payGym(page);
+    await askInApp(page, pay, 1500);
+    Object.assign(pay.requests[0], { status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_1', paidAt: NOW.toISOString() });
+    [pay.paidOnline] = pay.requests;
+    const s = await openCollect(page);
+    await s.getByLabel('Amount received').fill('1500');
+    await s.getByRole('button', { name: 'Save payment' }).click();
+    const said = s.getByText(`${ASHA} has just paid ₹1,500 online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.`);
+    await see(said, { timeout: 15_000 });
+    await shot(page, 'phone-paid-online-a-moment-ago');
+    await settle(page);
+    expect(pay.settles.map((x) => x.body.ref)).toEqual([plan.id]);
+    expect(paid(server)).toEqual([]);
+    expect(pay.events).toEqual([]); // nothing was sent to be saved
   });
 
   test('the panel was opened without internet', async ({ page }) => {
@@ -514,6 +532,40 @@ test.describe('a request to pay', () => {
       expect(await notes(page)).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------- "Gym closed" on the Messages page
+
+test('"Gym closed" as the 3rd message of the day: the page says it still rings; on a day with 10 messages it says it does not', async ({ page }) => {
+  const server = await openApp(page);
+  server.appMembers = [{ member_id: 'app-asha', name: ASHA, phone: '+919876543201', roster_id: null, joined_at: NOW.toISOString(), last_seen: NOW.toISOString(), orders: 0, spent_p: 0 }];
+  // Written yesterday and set for this morning, so today's own limit of 10 sent messages is not reached.
+  const news = (n) => ({
+    id: `news-${n}`, kind: 'announcement', title: `News ${n}`, body: '', createdAt: '2026-10-16T12:00:00+05:30', sendAt: '2026-10-17T08:00:00+05:30',
+    recipients: 1, seen: 0, withdrawn: false, toGroup: false, quiet: n > 2,
+  });
+  const line = page.getByTestId('message-nudge');
+  const writeOwn = async (count) => {
+    server.messages = Array.from({ length: count }, (_, i) => news(i + 1));
+    await fresh(page, 'phone', '/messages');
+    const own = page.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Write my own' });
+    await see(own, { timeout: 15_000 });
+    await own.click();
+    await page.getByRole('group', { name: 'Type of message' }).getByRole('button', { name: 'Gym closed', exact: true }).click();
+    await see(line, { timeout: 15_000 });
+  };
+  await startDemo(page);
+  await writeOwn(2);
+  await expect(line).toHaveText('This is your 3rd message today. A “Gym closed” message still shows a phone pop-up.');
+  await shot(page, 'phone-gym-closed-3rd');
+  const quiet = (nth) => `This is your ${nth} message today, so members get it in the app without a phone pop-up. Members who get many messages start to ignore them.`;
+  for (const kind of ['Announcement', 'Event']) {
+    await page.getByRole('group', { name: 'Type of message' }).getByRole('button', { name: kind, exact: true }).click();
+    await expect(line).toHaveText(quiet('3rd'));
+  }
+  await writeOwn(10);
+  await expect(line).toHaveText(quiet('11th'));
+  await shot(page, 'phone-gym-closed-full-day');
 });
 
 // ---------------------------------------------------------------- 4.2 who opened WhatsApp
