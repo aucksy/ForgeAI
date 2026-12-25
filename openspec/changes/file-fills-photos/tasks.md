@@ -36,4 +36,4 @@ Read design.md first. Paths are under `apps/mobile/`. Base: a branch with R-1152
 - D8: after a failed restore the list is cleared by the same sweep as at the start (it removes only files that no row names and keeps the name of one that could not be removed). Answer: one way for both; after a restore that worked, only this run's names go, without a second look at the files.
 - D12: a second try can fill a row that the FIRST try had added (its file was lost in between). Answer: that file joins `files`, so the undo takes it away with the row.
 - 1.2: the address step now runs before each restore, so a phone whose rows cannot be read gets no restore ("Nothing was changed"), also when only the profile photo could not be read. Answer: as D2 says; before, that one read was logged and passed over.
-- 3.1: the card is made; the rest of 3.1 (landing, `PROGRESS.md`, CI) is the main chat's.
+- 3.1: the card is made; the rest of 3.1 (landing, `PROGRESS.md`, CI) is the main chat's. Answer: yes; the box stays open until the landing gives the run ids.
