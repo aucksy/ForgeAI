@@ -69,7 +69,18 @@ def hinge(h, u):
     y, z, lean, by, bz, *w = track(h["knots"], u); o = {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
     if w:
         o["at"][0] = w[0]; o["handle"] = turned(w[1])
+    if "back" in h:
+        o["back"] = back_foot(h["back"], u)
     return o
+
+
+def back_foot(b, u):
+    """A split stance (26 Dec 2026, split squats): the left foot stands in front as recipe "feet" says, the right one behind it as recipe "hinge" "back" says:
+    {"pivot": [x, y, z] the point the foot turns about (the ball of the foot, or the instep on a bench), "ankle": [x, y, z] from there to the ankle joint of the flat foot,
+    "yaw": deg (minus = toes out), "knots": [[deg the heel is up, m the pivot rises], ...], "toes": share of the heel's angle the toes bend back (1 = they stay flat), "knee": deg the knee points outward}"""
+    pitch, lift = track(b["knots"], u); p, w = math.radians(pitch), math.radians(b.get("yaw", 0)); x, y, z = b["ankle"]; q = b["pivot"]
+    y, z = y * math.cos(p) - z * math.sin(p), y * math.sin(p) + z * math.cos(p)
+    return {"at": [q[0] + x * math.cos(w) - y * math.sin(w), q[1] + x * math.sin(w) + y * math.cos(w), q[2] + lift + z], "rot": [pitch, 0, b.get("yaw", 0)], "toes": -pitch * b.get("toes", 1), "knee": b["knee"]}
 
 
 def turned(deg):

@@ -370,6 +370,8 @@ class Clip:
         rot = Euler([math.radians(v) for v in q["rot"]], "XYZ").to_matrix()
         for s in R.SIDES:
             hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
+            if s == "R" and "back" in q:   # a split stance: the right leg has its own knee and foot (26 Dec 2026)
+                a = math.radians(q["back"]["knee"]); f = q["back"]; pose = {**pose, "feet": {**pose["feet"], "R": {"at": f["at"], "rot": f["rot"]}}, "toes": {"R": f["toes"]}}
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
         return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"], **({"handle": q["handle"]} if "handle" in q else {})}, "knees": knees}
 
@@ -407,6 +409,10 @@ class Clip:
             if "rot" in f:
                 ft.rotation_quaternion = Euler([math.radians(a) for a in f["rot"]], "XYZ").to_quaternion() @ self.foot_rest[s]
         R.update()
+        for s, v in pose.get("toes", {}).items():   # the toes stay flat while the heel is up: every toe turns about the world's X of the flat foot
+            for i in range(1, 6):
+                p = pb[f"toe{i}-1.{s}"]; B = (rig.matrix_world @ p.bone.matrix_local).to_3x3(); p.rotation_mode = "QUATERNION"
+                p.rotation_quaternion = (B.inverted() @ Matrix.Rotation(math.radians(v), 3, "X") @ B).to_quaternion()
         if self.spec.get("leg_solver") == "direct":
             self.place_legs()
         if pose.get("lever"):
@@ -1490,6 +1496,8 @@ class Clip:
         fk_bones = [f"{b}.{s}" for b in self.FK_BONES for s in R.SIDES] if fk else []
         if self.spec.get("leg_solver") == "direct":
             fk_bones += [f"{b}.{s}" for b in self.LEG_BONES for s in R.SIDES]
+        if "back" in self.spec.get("hinge", {}):   # a split stance: the back foot's toes
+            fk_bones += [f"toe{i}-1.R" for i in range(1, 6)]
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]
             fk_bones += girdle_bones
