@@ -125,6 +125,24 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     for (const body of [en, hi]) expect(page).toContain(body.trimEnd());
   });
 
+  // R-1252 (24 Dec 2026): a second reader compared the notice and the terms with the code. These lines said too much.
+  it('R-1252: the notice and the terms say what the code does (under 18, sleep, free trial, online payment)', () => {
+    const en = src('privacy.body.html');
+    const hi = src('privacy-hi.body.html');
+    const terms = src('terms.body.html');
+    const now = en.slice(0, en.indexOf('id="changes"'));
+    const nowHi = hi.slice(0, hi.indexOf('id="hi-changes"'));
+    for (const old of ['we keep nothing', 'nothing is ever saved', 'under 6 hours']) expect(now, old).not.toContain(old);
+    for (const old of ['हम न कुछ रखते हैं', 'कभी कुछ सेव नहीं होता', '6 घंटे से कम']) expect(nowHi, old).not.toContain(old);
+    const kids = now.slice(now.indexOf('<h2 id="kids">'), now.indexOf('<h2 id="safe">'));
+    expect(kids).toContain("The gym's own records stay until the gym deletes them");
+    expect(nowHi.slice(nowHi.indexOf('<h2 id="hi-kids">'))).toContain('तब तक रहते हैं जब तक जिम उन्हें न मिटाए');
+    expect(now).toContain('If you slept under 7 hours, it suggests more sleep.');
+    expect(terms).not.toContain('Every new gym gets 3 months free.');
+    expect(terms).toContain('Each mobile number gets one free trial.');
+    expect(terms.match(/still in test mode, and no real payment is taken yet/g)).toHaveLength(2);
+  });
+
   // onboarding-signup-fixes task 3.4 (owner, 17 Dec 2026): the Apple row of "Who else gets your data" names TestFlight
   // (the iPhone test version) and what it sends us, in the English source, the Hindi source and the published page.
   it('TestFlight: the Apple row says what TestFlight sends us, in English, Hindi and the published page', () => {
@@ -165,7 +183,7 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
       expect(html, p).toContain(src(`${p}.body.html`).trimEnd());
       expect(html, p).not.toMatch(/DRAFT|TO CONFIRM|\[date|not approved/i);
       expect(html, p).not.toMatch(/<script/i);
-      expect(html, p).toContain('<p>Last updated: 13 November 2026.</p>');
+      expect(html, p).toContain(`<p>Last updated: ${p === 'refund' || p === 'about' ? '24 December' : '13 November'} 2026.</p>`); // R-1252: what the download holds
     }
     // Every legal page's menu reaches all of them.
     for (const p of ['privacy', 'terms', 'data-agreement', 'delete-account', ...pages]) {

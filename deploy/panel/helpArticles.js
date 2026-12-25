@@ -581,7 +581,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of your main records), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
@@ -1053,9 +1053,9 @@ export const ALL_HELP_ARTICLES = [
       'While you rest, it can show your heart rate, and in newer versions your steps. ' +
       'If there is no "Skip" button, tap the bottom line to end the rest. ' +
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
-      'Gym members: "Add Gym right now" shows how busy your gym is. ' +
+      'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" tells you if you slept under 6 hours. ' +
+      '"Sleep and workouts" shows how long you slept, after a lighter workout. ' +
       'Your phone may not have every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',

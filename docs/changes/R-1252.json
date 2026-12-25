@@ -1,0 +1,114 @@
+{
+  "id": "R-1252",
+  "title": "The data agreement, the terms and the privacy notice name who can reach the records and what the download holds",
+  "lane": "full",
+  "family": "a legal sentence that is wider or narrower than what the code does",
+  "findings": [
+    "openspec/changes/agreement-says-who-can-reach-records"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST); the live database step 0200 and the panel deploy each wait for their own yes",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/gymdata.spec.mjs",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "apps/dashboard/e2e/launch-uat.spec.mjs",
+    "apps/dashboard/e2e/r447-uat.spec.mjs",
+    "apps/dashboard/e2e/r861-uat.spec.mjs",
+    "apps/dashboard/e2e/terms.spec.mjs",
+    "apps/dashboard/public/about.html",
+    "apps/dashboard/public/data-agreement.html",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/refund.html",
+    "apps/dashboard/public/terms.html",
+    "apps/dashboard/src/crm/auth/terms.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/GymDataActions.tsx",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/terms.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1252.json",
+    "docs/launch/GYM-DELETE.md",
+    "docs/launch/WEBSITE-COPY-2026-10-24.md",
+    "docs/launch/send-a-gym-its-records.md",
+    "docs/legal/about.body.html",
+    "docs/legal/data-agreement.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/legal/refund.body.html",
+    "docs/legal/terms.body.html",
+    "docs/system-map/features.json",
+    "openspec/changes/agreement-says-who-can-reach-records",
+    "supabase/migrations/0200_terms_version_2026_12_24.sql",
+    "supabase/tests/0157_terms_version.sql",
+    "supabase/tests/0200_terms_version.sql"
+  ],
+  "screens": [
+    "Data agreement (web page)",
+    "Terms",
+    "Privacy notice",
+    "Before you go on (admin app)",
+    "Refunds",
+    "About",
+    "Website for gyms",
+    "Download a backup (Settings)"
+  ],
+  "neighbour_screens": [
+    "Create my gym",
+    "Settings: Sign-in & data",
+    "MettleUp access",
+    "Help answers"
+  ],
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web pages, the admin app and one database list; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/agreement-says-who-can-reach-records/proposal.md, Mentor view; the three pages read in full; the agreement compared with the code on main f24d2a61b and docs/legal/data-flows.json, the notice and the terms mostly with that list"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/agreement-says-who-can-reach-records/design.md; no new design: words only"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/agreement-says-who-can-reach-records/review.md: 14 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

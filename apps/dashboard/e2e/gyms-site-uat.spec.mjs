@@ -226,7 +226,7 @@ test('G4 policy pages (refunds, shipping and delivery, contact, about), phone', 
     await page.goto(`https://gyms.mettleup.fit/${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     const main = page.locator('main');
-    await expect(main).toContainText('Last updated: 13 November 2026.');
+    await expect(main).toContainText(`Last updated: ${path === 'refund' || path === 'about' ? '24 December' : '13 November'} 2026.`);
     await expect(main).not.toContainText(/DRAFT|TO CONFIRM|\[date|not approved/i);
     const nav = page.locator('nav');
     for (const item of ['Privacy notice', 'Terms', 'Data agreement', 'Refunds', 'Shipping and delivery', 'Contact', 'About', 'Delete your account']) {
