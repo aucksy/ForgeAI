@@ -180,7 +180,16 @@ def lie(q):
     y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z); return [z / n, -y / n]
 
 
-SHAPES = {"ez_curl": ez_curl, "v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
+def pull_bar(p):
+    """The fixed bar of a pull-up frame ("pull_bar", 26 Dec 2026, our own shape): straight along X to +-half, it ends in the posts. "neutral": true = two short
+    parallel handles under the hands instead (front to back, thumbs toward the face), held by a cross bar `front` metres in front of the hands."""
+    h, r, g = p["half"], p.get("r", .016), p["grip_x"]
+    if not p.get("neutral"):
+        return [([-h, 0., 0.], [h, 0., 0.], r, True)]
+    y = -p.get("front", .13); return [([s * g, p.get("back", .075), 0.], [s * g, y, 0.], r, True) for s in (1, -1)] + [([-h, y, 0.], [h, y, 0.], .018, False)]
+
+
+SHAPES = {"pull_bar": pull_bar, "ez_curl": ez_curl, "v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
 
 
 def grip_line(p, s="L"):
@@ -190,6 +199,8 @@ def grip_line(p, s="L"):
         return [m * p["dir"][0], p["dir"][1], p["dir"][2]]
     if p["type"] == "ez_curl":
         a = math.radians(p["slope"]); y, z = p.get("lie", (1., 0.)); return [m * math.cos(a), math.sin(a) * y, math.sin(a) * z]
+    if p.get("neutral"):
+        return [0., 1., 0.]
     if p["type"] == "v_bar":
         a = math.radians(p["slope"]); return [-m * math.cos(a), 0., math.sin(a)]
     if p["type"] not in ("v_handle", "side_grips"):

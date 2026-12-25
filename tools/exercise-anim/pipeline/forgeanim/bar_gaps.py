@@ -744,6 +744,50 @@ LEGS = (*PRESSES, *EXTENSIONS)
 MOVING = ("foot", "slide", "load", "shin")   # roles of the parts that move; "rail" (slide runs on it) and "pivot" (load turns on it) are touched on purpose
 
 
+# ---- pull-ups: the bar stands still, the body goes up and down (26 Dec 2026) ----
+# out = hands from the middle (m), tuck = upper arm off the trunk's down line at the top (deg), fore = forearm off upright at the top (deg)
+PULLS = {"pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30), "chin_up": dict(out=(.17, .25), tuck=(0, 40), fore=30, front=True), "wide_pull_up": dict(out=(.40, .50), tuck=(25, 70), fore=40),
+         "neutral_pull_up": dict(out=(.17, .30), tuck=(0, 45), fore=30), "weighted_pull_up": dict(out=(.26, .34), tuck=(10, 50), fore=30, weight=True)}
+
+
+def chin_point(rest, head):
+    """number of the chin's skin point: the furthest forward and down on the middle of the head"""
+    i = np.where(head & (np.abs(rest[:, 0]) < .03))[0]; return int(i[(-rest[i, 1] - rest[i, 2]).argmax()])
+
+
+def pull_frame(P, F, part, fingers, foot, chin, sets, joints, bar, c, things, spine, root, leg):
+    """One frame. things = [(name, role, shape, matrix, size)]: the frame, and role "weight" = the plate on the belt; joints = {side: (shoulder, elbow, wrist, hand)}, leg = (knee, ankle), left."""
+    d = handle_gap(P, c, bar); g = handle_gap(P, c, bar, True); N = normals(P, F); f = {k: float(g[i].min()) for k, i in fingers.items()}; root = np.asarray(root, float); c = np.asarray(c, float)
+    r = {"bar_" + k: float(d[part[k]].min()) for k in ("trunk", "head", "arm", "leg")}; r.update(finger_gap=max(f.values()), loose=max(f, key=f.get), finger_in=-float(d[part["hand"]].min()))
+    for k in ("arm_trunk", "fore_upper"): r[k] = min(small_gap(P, N, *v[k]) for v in sets.values())
+    body = np.any([part[k] for k in ("trunk", "head", "arm", "leg", "hand")], 0); r["frame_body"], r["frame_part"], r["weight_body"], r["weight_low"] = 9., "", 9., 9.
+    for nm, role, shape, M, s in things:
+        if shape not in ("box", "cyl") or role == "belt": continue
+        q = float({"box": box, "cyl": cyl}[shape](P[body], M, s).min())
+        if role == "weight": r["weight_body"] = min(r["weight_body"], q); r["weight_low"] = float(M[2, 3] - max(s))
+        elif q < r["frame_body"]: r["frame_body"], r["frame_part"] = q, nm
+    a, b_ = (np.asarray(v, float) for v in spine); u = (b_ - a) / np.linalg.norm(b_ - a); r["lean"] = float(np.degrees(np.arctan2(u[1], u[2])))
+    r.update(foot_low=float(P[foot][:, 2].min()), chin_over=float(P[chin, 2] - c[2]), root_y=float(root[1]), root_z=float(root[2]), still=float(np.linalg.norm(np.asarray(leg[1], float) - root)), knee_y=float(leg[0][1] - root[1]), bar_y=float(c[1]), bar_z=float(c[2]))
+    for s, v in joints.items():
+        S, E, W, H = (np.asarray(x, float) for x in v); v1, v2 = (E - S) / np.linalg.norm(E - S), (W - E) / np.linalg.norm(W - E); dg = lambda x: float(np.degrees(np.arccos(np.clip(x, -1, 1))))
+        r["bend_" + s], r["tuck_" + s], r["fore_" + s], r["hand_out_" + s], r["el_front_" + s] = dg(v1 @ v2), dg(-(v1 @ u)), dg(abs(v2[2])), float(abs(H[0])), float(S[1] - E[1])
+    return r
+
+
+def pull_checks(rows, start, end, jump, up, down, move):
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); sp = lambda k: mx(k) - mn(k); L = PULLS[move]; A, Z = rows[start], rows[end]; s = [x for x in "LR" if "bend_" + x in A]
+    a = lambda k, r: [round(r[k + x], 3) for x in s]; ok = lambda v, lo, hi: all(lo < x < hi for x in v); half = rows[(start + end) // 2]
+    C = [("hang: arms nearly straight, elbow bend (deg)", a("bend_", A), ok(a("bend_", A), 5, 15.5)), ("top: elbows well bent (deg)", a("bend_", Z), ok(a("bend_", Z), 100, 150)), ("top: chin over the bar (m)", Z["chin_over"], .01 < Z["chin_over"] < .20), ("hang: chin under the bar (m)", A["chin_over"], A["chin_over"] < -.15),
+         ("top: bar in front of the upper chest (m)", Z["bar_trunk"], .002 < Z["bar_trunk"] < .06), ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .002), ("bar to the head, nearest (m); the hair stands off about 0.02", mn("bar_head"), mn("bar_head") > .03), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),
+         ("top: upper arms down beside the body, off the trunk (deg)", a("tuck_", Z), ok(a("tuck_", Z), *L["tuck"])), ("top: forearm off upright (deg)", a("fore_", Z), ok(a("fore_", Z), -1, L["fore"])), ("hands from the middle (m)", a("hand_out_", Z), ok(a("hand_out_", Z), *L["out"])),
+         ("bar moves (m)", max(sp("bar_y"), sp("bar_z")), max(sp("bar_y"), sp("bar_z")) < .002), ("body forward or back in all (m)", sp("root_y"), sp("root_y") < .03), ("body goes up (m)", sp("root_z"), .35 < sp("root_z") < .75), ("legs still under the body (m)", max(sp("still"), sp("knee_y")), max(sp("still"), sp("knee_y")) < .01),
+         ("trunk leans back, least / most (deg)", (round(mn("lean"), 1), round(mx("lean"), 1)), 0 < mn("lean") and mx("lean") < 25 and sp("lean") < 10), ("feet over the floor, nearest (m)", mn("foot_low"), mn("foot_low") > .05), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .04),
+         ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), .8 <= up <= 1.3 and 1.4 <= down <= 2.2)]
+    if L.get("front"): C.append(("half-way: elbows in front of the shoulders (m)", a("el_front_", half), ok(a("el_front_", half), .05, .4)))
+    if L.get("weight"): C += [("plate to the body, nearest (m); the shorts stand off up to 0.02", mn("weight_body"), mn("weight_body") > .022), ("plate over the floor, nearest (m)", mn("weight_low"), mn("weight_low") > .05)]
+    return C
+
+
 def solid_points(shape, M, size):
     """points all over a box or a cylinder (radius, length along its Y), about 2 cm apart"""
     if shape == "box":
