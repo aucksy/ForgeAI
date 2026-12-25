@@ -50,29 +50,29 @@
       "evidence": "openspec/changes/praise-has-its-own-limit/design.md: the newest version of every function that writes or counts gym_messages was read (0025, 0042, 0047, 0048, 0091, 0106, 0140, 0173)"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/design.md, D1 to D13; no new control"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/review.md: a fresh critic, 24 Dec 2026, no serious find, 15 smaller ones, all answered"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "supabase/tests/0198_praise_own_limit.sql and apps/dashboard/test/crm/messages.test.ts, block R-1251: written; not run yet, red-before is task 3.3"
+      "evidence": "supabase/tests/0198_praise_own_limit.sql and apps/dashboard/test/crm/messages.test.ts, block R-1251; green in run 51793409350; a red run without the change was not made"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/review.md: the critic read the database file, the panel code and the tests. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Its list of praise (\"To one member\") was looked at in the pictures assistant-r1253-04, dark and light, by a fresh reader on 25 Dec 2026: no find on it.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/verify.md: a fresh reader on c29d09e51, 14 of 14 scenarios PASS. The database file 0198 goes live before the panel."
     },
     "G7_delivered": {
       "done": false,

@@ -54,8 +54,8 @@
       "evidence": "openspec/changes/planned-message-keeps-whatsapp/proposal.md: a message from the assistant and one from the Messages page both lost the way to members without the app; one button in the list repairs both"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/design.md, D1 to D10 and the table of words"
     },
     "G2_goldfish": {
       "done": true,
@@ -63,20 +63,20 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/dashboard/test/crm/messages.test.ts and sendQueue.test.ts, blocks R-1253, and the browser test R-1253: written; not run yet, red-before is task 4.3"
+      "evidence": "apps/dashboard/test/crm/messages.test.ts and sendQueue.test.ts, blocks R-1253, and the browser test R-1253 of assistant-uat.spec.mjs; green in run 51793409350; a red run without the change was not made"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the ten pictures assistant-r1253 on 25 Dec 2026: the button keeps the same words when all are done; a cancelled message still says \"Goes out\"; a planned message says \"just now\" under \"Sent in the app\" (the last two were so before this change).",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/verify.md: a fresh reader on c29d09e51, 35 of 35 scenarios PASS"
     },
     "G7_delivered": {
       "done": false,
