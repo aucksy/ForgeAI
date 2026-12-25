@@ -16,6 +16,7 @@ import { NOT_SAVED, NOT_SAVED_ABOVE, saveImport, type ImportSaver, type ImportSa
 import type { ImportRow } from '../../src/crm/logic/importMembers';
 import { memoryOutbox } from '../../src/crm/data/outbox';
 import { thrownWords } from '../../src/crm/gympage/logic';
+import { LATE_SAVE_WORDS } from '../../src/crm/logic/deskAsk';
 import { setLang } from '../../src/crm/lang/lang';
 import { dietErrorWords } from '../../src/crm/logic/dietPlans';
 import { photoServerWords } from '../../src/crm/logic/memberPhoto';
@@ -335,6 +336,24 @@ describe('the waiting list when the gym’s space is full', () => {
     t.now += GYM_FULL_WAIT_MS;
     await desk.refresh();
     expect(paid(server)).toEqual([20_000, 30_000, 40_000, 50_000]);
+  });
+
+  it('two members’ payments got no answer and wait: when only one of them is sent, the desk does not take that money again', async () => {
+    const { server, desk, asha, bina, t } = await threeWaiting();
+    await desk.refresh();
+    for (const m of [asha, bina]) {
+      server.room = null;
+      server.down = true;
+      await expect(desk.recordPayment(pay(m.id, m.membershipId, 50_000))).rejects.toThrow(STUCK_WORDS);
+      server.down = false;
+      server.room = 0;
+      await desk.refresh();
+      t.now += GYM_FULL_WAIT_MS / 2;
+    }
+    expect(desk.deskState().waits).toHaveLength(2);
+    server.room = null;
+    await expect(desk.recordPayment(pay(asha.id, asha.membershipId, 50_000))).rejects.toThrow(LATE_SAVE_WORDS);
+    expect(paid(server).filter((p) => p === 50_000)).toHaveLength(1);
   });
 
   it('the desk can go on: a new save goes through while an item waits', async () => {
