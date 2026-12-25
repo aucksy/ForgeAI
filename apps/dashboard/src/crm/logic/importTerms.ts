@@ -44,6 +44,16 @@ export function notChasedPrice(line: string): Paise {
 /** Under "No, they still owe": a plan that ended more than this many days ago is history, not a due. */
 export const OWED_AFTER_END_DAYS = 30;
 
+/** R-1065: one plan's rows in a file, read together, so the order of the rows changes nothing. */
+export interface PlanInFile {
+  /** What is still due after every payment in the file. */
+  dueP: Paise;
+  /** The plan's price, when a row gives it. */
+  totalP: Paise | null;
+  /** The paid column is "paid so far", not one payment a row. */
+  running: boolean;
+}
+
 export interface ImportTerm {
   planName: string;
   startsOn: DateISO;
@@ -71,10 +81,8 @@ export interface ImportTerm {
   moneySaid?: boolean;
   /** The owner's answer for a `priceOnly` row. Without one the price stays due, never paid. */
   priceOnlyAnswer?: PriceOnlyAnswer;
-  /** R-1065, set on the whole file: a row of this plan gives a balance, so a price alone adds no due. */
-  balanceInFile?: boolean;
-  /** R-1065, set on the whole file: a row of this plan gives ONLY a balance: what is left after its payments. */
-  balanceOnlyP?: Paise;
+  /** R-1065: what all rows of this plan say together, when one of them gives a balance (`balanceOfPlan`). */
+  planInFile?: PlanInFile;
   /** The plan's length, for a NEW plan of this name. */
   length: { unit: DurationUnit; count: number };
 }
@@ -193,4 +201,41 @@ export function similarPlanName(a: string, b: string): boolean {
     prev = cur;
   }
   return prev[y.length]! <= 2;
+}
+
+/**
+ * R-1065: what is still due on a plan, from all its rows in the file (in file order). Null when no row
+ * gives a balance.
+ *  - "Paid so far" column: paid + balance is the same on every row. Due = that sum less the most paid.
+ *  - Else the smallest balance is the newest. Payments without a balance that come after it (by date,
+ *    or by their place in the file) are taken off. A list written newest first is known by its price:
+ *    price less all payments. A row with only a balance is what is left after all payments.
+ * PURE.
+ */
+export function balanceOfPlan(rows: readonly ImportTerm[]): PlanInFile | null {
+  const given = rows.filter((r) => r.dueP != null);
+  if (given.length === 0) return null;
+  const totals = rows.flatMap((r) => (r.totalP != null ? [r.totalP] : []));
+  const totalP = totals.length > 0 ? Math.max(...totals) : null;
+  const both = given.filter((r) => r.paidP > 0);
+  const sumP = both.length > 0 ? both[0]!.paidP + both[0]!.dueP! : 0;
+  if (both.length > 1 && both.every((r) => r.paidP + r.dueP! === sumP)) {
+    return { dueP: Math.max(0, sumP - Math.max(...rows.map((r) => r.paidP))), totalP, running: true };
+  }
+  const least = Math.min(...given.map((r) => r.dueP!));
+  const at = rows.map((r) => r.dueP).lastIndexOf(least);
+  const last = rows[at]!;
+  if (last.paidP <= 0 && last.totalP == null) return { dueP: least, totalP, running: false };
+  let leftP = least;
+  let below = 0;
+  let above = 0;
+  rows.forEach((r, i) => {
+    if (r.dueP != null || r.paidP <= 0) return;
+    if (r.paidOnGiven && last.paidOnGiven && r.paidOn !== last.paidOn) leftP -= r.paidOn > last.paidOn ? r.paidP : 0;
+    else if (i > at) below += r.paidP;
+    else above += r.paidP;
+  });
+  const byPrice = totalP == null ? null : totalP - rows.reduce((t, r) => t + r.paidP, 0);
+  const newestFirst = byPrice === leftP - above && byPrice !== leftP - below;
+  return { dueP: Math.max(0, leftP - (newestFirst ? above : below)), totalP, running: false };
 }

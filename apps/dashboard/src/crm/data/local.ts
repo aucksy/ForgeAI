@@ -66,7 +66,7 @@ import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
-import { IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, similarPlanName } from '../logic/importTerms';
+import { balanceOfPlan, IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, similarPlanName } from '../logic/importTerms';
 import { formatINR } from '../logic/money';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
 import {
@@ -662,8 +662,8 @@ export class LocalCrmData implements CrmData {
           const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
           const ownPlan = same.importId === importId && !markedPaid && notChased === null && !same.owedAgain;
           if (ownPlan && term.paidP <= 0) {
-            if (term.balanceOnlyP != null) same.priceP = Math.max(same.priceP, paidSoFar + term.balanceOnlyP);
-            else if (term.priceKnown && !term.balanceInFile) same.priceP = Math.max(same.priceP, term.priceP);
+            if (term.planInFile) same.priceP = paidSoFar + term.planInFile.dueP;
+            else if (term.priceKnown) same.priceP = Math.max(same.priceP, term.priceP);
           }
           if ((same.importId !== importId && !earlierImport) || term.paidP <= 0) {
             result.skipped += 1;
@@ -687,10 +687,16 @@ export class LocalCrmData implements CrmData {
             return;
           }
           let amount = term.paidP;
-          if (term.dueP != null && (notChased !== null || same.owedAgain)) {
+          if (ownPlan && term.planInFile) {
+            // R-1065: the plan's rows were read together (`balanceOfPlan`): the due is known, and a row
+            // is one payment unless the column is "paid so far" or it would pass the plan's price.
+            const { dueP, totalP, running } = term.planInFile;
+            if (running || (totalP != null && paidSoFar + amount + dueP > totalP)) amount = Math.max(0, amount - paidSoFar);
+            same.priceP = paidSoFar + amount + dueP;
+          } else if (term.dueP != null && (notChased !== null || same.owedAgain)) {
             // R-1065: a balance for a plan that was "Not chased" (its own price is in its note). The
             // receipt is never more than the row says was paid; what is owed is the row's balance.
-            const price = Math.max(same.priceP, term.totalP ?? 0, notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0);
+            const price = Math.max(same.priceP, term.totalP ?? 0, term.planInFile?.totalP ?? 0, notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0);
             amount = Math.min(amount, Math.max(0, price - term.dueP - paidSoFar));
             const was = same.priceP;
             same.priceP = paidSoFar + amount + term.dueP;
@@ -707,7 +713,7 @@ export class LocalCrmData implements CrmData {
           } else if (term.dueP != null && (term.totalP != null || same.priceP > 0)) {
             // C7-9: the sheet says what is still due, so everything paid so far is price − balance.
             // That reads a running "paid so far" column and a column of single payments alike.
-            const price = Math.max(same.priceP, term.totalP ?? 0);
+            const price = Math.max(same.priceP, term.totalP ?? 0, term.planInFile?.totalP ?? 0);
             amount = Math.max(0, price - term.dueP - paidSoFar);
             same.priceP = price;
           } else if (term.priceKnown) {
@@ -722,7 +728,7 @@ export class LocalCrmData implements CrmData {
           } else {
             // No price in this row: the price is what was paid, so no due is made up. R-1065: a higher
             // price an earlier row gave stays, or the rest of a real due would be lost.
-            same.priceP = Math.max(same.priceP, paidSoFar + amount + (ownPlan ? (term.balanceOnlyP ?? 0) : 0));
+            same.priceP = Math.max(same.priceP, paidSoFar + amount);
           }
           // updatedAt stays: "Undo this import" reads a later save as the gym's own change.
           if (amount <= 0) {
@@ -785,7 +791,7 @@ export class LocalCrmData implements CrmData {
           memberId: member.id,
           planId: plan.id,
           planName: plan.name,
-          priceP: notChased ? 0 : term.priceP,
+          priceP: notChased ? 0 : term.planInFile && !markedPaid ? receiptP + term.planInFile.dueP : term.priceP,
           joiningFeeP: 0,
           listPriceP: plan.priceP,
           startsOn: term.startsOn,
@@ -1315,30 +1321,27 @@ function undoOldPlanPrice(m: Membership, importId: string, goneP: Paise, payment
  * payment is never marked as paid in full. Run on the whole file, before it is cut into parts;
  * running it twice is safe.
  *
- * It also tells every row of a plan what the file says is still due (`balanceInFile`, `balanceOnlyP`),
- * so the order of the rows, and the parts a big file is saved in, change nothing. PURE.
+ * It also tells every row of a plan what the whole file says is still due (`planInFile`), so the order
+ * of the rows, and the parts a big file is saved in, change nothing. PURE.
  */
 export function settlePriceOnly(items: readonly ImportTermItem[]): ImportTermItem[] {
-  const said = new Map<string, ImportTermItem['term'][]>();
+  const byPhone = new Map<string, ImportTermItem['term'][]>();
   for (const { phone, term } of items) {
-    if (!term.moneySaid && term.paidP <= 0 && term.dueP == null) continue;
-    const list = said.get(phone);
+    const list = byPhone.get(phone);
     if (list) list.push(term);
-    else said.set(phone, [term]);
+    else byPhone.set(phone, [term]);
   }
   const near = (a: DateISO, b: DateISO) => Math.abs(diffDays(a, b)) <= 3;
   return items.map((item) => {
     const { term } = item;
-    const rows = (said.get(item.phone) ?? []).filter(
-      (o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName),
-    );
-    if (rows.length === 0) return item;
-    const next = { ...term };
-    if (term.priceOnly) next.priceOnly = false;
-    if (rows.some((o) => o.dueP != null)) next.balanceInFile = true;
-    const only = rows.filter((o) => o.dueP != null && o.dueP > 0 && o.totalP == null && o.paidP <= 0).map((o) => o.dueP!);
-    if (only.length > 0) next.balanceOnlyP = Math.max(...only);
-    return { ...item, term: next };
+    const all = byPhone.get(item.phone)!;
+    if (all.length < 2) return item;
+    const rows = all.filter((o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName));
+    const answered = !!term.priceOnly && rows.some((o) => o.moneySaid || o.paidP > 0 || o.dueP != null);
+    // A part of the file never reads again what the whole file already said.
+    const planInFile = term.planInFile ?? (rows.length > 1 ? balanceOfPlan(rows) : null);
+    if (!answered && !planInFile) return item;
+    return { ...item, term: { ...term, ...(answered ? { priceOnly: false } : {}), ...(planInFile ? { planInFile } : {}) } };
   });
 }
 

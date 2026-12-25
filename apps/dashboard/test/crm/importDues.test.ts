@@ -233,6 +233,70 @@ describe('what the answer saves', () => {
     expect(owed(await db.load())).toBe(0);
   });
 
+  it('every small payment list of one plan owes what is really left, oldest or newest payment first', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const head = [...HEAD, 'Amount paid', 'Balance'];
+    const wrong: string[] = [];
+    let lists = 0;
+    for (const pays of [[2000, 1000], [1000, 2000], [2000, 4000], [1500, 1000, 2000], [1000, 2000, 3000]]) {
+      const all = (1 << pays.length) - 1;
+      for (const running of [false, true]) {
+        const cells = pays.map((amount, i) => {
+          const soFar = pays.slice(0, i + 1).reduce((t, a) => t + a, 0);
+          return { paid: String(running ? soFar : amount), left: String(6000 - soFar) };
+        });
+        // `shown`: which rows give the balance. `price`: nowhere, in a row of its own, or on every row.
+        for (let shown = running ? all : 1; shown <= all; shown += 1) {
+          for (const price of ['none', 'first', 'last', 'every']) {
+            for (const newestFirst of [false, true]) {
+              // No price, newest first and a balance missing: the file does not say what is left.
+              if (price === 'none' && newestFirst && shown !== all) continue;
+              const rows = cells.map((c, i) => [...plan, price === 'every' ? '6000' : '', c.paid, shown & (1 << i) ? c.left : '']);
+              if (newestFirst) rows.reverse();
+              const alone = [...plan, '6000', '', ''];
+              const lines = price === 'first' ? [alone, ...rows] : price === 'last' ? [...rows, alone] : rows;
+              const s = await importInto(newDb(), [head, ...lines], 'paid');
+              const got = [s.payments.reduce((t, p) => t + p.amountP, 0) / 100, unpaidForMembership(s.memberships[0]!, s.payments) / 100];
+              const paid = pays.reduce((t, a) => t + a, 0);
+              lists += 1;
+              if (got[0] !== paid || got[1] !== 6000 - paid) {
+                wrong.push(`${lines.map((l) => l.slice(5).map((c) => c || '-').join(' ')).join(' | ')} => paid ${got[0]}, owes ${got[1]}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(lists).toBeGreaterThan(100);
+    expect(wrong).toEqual([]);
+  });
+
+  it('the newest balance counts, not an older or a bigger one', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const lists: [string[][], number, number][] = [
+      [[['', '2000', ''], ['', '', '4000'], ['', '3000', ''], ['', '', '1000']], 5000, 1000],
+      [[['', '1000', '3000'], ['', '', '4000']], 1000, 3000],
+      [[['', '5000', ''], ['6000', '', ''], ['', '1000', '0']], 6000, 0],
+      [[['', '1000', ''], ['', '2000', ''], ['', '', '3000']], 3000, 3000],
+      // The price was lowered for them: what the balance says is all that is left.
+      [[['6000', '2000', '3000'], ['', '500', '']], 2500, 2500],
+    ];
+    for (const [lines, paid, owes] of lists) {
+      const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Balance'], ...lines.map((l) => [...plan, ...l])], 'paid');
+      expect([lines, s.payments.reduce((t, p) => t + p.amountP, 0) / 100, unpaidForMembership(s.memberships[0]!, s.payments) / 100]).toEqual([lines, paid, owes]);
+    }
+  });
+
+  it('payment dates decide which payments came after the balance, not the place in the file', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const early = [...plan, '6000', '2000', '01/09/2026', '3000'];
+    const late = [...plan, '', '1000', '05/10/2026', ''];
+    for (const lines of [[early, late], [late, early]]) {
+      const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Payment date', 'Balance'], ...lines], 'paid');
+      expect([s.payments.length, unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([2, 200000]);
+    }
+  });
+
   it('a row with only a balance is what is left after the payments, in either order', async () => {
     const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
     const pay = [...plan, '', '2000', ''];
