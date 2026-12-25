@@ -1398,11 +1398,15 @@ export class CloudCrmData implements CrmData {
       }
       // Step 3: what this desk did offline goes first, in order (an offline payment lands before a new one).
       if (this.items.some((i) => !i.held)) {
-        const hadPush = this.items.some((i) => i.kind === 'push' && !i.held);
+        const push = (i: OutboxItem) => i.kind === 'push' && !i.held;
+        const hadPush = this.items.some(push);
+        // Money of this member that got no answer: from the same sheet it would be taken a second time.
+        const twice = this.items.filter((i) => i.memberId === moneyFor && push(i) && !isReceiptCancel(i));
         await this.flushOutbox();
         if (this.offlineSince !== null) throw new Error(OFFLINE_SAVE_WORDS);
         // Same rule as the in-memory push below: a save that got no answer just landed. Stop.
-        if (hadPush && !this.items.some((i) => i.kind === 'push' && !i.held) && !lateSaveIsSafe) {
+        const lateSave = (hadPush && !this.items.some(push)) || twice.some((i) => !this.items.some((x) => x.id === i.id));
+        if (lateSave && !lateSaveIsSafe) {
           throw new Error(LATE_SAVE_WORDS);
         }
       }
