@@ -7,7 +7,7 @@
     "openspec/changes/server-small-repairs"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
-  "status": "skipped",
+  "status": "active",
   "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
   "dark": false,
   "file_boundary": [
@@ -90,6 +90,5 @@
       "evidence": ""
     }
   },
-  "escapes": [],
-  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
+  "escapes": []
 }
