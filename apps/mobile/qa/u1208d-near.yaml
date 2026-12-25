@@ -236,8 +236,8 @@ appId: com.mettleup.app
           env:
             WORDS: "^Your phone allowed this one time only[.]$"
             SHOT: "u1208d-13-row-one-time"
-      - tapOn:
-          id: "near-row-set-up"
+      # in-view: the button of the row, just seen whole
+      - tapOn: "^Set up$"
       # in-view: the button stands at the foot of the sheet just opened
       - extendedWaitUntil:
           visible:
