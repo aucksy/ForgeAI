@@ -5,7 +5,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The pretend storage of the phone. Every native package is ONE stub in the cloud run (vitest.config.ts), so this mock
+// answers for all of them: the storage works, and any other native call still throws.
+vi.mock('@react-native-async-storage/async-storage', () => {
+  const fixed: Record<string, unknown> = {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  };
+  const stub: unknown = new Proxy(
+    {},
+    {
+      has: () => true,
+      get(_t, k) {
+        if (k === 'default') return stub;
+        if (k === '__esModule') return true;
+        if (k === 'then' || typeof k === 'symbol') return undefined;
+        if (k in fixed) return fixed[k];
+        return () => {
+          throw new Error(`native ${String(k)} in a unit test`);
+        };
+      },
+    },
+  );
+  return stub as Record<string, unknown>;
+});
 
 import { SETTINGS_KEYS } from '@/backup/backupFormat';
 import type { ProgressionTarget } from '@/tracker/engine/progression';

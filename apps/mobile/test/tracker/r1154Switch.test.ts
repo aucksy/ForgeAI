@@ -26,6 +26,10 @@ vi.mock('@/db', () => ({
 }));
 vi.mock('react-native', () => {
   const fixed: Record<string, unknown> = {
+    // The pretend storage of the phone: every native package is this one stub in the cloud run (vitest.config.ts).
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
     AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
     AccessibilityInfo: { announceForAccessibility: () => undefined },
     Platform: { OS: 'test' },
