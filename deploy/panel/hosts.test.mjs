@@ -211,12 +211,13 @@ test('Worker: member page at mettleup.fit, gym page at gyms.mettleup.fit, redire
   assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/member-site/'), env, ctx)).status, 404);
 });
 
-test('wrangler: every address is a custom domain, the old one kept; the Worker runs first except /assets/', () => {
+test('wrangler: every address is a custom domain, the old one kept; the Worker runs first except for plain files', () => {
   const raw = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
   for (const h of ['forgeai.aakashpahuja.in', 'app.mettleup.fit', 'mettleup.fit', 'gyms.mettleup.fit', 'www.mettleup.fit', 'mettleup.in', 'www.mettleup.in']) {
     assert.match(raw, new RegExp(`\\{ "pattern": "${h.replace(/\./g, '\\.')}", "custom_domain": true \\}`), h);
   }
-  assert.match(raw, /"run_worker_first": \["\/\*", "!\/assets\/\*"\]/);
+  // R-1264 (D4): the small files that are the same on every host are free too; wranglerFiles.test.mjs holds the reasons.
+  assert.ok(raw.includes('"run_worker_first": ["/*", "!/assets/*", "!/sw.js", "!/manifest.webmanifest", "!/favicon.ico", "!/favicon.svg", "!/icons/*", "!/brand/*", "!/vendor/*", "!/move.js"]'));
   assert.match(raw, /"MOVE": "on"/);
 });
 

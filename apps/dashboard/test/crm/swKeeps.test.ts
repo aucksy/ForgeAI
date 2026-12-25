@@ -35,7 +35,9 @@ function run(answers: Record<string, () => Response>, kept: string[] = []) {
     return out as Response;
   };
   const get = (path: string) => fire('fetch', { request: { method: 'GET', mode: 'no-cors', url: SITE + path } });
-  return { store, fire, get };
+  /** The person opens the panel. */
+  const openPage = () => fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `${SITE}/` } });
+  return { store, fire, get, openPage };
 }
 
 describe('what the service worker keeps', () => {
@@ -56,5 +58,49 @@ describe('what the service worker keeps', () => {
     const w = run({ '/': pageAnswer, '/assets/main-NEW.js': pageAnswer }, ['/assets/main-OLD.js']);
     await w.fire('install');
     expect([...w.store.keys()].sort()).toEqual(['/', '/assets/main-OLD.js']);
+  });
+});
+
+// R-1264 (D3b, D3c): on the day our free Cloudflare requests are used up, our site gives an error in place of the page. A
+// device that opened the panel before opens the kept one, also when its script files are gone from our site since then.
+describe('R-1264: the panel is opened on a limit day', () => {
+  const KEPT = '<html><script type="module" src="/assets/main-OLD.js"></script></html>';
+  const error = (status: number) => () => new Response('error code: 1027', { status, headers: { 'Content-Type': 'text/html' } });
+
+  it('429 or 503: the kept page opens, and it stays as it was', async () => {
+    for (const status of [429, 503]) {
+      const w = run({ '/': error(status) }, ['/assets/main-OLD.js']);
+      w.store.set('/', new Response(KEPT, { headers: { 'Content-Type': 'text/html' } }));
+      const res = await w.openPage();
+      expect(res.status, String(status)).toBe(200);
+      expect(await res.text()).toBe(KEPT);
+      expect([...w.store.keys()].sort()).toEqual(['/', '/assets/main-OLD.js']);
+      expect(w.store.get('/')).toBe(res);
+    }
+  });
+
+  it('nothing is kept on this device: the error comes back', async () => {
+    const w = run({ '/': error(429) });
+    expect((await w.openPage()).status).toBe(429);
+    expect([...w.store.keys()]).toEqual([]);
+  });
+
+  it('a 404 comes back as it is (guard)', async () => {
+    const w = run({ '/': error(404) });
+    w.store.set('/', new Response(KEPT));
+    expect((await w.openPage()).status).toBe(404);
+  });
+
+  it('after a deploy: the kept script is used when our site gives the page or an error in its place', async () => {
+    for (const answer of [pageAnswer, error(429)]) {
+      const w = run({ '/assets/main-OLD.js': answer }, ['/assets/main-OLD.js']);
+      expect(await (await w.get('/assets/main-OLD.js')).text()).toBe('let a = 1;');
+    }
+  });
+
+  it('no kept script, or not a script: the answer comes back (guard)', async () => {
+    const w = run({ '/assets/main-OLD.js': error(429), '/icons/admin-192.png': error(429) }, ['/icons/admin-192.png']);
+    expect((await w.get('/assets/main-OLD.js')).status).toBe(429);
+    expect((await w.get('/icons/admin-192.png')).status).toBe(429);
   });
 });

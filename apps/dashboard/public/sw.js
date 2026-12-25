@@ -5,7 +5,8 @@
 //    its files, so the panel OPENS with no internet and shows the copy of the gym kept on this
 //    device (src/crm/data/savedCopy.ts). Network first, always: online, the newest deploy is used
 //    and kept; the kept copy is used only when the network fails, so a new deploy is never hidden
-//    behind an old one. Never kept: the gym server (/sb), the Worker's own pages (/api, /j, /c, /app),
+//    behind an old one. R-1264: also when our site is ill or its free requests of the day are used up (429, 500 and
+//    more), and a kept script when our site has only an error or a page in its place. Never kept: the gym server (/sb), the Worker's own pages (/api, /j, /c, /app),
 //    the landing page (/home), the stand-alone join, check-in, privacy, terms and data agreement
 //    pages (#59), and anything not on this site (R-76: the site serves /privacy.html at /privacy,
 //    which would otherwise be kept as the panel's own page).
@@ -91,6 +92,8 @@ async function page(req) {
         .then((html) => caches.open(CACHE).then((c) => c.put(SHELL, new Response(html, { headers: { 'Content-Type': type } })).then(() => keepShell(html))))
         .catch((err) => console.warn('[sw] page not kept', err));
     }
+    // R-1264: a limit day, or our server is ill: the kept page works, because the gym's records come by the direct way.
+    if (res.status === 429 || res.status >= 500) return (await caches.match(SHELL)) || res;
     return res;
   } catch (err) {
     const hit = await caches.match(SHELL);
@@ -105,6 +108,9 @@ async function file(req) {
     if (res.ok && !isPage(res)) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch((err) => console.warn('[sw] not kept', req.url, err));
+    } else if (new URL(req.url).pathname.startsWith('/assets/')) {
+      // R-1264: the kept page can name a script that our site does not have any more (a deploy since then).
+      return (await caches.match(req)) || res;
     }
     return res;
   } catch (err) {

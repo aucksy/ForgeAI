@@ -1,5 +1,5 @@
 // The panel's Worker (14 Oct 2026). Since MettleUp (R-105) it runs first for every path but the
-// hashed /assets/ files, and first sends each address where it belongs (hosts.js: mettleup.fit is
+// hashed /assets/ files and (R-1264) the small files named in wrangler.jsonc run_worker_first, and first sends each address where it belongs (hosts.js: mettleup.fit is
 // the member page, gyms.mettleup.fit the gym landing page (F184), app.mettleup.fit the admin app, the old address stays for good). Everything
 // else is still the static panel (apps/dashboard/dist), except the paths that need server work:
 //  - /api/moved, /api/move  the old address's admin app moving a desk to app.mettleup.fit (hosts.js).

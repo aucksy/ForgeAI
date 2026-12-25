@@ -8,6 +8,12 @@
  * If a request through our address cannot even be sent (a network error, not an error answer),
  * the next ten minutes use the direct address. The failed request itself is NOT sent again: a
  * payment or a check-in must never be saved twice; the screen's own "try again" handles it.
+ *
+ * R-1264 (25 Dec 2026): all gyms share 100,000 free Cloudflare requests a day, and one open panel used about 700 an hour
+ * to ask "anything new?". So what a panel asks again and again (LOOKS, only reads) goes to the direct address FIRST, and by
+ * our address in the same look when the direct one does not answer. Saves, sign-in and the first whole load go by our
+ * address, as before. One more exception: a request that Cloudflare itself refused (429 without our stamp) never reached the
+ * gym server, so it goes one time to the direct address.
  */
 export const OUR_HOSTS: readonly string[] = ['app.mettleup.fit', 'forgeai.aakashpahuja.in'];
 export const PROXY_PATH = '/sb';
@@ -27,6 +33,27 @@ export function sessionKey(direct: string): string {
   return `sb-${new URL(direct).hostname.split('.')[0]}-auth-token`;
 }
 
+/** R-1264: what an open panel asks again and again. Only reads: sending one two times changes nothing. */
+export const LOOKS: ReadonlySet<string> = new Set([
+  'crm_pull', 'staff_new_pin_asks', 'staff_new_pin_state', 'owner_alert_list', 'owner_alerts', 'owner_alert_settings',
+  'owner_orders', 'owner_offers', 'owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count',
+  'owner_ai_wallet', 'owner_auto_reminders', 'owner_app_members', 'owner_products', 'owner_messages', 'desk_message_marks',
+]);
+/** The direct address has this long for the first sign of an answer, and this long for the whole answer. */
+export const DIRECT_WAIT_MS = 4_000;
+export const DIRECT_WHOLE_MS = 8_000;
+/** After the second failure in a row the direct address is tried again only after this long (after the first: FALLBACK_MS). */
+export const AGAIN_MS = 60 * 60_000;
+/** A save that Cloudflare refused is sent again only this soon: later the screen has given up (shop/api.ts, 15 seconds). */
+export const RESEND_WITHIN_MS = 5_000;
+/** The name of the look, or null. `path` starts after the base. The first whole load (p_since 0) is no look: the gym's log keeps it. PURE. */
+export function lookOf(path: string, body: unknown): string | null {
+  const fn = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(path)?.[1];
+  if (fn === undefined || !LOOKS.has(fn)) return null;
+  if (fn === 'crm_pull' && !(typeof body === 'string' && /"p_since":\s*[1-9]/.test(body))) return null;
+  return fn;
+}
+
 type Fetch = typeof fetch;
 
 /** The header our Worker puts on every answer that really came from the gym server (proxy.js). */
@@ -42,26 +69,96 @@ export function proxyFailed(res: { headers: { get(name: string): string | null }
 }
 
 /**
- * A fetch that turns to the direct address for 10 minutes after our address failed: no answer, or
- * an answer that is not the gym server's. The failed request is never sent again (a payment or a
- * check-in is never saved twice). Typed loosely inside, whatever the lib's `fetch` type says.
+ * The panel's way to the gym server (R-55, R-1264). A look: the direct address first, then ours. Everything else: ours, and
+ * the direct one for 10 minutes after ours failed (no answer, or an answer that is not the gym server's). A request that is
+ * not a look is never sent again when its answer is unknown (a payment or a check-in is never saved twice); only one that
+ * Cloudflare refused with 429 before our code ran goes again, one time. Typed loosely inside, whatever the lib's `fetch`
+ * type says.
  */
 export function routedFetch(proxyBase: string, direct: string, base: Fetch, now: () => number = Date.now): Fetch {
-  let directUntil = 0;
   const call = base as unknown as (input: unknown, init?: RequestInit) => Promise<Response>;
+  let directUntil = 0; // our address failed: the direct one until then (as today)
+  let ourUntil = 0; // R-1264: the direct address failed: ours until then
+  let fails = 0; // failures of the direct address in a row
+  let proven = false; // a look came back the direct way since the last failure
+  let trying = false; // after a failure one look at a time tries again
   const fail = (why: string, e?: unknown) => {
+    if (now() < ourUntil) return void console.warn(`[server] our address failed (${why}); the direct one does not work here either`, e ?? '');
     directUntil = now() + FALLBACK_MS;
     console.warn(`[server] our address failed (${why}); the direct one for 10 minutes`, e ?? '');
   };
+  /** The whole answer of the direct address, or null when the direct way did not work. Throws only when the caller cancelled. */
+  const tryDirect = async (path: string, init?: RequestInit): Promise<Response | null> => {
+    const stop = new AbortController();
+    const given = init?.signal;
+    const pass = () => stop.abort();
+    if (given?.aborted) stop.abort();
+    given?.addEventListener('abort', pass);
+    const first = setTimeout(pass, DIRECT_WAIT_MS);
+    const whole = setTimeout(pass, DIRECT_WHOLE_MS);
+    try {
+      const res = await call(direct + path, { ...init, signal: stop.signal });
+      clearTimeout(first);
+      const text = await res.text(); // the whole answer inside the time: a half-blocked network must not hold the desk
+      if (!/json/i.test(res.headers.get('Content-Type') ?? '')) return null; // the gym server always answers a look in JSON
+      return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
+    } catch (e) {
+      if (given?.aborted) throw e;
+      return null;
+    } finally {
+      clearTimeout(first);
+      clearTimeout(whole);
+      given?.removeEventListener('abort', pass);
+    }
+  };
   return (async (input: unknown, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
-    const viaProxy = url.startsWith(proxyBase + '/');
-    if (viaProxy && now() < directUntil && (typeof input === 'string' || input instanceof URL)) {
-      return call(direct + url.slice(proxyBase.length), init);
+    const ours = url.startsWith(proxyBase + '/') && (typeof input === 'string' || input instanceof URL);
+    const path = ours ? url.slice(proxyBase.length) : '';
+    const startedAt = now();
+    const look = ours ? lookOf(path, init?.body) : null;
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    // 1. A look: the direct address first. The records (crm_pull) hold the desk's queue, so they never try a way that is not proven.
+    if (look && online && now() >= ourUntil && (look === 'crm_pull' ? proven : fails === 0 || !trying)) {
+      trying = true;
+      let res: Response | null;
+      try {
+        res = await tryDirect(path, init);
+      } finally {
+        trying = false;
+      }
+      if (res) {
+        if (now() >= ourUntil) {
+          proven = true;
+          fails = 0;
+        }
+        return res;
+      }
+      // 2. The same look through our address, whatever `directUntil` says: the direct one just failed.
+      proven = false;
+      const second = await call(input, init); // no answer here too: the internet is gone, nothing is remembered
+      if (proxyFailed(second)) throw new TypeError('Failed to fetch');
+      if (second.status < 500 && now() >= ourUntil) {
+        fails += 1;
+        proven = false; // another look may have come back between the two asks (test j2)
+        ourUntil = now() + (fails === 1 ? FALLBACK_MS : AGAIN_MS);
+        directUntil = 0;
+        console.warn('[server] the direct address did not answer; ours for a while');
+      }
+      return second;
     }
+    // 3. Everything else: as before R-1264, and never the direct address while it is known not to work.
+    if (ours && now() < directUntil && now() >= ourUntil) return call(direct + path, init);
+    const viaProxy = url.startsWith(proxyBase + '/');
     try {
       const res = await call(input, init);
-      if (viaProxy && proxyFailed(res)) fail(`answer ${res.status} without the gym server's stamp`);
+      if (viaProxy && proxyFailed(res)) {
+        fail(`answer ${res.status} without the gym server's stamp`);
+        // D3a: Cloudflare refused it before our code ran, so the gym server never got it.
+        if (ours && res.status === 429 && res.headers.get(STAMP) === null && now() >= ourUntil && now() - startedAt <= RESEND_WITHIN_MS) {
+          return call(direct + path, init);
+        }
+      }
       return res;
     } catch (e) {
       if (viaProxy && !(e instanceof DOMException && e.name === 'AbortError')) fail('no answer', e);
