@@ -18,6 +18,7 @@ import { DangerLink } from '@/components/DangerLink';
 import { EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { nearWorkoutSaved } from '@/shop/nearCheckInRun';
+import { NearLine } from '@/shop/NearLine';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -1108,6 +1109,7 @@ export default function ActiveWorkoutScreen() {
             </View>
           ) : null}
         </ScrollView>
+        {isEditing ? null : <NearLine />}
         <RecordToast />
 
         {/* rest timer · undo lines (the entry bar while typing in a set). R-1047: Finish is at the end of the list. */}

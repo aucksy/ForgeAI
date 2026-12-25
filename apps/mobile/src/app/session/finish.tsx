@@ -47,6 +47,7 @@ import { updateRoutine } from '@/tracker/db/routineRepo';
 import { RoutineSaveCard, type RoutineCardMode } from '@/tracker/components/RoutineSaveCard';
 import { routineNameForDone } from '@/tracker/services/finishSaveChoice';
 import { firstRoutineInput, offersFirstRoutine, routineCount, routineSaveFailure, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
+import { NearSavedLine } from '@/shop/NearSavedLine';
 import { useWorkoutDone } from '@/shop/workoutDone';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
@@ -385,6 +386,7 @@ export default function FinishScreen() {
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.onEmber }}>
                 {finishAnswer(withoutFirstWorkoutRecords(data, milestone), { kgShown: hero?.hero != null })}
               </Text>
+              <NearSavedLine startedAt={data.session.startedAt} />
               {comparison && !hero?.hero ? (
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.onEmber, marginTop: 2 }}>
                   That's about {comparison}.
