@@ -29,6 +29,7 @@
     "apps/dashboard/e2e/r950-renewpay-uat.spec.mjs",
     "deploy/panel/wrangler.jsonc",
     "deploy/panel/worker.js",
+    "deploy/panel/switches.js",
     "deploy/panel/hosts.test.mjs",
     "deploy/panel/wranglerFiles.test.mjs",
     "docs/changes/R-1264.json",
