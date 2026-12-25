@@ -39,11 +39,12 @@ vi.mock('@react-native-google-signin/google-signin', () => ({
   isErrorWithCode: () => false,
   statusCodes: {},
 }));
+// R-1132: the sign-out itself has its own test (test/cloud/signOutEndsHere.test.ts).
+vi.mock('@/cloud/forgetSession', () => ({ forgetSession: async (alsoHere?: () => Promise<void>) => alsoHere?.() }));
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     auth: {
       signInWithIdToken: async () => ({ data: { user: { id: h.userId, email: 'member@example.com' } }, error: null }),
-      signOut: async () => ({ error: null }),
     },
   }),
   hasSupabase: () => false,

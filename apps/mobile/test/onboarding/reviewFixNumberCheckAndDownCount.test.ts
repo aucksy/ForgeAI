@@ -17,8 +17,16 @@ const h = vi.hoisted(() => ({
   account: { id: 'u1' } as unknown,
   answers: [] as ({ data: unknown; error: unknown } | 'throw')[],
   calls: 0,
+  gone: false,
+  looks: 0,
 }));
 vi.mock('@/store/accountStore', () => ({ useAccount: { getState: () => ({ account: h.account }) } }));
+vi.mock('@/cloud/account', () => ({
+  forgetDeadAccount: async () => {
+    h.looks += 1;
+    return h.gone;
+  },
+}));
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     rpc: () => ({
@@ -75,6 +83,8 @@ describe('R-1059: no answer never means "not taken"', () => {
       h.account = { id: 'u1' };
       h.answers = [];
       h.calls = 0;
+      h.gone = false;
+      h.looks = 0;
     });
     const now = async (): Promise<string> => (await import('@/onboarding/numberTakenApi')).numberCheckNow('proof-1');
 
@@ -100,6 +110,18 @@ describe('R-1059: no answer never means "not taken"', () => {
       h.answers = [{ data: { error: 'SIGN_IN' }, error: null }];
       expect(await now()).toBe('no-answer');
       expect(h.calls).toBe(1);
+    });
+    it('F475: no answer because the account of this phone was deleted: forgotten, so there is nothing to clash with', async () => {
+      h.gone = true;
+      h.answers = [{ data: { error: 'SIGN_IN' }, error: null }];
+      expect(await now()).toBe('free');
+      expect(h.looks).toBe(1);
+    });
+    it('negative: a taken number stays taken, and a real answer never looks for a deleted account', async () => {
+      h.gone = true;
+      h.answers = [{ data: { ok: true, taken: true }, error: null }];
+      expect(await now()).toBe('taken');
+      expect(h.looks).toBe(0);
     });
     it('accepted: an old server without the function lets the join go on', async () => {
       h.answers = [{ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }];

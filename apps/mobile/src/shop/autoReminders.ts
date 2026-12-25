@@ -9,7 +9,8 @@
  *  - at 9:30 am local time, never at night; at most ONE gym reminder a day (one id per day);
  *  - when two fall on one day the case earlier in AUTO_CASES wins. Date-bound cases keep their day
  *    or are dropped; one-off news (welcome, days added, almost there, personal training, "we
- *    haven't seen you") moves to the next free morning within a week, and is set only once;
+ *    haven't seen you") moves to the next free morning within a week, and is set only once
+ *    for each gym on the phone, also after a leave and a new join (R-1144);
  *  - a plan already paid after the current one (`next`) means no plan-ending reminders at all;
  *  - nothing for a member who left the gym or turned "Reminders from my gym" off (the caller);
  *  - member words never say "volume", "PR" or "session", and never money (R-893's fee reminder names the DAY a gym
@@ -237,6 +238,13 @@ export const HORIZON_DAYS = 60;
 export const FLOAT_DAYS = 7;
 /** A new member: joined within this many days (today counts). */
 export const WELCOME_WITHIN_DAYS = 7;
+/**
+ * R-1144 (F599): the welcome's key in the history of one-offs. The history is kept for each gym (gymReminders.ts), so
+ * the key names no member: a new member entry at the same gym is not welcomed again. Every other one-off is news about
+ * one member entry (their plan, visits, offer), so its key ends with it (`onceFor`): a second person gets their own.
+ */
+export const WELCOME_ONCE_KEY = 'welcome';
+export const onceFor = (key: string, memberId: string): string => `${key}:${memberId}`;
 /** Every gym reminder's id starts with this; the day follows, so one a day is built in. */
 export const GYM_REMINDER_PREFIX = 'forgeai-gym-reminder-';
 /** Review NIT 9: the first build's prefix ('forgeai-gym-2026-10-30'); such ids are cancelled too. */
@@ -412,7 +420,7 @@ export function planGymReminders(o: PlanInput): PlanOutput {
   if (cur && cur.ptSessions && on('pt_low')) {
     const left = cur.ptSessions - Math.min(cur.ptUsed, cur.ptSessions);
     const total = cur.ptSessions;
-    if (left >= 1 && left <= (s.pt_low.days[0] ?? 0)) once.push({ kase: 'pt_low', key: `pt:${cur.startsOn}`, earliest: first, body: () => AUTO_WORDS.ptLow(left, total) });
+    if (left >= 1 && left <= (s.pt_low.days[0] ?? 0)) once.push({ kase: 'pt_low', key: onceFor(`pt:${cur.startsOn}`, o.memberId), earliest: first, body: () => AUTO_WORDS.ptLow(left, total) });
   }
 
   // ---- birthday and one year with the gym (the gym's list, 0029)
@@ -432,8 +440,11 @@ export function planGymReminders(o: PlanInput): PlanOutput {
     const recent = (d: string | null | undefined): boolean => !!d && d <= today && daysBetween(d, today) < WELCOME_WITHIN_DAYS;
     const planNew = !!cur && recent(cur.startsOn) && (joined ? recent(joined) : !m?.lastEndedOn);
     const nowMs = o.now.getTime();
-    const appNew = o.appJoinedAt != null && o.appJoinedAt <= nowMs && nowMs - o.appJoinedAt < WELCOME_WITHIN_DAYS * 86_400_000;
-    if (planNew || appNew) once.push({ kase: 'welcome', key: `welcome:${o.memberId}`, earliest: first, body: () => AUTO_WORDS.welcome(name, gym) });
+    // R-1144 (F599): somebody who was on the gym's list for 7 days or more on the day they joined in the app is not
+    // new (a new phone, a new install, a new join). The day of the join counts, so a welcome that is set stays set.
+    const longTime = !!joined && o.appJoinedAt != null && daysBetween(joined, toISO(new Date(o.appJoinedAt))) >= WELCOME_WITHIN_DAYS;
+    const appNew = !longTime && o.appJoinedAt != null && o.appJoinedAt <= nowMs && nowMs - o.appJoinedAt < WELCOME_WITHIN_DAYS * 86_400_000;
+    if (planNew || appNew) once.push({ kase: 'welcome', key: WELCOME_ONCE_KEY, earliest: first, body: () => AUTO_WORDS.welcome(name, gym) });
   }
 
   // ---- we haven't seen you: N days after the last check-in, while a plan runs, once per absence
@@ -441,7 +452,7 @@ export function planGymReminders(o: PlanInput): PlanOutput {
   if (cur && lastVisit && on('miss_you')) {
     const n = s.miss_you.days[0] ?? 14;
     const due = addDays(lastVisit, n);
-    if (due <= cur.endsOn) once.push({ kase: 'miss_you', key: `away:${lastVisit}`, earliest: due, body: (d) => AUTO_WORDS.missYou(daysBetween(lastVisit, d), name) });
+    if (due <= cur.endsOn) once.push({ kase: 'miss_you', key: onceFor(`away:${lastVisit}`, o.memberId), earliest: due, body: (d) => AUTO_WORDS.missYou(daysBetween(lastVisit, d), name) });
   }
 
   // ---- the workout offer (only a member in it)
@@ -453,7 +464,7 @@ export function planGymReminders(o: PlanInput): PlanOutput {
     if (me.given && me.newEnd && me.newEnd >= today && on('offer_reward')) {
       const days = me.givenDays ?? reward;
       const newEnd = me.newEnd;
-      once.push({ kase: 'offer_reward', key: `reward:${off.id}`, earliest: first, body: () => AUTO_WORDS.offerReward(days, newEnd, today) });
+      once.push({ kase: 'offer_reward', key: onceFor(`reward:${off.id}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerReward(days, newEnd, today) });
     }
     const running = !me.left && !me.earned && !me.given && me.counted < off.workouts && me.windowEndsOn >= today;
     if (running) {
@@ -462,7 +473,7 @@ export function planGymReminders(o: PlanInput): PlanOutput {
         const n = s.offer_ending.days[0] ?? 3;
         fixed.push({ kase: 'offer_ending', day: addDays(me.windowEndsOn, -n), body: AUTO_WORDS.offerEnding(me.windowEndsOn, left, reward, today) });
       }
-      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: `near:${off.id}:${left}`, earliest: first, body: () => AUTO_WORDS.offerNear(left, reward) });
+      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: onceFor(`near:${off.id}:${left}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerNear(left, reward) });
     }
   }
 

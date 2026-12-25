@@ -193,13 +193,14 @@ export default function PickExercisesScreen() {
     void runGuarded(
       startingRef,
       async () => {
-        await pickSafeCreate({
+        const how = await pickSafeCreate({
           ...steps,
           openForm: () => {
             navigateOnce(nav, () => router.push(`/library/new?for=workout&name=${encodeURIComponent(typed.trim())}`));
           },
         });
-        return 'left' as const;
+        // After "Resume workout" this page stays under the open workout: its buttons must work again.
+        return how === 'started' ? ('left' as const) : undefined;
       },
       () => setStartError(START_FAILED),
     );

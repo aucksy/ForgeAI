@@ -1038,6 +1038,15 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     shot("L73-saving-first-set", Shot(nextSet(n = firstSet), waitingFor(300L), tip = true, whole = listOf("saving"), absent = listOf("dialTip", "previous", "missing")), ambient = false)
   }
 
+  /** R-1179, Z7: "Saving…" stays until the end of the 10 seconds. Negative: on "Not saved" it is gone. */
+  @Test fun savingStaysUntilNotSaved() {
+    for (ms in listOf(0L, 5_000L, LogMath.CONFIRM_MS - 1L)) {
+      shot("L73-saving-until-the-end", Shot(nextSet(), waitingFor(ms), whole = listOf("exercise", "saving"), absent = listOf("savedLine", "previous", "missing")), ambient = false)
+      assertEquals("${size.name}, after $ms ms", "Saving…", TextFit.shown["saving"])
+    }
+    shot("L73-then-not-saved", Shot(nextSet(), LogUi(phase = LogPhase.NOT_SAVED, phaseAt = now - 300L), absent = listOf("saving", "savedLine")), ambient = false)
+  }
+
   /** R-1179, Z8: a screen reader says "Done, button", and "off" while it is grey. A grey Done takes no tap; the dim page has no button. */
   @Test fun greyDoneIsAButtonThatIsOff() {
     val lit = seen("L74-done-lit", nextSet())

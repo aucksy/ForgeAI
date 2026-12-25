@@ -151,6 +151,14 @@ appId: com.mettleup.app
     timeout: 15000
 - tapOn:
     id: "date-line-chart"
+# The number sits ABOVE the chart, so bringing the chart to the middle can leave the number over the top edge (text 1.3,
+# owner run 51665859608, picture uat5-failed.png): look up for it. When it is in view nothing moves.
+- scrollUntilVisible:
+    element:
+      id: "chart-readout"
+    direction: UP
+    timeout: 20000
+    visibilityPercentage: 100
 - copyTextFrom:
     id: "chart-readout"
 - evalScript: '${output.picked = maestro.copiedText}'

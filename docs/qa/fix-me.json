@@ -94,13 +94,14 @@
     51638387472,
     51641773095,
     51641892174,
-    51665741020
+    51665741020,
+    51689967952
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [],
-   "last_flaky_at": "2026-12-24T20:57:31Z"
+   "last_flaky_at": "2026-12-24T23:56:31Z"
   },
   {
    "kind": "panel",
@@ -1416,6 +1417,66 @@
    "run": 51518859165,
    "sha": "efc6e4139f6857d8fb4bc3e784a66575a76c9f7c",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "part u1131g",
+   "part": "u1131g",
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "red_run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": true,
+   "why": "uat-gym-tab-join: WRONG TEST: text '^My gym$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-rel-5-finish.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
+  },
+  {
+   "flow": "phase3-d.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-d-one-missed.yaml",
+   "part": "u673",
+   "date": "2026-12-25",
+   "run": 51710615697,
+   "red_run": 51710615697,
+   "sha": "c6a066580b8dedc37961f78ce2c211f5145d4f1f",
+   "green_after": true,
+   "why": "uat-rel-r673-d-one-missed: UNKNOWN: step failed: Couldn't hide the keyboard. This can happen if the app uses a custom input or doesn't expose a standard dismiss action."
+  },
+  {
+   "kind": "android",
+   "flow": "real-workout-w4.yaml",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51690471644,
+   "red_run": 51690471644,
+   "sha": "e41d9083144b4a141211d6c2b43fc9d7bf0981f1",
+   "green_after": true,
+   "why": "[qa] PART W4 FAILED (real-workout-w4.yaml: part-w4.log, w4-failed.png)"
+  },
+  {
+   "kind": "android",
+   "flow": "part None",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51690471644,
+   "red_run": 51690471644,
+   "sha": "e41d9083144b4a141211d6c2b43fc9d7bf0981f1",
+   "green_after": true,
+   "why": "[qa] PART W FAILED"
   }
  ],
  "nights": [
@@ -1450,7 +1511,9 @@
   51207575959,
   51207601596,
   51518837603,
-  51518859165
+  51518859165,
+  51710600039,
+  51710615697
  ],
  "read": {
   "iphone": [
@@ -1556,12 +1619,20 @@
    "51518893476.1",
    "51564489524.1",
    "51665864133.1",
-   "51665866381.1"
+   "51665866381.1",
+   "51665861887.1",
+   "51690479779.1",
+   "51691321495.1",
+   "51691324309.1",
+   "51691327010.1",
+   "51690482511.1",
+   "51710637436.1",
+   "51710640607.1",
+   "51690477165.1",
+   "51710643112.1",
+   "51723637471.1"
   ],
   "panel": [
-   "50153256088.1",
-   "50153300457.1",
-   "50153310034.1",
    "50159412425.1",
    "50163324230.1",
    "50163341234.1",
@@ -2558,7 +2629,10 @@
    "51641773095.1",
    "51641892174.1",
    "51665741020.1",
-   "51675405001.1"
+   "51675405001.1",
+   "51689967952.1",
+   "51725377204.1",
+   "51740840108.1"
   ]
  }
 }

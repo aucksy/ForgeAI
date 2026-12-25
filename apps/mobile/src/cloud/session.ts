@@ -1,5 +1,6 @@
 import { getSupabase } from '@/cloud/client';
 import { CONSENT_VERSION, isCloudConfigured } from '@/cloud/config';
+import { forgetSession } from '@/cloud/forgetSession';
 import { getDb, getMeta, setMeta } from '@/db';
 
 /**
@@ -133,7 +134,7 @@ export async function signOutCloud(): Promise<void> {
   try {
     // Only THIS phone (scope 'local'): a global sign-out would end the same account's sign-in on
     // every phone, including a member account signed in with Google (tracker #50).
-    if (isCloudConfigured()) await getSupabase().auth.signOut({ scope: 'local' });
+    await forgetSession();
   } finally {
     await getDb().runAsync('DELETE FROM sync_outbox');
     await setIdentity(null);
@@ -164,7 +165,7 @@ export async function reauthenticate(email: string, password: string): Promise<v
   if (!identity) throw new Error('No gym is linked on this device.');
   const userId = await authenticate(email.trim(), password, false);
   if (userId && userId !== identity.memberId) {
-    await getSupabase().auth.signOut();
+    await forgetSession();
     throw new Error('That is a different account. Sign in with the account linked to this gym.');
   }
 }

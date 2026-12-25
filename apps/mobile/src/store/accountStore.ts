@@ -18,14 +18,17 @@ import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
+import { deadAccountLook } from '@/cloud/deadAccountLook';
 import {
   bringBackCopy,
+  copySitting,
   copyNow,
   copyStatus,
   forgetCopyStamp,
   pullCopy,
   restoreMarks,
   setCopyPaused,
+  settleBringBack,
   stopWatchingCloudCopy,
   watchCloudCopy,
   type CopyStatus,
@@ -38,8 +41,9 @@ import type { Goal } from '@/types/models';
 
 export type SignInOutcome =
   | { kind: 'cancelled' }
-  /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7). */
-  | { kind: 'error'; words: string; refused?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7).
+   * R-1132 `noWorkouts`: it holds their data, but no workout. */
+  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
   | {
       kind: 'signed-in';
@@ -56,7 +60,10 @@ export type SignInOutcome =
     };
 
 interface AccountState {
+  /** The account of this phone is known: read once, or written by a sign-in. Never goes back to false. */
   ready: boolean;
+  /** F394: the newest read of the account failed and nothing is known yet (the welcome shows its two ways on). */
+  failed: boolean;
   configured: boolean;
   account: StoredAccount | null;
   status: CopyStatus | null;
@@ -70,6 +77,7 @@ interface AccountState {
   welcomeProfile: OnboardingInput | null;
   /** F237: after the welcome set the app up from `welcomeProfile`, the saved profile in full (as Google's path). */
   takeSavedProfile: () => Promise<void>;
+  /** Reads the account of this phone. May be called again ("Try again", Settings each time it opens). */
   init: () => Promise<void>;
   refreshStatus: () => Promise<void>;
   /** Google, Apple (R-1057, iPhone: `way: 'apple'`), or (F237) the number just proved on WhatsApp: `phone`. */
@@ -77,6 +85,8 @@ interface AccountState {
   signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple'; onPicked?: () => void }) => Promise<SignInOutcome>;
   bringBack: () => Promise<string>;
   signOut: () => Promise<void>;
+  /** The phone forgot an account that is gone on the server (cloud/account.forgetDeadAccount): nobody is signed in. */
+  accountForgotten: () => void;
   deleteAccount: () => Promise<string>;
 }
 
@@ -85,6 +95,13 @@ export interface PhoneSignIn {
   proof: string;
   firstName: string;
   mobile10: string;
+}
+
+/** R-1132 (F462): nobody is signed in now: the account's Plus record goes at once. Never waits, never throws. */
+function plusAfterSignOut(): void {
+  void import('@/plan/planSync')
+    .then((m) => m.followOwnedAfterAccountChange())
+    .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-out', e));
 }
 
 const GOALS: readonly Goal[] = ['muscle', 'fat_loss', 'strength', 'general'];
@@ -128,8 +145,27 @@ async function refreshScreens(): Promise<void> {
   await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[account] dashboard refresh after bring-back', e));
 }
 
+/** F394: each read of the account gets the next number. */
+let readGen = 0;
+/** The newest read, sign-in or sign-out that is in the store. The answer of an older read is ignored. */
+let settledGen = 0;
+
+/** A sign-in or a sign-out wrote the account: it is known now, and a read that began before it never writes over it. */
+function accountKnown(account: StoredAccount | null): { ready: true; failed: false; account: StoredAccount | null } {
+  settledGen = ++readGen;
+  // join-one-journey B2: she signed out, or another account signed in: the number that the last person verified goes.
+  const before = useAccount.getState().account;
+  if (before && before.userId !== account?.userId) {
+    import('@/shop/findGymApi')
+      .then((m) => m.forgetFound())
+      .catch((e: unknown) => console.warn('[account] the verified number could not be forgotten', e));
+  }
+  return { ready: true, failed: false, account };
+}
+
 export const useAccount = create<AccountState>()((set, get) => ({
   ready: false,
+  failed: false,
   configured: false,
   account: null,
   status: null,
@@ -154,10 +190,22 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   init: async () => {
-    const { isAccountConfigured } = await import('@/cloud/account');
-    const configured = isAccountConfigured();
-    const account = configured ? await getStoredAccount() : null;
-    set({ ready: true, configured, account });
+    const gen = ++readGen;
+    if (get().failed) set({ failed: false });
+    let configured = false;
+    let account: StoredAccount | null = null;
+    try {
+      const { isAccountConfigured } = await import('@/cloud/account');
+      configured = isAccountConfigured();
+      account = configured ? await getStoredAccount() : null;
+    } catch (e) {
+      // F394: `ready` stayed false for good and the welcome kept its spinner. Every caller logs the error.
+      if (gen === readGen && !get().ready) set({ failed: true });
+      throw e;
+    }
+    if (gen < settledGen) return;
+    settledGen = gen;
+    set({ ready: true, failed: false, configured, account });
     if (account) await get().refreshStatus();
   },
 
@@ -172,6 +220,9 @@ export const useAccount = create<AccountState>()((set, get) => ({
   signIn: async (opts = {}) => {
     if (get().busy) return { kind: 'cancelled' };
     set({ busy: true, note: null });
+    // F475: a look for a dead account that runs now ends first, else its last step takes this sign-in away.
+    const look = deadAccountLook();
+    if (look) await look;
     // The background copy waits until the server copy is in (it would send this phone's state first).
     setCopyPaused(true);
     let copyAfter = false;
@@ -194,7 +245,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
           const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, thisPhoneOs());
           // Signed out again when the delete went through; still signed in (and sending nothing) when it must retry.
           const { getStoredAccount } = await import('@/cloud/accountMeta');
-          set({ account: await getStoredAccount(), note: words });
+          const left = await getStoredAccount();
+          set({ ...accountKnown(left), note: words });
           return { kind: 'error', words };
         }
         const { PHONE_ACCOUNT_WORDS } = await import('@/cloud/phoneAccount');
@@ -213,13 +265,17 @@ export const useAccount = create<AccountState>()((set, get) => ({
         }
         return lastGoogleNameParts();
       };
-      set({ account });
+      set({ ...accountKnown(account), configured: true });
       // R-680: a restore mark left by another account is dropped now, never acted on for this one.
       await restoreMarks(account.userId);
       watchCloudCopy();
       forgetCopyStamp();
       copyAfter = true;
+      // R-1132: this sign-in on this phone. An erase or a sign-out from here on ends it: nothing more is written.
+      const sitting = await copySitting();
+      const ended = async (): Promise<boolean> => sitting === null || (await copySitting()) !== sitting;
       const pulled = await pullCopy();
+      if (await ended()) return { kind: 'cancelled' };
       if (!pulled.ok) {
         // Signed in; the bring-back is still pending, so the copy tries it again before sending anything.
         const note = copyFailureWords(pulled.failure);
@@ -233,7 +289,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
         await refreshScreens();
         return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null, nameParts: googleParts() };
       }
-      const first = await bringBackCopy(Date.now, pulled.data);
+      const first = await bringBackCopy(Date.now, pulled.data, { sitting });
+      if (await ended()) return { kind: 'cancelled' };
       if (!first.ok) {
         const note = copyFailureWords(first.failure);
         set({ note });
@@ -263,7 +320,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
           await useOnboarding.getState().complete(onboardingFromProfile(profile));
           // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
           (await import('@/onboarding/connectGym')).takeWelcomeDone();
-          const again = await bringBackCopy(Date.now, pulled.data);
+          const again = await bringBackCopy(Date.now, pulled.data, { sitting });
           if (again.ok) broughtBack += again.result.workouts;
         } else if (!profile) {
           setUp = !(await hasMemberProfile());
@@ -275,7 +332,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         if (profile && !(await hasMemberProfile())) set({ welcomeProfile: onboardingFromProfile(profile) });
       }
       // The server copy is in: from now on the phone's newer edits may go up.
-      await setMeta(MERGE_PENDING_KEY, '');
+      await settleBringBack(sitting);
       await refreshScreens();
       const note = setUp && broughtBack === 0 ? ACCOUNT_WORDS.welcomeNothing : ACCOUNT_WORDS.broughtBack(broughtBack);
       set({ note });
@@ -293,7 +350,12 @@ export const useAccount = create<AccountState>()((set, get) => ({
             console.warn('[account] could not read the last account look', e2);
             return null;
           }));
-        return { kind: 'error', words, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
+        const { countOwnWorkouts } = await import('@/onboarding/db/dataActions');
+        const noWorkouts = await countOwnWorkouts().then((n) => n === 0, (e2: unknown) => {
+          console.warn('[account] could not count the workouts here', e2);
+          return false;
+        });
+        return { kind: 'error', words, noWorkouts, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
       }
       return { kind: 'error', words };
     } finally {
@@ -312,15 +374,16 @@ export const useAccount = create<AccountState>()((set, get) => ({
       return ACCOUNT_WORDS.finishWorkoutFirst;
     }
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     setCopyPaused(true);
     let ok = false;
     try {
       forgetCopyStamp();
-      const r = await bringBackCopy();
+      const r = await bringBackCopy(Date.now, undefined, { settles: true });
       const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : copyFailureWords(r.failure);
       if (r.ok) {
         ok = true;
-        await setMeta(MERGE_PENDING_KEY, '');
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
         await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
         await refreshScreens();
@@ -346,7 +409,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       stopWatchingCloudCopy();
       const { signOutAccount } = await import('@/cloud/account');
       await signOutAccount();
-      set({ account: null, status: null, note: null });
+      plusAfterSignOut();
+      set({ ...accountKnown(null), status: null, note: null });
     } catch (e) {
       console.warn('[account] sign-out failed', e);
       set({ note: ACCOUNT_WORDS.signOutFailed });
@@ -355,16 +419,27 @@ export const useAccount = create<AccountState>()((set, get) => ({
     }
   },
 
+  accountForgotten: () => {
+    // Not a sign-out (accountKnown): the same person goes on, so the number that she types or verifies now stays.
+    settledGen = ++readGen;
+    // Nobody is signed in now, as after a sign-out: the Plus record of the account that is gone goes too (R-1132, F462).
+    plusAfterSignOut();
+    set({ ready: true, failed: false, account: null, status: null, note: null });
+  },
+
   deleteAccount: async () => {
     // Review (25 Nov): never while a sign-in is running (its end starts a copy).
     if (get().busy) return '';
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     try {
       const { deleteAccount } = await import('@/cloud/account');
       const what = await deleteAccount();
       stopWatchingCloudCopy();
+      plusAfterSignOut();
       const words = what === 'kept' ? ACCOUNT_WORDS.deletedKeptSignIn : ACCOUNT_WORDS.deleted;
-      set({ account: null, status: null, note: words });
+      set({ ...accountKnown(null), status: null, note: words });
       return words;
     } catch (e) {
       const words = e instanceof AccountError ? e.message : copyFailureWords('offline');
@@ -387,16 +462,19 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
   setCopyPaused(true);
   try {
     forgetCopyStamp();
+    const sitting = await copySitting();
     const pulled = await pullCopy();
     if (!pulled.ok) {
       console.warn(`[account] restore after a restart: the copy could not be read (${pulled.failure}); tried again later`);
       return;
     }
-    const first = await bringBackCopy(Date.now, pulled.data);
+    const first = await bringBackCopy(Date.now, pulled.data, { sitting });
     if (!first.ok) {
       console.warn(`[account] restore after a restart: nothing came back (${first.failure}); tried again later`);
       return;
     }
+    // R-1132: erased, signed out or signed in anew since the read began: no profile is made from it.
+    if (sitting === null || (await copySitting()) !== sitting) return;
     const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
     const profile = profileIn(pulled.data);
     if (profile && !(await hasMemberProfile())) {
@@ -404,9 +482,9 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
       await useOnboarding.getState().complete(onboardingFromProfile(profile));
       // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
       (await import('@/onboarding/connectGym')).takeWelcomeDone();
-      await bringBackCopy(Date.now, pulled.data);
+      await bringBackCopy(Date.now, pulled.data, { sitting });
     }
-    await setMeta(MERGE_PENDING_KEY, '');
+    await settleBringBack(sitting);
     await refreshScreens();
   } catch (e) {
     console.warn('[account] restore after a restart failed; the bring-back is tried again before the next copy', e);

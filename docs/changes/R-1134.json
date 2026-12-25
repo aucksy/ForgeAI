@@ -1,0 +1,104 @@
+{
+  "id": "R-1134",
+  "title": "The button \"Verify with WhatsApp\" answers where she tapped",
+  "lane": "full",
+  "family": "PLAN-STATE-MISSING: a tap with no answer on the screen",
+  "findings": [
+    "openspec/changes/verify-tap-answers",
+    "F580"
+  ],
+  "approved_by": "\"So here we need a bit of polish. I just want that do not break what's already working. Okay, so just please fix it accurately and test it properly.\" (23 Dec 2026, 22:39 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/ios-verify-tap-answers.yaml",
+    "apps/mobile/qa/ios-r1023-join.yaml",
+    "apps/mobile/qa/ios-r917-join.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-verify-tap-judged.yaml",
+    "apps/mobile/qa/uat-1a-signup.yaml",
+    "apps/mobile/qa/uat-join-start-killed.yaml",
+    "apps/mobile/qa/uat-r658-wa-check.yaml",
+    "apps/mobile/qa/uat-verify-tap-answers.yaml",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/VerifyTapButton.tsx",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/shownStep.ts",
+    "apps/mobile/src/onboarding/waCheckPhase.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/test/onboarding/verifyTapAnswers.test.ts",
+    "apps/mobile/test/onboarding/waCheckPhase.test.ts",
+    "PROGRESS.md",
+    "docs/changes/R-1134.json",
+    "docs/system-map/features.json",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/whole-run-allowlist.json"
+  ],
+  "screens": [
+    "Welcome",
+    "Join gym",
+    "Find your gym",
+    "Verify with WhatsApp",
+    "Welcome back",
+    "Settings"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/verify-tap-answers/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/verify-tap-answers/design.md"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

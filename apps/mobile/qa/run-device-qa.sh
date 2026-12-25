@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u580 u1136a u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2448,6 +2448,11 @@ part_uat() {
   part_u1011
   part_u1023
   part_u1131
+  part_u1132
+  part_u1131g
+  part_u1131c
+  part_u580
+  part_u1136a
   part_u791
   part_u438
   part_u444
@@ -2471,6 +2476,7 @@ part_uat() {
   # u701 stays out: a whole run runs it in shard 1 (qa_shards.GATE_SPLIT); it seeds its own demo since TF-031.
   part_u702
   part_u721
+  part_u420
   part_u727
   part_u951
   part_u957
@@ -2756,7 +2762,7 @@ part_u501() {
 # opens the app: exactly 57.5 x 8, 62.5 x 8, 62.5 x 7 and 65 x 5. Then R-1172 (set 5 changes set 6) and R-1175 (the app
 # is ended right after a Done that came with it open: sets 6 and 7 are not lost and not doubled, flow d). Every line of a red step says whose fault it is:
 # "APP: expected ..., got ..." (then the part does not run again: a lost set that comes back on a second try is still
-# a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs in the whole run (shard 7-uat-d), or alone with only=uf510.
+# a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs in the whole run (shard 3-uat-a), or alone with only=uf510.
 UF510_OFF=""; UF510_AUTO=""
 uf510_fault() {  # $1 = the words, "APP: ..." or "TEST FAULT: ..."
   case "$1" in "APP: "*) UPART_APPBUG=1 ;; esac
@@ -3200,6 +3206,116 @@ part_u1131() {
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1131: $(find "$OUT/uat-release" -name 'rel-r1131*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1132 (saved-data-safe, D7b): a running workout the phone could not read at the start is kept: the Workout tab's card
+# "Your earlier workout is saved", its "Try again", and "Open earlier workout" after a new workout was finished. The QA
+# build's 'readFail' stand-in fails the reads (mettleup://qa-draft?reads=fail). Runs alone with only=u1132. Pictures
+# rel-r1132*.png.
+part_u1132() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  # The reads fail on purpose here, so their '[ForgeErr]' lines are expected in this part only (run 51665857278).
+  printf '%s\t%s\n' UATR1132 'QA stand-in: this read of the running workout failed on purpose' >> "$OUT/expected-errors.txt"
+  uat_flow uatr1132 uat-saved-workout.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1132*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1132*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1132: $(find "$OUT/uat-release" -name 'rel-r1132*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a join from the Gym tab with a number on no list: Find my
+# gym, the gym's code, "Join <gym>" with no second WhatsApp message, "Your number is not on the list", the Gym tab's
+# card; then the same over a remembered gym. Two new phones. The number is made up and no server is asked about it.
+# Runs alone with only=u1131g. Pictures rel-r1131g-*.png.
+part_u1131g() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1131g uat-gym-tab-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "u1131g: no shop gym, flow skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1131G: $(find "$OUT/uat-release" -name 'rel-r1131g*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1131 (join-one-journey, task 6.7; design D1, D2; F475, F477): a member who waits for her gym's desk: added, still waiting,
+# removed, no answer, no internet; also with the app closed and opened from its icon or by the QR; and the check-in poster.
+# Two new phones, 9 real joins at the run's shop gym; only the desk's answer is made up. Runs alone with only=u1131c.
+# Pictures rel-r1131c-*.png.
+part_u1131c() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1131c uat-join-answer.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "u1131c: no shop gym, flow skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131c*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131c*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1131C: $(find "$OUT/uat-release" -name 'rel-r1131c*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
+# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
+# (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
+part_u580() {
+  local rc=0 p1a
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    # Its own made-up number for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
+    p1a=$(printf '98765001%02d' $(( ($(date +%s) + 50) % 100 )))
+    log "u580 phone number: $p1a"
+    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=main \
+      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=tap; then
+      # At once, no sleep: the app waits only 15 s before it asks the server.
+      adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+      adb shell svc wifi disable >/dev/null 2>&1 || true
+      adb shell svc data disable >/dev/null 2>&1 || true
+      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=offline || rc=1
+      # Back on, also when the call above failed: the next part needs the internet.
+      adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+      adb shell svc wifi enable >/dev/null 2>&1 || true
+      adb shell svc data enable >/dev/null 2>&1 || true
+      sleep 5
+      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
+    else
+      rc=1
+    fi
+  else
+    log "u580: no shop gym, flows skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1134*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1134*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT F580: $(find "$OUT/uat-release" -name 'rel-r1134*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1136 (alerts-and-changes-in-time, task 3.1; D15 flow 1): the gym changes a workout plan, a tap on its pop-up shows the
+# change at once; a deleted plan comes back only with a tap; a message or an answer read in the app takes its pop-up away.
+# A FRESH "QA UAT Gym" (slot N; never FORGE1 / RAMS01) with the member on its list, and a new phone. The number is used by
+# no other flow. Runs alone with only=u1136a. Pictures rel-r1136-0*.png.
+part_u1136a() {
+  local rc=0 setup code
+  mkdir -p "$OUT/uat-release"
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500136 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u1136a gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -n "$code" ]; then
+    uat_flow uatr1136a uat-r1136-gym-change.yaml -e "CODE=$code" -e "GYM=QA UAT Gym" -e "PHONE=9876500136" || rc=1
+  else
+    log "PART U1136A FAILED: the test gym could not be made (uat_gym.py setup)"; rc=1
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136a gym] /' | tee -a "$OUT/timeline.txt"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-0*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-0*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1136A: $(find "$OUT/uat-release" -name 'rel-r1136-0*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -4673,6 +4789,18 @@ part_u721() {
   uat_flow uatr721 uat-rel-r721-routines.yaml || rc=1
   mkdir -p "$OUT/uat-release"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r721-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r721-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1133 (F420, 23 Dec 2026): a new routine shows "Save routine" first, with "Start routine" under it. Both are off
+# with no exercise; after one exercise "Save routine" goes back to the Workout tab and the routine is there. An existing
+# routine (Push Day A) still shows only "Start routine". The flow starts from the demo itself. Runs alone with
+# only=u420. Pictures f420-*.png.
+part_u420() {
+  local rc=0
+  uat_flow uatf420 uat-f420-save-routine.yaml || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "f420-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "f420-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6208,6 +6336,11 @@ qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
 qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
+qa_runs u1132 && ! qa_runs uat && { upart u1132 part_u1132; }
+qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
+qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
+qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
+qa_runs u1136a && ! qa_runs uat && { upart u1136a part_u1136a; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
@@ -6229,6 +6362,7 @@ qa_runs u458 && ! qa_runs uat && { upart u458 part_u458; }
 qa_runs u461 && ! qa_runs uat && { upart u461 part_u461; }
 qa_runs u702 && ! qa_runs uat && { upart u702 part_u702; }
 qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
+qa_runs u420 && ! qa_runs uat && { upart u420 part_u420; }
 qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
 qa_runs u951 && ! qa_runs uat && { upart u951 part_u951; }
 qa_runs u957 && ! qa_runs uat && { upart u957 part_u957; }

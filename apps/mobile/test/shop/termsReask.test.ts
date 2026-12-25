@@ -81,8 +81,10 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
     // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
     expect(TERMS_AGREED_VERSION).toBe('2026-12-21');
-    // F378 (23 Dec 2026): the watch shows its own step count; the notice is dated 27 Dec, and nobody ticks again.
-    expect(repo(HI)).toContain('आखिरी बदलाव: 27 दिसंबर 2026।');
+    // F378 (25 Dec 2026): the watch shows its own step count, and nobody ticks again. The Hindi notice has the same date
+    // as the English one, whatever day it goes live: a day written here by hand went old when the day moved.
+    const HINDI = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+    expect(repo(HI)).toContain(`आखिरी बदलाव: ${m![1]} ${HINDI[MONTHS.indexOf(m![2])]} ${m![3]}।`);
   });
 
   it('F378: a notice that needs no new tick is named with its exact date and its exact words', () => {
@@ -251,6 +253,10 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
   });
 
   it('a join sends the tick to the gym at once', () => {
-    expect(src('shop/InviteScreen.tsx')).toContain('sendPendingTick(');
+    // join-one-journey B3: in the one engine, after the join went through.
+    const engine = src('onboarding/gymFirstApi.ts');
+    const held = engine.slice(engine.indexOf('async function joinHeldNow'), engine.indexOf('export async function startJoinVerify'));
+    expect(held.indexOf('void sendPendingTick();')).toBeGreaterThan(held.indexOf('if (words) return words;'));
+    expect(held.indexOf('if (words) return words;')).toBeGreaterThan(0);
   });
 });

@@ -9,9 +9,19 @@ Output: ONE JSON file (array of objects) at the path your task gives. No other f
   sources of wording). Exercise NAMES and muscle facts are fine.
 - Plain English. Short words. No jargon: say "squeeze your shoulder blades together", not
   "retract your scapulae"; "keep your back flat", not "maintain a neutral spine".
-- Steps: 2 to 4 steps, each one short sentence (max ~14 words, max 110 characters), imperative
+- Steps: 2 to 4 steps, one or two short sentences each, at most 110 characters, imperative
   ("Lie on the bench…", "Lower the bar to your chest."). Cover set-up → the movement → the return.
-  One safety cue at most, only where it matters.
+  Safety comes before style. These rules are tested for every exercise (test/tracker/r1146SafeSteps.test.ts):
+  1. Smith machine: the last action hooks the bar back. With the bar over or on the body, set the safety stops
+     before you unhook it.
+  2. A step that opens a safety lock has a later step that closes it.
+  3. A barbell on the back or on the front of the shoulders comes from a rack or has safety bars, and goes back.
+  4. A barbell press over the chest or the neck names safety bars or a spotter in step 1. An arm exercise over the
+     face or the head starts light, and names a spotter for a heavy bar.
+  5. Split squat with a bar, single-leg press: hook or rack the bar, or lock the plate, before you change legs.
+  6. An assisted machine and a band say how to get off. A step-up lowers the other foot first.
+  7. A machine that moves by itself (treadmill, elliptical, stair climber) stops before the member steps off.
+  8. With a weight on a belt, end with the feet on a box or a step. Never hold a dumbbell between the feet.
 - Every entry must be a real, common, safe exercise. Prefer what Indian commercial gyms have.
 
 ## Object fields (exact names)

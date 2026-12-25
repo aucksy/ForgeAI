@@ -29,6 +29,7 @@ import type { PlanDayFull } from '@/db/repos/planRepo';
 import { uuid } from '@/lib/uuid';
 import { noteOwnRoutineUnqueued, refuseNewRoutineUnqueued } from '@/plan/routineLimit';
 import { adoptWorkoutsByName } from '@/tracker/db/historyScope';
+import { RoutineGoneError } from '@/tracker/lib/routineGone';
 import { nameKey } from '@/tracker/plans/todayPlan';
 import type { DayType, Goal, UserProfile } from '@/types/models';
 
@@ -122,7 +123,7 @@ async function createRoutineUnqueued(input: { name: string; dayType: DayType; fo
   return id;
 }
 
-/** Rename / retype a routine. */
+/** Rename / retype a routine. RoutineGoneError when it is no longer there (R-1136). */
 export async function updateRoutine(
   dayId: string,
   patch: { name?: string; dayType?: DayType },
@@ -140,7 +141,8 @@ export async function updateRoutine(
   if (sets.length === 0) return;
   await serialize(async () => {
     const before = patch.name != null ? await getDb().getFirstAsync<{ name: string }>('SELECT name FROM plan_days WHERE id = ?', [dayId]) : null;
-    await getDb().runAsync(`UPDATE plan_days SET ${sets.join(', ')} WHERE id = ?`, [...args, dayId]);
+    const done = await getDb().runAsync(`UPDATE plan_days SET ${sets.join(', ')} WHERE id = ?`, [...args, dayId]);
+    if (done?.changes === 0) throw new RoutineGoneError('routine', dayId);
     // 13 Oct 2026 audit (A3): its imported workouts (known only by the old name) stay its own.
     if (before && patch.name != null && nameKey(before.name) !== nameKey(patch.name)) {
       await adoptWorkoutsByName(dayId, before.name).catch(() => 0);
@@ -287,6 +289,7 @@ export interface RoutineExercisePatch {
  * Update a routine exercise: sets, rep range, set list, rest, superset, note. Values are clamped
  * by callers. A new set count on a row with its own set list resizes that list (warm-ups and
  * the remaining sets keep their types). Awaited by the editor, which says when it fails (RP-15).
+ * RoutineGoneError when the row is no longer there (R-1136), so a change is never lost in silence.
  */
 export async function updateRoutineExercise(peId: string, patch: RoutineExercisePatch): Promise<void> {
   const sets: string[] = [];
@@ -330,16 +333,20 @@ export async function updateRoutineExercise(peId: string, patch: RoutineExercise
         args.push(planSetsJson(resizeWorking(list, patch.targetSets)));
       }
     }
-    await db.runAsync(`UPDATE plan_exercises SET ${sets.join(', ')} WHERE id = ?`, [...args, peId]);
+    const done = await db.runAsync(`UPDATE plan_exercises SET ${sets.join(', ')} WHERE id = ?`, [...args, peId]);
+    if (done?.changes === 0) throw new RoutineGoneError('exercise', peId);
   });
 }
 
 /**
  * Phase 4 swap "for good": another exercise takes this one's place in the routine, with the
- * same sets and rep range (the member's own numbers are never reset).
+ * same sets and rep range (the member's own numbers are never reset). RoutineGoneError when the row is gone (R-1136).
  */
 export async function replaceRoutineExercise(peId: string, exerciseId: string): Promise<void> {
-  await serialize(() => getDb().runAsync('UPDATE plan_exercises SET exercise_id = ? WHERE id = ?', [exerciseId, peId]));
+  await serialize(async () => {
+    const done = await getDb().runAsync('UPDATE plan_exercises SET exercise_id = ? WHERE id = ?', [exerciseId, peId]);
+    if (done?.changes === 0) throw new RoutineGoneError('exercise', peId);
+  });
 }
 
 /** R-482: a routine row exactly as it was, so the Up next "Swap" can be undone. */

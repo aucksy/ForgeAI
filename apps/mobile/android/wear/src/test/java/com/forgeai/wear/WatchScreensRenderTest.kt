@@ -2,9 +2,20 @@ package com.forgeai.wear
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -20,13 +31,19 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.math.hypot
 
 /**
@@ -670,6 +687,119 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       )
       for ((side, l) in sides) assertTrue("$name: no outline on the $side side ($l)", l > 60)
       assertTrue("$name: \"Not now\" is filled", light(notNow.center.x, notNow.top + 7f * scale) < 30)
+    }
+  }
+
+  /** The four questions, by the name that their answers get in [tapTheButtons]. */
+  private val questions = listOf("heart rate", "alerts", "alarms", "steps")
+
+  /** What a real touch answers on the [page]: the lower half of the upper button, then the upper half of "Not now", then the words. */
+  private class Taps(val onAllow: List<String>, val onNotNow: List<String>, val onTheWords: List<String>)
+
+  /**
+   * Real touches on the real [WatchScreen], in the way of RestTapTest (its own frames, so no test waits for the loop that
+   * all tests share). The places are read from the page itself, bright or dim.
+   */
+  private fun tapTheButtons(page: String, ambient: Boolean): Taps {
+    val name = "${size.name}, $page${if (ambient) ", dim" else ""}"
+    val answers = mutableListOf<String>()
+    var root: RootForTest? = null
+    val controller = Robolectric.buildActivity(ComponentActivity::class.java).create()
+    val activity = controller.get()
+    activity.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    activity.window.setDecorFitsSystemWindows(false)
+    val main = Handler(Looper.getMainLooper()).asCoroutineDispatcher().immediate
+    val frames = BroadcastFrameClock()
+    val recomposer = Recomposer(main + frames)
+    val drawing = CoroutineScope(main + frames).launch { recomposer.runRecomposeAndApplyChanges() }
+
+    fun pass(ms: Long) {
+      shadowOf(Looper.getMainLooper()).idle()
+      frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000L)
+      shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    }
+    activity.setContent(parent = recomposer) {
+      root = LocalView.current as RootForTest
+      WatchScreen(
+        idle,
+        132.0,
+        HeartRate.Status.READING,
+        hrAllowed = page != "heart rate",
+        ambient = ambient,
+        now = now,
+        askHeartRate = page == "heart rate",
+        onAllowHeartRate = { answers.add("heart rate: allow") },
+        onSkipHeartRate = { answers.add("heart rate: not now") },
+        askAlerts = page == "alerts" || page == "alarms",
+        alertsAlarmOnly = page == "alarms",
+        onAllowAlerts = { answers.add("$page: allow") },
+        onSkipAlerts = { answers.add("$page: not now") },
+        askStep = if (page == "steps") null else "2 of 3",
+        askSteps = page == "steps",
+        onAllowSteps = { answers.add("steps: allow") },
+        onSkipSteps = { answers.add("steps: not now") },
+      )
+    }
+    try {
+      controller.start().postCreate(null).resume().visible()
+      repeat(2) { pass(50L) }
+      val content = activity.findViewById<ViewGroup>(android.R.id.content)
+      val pills = mutableMapOf<String, Rect>()
+      for (node in root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+        val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
+        if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+      }
+      val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
+      val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val scale = size.px / RingMath.DESIGN_PX
+      // Both are whole on this window, else the places below would be wrong.
+      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 52f * scale, b.height, 2f)
+
+      fun tap(x: Float, y: Float): List<String> {
+        answers.clear()
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+          val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+          e.source = InputDevice.SOURCE_TOUCHSCREEN
+          content.dispatchTouchEvent(e)
+          e.recycle()
+          pass(if (action == MotionEvent.ACTION_DOWN) 40L else 400L)
+        }
+        return answers.toList()
+      }
+      return Taps(
+        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f),
+        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f),
+        // Compose lets a small button answer up to 48 dp high: this is over that.
+        onTheWords = tap(allow.center.x, allow.top - 45f * scale),
+      )
+    } finally {
+      controller.pause().stop().destroy()
+      recomposer.cancel()
+      drawing.cancel()
+      shadowOf(Looper.getMainLooper()).idle()
+    }
+  }
+
+  /**
+   * R-1179, Z9: a wet finger on the lower half and the lower edge of "Allow" allows, one on the upper edge and the upper
+   * half of "Not now" says not now, each one time. Red when the two answers are swapped or one button reaches over the other.
+   */
+  @Test fun theTouchedButtonIsTheOneThatAnswers() {
+    for (page in questions) {
+      val t = tapTheButtons(page, ambient = false)
+      assertEquals("${size.name}, $page", List(2) { "$page: allow" }, t.onAllow)
+      assertEquals("${size.name}, $page", List(2) { "$page: not now" }, t.onNotNow)
+      // Negative: the words over the buttons answer nothing.
+      assertEquals("${size.name}, $page", emptyList<String>(), t.onTheWords)
+    }
+  }
+
+  /** R-1179, still works: the questions. The same places on the dim page answer nothing (bright, they do: the test above). */
+  @Test fun theDimQuestionTakesNoTap() {
+    for (page in questions) {
+      val t = tapTheButtons(page, ambient = true)
+      assertEquals("${size.name}, $page, dim", emptyList<String>(), t.onAllow + t.onNotNow + t.onTheWords)
     }
   }
 

@@ -117,7 +117,7 @@ export const LEAVE_SETTLE_MS = 120;
  * runs, so a failure here must never make the caller report that the (irreversible)
  * action failed — that would show "nothing happened" over an emptied database.
  */
-async function resetInMemoryState(): Promise<void> {
+async function resetInMemoryState(wiped = false): Promise<void> {
   // R-632: each part on its own, so one that fails never skips the rest (before: a failed workout reset
   // skipped the phone clean-up, and the reminders kept coming).
   const part = async (what: string, run: () => unknown): Promise<void> => {
@@ -128,6 +128,8 @@ async function resetInMemoryState(): Promise<void> {
     }
   };
   await part('rest timer', () => useRestTimer.getState().skip());
+  // R-1132 (D7b): the erase and the demo load clear both keys of the saved workout: nothing waits any more.
+  if (wiped) await part('saved workout', () => useActiveWorkout.setState({ savedWorkout: 'none' }));
   await part('workout', () => useActiveWorkout.getState().discard());
   await part('screens', () => Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]));
   // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start).
@@ -339,7 +341,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await loadDemoData();
-      await resetInMemoryState();
+      await resetInMemoryState(true);
       set({ status: 'ready', demo: true, busy: false });
     } catch (err) {
       set({ busy: false });
@@ -351,7 +353,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       const failed = (await eraseAllData()) ?? [];
-      await resetInMemoryState();
+      await resetInMemoryState(true);
       await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone
       // starts on the default figure, like a fresh install.
