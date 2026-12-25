@@ -179,10 +179,7 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
-      // R-1321: the dead button "Check workout code" is gone; waits for the panel deploy of 27 Dec 2026.
-      'pending-workout-code-gone',
-      // R-1244: a member under 18 at the desk; waits for 0194 and its own panel deploy.
-      'pending-member-under-eighteen',
+      // R-1244 and R-1321 went out of this list with the panel of 26 Dec 2026.
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
@@ -265,12 +262,12 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet)', () => {
+describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code)', () => {
   it('stands on top with one line for each change, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-26');
-    expect(entry.lines).toHaveLength(3);
-    for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines).toHaveLength(5);
+    for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops', 'for a birth date under 18', 'The button “Check workout code” is no longer'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
     expect(entry.lines[0].go).toEqual({ label: 'Open Help and feedback', path: '/feedback' });
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
     expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);

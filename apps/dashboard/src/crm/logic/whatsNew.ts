@@ -103,7 +103,7 @@ export interface AdminNewsEntry {
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
-    // R-1261). If it goes out on a later day, this id becomes that day. Words: member-words.
+    // R-1261; R-1244, after 0194; R-1321). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
     lines: [
       {
@@ -115,6 +115,12 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       {
         text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
       },
     ],
   },
@@ -1230,25 +1236,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-1321 (workout-code-button-goes): moves to ADMIN_NEWS at the panel deploy of 27 Dec 2026. Words: member-words.
-    id: 'pending-workout-code-gone',
-    lines: [
-      {
-        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
-      },
-    ],
-  },
-  {
-    // R-1244 (child-at-the-desk-and-join-record): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
-    // 0194 is live. Words: design D (member-words).
-    id: 'pending-member-under-eighteen',
-    lines: [
-      {
-        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
       },
     ],
   },
