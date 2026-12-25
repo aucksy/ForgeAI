@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { HELP_VIDEOS_URL, helpVideosFrom, loadHelpVideos, videoShareHref } from '../../src/crm/logic/helpVideos';
+import { ADMIN_NEWS, ADMIN_NEWS_PENDING } from '../../src/crm/logic/whatsNew';
 
 const JOIN = 'https://youtu.be/AbCdEfGhIjK';
 const WORKOUT = 'https://www.youtube.com/watch?v=LmNoPqRsTuV';
@@ -62,4 +63,14 @@ describe('the WhatsApp link', () => {
       expect(v.message).toMatch(/[\u0900-\u097F]/);
     }
   });
+});
+
+/** The news line goes out in the same commit as the first link, and never before it (tasks 4.1). */
+it('What’s new tells of the videos when a link is set, and only then', async () => {
+  const path = '../../../../deploy/panel/helpVideos.js';
+  const { videosNow } = (await import(/* @vite-ignore */ path)) as { videosNow: () => Record<string, string> };
+  const set = Object.values(videosNow()).some(Boolean);
+  const told = ADMIN_NEWS.some((e) => e.lines.some((l) => l.text.includes('short Hindi videos for new members')));
+  const waits = ADMIN_NEWS_PENDING.some((e) => e.id === 'pending-hindi-videos');
+  expect({ told, waits }).toEqual({ told: set, waits: !set });
 });
