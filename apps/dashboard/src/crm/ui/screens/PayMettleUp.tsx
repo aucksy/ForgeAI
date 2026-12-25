@@ -38,7 +38,8 @@ import { errorWords } from '../../shop/logic';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, NewDot, PageHeader, Pill, SectionTitle, TextField, Toast, color, font, space } from '../kit';
 import { useNewFeatures } from '../NewDots';
 import { settingsRowLit } from '../../logic/newDots';
-import { navigate, useReopenCount } from '../router';
+import { Link, navigate, useReopenCount } from '../router';
+import { WriteToMettleUp } from '../SupportLine';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 const small = { ...quiet, fontSize: 13, color: color.inkMuted } as const;
@@ -186,7 +187,8 @@ export function PayMettleUpScreen() {
           <div data-testid="pay-not-ready">
             <EmptyState
               title="Paying MettleUp here is not ready yet"
-              body="To pay now, message MettleUp and we will send you the payment details. Your gym keeps working as it is."
+              body="To pay now, write to MettleUp and we will send you the payment details. Your gym keeps working as it is."
+              action={<WriteToMettleUp center />}
             />
           </div>
         </Card>
@@ -272,7 +274,8 @@ export function PayMettleUpScreen() {
           <div data-testid="pay-not-available">
             <EmptyState
               title="Payment is not available yet"
-              body="MettleUp has not added its payment details here yet. Message MettleUp to pay. Your gym keeps working as it is."
+              body="MettleUp has not added its payment details here yet. Write to MettleUp to pay. Your gym keeps working as it is."
+              action={<WriteToMettleUp center />}
             />
           </div>
         </Card>
@@ -311,7 +314,11 @@ export function PayMettleUpScreen() {
                 </p>
               )}
               <p style={small}>
-                The price for one branch. More than one branch? Message MettleUp for your total before you pay.
+                The price for one branch. More than one branch? Write to MettleUp from{' '}
+                <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
+                  Help and feedback
+                </Link>{' '}
+                for your total before you pay.
               </p>
             </div>
           </Card>

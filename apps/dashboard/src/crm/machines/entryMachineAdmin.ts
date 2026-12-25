@@ -144,14 +144,14 @@ export function entryErrorWords(err: unknown): string | null {
       : typeof err === 'object' && err && typeof (err as { message?: unknown }).message === 'string'
         ? String((err as { message: string }).message)
         : String(err ?? '');
-  if (/\bDUPLICATE_SERIAL\b/.test(msg)) return 'This machine is already added to a gym. Message MettleUp on WhatsApp and we will check it.';
+  if (/\bDUPLICATE_SERIAL\b/.test(msg)) return 'This machine is already added to a gym. Write to MettleUp from Help and feedback, and we will check it.';
   if (/\bBAD_SERIAL\b/.test(msg)) return 'A serial number has only letters and numbers, like CJDE231560123. Check it on the machine.';
   if (/\bNOT_YET\b/.test(msg)) return 'This brand is coming soon. Today MettleUp works with eSSL and ZKTeco.';
   if (/\bNUMBER_TAKEN\b/.test(msg)) return 'Another member already has this machine number. Pick another number.';
   if (/\bBAD_NUMBER\b/.test(msg)) return 'Type a machine number from 1 to 999999999, with no letters or spaces.';
   if (/\bOWNER_ONLY\b/.test(msg)) return 'Only the gym owner can add or remove a machine.';
   if (/\bNO_MACHINE\b/.test(msg)) return 'This machine is no longer on your list.';
-  if (/\bTOO_MANY\b/.test(msg)) return 'You can add up to 10 machines. Message MettleUp on WhatsApp if you need more.';
+  if (/\bTOO_MANY\b/.test(msg)) return 'You can add up to 10 machines. Write to MettleUp from Help and feedback if you need more.';
   return null;
 }
 
@@ -275,7 +275,7 @@ export const ENTRY_WORDS = {
   offBody: 'Put your gym online first (Settings → Sign-in & data).',
   missingTitle: 'Entry machines are not ready for your gym yet',
   missingBody:
-    'MettleUp cannot talk to entry machines yet. Nothing you do here is saved. Message MettleUp on WhatsApp if you want it for your gym.',
+    'MettleUp cannot talk to entry machines yet. Nothing you do here is saved. Write to MettleUp if you want it for your gym.',
   emptyTitle: 'No entry machines yet',
   emptyBody:
     'Add your eSSL or ZKTeco finger or face machine. When a member comes in, MettleUp marks them as come in. When a plan ends, the machine stops letting them in.',

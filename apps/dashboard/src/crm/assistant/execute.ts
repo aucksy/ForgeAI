@@ -11,9 +11,14 @@
 import { oneOrMany } from '../logic/plural';
 import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
+import { unpaidForMembership } from '../logic/membership';
+import { formatINR } from '../logic/money';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
+import type { PayRequest } from '../pay/payApi';
 import type { MessageDraft, SentMessage } from '../shop/messages';
 import { messageErrorWords, sendAtFromLocal, whenWords } from '../shop/messages';
+import type { SendNote } from '../shop/sendNoted';
+import { queueList } from '../logic/sendQueue';
 import { onceHash, onceIdOf } from '../../lib/onceId';
 import type { EnquiryDraft, ExpenseDraft, MemberDraft, MemberView, WorkoutPlanDraft } from '../types';
 import type { RecordPaymentInput, SellMembershipInput } from '../data/adapter';
@@ -41,6 +46,13 @@ export interface ExecuteDeps {
   saveDiet: (key: string, plan: DietPayload) => Promise<{ id: string }>;
   /** Hands the members without the app to the WhatsApp send queue (Messages page), with the words to send. */
   queueWhatsApp: (people: readonly MemberView[], text: string) => void;
+  /** R-1253: runs a send with what this browser remembers about it (shop/sendNoted.ts). */
+  withNote: (note: SendNote, run: () => Promise<SentMessage>) => Promise<SentMessage>;
+  /**
+   * R-1199: pay/useDeskPay `useBeforeDeskMoney`, called just before money taken at the desk is saved: the open "please
+   * pay" request in the member's app is closed. A payment the member made online a moment ago comes back: save nothing.
+   */
+  beforeDeskMoney: (kind: 'fee' | 'shop', ref: string | null | undefined, amounts?: { amountP: number; dueP: number }) => Promise<PayRequest | null>;
   /** The owner key (p_key) of this panel. */
   key: string;
   /** Who is doing it (the receipt's "collected by", the plan's "sold by"). */
@@ -61,6 +73,10 @@ export interface StepResult {
   words: Line;
   /** Where to see it. */
   path?: string;
+  /** R-1253: the message on the gym's server; none when it went on WhatsApp only. */
+  messageId?: string;
+  /** R-1253: a group's members without the app when it was sent; none for a message to everyone. */
+  withoutApp?: readonly string[];
 }
 
 export type ExecuteResult =
@@ -165,6 +181,20 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       return { tool: dr.tool, ok: true, words: line('Plan renewed.'), path: `/members/${encodeURIComponent(dr.memberId)}` };
     }
     case 'record_payment': {
+      // Not for a payment that this task already saved.
+      if (!savedSteps.has(`${dr.requestId}:pay`)) {
+        const plan = d.snapshot.memberships.find((m) => m.id === dr.membershipId);
+        const dueP = plan ? unpaidForMembership(plan, d.snapshot.payments) : 0;
+        const paid = await deps.beforeDeskMoney('fee', dr.membershipId, { amountP: dr.amountP, dueP });
+        if (paid) {
+          const name = d.allViews.find((v) => v.member.id === dr.memberId)?.member.fullName ?? '';
+          const words = line(
+            '{name} has just paid {amount} online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.',
+            { name, amount: formatINR(paid.paidP || paid.amountP) },
+          );
+          return { tool: dr.tool, ok: false, words };
+        }
+      }
       await once(`${dr.requestId}:pay`, async () =>
         (
           await writer.recordPayment({
@@ -225,38 +255,50 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       if (when && !when.ok) return { tool: dr.tool, ok: false, words: line(when.problem) };
       const sendAt = when && when.ok ? when.iso : null;
       let inApp = 0;
+      let messageId: string | undefined;
+      const left = reach.everyone ? undefined : reach.whatsapp.map((v) => v.member.id);
       if (reach.everyone || (reach.appIds?.length ?? 0) > 0) {
         const id = await once(`${dr.requestId}:send`, async () => {
           // R-946: the once-only id comes from the draft's requestId, so a retry after a lost answer sends ONE message
           // (supabase 0140), even when the page lost its own done list.
           const once = onceIdOf(`ai${onceHash(dr.requestId)}${onceHash(`${dr.requestId}:send`)}`, JSON.stringify([draft, reach.appIds ?? null, sendAt]));
-          const m = await deps.sendMessage(deps.key, draft, { to: reach.appIds, sendAt, once });
+          const note = { title: draft.title, body: draft.body, sendAt: when && when.ok ? when.at : null, members: left ?? null };
+          const m = await deps.withNote(note, () => deps.sendMessage(deps.key, draft, { to: reach.appIds, sendAt, once }));
           return `${m.id}|${m.recipients}`;
         });
         inApp = Number(id.split('|')[1] ?? 0) || 0;
+        messageId = id.split('|')[0];
       }
       // Members without the app: the WhatsApp queue, the same as the Messages page.
       const queue = reach.whatsapp;
-      if (queue.length > 0) deps.queueWhatsApp(queue, `${draft.title}\n\n${draft.body}`);
+      // R-1253: as the button counts: no member without a full mobile number, a shared number once.
+      const wa = queueList(queue).people.length;
+      if (wa > 0) deps.queueWhatsApp(queue, `${draft.title}\n\n${draft.body}`);
       // R-1235 D (F570): a message for later has not been sent, so the words name its time, as the Messages page does. The
       // WhatsApp copies cannot wait by themselves: a person sends them.
       const goes = when && when.ok ? whenWords(when.at) : null;
       if (goes) {
+        const vars = { when: goes, app: inApp, wa };
+        // A group: the server does not say who was in it, so only this browser can show the button later.
         const words =
-          queue.length === 0
+          wa === 0
             ? line('Goes out {when} to {app} in the app.', { when: goes, app: inApp })
-            : queue.length === 1
-              ? line('Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.', { when: goes, app: inApp })
-              : line('Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.', { when: goes, app: inApp, wa: queue.length });
-        return { tool: dr.tool, ok: true, words, path: '/messages' };
+            : reach.everyone
+              ? wa === 1
+                ? line('Goes out {when} to {app} in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”.', vars)
+                : line('Goes out {when} to {app} in the app. {wa} members without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”.', vars)
+              : wa === 1
+                ? line('Goes out {when} to {app} in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.', vars)
+                : line('Goes out {when} to {app} in the app. {wa} members without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.', vars);
+        return { tool: dr.tool, ok: true, words, path: '/messages', messageId, withoutApp: left };
       }
       const words =
-        queue.length > 0
-          ? queue.length === 1
+        wa > 0
+          ? wa === 1
             ? line('Sent to {app} in the app. 1 member without the app is ready on WhatsApp.', { app: inApp })
-            : line('Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.', { app: inApp, wa: queue.length })
+            : line('Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.', { app: inApp, wa })
           : line('Sent to {app} in the app.', { app: inApp });
-      return { tool: dr.tool, ok: true, words, path: '/messages' };
+      return { tool: dr.tool, ok: true, words, path: '/messages', messageId, withoutApp: left };
     }
   }
 }

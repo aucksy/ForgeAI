@@ -7,6 +7,7 @@
  */
 
 
+import { requestTitle, type PlanRequestRow } from './planRequests';
 import { hasSelfJoinBlock, trialState, waitingOnlineJoins } from './selfJoin';
 import type { DateISO, Enquiry } from '../types';
 
@@ -119,13 +120,32 @@ export function countIds(prefix: string, n: number): string[] {
   return Array.from({ length: k }, (_, i) => `${prefix}:${i + 1}`);
 }
 
-/** The lines at the top of Today, only the kinds that have something. PURE. */
-export function needsLines(items: readonly NeedsItem[]): NeedsLine[] {
+type AskedPlan = Pick<PlanRequestRow, 'id' | 'kind' | 'memberName'>;
+
+/**
+ * F402: what waits, by name: "Pause request from Ravi Kumar" for one, "2 pause requests and 1 renewal request from the
+ * app to answer" for more. An id that is not in `plans` (not read yet): the general words. PURE.
+ */
+function planLine(ids: readonly string[], plans: readonly AskedPlan[]): string {
+  const rows = ids.map((id) => plans.find((p) => p.id === id)).filter((p): p is AskedPlan => p !== undefined);
+  if (rows.length < ids.length) return `${plural(ids.length, 'plan request', 'plan requests')} from the app to approve`;
+  if (rows.length === 1) return requestTitle(rows[0]);
+  const pauses = rows.filter((r) => r.kind === 'freeze').length;
+  const renewals = rows.length - pauses;
+  const parts = [
+    ...(pauses ? [plural(pauses, 'pause request', 'pause requests')] : []),
+    ...(renewals ? [plural(renewals, 'renewal request', 'renewal requests')] : []),
+  ];
+  return `${parts.join(' and ')} from the app to answer`;
+}
+
+/** The lines at the top of Today, only the kinds that have something. `plans`: the plan requests as read. PURE. */
+export function needsLines(items: readonly NeedsItem[], plans: readonly AskedPlan[] = []): NeedsLine[] {
   const count = (k: NeedsKind) => items.filter((i) => i.kind === k).length;
   const only = (k: NeedsKind) => (count(k) === 1 ? items.find((i) => i.kind === k)!.id : null);
   const lines: NeedsLine[] = [];
   const plan = count('plan-request');
-  if (plan) lines.push({ kind: 'plan-request', count: plan, text: `${plural(plan, 'plan request', 'plan requests')} from the app to approve`, to: '#needs-plan-requests', one: only('plan-request') });
+  if (plan) lines.push({ kind: 'plan-request', count: plan, text: planLine(items.filter((i) => i.kind === 'plan-request').map((i) => i.id), plans), to: '#needs-plan-requests', one: only('plan-request') });
   // R-1124 (owner, 22 Dec 2026: "in the case of become a member journey, nothing comes on the top").
   const join = count('online-join');
   if (join) lines.push({ kind: 'online-join', count: join, text: `${plural(join, 'online join request', 'online join requests')} to review`, to: '#needs-online-joins', one: only('online-join') });

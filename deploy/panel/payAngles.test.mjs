@@ -1334,6 +1334,60 @@ test('W-56 the desk takes the money another way, or changes the amount: the old 
   assert.ok(n.co.cancelled.includes(linkShop));
 }));
 
+test('W-56b a late try closes only older requests: a request another desk made after the cash stays (R-1199)', quiet(async () => {
+  const e = env();
+  await connectRazorpay(e);
+  const n = company();
+  const ask = (ref, amountP, now) => desk(e, n, '/api/pay/request', { key: DESK_KEY, kind: 'fee', memberId: 'm-1', ref, amountP, label: 'Monthly', note: 'R-1', phone: PHONE }, now);
+  const settle = (ref, more, now) => desk(e, n, '/api/pay/settle', { key: DESK_KEY, kind: 'fee', ref, ...more }, now);
+  await ask('ms-1', 150000, T0);
+  const two = await ask('ms-1', 120000, T0 + 180000);
+  // The cash was taken 120 s ago, before the second request: nothing is closed.
+  const late = await settle('ms-1', { agoS: 120 }, T0 + 240000);
+  assert.deepEqual([late.status, late.body.closed, late.body.paidOnline], [200, 0, null]);
+  assert.equal((await rowOf(e, two.body.request.id)).status, 'open');
+  // The cash was taken 30 s ago, after it: closed.
+  const later = await settle('ms-1', { agoS: 30 }, T0 + 240000);
+  assert.equal(later.body.closed, 1);
+  assert.equal((await rowOf(e, two.body.request.id)).status, 'cancelled');
+  // No agoS (cash with internet): closed whatever its age, as before.
+  const other = await ask('ms-2', 90000, T0 + 239000);
+  assert.equal((await settle('ms-2', {}, T0 + 240000)).body.closed, 1);
+  assert.equal((await rowOf(e, other.body.request.id)).status, 'cancelled');
+  // An agoS that is no whole number above 0 is not read: closed as before.
+  let i = 0;
+  for (const agoS of [-5, 1.5, 'x']) {
+    i += 1;
+    const one = await ask(`ms-bad-${i}`, 90000, T0 + 300000 + i * 1000);
+    assert.equal((await settle(`ms-bad-${i}`, { agoS }, T0 + 310000)).body.closed, 1, `agoS ${agoS}`);
+    assert.equal((await rowOf(e, one.body.request.id)).status, 'cancelled', `agoS ${agoS}`);
+  }
+}));
+
+test('W-56c a late try closes a request for more than is left, also a newer one (R-1199)', quiet(async () => {
+  const e = env();
+  await connectRazorpay(e);
+  const n = company();
+  const ask = (ref, amountP, now) => desk(e, n, '/api/pay/request', { key: DESK_KEY, kind: 'fee', memberId: 'm-1', ref, amountP, label: 'Monthly', note: 'R-1', phone: PHONE }, now);
+  // The cash was taken 120 s ago; the request was made 60 s ago.
+  const settle = (ref, more) => desk(e, n, '/api/pay/settle', { key: DESK_KEY, kind: 'fee', ref, agoS: 120, ...more }, T0 + 240000);
+  const cases = [
+    ['ms-1', 150000, { leftP: 100000 }, 1, 'cancelled'],
+    ['ms-2', 100000, { leftP: 100000 }, 0, 'open'],
+    ['ms-3', 100000, { leftP: 0 }, 1, 'cancelled'],
+    // Not a whole number of 0 or more: not read, so the newer request stays.
+    ['ms-4', 100000, { leftP: -1 }, 0, 'open'],
+    ['ms-5', 100000, { leftP: 'x' }, 0, 'open'],
+    // leftP alone (no late try) is not read either: every open one, as before.
+    ['ms-6', 100000, { agoS: undefined, leftP: 100000 }, 1, 'cancelled'],
+  ];
+  for (const [ref, amountP, more, closed, status] of cases) {
+    const r = await ask(ref, amountP, T0 + 180000);
+    const s = await settle(ref, more);
+    assert.deepEqual([s.status, s.body.closed, (await rowOf(e, r.body.request.id)).status], [200, closed, status], ref);
+  }
+}));
+
 test("W-57 only the owner saves the gym's UPI ID on the server: a staff key's UPI ID is ignored (the desk state still answers)", quiet(async () => {
   const e = env();
   const n = company();

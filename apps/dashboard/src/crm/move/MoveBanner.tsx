@@ -106,7 +106,8 @@ function movedHere(): boolean {
   }
 }
 
-const bar = {
+/** Also the look of the line after an update (ui/UpdateLine.tsx). */
+export const bar = {
   position: 'relative' as const,
   zIndex: 60,
   display: 'flex',

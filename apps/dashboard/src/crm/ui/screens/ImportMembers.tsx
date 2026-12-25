@@ -58,25 +58,42 @@ import {
 } from '../../logic/aiImport';
 import { branchesToOpen, branchNamesInFile, rowsPerBranch, type BranchNameInFile } from '../../logic/importBranches';
 import { guessMapAt, sheetExtras, sheetWidth, type ExtraChoice } from '../../logic/importGuess';
-import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver, type ImportSaveResult, type SkippedRow } from '../../logic/importSave';
+import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver, type ImportSaveResult, type NamedMember, type SkippedRow } from '../../logic/importSave';
+import { IMPORTED_PLAN_NAME } from '../../logic/importTerms';
 import { formatPhone } from '../../logic/members';
+import { durationLabel } from '../../logic/planLength';
 import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { matchBranchName, useBranches } from '../../branches/context';
 import type { CrmData, CrmSnapshot } from '../../data/adapter';
-import type { Member } from '../../types';
+import type { DurationUnit, Member } from '../../types';
 import { previewImportMoney } from '../../data/importPreview';
 import { pastImports, planUndo } from '../../logic/undoImport';
 import { bestSheet, readSheets, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
+import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
+import { t } from '../../lang/lang';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
+import { ReloadButton } from '../UpdateLine';
+import { useUnsavedWork } from '../unsavedWork';
 
 /** Bigger than any gym's member list; stops a wrong file (a video) from freezing the tab. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 /** Rows drawn at once; the counts above always cover the whole file. */
 const SHOW_ROWS = 200;
+
+/** New plans listed in the preview; the rest is "and {n} more". */
+const SHOW_PLANS = 8;
+
+/** desk-day-fixes: a plan this file will make. `gymId` only when the file goes to several branches. */
+export interface PreviewPlan {
+  gymId: string | null;
+  name: string;
+  unit: DurationUnit;
+  count: number;
+}
 
 type Stage = 'pick' | 'reading' | 'review' | 'running' | 'done';
 type Filter = 'all' | RowStatus;
@@ -124,7 +141,7 @@ function letThePagePaint(): Promise<void> {
 }
 
 export function ImportMembersScreen() {
-  const { snapshot, today, createMembers, updateMember, importTerms } = useCrm();
+  const { snapshot, today, createMembers, updateMember, importTerms, setMemberArchived } = useCrm();
   // Data migration: memberships and receipts are the owner's (the server refuses a Staff session's plans).
   const role = useRole();
   // #41: a gym with several branches. With one branch (`multi` false) nothing below changes.
@@ -139,6 +156,8 @@ export function ImportMembersScreen() {
   );
   const [stage, setStage] = useState<Stage>('pick');
   const [error, setError] = useState<string | null>(null);
+  /** R-1202: the part that reads files did not load, so the banner also has "Reload". */
+  const [partFailed, setPartFailed] = useState(false);
   const [file, setFile] = useState<Loaded | null>(null);
   const [headerRow, setHeaderRow] = useState(0);
   const [map, setMap] = useState<ColumnMap>(emptyColumnMap);
@@ -146,6 +165,9 @@ export function ImportMembersScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [result, setResult] = useState<Result | null>(null);
+  // R-1202: a file under review, a save that runs, and rows that wait for "Try again" are lost with a reload.
+  const rowsWait = stage === 'done' && result !== null && result.skipped.some((row) => row.waiting);
+  useUnsavedWork(stage === 'reading' || stage === 'review' || stage === 'running' || rowsWait, stage === 'running');
   const input = useRef<HTMLInputElement>(null);
   // #47 AI import: the owner's extra details, the fields the AI filled in, and the AI card.
   const { session } = useAuth();
@@ -246,8 +268,13 @@ export function ImportMembersScreen() {
   const [previewPaidP, setPreviewPaidP] = useState<number | null>(null);
   // #36 review: the money preview could not be worked out (the import itself still works).
   const [previewFailed, setPreviewFailed] = useState(false);
+  // desk-day-fixes: the plans the import will make, with their lengths (null while they are worked out).
+  const [previewPlans, setPreviewPlans] = useState<PreviewPlan[] | null>(null);
+  const [previewPlansFailed, setPreviewPlansFailed] = useState(false);
   useEffect(() => {
     setPreviewPaidP(null);
+    setPreviewPlans(null);
+    setPreviewPlansFailed(false);
     if (!plan || role !== 'owner') return;
     let cancelled = false;
     const groups = new Map<string, ImportRow[]>();
@@ -255,10 +282,11 @@ export function ImportMembersScreen() {
       const g = r.gymId === undefined || r.gymId === currentGymId ? '' : r.gymId;
       groups.set(g, [...(groups.get(g) ?? []), r]);
     }
+    const gymIds = [...groups.keys()];
     const runs = [...groups.entries()].map(([g, rows]) => {
       const o = g === '' ? null : others[g];
       const snap = g === '' ? snapshot : o?.state === 'open' ? o.snapshot : null;
-      if (!snap) return Promise.resolve({ receipts: 0, paidP: 0 });
+      if (!snap) return Promise.resolve({ receipts: 0, paidP: 0, plans: [] });
       const adds = rows.filter((r) => r.status === 'add' && r.draft !== null).map((r) => r.draft!);
       // The same rows, in the same order, as the import hands to importTerms.
       const terms = rows
@@ -272,12 +300,23 @@ export function ImportMembersScreen() {
         if (cancelled) return;
         setPreviewFailed(false);
         setPreviewPaidP(all.some((r) => r === null) ? null : all.reduce((t, r) => t + (r?.paidP ?? 0), 0));
+        if (all.some((r) => r === null)) {
+          setPreviewPlansFailed(true);
+          return;
+        }
+        setPreviewPlans(
+          all.flatMap((r, i) => {
+            const gymId = gymIds.length > 1 ? gymIds[i] || currentGymId : null;
+            return (r?.plans ?? []).map((p) => ({ gymId, ...p }));
+          }),
+        );
       })
       .catch((e: unknown) => {
         console.warn('[ForgeErr] import: money preview', e);
         if (cancelled) return;
         setPreviewPaidP(null);
         setPreviewFailed(true);
+        setPreviewPlansFailed(true);
       });
     return () => {
       cancelled = true;
@@ -291,6 +330,7 @@ export function ImportMembersScreen() {
   };
 
   const readFile = async (f: File) => {
+    setPartFailed(false);
     setError(null);
     setResult(null);
     if (f.size > MAX_FILE_BYTES) {
@@ -307,6 +347,11 @@ export function ImportMembersScreen() {
       }
       all = read;
     } catch (e) {
+      if (e instanceof PartNotLoadedError) {
+        setPartFailed(true);
+        void checkForUpdate(true);
+        return fail(t(UPDATE_WORDS.fileNotRead), e);
+      }
       return fail('We couldn’t read that file. Open it in Excel, save it again as .xlsx or CSV, and try once more.', e);
     }
     const sheets = usableSheets(all);
@@ -442,7 +487,7 @@ export function ImportMembersScreen() {
 
   /** The store each branch saves through: this branch's own (so the screens redraw), the others' opened. */
   const saverFor = async (gymId: string): Promise<ImportSaver> => {
-    if (gymId === '' || gymId === currentGymId) return { createMembers, updateMember, importTerms };
+    if (gymId === '' || gymId === currentGymId) return { createMembers, updateMember, importTerms, setMemberArchived };
     const o = others[gymId];
     if (o?.state === 'open') return o.data;
     return branchCtx.dataFor(gymId);
@@ -525,7 +570,16 @@ export function ImportMembersScreen() {
         }
       />
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && (
+        <ErrorBanner>
+          {error}
+          {partFailed && (
+            <div style={{ marginTop: space.sm }}>
+              <ReloadButton />
+            </div>
+          )}
+        </ErrorBanner>
+      )}
 
       <input
         ref={input}
@@ -699,6 +753,7 @@ export function ImportMembersScreen() {
             setFilter={setFilter}
             dupMode={dupMode}
             setDupMode={setDupMode}
+            plansToo={role === 'owner' && termsPreview(plan.rows).members > 0}
             branchOf={multi ? branchName : null}
           />
 
@@ -713,7 +768,7 @@ export function ImportMembersScreen() {
             onUnskip={() => setSkippedByOwner(new Set())}
           />
 
-          <TermsLine rows={plan.rows} owner={role === 'owner'} paidP={previewPaidP} />
+          <TermsLine rows={plan.rows} owner={role === 'owner'} paidP={previewPaidP} plans={previewPlans} failed={previewPlansFailed} branchOf={branchName} />
           {previewFailed && (
             <p role="status" style={muted}>
               We couldn’t add up the money in this file before the import. Each receipt is still checked when it is added.
@@ -799,6 +854,7 @@ function Review({
   setFilter,
   dupMode,
   setDupMode,
+  plansToo,
   branchOf,
 }: {
   rows: ImportRow[];
@@ -809,6 +865,8 @@ function Review({
   setFilter: (f: Filter) => void;
   dupMode: 'skip' | 'fill';
   setDupMode: (m: 'skip' | 'fill') => void;
+  /** The owner's file has plans too: "Skip them" leaves the details alone, and still adds the plans. */
+  plansToo: boolean;
   /** #41: a gym with several branches: each row says where it goes. */
   branchOf: ((gymId: string) => string) | null;
 }) {
@@ -858,6 +916,11 @@ function Review({
               Only empty details are filled in. Their name, mobile and joining date stay as they are.
             </p>
           )}
+          {dupMode === 'skip' && plansToo && (
+            <p data-testid="import-skip-plans" style={{ ...muted, marginTop: space.sm }}>
+              {t('Their details stay as they are. New plans and payments in this file are still added.')}
+            </p>
+          )}
         </div>
       )}
 
@@ -900,6 +963,8 @@ const TONE: Record<RowStatus, string> = {
 };
 
 function RowCard({ row, branch }: { row: ImportRow; branch: string | null }) {
+  const { today } = useCrm();
+  const role = useRole();
   const name = row.draft?.fullName || row.name;
   return (
     <div
@@ -919,7 +984,7 @@ function RowCard({ row, branch }: { row: ImportRow; branch: string | null }) {
         <span style={{ fontWeight: 700, minWidth: 0 }}>
           {`Row ${row.rowNumber}`} · {name || '(no name)'}
         </span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: TONE[row.status], minWidth: 0 }}>{rowVerdict(row)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: TONE[row.status], minWidth: 0 }}>{rowVerdict(row, role === 'owner' ? today : null)}</span>
       </div>
       {row.draft && (
         <div style={{ color: color.inkSecondary, marginTop: 2 }}>
@@ -967,14 +1032,16 @@ function ActionBar({
   // second half of a split file, a retry) can still add their plans and payments.
   const { label, enabled } = importAction(plan, dupMode, role);
   return (
-    <Row gap={space.sm}>
-      <Button wrap disabled={blocked || !enabled} onClick={onRun}>
-        {label}
-      </Button>
-      <Button variant="ghost" wrap onClick={onOther}>
-        Choose another file
-      </Button>
-    </Row>
+    <div style={{ marginTop: space.lg }}>
+      <Row gap={space.sm}>
+        <Button wrap disabled={blocked || !enabled} onClick={onRun} data-testid="import-run">
+          {label}
+        </Button>
+        <Button variant="ghost" wrap onClick={onOther}>
+          Choose another file
+        </Button>
+      </Row>
+    </div>
   );
 }
 
@@ -1320,6 +1387,9 @@ function FixRow({
  * The end of an import: what went in (branch by branch when there are several), what was left out
  * on purpose, and what is waiting because something failed, with "Try again" for just those rows.
  */
+/** R-1207 line 4: "Import finished" names at most this many members a line, then "and 5 more". */
+const NAMES_SHOWN = 10;
+
 function DoneCard({
   result,
   multi,
@@ -1356,13 +1426,28 @@ function DoneCard({
         { plans: 0, memberships: 0, payments: 0, skipped: 0 },
       )
     : null;
+  // Nobody new, only plans for members of the gym: "0 added, 0 skipped" reads as if nothing was saved.
+  const problems = result.branches.some((b) => b.termsError || b.stopped || b.openError);
+  const onlyPlans = added === 0 && updated === 0 && result.skipped.length === 0 && terms !== null && terms.memberships + terms.skipped > 0 && !problems;
   const named = (gymId: string) => branchName(gymId);
+  // R-1207 line 4: with more than one branch each line starts with its branch, as the lines above do.
+  const inBranch = (gymId: string) => (multi ? `${named(gymId)}: ` : '');
+  const more = (count: number) => (count > NAMES_SHOWN ? t('and {n} more', { n: count - NAMES_SHOWN }) : null);
+  const backWords = (back: readonly NamedMember[]) => {
+    if (back.length === 1) return t('{name} was archived and is back on your Members list, because this file has a new plan for them.', { name: back[0]!.fullName });
+    const names = [...back.slice(0, NAMES_SHOWN).map((m) => m.fullName), more(back.length)].filter(Boolean).join(', ');
+    return t('{n} archived members are back on your Members list, because this file has new plans for them: {names}.', { n: back.length, names });
+  };
   const intoOthers = multi && result.branches.some((b) => b.gymId !== currentGymId && b.gymId !== '' && b.added > 0);
   return (
     <Card>
       <SectionTitle>Import finished</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink }}>
-        {`${added} added, ${result.skipped.length} skipped`}
+        {onlyPlans
+          ? terms!.memberships > 0
+            ? t(terms!.payments > 0 ? 'Plans added: {plans}. Receipts added: {receipts}.' : 'Plans added: {plans}.', { plans: terms!.memberships, receipts: terms!.payments })
+            : t('Everything in this file was here already.')
+          : `${added} added, ${result.skipped.length} skipped`}
         {updated > 0 ? `, ${updated} filled in` : ''}
       </p>
       {multi &&
@@ -1375,6 +1460,27 @@ function DoneCard({
         <p style={{ ...muted, marginTop: space.sm }}>
           {`${n(terms.memberships, 'plan')} with their dates · ${n(terms.payments, 'receipt')}${terms.plans > 0 ? ` · ${n(terms.plans, 'new plan name')} added to Plans` : ''}${terms.skipped > 0 ? ` · ${terms.skipped} already here, not added again` : ''}.`}
         </p>
+      )}
+      {result.branches.map((b) =>
+        b.back?.length ? (
+          <p key={`back-${b.gymId}`} data-testid="import-back" style={{ ...muted, marginTop: space.sm, overflowWrap: 'anywhere' }}>
+            {`${inBranch(b.gymId)}${backWords(b.back)}`}
+          </p>
+        ) : null,
+      )}
+      {result.branches.map((b) =>
+        b.stillArchived?.length ? (
+          <div key={`still-${b.gymId}`} data-testid="import-still-archived" style={{ marginTop: space.md, overflowWrap: 'anywhere' }}>
+            <ErrorBanner>
+              {b.stillArchived.slice(0, NAMES_SHOWN).map((m, i) => (
+                <div key={m.id}>
+                  {`${i === 0 ? inBranch(b.gymId) : ''}${t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: m.fullName })}`}
+                </div>
+              ))}
+              {b.stillArchived.length > NAMES_SHOWN && <div>{more(b.stillArchived.length)}</div>}
+            </ErrorBanner>
+          </div>
+        ) : null,
       )}
       {result.branches
         .filter((b) => b.termsError)
@@ -1499,7 +1605,21 @@ const list: CSSProperties = {
  * Data migration (15 Oct 2026): before importing, what the plans in the sheet become — so the owner
  * sees their members will arrive WITH their plans, end dates and payments, not as bare names.
  */
-function TermsLine({ rows, owner, paidP }: { rows: readonly ImportRow[]; owner: boolean; paidP: number | null }) {
+function TermsLine({
+  rows,
+  owner,
+  paidP,
+  plans,
+  failed,
+  branchOf,
+}: {
+  rows: readonly ImportRow[];
+  owner: boolean;
+  paidP: number | null;
+  plans: readonly PreviewPlan[] | null;
+  failed: boolean;
+  branchOf: (gymId: string) => string;
+}) {
   // C7-37: every payment row counts, repeats of a member included. U-A10: the money is what the
   // import will really save (a running "paid so far" is not added up twice); null while it is worked out.
   const { members: count, names } = termsPreview(rows);
@@ -1513,8 +1633,60 @@ function TermsLine({ rows, owner, paidP }: { rows: readonly ImportRow[]; owner: 
           ? `${count === 1 ? '1 member comes' : `${count} members come`} with their plan and its dates (${countOf(names, 'plan name')})${paid > 0 ? `, and ${formatINR(paid)} already paid as receipts` : ''}. Expiry reminders work for them from day one.`
           : `${count === 1 ? '1 member has' : `${count} members have`} a plan in this file. Only the owner can add plans and payments. Members are added now. Plans are added when the owner imports the same file.`}
       </p>
+      {owner && <NewPlans plans={plans} failed={failed} branchOf={branchOf} />}
     </Card>
   );
+}
+
+/**
+ * desk-day-fixes (R-842, his pick 2 Dec 2026: "show each plan name with the length read in the preview"): each plan the
+ * file will make, with its length, before the owner adds the list. Nothing while it is worked out, or with no new plan.
+ */
+export function NewPlans({
+  plans,
+  failed,
+  branchOf,
+}: {
+  plans: readonly PreviewPlan[] | null;
+  failed: boolean;
+  branchOf: (gymId: string) => string;
+}) {
+  const line: CSSProperties = { margin: `${space.sm}px 0 0`, fontSize: 14, color: color.ink };
+  const quiet: CSSProperties = { ...line, color: color.inkSecondary };
+  if (failed) {
+    return (
+      <p role="status" data-testid="import-new-plans-failed" style={quiet}>
+        {t('We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.')}
+      </p>
+    );
+  }
+  if (!plans || plans.length === 0) return null;
+  const more = plans.length - SHOW_PLANS;
+  return (
+    <div data-testid="import-new-plans" style={{ marginTop: space.md }}>
+      <p style={line}>{t('New plans from this file:')}</p>
+      {plans.slice(0, SHOW_PLANS).map((p, i) => (
+        <p key={i} data-testid="import-new-plan" style={{ ...line, overflowWrap: 'anywhere' }}>
+          {newPlanLine(p, p.gymId === null ? null : branchOf(p.gymId))}
+        </p>
+      ))}
+      {more > 0 && <p style={line}>{t('and {n} more', { n: more })}</p>}
+      {/* "Imported plan" does not stand in the file, so its name cannot be corrected there. */}
+      {plans.some((p) => p.name !== IMPORTED_PLAN_NAME) && (
+        <p style={quiet}>{t('If a length is wrong, correct the plan name in your file, then tap “Choose another file”.')}</p>
+      )}
+    </div>
+  );
+}
+
+function newPlanLine(p: PreviewPlan, branch: string | null): string {
+  const length = durationLabel(p.unit, p.count);
+  if (p.name === IMPORTED_PLAN_NAME) {
+    return branch === null
+      ? t('Rows with no plan name get the plan “Imported plan”: {length}', { length })
+      : t('{branch}, rows with no plan name get the plan “Imported plan”: {length}', { branch, length });
+  }
+  return branch === null ? `${p.name}: ${length}` : `${branch}, ${p.name}: ${length}`;
 }
 
 /**

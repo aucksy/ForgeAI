@@ -89,6 +89,9 @@ export const ONE_FORM_WORDS = {
   activeTill: 'Active till {day}', // member-words
   ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
+  // R-1207 line 3: after "Bring them back", and when a detail of a person who was on the list could not be saved.
+  broughtBack: '{name} is back on your Members list. What you typed is still here.', // member-words
+  detailsNotSaved: '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.', // member-words
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
   // The plan got no answer from the gym server: data/cloud.ts keeps it on this device and sends it (STUCK_WORDS).
   planWaits: '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.', // member-words

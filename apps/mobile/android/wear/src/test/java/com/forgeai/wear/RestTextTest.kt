@@ -35,7 +35,11 @@ class RestTextTest {
 
   @Test
   fun nextLine() {
-    assertEquals("Next: Bench Press, set 3", RestText.nextLine("Bench Press, set 3"))
+    // R-1177: the phone's words, without which set it is; only at the end, so a name with such words stays whole.
+    assertEquals("Next: Bench Press", RestText.nextLine("Bench Press, set 3"))
+    assertEquals("Next: Squat, warm-up", RestText.nextLine("Squat, warm-up 1"))
+    assertEquals("Next: Curl, drop set", RestText.nextLine("Curl, drop set 2"))
+    assertEquals("Next: Row, set 2 grip", RestText.nextLine("Row, set 2 grip"))
     assertEquals("All sets done", RestText.nextLine("All sets done"))
     assertNull(RestText.nextLine(""))
     assertNull(RestText.nextLine("  "))

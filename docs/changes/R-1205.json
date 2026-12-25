@@ -1,0 +1,92 @@
+{
+  "id": "R-1205",
+  "title": "Your web page and the other forms save only what this person changed",
+  "lane": "standard",
+  "family": "A save sends only what this person changed",
+  "findings": [
+    "other-forms-own-fields"
+  ],
+  "approved_by": "No yes of the owner names this card. The panel deploy needs his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/body.spec.mjs",
+    "apps/dashboard/e2e/other-forms-own-fields.spec.mjs",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/gympage/logic.ts",
+    "apps/dashboard/src/crm/logic/ownForms.ts",
+    "apps/dashboard/src/crm/logic/ownOverNewest.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx",
+    "apps/dashboard/src/crm/ui/screens/BusyMachines.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/src/crm/ui/screens/DietPlans.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberMeasurements.tsx",
+    "apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx",
+    "apps/dashboard/src/crm/ui/screens/Trainers.tsx",
+    "apps/dashboard/src/crm/ui/screens/WebPage.tsx",
+    "apps/dashboard/src/crm/ui/screens/WorkoutOfTheDay.tsx",
+    "apps/dashboard/test/crm/ownOverNewest.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/changes/R-1205.json",
+    "docs/system-map/**"
+  ],
+  "screens": [
+    "Your web page",
+    "Set up your gym, web page on or off",
+    "Automatic reminders",
+    "Gym timings",
+    "Diet plans",
+    "Challenges",
+    "Branding",
+    "Busy machines",
+    "Trainer page",
+    "Measurements",
+    "Workout of the day",
+    "Alert times"
+  ],
+  "neighbour_screens": [
+    "The gym's public page",
+    "Member page",
+    "The member app's gym part"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The table of all forms in the plan"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new screen and no new word on a screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Written; no cloud run yet"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Written; no cloud run yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

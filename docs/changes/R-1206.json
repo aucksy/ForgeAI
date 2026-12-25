@@ -1,0 +1,83 @@
+{
+  "id": "R-1206",
+  "title": "A request from the app says what it is and who asks, and a pause can be asked for",
+  "lane": "full",
+  "family": "A state shown as a one-time notice; a list that a new thing must join",
+  "findings": [
+    "F402",
+    "F401",
+    "F403"
+  ],
+  "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 3 of the report of 09:38 = A, requests with a name). The live database step and the panel deploy wait for his evening yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/join-answer-bell.spec.mjs",
+    "apps/dashboard/e2e/request-names-kind.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/hq/push.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "docs/changes/R-1206.json",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-panel-711.json",
+    "supabase/migrations/0199_pause_stays.sql",
+    "supabase/tests/0199_pause_stays.sql"
+  ],
+  "screens": [
+    "Today, Needs you",
+    "Plan requests on Today"
+  ],
+  "neighbour_screens": [
+    "Member page",
+    "Sell a plan",
+    "Phone pop-ups of the member app"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The root causes in the plan"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "A fresh critic read the plan on 24 Dec 2026; its 19 finds are answered"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Written; no cloud run yet"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Written; no cloud run yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Code read by a fresh reader on 25 Dec 2026; the pictures are still to come"
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

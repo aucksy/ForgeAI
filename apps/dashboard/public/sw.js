@@ -31,6 +31,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/** Our site answers a file that is gone with the normal page, status 200 (R-1202): that is never kept as the file. */
+const isPage = (res) => /text\/html/i.test(res.headers.get('Content-Type') || '');
+
 /** The page and every /assets/ file it names, kept now (so the very first visit already works offline). */
 async function keepShell(html) {
   try {
@@ -42,7 +45,15 @@ async function keepShell(html) {
       await cache.put(SHELL, res);
     }
     const files = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]));
-    await Promise.all([...files].map((f) => cache.match(f).then((hit) => hit || cache.add(f))));
+    await Promise.all(
+      [...files].map(async (f) => {
+        if (await cache.match(f)) return;
+        const res = await fetch(f);
+        // Stops here, before the old files are dropped: the page asked for next time tries again.
+        if (!res.ok || isPage(res)) throw new Error(`${f} is not there`);
+        await cache.put(f, res);
+      }),
+    );
     // A deploy's old files are dropped once the page no longer names them.
     for (const req of await cache.keys()) {
       const path = new URL(req.url).pathname;
@@ -91,7 +102,7 @@ async function page(req) {
 async function file(req) {
   try {
     const res = await fetch(req);
-    if (res.ok) {
+    if (res.ok && !isPage(res)) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch((err) => console.warn('[sw] not kept', req.url, err));
     }
@@ -182,6 +193,18 @@ async function testShown(id) {
   }
 }
 
+// R-1256 (F270, owner's list, 27 Nov 2026): the alert rang, and the list on the open page still said the old thing for up to
+// 2 minutes. An open page reads its lists at once when an alert comes in (src/crm/logic/panelNews.ts). It says only "there
+// is something new", never what.
+/** Tell every open page of the admin app that something is new. Never throws. */
+async function tellPages() {
+  try {
+    for (const c of panelWindows(await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))) c.postMessage({ type: 'mettleup-news' });
+  } catch (err) {
+    console.warn('[sw] could not tell the open admin app that something is new', err);
+  }
+}
+
 self.addEventListener('push', (e) => {
   let m = null;
   try {
@@ -195,6 +218,7 @@ self.addEventListener('push', (e) => {
       await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, icon: '/brand/admin-icon-192.png', badge: '/brand/admin-badge-96.png', data: { route: n.route } });
       const test = testAlertId(n.tag);
       if (test) await testShown(test);
+      else await tellPages();
     })(),
   );
 });

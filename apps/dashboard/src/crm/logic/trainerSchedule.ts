@@ -541,7 +541,7 @@ export const TRAINER_WORDS = {
   offBody: 'Put your gym online first (Settings → Sign-in & data).',
   missingTitle: 'Trainer pages are not ready for your gym yet',
   missingBody:
-    'MettleUp has not switched on trainer pages and personal-training bookings for your gym yet. Nothing you do here is saved. Message MettleUp on WhatsApp if you want it for your gym.',
+    'MettleUp has not switched on trainer pages and personal-training bookings for your gym yet. Nothing you do here is saved. Write to MettleUp if you want it for your gym.',
   errorTitle: 'Could not load your trainers',
   noTrainersTitle: 'No trainers yet',
   noTrainersOwner: 'Open Staff & sign-in and tick "Trainer" next to each trainer. They show here with their own page.',

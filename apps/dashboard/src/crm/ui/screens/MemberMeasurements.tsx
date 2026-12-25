@@ -21,7 +21,9 @@ import {
   valueText,
   type BodyMeasure,
   type MeasureDraft,
+  type MeasurePayload,
 } from '../../logic/bodyMeasures';
+import { ownMeasure } from '../../logic/ownForms';
 import { formatDay, formatDayShort } from '../../logic/dates';
 import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as bodyApi from '../../shop/bodyApi';
@@ -191,6 +193,7 @@ function MeasureSheet({
   onDone: (msg: string) => void;
 }) {
   const [draft, setDraft] = useState<MeasureDraft>(initial);
+  const [tried, setTried] = useState<MeasurePayload[]>([]);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -205,7 +208,10 @@ function MeasureSheet({
     if (!payload) return;
     setBusy(true);
     try {
-      await bodyApi.saveMeasure(ownerKey, memberId, payload);
+      // A saved entry: only what was changed here goes on top of the newest one (R-1205).
+      const newest = initial.id ? (await bodyApi.listMeasures(ownerKey, memberId)).find((m) => m.id === initial.id) : null;
+      setTried([...tried, payload]);
+      await bodyApi.saveMeasure(ownerKey, memberId, ownMeasure(initial, payload, newest, today, tried));
       onDone(editingSaved ? 'Measurements updated.' : `Measurements saved. ${memberName} sees them in the MettleUp app.`);
     } catch (e) {
       console.warn('[ForgeErr] measurements: saving', e);

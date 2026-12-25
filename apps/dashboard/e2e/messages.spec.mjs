@@ -4,7 +4,7 @@
 // app. On a 360px phone, the narrowest a front desk is likely to use.
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, open, openApp, sheet, startDemo } from './support.mjs';
+import { expectFitsPhone, open, openApp, see, sheet, startDemo, startOnlineGym } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -191,4 +191,106 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   expect(sent[0].args.p_body).toContain('सुबह 7 बजे से फिर खुलेगा।');
   await expect(page.getByRole('button', { name: 'Take back Gym closed on Sunday 8 Nov / रविवार 8 नवंबर को जिम बंद रहेगा' })).toBeVisible();
   await expectFitsPhone(page, 'after sending');
+});
+
+test('J35d R-1253: a message to a group keeps its WhatsApp button after a reload, for that group only', async ({ page }) => {
+  const server = await openApp(page);
+  server.offerServer = true;
+  await startDemo(page);
+  await open(page, 'Messages & offers');
+  const write = async () => {
+    await page.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Write my own' }).tap();
+    await page.getByLabel('Title', { exact: true }).fill('Morning batch starts at 7');
+    await page.getByLabel('Group', { exact: true }).selectOption('active');
+  };
+  await write();
+  // Nobody has the app yet: the whole group is on the WhatsApp list. Its first member gets the app.
+  const waButton = page.getByRole('button', { name: /^WhatsApp one by one \(\d+\)$/ });
+  await expect(waButton).toBeEnabled();
+  const total = Number(/\((\d+)\)/.exec((await waButton.textContent()) ?? '')?.[1]);
+  expect(total).toBeGreaterThan(3);
+  await waButton.tap();
+  const queue = sheet(page, 'WhatsApp one by one');
+  const href = (await queue.getByRole('link', { name: /^Open WhatsApp for / }).getAttribute('href')) ?? '';
+  const phone = /wa\.me\/(91\d{10})/.exec(href)?.[1];
+  expect(phone).toBeTruthy();
+  server.appMembers = [{ member_id: 'app-1', name: 'App One', phone: `+${phone}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
+  await page.reload();
+  await open(page, 'Messages & offers');
+  await write();
+  await expect(page.getByRole('main')).toContainText('In the app: 1 member of this group.');
+  await page.getByRole('button', { name: 'Send in the app' }).tap();
+  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await see(page.getByText('Sent to 1 member in the app.'));
+  // The live server marks an announcement to one app member "person" (0198), also when a group was picked.
+  server.messages[0].apart = 'person';
+  expect(server.messages[0].toGroup).toBe(true);
+
+  await page.reload();
+  await open(page, 'Messages & offers');
+  const left = page.getByRole('button', { name: `${total - 1} without the app: send on WhatsApp: Morning batch starts at 7`, exact: true });
+  await see(left);
+  await expect(left).toHaveAttribute('data-testid', 'sent-whatsapp');
+  await see(page.getByText('To a group', { exact: true }));
+  await expect(page.getByText('To one member', { exact: true })).toHaveCount(0);
+  await see(page.getByText(`0 of ${total - 1} done on WhatsApp. This counts only what was sent from this phone or computer.`));
+  await expectFitsPhone(page, 'R-1253 a group message in the Sent list');
+  await left.tap();
+  await see(queue.getByText(new RegExp(`^1 of ${total - 1}: `)));
+});
+
+test('the message "Couple and family" is not offered', async ({ page }) => {
+  const server = await openApp(page);
+  server.offerServer = true;
+  server.appMembers = [
+    { member_id: 'app-1', name: 'App One', phone: '+919000000001', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 },
+  ];
+  // Planned before the message was hidden: it still goes out, and can still be cancelled.
+  server.messages = [
+    { id: 'old-1', kind: 'offer', title: 'Couple and family offer', body: 'Ask at the desk.', createdAt: '2026-10-16T09:00:00+05:30', recipients: 1, seen: 0, withdrawn: false, sendAt: '2026-10-18T09:00:00+05:30', toGroup: false, quiet: false },
+  ];
+  const cancelled = [];
+  await page.route(/\/rest\/v1\/rpc\/owner_withdraw_message/, (route) => {
+    cancelled.push(route.request().postDataJSON().p_message);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+  });
+  await startOnlineGym(page);
+  await open(page, 'Messages & offers');
+  const kind = page.getByRole('group', { name: 'Kind of message' });
+  const ready = page.getByRole('group', { name: 'Ready messages' });
+  const title = page.getByLabel('Title', { exact: true });
+  await kind.getByRole('button', { name: 'Offers' }).tap();
+  await expect(ready.getByRole('button')).toHaveCount(5);
+  await expect(ready.getByRole('button', { name: 'Couple and family' })).toHaveCount(0);
+  await expectFitsPhone(page, 'on Offers');
+  await ready.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/.results/uat/small-2c-phone-offers.png', animations: 'disabled' });
+
+  // Still works: another offer opens with its boxes.
+  await ready.getByRole('button', { name: 'Festival offer' }).tap();
+  await expect(page.getByLabel('Join or renew by', { exact: true })).toHaveCount(1);
+  await expect(title).toHaveCount(1);
+
+  // The planned message.
+  await expect(page.getByRole('main')).toContainText('Goes out 18 Oct 2026, 9:00 am · 1 member');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Cancel Couple and family offer' }).tap();
+  await expect.poll(() => cancelled).toEqual(['old-1']);
+  await expect(page.getByRole('button', { name: 'Cancel Couple and family offer' })).toHaveCount(0);
+
+  // An old address of the hidden message: the page opens, with nothing picked.
+  await page.evaluate(() => {
+    window.location.hash = '/messages/family';
+  });
+  await page.reload();
+  await expect(kind.getByRole('button', { name: 'Gym news', pressed: true })).toHaveCount(1, { timeout: 15_000 });
+  await expect(ready.getByRole('button', { pressed: true })).toHaveCount(0);
+  await expect(title).toHaveCount(0);
+
+  // Still works: the owner's own words.
+  await kind.getByRole('button', { name: 'Write my own' }).tap();
+  await title.fill('Water cooler fixed');
+  await page.getByRole('button', { name: 'Send in the app' }).tap();
+  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await expect(page.getByRole('status').filter({ hasText: 'Sent to 1 member in the app.' })).toHaveCount(1);
 });

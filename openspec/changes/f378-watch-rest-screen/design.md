@@ -66,6 +66,10 @@ Rules for the builder:
   inside `CompositionLocalProvider(LocalViewConfiguration provides <the current one with minimumTouchTargetSize = DpSize.Zero>)`.
 - The two number boxes take a tap and do nothing with it (`pointerInput` with `detectTapGestures {}`), so a tap there can never end the rest.
 
+**Screen reader (24 Dec 2026, row 16 of verify.md).** The tap area covers the whole line, and a screen reader skips what is covered. So while the area is there it says
+both in one description: "Next: set 3 of 4, 62.5 kg × 8. End the rest and open the next set" (`WatchCopy.restLineSpoken`), and the line under it has no words of its own.
+When the line is "End rest", the area says only "End the rest and open the next set". In the first second and on the dim screen there is no area, and the line speaks.
+
 The arrow and the question screen are not in the pictures that he saw. The first pictures of the build show both to him.
 
 ## 4. Pure rules, with their tests
@@ -85,7 +89,8 @@ New in `WEAR/WatchLayout.kt`, `WatchCopy.restLine(card: SetCard, warm: Boolean, 
 | The phone has not named the next set, less than 3 seconds | null: no line, no tap area (as today) |
 | The phone has not named the next set, 3 seconds or more | "End rest" |
 
-The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. When the words "All sets done..." show (tag "status"), they stand 8 px
+The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. After the final set (picture review, 24 Dec 2026, 00:52): the place of the exercise name says "All sets done" and one line
+"Tap Finish on your phone" (tag "status") stands where "Previous" stands; "End rest" keeps its normal place. The phone's other words without a set ("Add an exercise on your phone.") stand 8 px
 higher (`Centered(px, 212f + REST_SHIFT)`, line height 1.15; in this case both lines keep the size of text size 1.0) and "End rest" stands at `260f + REST_SHIFT`; in all other cases the line stands where "Next" stands today.
 
 ### The steps
@@ -95,6 +100,7 @@ New file `WEAR/DaySteps.kt`:
   `zone` for `minOf(s.at, now)` and `now`.
 - `fun newest(points: List<DaySteps>): DaySteps?`: the one with the highest `at`; null for an empty list.
 - `fun listen(onScreen: Boolean, allowed: Boolean, can: Boolean, snap: WatchState.Snapshot): Boolean` = all of D6.
+- Added on 24 Dec 2026, so that tests can run them (moved out of MainActivity, no change in behaviour): `fun askAfter(calm, allowed, can, asked, sinceLink): Long?` = the wait before the question, null = no question; `fun keeps(snap): Boolean` = the number stays while a workout is open and not locked; `fun kept(s, keep): DaySteps?` = the number, or null when it is forgotten.
 
 | Input | Answer |
 |---|---|
@@ -131,7 +137,7 @@ The two tables in proposal.md are the source. Source of truth for each fact:
 | RestScreen | The countdown with -15 and +15 | still works: countdown, -15 and +15 | WatchLogRenderTest pictures, all watch sizes; RestTapTest (task 1.7) |
 | RestScreen | The exercise name and the "Saved" chip | still works: the exercise name and the "Saved" chip | WatchLogRenderTest pictures |
 | TopBar | Effort screen | still works: effort screen | WatchLogRenderTest: the effort pictures do not change by one pixel; "skipEffort" is still there |
-| TopBar | Next set screen; exercise done screen; not saved screen | still works: next set, exercise done and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
+| TopBar | Next set screen; not saved screen | still works: next set and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
 | onSkipRest | Rest card in the watch's notification list (it has its own Skip) | still works: rest card in the notification list | RestOnTimeTest (runs again) |
 | onSkipRest | The phone's rest timer and rest card | still works: the phone's rest ends with the watch | restDone.test.ts (runs again); cloud watch check of task 3.3 (the "skip" line in the log) |
 | WatchState.rest | "Rest is over" screen and its one buzz | still works: Rest is over | RestOnTimeTest, WatchLinkTest, WatchLogRenderTest |
@@ -155,7 +161,15 @@ right, a tap on the orange line ends the rest; steps from the watch itself, aske
 
 1. `watch-and-phone-agree` is on main. 2. `watch-first-sets` is on main. 3. This change on main. 4. The privacy words live (his yes for the panel deploy).
 5. The release he picks. Going back: the watch app before this change works with every phone app, so it can be put back alone.
-`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from main after it and keeps both parts.
+`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from its finished watch part and keeps both parts; it lands after it.
+
+## 8b. Only a real watch, a deploy or the store can show this
+
+Moved out of the scenarios on 24 Dec 2026, word for word:
+- "Tap on the next line": "the rest ends on the phone in 2 seconds or less". Check: a real watch with its phone beside it, one set logged; tap the bottom line and count on the phone. Tests prove both halves (RestCardActionsTest, RestSkipTest); the way through the air between them is not tested.
+- "still works: rest card in the notification list" and "still works: the phone's rest ends with the watch" stay whole. The same check on the real pair: open the rest card in the watch's notification list, tap Skip, and the rest ends on both with no bell.
+- "The words are true": "a member reads the privacy notice in English or Hindi", on the live page. Check after the panel deploy (task 3.8): open the live privacy page in both languages and look in section 4C for the sentence about steps.
+- "The store forms are true": "the release with this change goes to Google Play" and "the "Health apps" and "Data safety" forms fit the new permission, with the date of the check written down". Check at the upload: open both forms in Play Console, see that "Health apps" names ACTIVITY_RECOGNITION, and write the date in the paper.
 
 ## 9. Not known
 

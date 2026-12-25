@@ -1,0 +1,126 @@
+{
+  "id": "R-1202",
+  "title": "Small truths at the desk",
+  "lane": "standard",
+  "family": "A fact written for the good case, or made in two places with two rules (proposal.md, Root cause)",
+  "findings": [
+    "openspec/changes/desk-small-truths"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST). The Gate of the plan uses this yes for all audit fixes; it holds no yes that names this plan. The panel deploy needs its own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/ai-questions-uat.spec.mjs",
+    "apps/dashboard/e2e/desk-small-truths.spec.mjs",
+    "apps/dashboard/e2e/growth.spec.mjs",
+    "apps/dashboard/e2e/timings.spec.mjs",
+    "apps/dashboard/public/_headers",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/BranchSwitch.tsx",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appReachWords.ts",
+    "apps/dashboard/src/crm/logic/businessGrowth.ts",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/panelUpdate.ts",
+    "apps/dashboard/src/crm/logic/sheets.ts",
+    "apps/dashboard/src/crm/logic/weekSummary.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/move/MoveBanner.tsx",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/AppReachLine.tsx",
+    "apps/dashboard/src/crm/ui/GymDataActions.tsx",
+    "apps/dashboard/src/crm/ui/UpdateLine.tsx",
+    "apps/dashboard/src/crm/ui/alertTaps.ts",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/src/crm/ui/unsavedWork.ts",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "apps/dashboard/test/crm/businessGrowth.test.ts",
+    "apps/dashboard/test/crm/deskSmallTruths.test.ts",
+    "apps/dashboard/test/crm/gymExport.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/panelUpdate.test.ts",
+    "apps/dashboard/test/crm/swKeeps.test.ts",
+    "apps/dashboard/test/crm/unsavedWork.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/legal/selfHostFonts.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpCredits.test.mjs",
+    "deploy/panel/helpPages.js",
+    "deploy/panel/helpPages.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1202.json",
+    "docs/system-map/**",
+    "openspec/changes/desk-small-truths/**"
+  ],
+  "screens": [
+    "Top of every page (update line)",
+    "Gym timings",
+    "All branches",
+    "Settings, Branches",
+    "Help and feedback",
+    "Your growth",
+    "Import members",
+    "Download a backup",
+    "Branding",
+    "Challenges",
+    "Automatic reminders",
+    "Shop"
+  ],
+  "neighbour_screens": [
+    "Sign-in",
+    "Today (Monday summary)",
+    "AI Assistant",
+    "The bar about the new address"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words and rules on screens that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: fresh critic, 24 Dec 2026, 19:08, ready after small repairs; every point answered"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "panelUpdate, deskSmallTruths, gymExport, launchFixes, businessGrowth, branches, selfHostFonts, helpCredits, helpPages tests and e2e/desk-small-truths.spec.mjs are written; the first cloud run follows"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Tasks 1 to 7 are written; not yet run in the cloud"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

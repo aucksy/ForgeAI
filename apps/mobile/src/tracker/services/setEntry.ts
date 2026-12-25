@@ -55,6 +55,12 @@ export function weightStepShown(incrementKg: number | null | undefined, u: UnitS
   return Math.max(0.01, Math.round(kg * 100) / 100);
 }
 
+/** A weight as the watch's box shows it: in the member's unit, kg to 0.01 and lb to 0.1. PURE. */
+export function boxWeight(kg: number, units: UnitSystem): number {
+  const dp = units === 'imperial' ? 10 : 100;
+  return Math.round(kgToShown(kg, units) * dp) / dp;
+}
+
 /**
  * What the boxes of this set SHOW, field by field: the typed number, else the grey hint the row
  * draws (the same rule as `hintTexts`: a weight hint on weight × reps even at 0, else only when
