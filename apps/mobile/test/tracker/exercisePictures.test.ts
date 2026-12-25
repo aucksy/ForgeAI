@@ -3,6 +3,7 @@
  * bundled files, the generated module agrees with the reviewable match list, and an exercise
  * without a match (or with a clip, or with the member's own photo) shows nothing new.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -65,17 +66,17 @@ describe('the RepDB match list', () => {
   });
 });
 
-// F597, F603 (openspec exercises-and-pictures, design D11): both T-bar pictures are late, so 397 and 24. One of
-// them ready: the chest-supported one gives 398 and 23, the standing one (a new exercise) 398 and 24; both 399 and 23.
-const WITH_PICTURE = 397;
-const WITHOUT_PICTURE = 24;
-/** The 21 more own pictures of design D10: each one had no picture before. */
+// F597, F603 (openspec exercises-and-pictures, design D13): both T-bar pictures are late, so 404 and 17. One of
+// them ready: the chest-supported one gives 405 and 16, the standing one (a new exercise) 405 and 17; both 406 and 16.
+const WITH_PICTURE = 404;
+const WITHOUT_PICTURE = 17;
+/** The own pictures of design D10, each had no picture before: 21, less zottman_curl, which design D13 took out again. */
 const PART_2 = [
   'barbell_spider_curl', 'cable_hip_adduction', 'cable_preacher_curl', 'cable_shrug', 'cable_side_bend',
   'cable_skull_crusher', 'cable_woodchop', 'chest_supported_reverse_fly', 'curtsy_lunge',
   'incline_bench_preacher_curl', 'incline_y_raise', 'kneeling_cable_pulldown', 'kneeling_cable_triceps_extension',
   'lying_cable_curl', 'neutral_grip_lat_pulldown', 'single_arm_cable_preacher_curl', 'single_arm_machine_row',
-  'single_arm_overhead_cable_extension', 'single_arm_rope_pushdown', 'straight_bar_cable_row', 'zottman_curl',
+  'single_arm_overhead_cable_extension', 'single_arm_rope_pushdown', 'straight_bar_cable_row',
 ];
 /** The 19 more own pictures of design D11: each one had no picture before. */
 const PART_3 = [
@@ -85,6 +86,35 @@ const PART_3 = [
   'smith_machine_close_grip_bench_press', 'smith_machine_deadlift', 'smith_machine_good_morning',
   'smith_machine_incline_press', 'standing_barbell_overhead_extension', 'trap_bar_shrug', 'v_squat_machine',
 ];
+/** Design D13 (a): older exercises that had only the line drawing or only steps. */
+const PART_5_NEW = [
+  'burpee', 'decline_dumbbell_skull_crusher', 'decline_oblique_crunch', 'dumbbell_leg_curl', 'handstand_push_up',
+  'plank_shoulder_tap', 'toes_to_bar', 'waiter_curl',
+];
+/** Design D13 (b): the RepDB picture showed another movement or left the weight out, so ours takes its place. */
+const PART_5_NOT_REPDB = [
+  'arnold_press', 'barbell_sumo_squat', 'dumbbell_triceps_kickback', 'fire_hydrant', 'rear_delt_fly',
+  'seated_leg_press', 'single_arm_cable_pushdown', 'weighted_back_extension', 'weighted_push_up',
+];
+const PART_5 = [...PART_5_NEW, ...PART_5_NOT_REPDB];
+/** Design D13 (c): our own picture was wrong and is drawn again. The value is the SHA-256 of the old start picture. */
+const PART_5_REDRAWN: Record<string, string> = {
+  behind_the_back_wrist_curl: '3970b3f99e8f187af618c9c94a6ece288a38d8ba9aa67040974035dd7089f369',
+  iso_lateral_low_row: '59476d8ee143e6a895cf55e52c5d258da84a1fe0a3fbf1f927e95a7a4da71e87',
+  kettlebell_clean_and_press: 'd4393c67ea18a705164b859053c9be748830ac133ab87e5dc5944dc4a76bc668',
+  curtsy_lunge: 'a75fb1f5db22ecae6b35caaa1978ad5b8a0b9b6ca6b2ae9629b371b2fec03cbc',
+  knee_plank: '0aedad4fd5762d27cf98df12b5ed730fe350bf0906481e5949e8b6d7de25d670',
+  lying_cable_curl: '3fff8de079c193675843ab5e093cbfaaa480dfec6f7c5337e2e13e46278aa7c7',
+  meadows_row: 'ff368b41705ca8669236077a6982085c487607e733a67415d2b13aa4f7daf21f',
+  seated_cable_rear_delt_fly: 'f92c30198798b9787754cd53bda5425c735cf08e77eacfdfcbf23fc423d277b3',
+  single_arm_machine_row: '3180e0e37a6e00766b49f784fd3dfdb8ebc1e1b86b4b2459f8130b56c26a4d1a',
+  standing_barbell_overhead_extension: '1e6f172eaf2200454b714b9173c7548fafa55c97d7aec68ebec6ee0a56c47455',
+  weighted_chin_up: 'ba7e318f44648e3300266ec20742d51d29eec15e79cf6d5c7a152ad260fea9c8',
+  weighted_sissy_squat: 'ec1daf96137e8415a53091ffe3e19ff71130a0fcf98430c253b81806eae8b082',
+  wide_grip_ez_bar_curl: 'a587d1d983b4d5d94ee47c0cf145bcd1dbc4a82e3fdcfea87b981f78d71ab556',
+};
+/** Design D13 (d): RepDB draws the end first, so its two pictures change places. */
+const PART_5_SWAPPED = ['barbell_hip_thrust', 'seated_knee_tuck'];
 /** One picture of a moving exercise (design D6): "During the exercise", never "Hold". */
 const MOVING = ['air_bike', 'battle_ropes', 'elliptical', 'high_knees', 'hiking', 'jump_rope', 'outdoor_cycling', 'outdoor_run', 'treadmill_run', 'walking'];
 
@@ -98,10 +128,10 @@ describe('F597: how many exercises have a picture, and what one picture is calle
     expect([have, CATALOG.length - have]).toEqual([WITH_PICTURE, WITHOUT_PICTURE]);
   });
 
-  it(`${WITHOUT_PICTURE} without: 6 keep the old line drawing and 18 show steps only`, () => {
+  it(`${WITHOUT_PICTURE} without: 5 keep the old line drawing and 12 show steps only`, () => {
     const without = CATALOG.filter((e) => picturesFor(e.key) == null);
     const drawn = without.filter((e) => mediaFor(e.key) != null).length;
-    expect([drawn, without.length - drawn]).toEqual([6, 18]);
+    expect([drawn, without.length - drawn]).toEqual([5, 12]);
     for (const e of without) expect(e.steps.length, e.key).toBeGreaterThan(0);
   });
 
@@ -160,6 +190,19 @@ describe('what the exercise page shows', () => {
       const key = CATALOG.find((e) => e.name === name)?.key;
       expect(key, name).toBeDefined();
       expect(picturesFor(key), name).toBeNull();
+    }
+  });
+
+  it('the phone test of our own pictures opens exercises that show our own picture', () => {
+    const flow = readFileSync(resolve(MOBILE, 'qa/uat-rel-pics-own.yaml'), 'utf8');
+    const opened = [...flow.matchAll(/visible: "(?:Start|Hold) position of ([^"]+)"/g)].map((m) => m[1]);
+    expect(opened).toEqual(expect.arrayContaining(['Decline Oblique Crunch', 'Arnold Press', 'Weighted Chin-Up']));
+    for (const name of opened) {
+      const key = CATALOG.find((e) => e.name === name)?.key ?? '';
+      expect(key, name).not.toBe('');
+      // Barbell Curl is the regression step of the flow: a RepDB exercise keeps its RepDB picture.
+      expect(picturesFor(key), name).toBe(name === 'Barbell Curl' ? EXERCISE_PICTURES[key] : OWN_PICTURES[key]);
+      expect(picturesFor(key), name).not.toBeNull();
     }
   });
 
@@ -237,6 +280,8 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
     ...PART_2,
     // Part 3 (design D11, 25 Dec 2026).
     ...PART_3,
+    // Part 5 (design D13, 25 Dec 2026).
+    ...PART_5,
   ];
   // Holds: one picture, no end picture.
   const HOLDS = ['hollow_hold', 'knee_plank', 'l_sit', 'side_plank', 'wall_sit'];
@@ -274,36 +319,68 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
   });
 });
 
-describe.each([
-  { part: 'part 2: 21 more own pictures (design D10)', keys: PART_2, count: 21 },
-  { part: 'part 3: 19 more own pictures (design D11)', keys: PART_3, count: 19 },
-])('F597 $part', ({ keys, count }) => {
-  /** Width and height from the head of a lossy WebP file (the 'VP8 ' block), as export_pictures.py writes them. */
-  const sizeOf = (file: string): [number, number] => {
-    const b = readFileSync(file);
-    expect([b.toString('latin1', 0, 4), b.toString('latin1', 8, 16)], file).toEqual(['RIFF', 'WEBPVP8 ']);
-    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
-  };
-  const file = (key: string, pose: string): string => resolve(MOBILE, `assets/exercise-pictures-own/${key}__${pose}.webp`);
+/** Width and height from the head of a lossy WebP file (the 'VP8 ' block), as export_pictures.py writes them. */
+const sizeOf = (file: string): [number, number] => {
+  const b = readFileSync(file);
+  expect([b.toString('latin1', 0, 4), b.toString('latin1', 8, 16)], file).toEqual(['RIFF', 'WEBPVP8 ']);
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+};
+const ownFile = (key: string, pose: string): string => resolve(MOBILE, `assets/exercise-pictures-own/${key}__${pose}.webp`);
 
+describe.each([
+  { part: 'part 2: 20 more own pictures (design D10)', keys: PART_2, count: 20 },
+  { part: 'part 3: 19 more own pictures (design D11)', keys: PART_3, count: 19 },
+  { part: 'part 5: 17 more own pictures (design D13)', keys: PART_5, count: 17 },
+])('F597 $part', ({ keys, count }) => {
   it(`the list has ${count} different exercises`, () => {
     expect([keys.length, new Set(keys).size]).toEqual([count, count]);
   });
 
   it.each(keys)('%s: start and end 384 x 384, list picture 144 x 144', (key) => {
-    expect(sizeOf(file(key, 'start'))).toEqual([384, 384]);
-    expect(sizeOf(file(key, 'end'))).toEqual([384, 384]);
-    expect(sizeOf(file(key, 'thumb'))).toEqual([144, 144]);
+    expect(sizeOf(ownFile(key, 'start'))).toEqual([384, 384]);
+    expect(sizeOf(ownFile(key, 'end'))).toEqual([384, 384]);
+    expect(sizeOf(ownFile(key, 'thumb'))).toEqual([144, 144]);
   });
 
   it.each(keys)('%s: two different frames, so the pop-up says "Moving demo of the exercise"', (key) => {
-    expect(readFileSync(file(key, 'start')).equals(readFileSync(file(key, 'end')))).toBe(false);
+    expect(readFileSync(ownFile(key, 'start')).equals(readFileSync(ownFile(key, 'end')))).toBe(false);
     const own = OWN_PICTURES[key];
     expect(own).toBeDefined();
     expect(own.end).not.toBeNull();
     // drawing: false = the old line drawing and its credit are gone from the list, the pop-up and the How to card.
     expect(demoFrames(key)).toEqual({ frames: [own.start, own.end], drawing: false });
     expect(thumbChoice(key)).toEqual({ source: own.thumb, drawing: false });
+  });
+});
+
+describe('F597 part 5: pictures that showed the exercise wrongly (design D13)', () => {
+  it.each(PART_5_NOT_REPDB)('%s: the RepDB picture is out, with a reason, and ours shows', (key) => {
+    expect(match.matches[key]).toBeUndefined();
+    expect((match.dropped[key] ?? '').length).toBeGreaterThan(20);
+    expect(readFileSync(PICTURES_TS, 'utf8')).not.toContain(`/${key}__`);
+    expect(OWN_PICTURES[key]).toBeDefined();
+    expect(picturesFor(key)).toBe(OWN_PICTURES[key]);
+  });
+
+  it('13 own pictures are drawn again', () => {
+    expect(Object.keys(PART_5_REDRAWN)).toHaveLength(13);
+  });
+
+  it.each(Object.entries(PART_5_REDRAWN))('%s: a new start picture in the right size, not the old file', (key, oldSha) => {
+    expect(createHash('sha256').update(readFileSync(ownFile(key, 'start'))).digest('hex')).not.toBe(oldSha);
+    expect(sizeOf(ownFile(key, 'start'))).toEqual([384, 384]);
+    expect(sizeOf(ownFile(key, 'thumb'))).toEqual([144, 144]);
+    if (OWN_PICTURES[key].end !== null) expect(sizeOf(ownFile(key, 'end'))).toEqual([384, 384]);
+  });
+
+  it.each(PART_5_SWAPPED)('%s: the two RepDB pictures change places', (key) => {
+    expect(match.matches[key]?.swap).toBe(true);
+  });
+
+  it('zottman_curl shows the old line drawing again', () => {
+    expect(picturesFor('zottman_curl')).toBeNull();
+    expect(thumbChoice('zottman_curl')).toEqual({ source: mediaFor('zottman_curl')!.thumb, drawing: true });
+    expect(demoFrames('zottman_curl')?.drawing).toBe(true);
   });
 });
 

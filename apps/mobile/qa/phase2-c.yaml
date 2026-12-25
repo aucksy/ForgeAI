@@ -43,8 +43,8 @@ appId: com.mettleup.app
 # R-170: Lateral Raise now plays its approved clip instead of the credited drawings (part CLIP), so
 # the drawings' sheet is checked on an exercise with no clip and none planned (not in QUEUE.md).
 # R-491 (14 Nov 2026, one look everywhere): an exercise with a picture (Dumbbell Front Raise has one) shows it
-# with no drawing credit, so the credited drawing is checked on Stomach Vacuum, one of the 6 still drawn only (until
-# 25 Dec 2026: Zottman Curl, which has our own picture now; onePictureLook.test.ts is red when this one gets a picture).
+# with no drawing credit, so the credited drawing is checked on Stomach Vacuum, one of the 5 still drawn only
+# (Zottman Curl is another; onePictureLook.test.ts is red when this one gets a picture).
 - tapOn:
     text: "Show how to do Stomach Vacuum"
     index: 0

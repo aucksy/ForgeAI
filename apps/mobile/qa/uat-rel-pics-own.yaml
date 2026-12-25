@@ -106,7 +106,7 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: rel-pics-03b-barbell
 - back
-# F597 part 2 (25 Dec 2026): Zottman Curl showed the old line drawing; now our own Start + End, no drawing credit.
+# F597 part 5 (25 Dec 2026): Decline Oblique Crunch showed the old line drawing; now our own Start + End.
 - runFlow:
     file: sub-see.yaml
     env:
@@ -115,18 +115,18 @@ appId: com.mettleup.app
 - tapOn:
     id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- inputText: " zottman curl"
+- inputText: " decline oblique crunch"
 - hideKeyboard
 - tapOn:
-    text: "View Zottman Curl"
+    text: "View Decline Oblique Crunch"
     index: 0
 - extendedWaitUntil:
-    visible: "Start position of Zottman Curl"
+    visible: "Start position of Decline Oblique Crunch"
     timeout: 20000
-- assertVisible: "End position of Zottman Curl"
+- assertVisible: "End position of Decline Oblique Crunch"
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: rel-pics-03f-zottman
+- takeScreenshot: rel-pics-03f-oblique-crunch
 - back
 # F597 part 3 (25 Dec 2026): Iso-Lateral Chest Press showed steps only; now our own Start + End.
 - runFlow:
@@ -149,6 +149,28 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: rel-pics-03g-iso-chest-press
+- back
+# F597 part 5 (25 Dec 2026): Arnold Press showed the RepDB picture; now our own Start + End in its place.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Clear the search'
+# in-view: the same X, brought into view right above
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
+- tapOn: "Search exercises"
+- inputText: " arnold press"
+- hideKeyboard
+- tapOn:
+    text: "View Arnold Press"
+    index: 0
+- extendedWaitUntil:
+    visible: "Start position of Arnold Press"
+    timeout: 20000
+- assertVisible: "End position of Arnold Press"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-pics-03h-arnold
 - back
 # A cable-machine exercise (13 Nov 2026: the first cable pictures): Start + End, both handles on the cables.
 - runFlow:

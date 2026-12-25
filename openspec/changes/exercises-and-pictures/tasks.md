@@ -388,7 +388,7 @@ Added 25 Dec 2026. Read design D13 first; the keys are there in groups (a) to (e
   "137 exercises". `tools/exercise-anim/qa.json`: the 30 keys with date, cloud run and tries, `zottman_curl` "fail" with the reason. One entry in `DAILY-LOG.md`. Proof: P5.1 and P5.2 green.
 - [ ] P5.4 (proof: `git diff`) `LICENSES.md`, `picture-sources.csv`, `new-rows.json` (the `picture` notes of the new exercises), `PROGRESS.md` (76 new pictures; the draft line says "58 more exercises now have new
   pictures" (21 of D5, 16 of D10, 13 of D11, 8 of D13) and "16 others are corrected"), the tracker texts of 5.5 and the numbers of 9.4. No help article or store text has a picture number.
-- [ ] P5.5 (proof: the byte sum of the folder before and after) App size: own pictures 358 files, 1,951,596 bytes -> 406 files, 2,195,096 bytes (238 KB more). The 27 library files that go out are
+- [ ] P5.5 (`apps/mobile/assets/exercise-pictures-own/`; proof: the byte sum of the folder before and after) App size: own pictures 358 files, 1,951,596 bytes -> 406 files, 2,195,096 bytes (238 KB more). The 27 library files that go out are
   about 124 KB, so the app grows by about 114 KB.
 - [ ] P5.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P5.3. Then `upic` on the phone in the next try-out round: Decline Oblique Crunch, Arnold Press and Weighted Chin-Up show the
   new Start and End. Read the built library pictures of Barbell Hip Thrust (hips low first) and Seated Knee Tuck (legs straight first). The owner sees them in the preview of 7.2.

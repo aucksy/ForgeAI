@@ -36,7 +36,7 @@ describe('the orange-tank picture wins over the old line drawing', () => {
     }
   });
 
-  // 25 Dec 2026: Zottman Curl got its own picture, so the phone test had to move to another exercise. When this is
+  // The phone test reads the credit on Stomach Vacuum, one of the 5 with only the line drawing. When this is
   // red, take one of the exercises that still have only the line drawing for that part of the flow.
   it('the phone test of the drawing credit uses an exercise that still has only the line drawing', () => {
     const flow = read('qa/phase2-c.yaml').replace(/\r\n/g, '\n');
