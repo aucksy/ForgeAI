@@ -54,6 +54,7 @@ Lane: Full
 Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
 Source: my find; tracker card R-1261
 Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST)
+Live yes: "YES" (Aakash, Websites chat, 25 Dec 2026, 18:10 IST) to the question "May the next gym panel go live?", with the changes listed in it. Taken as pick A: Saturday 26 Dec 2026, after 22:00, only if the last whole run is green.
 Critic review: openspec/changes/import-never-sends-itself-later/review.md
 No new design: no screen changes; one line on the bar that exists
 Preview: no: no change in the Android app

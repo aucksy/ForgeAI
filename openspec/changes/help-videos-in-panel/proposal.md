@@ -78,6 +78,7 @@ Lane: Standard
 Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 Source: new work
 Owner yes: "in the next release I do want placement of these buttons that will take them to YouTube to watch it" (25 Dec 2026 12:43, Marketing chat; a yes to build, not to a live panel)
+Live yes: "YES" (Aakash, Websites chat, 25 Dec 2026, 18:10 IST) to the question "May the next gym panel go live?", with the changes listed in it. Taken as pick A: Saturday 26 Dec 2026, after 22:00, only if the last whole run is green.
 No new design: one small card in the look of the cards on the same page; he gets real pictures of the build (help-videos-*.png) before the live deploy
 Critic review: goldfish-critic, 25 Dec 2026, 4 A, 5 B, 3 C, all answered in review.md
 Preview: no: the gym panel only, no change in the Android app

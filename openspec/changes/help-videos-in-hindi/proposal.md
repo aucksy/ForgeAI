@@ -59,6 +59,7 @@ Lane: Standard
 Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
 Source: F618, his words of 25 Dec 2026 in the Marketing chat
 Owner yes: "We want to create a tutorial video. With voiceover to show the member onboarding journey [...] in the next release I do want placement of these buttons that will take them to YouTube to watch it, because the new members are struggling big time." (25 Dec 2026, 12:43 IST). It is a yes to build; the panel goes live only with his own yes.
+Live yes: "YES" (Aakash, Websites chat, 25 Dec 2026, 18:10 IST) to the question "May the next gym panel go live?", with the changes listed in it. Taken as pick A: Saturday 26 Dec 2026, after 22:00, only if the last whole run is green.
 Critic review: openspec/changes/help-videos-in-hindi/review.md
 Design: one row made of parts that the page has already (the surface, line and round corner of its cards); pictures of the real build r1334-*
 Preview: no: no change in the Android app in this part
