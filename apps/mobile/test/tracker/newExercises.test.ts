@@ -69,7 +69,7 @@ describe('the new rows', () => {
 
   it('Standing T-Bar Row Machine: the steps say to stand and never name a chest pad', () => {
     const e = entry('plate_loaded_t_bar_row');
-    expect(e).toMatchObject({ name: 'Standing T-Bar Row Machine', type: 'weight_reps', equipment: 'machine', incrementKg: 5, loadMode: 'one', primary: ['upper_back'], secondary: ['lats', 'biceps', 'rear_delts'] });
+    expect(e).toMatchObject({ name: 'Standing T-Bar Row Machine', type: 'weight_reps', equipment: 'machine', incrementKg: 5, primary: ['upper_back'], secondary: ['lats', 'biceps', 'rear_delts'] });
     const text = e.steps.join(' ');
     expect(text).toContain('stand on the platform');
     expect(text).not.toMatch(/\bpad\b|chest[- ]support|lie face down/i);

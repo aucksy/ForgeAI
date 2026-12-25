@@ -1,7 +1,8 @@
-# UAT uatnewex (part upic), F597 exercises-and-pictures, 25 Dec 2026: the 19 new exercises, the new search words, the new
+# UAT uatnewex (part upic), F597 exercises-and-pictures, 25 Dec 2026: the 20 new exercises, the new search words, the new
 # pictures and the words under a picture. Runs after uat-rel-pics-own.yaml on the same demo data.
 #   1.  "plate loaded" and "plate loaded t bar row": the first exercise is Chest-Supported T-Bar Row, the machine at the
-#       owner's gym. Its picture is late (design D9 a): its page shows steps and no picture frame.
+#       owner's gym. Its page shows our Start and End pictures.
+#   1b. "standing t bar row": Standing T-Bar Row Machine, new, is first, with Start and End.
 #   2.  "smith rdl": Smith Machine Romanian Deadlift, new, with Start and End.
 #   3.  Treadmill Run: one picture with "During the exercise" under it, never "Hold".
 #   4.  Dead Hang: "Hold", never "During the exercise".
@@ -42,15 +43,14 @@ appId: com.mettleup.app
 - tapOn:
     text: "^View .+"
     index: 0
+# in-view: the pictures are the top of the exercise page just opened
 - extendedWaitUntil:
-    visible: "^How to$"
+    visible: "Start position of Chest-Supported T-Bar Row"
     timeout: 20000
-    optional: true
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^How to$'
-- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+# in-view: the End picture stands beside the Start picture, at the top of the page
+- assertVisible: "End position of Chest-Supported T-Bar Row"
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: rel-newex-02-tbar-page
 - runFlow:
     file: sub-see.yaml
@@ -61,7 +61,6 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Lie face down on the angled pad with your feet on the platform\.'
-- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
 - takeScreenshot: rel-newex-03-tbar-steps
 - back
 - runFlow:
@@ -90,6 +89,29 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Lie face down on the angled pad with your feet on the platform\.'
+- back
+# ---------------------------------------------------------------- 1b. the standing machine, new, with Start and End
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " standing t bar row"
+# in-view: the results start right under the pinned search box
+- extendedWaitUntil:
+    visible: "^View Standing T-Bar Row Machine$"
+    timeout: 15000
+# in-view: the results start right under the pinned search box; this is the top-most one
+- tapOn:
+    text: "^View .+"
+    index: 0
+# in-view: the pictures are the top of the exercise page just opened
+- extendedWaitUntil:
+    visible: "Start position of Standing T-Bar Row Machine"
+    timeout: 20000
+# in-view: the End picture stands beside the Start picture, at the top of the page
+- assertVisible: "End position of Standing T-Bar Row Machine"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-newex-04b-standing-tbar
 - back
 # ---------------------------------------------------------------- 2. a new exercise with Start and End
 - runFlow:

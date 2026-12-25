@@ -134,6 +134,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/chest_supported_reverse_fly__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/chest_supported_reverse_fly__end.webp'),
   },
+  chest_supported_t_bar_row: {
+    start: require('../../../assets/exercise-pictures-own/chest_supported_t_bar_row__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/chest_supported_t_bar_row__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/chest_supported_t_bar_row__end.webp'),
+  },
   cross_body_cable_extension: {
     start: require('../../../assets/exercise-pictures-own/cross_body_cable_extension__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/cross_body_cable_extension__thumb.webp'),
@@ -383,6 +388,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures-own/plate_loaded_shoulder_press__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/plate_loaded_shoulder_press__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/plate_loaded_shoulder_press__end.webp'),
+  },
+  plate_loaded_t_bar_row: {
+    start: require('../../../assets/exercise-pictures-own/plate_loaded_t_bar_row__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/plate_loaded_t_bar_row__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/plate_loaded_t_bar_row__end.webp'),
   },
   plate_reverse_curl: {
     start: require('../../../assets/exercise-pictures-own/plate_reverse_curl__start.webp'),

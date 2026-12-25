@@ -190,6 +190,13 @@
     "qa": "pass",
     "tries": 1
   },
+  "chest_supported_t_bar_row": {
+    "rendered": "2026-12-25",
+    "run": "51657782440",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
+  },
   "copenhagen_plank": {
     "rendered": "2026-11-12",
     "run": "43161740739",
@@ -618,6 +625,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 2
+  },
+  "plate_loaded_t_bar_row": {
+    "rendered": "2026-12-24",
+    "run": "51554884869",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "plate_reverse_curl": {
     "rendered": "2026-11-13",

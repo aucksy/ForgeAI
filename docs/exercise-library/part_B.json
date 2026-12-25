@@ -2421,5 +2421,39 @@
       "Pull the handles down to your upper chest. Keep your chest up and do not swing back.",
       "Let them up slowly until your arms are straight."
     ]
+  },
+  {
+    "key": "plate_loaded_t_bar_row",
+    "name": "Standing T-Bar Row Machine",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "upper_back"
+    ],
+    "secondary": [
+      "lats",
+      "biceps",
+      "rear_delts"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "standing t bar row"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Load the plates, stand on the platform and bend your knees a little.",
+      "Lean forward with a flat back and hold the handles with straight arms.",
+      "Pull the handles to your lower chest, then lower them slowly. Keep your back flat and still.",
+      "Set the bar down before you step off."
+    ]
   }
 ]

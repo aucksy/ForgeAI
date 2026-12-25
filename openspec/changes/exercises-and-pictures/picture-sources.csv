@@ -21,7 +21,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,in library,weighted_back_extension,Weighted Back Extension,other,steps only,c own render,,"RepDB back-extension has no plate. READY 25 Dec 2026: own picture in the app build (look D; run 51707625191)"
 1,in library,weighted_push_up,Weighted Push-Up,bodyweight,steps only,c own render,,RepDB push-up has no plate. READY 25 Dec 2026: own picture in the app build (look D; run 51708186603)
 1,in library,burpee,Burpee,bodyweight,steps only,c own render,,RepDB draws only the push-up part: reads as a push-up. READY 25 Dec 2026: own picture in the app build (look D; run 51701745590)
-1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,the machine at the owner's gym. another helper draws it for part 1 (design D9)
+1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,the machine at the owner's gym. READY 25 Dec 2026: own picture in the app build (look D; run 51657782440)
 1,in library,decline_machine_chest_press,Decline Machine Chest Press,machine,steps + old line drawing,c own render,,
 1,in library,glute_kickback_machine,Glute Kickback Machine,machine,steps only,c own render,,
 1,in library,incline_machine_chest_press,Incline Machine Chest Press,machine,steps only,c own render,,
@@ -48,7 +48,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,missing,plate_loaded_decline_chest_press,Plate-Loaded Decline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 20. READY 25 Dec 2026: own picture in the app build (look D; run 51702029426)
 1,missing,plate_loaded_incline_chest_press,Plate-Loaded Incline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 3. READY 25 Dec 2026: own picture in the app build (look D; run 51703038217)
 1,missing,plate_loaded_shoulder_press,Plate-Loaded Shoulder Press,plate-loaded machine,nothing (not in the app),c own render,,rank 2. nearest picture is a weight-stack machine. READY 25 Dec 2026: own picture in the app build (look D; run 51695801426)
-1,missing,plate_loaded_t_bar_row,Standing T-Bar Row Machine,plate-loaded machine,nothing (not in the app),c own render,,standing machine without a chest pad. the other helper makes it (wt-tbar-clip); part 1 (design D9)
+1,missing,plate_loaded_t_bar_row,Standing T-Bar Row Machine,plate-loaded machine,nothing (not in the app),c own render,,standing machine without a chest pad. READY 25 Dec 2026: own picture in the app build (look D; run 51554884869)
 1,missing,single_arm_machine_row,Single-Arm Machine Row,machine,nothing (not in the app),c own render,,rank 5. nearest picture pulls both arms; start from the iso_lateral_row recipe. READY 25 Dec 2026: own picture in the app build (look D; run 51702948764)
 1,missing,single_arm_rope_pushdown,Single-Arm Rope Pushdown,cable,nothing (not in the app),c own render,,"rank 13. nearest picture has a handle, not a rope; start from the rope_triceps_pushdown recipe. READY 25 Dec 2026: own picture in the app build (look D; run 51670894588)"
 1,missing,single_leg_seated_leg_curl,Single-Leg Seated Leg Curl,machine,nothing (not in the app),c own render,,rank 10. nearest picture moves both legs

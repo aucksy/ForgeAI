@@ -183,16 +183,27 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^How to$"
     timeout: 20000
-# Its picture is late (design D9 a): steps only, no picture frame.
-- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+# in-view: the pictures are the top of the exercise page just opened.
+- extendedWaitUntil:
+    visible: "Start position of Chest-Supported T-Bar Row"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'End position of Chest-Supported T-Bar Row'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r985-${TAG}-10-newex-tbar
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
 # in-view: the page is at its top, its three tabs under the name
 - tapOn: "^How to$"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'Lie face down on the angled pad with your feet on the platform\.'
-- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
-- takeScreenshot: ios-r985-${TAG}-10-newex-tbar
 # in-view: the back arrow is in the page's pinned header
 - tapOn: "^Go back$"
 # in-view: the X sits in the search box, which is pinned above the list

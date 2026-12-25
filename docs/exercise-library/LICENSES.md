@@ -18,7 +18,7 @@ not protected.
   licence, CC BY-SA 4.0. The app's code is not affected.
 - Attribution in the app: every demo sheet showing a library drawing says
   "Drawing: Everkinetic, CC BY-SA 4.0, recoloured" and links to the licence.
-- Coverage: only the exercises whose `ek` field is set have a drawing — 176 of 421 (each one
+- Coverage: only the exercises whose `ek` field is set have a drawing — 176 of 422 (each one
   checked by eye against its name; several Everkinetic titles are wrong). An exercise with
   a newer picture shows that one; the rest show their steps. Size: 528 files, 4.3 MB.
 - Rebuild: `python scripts/build-exercise-catalog.py ../../docs/exercise-library` (text) and
@@ -35,8 +35,8 @@ not protected.
 
 - `apps/mobile/assets/exercise-pictures-own/`, made with `tools/exercise-anim`.
 - Drawn by us in the cloud with Blender (look D). No picture, drawing or photo of another source is in them, so no credit is needed.
-- Coverage: 137 of 421 exercises, 81 since 13 Nov 2026 (8 of them drawn again on 25 Dec 2026) and 56 since 25 Dec 2026. Cloud run and check of each one: `tools/exercise-anim/qa.json`.
-  Size: 406 files, 2.2 MB.
+- Coverage: 139 of 422 exercises, 81 since 13 Nov 2026 (8 of them drawn again on 25 Dec 2026) and 58 since 25 Dec 2026. Cloud run and check of each one: `tools/exercise-anim/qa.json`.
+  Size: 412 files, 2.2 MB.
 
 ## Rejected: free-exercise-db (yuhonas) and wrkout/exercises.json
 Labelled "public domain", but the photos and the instruction text were copied from

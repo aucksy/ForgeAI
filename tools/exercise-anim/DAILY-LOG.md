@@ -94,6 +94,10 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
 
 ## Run log (newest first)
 
+### 25 Dec 2026 (the two T-bar machines, look D; openspec exercises-and-pictures, design D14)
+- chest_supported_t_bar_row (run 51657782440) and plate_loaded_t_bar_row (run 51554884869), approved by the owner: 139 own pictures now, 406 of 422
+  exercises have a picture, 16 have none (5 line drawing, 11 steps only).
+
 ### 25 Dec 2026 (8 more, 22 drawn again, look D; openspec exercises-and-pictures, design D13)
 - 30 exercises (runs and tries in qa.json): 137 own pictures now, 404 of 421 exercises have a picture, 17 have none (5 line drawing, 12 steps only).
   8 had no picture: burpee, handstand push-up, plank shoulder tap, toes to bar, waiter curl, dumbbell leg curl, decline dumbbell skull crusher, decline oblique crunch.

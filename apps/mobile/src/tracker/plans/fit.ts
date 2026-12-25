@@ -166,7 +166,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     't_bar_row', 'meadows_row', 'dumbbell_bent_over_row', 'barbell_back_squat', 'pause_squat', 'overhead_squat',
     'dumbbell_deadlift', 'dumbbell_romanian_deadlift', 'single_leg_romanian_deadlift', 'kettlebell_swing',
     'back_extension', 'weighted_back_extension', 'machine_back_extension', 'reverse_hyperextension', 'superman',
-    'smith_machine_romanian_deadlift',
+    'smith_machine_romanian_deadlift', 'plate_loaded_t_bar_row',
   ]),
   hip: new Set([
     'sumo_squat', 'barbell_sumo_squat', 'sumo_deadlift', 'lateral_lunge', 'curtsy_lunge', 'pistol_squat', 'jumping_lunge',
