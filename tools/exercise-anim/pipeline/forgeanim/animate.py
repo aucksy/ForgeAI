@@ -933,6 +933,13 @@ class Clip:
             if fp.normalized().cross(fold).dot(du) < 0:
                 ang = -ang
             rotate_about(up_b, sh, Quaternion(du, ang))
+        # recipe field "roll": 0.6 (25 Dec 2026, presses overhead): that share of the upper arm's turn about its own length sits in
+        # its lower half; the skin of the shoulder turns only with the rest, as it does on a real arm
+        k = float(self.spec.get("roll", 0))
+        if k:
+            q = ((up_b.parent.bone.matrix_local.inverted() @ up_b.bone.matrix_local).inverted() @ (up_b.parent.matrix.inverted() @ up_b.matrix)).to_quaternion()
+            tw = (2 * math.atan2(q.y, q.w) + math.pi) % (2 * math.pi) - math.pi; al = (rig.matrix_world @ up_b.matrix).to_3x3().col[1].normalized()
+            rotate_about(up_b, sh, Quaternion(al, -k * tw)); rotate_about(pb[f"upperarm02.{s}"], sh, Quaternion(al, k * tw))
         # c) bend the elbow about its hinge only
         el = R.world_head(rig, f"lowerarm01.{s}")
         rotate_about(lo_b, el, (R.world_head(rig, f"wrist.{s}") - el).rotation_difference(W - E))
