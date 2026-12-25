@@ -50,6 +50,7 @@ import {
   type NearTry,
   type PhoneSays,
 } from './nearCheckIn';
+import { noteQaNear, qaNearAnswer, qaNearSpot, qaNearWaitMs } from './nearCheckInQa';
 import { sendOfferDatesAgain } from './offerActions';
 
 // ------------------------------------------------------------------ the seven kept values (this phone only)
@@ -145,6 +146,14 @@ function keepWaiting(waiting: readonly WaitingVisit[]): void {
 function keepSpots(spots: readonly NearSpot[], spotsAt: number | null): void {
   put({ spots, spotsAt });
   void keep(NEAR_SPOTS_KEY, { at: spotsAt, spots });
+}
+
+/** Test builds only: the made-up spot stands in the store, and is never kept. True = there is one. */
+function qaSpot(): boolean {
+  const link = linkNow();
+  const spot = link && qaNearSpot(link.joinCode, link.gymName);
+  if (spot) put({ spots: [spot], spotsAt: null });
+  return spot != null;
 }
 function keepDay(p: Partial<Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'>>): void {
   put(p);
@@ -297,6 +306,7 @@ let reading: { key: string; epoch: number; done: Promise<void> } | null = null;
 
 /** Asks the gym only when its newest answer is not good any more (12 hours, D6). */
 function readSpots(): Promise<void> {
+  if (qaSpot()) return Promise.resolve();
   const key = linkNow()?.memberKey;
   if (!key || missing || !nearIsMine(now()) || spotsStillGood(now().spotsAt, Date.now())) return Promise.resolve();
   const mine = epoch;
@@ -369,12 +379,14 @@ async function step(): Promise<void> {
   await ready();
   if (!linkNow()) return;
   await readWho();
+  qaSpot();
   if (!workoutNow()) return;
   await readPhone();
   const w = workoutNow();
   if (!w || running) return;
-  const state: LookState = { ...now(), workout: w, inFront: inFront() };
   const at = Date.now();
+  const secondWaitMs = qaNearWaitMs() ?? SECOND_LOOK_MS;
+  const state: LookState = { ...now(), workout: w, inFront: inFront(), secondWaitMs };
   if (shouldLook(state, at)) {
     look(w.startedAt, state.spots);
     return;
@@ -383,7 +395,7 @@ async function step(): Promise<void> {
   const tried = now().tried;
   const newest = now().newest;
   if (tried?.startedAt !== w.startedAt || tried.looks !== 1 || tried.nearAt != null || !newest) return;
-  const wait = newest.at + SECOND_LOOK_MS - at;
+  const wait = newest.at + secondWaitMs - at;
   clearTimeout(secondLook);
   if (wait > 0) secondLook = setTimeout(() => soon(step), wait);
 }
@@ -437,7 +449,9 @@ async function whereAmI(spots: readonly NearSpot[]): Promise<NearResult> {
 
 function compare(p: { coords: { latitude: number; longitude: number; accuracy: number | null }; mocked?: boolean } | null, spots: readonly NearSpot[]): NearResult {
   const fix: NearFix | null = p && { lat: p.coords.latitude, lng: p.coords.longitude, error: p.coords.accuracy, mocked: p.mocked === true };
-  return nearAnswer(fix, spots, isQaPlanBuild());
+  const result = nearAnswer(fix, spots, isQaPlanBuild());
+  noteQaNear(fix, spots, result.answer, isQaPlanBuild());
+  return result;
 }
 
 // ------------------------------------------------------------------ the start of a workout
@@ -568,7 +582,7 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
   const slow = setTimeout(() => line('waiting'), LINE_MS);
   let sent: NearSent;
   try {
-    sent = await apiCheckInNear(v.key, v.code, Math.max(0, age) / 60_000);
+    sent = qaNearAnswer(link.gymName, v.day) ?? await apiCheckInNear(v.key, v.code, Math.max(0, age) / 60_000);
   } catch (e) {
     console.warn('[ForgeErr] near check-in: the send', e);
     sent = { ok: false, error: { kind: 'other' } };

@@ -103,6 +103,19 @@ describe('the place of the phone stays out of logs, kept values and calls (3.10)
     expect(PLACE.test(values(args))).toBe(false);
   });
 
+  it('the test link: a typed place ends before the line that prints the link (3.11)', () => {
+    const src = code(readFileSync(path.resolve(SHOP, '../app/qa-plan.tsx'), 'utf8').replace(/\r\n/g, '\n'));
+    const at = src.indexOf("if ('near' in params || 'nearanswer' in params || 'nearwait' in params) {");
+    expect(at).toBeGreaterThan(0);
+    const body = inside(src, src.indexOf('{', at));
+    expect(body).toContain('setQaNear(p, isQaPlanBuild())');
+    expect(body.trim().endsWith('return;')).toBe(true);
+    expect(finds(body)).toEqual([]);
+    // Nothing prints the values of the link before it.
+    for (const m of src.slice(0, at).matchAll(LOG)) expect(values(inside(src, m.index + m[0].length - 1))).not.toMatch(/\b(?:key|p|params)\b/);
+    expect(src.slice(0, at)).not.toContain('${key}');
+  });
+
   const LOAD = ['import', "('expo-location')"].join('');
   // Bad samples: a guard that finds nothing here guards nothing.
   it.each([

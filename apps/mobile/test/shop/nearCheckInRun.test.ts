@@ -918,3 +918,118 @@ describe('what is kept (3.10)', () => {
     expect(kept('near_try') ?? kept('near_wait')).toBeTruthy();
   });
 });
+
+describe('the switches of a test build (3.11)', () => {
+  const HERE = { near: '19.0760,72.8777' };
+  const said: string[] = [];
+  /** As app/qa-plan.tsx does with a link. */
+  async function link(p: Record<string, string>): Promise<void> {
+    const { setQaNear } = await import('@/shop/nearCheckInQa');
+    const set = setQaNear(p, h.p.qa);
+    await pass(0);
+    if (await set) void near.nearGymAsked();
+    await pass(0);
+  }
+  const testLine = async (): Promise<string | null> => (await import('@/shop/nearCheckInQa')).qaNearLine();
+  beforeEach(() => {
+    said.length = 0;
+    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => void said.push(a.map(String).join(' ')));
+    h.p.qa = true;
+    // The server of a test build has no such function yet.
+    h.p.spots = { ok: false, missing: true };
+    h.p.meta.set('near_spots', '');
+  });
+
+  it('a typed spot and a made-up answer: a look, a visit, no call to the server, nothing kept; a new start ends it', async () => {
+    await appStarts();
+    expect(near.useNearCheckIn.getState().spots).toEqual([]);
+    h.p.server = [];
+    await link({ ...HERE, nearanswer: 'ok' });
+    expect(near.useNearCheckIn.getState().spots).toEqual([{ code: 'AB23CD', gymName: 'Iron Temple', lat: 19.076, lng: 72.8777 }]);
+    await save(await start());
+    expect(line()).toBe('saved');
+    expect(h.p.server).toEqual([]);
+    expect(await testLine()).toBe('Test build: 40 m away, error 10 m, near');
+    for (const v of [...h.p.meta.values(), ...said, ...warned]) expect(v).not.toMatch(/19\.07|72\.87/);
+    await appStarts();
+    expect(near.useNearCheckIn.getState().spots).toEqual([]);
+    expect(await testLine()).toBeNull();
+  });
+  it('a real answer that comes late does not take the typed spot away', async () => {
+    let answer = (_: object): void => undefined;
+    h.p.spots = new Promise<object>((done) => {
+      answer = done;
+    });
+    await appStarts();
+    await link(HERE);
+    answer({ ok: true, data: [] });
+    await pass(0);
+    expect(near.useNearCheckIn.getState().spots).toHaveLength(1);
+    expect(kept('near_spots').spots).toEqual([]);
+  });
+  it('everything is read again: the typed spot is there when the app comes to the front', async () => {
+    await appStarts();
+    await link(HERE);
+    h.p.erases += 1;
+    front('background');
+    front('active');
+    await pass(0);
+    expect(near.useNearCheckIn.getState().spots).toHaveLength(1);
+  });
+  it.each([
+    ['ok', 'saved', 0],
+    ['already', null, 0],
+    ['planended', 'plan-ended', 0],
+    ['offline', 'waiting', 1],
+    ['off', null, 0],
+  ] as const)('nearanswer=%s', async (nearanswer, words, waits) => {
+    await appStarts();
+    await link({ ...HERE, nearanswer });
+    await save(await start());
+    expect(line()).toBe(words);
+    expect(kept('near_wait') ?? []).toHaveLength(waits);
+    expect(h.p.sends).toEqual([]);
+  });
+  it('nearwait=5: the second look comes after 5 seconds, also when nobody touches the app', async () => {
+    await appStarts();
+    h.p.here = phoneAt(10, null);
+    await link({ ...HERE, nearwait: '5' });
+    await start();
+    expect(kept('near_try').looks).toBe(1);
+    await pass(3_000);
+    expect(kept('near_try').looks).toBe(1);
+    await pass(3_000);
+    expect(kept('near_try').looks).toBe(2);
+  });
+  it('near=here takes the place of the phone; not allowed = nothing changes, nothing is asked, and the log says why', async () => {
+    await appStarts();
+    h.p.permission = { granted: false };
+    await link({ near: 'here' });
+    expect(near.useNearCheckIn.getState().spots).toEqual([]);
+    expect(h.p.prompts).toBe(0);
+    expect(warned.join()).toContain('allow location');
+    h.p.permission = { granted: true, android: { accuracy: 'fine' } };
+    await link({ near: 'here' });
+    await start();
+    expect(await testLine()).toBe('Test build: 0 m away, error 10 m, near');
+    expect([...said, ...warned].join()).not.toMatch(/19\.07|72\.87/);
+  });
+  it('near=here on a phone that gives no answer ends after 12 seconds', async () => {
+    await appStarts();
+    h.p.hold = true;
+    const { setQaNear } = await import('@/shop/nearCheckInQa');
+    const set = setQaNear({ near: 'here' }, true);
+    await pass(13_000);
+    expect(await set).toBe(false);
+  });
+  it('any other build: the link changes nothing', async () => {
+    h.p.qa = false;
+    h.p.spots = { ok: true, data: [] };
+    await appStarts();
+    await link({ ...HERE, nearanswer: 'ok', nearwait: '5' });
+    await save(await start());
+    expect(near.useNearCheckIn.getState().spots).toEqual([]);
+    expect(h.p.asked).toEqual([]);
+    expect(await testLine()).toBeNull();
+  });
+});

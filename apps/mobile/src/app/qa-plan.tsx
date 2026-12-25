@@ -2,7 +2,7 @@
  * F56 MettleUp Plus device UAT link (R-461), QA builds only (the 'memberPlan' stand-in written into app.json by
  * qa-device.yml): mettleup://qa-plan?gate=1&day=26 turns the plan on for this phone and makes today day 26 of
  * the free month. Also: bought=monthly|yearly|lifetime|none, staff=<gym>, gym=<gym>&ends=YYYY-MM-DD&lock=1|0,
- * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym"; slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later). Store and GitHub release builds ignore it. Goes straight
+ * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym"; slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later); near=, nearanswer=, nearwait= in a link of their own (R-1208: check-in by location, shop/nearCheckInQa.ts). Store and GitHub release builds ignore it. Goes straight
  * back to where the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,6 +13,8 @@ import { applyQaPlan, isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPla
 import { useChat } from '@/store/chatStore';
 import { setQaFind, setQaSlow } from '@/shop/findGymApi';
 import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
+import { setQaNear } from '@/shop/nearCheckInQa';
+import { nearGymAsked } from '@/shop/nearCheckInRun';
 import { seedQaRoutines } from '@/tracker/services/qaRoutines';
 
 export default function QaPlan() {
@@ -23,6 +25,16 @@ export default function QaPlan() {
     const p: Record<string, string | undefined> = {};
     for (const [k, v] of Object.entries(params)) p[k] = Array.isArray(v) ? v[0] : v;
     if (p.bought === 'none') p.bought = '';
+    const goBack = (): void => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/workout');
+    };
+    // R-1208: ends here, before the line below that prints the whole link: a typed place must never reach a log.
+    if ('near' in params || 'nearanswer' in params || 'nearwait' in params) {
+      void setQaNear(p, isQaPlanBuild()).then((set) => (set ? nearGymAsked() : undefined));
+      goBack();
+      return;
+    }
     // R-795 G5: coach=cards opens the coach chat with "Delete this?" cards to photograph (QA builds only).
     if (p.coach === 'cards') {
       void applyQaCoach(p)
@@ -58,8 +70,7 @@ export default function QaPlan() {
     }
     // R-1134: a slow answer for the pictures between the tap and WhatsApp (0 outside a QA build).
     if (p.slow) console.log(`[QA] slow answer: ${setQaSlow(p.slow)} ms`);
-    if (router.canGoBack()) router.back();
-    else router.replace('/workout');
+    goBack();
     // `key` stands for params.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, key]);
