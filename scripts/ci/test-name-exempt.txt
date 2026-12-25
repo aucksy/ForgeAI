@@ -476,4 +476,9 @@ verify-membership-declined  # R-1082 1b (E11): this card shows only after the gy
 thank-none-close  # R-1207: shows only when another desk gave the free days while this sheet was open; its rule (friendReward) is tested in referrals.test.ts, no browser test opens this state yet
 membership-ask-note  # R-1131 (join-one-journey B5): the line on the Gym tab's card shows only when the gym's server refuses the request or gives no answer, so no cloud phone flow reaches it; its lines are pinned in apps/mobile/test/shop/deskAskCard.test.ts
 find-gym-ask-note  # R-1131 (join-one-journey B1): the same line on Find my gym, only after a refused or lost request; pinned in apps/mobile/test/shop/askDeskAfterFind.test.ts and deskAskCard.test.ts
-near-*  # R-1208 (25 Dec 2026, check-in by location): the picture flow u1208d of task 0.2 and the flows of task 3.12 tap these names; take this line out in the commit that adds them
+near-line-close  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+near-not-now  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+near-row-scan  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+near-row-settings  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+near-saved-line  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+near-scan  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
