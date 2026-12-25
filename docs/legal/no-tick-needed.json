@@ -1,12 +1,12 @@
 {
-  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device: not saved, not sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). For data that stays on the member's own device (not saved, not sent), and since R-1208 for a feature that is off until the member says yes to it on its own page in the app; then the reason says what is sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
     {
       "notice": "2026-12-26",
       "tick": "2026-12-21",
       "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone. R-1208 (notice of 26 Dec): check-in by location. This one goes further than the sentence at the top: the position stays on the phone and is not kept, but the visit (the gym and the time) is sent. No new tick, because it is off until the member says yes on the app's own page and in the phone's own question, the gym already gets the date and time of a member's check-ins, and nothing changes for a member who does not switch it on.",
-      "en": "022492de8d51a572178988d44bd5b874b2705885a061cee6ced1cc62a2199163",
-      "hi": "401a26a7fc283faca4c09d7595c6e267cb8f6c431aff85314d196a848a48342e"
+      "en": "2c2aeb895d67f129f8e96870af1b1905fd832d84f9ee078bcb99b9343f0db407",
+      "hi": "4edd7bcc1df10f22574c4f66f6a2d60e88b005eb40af532eb273fdc1c55a84a9"
     }
   ]
 }

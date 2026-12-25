@@ -162,10 +162,12 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     const lines: [string, string, string[], string[]][] = [
       [src('privacy.body.html'), 'If you join a gym', [
         "<li><strong>Check-in by location (only if you switch it on).</strong> When you start a workout, and once more about 10 minutes later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, and when. You can switch this off in the Gym tab at any time, and use the QR poster.</li>",
-      ], ['If you allow it on the watch, the watch also shows the steps it counted today', 'MettleUp does not save or send your steps.']],
+        '<td>QR poster: always. Check-in by location: only if you switch it on</td><td>Leave the gym. Check-in by location: switch it off in the Gym tab</td>',
+      ], ['<tr><td>Check-in by location (section 4B): your phone looks at your exact location, and your gym gets the visit</td><td>Your consent, ', 'If you allow it on the watch, the watch also shows the steps it counted today', 'MettleUp does not save or send your steps.']],
       [src('privacy-hi.body.html'), '', [
         '<li><strong>Check-in by location (लोकेशन से चेक-इन, सिर्फ़ तब, जब आप इसे चालू करें)।</strong>',
         'आपकी लोकेशन ख़ुद न हमें भेजी जाती है, न आपके जिम को, और वह रखी भी नहीं जाती।',
+        '<td>QR पोस्टर: हमेशा। लोकेशन से चेक-इन: सिर्फ़ तब, जब आप इसे चालू करें</td><td>जिम छोड़ दें। लोकेशन से चेक-इन: Gym टैब में बंद करें</td>',
       ], ['MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।']],
     ];
     for (const [body, title, inB, anywhere] of lines) {
