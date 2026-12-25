@@ -19,6 +19,8 @@ if FRONT: AR = AR[:3] + (0.78,)
 SIDE = os.environ.get("FA_SIDE", "0") == "1"     # recipe env FA_SIDE "1": the front and side shoulder on one round cap, and the upper traps (25 Dec 2026, raises and presses)
 CAP, TOP, RC = (-0.02, 1.00), (0.10, 1.00), 0.07   # their places on the arm chart (cap: its middle), the cap's nominal radius
 if SIDE: AR = AR[:3] + (1.24,)
+FULL = SIDE and os.environ.get("FA_CAP", "0") == "1"   # recipe env FA_CAP "1" (with FA_SIDE): the whole round of the shoulder, collarbone to a third of the upper arm; for presses, where the chest is not lit (25 Dec 2026)
+if FULL: TOP = (0.17, 1.00)      # the bigger cap needs more room on the chart
 LEG = os.environ.get("FA_LEG", "0") == "1"       # recipe env FA_LEG "1": a third chart for the thigh, and the trunk chart reaches down over the buttocks (25 Dec 2026)
 if LEG: TR = TR[:2] + (0.80,) + TR[3:]
 RL = 0.08                         # thigh: nominal radius
@@ -79,6 +81,12 @@ if SIDE:   # ("p", share of the upper arm, degrees round it, 90 = outward and up
                             [[("p", .04, 84), ("p", .22, 80), ("p", .42, 87)], [("p", .04, 110), ("p", .22, 108), ("p", .42, 102)]])
     SHAPES["front_delts"] = ("cap", [("f", .158, 1.518), ("t", .175, -.035), ("t", .191, -.013)] + _E + [("p", .52, 82), ("p", .48, 66), ("p", .36, 36), ("p", .23, 17), ("p", .11, 13), ("f", .203, 1.478), ("f", .180, 1.500)],
                              [[("f", .192, 1.505), ("p", .12, 34), ("p", .34, 50)]])
+    if FULL:
+        _E = [("p", -.04, 62), ("p", .10, 58), ("p", .24, 60), ("p", .38, 68)]
+        SHAPES["side_delts"] = ("cap", [("t", .186, -.013)] + _E + [("p", .56, 86), ("p", .60, 97), ("p", .54, 112), ("p", .38, 134), ("p", .20, 150), ("p", .05, 152), ("t", .190, .045), ("t", .183, .012)],
+                                [[("p", .04, 82), ("p", .22, 78), ("p", .44, 85)], [("p", .04, 112), ("p", .22, 110), ("p", .44, 104)]])
+        SHAPES["front_delts"] = ("cap", [("f", .138, 1.522), ("t", .160, -.035), ("t", .186, -.013)] + _E + [("p", .55, 80), ("p", .51, 50), ("p", .42, 14), ("p", .30, -14), ("p", .16, -21), ("f", .180, 1.466), ("f", .150, 1.492)],
+                                 [[("f", .178, 1.508), ("p", .12, 34), ("p", .40, 55)], [("f", .172, 1.490), ("p", .14, 8), ("p", .36, 32)]])
     SHAPES["traps"] = ("top", [("t", .058, -.012), ("t", .085, -.034), ("t", .120, -.038), ("t", .146, -.028), ("t", .162, -.004), ("t", .158, .030), ("t", .125, .052), ("t", .085, .062), ("t", .055, .050)],
                        [[("t", .075, .010), ("t", .115, .004), ("t", .158, .006)]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
@@ -209,7 +217,8 @@ def _draw(charts, primary, secondary, P, N, S, E, border, fibre):
             k = np.s_[max(0, int((c[:, 1].min() - B[2]) / MM) - 9):int((c[:, 1].max() - B[2]) / MM) + 9, max(0, int((c[:, 0].min() - B[0]) / MM) - 9):int((c[:, 0].max() - B[0]) / MM) + 9]
             x, y = X[k], Y[k]; sd = _dist(x, y, c, True); a = np.clip(sd / MM + .5, 0, 1)
             col = np.zeros(3); col[lit[nm]] = 1; im[k] = im[k] * (1 - a[..., None]) + col * a[..., None]
-            ln = np.clip((border - np.abs(sd)) / MM + .5, 0, 1)
+            bw = border * np.clip(1.35 - 5 * np.hypot(x - CAP[0], y - CAP[1]), .5, 1) if FULL and SHAPES[nm][0] == 'cap' else border   # far from the cap's middle the chart is smaller than the skin
+            ln = np.clip((bw - np.abs(sd)) / MM + .5, 0, 1)
             for f in SHAPES[nm][2]:
                 fc = _curve(resolve(f, SHAPES[nm][0], P, N, S, E), False); g = _dist(x, y, fc, False); al = np.linspace(0, 1, len(fc))
                 near = np.argmin(np.stack([np.hypot(x - q[0], y - q[1]) for q in fc]), 0); w = fibre * np.sqrt(np.clip(4 * al * (1 - al), 0, 1))[near]   # pointed ends
@@ -259,6 +268,7 @@ def loops(P, N, faces, arm_w, S, E):
         cxy, txy = cap_xy(P, S, E), top_xy(P); near = np.linalg.norm(np.column_stack([np.abs(P[:, 0]), P[:, 1:]]) - S, axis=1) < .22
         oncap = np.where(near, np.maximum(depth("side_delts", cxy), depth("front_delts", cxy)), -9.); ontop = np.where((P[:, 2] > 1.47) & (N[:, 2] > -.2) & (np.abs(P[:, 0]) < .21), depth("traps", txy), -9.)
         q = np.column_stack([np.abs(P[:, 0]), P[:, 2]]); c = _curve([v for v in SHAPES["chest"][1]], True); chest = np.where(N[:, 1] < -.05, _dist(q[:, 0], q[:, 1], c, True), -9.)
+        if FULL: chest = np.full(len(P), -9.); oncap = np.where(np.abs(P[:, 0]) > .10, oncap, -9.)   # not the neck, which lies behind the shoulder on this chart
         cuv, tuv = np.column_stack(n(cxy, AR)), np.column_stack(n(txy, AR))
     for f in faces:
         f = list(f); w = arm_w[f].mean()
