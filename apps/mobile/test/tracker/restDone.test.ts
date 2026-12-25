@@ -499,7 +499,8 @@ describe('the request kept for the app', () => {
     useActiveWorkout.setState({ hydrated: true });
     expect(sets()[0].done).toBe(false);
     expect(ticks).toEqual([]);
-    expect(notes).toEqual([['Set 1 is not saved yet', 'Bench Press. Open MettleUp to save it.']]);
+    // R-1179: nothing waits for the app here, so the words never say that opening it saves the set.
+    expect(notes).toEqual([['Set 1 is not saved yet', 'Bench Press. Open MettleUp and tick it.']]);
   });
 
   it('R-1179, Z10: a note names the set first, then the exercise (the same labels as in RestWordsTest.kt)', () => {

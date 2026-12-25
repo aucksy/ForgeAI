@@ -63,7 +63,7 @@ export function watchPatch(log: WatchLog, lt: LogType, kg: number | null = null)
   /** The tip for the boxes that this set has, as [LogMath.crownPick] turns them. PURE. */
   fun dialTip(e: SetEntry): String = if (e.wOn && e.rOn) DIAL_TIP else if (e.rOn) DIAL_TIP_REPS else DIAL_TIP_WEIGHT
 ```
-   In `NextSetScreen` the tip's `Line` gets `WatchCopy.dialTip(e)` and `maxWidth = 392f` (was 360). The glass has 405 px at the highest place of this line (its top at 136: a one-line name and no other line). `minSize = 14f` stays.
+   In `NextSetScreen` the tip's `Line` gets `WatchCopy.dialTip(e)` and `maxWidth = 392f` (was 360). The line stands highest when "Set reps first" is under it (a new member, a one-line name): its top is at about 119 px, and the glass has about 407 px at the tops of the letters. So 392 fits, with about 1.5 px to spare to the edge rule. `minSize = 14f` stays.
 3. **"Saving…"** New `const val SAVING = "Saving…"` after `SAVED`. In `NextSetScreen`:
    - `val tipHere = !sending && LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)`
    - `sub`: a new first line `sending -> WatchCopy.SAVING`
@@ -123,13 +123,13 @@ export function noteParts(label: string | null): { set: string; name: string } {
   return { set: m[2][0].toUpperCase() + m[2].slice(1), name: m[1] };
 }
 ```
-   JS/restDoneRun.ts `openOrNote`: title `${set} is not saved yet`; text = `${name}. ` (nothing with an empty name) + `Open MettleUp. ${missingText(missing)}.` when something is missing, else `Open MettleUp to save it.` The const `name` above it goes. The note 'Open MettleUp to log your set' (:337) stays: it names no set.
+   JS/restDoneRun.ts `openOrNote`: title `${set} is not saved yet`; text = `${name}. ` (nothing with an empty name) + `Open MettleUp. ${missingText(missing)}.` when something is missing, else `Open MettleUp and tick it.` (this Done is used up: the phone does not keep it, so opening the app saves nothing). The const `name` above it goes. The note 'Open MettleUp to log your set' (:337) stays: it names no set.
 
    | Note | Before | After |
    |---|---|---|
    | A watch set, the phone app closed | Open MettleUp to save Bench Press, set 4 / MettleUp was closed. Open it within 10 min to log this set. | Set 4 is not saved yet / Bench Press. Open MettleUp to save it. |
    | The app is open behind, a number is missing | Open MettleUp to log Bench Press, set 1 / Add reps first — nothing was saved. | Set 1 is not saved yet / Bench Press. Open MettleUp. Add reps first. |
-   | The app is open behind, nothing is missing | Open MettleUp to log Bench Press, set 1 / Nothing was saved yet. | Set 1 is not saved yet / Bench Press. Open MettleUp to save it. |
+   | The app is open behind, nothing is missing | Open MettleUp to log Bench Press, set 1 / Nothing was saved yet. | Set 1 is not saved yet / Bench Press. Open MettleUp and tick it. |
 7. **The checker.** apps/mobile/qa/watch_done.py: `NOTE = " is not saved yet"`; new pure `note_words(label)`: `re.fullmatch(r"(.*), ((?:set|drop set|warm-up) \d+)", label)`, else `ValueError`; gives the title (`set` with a capital first letter + NOTE) and the start of the text (`name + ". "`). `cmd_note` reads `(notif.title(b), notif.text_of(b))` for each record; a note is a title that ends with NOTE; `up` = exactly one note, its title equals, its text starts with the name; `none` = no title that ends with NOTE. The help text in lines 21-23 follows. The three calls in run-device-qa.sh (2929, 2933, 2939) do not change.
 
 **Source of truth:** the phone, for the sets and the weight. The watch shows a copy, rounded for the eye.
@@ -137,7 +137,7 @@ export function noteParts(label: string | null): { set: string; name: string } {
 **Known limits.**
 - **Old sets:** a set that was saved as 22.498 kg stays so, and it still counts as another weight than 22.5 in the workout where it stands. No repair: 71.7 lb can also be what he chose.
 - **He turns the crown away and back to the same number:** the planned weight is saved, because he sees the planned number.
-- **The card carried no hint** (`values` is empty, because a box was empty): the row as it is now is used, as today.
+- **The card carried no hint** (`values` is empty, because a box was empty): the row as it is now is used, as today. When that row is empty too, the box number is saved, as today. Example: set 1 has 22.5 kg typed and no reps, set 2 is empty, the app is closed; set 1 is saved as 22.5, set 2 as 22.498. It needs kilos that were typed before he changed the unit.
 
 ## Who sees what
 | Who | What he sees | What he can do |
@@ -197,7 +197,7 @@ Made by reading the files named here. The main chat ran the impact scan on 25 De
 - **T6 (Z7):** `WatchLogRenderTest.sendingSaysSaving`, "L73-saving": `nextSet()` with `waitingFor(300L)`: the line "saving" is "Saving…" and whole, "missing" and "previous" are absent, bright and dim; the name, the boxes and Done stand where they stand in L01 (1.5 px). "L73-saving-first-set" with the tip on: no tip. Negative: before Done and after "Saved" there is no "saving".
 - **T7 (Z8):** `WatchLogRenderTest.greyDoneIsAButtonThatIsOff`: the node "done" has `Role.Button` and `Disabled`, and no click, while sending and with no reps; lit: `Role.Button`, not `Disabled`, a click; dim: no role.
 - **T8 (Z9):** `WatchScreensRenderTest.allowAndNotNowStandApart`, for heart rate, alerts, alarms and steps on each size of `WatchSizes`: at least 9.5 dp free between "allow" and "notNow", at least 31.5 dp from middle to middle, the same left and right edge, both on the glass, the outline is drawn. Pictures 08, 09 and 21, bright and dim.
-- **T9 (Z10):** `RestWordsTest`: set, drop set, warm-up, a name with a comma, no label, a label with no set; no text holds "minutes". `RestCardNoteTest`: "Set 2 is not saved yet" / "Bench Press. Open MettleUp to save it.", also as the big text. `restDone.test.ts` :463 and :500 get the new words; a new case compares `noteParts` for the same labels.
+- **T9 (Z10):** `RestWordsTest`: set, drop set, warm-up, a name with a comma, no label, a label with no set; no text holds "minutes". `RestCardNoteTest`: "Set 2 is not saved yet" / "Bench Press. Open MettleUp to save it.", also as the big text. `restDone.test.ts` :463 and :500 get the new words (:500: "Bench Press. Open MettleUp and tick it."); a new case compares `noteParts` for the same labels.
 
 **Red first.** The first commit holds only tests that use names which exist today, so everything compiles and each red has one cause.
 

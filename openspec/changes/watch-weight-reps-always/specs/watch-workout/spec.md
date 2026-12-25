@@ -77,7 +77,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: still works: the tip on the first set of an exercise
 - **WHEN** a member has not changed a number three times yet
-- **THEN** the first set of an exercise shows "Tap a number, then turn the crown", with the words "New exercise" in the line above
+- **THEN** the first set of an exercise shows "Turn the crown for reps, tap for weight", with the words "New exercise" in the line above
 
 #### Scenario: still works: an old phone app
 - **WHEN** the phone app is older and sends no boxes

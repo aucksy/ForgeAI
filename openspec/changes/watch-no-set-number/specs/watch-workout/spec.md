@@ -52,7 +52,7 @@ The watch SHALL NOT show the number of a set, how many sets there are, or "final
 - **THEN** the phone's live card and notification still say "Set 3 of 4 · 62.5 kg × 8", and an older watch app still gets that label
 #### Scenario: still works: the tip
 - **WHEN** a new member opens the first set of an exercise on the watch
-- **THEN** "Tap a number, then turn the crown" stands in the place of the previous line, and not on set 2
+- **THEN** "Turn the crown for reps, tap for weight" stands in the place of the previous line, and not on set 2
 #### Scenario: still works: what a grey Done says
 - **WHEN** a box is empty, a box is picked, or the set must be logged on the phone
 - **THEN** the watch says "Set reps first", "Turn the crown" or "Log this set on your phone" over the boxes, as before

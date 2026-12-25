@@ -670,7 +670,7 @@ private fun NextSetScreen(
       }
       KindLine(px, isNew, kind, small, lh, if (ambient) ink.grey else ink.acc, ink.ink, ink.grey)
       if (tipHere && !(saved && sub.isEmpty())) {
-        // R-1179: 392 px, because the glass has 405 px at the highest place of this line.
+        // R-1179: 392 px: the letters stand highest with "Set reps first" under them, and the glass has about 407 px there.
         Line(WatchCopy.dialTip(e), px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 392f, tag = "dialTip", minSize = 14f)
       }
       if (saved) {

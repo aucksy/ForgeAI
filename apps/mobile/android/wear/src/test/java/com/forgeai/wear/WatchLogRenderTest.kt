@@ -62,7 +62,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val clear: Boolean = false,
     /** R-368: tagged lines that must show whole (no "…"): a long name shrinks instead of being cut. */
     val whole: List<String> = emptyList(),
-    /** R-455: the one-time "Tap a number, then turn the dial" tip is still on. */
+    /** R-455: the first-times tip ([WatchCopy.dialTip]) is still on. */
     val tip: Boolean = false,
     /** R-455: tagged lines that must NOT be drawn (the tip replaces Previous; the tip is gone after set 1). */
     val absent: List<String> = emptyList(),
@@ -804,6 +804,14 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       shot("L23-dial-tip-$name", Shot(nextSet(e = e, n = firstSet), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")), ambient = false)
       assertEquals("${size.name}-$name", words, TextFit.shown["dialTip"])
     }
+  }
+
+  /** R-1179, review: a new member, empty reps: the tip stands highest here, over "Set reps first". Both lines are whole. */
+  @Test fun dialTipOverWhatIsMissing() {
+    val snap = nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow)
+    shot("L23-dial-tip-no-reps", Shot(snap, tip = true, whole = listOf("exercise", "dialTip", "missing"), absent = listOf("previous")), ambient = false)
+    assertEquals(size.name, "Turn the crown for reps, tap for weight", TextFit.shown["dialTip"])
+    assertEquals(size.name, "Set reps first", TextFit.shown["missing"])
   }
 
   // The tip waits while a number is being changed (the dial's own line shows), and is gone after set 1.

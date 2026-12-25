@@ -328,9 +328,10 @@ export function startRestDone(deps: RestDoneDeps): () => void {
         deps.openSet(exKey, setKey, missing);
         return;
       }
-      // R-1179: the set stands in the title, so a long exercise name never cuts it.
+      // R-1179: the set stands in the title, so a long exercise name never cuts it. This Done is used up (the phone
+      // does not keep it), so opening the app saves nothing: the words ask for the tick.
       const { set, name } = noteParts(req.label);
-      postDoneNote(`${set} is not saved yet`, `${name ? `${name}. ` : ''}${missing ? `Open MettleUp. ${missingText(missing)}.` : 'Open MettleUp to save it.'}`);
+      postDoneNote(`${set} is not saved yet`, `${name ? `${name}. ` : ''}${missing ? `Open MettleUp. ${missingText(missing)}.` : 'Open MettleUp and tick it.'}`);
     };
     switch (step.do) {
       case 'ignore':

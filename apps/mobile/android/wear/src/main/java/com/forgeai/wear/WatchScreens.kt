@@ -226,7 +226,7 @@ internal fun WatchScreen(
   onGetPhoneApp: () -> Unit = {},
   log: LogUi = LogUi(),
   actions: LogActions = LogActions(),
-  /** R-455: the one-time "Tap a number, then turn the dial" tip is still on ([LogMath.tipOn]). */
+  /** R-455: the first-times tip ([WatchCopy.dialTip]) is still on ([LogMath.tipOn]). */
   dialTip: Boolean = false,
   /** Round 4: how old the last heart number is (null = none or unknown), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
   bpmAgeMs: Long? = null,

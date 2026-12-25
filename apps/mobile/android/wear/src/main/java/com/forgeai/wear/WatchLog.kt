@@ -237,7 +237,7 @@ object LogMath {
   fun setName(label: String): String = label.substringBefore(" of ").trim()
 
   /**
-   * R-455: the tip ("Tap a number, then turn the dial") in place of "Previous ..." on the Next set screen: tip
+   * R-455: the tip ([WatchCopy.dialTip]) in place of "Previous ..." on the Next set screen: tip
    * still [on], the first set of the exercise, a number to change, nothing being changed now (then the dial's own
    * "Turn the dial · ..." shows), never on the dim screen (nothing can be tapped there). PURE.
    */
