@@ -265,10 +265,11 @@ def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR
          ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0))]
     if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
     if move == "press":
-        C += [("hand over the shoulder joint at the start (m)", at("hand_up_", start), within(at("hand_up_", start), *((-.09, .06) if bar else (.03, .22)))), ("forearms off upright at the start (deg)", at("fore_off_", start), within(at("fore_off_", start), -1, 22 if bar else 12)),
+        C += [("hand over the shoulder joint at the start (m)", at("hand_up_", start), within(at("hand_up_", start), *((.08, .14) if bar else (.03, .22)))), ("forearms off upright at the start (deg)", at("fore_off_", start), within(at("fore_off_", start), -1, 12)),
               ("arms nearly straight at the top, elbow bend (deg)", at("bend_", end), within(at("bend_", end), 5, 25)), ("hand over the shoulder joint at the top (m)", at("hand_up_", end), within(at("hand_up_", end), .52, .68)),
               ("weight over the shoulders at the top, forward (m)", at("hand_fwd_", end), within(at("hand_fwd_", end), -.05, .05)), ("elbows never behind the shoulder joint (m)", rnd(every("el_fwd_")), min(every("el_fwd_")) > -.03)]
-        if bar: C.append(("bar at the upper chest at the start (m)", rows[start]["bar_trunk"], -.002 < rows[start]["bar_trunk"] < .02))
+        if bar: C += [("bar close in front of the neck at the start, forward of the shoulder joint (m)", at("hand_fwd_", start), within(at("hand_fwd_", start), .12, .16)),   # this body's forearms are long: with the bar on the chest they cannot stand upright, so it starts at chin height
+                      ("bar goes up past the face, further forward than at the start by at most (m)", max(mx("hand_fwd_" + x) - y for x, y in zip(s, at("hand_fwd_", start))), max(mx("hand_fwd_" + x) - y for x, y in zip(s, at("hand_fwd_", start))) < .05)]
     else:
         far = "hand_out_" if move == "lateral" else "hand_fwd_"
         C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_")), within(every("bend_"), 5, 28) and max(mx("bend_" + x) - mn("bend_" + x) for x in s) < 10), ("hand against the shoulder joint at the top, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.07, .05)),
