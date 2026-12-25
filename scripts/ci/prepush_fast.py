@@ -409,6 +409,10 @@ def lint_files(files):
 
 HELP_FILES = ("deploy/panel/helpArticles.js", "deploy/panel/helpArticles.test.mjs")
 HELP_TEST = "deploy/panel/helpArticles.test.mjs"
+# 25 Dec 2026 (TF-399): two branches changed the privacy notice; the join had other words than its entry in
+# no-tick-needed.json, and only the whole run would have said so. The built pages have the same check.
+LEGAL_PATHS = ("docs/legal/", "scripts/legal_pages.py", "apps/mobile/src/shop/joinTerms.ts")
+LEGAL_PAGES = ("privacy", "terms", "data-agreement", "refund", "delivery", "contact", "about")
 WHATS_NEW = "apps/mobile/src/lib/whatsNew.ts"
 R895 = "Flows and journeys that check what you changed (R-895)"
 R1050 = "Stale-test guards (R-1050)"
@@ -434,6 +438,8 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
             cmds.append(f"node --test {HELP_TEST}")
         else:
             notes.append("help-article test: land CI runs it (node not found)")
+    if any(f.startswith(LEGAL_PATHS) or f in {f"apps/dashboard/public/{p}.html" for p in LEGAL_PAGES} for f in files):
+        cmds.append("python3 scripts/legal_pages.py --check")
     if WHATS_NEW in files:
         cmds.append("python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'")
         cmds.append(f'python3 scripts/ci/release_notes_check.py "{version}" {WHATS_NEW}')

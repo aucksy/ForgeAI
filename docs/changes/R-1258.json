@@ -1,0 +1,71 @@
+{
+  "id": "R-1258",
+  "title": "The pop-up for a reply to a complaint says \"Your gym replied to your message. Tap to read it.\"",
+  "lane": "standard",
+  "family": "C-101: the words of a pop-up",
+  "findings": [
+    "FN-B-alerts-server-database-3-a-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST); the live database step needs his own yes",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1258.json",
+    "openspec/changes/private-reply-stays-private",
+    "supabase/migrations/0203_private_reply_words.sql",
+    "supabase/tests/0203_private_reply_words.sql"
+  ],
+  "screens": [
+    "Message your gym"
+  ],
+  "neighbour_screens": [
+    "Member messages"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server only: the words of a pop-up; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/private-reply-stays-private/proposal.md, Root cause: the reply to a complaint and the alert to the gym were read (0069, 0087, 0096, 0139, 0191)"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0203_private_reply_words.sql: written; red without the file on 5 named checks, red-before is part of task 1.4"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

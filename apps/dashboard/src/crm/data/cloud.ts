@@ -60,7 +60,9 @@ import {
   heldMoneyOf,
   refusedMembersOf,
   isDeskClaim,
+  isImportSave,
   isMoneyPush,
+  isReceiptCancel,
   isRemovedRefusal,
   memberMissingWords,
   moneyMemberId,
@@ -393,6 +395,10 @@ export const STILL_SENDING_WORDS =
 export const STUCK_WORDS =
   "The internet dropped while saving, so it may not have gone through yet. It is kept on this device and sent when the internet is back. Don't take this payment again: it shows on the member's page.";
 
+/** The same for the cancel of a receipt (R-1261): no money was taken, so there is nothing to say about taking it again. */
+export const STUCK_CANCEL_WORDS =
+  'The internet dropped while saving, so this receipt may not be cancelled yet. Your cancel is kept on this device and sent when the internet is back.';
+
 /** Step 3: IndexedDB refused to keep it (a full or blocked browser). Nothing was taken. */
 export const NOT_KEPT_WORDS =
   "Nothing was saved: this device is out of space. Free up space, or try again when the internet is back.";
@@ -544,6 +550,8 @@ function clone<T>(v: T): T {
 /** Money records with the taker left for the server to keep as written (an owner sends another's). */
 function asWrittenBy(records: CrmRecord[], takenBy: TakenBy): CrmRecord[] {
   return records.map((r) => {
+    // R-1261: the cancel of a receipt: who took that money does not change.
+    if (r.k === 'payment' && (r.d as Payment | null)?.voided) return r;
     if (r.k === 'payment' && r.d && typeof r.d === 'object') return { ...r, d: { ...(r.d as object), collectedBy: null, collectedByName: takenBy.name } };
     if (r.k === 'membership' && r.d && typeof r.d === 'object') return { ...r, d: { ...(r.d as object), soldBy: null, soldByName: takenBy.name } };
     return r;
@@ -1221,10 +1229,12 @@ export class CloudCrmData implements CrmData {
       if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }))) {
         // The internet is most likely gone: the bar says so at once.
         if (isOffline(last) && this.offlineSince === null) this.offlineSince = this.now();
-        throw new Error(STUCK_WORDS);
+        throw new Error(changes.some((c) => c.k === 'payment' && (c.d as Payment | null)?.voided) ? STUCK_CANCEL_WORDS : STUCK_WORDS);
       }
     }
-    this.pending = { base, changes, pushId };
+    // R-1261: a stopped import (plans, with or without receipts) is undone and done again by hand (its page says so), so it never sends itself later, and it
+    // never stands in front of the desk's next payment.
+    if (!isImportSave(changes)) this.pending = { base, changes, pushId };
     throw plainError(last);
   }
 
@@ -1250,9 +1260,12 @@ export class CloudCrmData implements CrmData {
     });
   }
 
-  /** A payment for this member whose online save got no answer, not yet confirmed (review MUST 1). */
+  /**
+   * A payment for this member whose online save got no answer, not yet confirmed (review MUST 1). The cancel of a receipt
+   * is none (R-1261): the right payment often comes just after it, and it waits behind the cancel, in order.
+   */
   private unconfirmedFor(memberId: string): boolean {
-    return this.items.some((i) => i.kind === 'push' && !i.held && i.memberId === memberId);
+    return this.items.some((i) => i.kind === 'push' && !i.held && i.memberId === memberId && !isReceiptCancel(i));
   }
 
   /**

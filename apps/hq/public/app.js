@@ -82,6 +82,7 @@ import {
   webPageWords,
   outageLines,
   whatsappLines,
+  aiLines,
   webTotalWords,
   when,
   cleanMobile,
@@ -210,13 +211,13 @@ function loading() {
 }
 
 // R-601: the read log's red warning, the logs key reminder, or the grey "off" line, on top of every page.
-// F551: above it, WhatsApp's red line (or its grey "switched off" line).
+// F551: above it, WhatsApp's red line (or its grey "switched off" line). R-1263: between them, the red line of the AI.
 // Filled from /api/needs (every minute, refreshNeeds).
 const banner = document.createElement('div');
 banner.className = 'banner';
 banner.hidden = true;
 function renderBanner(d) {
-  const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)];
+  const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...aiLines(d && d.ai), ...readLogLines(d && d.readLog)];
   banner.replaceChildren(...lines.map((l) => (l.tone === 'muted' ? h('p', { class: 'muted' }, l.words) : note(l.words, l.tone))));
   banner.hidden = lines.length === 0;
 }
@@ -1387,7 +1388,7 @@ function drawTest() {
   else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
-const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system', ai: 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {

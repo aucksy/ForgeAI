@@ -1,0 +1,78 @@
+{
+  "id": "R-1267",
+  "title": "The member can be told when the desk books or cancels a personal-training session",
+  "lane": "standard",
+  "family": "one side acts, the other side is not told",
+  "findings": [
+    "C-10 panel-screens-2-a-03"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/ptMessage.ts",
+    "apps/dashboard/src/crm/logic/trainerSchedule.ts",
+    "apps/dashboard/src/crm/ui/PtTellSheet.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Trainers.tsx",
+    "apps/dashboard/test/crm/ptMessage.test.ts",
+    "apps/dashboard/e2e/trainers-uat.spec.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/system-map/features.json",
+    "docs/changes/R-1267.json",
+    "openspec/changes/training-session-is-told"
+  ],
+  "screens": [
+    "Trainers",
+    "A trainer's page"
+  ],
+  "neighbour_screens": [
+    "Member page: WhatsApp this member",
+    "Messages & offers"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/training-session-is-told/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "existing parts only (sheet, language choice, message box, green button); ux-copy and member-words skills for the words; pictures r1267-* of the real build"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/training-session-is-told/review.md: 10 finds, 9 repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/ptMessage.test.ts and trainers-uat steps 5 and 6: the sheet does not exist in the code before this change"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "25 Dec 2026: ptMessage.test 6 passed on the laptop; the whole run follows"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

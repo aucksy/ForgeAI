@@ -7,6 +7,7 @@
 //  3. The website database could not be read: no totals, one warning.
 //  4. R-1231 F561: "Sign out of all devices": the Google step first, a question, cancel, a failure, and then the signed-out page.
 //  7. R-1234: failed jobs and pop-ups that do not leave.
+//  7b. R-1263: the AI stopped: the red line in the bar and under Needs you (picture r1263-hq-red-line.png).
 //  8. R-1238: alerts also when HQ is closed: turned on now, on before, the browser refuses, blocked.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -207,6 +208,31 @@ test('R-1234 HQ: failed jobs and pop-ups that do not leave: two lines in Needs y
   await shot(page, '7-needs-phone');
   await page.setViewportSize({ width: 1280, height: 900 });
   await shot(page, '7-needs-computer');
+});
+
+test('R-1263 HQ: the AI stopped: the red line on top of every page and under Needs you; no line while it works', async ({ page }) => {
+  await serve(page, WEB);
+  await fixClock(page, NOW);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const line = 'The AI does not answer in the AI Assistant and in Help since 10 Dec 2026, 09:40: its credit is used up, or a spending limit is reached. Gym owners cannot use the AI Assistant. In Help, people get no AI answer. Only you can repair the credit: add credit or raise the limit on platform.claude.com.';
+  const answered = page.waitForResponse(`${HQ}/api/needs`);
+  await page.goto(`${HQ}/#needs`);
+  await answered;
+  await see(page.getByRole('heading', { name: 'Needs you', exact: true }));
+  await expect(page.locator('#main')).not.toContainText('The AI does not answer');
+
+  await page.route(`${HQ}/api/needs`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...NEEDS, ai: { why: 'assist:credit+help:credit', since: '2026-12-10T04:10:00.000Z' } }) }));
+  await page.reload();
+  const bar = page.locator('#main .banner');
+  await see(bar.getByText(line));
+  await expect(page.locator('#main').getByText(line)).toHaveCount(2); // the bar, and the list of Needs you
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(360);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/r1263-hq-red-line.png`, fullPage: true });
+
+  await page.goto(`${HQ}/#system`);
+  await see(page.getByRole('heading', { name: 'System', exact: true }));
+  await see(bar.getByText(line));
 });
 
 // ------------------------------------------------------------------ R-1238: alerts also when HQ is closed

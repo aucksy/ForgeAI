@@ -554,4 +554,9 @@ export const TRAINER_WORDS = {
   noMembers: 'No personal-training members yet. A member shows here when the owner picks this trainer on the member’s page, or sells a personal-training plan with this trainer’s name.',
   booked: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
     `Booked: ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
+  /** R-1267: the answer of the first try was lost, and that try is what the server has. */
+  savedFirst: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
+    `Your first try was saved: ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}. For another time or member, cancel this booking and book again.`,
+  cancelled: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
+    `Booking cancelled. ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
 };

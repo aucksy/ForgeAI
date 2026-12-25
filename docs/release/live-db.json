@@ -40,6 +40,7 @@
   "0126": "docs/CLAUDE-NOTES-ARCHIVE.md: \"OWNER 4 Dec: 'yes, put 0126 live' -> 0126 LIVE 08:26Z\"",
   "0127": "docs/CLAUDE-NOTES-ARCHIVE.md: \"Migration 0127 live: his yes - 5 Dec 2026\"",
   "0132": "supabase/migrations/0132_remove_test_member.sql header: \"APPLIED LIVE 5 Dec 2026 ~19:50 IST (owner yes 'A'), recorded as 20261205150000\"",
+  "0133": "Schema look in the live database, 25 Dec 2026 09:02 IST (Websites chat, his Chrome, no member rows): the function _claim_recent_ok of this file is there. The day it was applied is not written down; 0147 and 0163, recorded live, do not go on without it (private run 51702487924).",
   "0134": "docs/CLAUDE-NOTES-ARCHIVE.md: \"applied migration 0134 live (Supabase SQL editor, personal window)\"",
   "0135": "docs/CLAUDE-NOTES-ARCHIVE.md: \"0135 APPLIED LIVE (SQL editor, personal window, sha 8096a0658c70f679 LF)\"",
   "0136": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
