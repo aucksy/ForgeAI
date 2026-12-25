@@ -1455,6 +1455,28 @@
    "sha": "c6a066580b8dedc37961f78ce2c211f5145d4f1f",
    "green_after": true,
    "why": "uat-rel-r673-d-one-missed: UNKNOWN: step failed: Couldn't hide the keyboard. This can happen if the app uses a custom input or doesn't expose a standard dismiss action."
+  },
+  {
+   "kind": "android",
+   "flow": "real-workout-w4.yaml",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51690471644,
+   "red_run": 51690471644,
+   "sha": "e41d9083144b4a141211d6c2b43fc9d7bf0981f1",
+   "green_after": true,
+   "why": "[qa] PART W4 FAILED (real-workout-w4.yaml: part-w4.log, w4-failed.png)"
+  },
+  {
+   "kind": "android",
+   "flow": "part None",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51690471644,
+   "red_run": 51690471644,
+   "sha": "e41d9083144b4a141211d6c2b43fc9d7bf0981f1",
+   "green_after": true,
+   "why": "[qa] PART W FAILED"
   }
  ],
  "nights": [
