@@ -756,8 +756,8 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       val allowArea = areas["allowArea"] ?: throw AssertionError("$name: no finger area on the upper button")
       val notNowArea = areas["notNowArea"] ?: throw AssertionError("$name: no finger area on \"Not now\"")
       val scale = size.px / RingMath.DESIGN_PX
-      // Both are whole on this window (R-1274: 56 px of the design), else the places below would be wrong.
-      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 56f * scale, b.height, 2f)
+      // Both are whole on this window, else the places below would be wrong. The height is the page's own, not a number by hand.
+      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", PILL_H * scale, b.height, 2f)
 
       fun tap(x: Float, y: Float): List<String> {
         answers.clear()

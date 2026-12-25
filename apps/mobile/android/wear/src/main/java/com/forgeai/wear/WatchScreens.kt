@@ -169,8 +169,8 @@ private const val NAME_MAX_WIDTH = 320f
 
 internal val Pill = RoundedCornerShape(percent = 50)
 
-/** R-1274: the height of "Allow", "Not now" and the button on the calm page (px of the design). */
-private const val PILL_H = 56f
+/** R-1274: the height of "Allow", "Not now" and the button on the calm page (px of the design). The tests read it here. */
+internal const val PILL_H = 56f
 
 /**
  * R-1274: the finger area goes [up] and [down] past the drawn button; the place on the page stays that of the button. Put
