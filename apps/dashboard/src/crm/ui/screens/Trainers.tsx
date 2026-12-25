@@ -585,7 +585,9 @@ function BookSheet({
   const [problem, setProblem] = useState<string | null>(null);
   const [warnOutside, setWarnOutside] = useState(false);
   const [busy, setBusy] = useState(false);
-  const requestId = useMemo(newRequestId, []);
+  const [requestId, setRequestId] = useState(newRequestId);
+  /** A try of this sheet got no answer: the server can have a booking that another desk cancelled since. */
+  const triedBefore = useRef(false);
   const trainer = schedule.trainers.find((t) => t.id === trainerId) ?? schedule.trainers[0]!;
   const member = memberId ? info.find((m) => m.id === memberId) ?? null : null;
 
@@ -628,6 +630,14 @@ function BookSheet({
       if (!c.ok) return setProblem(c.words);
       if (c.outsideHours && !outsideOk) return setWarnOutside(true);
       const saved = await api.bookPt(ownerKey, { trainerId: trainer.id, memberId: member.id, day, start: startMin, length, outsideOk, requestId });
+      if (triedBefore.current) {
+        const now = await api.getTrainerSchedule(ownerKey, mondayOf(saved.day));
+        if (now !== 'missing' && !now.bookings.some((b) => b.id === saved.id)) {
+          setRequestId(newRequestId());
+          triedBefore.current = false;
+          return setProblem(TRAINER_WORDS.firstCancelled);
+        }
+      }
       // R-1267: a first try whose answer was lost is what the server has, whatever the boxes say now: tell that one.
       const same = saved.trainerId === trainer.id && saved.memberId === member.id && saved.day === day && saved.start === startMin && saved.length === length;
       const who = same ? member.name : nameOf(saved.memberId);
@@ -640,6 +650,7 @@ function BookSheet({
       });
     } catch (e) {
       console.warn('[ForgeErr] trainers: booking', e);
+      triedBefore.current = true;
       if (/\bOUTSIDE_HOURS\b/.test(String((e as { message?: unknown })?.message ?? e))) setWarnOutside(true);
       else setProblem(failWords(e, trainer.name));
     } finally {

@@ -61,3 +61,13 @@ When the cancel of a receipt gets no answer, the panel SHALL keep it and send it
 #### Scenario: The server refuses a cancel
 - **WHEN** the server refuses the cancel of a receipt
 - **THEN** it is never counted as money that was taken
+
+#### Scenario: The front desk takes the right payment while an owner's cancel waits on this device
+- **GIVEN** an owner cancelled a receipt, the cancel got no answer and waits on this device, and the front desk signs in here
+- **WHEN** the front desk takes the right payment of that member
+- **THEN** the payment is refused with the true reason: a cancelled receipt of this member is not sent yet, and that owner or another owner must sign in on this device first
+- **AND** the bar at the top says the same reason, and nothing about who took money
+
+#### Scenario: An old import that did not finish is the only thing that waited
+- **WHEN** the panel takes such an import off the list
+- **THEN** the bar says that the import did not finish, and never "All sent"

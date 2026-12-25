@@ -5,10 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ImportTermItem, RecordPaymentInput } from '../../src/crm/data/adapter';
-import { CloudCrmData, STUCK_CANCEL_WORDS, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { CloudCrmData, STUCK_CANCEL_WORDS, cancelWaitsWords, payAfterCancelWords, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
 import { IMPORT_NOT_FINISHED_WORDS, isMoneyPush, memoryOutbox, waitingList, waitingSummary, type OutboxItem } from '../../src/crm/data/outbox';
 import { waitingRowWords } from '../../src/crm/ui/offline';
+import { saysAllSent } from '../../src/crm/ui/offlineContext';
 import type { Member, MemberDraft, Membership, Payment } from '../../src/crm/types';
 
 const TODAY = '2026-12-25';
@@ -20,6 +21,7 @@ afterAll(() => {
 });
 const RAMESH = { staffId: 's-ramesh', name: 'Ramesh', role: 'owner' as const };
 const SITA = { staffId: 's-sita', name: 'Sita', role: 'owner' as const };
+const DESK = { staffId: 's-desk', name: 'Dev', role: 'staff' as const };
 
 class Server implements CrmCloudApi {
   version = 0;
@@ -86,7 +88,7 @@ async function gym() {
   const t = { now: Date.parse('2026-12-25T12:00:00+05:30') };
   const server = new Server();
   const outbox = memoryOutbox();
-  const open = (key: string, person: typeof RAMESH | typeof SITA = RAMESH, store = outbox) =>
+  const open = (key: string, person: typeof RAMESH | typeof SITA | typeof DESK = RAMESH, store = outbox) =>
     new CloudCrmData(key, server, { outbox: store, now: () => (t.now += 1), today: () => TODAY, wait: async () => undefined, person, role: person.role });
   const desk = open('k');
   await desk.load();
@@ -232,7 +234,10 @@ describe('R-1261: an import that an older panel kept on this device', () => {
     const records = await made();
     const g = await gym();
     await keptByOldPanel(g, records, g.server.version - 1);
+    const was = { waiting: 1, takenOff: g.desk.deskState().takenOff };
     await g.desk.refresh();
+    // Never "All sent" beside "did not finish".
+    expect(saysAllSent(was, g.desk.deskState())).toBe(false);
     expect(g.server.list<Membership>('membership')).toEqual([]);
     expect(g.server.list<Payment>('payment')).toEqual([]);
     expect(g.desk.deskState()).toMatchObject({ waiting: 0, held: [] });
@@ -282,6 +287,29 @@ describe('a cancelled receipt that got no answer', () => {
     const seen = (await owner.load()).payments.find((x) => x.id === p.id)!;
     expect([seen.voided, seen.collectedBy ?? null, seen.collectedByName ?? null]).toEqual([true, p.collectedBy ?? null, p.collectedByName ?? null]);
     expect(server.list<Payment>('payment')[0].voided).toBe(true);
+  });
+
+  it('the front desk signs in on this device: it reads why the right payment cannot be saved yet, and an owner frees it', async () => {
+    const { server, open, asha, p } = await stuckCancel();
+    const front = open('k5', DESK);
+    await front.load();
+    expect(front.deskState().waits.map((w) => w.words)).toEqual([cancelWaitsWords('Ramesh')]);
+    const right = () => pay(asha.id, p.membershipId!, 120_000);
+    await expect(front.recordPayment(right())).rejects.toThrow(payAfterCancelWords('Ramesh'));
+    expect(server.list<Payment>('payment').map((x) => [x.amountP, x.voided])).toEqual([[150_000, false]]);
+    // Another owner signs in here: the cancel goes, and the desk takes the payment.
+    await open('k4', SITA).load();
+    const again = open('k5', DESK);
+    await again.load();
+    await again.recordPayment(right());
+    expect(server.list<Payment>('payment').map((x) => [x.amountP, x.voided])).toEqual([[150_000, true], [120_000, false]]);
+  });
+
+  it('still works: with no cancel that waits, a payment on a paid membership is refused in the words of before', async () => {
+    const g = await gym();
+    await g.desk.importTerms([FOUR[0]], 'imp-1');
+    const p = g.server.list<Payment>('payment')[0];
+    await expect(g.desk.recordPayment(pay(g.asha.id, p.membershipId!, 120_000))).rejects.toThrow('This membership is fully paid. Nothing is due on it.');
   });
 
   it('negative: another device cancelled it first: its reason stays', async () => {

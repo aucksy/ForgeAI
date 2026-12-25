@@ -22,3 +22,10 @@ The critic read the first version, which sent the whole import later by itself. 
 | 4 | A cancel that waits was counted as money taken | Repaired, with a test |
 | 5 | One receipt on the server was enough to call a kept import done | Repaired: all its receipts must be there |
 | 6 | A payment that waits for a member who was removed | Rare. Not in this change; it has its own row |
+
+## Review of the code (a fresh reader, 25 Dec 2026, 15:20)
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | Medium: with an owner's cancel that waits, the front desk's right payment is refused as "fully paid", and the bar gives a reason about money | Repaired: `payAfterCancelWords`, `cancelWaitsWords`; test "the front desk signs in on this device" |
+| 2 | Low: "All sent" stands beside "An import did not finish" | Repaired: that item does not count as sent; the test of the old import asks for it |

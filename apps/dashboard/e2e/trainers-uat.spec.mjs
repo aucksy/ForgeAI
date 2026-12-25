@@ -463,6 +463,26 @@ test('R-1267: another member after a lost answer, a session cancelled before, th
   await expect(tell).toBeHidden();
   expect(server.ptBookings.filter((b) => b.memberId === bilal)).toHaveLength(1);
 
+  // The answer is lost again, and another desk cancels that booking before the second tap: never "Session booked".
+  lose = true;
+  await main.getByRole('button', { name: 'Book with Rohit Sharma' }).tap();
+  await book.getByRole('button', { name: /^Asha Verma/ }).tap();
+  await book.getByLabel('Start time').selectOption({ label: '6:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await see(book.getByTestId('book-problem'));
+  const atSix = () => server.ptBookings.filter((b) => b.start === 1080 && !b.cancelled);
+  expect(atSix()).toHaveLength(1);
+  atSix()[0].cancelled = true;
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await expect(book.getByTestId('book-problem')).toContainText('Your first try was saved, and then it was cancelled on another device. Nothing is booked now. Tap "Book" to book again.');
+  await shot(page, 'r1267-phone-cancelled-between', false);
+  expect(atSix()).toHaveLength(0);
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await expect(tell).toContainText('Booked: Asha Verma with Rohit Sharma, Sat 17 Oct, 6:00 pm to 7:00 pm.');
+  expect(atSix()).toHaveLength(1);
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
+
   // Another desk cancelled the evening session before: "Cancel booking" here ends the same way, not in an error.
   await main.getByRole('button', { name: /7:00 pm to 8:00 pm/ }).tap();
   server.ptBookings.find((b) => b.id === 'pt-evening').cancelled = true;

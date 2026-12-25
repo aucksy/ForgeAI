@@ -8,3 +8,4 @@
 - [x] 1.6 A fresh critic: `review.md` (10 finds, 9 repaired, 1 left with the reason)
 - [ ] 2.0 One ADMIN_NEWS line in the commit of the panel deploy: "When you book or cancel a personal-training session, a ready WhatsApp message for the member now opens."
 - [ ] 2.1 After the panel deploy (his yes): `verify.md` by a fresh agent; then archive
+- [x] 1.7 One find of the reader of the code (25 Dec 2026): a booking that was cancelled before the second tap (`Trainers.tsx`, `TRAINER_WORDS.firstCancelled`).

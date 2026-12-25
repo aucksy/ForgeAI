@@ -48,7 +48,7 @@ import {
   type UndoImportResult,
 } from './adapter';
 import { authErrorCode, authErrorWords, PLAN_REFUSALS, RECEIPT_REFUSALS, SUSPENDED_WORDS } from '../auth/signin';
-import type { Role } from '../logic/receiptRules';
+import { isOverDueWords, type Role } from '../logic/receiptRules';
 import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
@@ -62,6 +62,7 @@ import {
   isDeskClaim,
   isImportSave,
   isMoneyPush,
+  IMPORT_NOT_FINISHED_WORDS,
   isReceiptCancel,
   isRemovedRefusal,
   memberMissingWords,
@@ -411,6 +412,20 @@ export const CLOCK_AHEAD_WORDS =
 export function waitForTakerWords(name: string): string {
   return `Waiting for ${name} or an owner to sign in on this device and send it, so the receipt shows who took the money.`;
 }
+
+/** R-1261: the same for the cancel of a receipt: only an owner cancels, so only an owner's sign-in can send it. */
+export function cancelWaitsWords(name: string): string {
+  return `A cancelled receipt is not sent yet. Waiting for ${name} or another owner to sign in on this device.`;
+}
+
+/** R-1261: the desk takes the right payment while the cancel of the wrong one still waits here: the internet copy still says "paid". */
+export function payAfterCancelWords(owner: string | null): string {
+  const first = 'This payment cannot be saved yet, because a cancelled receipt of this member is not sent yet.';
+  return owner ? `${first} Ask ${owner} or another owner to sign in on this device first.` : `${first} Wait a minute, then try again.`;
+}
+
+const waitWords = (item: OutboxItem): string =>
+  isReceiptCancel(item) ? cancelWaitsWords(item.takenBy?.name ?? 'the owner') : waitForTakerWords(item.takenBy?.name ?? 'the person who took it');
 
 /** What the offline bar says: since when, how old the copy on screen is, how much is waiting. */
 export interface OfflineState {
@@ -805,7 +820,7 @@ export class CloudCrmData implements CrmData {
       if (item.kind === 'push' && item.base !== undefined && !triedAsIs) {
         triedAsIs = true;
         const rs = this.recordsForSender(item, item.records);
-        if (!rs) return { records: [], wait: waitForTakerWords(item.takenBy?.name ?? 'the person who took it') } ;
+        if (!rs) return { records: [], wait: waitWords(item) };
         try {
           await this.api.push(this.key, item.base, rs, item.id);
           await this.pullNow();
@@ -819,7 +834,7 @@ export class CloudCrmData implements CrmData {
       });
       if (r.drop || r.hold || r.records.length === 0) return r;
       const rs = this.recordsForSender(item, r.records);
-      if (!rs) return { records: [], wait: waitForTakerWords(item.takenBy?.name ?? 'the person who took it') } ;
+      if (!rs) return { records: [], wait: waitWords(item) };
       const base = this.version;
       try {
         const v = await this.api.push(this.key, base, rs, item.id);
@@ -937,7 +952,7 @@ export class CloudCrmData implements CrmData {
         continue;
       }
       if (r.drop) console.warn('[offline desk] could not be sent; taken off the list', item.kind, item.id, r.drop);
-      else this.sentHere.add(item.id);
+      else if (r.note !== IMPORT_NOT_FINISHED_WORDS) this.sentHere.add(item.id); // else the bar says "All sent" beside it
       const note: OutboxNote | null = r.note ? { id: newPushId(), at: this.now(), memberId: item.memberId, text: r.note } : null;
       await this.changeOutbox((doc) => ({
         ...doc,
@@ -1268,6 +1283,13 @@ export class CloudCrmData implements CrmData {
     return this.items.some((i) => i.kind === 'push' && !i.held && i.memberId === memberId && !isReceiptCancel(i));
   }
 
+  /** R-1261: refused as "fully paid" only because the cancel of this member's receipt still waits here: the true reason. */
+  private behindCancel(memberId: string | undefined, e: unknown): Error | null {
+    const cancel = memberId ? this.items.find((i) => !i.held && i.memberId === memberId && isReceiptCancel(i)) : undefined;
+    if (!cancel || !isOverDueWords(messageOf(e))) return null;
+    return new Error(payAfterCancelWords(cancel.waitReason ? (cancel.takenBy?.name ?? 'the owner') : null));
+  }
+
   /**
    * Run one action on a private copy with the browser store's own code, then send what changed.
    * `lateSaveIsSafe`: the action can never save the same thing twice by itself (adding members: a
@@ -1324,7 +1346,9 @@ export class CloudCrmData implements CrmData {
         const before = this.current(false);
         const raw = JSON.stringify({ version: SCHEMA_VERSION, snapshot: before });
         const copy = new LocalCrmData({ store: memoryStore(raw), now: this.now, role: this.opts.role, today: this.opts.today });
-        const result = await op(copy);
+        const result = await op(copy).catch((e: unknown) => {
+          throw this.behindCancel(moneyFor, e) ?? e;
+        });
         const after = await copy.load();
         const changes = diffSnapshots(before, after, this.rows.gym?.kept);
         if (changes.length === 0) return result;

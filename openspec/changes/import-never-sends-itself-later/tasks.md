@@ -8,3 +8,4 @@
 - [ ] 2.0 One ADMIN_NEWS line in the commit of the panel deploy: "If you cancel a receipt and the internet stops, the cancel is now saved by itself later."
 - [ ] 2.0b After the panel deploy: load every open panel tab at our desk again.
 - [ ] 2.1 After the panel deploy (his yes): `verify.md` by a fresh agent, one row for each scenario. Then the change is archived.
+- [x] 1.5 Two finds of the reader of the code (25 Dec 2026): the words when a cancel waits, and no "All sent" after an old import; `importNotSentLater.test.ts` 17 of 17 on the laptop.

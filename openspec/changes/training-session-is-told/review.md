@@ -12,3 +12,9 @@
 | 8 | An archived member was asked to pick another time | repaired; unit test |
 | 9 | The language is remembered per device, not per gym | plan text corrected |
 | 10 | Missing browser tests | added: no full number, a started session, front desk, lost answer, other desk |
+
+## Review of the code (a fresh reader, 25 Dec 2026, 15:20)
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | Low: "Session booked" and its message for a session that another desk cancelled after a lost answer | Repaired: after a second try the week is read again; browser test in "another member after a lost answer" |

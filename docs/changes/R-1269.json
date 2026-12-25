@@ -62,8 +62,8 @@
       "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reader of the code, 25 Dec 2026: no find in this change. Pictures read in runs 51754159910 and 51760180570.",
       "feel_findings": []
     },
     "G6_proven": {
