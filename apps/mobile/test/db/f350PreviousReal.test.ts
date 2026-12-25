@@ -336,6 +336,35 @@ describe('F350, the fault: PREVIOUS is the newest number', () => {
     expect(n.notification).not.toContain('add the weight');
   });
 
+  it('a machine with a Target: a warm-up row and a drop row show their own weight of that newest workout (design D4)', async () => {
+    await importFile(HEVY_2024);
+    const r = await makeRoutines(['Pull 2']);
+    const newest = doneInApp(NEWEST, 80, [10, 10, 9]);
+    const extra = (n: number, kg: number, reps: number, warm: number, type: string | null) =>
+      db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup, set_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+        `${newest}-x${n}`, newest, exId(LIFT), n, kg, reps, warm, type,
+      ]);
+    extra(0, 40, 12, 1, null);
+    extra(4, 55, 12, 0, 'drop');
+    const started = await startWith(r['Pull 2']);
+    // The member makes the first row a warm-up and adds a drop set; both rows are empty.
+    const s = (await store()).getState();
+    s.setSetType(started.key, started.sets[0].key, 'warmup');
+    s.addDropSet(started.key);
+    const card = await cardOf(LIFT);
+    expect([card.lastFrom?.dateISO, card.ownIsOld]).toEqual([NEWEST, true]);
+    expect((await numbersOf(card)).targetKg).toBeGreaterThan(0);
+    const { fillForSet } = await import('@/tracker/store/activeWorkoutStore');
+    const { useTargets } = await import('@/tracker/store/targetStore');
+    const { rowTargetFill } = await import('@/tracker/engine/progression');
+    const target = rowTargetFill(useTargets.getState().targets.get(card.key)!);
+    const warm = card.sets.find((x) => x.isWarmup)!;
+    const drop = card.sets.find((x) => x.setType === 'drop')!;
+    expect([warm.weightKg, drop.weightKg]).toEqual([null, null]);
+    // Never the 105 kg of two years ago, never the Target's own weight, never empty.
+    expect([fillForSet(card, warm.key, target)?.weightKg, fillForSet(card, drop.key, target)?.weightKg]).toEqual([40, 55]);
+  });
+
   it('a member without suggested weights: PREVIOUS is the newest number too, and the box of a machine asks for the weight', async () => {
     await importFile(HEVY_2024);
     const r = await makeRoutines();

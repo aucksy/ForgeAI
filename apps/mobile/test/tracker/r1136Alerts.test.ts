@@ -401,6 +401,12 @@ describe('no loud sound on a silent phone (D12)', () => {
     }
   });
 
+  it("the phone's alert rings only for a rest that its card holds: with no such rest the app rings the bell", () => {
+    phoneWithRinger(2);
+    clearRestCard(true);
+    expect(ringerMode()).toBe('normal');
+  });
+
   it('no native part (an iPhone, an old build): the sound plays as before', () => {
     expect(phoneMayRing()).toBe(true);
     expect(tickRecord()).toEqual(['record']);

@@ -55,6 +55,11 @@ describe('R-701: the typo question never compares with the weigh-in being replac
     expect(bodyWeightTypoText(hit!, 76.5, 'metric')).toBe("76.5 kg — that's far below your last (765 kg). Keep it?");
   });
 
+  it('both weights in the question have 1 decimal: 8.25 after 80.25 reads 8.3 kg and 80.3 kg', () => {
+    const hit = bodyWeightTypo(8.25, [w('a', '2026-11-28', 80.25)], { dateISO: '2026-11-30' });
+    expect(bodyWeightTypoText(hit!, 8.25, 'metric')).toBe("8.3 kg — that's far below your last (80.3 kg). Keep it?");
+  });
+
   it('the only other weigh-in is later than the chosen day: it is still the one compared with', () => {
     const hit = bodyWeightTypo(800, [w('l', '2026-11-30', 80)], { dateISO: '2026-11-20' });
     expect(hit?.lastKg).toBe(80);
