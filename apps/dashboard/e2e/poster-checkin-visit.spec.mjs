@@ -147,7 +147,7 @@ test('R-1259: another first name in the app gets one line on the card; the same 
   await expect(line).toHaveCount(1, { timeout: 15_000 });
   await expect(line).toHaveText('The names are different. Before you tap “Yes, it’s theirs”, ask this person for their full name and their mobile number. If they are not the member on this line, tap “No”.');
   await expectFitsPhone(page, 'with the line about another name');
-  await line.scrollIntoViewIfNeeded();
+  await see(line);
   await shot(page, 'poster-checkin-r1259-another-name');
   // The desk still decides: No is saved, and nobody is checked in.
   await noFor(page, PEOPLE.Asha).tap();

@@ -455,7 +455,7 @@ test('R-1267: another member after a lost answer, a session cancelled before, th
   await expect(link).toHaveAttribute('href', /919829011111/);
   // "Both" is the longest message: every line shows, and the green button can still be reached.
   expect(await hiddenPart(tell)).toBeLessThanOrEqual(1);
-  await link.scrollIntoViewIfNeeded();
+  await see(link);
   await expect(link).toBeInViewport({ ratio: 1 }); // in-view
   await expectFitsPhone(page, 'in Session booked, both languages');
   await shot(page, 'r1267-phone-other-member-both', false);
