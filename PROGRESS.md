@@ -11,6 +11,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
+  where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
+  membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and
+  feedback". No link at app.mettleup.fit/api/videos = no row. Phone runs not done yet.
+  What's new draft, GOES IN ONLY WHEN BOTH LINKS ARE LIVE (task 5.5): "You can now watch 2 short videos in Hindi, about
+  joining your gym and starting a workout, in Settings → "Help and feedback"." Button: "Open Help and feedback", /settings/feedback.
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
   What's new draft: "On the Gym tab, every card and button now stays in its place."
