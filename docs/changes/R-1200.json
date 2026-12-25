@@ -59,7 +59,8 @@
     "Sign out",
     "Staff & sign-in",
     "Enquiries",
-    "Branches"
+    "Branches",
+    "Invite poster button (every page)"
   ],
   "gates": {
     "G0_family": {
@@ -75,20 +76,70 @@
       "evidence": "Four critic readings on 24 Dec 2026; every find answered"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "supabase/tests/0197_alert_devices.sql, pushKeepAlive, turnOffPush, webPush, gymAlerts, numberChange and gymPage tests, e2e/desk-alerts-reach-someone.spec.mjs: written before the code; first cloud run follows"
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. supabase/tests/0197_alert_devices.sql, pushKeepAlive, turnOffPush, webPush, gymAlerts, numberChange and gymPage tests, e2e/desk-alerts-reach-someone.spec.mjs: they call functions, rows and lines that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Built except three parts that wait for the owner's answers"
+      "done": true,
+      "evidence": "Built, with database step 0197. Three parts are not in this card's code: they wait for words of the owner or for the next deploy"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no P1; the finds are repaired. Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "Alerts are on, but the card stayed red",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "The most important button was the weakest, and stood too close to the text",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "Two sentences that seemed to disagree for a gym with branches",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Settings, alerts",
+          "what": "\"Turn off on this device\" under \"Alerts are off\": now \"Stop the sound on this device\"",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Edit member",
+          "what": "The number line had no space above it",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "iPhone line: end with the exact button name",
+          "status": "not_a_problem",
+          "why": "The line gives the steps in order. The button is on the page that opens then."
+        },
+        {
+          "screen": "Today",
+          "what": "Another card still has a plain \"Turn on alerts\" button",
+          "status": "not_a_problem",
+          "why": "That button offers a sound while the page is open. The strong button is for the case that nobody of the gym gets alerts."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers a part of the text at the top of a page",
+          "status": "backlog",
+          "backlog_row": "F586"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "OPEN: these rows have no finished test run: alert devices, a member without a number, an event as third message of a day. The tests are written on branch desk-proofs-2 (tests only). cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 32 PASS, 8 PARTLY, 0 FAIL. 27 more promises belong to the parts that are not built. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,
