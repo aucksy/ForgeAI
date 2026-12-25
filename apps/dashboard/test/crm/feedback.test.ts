@@ -427,6 +427,36 @@ describe('R-1320: my questions on every device', () => {
     });
   });
 
+  it('R-1323: the list of the person cannot be read: a reply to a question of this browser still comes; after 401 nothing is asked', async () => {
+    await signedIn(async (st) => {
+      senderId(st);
+      saveHistory([{ ...q('k1', 'Mine')[0], key: secretOf(1), waiting: false, id: 5 }], st);
+      const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const urls: string[] = [];
+      const box = (status: number) =>
+        (async (url: string) => {
+          urls.push(url);
+          return url === '/api/help/mine' ? Response.json({}, { status }) : Response.json({ items: [{ key: secretOf(1), id: 5, answer: '', ...replied(1000, 'Here it is.') }] });
+        }) as unknown as typeof fetch;
+      expect((await syncHelp(KEY, box(401), st))[0].reply).toBe('');
+      expect(urls).toEqual(['/api/help/mine']);
+      expect((await syncHelp(KEY, box(503), st))[0].reply).toBe('Here it is.');
+      expect(urls.slice(1)).toEqual(['/api/help/mine', '/api/help/replies']);
+      spy.mockRestore();
+    });
+  });
+
+  it('R-1323: "Did this solve it?" names the old number of this browser too, while it is kept', async () => {
+    await signedIn(async (st) => {
+      const old = senderId(st);
+      saveHistory([{ ...q('k1', 'Mine')[0], key: secretOf(1), waiting: false, id: 5 }], st);
+      await syncHelp(KEY, fakeFetch(200, { sender: ME, items: [] }).fn, st);
+      const f = fakeFetch(200, { ok: true });
+      expect(await rateHelp(5, 'yes', f.fn)).toBe(true);
+      expect(f.calls[0].body).toEqual({ id: 5, sender: ME, helped: 'yes', old });
+    });
+  });
+
   it('the server does not answer: the list and the numbers stay, and the log holds the status only', async () => {
     await signedIn(async (st) => {
       senderId(st);
@@ -442,7 +472,7 @@ describe('R-1320: my questions on every device', () => {
       }
       spy.mockRestore();
       expect(JSON.stringify([...st.m])).toBe(before);
-      expect(lines).toHaveLength(3);
+      expect(lines).toHaveLength(4); // 503 is asked a second way (R-1323), 401 is not
       expect(lines[0]).toContain('503');
       expect(lines.join(' ')).not.toMatch(/Private|session-key|secret-/);
     });

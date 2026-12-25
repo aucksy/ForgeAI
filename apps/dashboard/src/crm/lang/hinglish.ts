@@ -2472,6 +2472,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
   // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
   'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',
+  'The MettleUp team replied to you': 'MettleUp team ne aapko jawab diya hai',
+  'Questions you send to MettleUp show here, with their answers.': 'Aap MettleUp ko jo sawal bhejte hain, woh yahan jawab ke saath dikhte hain.',
+  'Questions you send from this browser show here, with their answers.': 'Is browser se bheje gaye sawal yahan jawab ke saath dikhte hain.',
   'Read the reply': 'Jawab padhein',
   // R-1244: a member under 18 (logic/guardian.ts).
   'Parent or guardian who agreed': 'Maata-pita ya guardian, jinhone haan kaha',

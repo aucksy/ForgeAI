@@ -825,4 +825,8 @@ test('R-1320: HQ says where the person reads the reply: the bell of the gym pane
   const page = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(page, /replySeenWords\(r\)/);
   assert.match(page, /replyWords\(res\.pushed, r\)/);
+  // R-1323: the gym of a panel question is what the browser says, so HQ says it so.
+  assert.match(page, /r\.source === 'admin' \? 'says it is ' : ''/);
+  // R-1323: after a gym is deleted its button is gone: a second press said "already closed" over the result.
+  assert.match(page, /row\.replaceChildren\(h\('strong', \{\}, 'Deleted /);
 });

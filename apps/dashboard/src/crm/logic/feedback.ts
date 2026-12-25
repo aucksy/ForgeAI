@@ -198,6 +198,20 @@ export function senderId(store: Store = browserStore(), scope: string = helpScop
   }
 }
 
+/**
+ * R-1323: the random number that this browser had before the person's own one, while it is kept: a question sent under it
+ * may not have moved yet, and the server looks for it under both.
+ */
+function oldNumber(): { old?: string } {
+  try {
+    const old = browserStore()?.getItem(`${OLD_SENDER_PREFIX}:${helpScope()}`);
+    return isSender(old) ? { old } : {};
+  } catch (e) {
+    console.warn('[feedback] no older browser id', e);
+    return {};
+  }
+}
+
 /** "Did this solve it?" One tap, kept beside the message. False when it could not be sent (logged). */
 export async function rateHelp(id: number, helped: 'yes' | 'no', fetcher: typeof fetch = fetch): Promise<boolean> {
   // R-319 item 10: the tap is kept with the question in "Your questions" too.
@@ -206,7 +220,7 @@ export async function rateHelp(id: number, helped: 'yes' | 'no', fetcher: typeof
     const res = await fetcher('/api/help/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, sender: senderId(), helped }),
+      body: JSON.stringify({ id, sender: senderId(), helped, ...oldNumber() }),
     });
     if (res.status !== 200) console.warn('[feedback] help rating answered', res.status);
     return res.status === 200;
@@ -337,7 +351,9 @@ export async function syncHelp(forgeKey: string, fetcher: typeof fetch = fetch, 
     });
     if (res.status !== 200) {
       console.warn('[help] your questions answered', res.status);
-      return readHistory(store);
+      // R-1323: the gym server is down or the box is not set up: at least the replies to this browser's own questions.
+      // 401 = the sign-in is over: nothing more is asked with this list.
+      return res.status === 401 || cleared !== before || helpScope() !== scope ? readHistory(store) : refreshHistory(fetcher, store);
     }
     const body = (await res.json()) as { sender?: unknown } | null;
     const person = body?.sender;

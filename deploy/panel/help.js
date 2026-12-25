@@ -587,6 +587,8 @@ export async function handleHelpMine(request, env, now = new Date(), { fetchImpl
 /**
  * POST /api/help/rate { id, sender, helped: 'yes' | 'no' } -> 200 { ok } | 400/404/405/503.
  * Only the install that sent the message may rate it (same sender id), and only once.
+ * R-1323: `old` = the random number this browser had before the person signed in; a question still stands under it until
+ * the first list of the person moved it.
  */
 export async function handleHelpRate(request, env) {
   if (request.method !== 'POST') return answer(405, { error: 'Use POST.' });
@@ -599,10 +601,11 @@ export async function handleHelpRate(request, env) {
   }
   const id = Number(body?.id);
   const sender = typeof body?.sender === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.sender) ? body.sender : '';
+  const old = typeof body?.old === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.old) && !body.old.startsWith('p-') ? body.old : sender;
   const helped = body?.helped === 'yes' || body?.helped === 'no' ? body.helped : '';
   if (!Number.isInteger(id) || id <= 0 || !sender || !helped) return answer(400, { error: 'Bad rating.' });
   try {
-    const r = await env.WEB.prepare("UPDATE feedback SET helped = ? WHERE id = ? AND sender = ? AND helped = ''").bind(helped, id, sender).run();
+    const r = await env.WEB.prepare("UPDATE feedback SET helped = ? WHERE id = ? AND sender IN (?, ?) AND helped = ''").bind(helped, id, sender, old).run();
     if (!r?.meta?.changes) return answer(404, { error: 'Not found.' });
   } catch (e) {
     console.error('[help] could not save the rating', e);

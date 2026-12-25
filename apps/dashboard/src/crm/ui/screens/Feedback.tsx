@@ -253,7 +253,7 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
     <Card style={{ marginTop: space.lg }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{H.title}</h2>
       {history.length === 0 ? (
-        <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{forgeKey ? H.emptySignedIn : H.empty}</p>
+        <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{t(forgeKey ? H.emptySignedIn : H.empty)}</p>
       ) : (
         history.map((q) => {
           const shows = questionShows(q, now);
