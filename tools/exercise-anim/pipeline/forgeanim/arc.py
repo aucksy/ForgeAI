@@ -73,16 +73,20 @@ def hinge(h, u):
         o["at"][0] = w[0]; o["handle"] = turned(w[1])
     if "back" in h:
         o["back"] = back_foot(h["back"], u)
+    if "front" in h:   # the left foot steps (lunges)
+        o["front"] = back_foot(h["front"], u)
     return o
 
 
 def back_foot(b, u):
     """A split stance (26 Dec 2026, split squats): the left foot stands in front as recipe "feet" says, the right one behind it as recipe "hinge" "back" says:
     {"pivot": [x, y, z] the point the foot turns about (the ball of the foot, or the instep on a bench), "ankle": [x, y, z] from there to the ankle joint of the flat foot,
-    "yaw": deg (minus = toes out), "knots": [[deg the heel is up, m the pivot rises], ...], "toes": share of the heel's angle the toes bend back (1 = they stay flat), "flat": deg at which the toes lie flat (0 = sole down on the floor, 180 = laces down on a bench), "knee": deg the knee points outward}"""
-    pitch, lift = track(b["knots"], u); p, w = math.radians(pitch), math.radians(b.get("yaw", 0)); x, y, z = b["ankle"]; q = b["pivot"]
+    "yaw": deg (minus = toes out), "knots": [[deg the heel is up, m the pivot rises], ...], "toes": share of the heel's angle the toes bend back (1 = they stay flat), "flat": deg at which the toes lie flat (0 = sole down on the floor, 180 = laces down on a bench), "knee": deg the knee points outward}
+    A foot that steps (26 Dec 2026, lunges; "back" = the right foot, "front" = the left one in the same form): each knot has a third number, m the pivot stands behind "pivot"
+    (minus = in front of it); a negative angle = the toes are up (landing on the heel), then the toes stay in line with the foot."""
+    pitch, lift, *move = track(b["knots"], u); p, w = math.radians(pitch), math.radians(b.get("yaw", 0)); x, y, z = b["ankle"]; q = b["pivot"]
     y, z = y * math.cos(p) - z * math.sin(p), y * math.sin(p) + z * math.cos(p)
-    return {"at": [q[0] + x * math.cos(w) - y * math.sin(w), q[1] + x * math.sin(w) + y * math.cos(w), q[2] + lift + z], "rot": [pitch, 0, b.get("yaw", 0)], "toes": (b.get("flat", 0) - pitch) * b.get("toes", 1), "knee": b["knee"]}
+    return {"at": [q[0] + x * math.cos(w) - y * math.sin(w), q[1] + x * math.sin(w) + y * math.cos(w) + (move[0] if move else 0), q[2] + lift + z], "rot": [pitch, 0, b.get("yaw", 0)], "toes": (b.get("flat", 0) - (max(0., pitch) if move else pitch)) * b.get("toes", 1), "knee": b["knee"]}
 
 
 def turned(deg):

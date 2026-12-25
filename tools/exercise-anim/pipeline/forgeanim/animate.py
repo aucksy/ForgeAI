@@ -371,7 +371,9 @@ class Clip:
         for s in R.SIDES:
             hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
             if s == "R" and "back" in q:   # a split stance: the right leg has its own knee and foot (26 Dec 2026)
-                a = math.radians(q["back"]["knee"]); f = q["back"]; pose = {**pose, "feet": {**pose["feet"], "R": {"at": f["at"], "rot": f["rot"]}}, "toes": {"R": f["toes"]}}
+                a = math.radians(q["back"]["knee"]); f = q["back"]; pose = {**pose, "feet": {**pose["feet"], "R": {"at": f["at"], "rot": f["rot"]}}, "toes": {**pose.get("toes", {}), "R": f["toes"]}}
+            if s == "L" and "front" in q:   # a lunge: the left foot steps
+                f = q["front"]; pose = {**pose, "feet": {**pose["feet"], "L": {"at": f["at"], "rot": f["rot"]}}, "toes": {**pose.get("toes", {}), "L": f["toes"]}}
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
         return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"], **({"handle": q["handle"]} if "handle" in q else {})}, "knees": knees}
 
@@ -1497,7 +1499,7 @@ class Clip:
         if self.spec.get("leg_solver") == "direct":
             fk_bones += [f"{b}.{s}" for b in self.LEG_BONES for s in R.SIDES]
         if "back" in self.spec.get("hinge", {}):   # a split stance: the back foot's toes
-            fk_bones += [f"toe{i}-1.R" for i in range(1, 6)]
+            fk_bones += [f"toe{i}-1.{s}" for s in ("RL" if "front" in self.spec["hinge"] else "R") for i in range(1, 6)]
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]
             fk_bones += girdle_bones

@@ -137,9 +137,9 @@ for f in range(n):
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], WM and WM["L"])); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
         if MOVE in BG.SPLITS:
             LG = {s: part["leg"] & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}; FO = {s: np.where(sw("foot", "toe") & LG[s])[0] for s in R.SIDES}
-            e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), deg(e_.x) % 360), WM, [t[1:] for t in solids]))
+            e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), (deg(e_.x) + 90) % 360 - 90), WM, [t[1:] for t in solids]))
             if ch.get("shoes") is not None and f % 3 == 0:   # the back shoe on its own
-                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); H = H[H[:, 0] < 0]; g_["shoe_R"] = min(float(BG.box(H, *t[1:]).min()) for t in solids) if solids else float(H[:, 2].min())
+                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); g_["shoe_L"] = float(H[H[:, 0] > 0][:, 2].min()); H = H[H[:, 0] < 0]; g_["shoe_R"] = min(float(BG.box(H, *t[1:]).min()) for t in solids) if solids else float(H[:, 2].min())
         if before is not None:   # how much the step of a skin point changes: a pop shows here
             jump = max(jump, float(np.linalg.norm(P - 2 * last + before, axis=1)[code >= 0].max()))
         before = last if last is not None else None
@@ -183,7 +183,7 @@ mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r 
 step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
 B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"] if not CURL else 0], B[at["end"]]; u = (hi - lo) / np.linalg.norm(hi - lo)
 off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
-drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in (R.SIDES if MOVE not in BG.SPLITS else "L") for i in range(3))   # a split stance: the back heel moves about the ball of its foot
+drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in (R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" else 0.   # a split stance: the back heel moves about the ball of its foot
 seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]]["bar_trunk"]
 CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("grip line off the bar, worst (deg)", both("axis"), both("axis") < 3),
           ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
@@ -208,7 +208,10 @@ elif CURL:
     if "other" in at:   # one arm after the other
         CHECKS += BG.alternate_checks(rows)
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))
-    if MOVE in BG.SPLITS and ch.get("shoes") is not None:
+    if MOVE in BG.SPLITS and "step" in BG.SPLITS[MOVE] and ch.get("shoes") is not None:   # a foot that steps: never under the floor, on it while it stands
+        s_ = BG.SPLITS[MOVE]["step"]; on = [a or b for a, b in zip(BG.stands(rows, s_, rows[0]), BG.stands(rows, s_, rows[curl_at["end"]]))]; v = [r["shoe_" + s_] for r, o in zip(rows, on) if o and "shoe_" + s_ in r]
+        CHECKS.append(("shoe of the stepping foot: lowest on any frame, highest while it stands (m)", (round(mn("shoe_" + s_), 4), round(max(v), 4)), -.006 < mn("shoe_" + s_) and max(v) < .008))
+    elif MOVE in BG.SPLITS and ch.get("shoes") is not None:
         CHECKS.append(("back shoe on the floor or bench, nearest point least / most (m)", (round(mn("shoe_R"), 4), round(mx("shoe_R"), 4)), (-.012 if solids else -.006) < mn("shoe_R") and mx("shoe_R") < .008))
 else:
     CHECKS += [(f"bar to the chest in pose {t} (m)", touch, -.006 < touch < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006),
