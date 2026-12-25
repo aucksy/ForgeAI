@@ -5,9 +5,9 @@
 appId: com.mettleup.app
 ---
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: '^Check in$'
+      FIND: "check-in"
 - tapOn:
     id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top

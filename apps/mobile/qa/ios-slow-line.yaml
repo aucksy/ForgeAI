@@ -46,9 +46,9 @@ appId: com.mettleup.app
     env:
       WAIT: "^Check in at QA Check-in Gym$"
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Check in$"
+      FIND: "check-in"
 - tapOn:
     id: "check-in"
 # in-view: the number question is the top of the check-in page as it opens
