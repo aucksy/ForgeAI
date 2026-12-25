@@ -1403,9 +1403,11 @@ export class CloudCrmData implements CrmData {
         // Money of this member that got no answer: from the same sheet it would be taken a second time.
         const twice = this.items.filter((i) => i.memberId === moneyFor && push(i) && !isReceiptCancel(i));
         await this.flushOutbox();
-        if (this.offlineSince !== null) throw new Error(OFFLINE_SAVE_WORDS);
+        const landed = twice.some((i) => !this.items.some((x) => x.id === i.id));
+        // Landed, and then the internet dropped: never "no internet", because then the same money is kept here to be sent again.
+        if (this.offlineSince !== null && !landed) throw new Error(OFFLINE_SAVE_WORDS);
         // Same rule as the in-memory push below: a save that got no answer just landed. Stop.
-        const lateSave = (hadPush && !this.items.some(push)) || twice.some((i) => !this.items.some((x) => x.id === i.id));
+        const lateSave = landed || (hadPush && !this.items.some(push));
         if (lateSave && !lateSaveIsSafe) {
           throw new Error(LATE_SAVE_WORDS);
         }
