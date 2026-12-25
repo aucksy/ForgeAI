@@ -201,7 +201,7 @@ test('the message "Couple and family" is not offered', async ({ page }) => {
   ];
   // Planned before the message was hidden: it still goes out, and can still be cancelled.
   server.messages = [
-    { id: 'old-1', kind: 'offer', title: 'Couple and family offer', body: 'Ask at the desk.', createdAt: '2026-10-16T09:00:00+05:30', recipients: 1, seen: 0, withdrawn: false, sendAt: '2026-10-18T09:00:00+05:30', toGroup: false, quiet: false },
+    { id: 'old-1', kind: 'offer', title: 'Train together offer', body: 'Ask at the desk.', createdAt: '2026-10-16T09:00:00+05:30', recipients: 1, seen: 0, withdrawn: false, sendAt: '2026-10-18T09:00:00+05:30', toGroup: false, quiet: false },
   ];
   const cancelled = [];
   await page.route(/\/rest\/v1\/rpc\/owner_withdraw_message/, (route) => {
@@ -228,9 +228,9 @@ test('the message "Couple and family" is not offered', async ({ page }) => {
   // The planned message.
   await expect(page.getByRole('main')).toContainText('Goes out 18 Oct 2026, 9:00 am · 1 member');
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Cancel Couple and family offer' }).tap();
+  await page.getByRole('button', { name: 'Cancel Train together offer' }).tap();
   await expect.poll(() => cancelled).toEqual(['old-1']);
-  await expect(page.getByRole('button', { name: 'Cancel Couple and family offer' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cancel Train together offer' })).toHaveCount(0);
 
   // An old address of the hidden message: the page opens, with nothing picked.
   await page.evaluate(() => {

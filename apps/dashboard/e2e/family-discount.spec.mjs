@@ -330,6 +330,7 @@ for (const look of LOOKS) {
     await expect(main(desk)).not.toContainText('Family discount');
 
     const save = action(card, 'Save family discount');
+    await expect(card.getByTestId('family-save')).toHaveCount(1);
     await action(card, '%').click();
     const percent = card.getByLabel('Percent off the plan price');
     await expect(card).toContainText('It is not taken off the joining fee or a PT plan.');
@@ -598,6 +599,7 @@ for (const look of LOOKS) {
     await see(exact(s, NOBODY));
     await expect(hits(s)).toHaveCount(0);
     await tall(action(s, 'Close search'));
+    await expect(s.getByTestId('family-close-search')).toHaveCount(1);
     await action(s, 'Close search').click();
     await expect(search(s)).toHaveCount(0);
     await expect(total(s)).toHaveText('₹2,000');
@@ -626,6 +628,7 @@ for (const look of LOOKS) {
     await see(exact(picked(s), 'Family discount with Ravi Kumar'));
     await received(s).fill('700');
     await tall(action(picked(s), 'Change person'));
+    await expect(picked(s).getByTestId('family-change-person')).toHaveCount(1);
     await action(picked(s), 'Change person').click();
     await typeName(s, 'Sita');
     await tapHit(s, SITA);
@@ -636,6 +639,7 @@ for (const look of LOOKS) {
     await expect(picked(s)).not.toContainText('Ravi');
 
     await tall(action(picked(s), 'Remove family discount'));
+    await expect(picked(s).getByTestId('family-remove')).toHaveCount(1);
     await action(picked(s), 'Remove family discount').click();
     await expect(picked(s)).toHaveCount(0);
     await expect(total(s)).toHaveText('₹2,000');

@@ -53,11 +53,12 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
           )}
           {sale.familyEmpty && <div style={amber}>{t('There is no amount in the discount box, so no discount is given.')}</div>}
           <Row gap={space.lg}>
-            <button type="button" onClick={() => setSearching(true)} style={linkButton}>
+            <button type="button" data-testid="family-change-person" onClick={() => setSearching(true)} style={linkButton}>
               {t('Change person')}
             </button>
             <button
               type="button"
+              data-testid="family-remove"
               onClick={() => {
                 setSearching(false);
                 sale.removeFamily();
@@ -121,7 +122,7 @@ function FamilySearch({ buyerId, onPick, onClose }: { buyerId: string | null; on
           {t('Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.')}
         </div>
       )}
-      <button type="button" onClick={onClose} style={linkButton}>
+      <button type="button" data-testid="family-close-search" onClick={onClose} style={linkButton}>
         {t('Close search')}
       </button>
     </div>

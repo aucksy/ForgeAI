@@ -1,0 +1,62 @@
+{
+ "id": "R-1209",
+ "title": "Family discount at the desk (pictures only)",
+ "lane": "full",
+ "family": "A discount that the desk types by hand, with nobody saying why or for whom",
+ "findings": [
+  "F314: family and couple discount"
+ ],
+ "approved_by": "Pictures only: his \"5A\", 24 Dec 2026 09:19. The build needs his answers to the 5 picks and his yes to the pictures.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/src/crm/ui/FamilyDiscountCard.tsx",
+  "apps/dashboard/src/crm/ui/forms/FamilyPick.tsx",
+  "apps/dashboard/src/crm/logic/familyDiscount.ts",
+  "apps/dashboard/src/crm/logic/messageTemplates.ts",
+  "apps/dashboard/e2e/family-discount.spec.mjs"
+ ],
+ "screens": [
+  "Gym panel: Plans, card Family discount",
+  "Gym panel: a sale, Give a discount",
+  "Gym panel: Messages & offers, Offers"
+ ],
+ "neighbour_screens": [],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/family-discount/proposal.md"
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": "design.md; real pictures come from this branch"
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": "review.md of the change"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
