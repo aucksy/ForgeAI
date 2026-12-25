@@ -146,6 +146,10 @@ class BetaReview(unittest.TestCase):
         self.assertEqual(steps[at]["if"], check["if"])
         self.assertEqual(steps[at]["if"], "inputs.read_only != 'true' && inputs.link_limit == ''")
 
+    def test_the_beta_review_can_ask_github_which_builds_are_watch_builds(self):
+        steps = {s.get("name"): s for s in load(BETA)["jobs"]["beta"]["steps"]}
+        self.assertEqual(steps["Notes, group and Beta App Review"]["env"]["GITHUB_TOKEN"], "${{ github.token }}")
+
 
 class AppleWatch(unittest.TestCase):
     """Task 2.6: the input `watch`. off, or no input at all, is the normal upload."""

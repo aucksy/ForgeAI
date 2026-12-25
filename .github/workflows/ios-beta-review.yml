@@ -74,6 +74,7 @@ jobs:
           GROUP: ${{ inputs.group }}
           READ_ONLY: ${{ inputs.read_only }}
           LINK_LIMIT: ${{ inputs.link_limit }}
+          GITHUB_TOKEN: ${{ github.token }} # R-1275: reads which builds are Apple Watch test builds
         run: |
           set -euo pipefail
           args=(--app "$APP_ID" --version "$VERSION" --group "$GROUP")
