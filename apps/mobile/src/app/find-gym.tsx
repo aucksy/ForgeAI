@@ -247,7 +247,8 @@ export default function FindGymScreen() {
       if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWa(r.start);
+      // The app-review number takes a code on the card, no WhatsApp message.
+      if (!r.start.review) openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -461,6 +462,7 @@ export default function FindGymScreen() {
           <WaCheckWaiting
             phase={phase}
             start={step.start}
+            reviewGym="find"
             title={FIND_GYM.waitingTitle}
             body={FIND_GYM.waitingBody}
             error={error}

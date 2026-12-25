@@ -13,7 +13,7 @@
  */
 import { create } from 'zustand';
 
-import { AccountError, ACCOUNT_WORDS, copyFailureWords } from '@/cloud/accountWords';
+import { AccountError, ACCOUNT_WORDS, appleLeftLine, copyFailureWords } from '@/cloud/accountWords';
 import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
@@ -35,6 +35,7 @@ import {
 } from '@/cloud/copySync';
 import { setMeta } from '@/db';
 import { unpackProfile, type ProfileRow } from '@/cloud/pack';
+import { onIphone } from '@/lib/onIphone';
 import type { OnboardingInput } from '@/onboarding/form';
 import type { WelcomeBack } from '@/onboarding/signFirst';
 import type { Goal } from '@/types/models';
@@ -88,6 +89,8 @@ interface AccountState {
   /** The phone forgot an account that is gone on the server (cloud/account.forgetDeadAccount): nobody is signed in. */
   accountForgotten: () => void;
   deleteAccount: () => Promise<string>;
+  /** The last delete left MettleUp's link at Apple (the erase shows how to remove it, DataCard.tsx). */
+  lastDeleteAppleLeft: boolean;
 }
 
 /** F237: the WhatsApp proof, the first name typed and the 10 digits (only the last 2 are kept). */
@@ -172,6 +175,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
   busy: false,
   note: null,
   welcomeProfile: null,
+  lastDeleteAppleLeft: false,
 
   takeSavedProfile: async () => {
     set({ welcomeProfile: null });
@@ -232,17 +236,18 @@ export const useAccount = create<AccountState>()((set, get) => ({
       if (await profileUnder18()) {
         // R-630 (design note 3a): "Sign in once" is allowed only to run the under-18 delete, which then signs out.
         // Nothing is brought back and nothing is sent: the copy stays paused and is never watched here.
-        const { readUnder18Job, runUnder18Job } = await import('@/cloud/under18Run');
+        const { noteUnder18AppleLeft, readUnder18Job, runUnder18Job } = await import('@/cloud/under18Run');
         const job = await readUnder18Job();
         if (job?.account === 'todo') {
           const account = await signInBy(opts);
           if (!account) return { kind: 'cancelled' };
+          if (opts.way === 'apple') await noteUnder18AppleLeft();
           const { useGymShop } = await import('@/shop/gymStore');
           const state = await runUnder18Job(useGymShop.getState().link ?? null);
           const { under18DeleteWords } = await import('@/cloud/ageRule');
           const { STAFF_LOGIN_WORDS } = await import('@/cloud/under18Job');
           const { thisPhoneOs } = await import('@/cloud/under18Ask');
-          const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, thisPhoneOs());
+          const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, thisPhoneOs(), (await readUnder18Job())?.appleLeft === true);
           // Signed out again when the delete went through; still signed in (and sending nothing) when it must retry.
           const { getStoredAccount } = await import('@/cloud/accountMeta');
           const left = await getStoredAccount();
@@ -430,16 +435,17 @@ export const useAccount = create<AccountState>()((set, get) => ({
   deleteAccount: async () => {
     // Review (25 Nov): never while a sign-in is running (its end starts a copy).
     if (get().busy) return '';
-    set({ busy: true, note: null });
+    set({ busy: true, note: null, lastDeleteAppleLeft: false });
     const look = deadAccountLook();
     if (look) await look;
     try {
       const { deleteAccount } = await import('@/cloud/account');
-      const what = await deleteAccount();
+      const { what, appleLeft } = await deleteAccount();
       stopWatchingCloudCopy();
       plusAfterSignOut();
-      const words = what === 'kept' ? ACCOUNT_WORDS.deletedKeptSignIn : ACCOUNT_WORDS.deleted;
-      set({ ...accountKnown(null), status: null, note: words });
+      const done = what === 'kept' ? ACCOUNT_WORDS.deletedKeptSignIn : ACCOUNT_WORDS.deleted;
+      const words = appleLeft ? `${done} ${appleLeftLine(onIphone())}` : done;
+      set({ ...accountKnown(null), status: null, note: words, lastDeleteAppleLeft: appleLeft });
       return words;
     } catch (e) {
       const words = e instanceof AccountError ? e.message : copyFailureWords('offline');

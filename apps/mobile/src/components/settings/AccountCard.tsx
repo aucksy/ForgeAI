@@ -98,7 +98,9 @@ export function AccountCard() {
     // R-899 (Apple 5.1.1(v)): with an Apple monthly or yearly plan on this iPhone, say that deleting does not stop it.
     const bought = useMemberPlan.getState().bought;
     const appleSubscription = onIphone() && iphonePaymentsLiveHere() && bought != null && bought.option !== 'lifetime';
-    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(appleSubscription), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
+    // Apple 5.1.1(v): an account made with Sign in with Apple: Apple's own screen comes after the tap.
+    const appleAccount = onIphone() && account?.way === 'apple';
+    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(appleSubscription, appleAccount), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
     await useAccount.getState().deleteAccount();
   };
 

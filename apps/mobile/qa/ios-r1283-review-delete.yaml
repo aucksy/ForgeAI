@@ -1,0 +1,150 @@
+# ios-store-review (R-1283), iPhone, test build only, no server and no Apple screen:
+#   1. the delete question of an account made with Sign in with Apple says that Apple asks next (Cancel: nothing is deleted);
+#   2. the app-review number in Find my gym: a code box in place of WhatsApp, a wrong code, the right code.
+# mettleup://qa-backup?lost=1&way=apple stores the made-up account; mettleup://qa-plan?find=review makes the next check a
+# made-up one for the review number (right code 123456). Apple's own sheet needs a real Apple ID: his TestFlight check.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the first screen of a fresh install, or the tab bar (always on screen)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 120000
+# in-view: the first screen of a fresh install, seen right above
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# 1. The delete question.
+- openLink: "mettleup://qa-backup?lost=1&way=apple"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "backup-stopped-sign-in"
+# in-view: brought into view right above
+- tapOn:
+    id: "backup-stopped-sign-in"
+# in-view: the screen title sits at the top of Settings, Backup and restore
+- extendedWaitUntil:
+    visible: "Backup and restore"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Delete my account$"
+# in-view: brought to the middle right above
+- tapOn: "^Delete my account$"
+# in-view: the question stands in front of the page
+- extendedWaitUntil:
+    visible: ".*Apple asks you to confirm.*"
+    timeout: 15000
+- takeScreenshot: ios-r1283-01-delete-question
+# in-view: a button of the question. NEVER tap "Delete account" here.
+- tapOn: "^Cancel$"
+# in-view: the question is gone
+- extendedWaitUntil:
+    notVisible: ".*Apple asks you to confirm.*"
+    timeout: 10000
+# 2. The review code box. Find my gym counts her as signed in: the made-up account above.
+- openLink: "mettleup://qa-plan?find=review"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# inside-ok: only the look of the code box; ios-gym-tab-join.yaml walks the real start of Find my gym
+- openLink: "mettleup://find-gym"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876500101"
+# in-view: the bar stands on the number pad, in front of the page
+- tapOn:
+    id: "pad-done-done-bar-find-gym"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+# in-view: brought into view right above
+- tapOn:
+    id: "find-gym-go"
+# in-view: the card takes the form's place at the top of the page; the app is still in front, so WhatsApp did not open
+- extendedWaitUntil:
+    visible:
+      id: "review-code-input"
+    timeout: 20000
+- assertNotVisible: "^Opening WhatsApp.*"
+- takeScreenshot: ios-r1283-02-code-box
+# in-view: seen right above
+- tapOn:
+    id: "review-code-input"
+- inputText: "111111"
+# in-view: the bar stands on the number pad, in front of the page
+- tapOn:
+    id: "pad-done-done-bar-review-code"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "review-code-verify"
+# in-view: brought into view right above
+- tapOn:
+    id: "review-code-verify"
+# in-view: the line stands right above the button that was tapped
+- extendedWaitUntil:
+    visible: "^That review code is wrong.*"
+    timeout: 15000
+- takeScreenshot: ios-r1283-03-wrong-code
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "review-code-input"
+# in-view: brought into view right above
+- tapOn:
+    id: "review-code-input"
+- eraseText: 10
+- inputText: "123456"
+# in-view: the bar stands on the number pad, in front of the page
+- tapOn:
+    id: "pad-done-done-bar-review-code"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "review-code-verify"
+# in-view: brought into view right above
+- tapOn:
+    id: "review-code-verify"
+# in-view: the row takes the place of the box at the top of the page
+- extendedWaitUntil:
+    visible:
+      id: "review-code-sent"
+    timeout: 15000
+- takeScreenshot: ios-r1283-04-verifying
+# The made-up check and the made-up account go off.
+- openLink: "mettleup://qa-plan?find=off"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://qa-backup?lost=0"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true

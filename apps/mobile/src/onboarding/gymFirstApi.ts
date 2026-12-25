@@ -862,7 +862,7 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     return;
   }
   // R-1081 F422: WhatsApp opens on its own in a moment (after the save below): "Opening WhatsApp…", never the send look.
-  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });
+  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: r.start.review ? null : Date.now() });
   const now = useGymFirst.getState();
   // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
   const saved = now.joined ? await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile, attempt: now.attempt }) : true;
@@ -871,6 +871,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     return;
   }
   startPoll(r.start.id);
+  // The app-review number takes a code on the card, no WhatsApp message (and `saveFailed` asks for one).
+  if (r.start.review) return;
   // R-972: the phone refused the save, so a closed app would lose this check: WhatsApp is not opened by itself; the
   // waiting card says to keep MettleUp open and to tap Open WhatsApp (the poll runs, so staying in the app works).
   if (!saved) {

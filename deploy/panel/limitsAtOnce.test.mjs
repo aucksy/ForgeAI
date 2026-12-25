@@ -484,3 +484,23 @@ test('every server file that writes a row of a counted table counts in the same 
   assert.ok(found >= 6, `only ${found} statements found: does this test still read them?`);
   assert.deepEqual(wrong, []);
 });
+
+test('R-1283: 30 wrong review codes at once: at most 20 are compared', quiet(async () => {
+  for (const [before, compared] of [[0, 20], [19, 1]]) {
+    const WEB = sqliteD1();
+    const env = { WEB, PHONE_CODE_SECRET: SECRET, WHATSAPP_APP_SECRET: 'fake', WHATSAPP_INBOUND_NUMBER: '919000099999', REVIEW_PHONE_CODE: '135791' };
+    const ask = async (path, body, ip) => {
+      const req = post(path, body, ip);
+      const r = await handlePhoneCode(req, env, new URL(req.url), async () => ({ status: 500 }), { now: NOW.getTime() });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const ids = [];
+    for (let i = 0; i < 7; i++) ids.push((await ask('/api/phone-code/inbound/start', { phone: '9000099999', purpose: 'member' }, ONE())).id);
+    const add = WEB.sqlite.prepare("INSERT INTO review_number_uses (at, what, ok) VALUES (?, 'code', 0)");
+    for (let i = 0; i < before; i++) add.run(NOW.getTime() - 1000);
+    const all = await atOnce(WEB, 30, (i) => ask('/api/phone-code/inbound/review', { id: ids[i % 7], code: '246802' }, OWN(i)));
+    assert.equal(all.filter((r) => r.status === 400 && r.error === 'WRONG_CODE').length, compared);
+    assert.equal(all.filter((r) => r.status === 429 && r.error === 'LOCKED').length, 30 - compared);
+    assert.equal(rows(WEB, 'review_number_uses', "what = 'code'"), 20);
+  }
+}));

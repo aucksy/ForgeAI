@@ -115,7 +115,11 @@ vi.mock('@/tracker/store/activeWorkoutStore', () => ({
 vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: { signOut: async () => null }, isErrorWithCode: () => false, statusCodes: {} }));
 vi.mock('@/cloud/drive', () => ({ forgetDriveConfigure: () => undefined }));
 vi.mock('@/cloud/copyLocal', () => ({ clearCopyTables: async () => undefined, wakeWaitingCopies: async () => undefined }));
-vi.mock('@/cloud/copyApi', () => ({ apiUnder18Delete: async () => ({ ok: true, data: 'deleted' }) }));
+// ios-store-review: the start check asks first whether the account is still there.
+vi.mock('@/cloud/copyApi', () => ({
+  apiUnder18Delete: async () => ({ ok: true, data: 'deleted' }),
+  apiAccountState: async () => ({ ok: true, data: { state: 'here' } }),
+}));
 vi.mock('@/shop/gymApi', () => ({ apiGymUnder18Delete: async () => ({ ok: true, data: null }) }));
 vi.mock('expo-apple-authentication', () => ({ getCredentialStateAsync: async () => h.appleState }));
 vi.mock('@/tracker/services/restCard', () => ({ setWatchLock: () => undefined }));
@@ -472,7 +476,7 @@ describe('F462 the rest', () => {
     const acc = read('store/accountStore.ts');
     expect(acc).toMatch(/function plusAfterSignOut\(\): void \{\n {2}void import\('@\/plan\/planSync'\)\n {4}\.then\(\(m\) => m\.followOwnedAfterAccountChange\(\)\)/);
     expect(acc).toMatch(/await signOutAccount\(\);\n\s+plusAfterSignOut\(\);/);
-    expect(acc).toMatch(/const what = await deleteAccount\(\);\n\s+stopWatchingCloudCopy\(\);\n\s+plusAfterSignOut\(\);/);
+    expect(acc).toMatch(/const \{ what, appleLeft \} = await deleteAccount\(\);\n\s+stopWatchingCloudCopy\(\);\n\s+plusAfterSignOut\(\);/);
     const gone = acc.slice(acc.indexOf('  accountForgotten: () => {'));
     expect(gone.slice(0, gone.indexOf('\n  },\n'))).toContain('plusAfterSignOut();');
   });

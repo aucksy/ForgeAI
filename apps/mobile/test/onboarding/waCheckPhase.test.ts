@@ -91,7 +91,7 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
   it('the gym verify screen reads openedAt from the store, set when WhatsApp opens and cleared when the save failed', () => {
     expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt)");
     const api = read('onboarding/gymFirstApi.ts');
-    expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });");
+    expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: r.start.review ? null : Date.now() });");
     expect(api).toContain('useGymFirst.setState({ saveFailed: true, openedAt: null });');
     expect(api).toMatch(/export function openWhatsApp\(start: CheckStart\): void \{\s*useGymFirst\.setState\(\{ openedAt: Date\.now\(\) \}\);/);
   });

@@ -49,6 +49,7 @@ vi.mock('@/cloud/copyLocal', () => ({
   wakeWaitingCopies: async () => undefined,
 }));
 vi.mock('@/cloud/copySync', () => ({
+  copySitting: async () => null,
   haltCopyAndWait: async () => h.haltOk,
   setCopyPaused: (p: boolean) => void h.paused.push(p),
   stopWatchingCloudCopy: () => void (h.watching = false),

@@ -7,6 +7,8 @@
 //        (R-448: an optional `lang: 'hinglish'` gives the next step in Hinglish)
 //   GET  /api/phone-code/inbound/status?id=<id>
 //        -> {ok, state: 'waiting'|'verified'|'wrong_number'|'expired'|'too_many', expiresAt?, hint?, proof?}
+//   POST /api/phone-code/inbound/review  {id, code}: the app-review number only (R-1283)
+//        -> {ok: true} | WRONG_CODE + triesLeft | LOCKED | NOT_REVIEW | OFF | TRY_AGAIN; then status gives the proof
 //   Meta's webhook (whatsappHook.js) hands each incoming message to inboundMessages() below.
 //
 // WHO PROVES WHAT. WhatsApp itself tells us the sender's number (value.messages[].from), and the webhook is only
@@ -28,8 +30,11 @@
 // WhatsApp and the Become a member page: purposes 'member' and 'join', F465). An address is its network form
 // (callerNet). There is no limit for a number alone (R-1188): a message to us costs nothing. Codes last 10 minutes; a
 // verified one never works again.
+// The app-review number (R-1283): our own business number, purpose 'member', takes the fixed code REVIEW_PHONE_CODE and no
+// WhatsApp message. No limit for the number; 20 wrong codes in 24 hours pause it. Each use is a row of review_number_uses.
 
 import { CODE_MINUTES, GRAPH_VERSION, LIMITS, MAX_WRONG, callerNet, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
+import { took } from './oneStep.js';
 import { markRobot } from './robotPhones.mjs';
 
 export const WA_PREFIX = 'MettleUp code';
@@ -38,6 +43,9 @@ const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const LIVE = "('waiting','wrong_number')";
+/** Wrong review codes of all people together in 24 hours; after them the review code pauses. */
+const REVIEW_WRONG_PER_DAY = 20;
+const NO_LIMIT = 1_000_000_000;
 
 // ------------------------------------------------------------------ pure helpers
 
@@ -86,6 +94,14 @@ export function inboundNumber(env) {
   if (/^[6-9]\d{9}$/.test(d)) return `91${d}`;
   return /^[1-9]\d{9,14}$/.test(d) ? d : null;
 }
+
+/** The app-review number (R-1283): our own business number as a 10-digit Indian mobile, or null. PURE. */
+export function reviewNumber(env) {
+  return /^91([6-9]\d{9})$/.exec(inboundNumber(env) ?? '')?.[1] ?? null;
+}
+
+/** The review code is switched on: the secret is exactly 6 digits. PURE. */
+export const reviewOn = (env) => /^\d{6}$/.test(String(env?.REVIEW_PHONE_CODE ?? ''));
 
 /** The 6-digit code after "MettleUp code" in a message, or null. Case, spaces, ":" or "-" do not matter. PURE. */
 export function parseCode(text) {
@@ -163,6 +179,7 @@ export async function inboundAvailable(env) {
 /** /api/phone-code/inbound/*. `now` in ms. */
 export async function handleInbound(request, env, path, url, { now = Date.now() } = {}) {
   if (path === '/api/phone-code/inbound/start') return start(request, env, now);
+  if (path === '/api/phone-code/inbound/review') return review(request, env, now);
   if (path === '/api/phone-code/inbound/status') {
     if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
     return status(env, url.searchParams.get('id') || '', now);
@@ -204,8 +221,10 @@ async function start(request, env, now) {
 
   const secret = env.PHONE_CODE_SECRET;
   const pk = await phoneKey(secret, phone);
+  const isReview = purpose === 'member' && reviewOn(env) && phone === reviewNumber(env);
   // F551: table phone_inbound marks our test robots; the limits (phone_code_asks) keep the plain key of phoneCode.js.
-  const rowKey = markRobot(phone, pk);
+  // An app reviewer sends no WhatsApp message, so the alarm must not count that try either.
+  const rowKey = isReview ? `robot-${pk}` : markRobot(phone, pk);
   // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) share 200
   // an hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
   // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
@@ -224,14 +243,25 @@ async function start(request, env, now) {
         ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?8) < ?9' +
         ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE ip_key = ?3 AND at > ?6) < ?10',
     )
-      .bind(now, askKey, ik, now - MIN, LIMITS.perMinute, now - HOUR, LIMITS.perHour, now - DAY, LIMITS.perDay, members ? LIMITS.perIpHourMembers : LIMITS.perIpHour)
+      .bind(
+        now,
+        askKey,
+        ik,
+        now - MIN,
+        isReview ? NO_LIMIT : LIMITS.perMinute,
+        now - HOUR,
+        isReview ? NO_LIMIT : LIMITS.perHour,
+        now - DAY,
+        isReview ? NO_LIMIT : LIMITS.perDay,
+        members ? LIMITS.perIpHourMembers : LIMITS.perIpHour,
+      )
       .run();
     const written = Number(ins?.meta?.changes ?? 0) === 1;
     const timesOf = async (column, key, since) =>
       (await env.WEB.prepare(`SELECT at FROM phone_code_asks WHERE ${column} = ? AND at > ?`).bind(key, since).all()).results.map((r) => Number(r.at));
     if (!written) {
       // Only now the times are read, to choose the words. BUSY_HERE says "this network", so it never reads as a fault of the number.
-      const over = limitFor({ phoneTimes: await timesOf('phone_key', askKey, now - DAY), ipTimes: await timesOf('ip_key', ik, now - HOUR) }, now, { members, busyCode: members }) ?? { error: 'TOO_SOON', retryAfter: 60 };
+      const over = limitFor({ phoneTimes: isReview ? [] : await timesOf('phone_key', askKey, now - DAY), ipTimes: await timesOf('ip_key', ik, now - HOUR) }, now, { members, busyCode: members }) ?? { error: 'TOO_SOON', retryAfter: 60 };
       return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
     }
     // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
@@ -253,11 +283,76 @@ async function start(request, env, now) {
     await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
       .run();
+    if (isReview) {
+      // No use without its log row: a fault here answers 503 below.
+      await env.WEB.prepare("INSERT INTO review_number_uses (at, what, ok, ip_key) VALUES (?, 'start', 1, ?)").bind(now, ik).run();
+      console.log('[review-number] start');
+    }
     console.log(`[phone-inbound] started purpose=${purpose}`);
-    return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
+    return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt, ...(isReview ? { review: true } : {}) });
   } catch (e) {
     console.error('[phone-inbound] D1 could not be used (apply D1 migration 0013)', e instanceof Error ? e.message : e);
     return answer(503, { error: 'NOT_AVAILABLE' });
+  }
+}
+
+/** R-1283: the fixed code of the app-review number, in place of a WhatsApp message. */
+async function review(request, env, now) {
+  const read = await readJson(request);
+  if (read.error) return refused(read.status, { error: 'BAD_REQUEST' }, read.error);
+  const number = reviewNumber(env);
+  if (!inboundConfigured(env) || !reviewOn(env) || !number) return refused(503, { error: 'OFF' }, 'the review code is switched off');
+  const id = String(read.body.id ?? '');
+  const code = String(read.body.code ?? '');
+  if (!/^[0-9a-f-]{36}$/.test(id) || !/^\d{6}$/.test(code)) return refused(400, { error: 'BAD_REQUEST' }, 'no id or no 6-digit code');
+  const secret = env.PHONE_CODE_SECRET;
+  const key = await idKey(secret, id);
+  try {
+    const row = await env.WEB.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').bind(key).first();
+    const mine = row && row.purpose === 'member' && sameText(String(row.phone_key), `robot-${await phoneKey(secret, number)}`);
+    if (!mine) return refused(400, { error: 'NOT_REVIEW' }, 'not a try of the review number');
+    // The first answer was lost: right already, so nothing is compared or counted.
+    if (row.state === 'verified') return answer(200, { ok: true });
+    if (!['waiting', 'wrong_number'].includes(stateOf(row, now))) return refused(400, { error: 'NOT_REVIEW' }, 'this try has ended');
+
+    // The guess is counted BEFORE the code is compared, in the statement that holds the limit: guesses at the same moment
+    // can never pass it together, and a database fault means no comparison. This row is also the log.
+    const ik = await ipKey(secret, `members:${callerNet(request.headers.get('CF-Connecting-IP') || 'unknown')}`);
+    const slot = await env.WEB.prepare(
+      "INSERT INTO review_number_uses (at, what, ok, ip_key) SELECT ?1, 'code', 0, ?2" +
+        " WHERE (SELECT COUNT(*) FROM review_number_uses WHERE what = 'code' AND ok = 0 AND at > ?3) < ?4",
+    )
+      .bind(now, ik, now - DAY, REVIEW_WRONG_PER_DAY)
+      .run();
+    if (!took(slot)) {
+      console.warn('[review-number] LOCKED');
+      return answer(429, { error: 'LOCKED' });
+    }
+
+    if (!sameText(code, String(env.REVIEW_PHONE_CODE))) {
+      const counted = await env.WEB.prepare(
+        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ?1 THEN 'dead' ELSE state END WHERE id_key = ?2 AND state IN ${LIVE} RETURNING wrong_msgs`,
+      )
+        .bind(MAX_WRONG, key)
+        .first();
+      console.warn('[review-number] code ok=0');
+      return answer(400, { error: 'WRONG_CODE', triesLeft: Math.max(0, MAX_WRONG - Number(counted?.wrong_msgs ?? MAX_WRONG)) });
+    }
+
+    // verified_at stays empty: the alarm reads its newest value as "a WhatsApp message arrived", and none did.
+    const box = await sealPhone(secret, key, number);
+    const done = await env.WEB.prepare(`UPDATE phone_inbound SET state = 'verified', sender_box = ? WHERE id_key = ? AND state IN ${LIVE}`).bind(box, key).run();
+    if (!took(done)) return refused(400, { error: 'NOT_REVIEW' }, 'this try has just ended');
+    try {
+      await env.WEB.prepare('UPDATE review_number_uses SET ok = 1 WHERE rowid = ?').bind(slot.meta.last_row_id).run();
+    } catch (e) {
+      console.warn('[review-number] the right code stays counted as a wrong one', e instanceof Error ? e.message : e);
+    }
+    console.log('[review-number] code ok=1');
+    return answer(200, { ok: true });
+  } catch (e) {
+    console.error('[review-number] D1 could not be used (apply D1 migration 0021)', e instanceof Error ? e.message : e);
+    return answer(503, { error: 'TRY_AGAIN' });
   }
 }
 
@@ -440,6 +535,12 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
     return 'no_code';
   }
   return 'none';
+}
+
+/** Daily clean-up (worker.js scheduled): the log of the app-review number is kept 1 year. Returns how many went. */
+export async function deleteOldReviewUses(db, nowMs = Date.now()) {
+  const r = await db.prepare('DELETE FROM review_number_uses WHERE at < ?').bind(nowMs - 365 * DAY).run();
+  return Number(r?.meta?.changes ?? 0);
 }
 
 /** Daily clean-up (worker.js scheduled): rows older than 2 days. Returns how many went. */

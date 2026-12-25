@@ -7,6 +7,8 @@
  * never kept the moment counts from now (also the safe side). An unknown age (null or 0) is not blocked.
  */
 
+import { appleLeftLine } from './accountWords';
+
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
 /** The India calendar day of `ms` as [year, month 1-12, day]. */
@@ -61,19 +63,17 @@ export function under18SheetBody(os: PhoneOs): string {
 
 /**
  * The backup line for each state. "Deleted" only once the server confirmed it. Words finalized by Claude with a
- * fresh review (owner rule 27 Nov 2026: he does not read privacy words).
+ * fresh review (owner rule 27 Nov 2026: he does not read privacy words). `appleLeft`: MettleUp's link at Apple is
+ * still there, so the done line says how to remove it.
  */
-export function under18DeleteWords(s: Under18DeleteState, os: PhoneOs = 'android'): string {
+export function under18DeleteWords(s: Under18DeleteState, os: PhoneOs = 'android', appleLeft = false): string {
   switch (s) {
     case 'deleted':
-      return `Deleted. MettleUp no longer keeps your workouts or account. Your gym still keeps its own member record of you. Your workouts are on this phone, and ${phoneBackupWords(os)}.`;
+      return `Deleted. MettleUp no longer keeps your workouts or account. Your gym still keeps its own member record of you. Your workouts are on this phone, and ${phoneBackupWords(os)}.${appleLeft ? ` ${appleLeftLine(os === 'ios')}` : ''}`;
     case 'offline':
       return 'Waiting for internet to delete your saved copy.';
     case 'signInNeeded':
-      // R-715: the sign-in here is Google, which iPhone does not have; name a way that works there.
-      return os === 'ios'
-        ? 'To delete your saved copy, sign in on the phone you used before, or write to us in Settings > Help and feedback.'
-        : 'Sign in once to delete your saved copy.';
+      return 'We cannot delete your saved copy while you are signed out. Sign in so we can delete it, or write to us in Settings > Help and feedback.';
     case 'failed':
       return "We couldn't delete your saved copy yet. We will try again the next time you open the app.";
     case 'pending':

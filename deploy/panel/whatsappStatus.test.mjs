@@ -336,3 +336,22 @@ test('worker.js serves it beside the webhook', async () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   assert.match(worker, /if \(url\.pathname === '\/api\/whatsapp\/status'\) return handleWhatsAppStatus\(request, env\);/);
 });
+
+test('R-1283: a try of the app-review number is no waiting person, and its code is no message that arrived', async () => {
+  const review = '9000099999';
+  for (const [last, down] of [[review, null], [person(40), 'silent']]) {
+    const s = setup({ REVIEW_PHONE_CODE: '135791' });
+    for (let i = 1; i < SILENT_PEOPLE; i++) await start(s, person(i), T0 - 30 * MIN);
+    const r = await start(s, last, T0 - 20 * MIN);
+    assert.equal(r.review, last === review ? true : undefined);
+    assert.equal((await read(s, T0)).body.down, down);
+  }
+  const s = setup({ REVIEW_PHONE_CODE: '135791' });
+  const real = await start(s, person(1), T0 - 40 * MIN);
+  await hook(s, textFrom(`91${person(1)}`, `MettleUp code ${real.code}`), T0 - 39 * MIN);
+  const r = await start(s, review, T0 - 5 * MIN);
+  const req = new Request('https://app.mettleup.fit/api/phone-code/inbound/review', { method: 'POST', body: JSON.stringify({ id: r.id, code: '135791' }) });
+  const done = await quietly(() => handleInbound(req, s.env, '/api/phone-code/inbound/review', new URL(req.url), { now: T0 - 4 * MIN }));
+  assert.deepEqual(await done.json(), { ok: true });
+  assert.equal((await read(s, T0)).body.heardAt, T0 - 39 * MIN);
+});

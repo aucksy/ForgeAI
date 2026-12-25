@@ -17,12 +17,25 @@
  */
 import { Platform } from 'react-native';
 
+import { onIphone } from '@/lib/onIphone';
+
 import type { StoredAccount } from './accountMeta';
 
 /** Apple's cancel code when she closes the sheet (expo-apple-authentication). */
 export const APPLE_CANCEL_CODE = 'ERR_REQUEST_CANCELED';
 /** Secure-store key for Apple's user id (kept on this phone only, for the start check). */
 export const APPLE_USER_KEY = 'apple_user_id';
+
+/** Apple's user id leaves this phone (every sign-out and account delete). Never throws; Android never had one. */
+export async function forgetAppleUserKey(): Promise<void> {
+  if (!onIphone()) return;
+  try {
+    const SecureStore = await import('expo-secure-store');
+    await SecureStore.deleteItemAsync(APPLE_USER_KEY);
+  } catch (e) {
+    console.warn('[account] the Apple user id could not be removed', e);
+  }
+}
 
 /** Apple's credential state names as numbers (AppleAuthenticationCredentialState). */
 export const APPLE_STATE = { REVOKED: 0, AUTHORIZED: 1, NOT_FOUND: 2, TRANSFERRED: 3 } as const;
@@ -99,22 +112,26 @@ export async function signInWithApple(onPicked?: () => void): Promise<StoredAcco
   }
   const metaName = (data.user.user_metadata as { full_name?: unknown } | undefined)?.full_name;
   const name = nameData?.full_name ?? (typeof metaName === 'string' && metaName.trim() ? metaName.trim() : null);
+  const adopted = await adoptSignIn(
+    { userId: data.user.id, email: data.user.email ?? cred.email ?? null, name, since: Date.now(), way: 'apple' },
+    ACCOUNT_WORDS.otherPerson,
+  );
+  // Only after the account was let in: a refused Apple ID of another person never stays on this phone.
   try {
     const SecureStore = await import('expo-secure-store');
     await SecureStore.setItemAsync(APPLE_USER_KEY, cred.user);
   } catch (e) {
     console.warn('[account] could not keep the Apple user id', e);
   }
-  return adoptSignIn(
-    { userId: data.user.id, email: data.user.email ?? cred.email ?? null, name, since: Date.now(), way: 'apple' },
-    ACCOUNT_WORDS.otherPerson,
-  );
+  return adopted;
 }
 
 /**
  * iPhone start: is the Apple sign-in still allowed? Only for an account signed in with Apple. Signs out (workouts
  * stay on the phone) only on "revoked" or "not found"; anything else, including an error, changes nothing.
- * Returns true when it signed out.
+ * "Revoked" can also mean that her delete went through and its answer was lost. Then the phone must also forget whose
+ * copy it holds, or her next sign-in is refused as "another person's workouts": so our server is asked first.
+ * Returns true when nobody is signed in any more.
  */
 export async function checkAppleSignInAtStart(): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
@@ -122,19 +139,27 @@ export async function checkAppleSignInAtStart(): Promise<boolean> {
     const { getStoredAccount } = await import('./accountMeta');
     const account = await getStoredAccount();
     if (!account || account.way !== 'apple') return false;
+    // Under 18: the link at Apple goes first, the delete can still wait for the internet, and it needs this sign-in.
+    if ((await (await import('./under18Run')).readUnder18Job())?.account === 'todo') return false;
     const SecureStore = await import('expo-secure-store');
     const appleUser = await SecureStore.getItemAsync(APPLE_USER_KEY);
     if (!appleUser) return false;
     const Apple = await import('expo-apple-authentication');
     const state = await Apple.getCredentialStateAsync(appleUser);
     if (!appleSignOutNeeded(state)) return false;
+    const { apiAccountState } = await import('./copyApi');
+    const there = await apiAccountState(account.userId, 8000);
+    if (!there.ok) {
+      console.warn('[account] Apple took this sign-in back, but the account could not be looked up; asked again at the next start');
+      return false;
+    }
+    if (there.data.state !== 'here') return (await import('./deadAccountLook')).lookForDeadAccount();
     const { signOutAccount } = await import('./account');
     await signOutAccount();
     // R-1132 (F462, D7b): nobody is signed in now: the account's Plus record goes at once, as after a sign-out in Settings.
     void import('@/plan/planSync')
       .then((m) => m.followOwnedAfterAccountChange())
       .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-out', e));
-    await SecureStore.deleteItemAsync(APPLE_USER_KEY);
     console.log('[account] Apple says this sign-in was taken back: signed out, workouts kept on this phone');
     return true;
   } catch (e) {

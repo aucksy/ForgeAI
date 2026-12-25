@@ -313,7 +313,9 @@ describe('iPhone plumbing (R-1057.md 3, 8)', () => {
     expect(a).toMatch(/signInAsync\(\{[\s\S]*?nonce: hashed/);
     expect(a).toMatch(/signInWithIdToken\(\{ provider: 'apple', token: cred\.identityToken, nonce: raw \}\)/);
     // the name is saved to the account before the phone keeps the account
-    expect(a.indexOf('auth.updateUser')).toBeLessThan(a.indexOf('return adoptSignIn('));
+    expect(a.indexOf('auth.updateUser')).toBeLessThan(a.indexOf('const adopted = await adoptSignIn('));
+    // ios-store-review: Apple's user id is kept only after the account was let in.
+    expect(a.indexOf('const adopted = await adoptSignIn(')).toBeLessThan(a.indexOf('setItemAsync(APPLE_USER_KEY'));
   });
   it('Apple start check signs out only on revoked or not found; a closed sheet is not an error', async () => {
     const ap = await import('@/cloud/appleSignIn');

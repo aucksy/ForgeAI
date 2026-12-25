@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, deleteOldReviewUses, idKey, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -563,3 +563,228 @@ test('F551: verifying goes on when the "heard" row cannot be written, and the fa
   assert.ok((await statusOf(s, r.body.id, { now: T0 + 2000 })).body.proof, 'verified as before');
   assert.equal(heardRows(s).length, 0);
 }));
+
+// ------------------------------------------------------------------ R-1283: the app-review number and its fixed code
+
+const REVIEW = '9000099999'; // BIZ without its 91
+const REVIEW_CODE = '135791'; // made up
+const WRONG = '246802';
+const NORMAL = '9876500101';
+const MINUTE = 60_000;
+const DAY_MS = 24 * 60 * MINUTE;
+const reviewSetup = (extra = {}) => setup({ REVIEW_PHONE_CODE: REVIEW_CODE, ...extra });
+const sendCode = (s, id, code, opts) => call(s, '/api/phone-code/inbound/review', { id, code }, opts);
+const uses = (s, where = '1 = 1') => s.WEB.sqlite.prepare(`SELECT * FROM review_number_uses WHERE ${where} ORDER BY rowid`).all().map((r) => ({ ...r }));
+const rowOf = async (s, id) => ({ ...s.WEB.sqlite.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').get(await idKey(SECRET, id)) });
+const reviewId = async (s, opts) => {
+  const r = await startFor(s, REVIEW, 'member', opts);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.review, true);
+  return r.body.id;
+};
+/** From now on each statement that matches fails, as when D1 is down for it. */
+const breakSql = (s, re) => {
+  const real = s.WEB.prepare;
+  s.WEB.prepare = (sql) => {
+    if (re.test(sql)) throw new Error('D1 is down');
+    return real(sql);
+  };
+};
+
+test('R-1283: a review start says so, is marked for the alarm, and leaves one log row', quiet(async () => {
+  const s = reviewSetup();
+  const id = await reviewId(s);
+  assert.match((await rowOf(s, id)).phone_key, /^robot-/);
+  const log = uses(s);
+  assert.equal(log.length, 1);
+  assert.deepEqual({ at: log[0].at, what: log[0].what, ok: log[0].ok }, { at: T0, what: 'start', ok: 1 });
+  assert.ok(log[0].ip_key);
+}));
+
+test('R-1283: six reviewers on one address in one minute all start, and the first one still verifies', quiet(async () => {
+  const s = reviewSetup();
+  const ids = [];
+  for (let i = 0; i < 6; i++) ids.push(await reviewId(s, { now: T0 + i * 1000 }));
+  assert.equal(new Set(ids).size, 6);
+  assert.deepEqual(await sendCode(s, ids[0], REVIEW_CODE, { now: T0 + 10_000 }), { status: 200, body: { ok: true } });
+  assert.equal((await statusOf(s, ids[5], { now: T0 + 11_000 })).body.state, 'waiting');
+}));
+
+test('R-1283 still works: 200 review starts an hour from one address, then BUSY_HERE', quiet(async () => {
+  const s = reviewSetup();
+  for (let i = 0; i < 200; i++) await reviewId(s, { now: T0 + i });
+  assert.deepEqual(await startFor(s, REVIEW, 'member', { now: T0 + 300 }), { status: 429, body: { error: 'BUSY_HERE' } });
+}));
+
+test('R-1283 still works: a normal number has no review key and keeps 1 a minute', quiet(async () => {
+  const s = reviewSetup();
+  const r = await startFor(s, NORMAL, 'member');
+  assert.equal(r.status, 200);
+  assert.ok(!('review' in r.body));
+  assert.equal((await startFor(s, NORMAL, 'member', { now: T0 + 1000 })).body.error, 'TOO_SOON');
+  assert.deepEqual(uses(s), []);
+}));
+
+test('R-1283: without the secret, or with one that is not 6 digits, it is a normal number and the review route is off', quiet(async () => {
+  for (const code of [undefined, '', '12345', '1234567', '12a456', ' 135791']) {
+    const s = setup({ REVIEW_PHONE_CODE: code });
+    const r = await startFor(s, REVIEW, 'member');
+    assert.equal(r.status, 200);
+    assert.ok(!('review' in r.body), String(code));
+    assert.equal((await startFor(s, REVIEW, 'member', { now: T0 + 1000 })).body.error, 'TOO_SOON');
+    assert.deepEqual(await sendCode(s, r.body.id, REVIEW_CODE), { status: 503, body: { error: 'OFF' } });
+    assert.equal((await rowOf(s, r.body.id)).state, 'waiting');
+    assert.deepEqual(uses(s), []);
+  }
+}));
+
+test('R-1283: the review code never opens another purpose, another number or an unknown id', quiet(async () => {
+  const s = reviewSetup();
+  const others = [];
+  for (const purpose of ['pin', 'signup', 'join']) {
+    const r = await startFor(s, REVIEW, purpose);
+    assert.equal(r.status, 200);
+    assert.ok(!('review' in r.body), purpose);
+    others.push(r.body.id);
+  }
+  // NORMAL is one of our test robots, so its row is marked 'robot-' too: the mark alone opens nothing.
+  others.push((await startFor(s, NORMAL, 'member')).body.id, (await startFor(s, OTHER, 'member')).body.id);
+  for (const id of others) {
+    const before = await rowOf(s, id);
+    assert.deepEqual(await sendCode(s, id, REVIEW_CODE), { status: 400, body: { error: 'NOT_REVIEW' } });
+    assert.deepEqual(await rowOf(s, id), before);
+  }
+  assert.deepEqual(await sendCode(s, crypto.randomUUID(), REVIEW_CODE), { status: 400, body: { error: 'NOT_REVIEW' } });
+  // The purpose is read by itself: a PIN reset stays closed also when its row has the mark of a review row.
+  const { phone_key: marked } = await rowOf(s, await reviewId(s));
+  for (const id of others.slice(0, 3)) {
+    s.WEB.sqlite.prepare('UPDATE phone_inbound SET phone_key = ? WHERE id_key = ?').run(marked, await idKey(SECRET, id));
+    assert.deepEqual(await sendCode(s, id, REVIEW_CODE), { status: 400, body: { error: 'NOT_REVIEW' } });
+    assert.equal((await rowOf(s, id)).state, 'waiting');
+  }
+  assert.equal(uses(s, "what = 'code'").length, 0);
+}));
+
+test('R-1283: a call that is not a 6-digit code for an id is refused before anything is read', quiet(async () => {
+  const s = reviewSetup();
+  const id = await reviewId(s);
+  for (const [i, c] of [['x', REVIEW_CODE], [undefined, REVIEW_CODE], [id, '12345'], [id, '1234567'], [id, '13579a'], [id, undefined]]) {
+    assert.deepEqual(await sendCode(s, i, c), { status: 400, body: { error: 'BAD_REQUEST' } });
+  }
+  assert.equal((await call(s, '/api/phone-code/inbound/review')).status, 405);
+  assert.equal(uses(s, "what = 'code'").length, 0);
+}));
+
+test('R-1283: the right code gives one member proof for the review number, and no "message arrived"', quiet(async () => {
+  const s = reviewSetup();
+  const id = await reviewId(s);
+  assert.deepEqual(await sendCode(s, id, REVIEW_CODE, { now: T0 + 1000 }), { status: 200, body: { ok: true } });
+  assert.equal((await rowOf(s, id)).verified_at, null);
+  assert.deepEqual(uses(s, "what = 'code'").map((r) => r.ok), [1]);
+  // The answer was lost: the same tap again is right, and is no second use.
+  assert.deepEqual(await sendCode(s, id, REVIEW_CODE, { now: T0 + 2000 }), { status: 200, body: { ok: true } });
+  assert.equal(uses(s, "what = 'code'").length, 1);
+  const got = await statusOf(s, id, { now: T0 + 3000 });
+  assert.equal(got.body.state, 'verified');
+  assert.deepEqual(got.body.proof.split('.').slice(0, 3), ['v1', 'member', REVIEW]);
+  assert.ok(!('proof' in (await statusOf(s, id, { now: T0 + 4000 })).body));
+}));
+
+test('R-1283: five wrong codes end the try, never as "a different number"; an ended or old try takes no code', quiet(async () => {
+  const s = reviewSetup();
+  const id = await reviewId(s);
+  for (const left of [4, 3, 2, 1, 0]) {
+    assert.deepEqual(await sendCode(s, id, WRONG), { status: 400, body: { error: 'WRONG_CODE', triesLeft: left } });
+    assert.equal((await statusOf(s, id)).body.state, left ? 'waiting' : 'too_many');
+  }
+  assert.deepEqual(await sendCode(s, id, REVIEW_CODE), { status: 400, body: { error: 'NOT_REVIEW' } });
+  const old = await reviewId(s, { now: T0 + 1000 });
+  assert.deepEqual(await sendCode(s, old, REVIEW_CODE, { now: T0 + 11 * MINUTE }), { status: 400, body: { error: 'NOT_REVIEW' } });
+  assert.equal(uses(s, "what = 'code'").length, 5);
+}));
+
+test('R-1283: 20 wrong codes in 24 hours pause it, also for the right code; right codes never use up the 20', quiet(async () => {
+  const s = reviewSetup();
+  for (let i = 0; i < 3; i++) assert.equal((await sendCode(s, await reviewId(s), REVIEW_CODE)).status, 200);
+  for (let row = 0; row < 4; row++) {
+    const ip = `10.0.7.${row}`;
+    const id = await reviewId(s, { ip });
+    for (let i = 0; i < 5; i++) assert.equal((await sendCode(s, id, WRONG, { ip })).body.error, 'WRONG_CODE');
+  }
+  const id = await reviewId(s, { ip: '10.0.8.1', now: T0 + MINUTE });
+  assert.deepEqual(await sendCode(s, id, REVIEW_CODE, { ip: '10.0.8.1', now: T0 + MINUTE }), { status: 429, body: { error: 'LOCKED' } });
+  assert.equal((await rowOf(s, id)).state, 'waiting');
+  assert.equal(uses(s, "what = 'code' AND ok = 0").length, 20);
+  const later = T0 + DAY_MS + MINUTE;
+  assert.deepEqual(await sendCode(s, await reviewId(s, { now: later }), REVIEW_CODE, { now: later }), { status: 200, body: { ok: true } });
+}));
+
+test('R-1283: no log row, no code: a database fault refuses the right code too, and other numbers go on', quiet(async () => {
+  const faults = [
+    (s) => s.WEB.sqlite.exec('DROP TABLE review_number_uses'),
+    (s) => breakSql(s, /review_number_uses/),
+  ];
+  for (const fault of faults) {
+    const s = reviewSetup();
+    const id = await reviewId(s);
+    fault(s);
+    assert.deepEqual(await sendCode(s, id, REVIEW_CODE), { status: 503, body: { error: 'TRY_AGAIN' } });
+    assert.equal((await rowOf(s, id)).state, 'waiting');
+    assert.ok(!('proof' in (await statusOf(s, id)).body));
+    assert.deepEqual(await startFor(s, REVIEW, 'member', { ip: '10.0.0.9' }), { status: 503, body: { error: 'NOT_AVAILABLE' } });
+    assert.equal((await startFor(s, NORMAL, 'member')).status, 200);
+  }
+}));
+
+test('R-1283: a fault after the guess was counted keeps it counted, and gives no proof', quiet(async () => {
+  for (const code of [REVIEW_CODE, WRONG]) {
+    const s = reviewSetup();
+    const id = await reviewId(s);
+    breakSql(s, /^UPDATE phone_inbound/);
+    assert.deepEqual(await sendCode(s, id, code), { status: 503, body: { error: 'TRY_AGAIN' } });
+    assert.equal((await rowOf(s, id)).state, 'waiting');
+    assert.deepEqual(uses(s, "what = 'code'").map((r) => r.ok), [0]);
+  }
+}));
+
+test('R-1283: no log line and no row holds the code, the number or the address', async () => {
+  const saved = [console.log, console.warn, console.error];
+  const lines = [];
+  console.log = console.warn = console.error = (...a) => lines.push(a.map(String).join(' '));
+  const s = reviewSetup();
+  try {
+    const id = await reviewId(s, { ip: '10.0.9.9' });
+    await sendCode(s, id, WRONG, { ip: '10.0.9.9' });
+    await sendCode(s, id, REVIEW_CODE, { ip: '10.0.9.9' });
+    await statusOf(s, id);
+    s.WEB.sqlite.prepare("UPDATE review_number_uses SET ok = 0 WHERE what = 'code'").run();
+    const add = s.WEB.sqlite.prepare("INSERT INTO review_number_uses (at, what, ok) VALUES (?, 'code', 0)");
+    for (let i = 0; i < 20; i++) add.run(T0);
+    assert.equal((await sendCode(s, await reviewId(s), WRONG)).body.error, 'LOCKED');
+  } finally {
+    [console.log, console.warn, console.error] = saved;
+  }
+  const said = lines.filter((l) => l.startsWith('[review-number]'));
+  for (const want of ['start', 'code ok=0', 'code ok=1', 'LOCKED']) assert.ok(said.includes(`[review-number] ${want}`), want);
+  const kept = JSON.stringify(uses(s));
+  for (const secret of [WRONG, REVIEW_CODE, REVIEW, '10.0.9.9']) {
+    assert.ok(!lines.join('\n').includes(secret), 'a log line holds it');
+    assert.ok(!kept.includes(secret), 'a row holds it');
+  }
+  assert.deepEqual(Object.keys(uses(s)[0]), ['at', 'what', 'ok', 'ip_key']);
+});
+
+test('R-1283: the log is kept 1 year', quiet(async () => {
+  const { WEB } = setup();
+  const add = WEB.sqlite.prepare("INSERT INTO review_number_uses (at, what, ok) VALUES (?, 'start', 1)");
+  add.run(T0 - 366 * DAY_MS);
+  add.run(T0 - 364 * DAY_MS);
+  assert.equal(await deleteOldReviewUses(WEB, T0), 1);
+  assert.deepEqual(uses({ WEB }).map((r) => r.at), [T0 - 364 * DAY_MS]);
+}));
+
+test('R-1283: worker.js cleans the log each night', async () => {
+  const { readFileSync } = await import('node:fs');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.match(worker.slice(worker.indexOf('async scheduled(')), /deleteOldReviewUses\(env\.WEB\)\.then\(/);
+});

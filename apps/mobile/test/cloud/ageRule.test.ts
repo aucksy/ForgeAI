@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { ageNow, isUnder18, under18DeleteWords, under18SheetBody } from '@/cloud/ageRule';
 import { eraseWaitsForUnder18 } from '@/cloud/under18Job';
 
@@ -74,6 +75,21 @@ describe('under18DeleteWords', () => {
   });
 });
 
+describe('ios-store-review: the under-18 lines', () => {
+  it('signed out: one line on both phones', () => {
+    for (const os of ['android', 'ios'] as const) {
+      expect(under18DeleteWords('signInNeeded', os)).toBe('We cannot delete your saved copy while you are signed out. Sign in so we can delete it, or write to us in Settings > Help and feedback.');
+    }
+  });
+  it('deleted, with the link at Apple still there: how to remove it on this phone; every other state has no Apple line', () => {
+    for (const [os, line] of [['ios', ACCOUNT_WORDS.appleLeftIphone], ['android', ACCOUNT_WORDS.appleLeftAndroid]] as const) {
+      expect(under18DeleteWords('deleted', os, true)).toBe(`${under18DeleteWords('deleted', os)} ${line}`);
+      for (const s of ['pending', 'offline', 'signInNeeded', 'failed'] as const) expect(under18DeleteWords(s, os, true)).toBe(under18DeleteWords(s, os));
+    }
+    expect(under18DeleteWords('deleted', 'ios')).not.toContain('Apple');
+  });
+});
+
 describe('eraseWaitsForUnder18 (R-630: erase must not drop an unfinished delete)', () => {
   it('lets the erase go on when there is no job or every part is done', () => {
     expect(eraseWaitsForUnder18(null)).toBeNull();
@@ -84,6 +100,6 @@ describe('eraseWaitsForUnder18 (R-630: erase must not drop an unfinished delete)
     const w = eraseWaitsForUnder18({ gym: 'todo', account: 'done', last: 'offline' });
     expect(w).toContain('Waiting for internet');
     expect(w).toContain('Try again after that');
-    expect(eraseWaitsForUnder18({ gym: 'none', account: 'todo', last: 'signInNeeded' })).toContain('Sign in once');
+    expect(eraseWaitsForUnder18({ gym: 'none', account: 'todo', last: 'signInNeeded' })).toContain('Sign in so we can delete it');
   });
 });

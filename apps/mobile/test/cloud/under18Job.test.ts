@@ -23,6 +23,9 @@ describe('newJob and parseJob', () => {
   it('reads back what it wrote, and a damaged value as nothing', () => {
     const j = { gym: 'done', account: 'todo', last: 'offline' } as const;
     expect(parseJob(JSON.stringify(j))).toEqual(j);
+    // The Apple mark: kept only when it is true, else no key at all.
+    expect(parseJob(JSON.stringify({ ...j, appleLeft: true }))).toEqual({ ...j, appleLeft: true });
+    for (const appleLeft of [false, 'true', 1, null]) expect(Object.keys(parseJob(JSON.stringify({ ...j, appleLeft })) ?? {})).toEqual(['gym', 'account', 'last']);
     expect(parseJob('{bad')).toBeNull();
     expect(parseJob('')).toBeNull();
   });
@@ -33,6 +36,12 @@ describe('stepJob', () => {
     const j = await stepJob(newJob(true, true), deps());
     expect(j).toEqual({ gym: 'done', account: 'done', last: null });
     expect(jobState(j)).toBe('deleted');
+  });
+
+  it('the Apple mark stays on the job through every try', async () => {
+    const first = await stepJob({ ...newJob(false, true), appleLeft: true }, deps({ accountDelete: async () => 'offline' }));
+    expect(first.appleLeft).toBe(true);
+    expect((await stepJob(first, deps())).appleLeft).toBe(true);
   });
 
   it('no internet keeps the job and says so; never "deleted"', async () => {

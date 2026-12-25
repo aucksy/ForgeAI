@@ -99,7 +99,7 @@ vi.mock('@/cloud/account', () => ({
   },
   deleteAccount: async () => {
     srv.deletes += 1;
-    return 'deleted';
+    return { what: 'deleted', appleLeft: false };
   },
 }));
 vi.mock('@/plan/planSync', () => ({ followOwnedAfterAccountChange: async () => void (srv.plusAsks += 1) }));

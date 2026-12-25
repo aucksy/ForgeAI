@@ -22,6 +22,8 @@ export interface CheckStart {
   /** "MettleUp code 123456. After you send this, go back to the MettleUp app." */
   waText: string;
   expiresAt: number;
+  /** The app-review number: a fixed code in place of the WhatsApp message (waitingMode). Never `false`: no key. */
+  review?: true;
 }
 
 export type CheckState = 'waiting' | 'verified' | 'wrong_number' | 'expired' | 'too_many';
@@ -50,7 +52,10 @@ export function checkStartFrom(raw: unknown): CheckStart | null {
     /^\d{8,15}$/.test(raw.waNumber) &&
     typeof raw.waText === 'string' &&
     typeof raw.expiresAt === 'number';
-  return ok ? { id: raw.id as string, code: raw.code as string, waNumber: raw.waNumber as string, waText: raw.waText as string, expiresAt: raw.expiresAt as number } : null;
+  if (!ok) return null;
+  const start: CheckStart = { id: raw.id as string, code: raw.code as string, waNumber: raw.waNumber as string, waText: raw.waText as string, expiresAt: raw.expiresAt as number };
+  if (raw.review === true) start.review = true;
+  return start;
 }
 
 const STATES: readonly CheckState[] = ['waiting', 'verified', 'wrong_number', 'expired', 'too_many'];
@@ -245,6 +250,68 @@ export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
   if (s === 'too_many') return 'Too many messages came from other numbers. Tap Start again.';
   if (hint === 'no_code') return 'The message arrived without its code. Send it again without changing it.';
   return null;
+}
+
+// ------------------------------------------------------------------ the app-review number (ios-store-review)
+
+/** The demo gym's code: the only gym where the review number takes its code. */
+export const REVIEW_GYM = '3A9DE2';
+
+/** Only a reviewer of Apple or Google reads these, so there is no Hinglish. */
+export const REVIEW_WORDS = {
+  intro: 'This phone number is for app review. Enter the 6-digit review code we gave you instead of verifying with WhatsApp.',
+  codeLabel: '6-digit review code',
+  verify: 'Verify',
+  wrong: 'That review code is wrong. Enter the 6-digit code we gave you and tap "Verify" again.',
+  off: 'We turned off the review code. Write to us at contact@mettleup.fit.',
+  paused: 'Review codes are paused for today. Write to us at contact@mettleup.fit.',
+  demoGymOnly: 'You can use the app review phone number only at the demo gym. Enter your own mobile number.',
+  signInFirst: 'Sign in with Apple or Google first. Then join the demo gym.',
+  ended: 'This review attempt has ended. Tap "Start again" and enter the code once more.',
+} as const;
+
+export type WaitingMode = 'whatsapp' | 'reviewCode' | 'reviewSignIn' | 'reviewRefused';
+
+/**
+ * What the waiting card shows. `reviewGym`: the code of the gym that she joins or verifies at, 'find' = Find my gym, null =
+ * a phone sign-in (its proof makes an account, so it never takes the review number, signed in or not). PURE.
+ */
+export function waitingMode(o: { review: boolean; reviewGym: string | null; signedIn: boolean }): WaitingMode {
+  if (!o.review) return 'whatsapp';
+  if (o.reviewGym === null) return 'reviewRefused';
+  if (!o.signedIn) return 'reviewSignIn';
+  return o.reviewGym === 'find' || o.reviewGym.toUpperCase() === REVIEW_GYM ? 'reviewCode' : 'reviewRefused';
+}
+
+/** The panel's answer to a review code (findGymApi sendReviewCode). */
+export type ReviewAnswer = { kind: 'ok' } | { kind: 'wrong'; triesLeft: number } | { kind: 'locked' | 'off' | 'notReview' | 'offline' | 'retry' };
+
+/** After an answer: the box with a line, the "Verifying your number…" row, or only a line because the box is over. PURE. */
+export function reviewAnswerShows(a: ReviewAnswer): { look: 'box' | 'sent' | 'ended'; line: string | null } {
+  switch (a.kind) {
+    case 'ok':
+      return { look: 'sent', line: null };
+    case 'wrong':
+      return a.triesLeft > 0 ? { look: 'box', line: REVIEW_WORDS.wrong } : { look: 'ended', line: REVIEW_WORDS.ended };
+    case 'notReview':
+      return { look: 'ended', line: REVIEW_WORDS.ended };
+    case 'locked':
+      return { look: 'ended', line: REVIEW_WORDS.paused };
+    case 'off':
+      return { look: 'ended', line: REVIEW_WORDS.off };
+    case 'offline':
+      return { look: 'box', line: checkProblemWords('OFFLINE') };
+    case 'retry':
+      return { look: 'box', line: checkProblemWords('TRY_AGAIN') };
+  }
+}
+
+/** The page's own line (its 3-second question) when it ends the review code box; null = the box stays. PURE. */
+export function reviewPollEnds(error: string | null): string | null {
+  if (error === null) return null;
+  // The server counts wrong review codes as it counts messages from other numbers.
+  if (error === stateWords('too_many')) return REVIEW_WORDS.ended;
+  return error === stateWords('expired') ? error : null;
 }
 
 /** The words for a search the gym server refused. PURE. */

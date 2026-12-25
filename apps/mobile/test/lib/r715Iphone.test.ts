@@ -123,11 +123,14 @@ describe('R-715 crash reports from iPhone reach the same place as Android', () =
 });
 
 describe('R-715 no dead button and no other store named on iPhone', () => {
-  it('the under-18 delete on iPhone points to the old phone or Help and feedback', async () => {
+  it('the under-18 delete while signed out: one line on both phones, with Help and feedback (ios-store-review)', async () => {
     const { under18DeleteWords } = await import('@/cloud/ageRule');
-    expect(under18DeleteWords('signInNeeded', 'ios')).toMatch(/old phone|used before/);
     expect(under18DeleteWords('signInNeeded', 'ios')).toContain('Help and feedback');
-    expect(under18DeleteWords('signInNeeded', 'android')).toBe('Sign in once to delete your saved copy.');
+    expect(under18DeleteWords('signInNeeded', 'ios')).toBe(under18DeleteWords('signInNeeded', 'android'));
+    // iPhone has both ways (R-1057), Android has Google: no dead button.
+    const card = read('components/settings/Under18Status.tsx');
+    expect(card).toMatch(/\{iphone \? <GhostButton label=[^\n]*'Sign in with Apple'[^\n]*signIn\('apple'\)/);
+    expect(card).toContain("iphone ? 'Sign in with Google' : 'Sign in once to delete'");
   });
 
   it('a newer backup says App Store on iPhone, Play Store on Android', async () => {

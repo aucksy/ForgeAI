@@ -65,7 +65,7 @@ export const ACCOUNT_WORDS = {
   deleted:
     'We deleted your MettleUp account. We keep a hidden copy of your saved data for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your workouts stay on this phone. If you joined a gym, that gym keeps its own records about you.',
   deletedKeptSignIn:
-    'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your Google sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
+    'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
   /** Settings (Google and Apple). */
   otherPerson:
     'This phone has another person’s workouts. To use a different account, first erase this phone in Settings → "Erase or start over".',
@@ -84,11 +84,28 @@ export const ACCOUNT_WORDS = {
   couldNotSignIn: 'Could not sign in with Google. Check your internet and try again.',
   /** R-899 (Apple 5.1.1(v)): delete account on an iPhone with an Apple subscription running. Owner-approved words. */
   deleteAppleLine: 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple Account settings, or Apple keeps charging you.',
+  // ios-store-review (Apple 5.1.1(v)): the delete questions. Each names the button of its own question.
+  deleteAppleConfirm: 'When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".',
+  deleteAppleConfirmErase: 'When you tap "Delete my account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".',
+  deleteAppleConfirmUnder18: 'When you tap "Delete and continue", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".',
+  appleClosed: 'We did not delete your account because you closed Apple\'s screen. To delete it, tap "Delete my account" again and confirm with Apple.',
+  appleLeftIphone:
+    'We could not remove MettleUp from "Sign in with Apple". To remove it yourself, open iPhone Settings, tap your name, then "Sign-In & Security", then "Sign in with Apple", then MettleUp, and stop using it.',
+  appleLeftAndroid:
+    'Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it.',
 } as const;
 
-/** R-899: the delete-account question's body; with an Apple subscription running (iPhone), Apple's line after it. PURE. */
-export function deleteAccountBody(appleSubscription: boolean): string {
-  return appleSubscription ? `${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}` : ACCOUNT_WORDS.deleteBody;
+/**
+ * R-899: the delete-account question's body; for an Apple account on iPhone, what Apple asks next; with an Apple
+ * subscription running (iPhone), Apple's line after it. PURE.
+ */
+export function deleteAccountBody(appleSubscription: boolean, appleAccount = false): string {
+  return [ACCOUNT_WORDS.deleteBody, appleAccount ? ACCOUNT_WORDS.deleteAppleConfirm : '', appleSubscription ? ACCOUNT_WORDS.deleteAppleLine : ''].filter(Boolean).join(' ');
+}
+
+/** After a delete that left MettleUp's link at Apple: how she removes it, on this phone. PURE. */
+export function appleLeftLine(iphone: boolean): string {
+  return iphone ? ACCOUNT_WORDS.appleLeftIphone : ACCOUNT_WORDS.appleLeftAndroid;
 }
 
 /** R-1132: the refusal ("This phone has another person’s workouts. ...") for a phone that holds no workout. PURE. */

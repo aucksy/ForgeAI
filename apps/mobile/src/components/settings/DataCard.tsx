@@ -28,7 +28,7 @@ import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { DangerLink, PlainLink } from '@/components/DangerLink';
-import { ACCOUNT_WORDS } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, appleLeftLine } from '@/cloud/accountWords';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Badge } from '@/components/LookBadge';
@@ -36,6 +36,8 @@ import { LAST_USER_KEY } from '@/cloud/accountMeta';
 import { getMeta } from '@/db';
 import { FEATURES } from '@/lib/features';
 import { success, thud, warn } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
+import { tell } from '@/lib/tell';
 import { countOwnWorkouts } from '@/onboarding/db/dataActions';
 import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
 import { eraseGymNote, healthConnectWasUsed } from '@/onboarding/eraseDevice';
@@ -144,6 +146,9 @@ export function DataCard() {
   const [choosing, setChoosing] = useState<{ hc: boolean; driveUsed: boolean; gymName: string | null } | null>(null);
   // A fast double tap must not open two questions (A5 audit): set before the first await.
   const asking = useRef(false);
+  // The account is deleted, but MettleUp's link at Apple is not: how she removes it. Kept over "Try again", because the
+  // account is not deleted a second time.
+  const appleLine = useRef<string | null>(null);
 
   // A Drive restore or a history import can have replaced demo data with real data
   // since boot; re-read so the badge and the buttons tell the truth.
@@ -185,6 +190,7 @@ export function DataCard() {
    */
   const runErase = async (scope: EraseScope | null, opts: { lastTry?: boolean } = {}): Promise<void> => {
     const lastTry = opts.lastTry === true;
+    if (!lastTry) appleLine.current = null;
     setWorking('erase');
     setProblem(null);
     setRetry(null);
@@ -207,13 +213,20 @@ export function DataCard() {
         const said = await useAccount.getState().deleteAccount();
         if (useAccount.getState().account != null) {
           thud();
+          // She closed Apple's screen: the line already says what to tap, so no "Try again".
+          if (said === ACCOUNT_WORDS.appleClosed) {
+            setProblem(said);
+            return;
+          }
           setProblem(ERASE_WORDS.accountNotDeleted);
           setRetry({ scope, phoneTouched: false });
           return;
         }
         // R-704 (G2): the server kept the sign-in because the gym also uses it, so "Your account is deleted."
         // would not be true; "This phone is cleared." is.
-        if (said === ACCOUNT_WORDS.deletedKeptSignIn) doneScope = 'phone';
+        // An Apple line can follow the kept words.
+        if (said.startsWith(ACCOUNT_WORDS.deletedKeptSignIn)) doneScope = 'phone';
+        appleLine.current = useAccount.getState().lastDeleteAppleLeft ? appleLeftLine(onIphone()) : null;
       }
       // Audit H1: leave Settings only once the erase is over (just before the navigator unmounts,
       // so a re-onboarded member lands on Workout, not here). All gone: the short done line first.
@@ -224,8 +237,10 @@ export function DataCard() {
         if (kept.length === 0) {
           success();
           setDone(eraseDoneLine(doneScope));
-          await new Promise((r) => setTimeout(r, DONE_LINE_MS));
         }
+        // 40 words cannot be read in the short wait: a notice that she closes, before the welcome opens.
+        if (appleLine.current) await tell(eraseDoneLine(doneScope), appleLine.current);
+        else if (kept.length === 0) await new Promise((r) => setTimeout(r, DONE_LINE_MS));
         router.dismissTo('/workout');
       };
       phoneTouched = true;
@@ -294,9 +309,12 @@ export function DataCard() {
         setWorking(null);
       }
       const startOver = scope === 'phone';
+      const body = eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope, ...left });
+      // Apple 5.1.1(v): an account made with Sign in with Apple: Apple's own screen comes after the tap.
+      const appleAccount = scope === 'phone-and-account' && onIphone() && useAccount.getState().account?.way === 'apple';
       const ok = await askConfirm({
         title: startOver ? ERASE_WORDS.startOverTitle : ERASE_WORDS.deleteTitle,
-        body: eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope, ...left }),
+        body: appleAccount ? `${body} ${ACCOUNT_WORDS.deleteAppleConfirmErase}` : body,
         confirmLabel: startOver ? ERASE_WORDS.startOverConfirm : ERASE_WORDS.deleteConfirm,
         destructive: true,
       });

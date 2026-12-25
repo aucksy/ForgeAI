@@ -1,6 +1,6 @@
 # Proposal: the iPhone app passes Apple's review (change ios-store-review)
 
-Tracker rows: F464 (parts 1 and 3; part 2 = R-1062, see question 1), T155 (part 4), F356 (part 5, added by the launch
+Card: R-1283. Tracker rows: F464 (parts 1 and 3; part 2 = R-1062, see question 1), T155 (part 4), F356 (part 5, added by the launch
 blockers chat 21 Dec 2026), T55 (stale row, closed here). Source of the blockers: docs/ios/APP-STORE-LISTING.md
 section 2 "BLOCKERS", docs/designs/R-1057.md sections 7.7, 8.1, 8.2, 8.5. Plan base: origin/main cad85052d (21 Dec 2026).
 
@@ -30,12 +30,13 @@ launch the app." The launch check found that the iPhone app cannot go to Apple's
   (wrong since iPhone has its own sign-in). It says "We cannot delete your saved copy while you are signed out. Sign in
   so we can delete it, or write to us in Settings > Help and feedback." On iPhone it shows two buttons: "Sign in with
   Apple" and "Sign in with Google" (today the iPhone shows no button there).
-- The "Erase everything" path in Settings > Your data gets the same Apple confirm and the same lines.
+- The "Erase everything" path in Settings > Your data gets the same Apple confirm and the same lines. There the Apple line is a
+  notice that she closes, so that she has time to read it.
 
-**What changes for Apple's reviewer (and Google's).** The reviewer joins the demo gym (code 3A9DE2) and types our review
+**What changes for Apple's reviewer (and Google's).** The reviewer joins the demo gym (code <demo gym code>) and types our review
 number. Instead of "send a WhatsApp message" (impossible for a reviewer), the app shows a code box. The right review
-code verifies the number. Only this one number gets the box, only for the demo gym, and every use is logged (no code in
-the log). A wrong code is refused; after 20 wrong codes in one day the box stops until the next day. The review number
+code verifies the number. Only this one number gets the box, the app shows it only for the demo gym, and every use is logged
+(no code in the log, kept 1 year; the privacy notice says so). A wrong code is refused; too many wrong codes pause the box. The review number
 can never become a phone sign-in. Android shows the same box; telling Google Play's reviewer about it is a separate
 follow-up row.
 
@@ -45,7 +46,7 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 **Before and after words (no new design: no new screen; see Gate).**
 | Where | Today | After |
 |---|---|---|
-| iPhone delete question, Apple account | (only the delete line) | adds: "When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple"." |
+| iPhone delete question, Apple account | (only the delete line) | adds: "When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple"." (the erase and under-18 questions name their own button) |
 | iPhone, Apple sheet closed at delete | (does not exist) | "We did not delete your account because you closed Apple's screen. To delete it, tap "Delete my account" again and confirm with Apple." |
 | iPhone done line, Apple not reached | (does not exist) | adds: "We could not remove MettleUp from "Sign in with Apple". To remove it yourself, open iPhone Settings, tap your name, then "Sign-In & Security", then "Sign in with Apple", then MettleUp, and stop using it." |
 | Android done line, account with an Apple link | (does not exist) | adds: "Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it." |
@@ -69,11 +70,14 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 - Apple Developer (simpleapps108 window): make one "Sign in with Apple" key for the app com.mettleup.app, then put the
   key file and its 10-letter Key ID into the "Add a key" box (APPLE_SIGNIN_KEY, APPLE_SIGNIN_KEY_ID). Without it the
   delete still works, but Apple's link is not removed, and Apple can refuse the app. About 3 minutes. After the deploy,
-  a self-test on our server proves the key works with Apple; the new privacy words go live only after it says "ok".
+  a self-test on our server proves the key works with Apple; the new privacy words about Apple go live only after it says "ok" and an
+  iPhone build with this change is on TestFlight.
 - Pick a 6-digit review code and put it in the "Add a key" box as REVIEW_PHONE_CODE. You paste the same code into App
   Store Connect's review notes at submission.
 - Your yes, naming it, for one live database change: a new table "review_number_uses" in the Cloudflare D1 database
   forgeai-web (the log of every review-code use). No member data.
+- Your yes, naming it, for one clean-up while Apple reviews: if wrong codes pause the review code, we clear the wrong-code
+  rows of the previous 24 hours from that same table, so that Apple's reviewer can go on. No member data.
 - After the build: a 2-minute check on your iPhone (TestFlight): delete a test Apple account and see MettleUp leave
   iPhone Settings > your name > Sign-In & Security > Sign in with Apple; share one workout picture; join the demo gym
   with the review number and code. The App Store submission waits for this check.
@@ -104,8 +108,8 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 - What we do not build: no stored Apple tokens, no HQ retry list, no Apple server-to-server notices, no new screens.
 - Cost and risk: Full lane (login, member data). Three Worker routes in one new Worker file, one review route in the
   phone-code file, one D1 table, app changes in
-  the delete path, the verify card and the share sheet. The verify card and two server files are shared with changes
-  1a and F396: this change is built after they land (design.md "Shared files").
+  the delete path, the verify card and the share sheet. The changes that shared files with this one (1a, F396) are in the
+  code now, so nothing waits (design.md "Shared files").
 
 ## Agreed-behaviour lock
 
@@ -114,8 +118,8 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 | L1 | Deleting an account cancels the Apple sign-in at Apple (5.1.1(v)); always, also when the login is kept for a gym role | R-1057 sections 7.7 and 8.1, his plan go-ahead 14 Dec 2026 ("go ahead and follow the aisd framework and build it") |
 | L2 | The delete never waits on Apple: if Apple cannot be reached, the delete still goes ahead | R-1057 section 8.2, 14 Dec 2026 |
 | L3 | The under-18 delete also cancels the Apple link | R-1057 section 7.7, 14 Dec 2026 |
-| L4 | Review number: one number, a fixed code kept as a Worker secret REVIEW_PHONE_CODE through the "Add a key" box, only for the demo gym 3A9DE2, every use logged; nothing else accepts a fixed code | R-1057 section 8.5; APP-STORE-LISTING.md section 2 item 3, 15 Dec 2026 |
-| L5 | Apple's reviewer signs in with their own Apple ID; demo gym code 3A9DE2 (Crispy Curves, a test gym) | R-1057 8.5; listing section 2, 15 Dec 2026 |
+| L4 | Review number: one number, a fixed code kept as a Worker secret REVIEW_PHONE_CODE through the "Add a key" box, only for the demo gym <demo gym code>, every use logged; nothing else accepts a fixed code | R-1057 section 8.5; APP-STORE-LISTING.md section 2 item 3, 15 Dec 2026 |
+| L5 | Apple's reviewer signs in with their own Apple ID; demo gym code <demo gym code> (Crispy Curves, a test gym) | R-1057 8.5; listing section 2, 15 Dec 2026 |
 | L6 | No Apple sign-in on Android | his change, R-1057 section 9.1, 14 Dec 2026 |
 | L7 | The delete keeps the workouts on the phone; the account copy is kept hidden 7 days | today's delete words (R-680), live |
 | L8 | A member verifies with WhatsApp; never "check" for that step | CLAUDE.md words rule |
@@ -128,7 +132,7 @@ rows F464, T155, T55, T165, F356, openspec/specs (no spec covers account delete,
 ## Roles and surfaces
 
 Member (Android, iPhone), Apple's and Google's app reviewers, gym owner and desk of the demo gym only (one list member
-added), HQ (nothing). Surfaces: member app, panel Worker (two routes), Cloudflare D1 forgeai-web (one table), Supabase
+added), HQ (nothing). Surfaces: member app, panel Worker (four routes), Cloudflare D1 forgeai-web (one table), Supabase
 (read only: the auth user's identities, through the member's own sign-in), Apple's sign-in servers, legal pages, help.
 No watch: the watches have no delete, verify or share picture.
 

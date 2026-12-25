@@ -83,7 +83,7 @@ describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () =>
       'We deleted your MettleUp account. We keep a hidden copy of your saved data for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your workouts stay on this phone. If you joined a gym, that gym keeps its own records about you.',
     );
     expect(ACCOUNT_WORDS.deletedKeptSignIn).toBe(
-      'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your Google sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
+      'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
     );
   });
 

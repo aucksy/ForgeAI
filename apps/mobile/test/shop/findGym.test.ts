@@ -17,8 +17,13 @@ import {
   findAnswerFrom,
   findProblemWords,
   firstNameOf,
+  REVIEW_GYM,
+  REVIEW_WORDS,
+  reviewAnswerShows,
+  reviewPollEnds,
   showWaNumber,
   stateWords,
+  waitingMode,
   whatsAppLink,
 } from '@/shop/findGym';
 
@@ -31,6 +36,11 @@ describe('the WhatsApp check', () => {
     expect(checkStartFrom({ ...s, waNumber: '+91 90000' })).toBeNull();
     expect(checkStartFrom({ ...s, id: 'x' })).toBeNull();
     expect(checkStartFrom(null)).toBeNull();
+  });
+  it('ios-store-review: `review: true` is kept; negative: any other value gives no key at all', () => {
+    const s = { id: ID, code: '482913', waNumber: '919000099999', waText: 'MettleUp code 482913.', expiresAt: 1 };
+    expect(checkStartFrom({ ...s, review: true })).toEqual({ ...s, review: true });
+    for (const review of [false, 'true', 1, null, undefined]) expect(Object.keys(checkStartFrom({ ...s, review }) ?? {})).toEqual(Object.keys(s));
   });
   it('a status: odd = still waiting; the proof only when real', () => {
     expect(checkStatusFrom({ state: 'verified', proof: 'p.member.9876500461.111.nonce' })).toEqual({ state: 'verified', proof: 'p.member.9876500461.111.nonce' });
@@ -125,5 +135,51 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
       ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
+  });
+});
+
+// ios-store-review (design B3): the app-review number takes a fixed code, only for a signed-in member at the demo gym.
+describe('the review number', () => {
+  it('negative: every other number keeps the WhatsApp card, whatever the page and the account', () => {
+    for (const reviewGym of [null, 'find', REVIEW_GYM, 'IRONPA']) for (const signedIn of [true, false]) expect(waitingMode({ review: false, reviewGym, signedIn })).toBe('whatsapp');
+  });
+  it('the code box: signed in, at the demo gym (any capitals) or in Find my gym', () => {
+    expect(REVIEW_GYM).toBe('3A9DE2');
+    for (const reviewGym of ['3A9DE2', '3a9de2', 'find']) expect(waitingMode({ review: true, reviewGym, signedIn: true })).toBe('reviewCode');
+  });
+  it('negative: signed out asks for a sign-in first, never the box', () => {
+    for (const reviewGym of ['3A9DE2', 'find', 'IRONPA']) expect(waitingMode({ review: true, reviewGym, signedIn: false })).toBe('reviewSignIn');
+  });
+  it('negative: another gym, and a phone sign-in (signed in or not), are refused', () => {
+    expect(waitingMode({ review: true, reviewGym: 'IRONPA', signedIn: true })).toBe('reviewRefused');
+    for (const signedIn of [true, false]) expect(waitingMode({ review: true, reviewGym: null, signedIn })).toBe('reviewRefused');
+  });
+  it('the words, exactly', () => {
+    expect(REVIEW_WORDS).toEqual({
+      intro: 'This phone number is for app review. Enter the 6-digit review code we gave you instead of verifying with WhatsApp.',
+      codeLabel: '6-digit review code',
+      verify: 'Verify',
+      wrong: 'That review code is wrong. Enter the 6-digit code we gave you and tap "Verify" again.',
+      off: 'We turned off the review code. Write to us at contact@mettleup.fit.',
+      paused: 'Review codes are paused for today. Write to us at contact@mettleup.fit.',
+      demoGymOnly: 'You can use the app review phone number only at the demo gym. Enter your own mobile number.',
+      signInFirst: 'Sign in with Apple or Google first. Then join the demo gym.',
+      ended: 'This review attempt has ended. Tap "Start again" and enter the code once more.',
+    });
+  });
+  it('each answer of the server: the box stays with a line, the number is verified, or the box goes', () => {
+    expect(reviewAnswerShows({ kind: 'ok' })).toEqual({ look: 'sent', line: null });
+    expect(reviewAnswerShows({ kind: 'wrong', triesLeft: 1 })).toEqual({ look: 'box', line: REVIEW_WORDS.wrong });
+    expect(reviewAnswerShows({ kind: 'offline' })).toEqual({ look: 'box', line: 'No internet. Connect and try again.' });
+    expect(reviewAnswerShows({ kind: 'retry' })).toEqual({ look: 'box', line: 'That did not work. Try again.' });
+    expect(reviewAnswerShows({ kind: 'wrong', triesLeft: 0 })).toEqual({ look: 'ended', line: REVIEW_WORDS.ended });
+    expect(reviewAnswerShows({ kind: 'notReview' })).toEqual({ look: 'ended', line: REVIEW_WORDS.ended });
+    expect(reviewAnswerShows({ kind: 'locked' })).toEqual({ look: 'ended', line: REVIEW_WORDS.paused });
+    expect(reviewAnswerShows({ kind: 'off' })).toEqual({ look: 'ended', line: REVIEW_WORDS.off });
+  });
+  it('the 3-second question ends the box only when the check is over', () => {
+    expect(reviewPollEnds(stateWords('too_many'))).toBe(REVIEW_WORDS.ended);
+    expect(reviewPollEnds(stateWords('expired'))).toBe('This took too long. Tap Start again.');
+    for (const other of [null, 'No internet. Connect and try again.', stateWords('wrong_number')]) expect(reviewPollEnds(other)).toBeNull();
   });
 });

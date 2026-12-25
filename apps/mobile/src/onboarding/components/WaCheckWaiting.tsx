@@ -10,18 +10,23 @@
  *                again" (a way out for someone who came back without sending);
  *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
  *                the message, the big "Open WhatsApp again", "Start again".
+ *
+ * ios-store-review: a check of the app-review number (`start.review`) has no WhatsApp message, so no phase: a code box, or
+ * one line that says why there is none (findGym.waitingMode).
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
-import { showWaNumber, type CheckStart } from '@/shop/findGym';
+import { REVIEW_WORDS, showWaNumber, waitingMode, type CheckStart } from '@/shop/findGym';
+import { useAccount } from '@/store/accountStore';
 import { color, space, type } from '@/theme/tokens';
 
 import { useGymFirst } from '../gymFirstApi';
 import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
 import { cardShown, checkView, dropTrack, subscribe, trackFor } from '../waCheckTrack';
+import { ReviewCodeBox } from './ReviewCodeBox';
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
@@ -86,12 +91,16 @@ type Props = {
   noAnswer?: boolean;
   /** After the message arrived, while the screen saves (phone backup): a spinner with this line beats every phase. */
   busyLine?: string | null;
+  /** The gym's code, 'find' = Find my gym, null = a phone sign-in (waitingMode). Counts only for the app-review number. */
+  reviewGym?: string | null;
   /** 'card' on the welcome and Find my gym screens; 'plain' inside Settings. */
   frame?: 'card' | 'plain';
   testID?: string;
 };
 
-export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, frame = 'card', testID }: Props) {
+export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, reviewGym = null, frame = 'card', testID }: Props) {
+  const signedIn = useAccount((s) => s.account != null);
+  const mode = waitingMode({ review: start.review === true, reviewGym, signedIn });
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
   const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
@@ -101,6 +110,17 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
       <ActivityIndicator color={color.accent} />
       <Text style={{ ...line, flex: 1, color: color.ink }}>{busyLine}</Text>
     </View>
+  ) : mode !== 'whatsapp' ? (
+    <>
+      {mode === 'reviewCode' ? (
+        <ReviewCodeBox key={start.id} start={start} error={error} noAnswer={noAnswer === true} />
+      ) : (
+        <Text accessibilityLiveRegion="polite" style={{ ...line, color: color.ink }}>
+          {mode === 'reviewSignIn' ? REVIEW_WORDS.signInFirst : REVIEW_WORDS.demoGymOnly}
+        </Text>
+      )}
+      <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+    </>
   ) : phase === 'opening' ? (
       <>
         <View testID="wa-check-opening" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

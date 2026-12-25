@@ -39,6 +39,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1283 ios-store-review (openspec/changes/ios-store-review; iPhone, the review code box on both phones). Not on main yet.
+  The panel part needs its log table first (D1 0021, his yes). The Apple lines of the privacy notice, the delete page and
+  the help wait for the Apple key self-test "ok" and an iPhone build with this change on TestFlight.
+  What's new draft: "On iPhone, shared workout pictures now come out at the size you pick."
+  Only when the Apple key self-test says ok: "On iPhone, deleting your account also removes MettleUp from Sign in with
+  Apple, after you confirm with Apple."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,

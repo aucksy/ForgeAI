@@ -25,6 +25,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
+import { useGymShop } from './gymStore';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { WithPadDone } from '@/components/NumberPadDone';
@@ -88,6 +89,9 @@ export function VerifyMembership({
   const tried = useGymFirst((s) => s.triedNumber);
   const attempt = useGymFirst((s) => s.attempt);
   const noAnswer = useGymFirst((s) => s.noAnswer);
+  // ios-store-review: the gym of this check, for the app-review number (findGym.waitingMode); no join = her gym.
+  const reviewGym = useGymFirst((s) => s.held?.code ?? s.joined?.code ?? (s.backFind ? 'find' : null));
+  const linkCode = useGymShop((s) => s.link?.joinCode ?? null);
   const qa = useGymFirst((s) => s.qa);
   const notOnList = useGymFirst((s) => s.notOnList);
   const becoming = useGymFirst((s) => s.becoming);
@@ -227,6 +231,7 @@ export function VerifyMembership({
         <WaCheckWaiting
           phase={step === 'waiting' ? phase : 'checking'}
           start={start}
+          reviewGym={reviewGym ?? linkCode}
           title={FIND_GYM.waitingTitle}
           body={GYM_FIRST_WORDS.verifyWaitingBody}
           error={error ?? (saveFailed && phase === 'send' ? GYM_FIRST_WORDS.saveFailed : null)}

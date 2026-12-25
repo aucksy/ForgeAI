@@ -77,7 +77,7 @@ describe('R-704 P1: a short bar after a full erase', () => {
     expect(code('components/settings/DataCard.tsx')).toMatch(/erase\(\{[^}]*doneLine: eraseDoneLine\(doneScope\)/);
     // The card line and the bar say the same; a kept sign-in on Delete says "This phone is cleared." (G2).
     expect(code('components/settings/DataCard.tsx')).toMatch(/setDone\(eraseDoneLine\(doneScope\)\)/);
-    expect(code('components/settings/DataCard.tsx')).toMatch(/ACCOUNT_WORDS\.deletedKeptSignIn\) doneScope = 'phone'/);
+    expect(code('components/settings/DataCard.tsx')).toMatch(/ACCOUNT_WORDS\.deletedKeptSignIn\)\) doneScope = 'phone'/);
   });
 });
 

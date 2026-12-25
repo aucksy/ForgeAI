@@ -6,8 +6,11 @@
 import { Platform } from 'react-native';
 
 import { askConfirm } from '@/components/ui/confirmStore';
+import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
 
+import { getStoredAccount } from './accountMeta';
+import { ACCOUNT_WORDS } from './accountWords';
 import { under18SheetBody, type PhoneOs } from './ageRule';
 
 /** This phone's platform, for the backup words (Google backup on Android, iCloud on iPhone). */
@@ -20,8 +23,11 @@ export const UNDER18_SHEET = {
 } as const;
 
 /** Ask the member. true = "Delete and continue". */
-export function askUnder18(): Promise<boolean> {
-  return askConfirm({ ...UNDER18_SHEET, body: under18SheetBody(thisPhoneOs()), destructive: true });
+export async function askUnder18(): Promise<boolean> {
+  // An Apple account on iPhone: Apple's own screen comes after the tap, so the question says so.
+  const appleAccount = onIphone() && (await getStoredAccount())?.way === 'apple';
+  const body = under18SheetBody(thisPhoneOs());
+  return askConfirm({ ...UNDER18_SHEET, body: appleAccount ? `${body} ${ACCOUNT_WORDS.deleteAppleConfirmUnder18}` : body, destructive: true });
 }
 
 /** After "Delete and continue" and the age is saved: start the delete job. Never throws. */

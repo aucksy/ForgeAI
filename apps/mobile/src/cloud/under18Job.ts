@@ -20,6 +20,8 @@ export interface Under18Job {
   account: JobPart;
   /** Why the last try stopped, for the backup line. null = no try yet. */
   last: 'offline' | 'signInNeeded' | 'failed' | null;
+  /** MettleUp's link at Apple is still there: the done line says how to remove it. No key at all when it is not. */
+  appleLeft?: boolean;
 }
 
 /** A job from its `meta` value; null when there is none or it is unreadable. PURE. */
@@ -30,7 +32,7 @@ export function parseJob(raw: string | null | undefined): Under18Job | null {
     const part = (p: unknown): JobPart => (p === 'todo' || p === 'done' || p === 'staff' ? p : 'none');
     if (!v) return null;
     const last = v.last === 'offline' || v.last === 'signInNeeded' || v.last === 'failed' ? v.last : null;
-    return { gym: part(v.gym), account: part(v.account), last };
+    return { gym: part(v.gym), account: part(v.account), last, ...(v.appleLeft === true ? { appleLeft: true } : {}) };
   } catch {
     // quiet: a damaged job is started again by the next under-18 check
     return null;

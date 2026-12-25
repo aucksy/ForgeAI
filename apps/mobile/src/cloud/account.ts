@@ -37,6 +37,7 @@ import {
 } from './accountMeta';
 import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
+import { forgetAppleUserKey } from './appleSignIn';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
@@ -44,6 +45,7 @@ import { forgetDriveConfigure } from './drive';
 import { forgetSession } from './forgetSession';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
+import { onIphone } from '@/lib/onIphone';
 import { UPGRADE_SEEN_KEY } from '@/onboarding/upgradeAsk';
 
 const webClientId: string = (Constants.expoConfig?.extra as { googleWebClientId?: string } | undefined)?.googleWebClientId ?? '';
@@ -255,6 +257,7 @@ export async function signOutAccount(): Promise<void> {
   await forgetSession(async () => {
     await setStoredAccount(null);
     await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await forgetAppleUserKey();
   });
   if ((await getMeta('drive_linked')) !== '1') {
     try {
@@ -318,14 +321,24 @@ export async function forgetDeadAccount(): Promise<boolean> {
   }
 }
 
+export interface AccountDeleted {
+  what: 'deleted' | 'kept';
+  /** The account signs in with Apple, and MettleUp's link at Apple is still there: she is told how to remove it. */
+  appleLeft: boolean;
+}
+
 /**
  * Delete the server copy and the account (Google Play's "Delete my account"). The phone's workouts
  * stay. 'kept': the account is also a gym's sign-in (an owner's, a trainer's, an older gym-sync
  * member's), so the server deleted only the copy and kept the sign-in.
+ *
+ * Apple 5.1.1(v): an account with Sign in with Apple also ends its link at Apple. On iPhone Apple asks her to confirm
+ * and gives a one-time code; our panel server deletes FIRST and then tells Apple, so a failed delete never ends the
+ * link. Only a closed Apple sheet or a failed delete stops the delete.
  */
-export async function deleteAccount(): Promise<'deleted' | 'kept'> {
-  const { apiAccountDelete } = await import('./copyApi');
-  const { haltCopyAndWait, setCopyPaused, stopWatchingCloudCopy, watchCloudCopy } = await import('./copySync');
+export async function deleteAccount(): Promise<AccountDeleted> {
+  const { copySitting, haltCopyAndWait, setCopyPaused, stopWatchingCloudCopy, watchCloudCopy } = await import('./copySync');
+  const sitting = await copySitting();
   // Not deleted: the copy carries on as before.
   const resume = (): void => {
     setCopyPaused(false);
@@ -338,16 +351,14 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     resume();
     throw new AccountError(copyFailureWords('offline'), 'delete: a running copy did not finish in time');
   }
-  let r: Awaited<ReturnType<typeof apiAccountDelete>>;
+  let done: AccountDeleted;
   try {
-    r = await apiAccountDelete();
+    // Apple's sheet can stay open for minutes: a copy, or another sign-in, may have started behind it.
+    const stillSame = async (): Promise<boolean> => (await haltCopyAndWait()) && (await copySitting()) === sitting;
+    done = await deleteOnServer(stillSame);
   } catch (e) {
     resume();
     throw e;
-  }
-  if (!r.ok) {
-    resume();
-    throw new AccountError(copyFailureWords(r.failure), `member_account_delete: ${r.failure}`);
   }
   try {
     // The copy is gone on the server: this phone's record of it means nothing now.
@@ -356,5 +367,50 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);
   }
-  return r.data;
+  return done;
+}
+
+/** The key of the sign-in on this phone (renewed when it is old), or null when there is none. */
+async function signInToken(): Promise<string | null> {
+  try {
+    return (await getSupabase().auth.getSession()).data.session?.access_token ?? null;
+  } catch (e) {
+    console.warn('[account] the sign-in could not be read for the delete', e);
+    return null;
+  }
+}
+
+/** The server half of deleteAccount. `stillSame`: the copy is stopped and she is still the one who confirmed. */
+async function deleteOnServer(stillSame: () => Promise<boolean>): Promise<AccountDeleted> {
+  const { apiAccountDelete, apiAccountState } = await import('./copyApi');
+  const { appleCode, isAppleAccount, workerDelete } = await import('./appleRevoke');
+  const userId = (await getStoredAccount())?.userId ?? null;
+  // An earlier delete can have gone through with its answer lost: then the server refuses this sign-in. Told as "not
+  // deleted", her next sign-in here would be refused as "another person's workouts". So the server is asked.
+  const isGone = async (): Promise<boolean> => {
+    if (!userId) return false;
+    const r = await apiAccountState(userId, 8000);
+    return r.ok && r.data.state !== 'here';
+  };
+  const apple = await isAppleAccount();
+  const token = apple && onIphone() ? await signInToken() : null;
+  if (token) {
+    const asked = await appleCode();
+    if (asked === 'closed') throw new AccountError(ACCOUNT_WORDS.appleClosed, 'delete: Apple sheet closed');
+    if (!(await stillSame())) throw new AccountError(copyFailureWords('offline'), 'delete: a copy or another sign-in started behind Apple’s sheet');
+    if (asked !== 'error') {
+      const r = await workerDelete(asked.code, (await signInToken()) ?? token);
+      if (r.kind === 'done') return { what: r.what, appleLeft: !r.revoked };
+      if (r.kind !== 'off') {
+        const failure = r.kind === 'failed' ? r.failure : 'offline';
+        if ((r.kind === 'unknown' || failure === 'signed-out') && (await isGone())) return { what: 'deleted', appleLeft: true };
+        throw new AccountError(copyFailureWords(failure), `delete-apple: ${r.kind} ${failure}`);
+      }
+    }
+  }
+  const r = await apiAccountDelete();
+  if (r.ok) return { what: r.data, appleLeft: apple };
+  const noSignIn = apple && onIphone() && !token;
+  if ((r.failure === 'signed-out' || noSignIn) && (await isGone())) return { what: 'deleted', appleLeft: apple };
+  throw new AccountError(copyFailureWords(r.failure), `member_account_delete: ${r.failure}`);
 }

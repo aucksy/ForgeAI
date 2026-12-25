@@ -146,7 +146,9 @@ describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has
       .filter((f) => f.endsWith('.tsx') && f !== 'components/NumberPadDone.tsx');
     expect(all.filter((f) => /<InputAccessoryView\b/.test(read(f)))).toEqual([]);
     const screens = all.flatMap((f) => [...read(f).matchAll(/<WithPadDone screen="([a-z-]+)"/g)].map((m) => m[1]));
-    expect(screens.length).toBe(files.length + 1);
+    // Not in `files`: Profile's box (its box() helper) and the app-review code box, which is no phone number.
+    expect(screens).toContain('review-code');
+    expect(screens.length).toBe(files.length + 2);
     expect(new Set(screens).size).toBe(screens.length);
   });
 

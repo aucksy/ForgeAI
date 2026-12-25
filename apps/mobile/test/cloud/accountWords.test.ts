@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
-import { ACCOUNT_WORDS, copyFailureWords, copyStatusLine } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, appleLeftLine, copyFailureWords, copyStatusLine, deleteAccountBody } from '@/cloud/accountWords';
 import { parseStoredAccount, parseTooLong } from '@/cloud/accountMeta';
 import { onboardingFromProfile } from '@/store/accountStore';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
@@ -71,6 +71,29 @@ describe('the status line', () => {
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(lines), b.word).toBe(false);
     expect(lines).not.toMatch(/\bsync|\bcloud\b/i);
+  });
+});
+
+describe('ios-store-review: deleting an account with Sign in with Apple', () => {
+  it('the question: Apple’s line for an Apple account, before the subscription line; a Google member sees neither', () => {
+    const apple = 'When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".';
+    expect(deleteAccountBody(false)).toBe(ACCOUNT_WORDS.deleteBody);
+    expect(deleteAccountBody(false, true)).toBe(`${ACCOUNT_WORDS.deleteBody} ${apple}`);
+    expect(deleteAccountBody(true, true)).toBe(`${ACCOUNT_WORDS.deleteBody} ${apple} ${ACCOUNT_WORDS.deleteAppleLine}`);
+    expect(deleteAccountBody(true)).toBe(`${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}`);
+  });
+  it('each question names its own button', () => {
+    expect(ACCOUNT_WORDS.deleteAppleConfirm).toContain(`"${ACCOUNT_WORDS.deleteConfirm}"`);
+    expect(ACCOUNT_WORDS.deleteAppleConfirmErase).toContain('"Delete my account"');
+    expect(ACCOUNT_WORDS.deleteAppleConfirmUnder18).toContain('"Delete and continue"');
+  });
+  it('the way to remove the link ends at the last tap, on each phone', () => {
+    expect(appleLeftLine(true)).toBe('We could not remove MettleUp from "Sign in with Apple". To remove it yourself, open iPhone Settings, tap your name, then "Sign-In & Security", then "Sign in with Apple", then MettleUp, and stop using it.');
+    expect(appleLeftLine(false)).toBe('Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it.');
+  });
+  it('the kept words name no company', () => {
+    expect(ACCOUNT_WORDS.deletedKeptSignIn).toContain('Your sign-in stays because your gym uses it.');
+    expect(ACCOUNT_WORDS.deletedKeptSignIn).not.toMatch(/Google|Apple/);
   });
 });
 

@@ -68,7 +68,8 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         return setError(checkProblemWords(r.problem));
       }
       setStart(r.start);
-      openWa(r.start);
+      // The app-review number takes a code on the card, no WhatsApp message.
+      if (!r.start.review) openWa(r.start);
     } finally {
       setStarting(false);
     }
@@ -140,6 +141,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       <WaCheckWaiting
         phase={phase}
         start={start}
+        reviewGym={null}
         title={SIGN_IN.waitingTitle}
         body={PHONE_ACCOUNT_WORDS.waitingBody}
         error={error}

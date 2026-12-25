@@ -3,6 +3,7 @@
  * so its tests load no native module. Called at "Delete and continue" and on every app open while the job is not done.
  */
 import { getMeta, setMeta } from '@/db';
+import { onIphone } from '@/lib/onIphone';
 import type { GymLink } from '@/shop/types';
 
 import { getStoredAccount, LAST_USER_KEY, MERGE_PENDING_KEY } from './accountMeta';
@@ -23,8 +24,42 @@ export async function startUnder18Delete(link: GymLink | null): Promise<ReturnTy
   // A phone that remembers whose copy it holds (LAST_USER_KEY) also needs the account delete, even signed out.
   const knowsAccount = (await getStoredAccount()) != null || !!(await getMeta(LAST_USER_KEY));
   const job = had && jobRunning(had) ? had : newJob(link != null, knowsAccount);
-  await saveJob(job);
+  // ios-store-review: an account with Sign in with Apple. Saved before Apple's sheet opens, so an app closed on the
+  // sheet still deletes and still says how to remove the link. Asked only here: a retry never opens the sheet.
+  const apple = job !== had && job.account === 'todo' && (await (await import('./appleRevoke')).isAppleAccount());
+  await saveJob(apple ? { ...job, appleLeft: true } : job);
+  if (apple) await endAppleLink();
   return runUnder18Job(link);
+}
+
+/**
+ * iPhone, signed in: Apple asks her to confirm, and our server ends MettleUp's link at Apple. Whatever comes back, the
+ * delete goes on. Never throws. The start check does not sign her out for this while the delete is still to do
+ * (appleSignIn.ts checkAppleSignInAtStart).
+ */
+async function endAppleLink(): Promise<void> {
+  try {
+    if (!onIphone()) return;
+    const { getSupabase } = await import('./client');
+    const token = async (): Promise<string | null> => (await getSupabase().auth.getSession()).data.session?.access_token ?? null;
+    const before = await token();
+    if (!before) return;
+    const { appleCode, workerRevoke } = await import('./appleRevoke');
+    const asked = await appleCode();
+    if (typeof asked === 'string') return;
+    if (!(await workerRevoke(asked.code, (await token()) ?? before))) return;
+    // Read again: another run may have moved the job on.
+    const now = await readUnder18Job();
+    if (now) await saveJob({ ...now, appleLeft: false });
+  } catch (e) {
+    console.warn('[under18] the link at Apple could not be ended', e);
+  }
+}
+
+/** She signed in with Apple only to run the delete: that made a new link at Apple, and the done line says so. */
+export async function noteUnder18AppleLeft(): Promise<void> {
+  const job = await readUnder18Job();
+  if (job) await saveJob({ ...job, appleLeft: true });
 }
 
 /** One try of what is still to do. Never throws. */

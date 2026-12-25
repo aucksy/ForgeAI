@@ -16,7 +16,7 @@
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym, type ReviewAnswer } from './findGym';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
@@ -45,12 +45,17 @@ async function fetchJson(url: string, init?: RequestInit): Promise<{ status: num
 /** Which MettleUp gyms list the proven number (gymApi.apiFindGyms, 0068). */
 export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 
+/** ios-store-review: the app-review number, once the panel said that a start was for it. Its proof is never kept. */
+let reviewMobile: string | null = null;
+
 /** Start the WhatsApp check for this 10-digit number. */
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
+  if (qaReview) return { ok: true, start: { id: QA_REVIEW_ID, code: '000000', waNumber: '910000000000', waText: '', expiresAt: Date.now() + PROOF_MS, review: true } };
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
   if (!r) return { ok: false, problem: 'OFFLINE' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
+  if (start?.review) reviewMobile = mobile10;
   if (start) return { ok: true, start };
   const problem = checkProblemFrom(r.status, r.body);
   console.warn('[find-gym] the check did not start', r.status, problem);
@@ -59,6 +64,7 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
+  if (id === QA_REVIEW_ID) return { state: 'waiting' };
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
   if (!r) return null;
   if (r.status < 200 || r.status >= 300) {
@@ -68,6 +74,25 @@ export async function checkStatus(id: string): Promise<CheckStatus | null> {
   const s = checkStatusFrom(r.body);
   if (s.state === 'verified' && s.proof) made = { proof: s.proof, at: Date.now() };
   return s;
+}
+
+/**
+ * ios-store-review: the fixed code of the app-review number, in place of a WhatsApp message (phoneInbound.js review). After
+ * 'ok' the next checkStatus brings the proof. Never throws.
+ */
+export async function sendReviewCode(id: string, code: string): Promise<ReviewAnswer> {
+  if (id === QA_REVIEW_ID) return code === '123456' ? { kind: 'ok' } : { kind: 'wrong', triesLeft: 4 };
+  const r = await fetchJson(`${CHECK_BASE}/review`, { method: 'POST', body: JSON.stringify({ id, code }) });
+  if (!r) return { kind: 'offline' };
+  if (r.status >= 200 && r.status < 300) return { kind: 'ok' };
+  const b = (r.body ?? {}) as { error?: unknown; triesLeft?: unknown };
+  // No number of tries: the box stays, and the server says when the attempt has ended.
+  if (b.error === 'WRONG_CODE') return { kind: 'wrong', triesLeft: typeof b.triesLeft === 'number' ? b.triesLeft : 1 };
+  if (b.error === 'LOCKED') return { kind: 'locked' };
+  if (b.error === 'OFF') return { kind: 'off' };
+  if (b.error === 'NOT_REVIEW') return { kind: 'notReview' };
+  console.warn('[find-gym] the review code got no clear answer', r.status);
+  return { kind: 'retry' };
 }
 
 /** join-one-journey B2: the last proof that this phone got, and when. Its 15 minutes count from here. */
@@ -111,9 +136,12 @@ export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = 
   alsoForget = forget;
 }
 
-/** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
+/**
+ * No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. Never
+ * the app-review number's: its code is good only at the demo gym, and a kept proof would join any gym.
+ */
 export function keepLooseProof(proof: string, mobile: string | null): void {
-  loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
+  loose = mobile && mobile !== reviewMobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
 }
 
 /** The waiting proof and its number. Null after 15 minutes, and when another account (or none) is signed in now. */
@@ -232,16 +260,21 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
 // ------------------------------------------------------------------ QA builds only
 
 let qaFind: { gyms: FoundGym[] } | null = null;
+/** ios-store-review, QA builds only: the next check is a made-up one for the app-review number, with no server. */
+let qaReview = false;
+const QA_REVIEW_ID = 'qa-review';
 /** R-917: the made-up "found" was used by a verify (the Gym tab then shows its stand-in plan, membership.ts). */
 let qaFoundDone = false;
 
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
- * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
+ * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it. find=review:
+ * the review code box, whose right code is 123456.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
   const before = JSON.stringify(qaFind);
-  if (p.find === 'off') qaFind = null;
+  qaReview = p.find === 'review' && isQaJoinProofBuild();
+  if (p.find === 'off' || qaReview) qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
   else if (p.find === 'found') {
     const code = String(p.findCode ?? 'QAGYM1').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'QAGYM1';

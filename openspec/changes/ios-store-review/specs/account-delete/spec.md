@@ -31,8 +31,8 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 
 #### Scenario: iPhone Apple account, online, Apple reached
 - WHEN an iPhone member signed in with Apple taps "Delete my account" (Backup and restore, or Erase or start over)
-- THEN the question shows 'When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".'
-- AND after "Delete account" Apple's sheet asks to confirm, the Worker deletes the account and then revokes, and the done line has no Apple line
+- THEN the question shows 'When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".' (on Erase or start over the same line names its own button, "Delete my account")
+- AND after that tap Apple's sheet asks to confirm, the Worker deletes the account and then revokes, and the done line has no Apple line
 - AND MettleUp no longer shows in iPhone Settings > her name > Sign-In & Security > Sign in with Apple (his TestFlight check)
 
 #### Scenario: iPhone Apple account, she closes Apple's sheet
@@ -40,8 +40,31 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 - THEN nothing is deleted, the copy goes on, and 'We did not delete your account because you closed Apple's screen. To delete it, tap "Delete my account" again and confirm with Apple.' shows
 
 #### Scenario: iPhone Apple account, the delete fails on the server
-- WHEN the Worker's delete step fails, or its answer does not come within 25 s
+- WHEN the Worker answers that the delete failed
 - THEN Apple was not told, the copy goes on, the existing failure words show, and she stays signed in (no sign-out at the next start)
+
+#### Scenario: iPhone Apple account, the answer of the delete is lost
+- WHEN no answer comes within 45 s, or the Worker answers that it does not know if the delete is done
+- THEN the app asks the server whether the account is still there
+- AND when it is gone, the delete ends as done, with the iPhone Settings line
+- AND when it is there or that is not known, the copy goes on and the existing failure words show
+
+#### Scenario: a lost delete answer never locks her out of her own workouts
+- WHEN the account is gone, but the phone could not learn it (no internet), and she taps delete again or opens the app again
+- THEN the app asks the server, ends the delete, and forgets whose copy it held
+- AND her next sign-in on this phone is let in, and her workouts are still on the phone
+
+#### Scenario: a copy never runs on behind Apple's sheet
+- WHEN Apple's sheet closes with a code and a copy started meanwhile, or another sign-in is on the phone
+- THEN the copy is stopped before the delete is sent, and nothing is deleted when the sign-in is not the one that she confirmed for
+
+#### Scenario: erase, the Apple link stays
+- WHEN she deletes with "Erase or start over" and the Apple link could not be removed
+- THEN the phone is cleared, a notice shows the Apple line for her phone until she taps "Close", and then the welcome opens
+
+#### Scenario: another person's Apple ID was refused on this phone
+- WHEN a sign-in with Apple was refused because the phone has another person's workouts, and the phone's own Google member then deletes
+- THEN no W1, no Apple sheet and no Apple line show
 
 #### Scenario: iPhone Apple account, the Apple key is not set or Apple's sheet errors
 - WHEN the Worker answers OFF, or Apple's sheet fails with an error other than closed
@@ -61,15 +84,15 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 
 #### Scenario: iPhone Google account that also has an Apple identity (same email)
 - WHEN she deletes
-- THEN Apple's sheet shows (with W1 in the question only when the phone holds an Apple user id), and the rest is as for an Apple account
+- THEN Apple's sheet shows (with W1 in the question only when she signed in here with Apple), and the rest is as for an Apple account
 
 #### Scenario: Android account with an Apple identity
 - WHEN an Android member whose account also has an Apple identity deletes
-- THEN no Apple sheet shows, the account is deleted, and the done line (Backup and restore, or the erase done line) ends with 'Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it.'
+- THEN no Apple sheet shows, the account is deleted, and the done line (Backup and restore) or the notice after the erase holds 'Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it.'
 
 #### Scenario: Apple line never reaches a member who never used Apple
 - WHEN a Google or phone member's identity read fails (offline, server error)
-- THEN no Apple sheet shows and no Apple line is added (no stored Apple way, no Apple user id on the phone)
+- THEN no Apple sheet shows and no Apple line is added (her stored sign-in way is not Apple; an old Apple ID left on the phone by another sign-in changes nothing)
 
 #### Scenario: app killed during Apple's sheet
 - WHEN the app is killed while Apple's sheet is open
@@ -87,6 +110,14 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 - WHEN a member signed in with Apple signs out or deletes
 - THEN Apple's user id is removed from the phone's secure store
 
+#### Scenario: the phone loses its internet after the delete was sent
+- WHEN the phone disconnects or the app is closed while our server works on the delete
+- THEN the server finishes the delete and still asks Apple to end the link
+
+#### Scenario: someone opens the self-test route again and again
+- WHEN the self-test route is read many times in 5 minutes in one place
+- THEN Apple is asked once, and the others get the kept answer
+
 #### Scenario: the Apple key works on the live server
 - WHEN the self-test route is read after the deploy
 - THEN it answers `{ key: 'ok' }` (a dated live read), before the App Store submission
@@ -99,15 +130,19 @@ At the "Delete and continue" tap, the under-18 delete asks Apple once (iPhone, s
 and always deletes. When the link could not be removed, the done line says how to remove it.
 
 #### Scenario: under 18, iPhone Apple account, signed in
-- WHEN an under-18 member signed in with Apple taps "Delete and continue" (its question shows the W1 line) and confirms with Apple
+- WHEN an under-18 member signed in with Apple taps "Delete and continue" (its question shows the same Apple line, naming "Delete and continue") and confirms with Apple
 - THEN the Apple link is revoked and the account is deleted as today
 
 #### Scenario: under 18, Apple sheet closed or Apple not reached
 - WHEN she closes Apple's sheet, or the Worker does not answer revoked
 - THEN the delete still runs, and the 'deleted' line adds the iPhone Settings Apple line, kept across a restart
 
+#### Scenario: under 18, the link is removed but the delete waits for the internet
+- WHEN Apple's link was revoked, the delete could not finish, and the app is opened again
+- THEN the start check does not sign her out, and the delete runs by itself
+
 #### Scenario: under 18, signed out at the tap, Apple account known on the phone
-- WHEN the phone holds an Apple user id or the stored way is Apple, and she is signed out
+- WHEN the stored sign-in way is Apple, and she is signed out
 - THEN no sheet shows; when the job finishes, the 'deleted' line adds the Apple line for her phone
 
 #### Scenario: still works: under-18 retries on app open

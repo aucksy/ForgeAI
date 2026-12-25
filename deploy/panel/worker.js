@@ -33,9 +33,14 @@
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
 //  - /api/feedback/voice  a spoken feedback clip -> text, via Groq Whisper (voice.js, R-206). Clip not kept.
 //  - /api/crash     both apps' uncaught errors, no personal data (crash.js, #34 alerts).
+//  - /api/account/delete-apple   "Delete my account" for a member with Sign in with Apple: the delete, then Apple is asked to
+//               end the link (appleRevoke.js, R-1283).
+//  - /api/account/apple-revoke   only that link, for the under-18 delete (appleRevoke.js).
+//  - /api/account/apple-revoke/selftest  is our Apple key right? (appleRevoke.js)
 //  - /api/hq-news   messages from MettleUp HQ for the admin app's bell (hqNews.js, R-243).
 //  - /api/phone-code/status|send|verify  a 6-digit code by WhatsApp: Forgot PIN and the new-gym number check (phoneCode.js, F187).
 //  - /api/phone-code/inbound/start|status  "Verify with WhatsApp": the person sends US the code (phoneInbound.js, 8 Nov 2026).
+//  - /api/phone-code/inbound/review  the fixed code of the app-review number (phoneInbound.js, R-1283).
 // Every day at 03:00 India time (Cron Trigger, wrangler.jsonc) crash reports older than 90 days are
 // deleted (#72, the privacy notice says so).
 //  - /api/billing/checkout  "Pay online" for a MettleUp plan, forwarded to the HQ Worker (billing.js, billing step 3).
@@ -56,6 +61,7 @@
 // The app-link files (/.well-known/assetlinks.json, /.well-known/apple-app-site-association):
 // wellKnown.js, answered first (F396).
 
+import { handleAppleDelete, handleAppleRevoke, handleAppleSelfTest } from './appleRevoke.js';
 import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
 import { handleCallMe } from './callMe.js';
@@ -77,7 +83,7 @@ import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
-import { deleteOldInbound } from './phoneInbound.js';
+import { deleteOldInbound, deleteOldReviewUses } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
@@ -171,6 +177,9 @@ export default {
     if (url.pathname === '/api/help/replies') return handleHelpReplies(request, env);
     if (url.pathname === '/api/feedback/voice') return handleVoice(request, env);
     if (url.pathname === '/api/crash') return handleCrash(request, env);
+    if (url.pathname === '/api/account/delete-apple') return handleAppleDelete(request, env, { supabase: SUPABASE, key: KEY, ctx });
+    if (url.pathname === '/api/account/apple-revoke') return handleAppleRevoke(request, env, { supabase: SUPABASE, key: KEY, ctx });
+    if (url.pathname === '/api/account/apple-revoke/selftest') return handleAppleSelfTest(request, env);
     if (url.pathname === '/api/hq-news') return handleHqNews(request, env);
     if (url.pathname === '/api/ai/match-columns') return handleMatchColumns(request, env);
     if (url.pathname === '/api/assist') return handleAssist(request, env);
@@ -243,6 +252,13 @@ export default {
       deleteOldInbound(env.WEB).then(
         (n) => console.log('[phone-inbound] clean-up: deleted', n, 'rows older than 2 days'),
         (e) => console.warn('[phone-inbound] clean-up skipped (D1 migration 0013 applied?)', e),
+      ),
+    );
+    // R-1283: the log of the app-review number is kept 1 year (phoneInbound.js).
+    ctx.waitUntil(
+      deleteOldReviewUses(env.WEB).then(
+        (n) => console.log('[review-number] clean-up: deleted', n, 'rows older than 1 year'),
+        (e) => console.warn('[review-number] clean-up skipped (D1 migration 0021 applied?)', e),
       ),
     );
     // F147: the friend page's address hashes are kept 2 days (friend.js).

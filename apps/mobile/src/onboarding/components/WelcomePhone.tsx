@@ -315,7 +315,8 @@ export function WelcomePhone({
       if (!stillHere()) return;
       if (!r.ok) return setError(signInProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWa(r.start);
+      // The app-review number takes a code on the card, no WhatsApp message.
+      if (!r.start.review) openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -491,6 +492,7 @@ export function WelcomePhone({
         <WaCheckWaiting
           phase={phase}
           start={step.start}
+          reviewGym={null}
           title={SIGN_IN.waitingTitle}
           body={SIGN_IN.waitingBody}
           error={error}

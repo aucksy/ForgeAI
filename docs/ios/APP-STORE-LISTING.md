@@ -127,26 +127,29 @@ the public link for testing?" They block the App Store only, tracked as F439. Ex
 public link https://testflight.apple.com/join/g6kf32E3, with Beta App Review) goes ahead without them, on his
 "release" for each build (as he already said for 0.83.0 on 11 Dec 2026: "Yes, public too"). The gym QR sends iPhones
 to that link until the App Store listing is live (change onboarding-signup-fixes, D12). The three:
-1. Cancel Apple's sign-in token when a member deletes an account (Apple rule 5.1.1(v); its own card).
-2. R-1062: a member who loses her sign-in can get her account back.
+1. Cancel Apple's sign-in token when a member deletes an account (Apple rule 5.1.1(v)). Built in
+   ios-store-review; live after its deploy and his TestFlight check.
+2. R-1062: a member who loses her sign-in can get her account back. No blocker any more: its own change,
+   after this one (his answer 1A, 21 Dec 2026).
 3. The review number: the Worker accepts one review phone number with a fixed code (Worker secret
-   REVIEW_PHONE_CODE through the "Add a key" box), only for the demo gym 3A9DE2, every use logged.
-   Without it the reviewer cannot finish the gym verify step (rule 2.1, full access). Not built yet.
+   REVIEW_PHONE_CODE through the "Add a key" box), only for the demo gym, every use logged. The
+   review number is 8690560741. Built in ios-store-review; live after its deploy and his TestFlight check.
 Also `docs/ios/PARITY.yaml`, feature apple-sign-in.
 
-**Notes** (for the App Store review; send only when the three blockers are done):
+**Notes** (for the App Store review; send only when blockers 1 and 3 are live):
 ```
-MettleUp asks you to sign in on the first screen. Please use your own Apple ID: tap "Continue with Apple". Tick the box first to confirm you are 18 or older and agree to the terms.
+MettleUp asks you to sign in on the first screen. Please use your own Apple ID. First tick the box to confirm that you are 18 or older and agree to the terms. Then tap "Continue with Apple".
 
-1. After signing in, answer the short setup questions.
-2. To test the main flow, start a workout from the Workout tab, log a set, and let the rest timer run. Lock the phone to see the "Rest is over" notification. Finish the workout to see the summary, then open the Progress tab and History.
+1. After you sign in, the app can ask a few short setup questions. If it shows "Find your gym", tap "Skip". Step 4 explains the gym.
+2. Workout: open the Workout tab, start a workout, add an exercise and log a set. A rest timer starts. Lock the phone to see the "Rest is over" notification. Finish the workout to see its summary. To share it, tap "Picture" on the summary. Your chart, "Your progress" and all your workouts are on the Profile tab.
 3. Your workouts are backed up to your account by themselves. To see them come back, delete the app, install it again and sign in with the same Apple ID.
-4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission).
-5. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text and does not keep the audio. The screen says this before recording.
+4. Gym: open the Gym tab and tap "Type a gym code". Type <code in App Store Connect> and tap "Next". On the join screen, type the first name Review and the last name Apple. If your own name is already there, tap it and change it. For the phone number, type 8690560741. Tap "Join and verify with WhatsApp". For this phone number, the app does not use WhatsApp. It asks for a 6-digit review code: type REVIEW_CODE and tap "Verify". The app then says "Your Crispy Curves membership is verified." The Gym tab now shows the gym and the plan.
+5. Check in: on the Gym tab, tap "My gym", then "Check in". The camera opens. Scan the gym's check-in QR code from the attached picture, then tap "Check in".
+6. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text. We do not keep the audio; that service can keep a log for up to 30 days. The screen says this before recording.
 
 The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert.
 
-To delete an account, go to Settings > Your data > Backup and restore > Delete my account.
+To delete an account, tap the gear on the Profile tab, then go to Your data > Backup and restore > Delete my account. If you signed in with Apple, Apple asks you to confirm, and MettleUp is then removed from Sign in with Apple.
 
 MettleUp is for adults aged 18 and over. There are no in-app purchases on iPhone.
 ```
@@ -157,8 +160,9 @@ line of the notes with this, and submit the three in-app purchases with that bui
 MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 149 a month, Rs 999 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
 ```
 
-The demo gym code is 3A9DE2 (Crispy Curves, a test gym). REVIEW_NUMBER and REVIEW_CODE are filled
-in only at submission, from the review-number blocker above; never write the code into this file.
+The demo gym is Crispy Curves, a test gym. At submission, in App Store Connect only: type the gym code in place of
+`<code in App Store Connect>`, type the review code in place of REVIEW_CODE, and attach a picture of the gym's check-in QR
+(step 5). Never write either code into this file.
 
 ---
 
@@ -178,7 +182,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Health & Fitness > Fitness | Yes | Workouts, routines and records in the account's cloud copy (every member signs in, R-1058); gym check-ins, leaderboard totals, trainer summary |
 | Health & Fitness > Health | Yes | Body weight and measurements in the cloud copy (profile age, height, goal travel with it) |
 | User Content > Customer Support | Yes | Help and feedback messages (`/api/help`, `/api/feedback`), kept 1 year |
-| User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional gym-mates bio and workout summaries (`member_mate_share`) |
+| User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional workout summaries for gym mates (`member_mate_share`; never the bio, R-862) |
 | Purchases > Purchase History | Yes | Orders from a gym's shop (`member_place_order`); no App Store purchases. From the first build that sells MettleUp Plus (R-899): also MettleUp Plus purchases (plan, dates, refunded or not, kept with the account; `plus-check`). Card and bank details stay with Apple, so Financial Info stays "not collected" |
 | Identifiers > User ID | Yes | Cloud account id and gym member id |
 | Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID) |
@@ -189,6 +193,9 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 **Not collected:** physical address, precise or coarse location, contacts, photos or
 videos (progress and profile photos stay on the phone), browsing or search history, financial
 info, sensitive info, advertising data, performance data, other diagnostic data.
+
+**When F444 is in the build** (alerts from the gym on iPhone; not in this build yet), add to Identifiers > Device ID (linked:
+Yes, App Functionality only): the address that lets the gym's alerts reach this iPhone. Before that build, do not add it.
 
 Sources: `docs/legal/privacy.body.html` (29 Nov 2026), `docs/launch/PLAY-DATA-SAFETY-2026-11-03.md`,
 and the code files named above. The hidden AI coach (`app/settings/coach.tsx`, off in this build)
@@ -202,7 +209,7 @@ is not counted; if it is ever turned on, add its data flows first.
 |---|---|
 | Parental controls / age assurance in the app | No / No |
 | Unrestricted web access | No |
-| User-generated content (shared with other users) | Yes. Inside a gym only, and only if the member turns on "Let my gym mates see my workouts": a bio of up to 160 characters and workout names (`supabase/migrations/0040_gym_mate_profiles.sql`). Desk messages go only to gym staff |
+| User-generated content (shared with other users) | Yes, inside one gym only. Members cannot show a text about themselves to each other (R-862: the bio is not shared). Ranking (the gym's leaderboard): each member's number of workouts and kg lifted, as "A member"; the first name and the first letter of the last name show only if the member turns that on. If the member also turns on "Let my gym mates see my workouts": up to 30 workouts of the last 60 days, each with its name, date, time, kg lifted and the best set of up to 8 exercises. A name that the member gave to a workout or an exercise is her own text. No photo is shared: other members see initials (`src/shop/mateProfile.ts`, `src/shop/boardWords.ts`). Desk messages go only to gym staff |
 | Messaging and chat | Yes (member to their gym desk and trainer only) |
 | Advertising | No |
 | Contests | No (a gym's monthly challenge is a training leaderboard; MettleUp runs no prizes) |
@@ -237,13 +244,6 @@ over, so the store rating matches them.
 
 ## 6. Known gaps before or soon after submitting
 
-- The privacy notice still says "on Android phones and Wear OS watches". It should also say
-  iPhone before the listing goes live (Apple checks the policy matches the app).
-- Guideline 5.1.2(i) (Nov 2025): the help box says "Answer written by AI from our help pages" but
-  does not say the message goes to an outside AI company. The voice line does. Widening the help
-  box line (one sentence, `src/lib/feedback.ts`) closes this; it needs its own card and a build.
-- Guideline 1.2 (user-generated content): a gym mate's profile shows their free-text bio
-  (`src/shop/MateProfileScreen.tsx`), but there is no way to report it or block that member, and no
-  word filter. Apple asks for all three in any app where users see each other's text. A reviewer
-  only reaches it inside a gym, so it may pass, but the fix is either a "Report" and "Hide this
-  member" on the mate profile, or hiding the bio on iPhone. Needs its own card and a build.
+- Guideline 1.2 (user-generated content): members of one gym no longer see each other's bio (R-862). The names a member
+  gives to a workout, or to an exercise of her own, still show to gym mates when she shares her workouts (section 4). There
+  is no way to report such a name in the app. Needs its own row before we call this closed.

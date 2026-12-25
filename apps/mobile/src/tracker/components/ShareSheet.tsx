@@ -20,17 +20,19 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image as RNImage, Text, useWindowDimensions, View } from 'react-native';
+import { Image as RNImage, PixelRatio, Text, useWindowDimensions, View } from 'react-native';
 import type Svg from 'react-native-svg';
 
 import { PrimaryButton, Skeleton } from '@/components/ui';
 import { pictureUrl } from '@/cloud/picture';
 import { useGymShop } from '@/shop/gymStore';
 import { useGymTheme } from '@/theme/gymTheme';
+import { onIphone } from '@/lib/onIphone';
 import { SHARE_FOLDER } from '@/lib/tempPictures';
 import { color, radius, space, type } from '@/theme/tokens';
 import { tell } from '@/lib/tell';
 
+import { exportBox, pngSize } from '../share/exportSize';
 import { framedFileName, framedScene, SHARE_LOOK_OPTIONS, SHARE_SIZE_OPTIONS } from '../share/frame';
 import { cleanGymName, SHARE_GYM_OPTIONS, shareSheetNote, withGym, type ShareGym } from '../share/gymBrand';
 import { waitForPictures } from '../share/pictureReady';
@@ -126,6 +128,9 @@ export function ShareSheet({
   const picture = useMemo(() => framedScene(withGym(scene, shownGym), size, look), [scene, shownGym, size, look]);
   // Fit the picture on screen with room for the choices and the button below it.
   const previewW = Math.min(width - space.xl * 2, ((height * 0.45) * picture.width) / picture.height);
+  // T155: on iPhone toDataURL draws the Svg at its on-screen size into a canvas counted in points (react-native-svg,
+  // apple/Elements/RNSVGSvgView.mm), so there the Svg must BE the box asked for; a wrapping View shrinks it to the preview.
+  const box = exportBox(picture, onIphone() ? 'ios' : 'android', PixelRatio.get());
 
   const fail = (e: unknown) => {
     console.warn('[ForgeErr] share picture', e);
@@ -177,6 +182,11 @@ export function ShareSheet({
             });
             const uri = `${dir}${pictureFileName(framedFileName(fileName, size, look))}`;
             await FileSystem.writeAsStringAsync(uri, base64, { encoding: FileSystem.EncodingType.Base64 });
+            const { width: w, height: h } = pngSize(base64) ?? { width: 0, height: 0 };
+            console.log(`[share] picture ${w}x${h}`);
+            if (w !== picture.width || h !== picture.height) {
+              console.warn(`[ForgeErr] share picture size ${w}x${h} wanted ${picture.width}x${picture.height}`);
+            }
             if (await Sharing.isAvailableAsync()) {
               await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
             } else {
@@ -189,7 +199,7 @@ export function ShareSheet({
           }
         })();
       },
-      { width: picture.width, height: picture.height },
+      { width: box.width, height: box.height },
     );
     } catch (e) {
       // toDataURL itself threw (the drawing was not ready): say so instead of spinning.
@@ -217,6 +227,20 @@ export function ShareSheet({
         >
           {preparing ? (
             <Skeleton width={previewW} height={(previewW * picture.height) / picture.width} radius={0} />
+          ) : onIphone() ? (
+            <View style={{ width: previewW, height: (previewW * picture.height) / picture.width, overflow: 'hidden' }}>
+              {/* The transform sits on this View, never on the Svg: an Svg's own transform would change the saved picture. */}
+              <View
+                style={{
+                  width: box.width,
+                  height: box.height,
+                  transform: [{ scale: previewW / box.width }],
+                  transformOrigin: 'top left',
+                }}
+              >
+                <SceneSvg ref={ref} scene={picture} width={box.width} />
+              </View>
+            </View>
           ) : (
             <SceneSvg ref={ref} scene={picture} width={previewW} />
           )}
