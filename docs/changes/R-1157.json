@@ -32,7 +32,22 @@
     "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
     "apps/dashboard/test/crm/challengesHinglish.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
-    "deploy/panel/helpArticles.js"
+    "deploy/panel/helpArticles.js",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-leaderboard-kg.yaml",
+    "apps/mobile/qa/ios-leaderboard-kg.yaml",
+    "apps/mobile/qa/ios-sub-boardkg-add.yaml",
+    "apps/mobile/qa/ios-sub-boardkg-set.yaml",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/ios.yml",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/land.py",
+    "scripts/ci/tryout_plan.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py"
   ],
   "screens": [
     "Gym tab, Ranking: Kg lifted",

@@ -157,6 +157,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
          "ios-r1132",  # R-1132: the earlier workout is saved and opens again (trial only, alone)
          "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
+         "ios-boardkg",  # R-1157: the leaderboard shows the kg you lift (trial only, alone)
          "ios-r1131c",  # R-1131: every answer of the desk to a member who waits (trial only, alone)
          "ios-r1140",  # R-1140: a later try links a found member; the terms page comes first (trial only)
          "ios-r1142",  # R-1142: a check-in and a how-to on a stalled line (trial only)

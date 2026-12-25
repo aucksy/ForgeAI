@@ -1,0 +1,37 @@
+# iPhone sub-flow (R-1157, called by ios-leaderboard-kg.yaml): add ONE exercise, Weighted Dip, to the open workout. A
+# copy of ios-sub-r858-add.yaml with another exercise: the search closes with the keyboard's return key, and any other
+# pick is taken back before "Add 1".
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      text: "Add exercise"
+    timeout: 20000
+- tapOn: "Add exercise"
+# in-view: the picker opens with its search box at the top
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "weighted dip"
+- pressKey: Enter
+- tapOn:
+    text: "^Select Weighted Dip$"
+    index: 0
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "^Unselect (?!Weighted Dip$).+$"
+          commands:
+            - tapOn: "^Unselect (?!Weighted Dip$).+$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add 1$"
+- tapOn: "^Add 1$"
+# in-view: the workout page opens on the exercise just added
+- extendedWaitUntil:
+    visible: "More for Weighted Dip"
+    timeout: 20000

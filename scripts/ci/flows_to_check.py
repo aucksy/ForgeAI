@@ -367,6 +367,7 @@ IOS_TRIAL = {
     "ios-r1131": ["ios-join-start-signin.yaml"],
     "ios-r1132": ["ios-saved-workout.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
+    "ios-boardkg": ["ios-leaderboard-kg.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml"],
     "ios-r1142": ["ios-slow-line.yaml"],

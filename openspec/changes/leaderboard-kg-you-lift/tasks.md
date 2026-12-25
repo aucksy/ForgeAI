@@ -47,7 +47,7 @@ Read design.md first: D3 to D11 hold the exact code and words. Tests first: red,
 
 ## Open from build
 
-Built on 25 December 2026: sections 1 to 4 (not 4.5). Section 5 is not started. Ticked = proven with the small test runner.
+Built on 25 December 2026: sections 1 to 4 (not 4.5). Section 5: 5.1 and 5.2 are written, the runs are open. Ticked = proven with the small test runner.
 
 Still owed by the cloud: the type check and all test sets (6.2). 3.2 and 4.1 to 4.4 are written and stay open until their CI proof is there. `whatsNew.test.ts` and `challengesHinglish.test.ts` ran here only as copies with a changed import; `hinglish.test.ts` and `helpArticles.test.mjs` cannot run here.
 
