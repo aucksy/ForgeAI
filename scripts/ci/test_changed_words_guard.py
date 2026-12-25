@@ -327,33 +327,20 @@ class ChangedRule(unittest.TestCase):
         # line 4 (inside shownFeatures) changed; the old test imports it and was not edited
         edits = {"apps/mobile/src/shop/termsReask.ts": G.changed_exports(self.SRC, G.changed_lines("@@ -4 +4 @@\n"))}
         self.assertEqual(edits["apps/mobile/src/shop/termsReask.ts"], {"shownFeatures"})
-        hits = G.rule_hits(edits, {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}, {}, set())
+        hits = G.rule_hits(edits, {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}, {})
         self.assertEqual(len(hits), 1)
         self.assertIn("r917Build.test.ts calls shownFeatures", hits[0])
 
     def test_a_test_edited_near_the_call_passes(self):
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {5}}, set()), [])
+        self.assertEqual(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {5}}), [])
 
     def test_a_test_edited_only_far_away_still_counts(self):
         # a stacked change (1b) edited the same file 200 lines away: not an update for this rule
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(len(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {200}}, set())), 1)
-
-    def test_old_tests_read_line_passes(self):
-        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
-        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        read = G.read_names("F444 fix\n\nOld tests read: apps/mobile/test/onboarding/r917Build.test.ts\n")
-        self.assertEqual(G.rule_hits(edits, t, {}, read), [])
-
-    def test_old_tests_read_line_takes_short_names(self):
-        # F444 wrote "Old tests read: releaseA, r917Build" (21 Dec 2026): a bare test name counts too
-        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
-        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(G.rule_hits(edits, t, {}, G.read_names("Old tests read: releaseA, r917Build\n")), [])
-        self.assertEqual(len(G.rule_hits(edits, t, {}, G.read_names("Old tests read: r917\n"))), 1)
+        self.assertEqual(len(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {200}})), 1)
 
     def test_unchanged_export_and_word_tables_are_not_rules(self):
         # a change only inside REASK_WORDS (an ALL_CAPS words table) or outside every export flags nothing
@@ -363,7 +350,7 @@ class ChangedRule(unittest.TestCase):
     def test_a_test_of_another_module_is_ignored(self):
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         other = "import { shownFeatures } from '@/shop/otherThing';\nshownFeatures({});\n"
-        self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}, set()), [])
+        self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}), [])
 
 
 class ChangedFile(unittest.TestCase):
