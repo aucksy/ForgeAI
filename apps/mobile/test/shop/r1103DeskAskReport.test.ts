@@ -21,6 +21,13 @@ describe('R-1103 #5: a failed desk request is recorded, never silent', () => {
     expect(api).toContain("import('@/lib/reportCaught').then((m) => m.reportCaught(where, error))");
   });
 
+  it('R-1135: a photo that could not be sent or removed is recorded too: the failed call, and an answer that cannot be read', () => {
+    const api = src('shop/gymApi.ts');
+    const fn = api.slice(api.indexOf('async function deskPhotoCall'), api.indexOf('export function apiSendDeskPhoto'));
+    expect(fn).toContain("else reportDeskFailure('gym-tab/desk-photo-call', new Error(`${fn} ${r.error.kind}`));");
+    expect(fn).toContain("if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-photo-answer', new Error(`${fn} answer ${askDeskShape(r.data)}`));");
+  });
+
   it('the report names only the answer\'s keys and error code, never her name, number or ids', () => {
     expect(askDeskShape({ ok: true, sent: false, name: 'Sita Rao', phone: '+919876543210' })).toBe('keys=name,ok,phone,sent');
     expect(askDeskShape([{ error: 'NO_GYM', gymName: 'Crispy Curves' }])).toBe('keys=error,gymName error=NO_GYM');

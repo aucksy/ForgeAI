@@ -106,6 +106,8 @@ describe('R-1014 offline: the kept copy keeps every server field', () => {
   const cases: MembershipAnswer[] = [
     membershipFromRow(declinedRow)!,
     membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'Rams Gym', joinWaiting: { planName: 'Monthly', startsOn: '2026-12-10' } })!,
+    // R-1135: written out, so a photo mark that the reader drops turns this red.
+    { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Rams Gym', deskAsk: { at: 1766040000000, photo: false } },
     membershipFromRow({ error: 'NO_PHONE', gymName: 'Rams Gym' })!,
     membershipFromRow({ ok: true, gymName: 'Rams Gym', memberName: 'Priya', day: '2026-12-10', current: null, next: null, lastEndedOn: '2026-11-30', visitsThisMonth: 2, ...DESK })!,
     membershipFromRow({ ok: true, gymName: 'Rams Gym', memberName: 'Priya', day: '2026-12-10', current: { planName: 'Monthly', startsOn: '2026-12-01', endsOn: '2026-12-31' }, next: null, lastEndedOn: null, visitsThisMonth: 2, pass: 'FITPASS' })!,
