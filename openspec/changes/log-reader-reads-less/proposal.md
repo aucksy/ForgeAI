@@ -26,7 +26,7 @@
 | Someone reads gym data with the owner login | The record has it in about 32 minutes at most on a normal day |
 | The reading fails for an hour | You get the same email as today |
 
-**Found while checking, not fixed here:** the privacy notice and the gym data agreement say "Every look is recorded, and the owner can see each one in the admin app." Direct database reads are recorded and sent to the admin app, but the app throws them away and shows nothing. Read in the code, not checked on screen.
+**Found while checking, not fixed here:** direct database reads are not drawn in the admin app. That is its own item (F605), handled outside this change.
 
 No new design: nothing on any screen changes. No questions.
 
@@ -47,7 +47,9 @@ The missing owner list for direct reads; the heavy-day use from log and report p
 Lane: Full (it changes the record of who looked at member data, and its alert)
 Chat: d1d0a19b-ae97-402a-89df-c697924edeb1
 Source: my find
-Critic review: goldfish-critic, 24 Dec 2026, ready after changes; answered in review.md. goldfish-promises: pending
+Critic review: goldfish-critic, 24 Dec 2026, ready after changes; answered in review.md. goldfish-promises, 24 Dec 2026: no new broken promise
 No new design: no screen or word changes
-Needs his own yes later: the plan itself (NOT GIVEN yet) and the HQ deploy (NOT GIVEN yet)
+Owner yes: "Build it, but just double check with the MetalUp Agents Manager chat once that is managing all these build decisions. I do prefer that you can build it in the chat. I don't mind, but do double check and get that permission from the manager." (24 Dec 2026 15:20)
+Manager yes: MettleUp Agents Manager, 24 Dec 2026: build in this chat; land only after land/websites-together is on main
+Needs his own yes later: the HQ deploy (NOT GIVEN yet; 25 Dec or later, through the Websites chat)
 Preview: no: no change in the Android app
