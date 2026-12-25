@@ -28,7 +28,7 @@ import { DuplicatePhoneError, EARLIEST_DATE, PartialSaveError } from '../data/ad
 import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
-import { termFromRow, type ImportTerm } from './importTerms';
+import { termFromRow, type ImportTerm, type PriceOnlyAnswer } from './importTerms';
 import { ID_REMOVED, scrubIds } from './importIds';
 
 // ---------------------------------------------------------------- fields
@@ -934,6 +934,14 @@ export interface ImportRow {
   needsBranch?: boolean;
 }
 
+/**
+ * R-1065: the first answer to "Have they paid?". A file with a paid or balance column leaves it blank
+ * for people who still owe; a file with no such column says nothing, and its members have usually paid.
+ */
+export function defaultPriceOnlyAnswer(map: Pick<ColumnMap, 'amount' | 'due' | 'paidFlag'>): PriceOnlyAnswer {
+  return map.amount === null && map.due === null && map.paidFlag === null ? 'paid' : 'owe';
+}
+
 export interface ImportPlan {
   rows: ImportRow[];
   counts: { add: number; duplicate: number; problem: number };
@@ -1373,6 +1381,7 @@ export function planImport(
       paidP,
       dueP: money('due'),
       paidOn,
+      payingBlank: !text('amount') && !text('due') && !text('paidFlag'),
     });
     // No joining-date column: the plan's start is a better joining date than today.
     if (map.joinedOn === null && term && term.startsOn >= EARLIEST_DATE && term.startsOn <= today) joinedOn = term.startsOn;

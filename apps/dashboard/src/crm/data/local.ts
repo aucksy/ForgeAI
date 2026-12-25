@@ -66,6 +66,8 @@ import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
+import { IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, OWED_AFTER_END_DAYS } from '../logic/importTerms';
+import { formatINR } from '../logic/money';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
 import {
   AlreadyRenewedError,
@@ -566,8 +568,9 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async importTerms(items: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
-    if (items.length === 0) return { plans: 0, memberships: 0, payments: 0, skipped: 0 };
+  async importTerms(rows: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+    if (rows.length === 0) return { plans: 0, memberships: 0, payments: 0, skipped: 0 };
+    const items = settlePriceOnly(rows);
     return this.update((db) => {
       const result: ImportTermsResult = { plans: 0, memberships: 0, payments: 0, skipped: 0 };
       const ts = this.now();
@@ -576,6 +579,7 @@ export class LocalCrmData implements CrmData {
       const planKey = (name: string) => name.trim().toLowerCase();
       const plans = new Map(db.plans.map((p) => [planKey(p.name), p]));
       let order = db.plans.reduce((max, p) => Math.max(max, p.sortOrder), 0);
+      const priceOnlyIds = new Set<string>();
       items.forEach(({ phone, term }, i) => {
         const member = byPhone.get(phone);
         if (!member) {
@@ -640,6 +644,12 @@ export class LocalCrmData implements CrmData {
             result.skipped += 1;
             return;
           }
+          // R-1065: the owner said this plan is paid in full, so its payments add nothing more.
+          if (db.payments.some((p) => p.membershipId === same.id && !p.voided && p.note === MARKED_PAID_NOTE)) {
+            result.skipped += 1;
+            return;
+          }
+          const notChased = !!same.notes?.includes(NOT_CHASED_NOTE);
           const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
           // The same amount on the same day twice is a copied row, when the sheet dates payments.
           if (term.paidOnGiven && db.payments.some((p) => p.membershipId === same.id && !!p.importId && p.amountP === term.paidP && p.paidOn === paidOn)) {
@@ -653,13 +663,16 @@ export class LocalCrmData implements CrmData {
             const price = Math.max(same.priceP, term.totalP ?? 0);
             amount = Math.max(0, price - term.dueP - paidSoFar);
             same.priceP = price;
+            // R-1065: the file now says what is owed, so this plan is chased like any other.
+            if (notChased) same.notes = IMPORT_NOTE;
           } else if (term.priceKnown) {
             const price = Math.max(same.priceP, term.priceP);
             // A running total ("paid so far" 2000, then 4500; or a falling balance): the new money is
             // the difference. Never more than what is still unpaid.
             if (paidSoFar + amount > price && amount > paidSoFar && amount <= price) amount -= paidSoFar;
             amount = Math.min(amount, Math.max(0, price - paidSoFar));
-            same.priceP = price;
+            // R-1065: an old plan that is not chased never gets its due back from a payment row.
+            same.priceP = notChased ? paidSoFar + amount : price;
           } else {
             // No price in the sheet: the plan's price is what was paid, so no due is made up.
             same.priceP = paidSoFar + amount;
@@ -690,6 +703,13 @@ export class LocalCrmData implements CrmData {
           result.payments += 1;
           return;
         }
+        // R-1065: a price with nothing about paying follows the owner's answer. With no answer it
+        // stays due, never paid.
+        const answer = term.priceOnly ? term.priceOnlyAnswer : undefined;
+        if (term.priceOnly) priceOnlyIds.add(member.id);
+        const markedPaid = answer === 'paid';
+        const notChased = answer === 'owe' && term.endsOn < addDays(today, -OWED_AFTER_END_DAYS);
+        const receiptP = markedPaid ? term.priceP : term.paidP;
         let plan = plans.get(planKey(term.planName));
         if (!plan) {
           order += 1;
@@ -718,13 +738,13 @@ export class LocalCrmData implements CrmData {
           memberId: member.id,
           planId: plan.id,
           planName: plan.name,
-          priceP: term.priceP,
+          priceP: notChased ? 0 : term.priceP,
           joiningFeeP: 0,
           listPriceP: plan.priceP,
           startsOn: term.startsOn,
           endsOn: term.endsOn,
           cancelled: false,
-          notes: 'Imported from Excel',
+          notes: notChased ? `${IMPORT_NOTE}\n${NOT_CHASED_NOTE}, price ${formatINR(term.priceP)}` : IMPORT_NOTE,
           soldBy: null,
           importId,
           createdAt: ts + i,
@@ -732,18 +752,18 @@ export class LocalCrmData implements CrmData {
         };
         db.memberships.push(membership);
         result.memberships += 1;
-        if (term.paidP > 0) {
+        if (receiptP > 0) {
           db.payments.push({
             id: newId(),
             gymId: db.gym.gymId,
             memberId: member.id,
             membershipId: membership.id,
-            amountP: term.paidP,
+            amountP: receiptP,
             method: 'other',
             paidOn,
             receiptNo: nextImportReceiptNo(db.payments, paidOn, db.gym.receiptPrefix),
             reference: null,
-            note: 'Imported from Excel',
+            note: markedPaid ? MARKED_PAID_NOTE : IMPORT_NOTE,
             voided: false,
             voidReason: null,
             collectedBy: null,
@@ -754,6 +774,7 @@ export class LocalCrmData implements CrmData {
           result.payments += 1;
         }
       });
+      if (priceOnlyIds.size > 0) result.priceOnlyMemberIds = [...priceOnlyIds];
       return result;
     });
   }
@@ -1236,6 +1257,32 @@ export function similarPlanName(a: string, b: string): boolean {
     prev = cur;
   }
   return prev[y.length]! <= 2;
+}
+
+/**
+ * R-1065: a plan is asked about as a whole. When another row of the same plan (the same match
+ * `importTerms` uses) says anything about paying, its price-only rows stop being price-only, so a part
+ * payment is never marked as paid in full. Run on the whole file, before it is cut into parts; it only
+ * ever clears, so running it twice is safe. PURE.
+ */
+export function settlePriceOnly(items: readonly ImportTermItem[]): ImportTermItem[] {
+  const said = new Map<string, ImportTermItem['term'][]>();
+  for (const { phone, term } of items) {
+    if (!term.moneySaid && term.paidP <= 0) continue;
+    const list = said.get(phone);
+    if (list) list.push(term);
+    else said.set(phone, [term]);
+  }
+  const near = (a: DateISO, b: DateISO) => Math.abs(diffDays(a, b)) <= 3;
+  return items.map((item) => {
+    const { term } = item;
+    const answered =
+      !!term.priceOnly &&
+      (said.get(item.phone) ?? []).some(
+        (o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName),
+      );
+    return answered ? { ...item, term: { ...term, priceOnly: false } } : item;
+  });
 }
 
 /** A plan name that says personal training ("PT 10", "Personal Training 3 Months", "Trainer"). */

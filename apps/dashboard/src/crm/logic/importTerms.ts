@@ -3,14 +3,16 @@
  * plan becomes a REAL membership (and its money a real receipt), not a line in the notes. PURE.
  *
  * Every rival's export says it differently: a plan name, maybe a start and an end, maybe a price,
- * what was paid, what is due. This reads whatever the row has and never invents money:
+ * what was paid, what is due. This reads whatever the row has. Money comes only from the file, or
+ * from the owner's answer on the review page (R-1065: `priceOnly`, `PriceOnlyAnswer`):
  *  - the end date is the sheet's own; without one, the start + the plan's length (from its name,
  *    "3 Months" / "Quarterly" / "Annual" / "45 days"); without either, no membership (the plan
  *    stays in the notes, as before);
  *  - the start is the sheet's own; else the end minus the plan's length; else the joining date
  *    (when it is not after the end);
  *  - the price is the plan's price column; else paid + due; else what was paid (never a made-up
- *    due); what was paid is the paid column, else price − due;
+ *    due); what was paid is the paid column, else price − due. A price with nothing at all about
+ *    paying is not "paid nothing": it is `priceOnly`, and the owner says whether it was paid;
  *  - the plan's length (for a new plan of that name) is whole months when the start and end are
  *    whole months apart (as the panel itself makes them), else days.
  */
@@ -20,6 +22,18 @@ import { computeEndDate } from './membership';
 
 /** The plan name an import writes when the file names none; no member message says it (F455). */
 export const IMPORTED_PLAN_NAME = 'Imported plan';
+
+/** R-1065: the owner's answer for the plans whose row gives a price and nothing about paying. */
+export type PriceOnlyAnswer = 'paid' | 'owe';
+
+/** The note on every plan and receipt an import makes. */
+export const IMPORT_NOTE = 'Imported from Excel';
+/** R-1065: the note on a receipt made by the owner's "Yes, they have paid". It covers the whole plan. */
+export const MARKED_PAID_NOTE = 'Imported: marked paid at import';
+/** R-1065: starts the second note line of a plan that ended too long ago to be counted as owed. */
+export const NOT_CHASED_NOTE = 'Not chased: ended before the import';
+/** Under "No, they still owe": a plan that ended more than this many days ago is history, not a due. */
+export const OWED_AFTER_END_DAYS = 30;
 
 export interface ImportTerm {
   planName: string;
@@ -42,6 +56,12 @@ export interface ImportTerm {
    */
   dueP?: Paise | null;
   totalP?: Paise | null;
+  /** R-1065: the row gives a price, and its paid, balance and yes / no cells are all truly empty. */
+  priceOnly?: boolean;
+  /** R-1065: the row says something about paying, even "0", "No" or a word nobody can read. */
+  moneySaid?: boolean;
+  /** The owner's answer for a `priceOnly` row. Without one the price stays due, never paid. */
+  priceOnlyAnswer?: PriceOnlyAnswer;
   /** The plan's length, for a NEW plan of this name. */
   length: { unit: DurationUnit; count: number };
 }
@@ -87,6 +107,8 @@ export interface TermInput {
   dueP: Paise | null;
   /** The row's payment date (a payments list), when the sheet has one. */
   paidOn?: DateISO | null;
+  /** R-1065: true when the row's paid, balance and yes / no cells are all truly empty. */
+  payingBlank?: boolean;
 }
 
 /** The membership a row describes, or null when it does not describe one. PURE. */
@@ -128,6 +150,8 @@ export function termFromRow(t: TermInput): ImportTerm | null {
     priceKnown: total != null || due != null,
     dueP: due,
     totalP: total,
+    ...(t.payingBlank === true && total != null ? { priceOnly: true } : {}),
+    ...(t.payingBlank === false ? { moneySaid: true } : {}),
     length,
   };
 }

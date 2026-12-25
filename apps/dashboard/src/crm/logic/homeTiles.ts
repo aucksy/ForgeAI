@@ -8,6 +8,7 @@
 
 import type { DateISO } from './dates';
 import type { MemberView, Payment } from '../types';
+import { takenHere } from './payments';
 
 export type TileFilter =
   | 'active'
@@ -87,10 +88,10 @@ export function tileCounts(views: readonly MemberView[], today: DateISO): Record
   return out;
 }
 
-/** Money taken on `day` (voided receipts do not count). */
+/** Money taken on `day` (cancelled and imported receipts do not count). */
 export function collectedOn(payments: readonly Payment[], day: DateISO): number {
   let total = 0;
-  for (const p of payments) if (!p.voided && p.paidOn === day) total += p.amountP;
+  for (const p of payments) if (takenHere(p) && p.paidOn === day) total += p.amountP;
   return total;
 }
 

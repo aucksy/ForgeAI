@@ -155,6 +155,8 @@ export interface ImportTermsResult {
   payments: number;
   /** Already in the gym (same member, plan, start and end) or the member was not found. */
   skipped: number;
+  /** R-1065: members with a new plan the owner's answer applies to (left out when none). Read only by the preview. */
+  priceOnlyMemberIds?: string[];
 }
 
 /** What "Undo this import" took out, and what it kept because the gym used it since. */

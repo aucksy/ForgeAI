@@ -51,6 +51,15 @@ export function savedPaymentWords(p: Pick<Payment, 'offline' | 'receiptNo'>): st
     : `Payment saved. Receipt ${p.receiptNo}.`;
 }
 
+/**
+ * R-1065: money the gym took in MettleUp: not cancelled, and not brought in by an import. Every
+ * "Collected" figure uses this. Imported receipts are the gym's history: they stay on the member's page
+ * and in the lists, marked "Imported". PURE.
+ */
+export function takenHere(p: Pick<Payment, 'voided' | 'importId'>): boolean {
+  return !p.voided && !p.importId;
+}
+
 /** Options for a `<select>`, in report order. */
 export function methodOptions(): { value: PaymentMethod; label: string }[] {
   return PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));

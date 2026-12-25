@@ -12,6 +12,7 @@
  */
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
+import type { PriceOnlyAnswer } from './importTerms';
 import { fillBlanksPatch, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
 
 /** What one branch's store must do for an import (useCrm() for the open branch, dataFor() for the rest). */
@@ -62,6 +63,8 @@ export interface SaveImportInput {
   dupMode: 'skip' | 'fill';
   role: 'owner' | 'staff';
   importId: string;
+  /** R-1065: the owner's answer for the plans with a price and nothing about paying. */
+  priceOnlyAnswer?: PriceOnlyAnswer;
   /** The store for a branch ('' or the open branch's id = the open branch). Rejects when it can't be opened. */
   saverFor: (gymId: string) => Promise<ImportSaver>;
   /** A branch's name, for the reasons. */
@@ -192,7 +195,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     if (ready.length > 0 && role === 'owner') {
       try {
         result.terms = await saver.importTerms(
-          ready.map((r) => ({ phone: r.draft!.phone, term: r.term! })),
+          ready.map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: input.priceOnlyAnswer } })),
           importId,
         );
       } catch (e) {

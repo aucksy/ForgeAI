@@ -43,6 +43,7 @@ import { atRiskList, isRegisterInUse, riskReasonShort } from '../../logic/attend
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
 import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
+import { takenHere } from '../../logic/payments';
 import { formatPhone, initials, phoneDigits } from '../../logic/members';
 import type { Member } from '../../types';
 import {
@@ -125,7 +126,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
 
     const thisMonth = monthKey(today);
     const collectedThisMonth = sumPaise(
-      snapshot.payments.filter((p) => !p.voided && monthKey(p.paidOn) === thisMonth).map((p) => p.amountP),
+      snapshot.payments.filter((p) => takenHere(p) && monthKey(p.paidOn) === thisMonth).map((p) => p.amountP),
     );
 
     const visitsToday = snapshot.visits.filter((v) => v.visitedOn === today).length;

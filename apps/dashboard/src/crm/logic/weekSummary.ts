@@ -8,6 +8,7 @@ import { endingSoon } from './audience';
 import { addDays, dateISOFromEpoch, formatDayShort, type DateISO } from './dates';
 import { weekdayOf } from './messageWords';
 import { formatINR, sumPaise } from './money';
+import { takenHere } from './payments';
 import type { MemberView } from '../types';
 import type { CrmSnapshot } from '../data/adapter';
 
@@ -50,7 +51,7 @@ export function weekNumbers(
   return {
     from,
     to,
-    collectedP: sumPaise(s.payments.filter((p) => !p.voided && inRange(p.paidOn, from, to)).map((p) => p.amountP)),
+    collectedP: sumPaise(s.payments.filter((p) => takenHere(p) && inRange(p.paidOn, from, to)).map((p) => p.amountP)),
     plansSold: s.memberships.filter((m) => !m.cancelled && !m.importId && m.createdAt > 0 && inRange(dateISOFromEpoch(m.createdAt), from, to)).length,
     newMembers: s.members.filter((m) => m.joinedOn && inRange(m.joinedOn, from, to)).length,
     checkIns: s.visits.filter((v) => inRange(v.visitedOn, from, to)).length,

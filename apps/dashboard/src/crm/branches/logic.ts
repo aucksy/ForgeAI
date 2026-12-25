@@ -15,6 +15,7 @@ import { collectedOn, inTile } from '../logic/homeTiles';
 import { buildMemberView } from '../logic/membership';
 import type { Paise } from '../logic/money';
 import type { Member, MemberView } from '../types';
+import { takenHere } from '../logic/payments';
 
 type Row = Record<string, unknown>;
 
@@ -179,7 +180,7 @@ export function branchSummary(
   const month = today.slice(0, 7);
   const dues = lateMembers(snap.members, snap.memberships, snap.payments, today);
   let collectedMonthP = 0;
-  for (const p of snap.payments) if (!p.voided && p.paidOn.slice(0, 7) === month) collectedMonthP += p.amountP;
+  for (const p of snap.payments) if (takenHere(p) && p.paidOn.slice(0, 7) === month) collectedMonthP += p.amountP;
   let inToday = 0;
   for (const other of allSnaps) {
     for (const v of other.snap.visits) {

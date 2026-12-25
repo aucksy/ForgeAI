@@ -1511,6 +1511,9 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
           </span>
         </Link>
         <WaitingPill id={payment.id} />
+        {payment.importId ? (
+          <div data-testid="r1065-imported" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>Imported</div>
+        ) : null}
         {payment.voided && (
           // Colour + strikethrough alone is invisible to a screen reader, which
           // would read a cancelled receipt as a normal one.
