@@ -62,5 +62,28 @@ def hinge(h, u):
     return {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
 
 
+def v_handle(p):
+    """The close neutral row handle ("v_handle", 25 Dec 2026, our own shape): two upright grips `grip_x` off the middle, joined in front (-Y) at the
+    cable's eye. slant = degrees the top of the grips leans forward; up / low = length above and under the hand's middle (the little finger reaches further). Returns [(point, point, radius, is it a grip)], origin = middle between the grips."""
+    g, h, w, r, e = p["grip_x"], p.get("up", .062), p.get("low", .084), p.get("r", .016), p.get("eye", [0, -.15, 0]); a = math.radians(p.get("slant", 0)); o = []
+    for s in (1, -1):
+        up, lo = [s * g, -h * math.sin(a), h * math.cos(a)], [s * g, w * math.sin(a), -w * math.cos(a)]; f = p.get("ear", .062)
+        u2, l2 = [s * g, up[1] - f, up[2]], [s * g, lo[1] - f, lo[2]]
+        o += [(up, lo, r, True), (up, u2, .007, False), (lo, l2, .007, False), (u2, e, .007, False), (l2, e, .007, False)]
+    return o
+
+
+def grip_line(p, s="L"):
+    """direction of the grip toward the thumb of a palm-in hand; a straight bar: along X"""
+    if p["type"] != "v_handle":
+        return [1., 0., 0.]
+    a = math.radians(p.get("slant", 0)); return [0., -math.sin(a), math.cos(a)]
+
+
+def pulled(c, p, w):
+    """length of cable between the handle's eye (handle middle c, prop p) and the wheel point w"""
+    return math.sqrt(sum((x + y - z) ** 2 for x, y, z in zip(c, p.get("eye", [0, 0, .05]), w)))
+
+
 def side(lever, s):
     return lever["R"] if s == "R" and "R" in lever else lever

@@ -7,7 +7,7 @@ Every prop is an object with its origin at its natural grip/anchor point:
 import math
 import bpy, bmesh
 from mathutils import Vector, Matrix
-from . import look
+from . import look, arc
 
 
 def _link(obj, parent=None):
@@ -318,9 +318,26 @@ def lat_bar(name="FA_LatBar", half=0.44, out=0.12, drop=0.09, r=0.016):
     root = _empty(name)
     _cyl(name + "_Shaft", r, 2 * half, verts=32, mat=M["rubber"], parent=root)
     for s in (1, -1):
+        if not out:   # a short straight bar (triceps pushdown, 25 Dec 2026): no bent ends, a flat cap
+            _cyl(name + f"_Cap{s}", r + 0.004, 0.016, mat=M["chrome"], bevel=0.003, loc=(s * (half + 0.008), 0, 0), parent=root)
+            continue
         _ball(name + f"_Bend{s}", r, (s * half, 0, 0), M["rubber"], root)
         _rod(name + f"_End{s}", (s * half, 0, 0), (s * (half + out), 0, -drop), r, M["rubber"], root)
     _box(name + "_Eye", (0.03, 0.024, LAT_EYE), loc=(0, 0, LAT_EYE / 2 + 0.006), mat=M["chrome"], bevel=0.004, parent=root)
+    return root
+
+
+def v_handle(name, p):
+    """Close neutral row handle (25 Dec 2026, our own design); its shape stands in arc.v_handle, which the checks use too."""
+    M = _mats(); root = _empty(name); i = 0
+    for a, b, r, grip in arc.v_handle(p):
+        i += 1
+        _rod(name + (f"_Grip{i}" if grip else f"_Side{i}"), a, b, r, M["rubber" if grip else "chrome"], root)
+        if not grip:
+            _ball(name + f"_Joint{i}", r, b, M["chrome"], root)
+        else:
+            for q in (a, b):
+                _ball(name + f"_End{i}{'u' if q is a else 'l'}", r * 0.9, q, M["chrome"], root)
     return root
 
 

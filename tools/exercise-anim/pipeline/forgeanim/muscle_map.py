@@ -31,6 +31,7 @@ FORE = os.environ.get("FA_FORE", "0") == "1"     # recipe env FA_FORE "1": a cha
 RF = 0.045                        # forearm: nominal radius
 FR = (-0.04, 0.30, np.radians(-212) * RF, np.radians(152) * RF)   # forearm chart: along it from the elbow (m), round it (m of arc; angle 0 = palm side, - = thumb side), seam along the ulna
 SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
+REAR = os.environ.get("FA_REAR", "1") == "1"     # recipe env FA_REAR "0": the rear shoulder is not drawn, so its flat chart does not cut the top off the triceps (25 Dec 2026, pushdowns)
 BLANK = (0.002, 0.002)
 
 # (x, z) = a point of the back as seen from behind in the rest pose; ("a", degrees from the spine, z) = by angle
@@ -279,7 +280,7 @@ def loops(P, N, faces, arm_w, S, E):
         if FRONT:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
             if N[f][:, 1].mean() < -.05 and 1.30 < c[2] < 1.56 and abs(c[0]) < (.325 if c[2] > 1.365 else .20):
                 ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + FH[0], P[f][:, 2] + FH[1]]), AR))]; continue
-        elif N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
+        elif REAR and N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
             ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + SH[0], P[f][:, 2] + SH[1]]), AR))]; continue
         if w > .5 and r[f].max() < .15 and a[f][:, 0].max() < AR[1] - .005:
             v = au[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); v = np.clip(v, 0, 1); ua += [tuple(q) for q in v]

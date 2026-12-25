@@ -173,6 +173,8 @@ class Clip:
                 # cable is a machine "rod" from {"prop": "bar", "loc": [0, 0, 0.05]} to the wheel (25 Dec 2026)
                 self.props[name] = P.lat_bar("FA_" + name, **{k: p[k] for k in ("half", "out", "drop", "r") if k in p})
                 self.lever = p; self.lever_ob = self.props[name]
+            elif p["type"] == "v_handle":   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows)
+                self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}
                 # (13 Nov 2026). Kept out of self.props: place_cables moves it from the fists (or the ankle) every frame.
@@ -1239,6 +1241,9 @@ class Clip:
         if "counter" in P:
             # {"counter": "bar", "from": 1.635, "rest": [x, y, z]}: hangs on the other end of that prop's cable, so it
             # rises from `rest` by as much as the prop is below height `from` (weight plates, 25 Dec 2026)
+            if "wheel" in P:   # {"counter": "bar", "wheel": [x, y, z], "length": m, "rest": [...]}: rises by as much cable as is pulled out past `length`, in any direction
+                p = self.spec["props"][P["counter"]]
+                return Vector(P["rest"]) + Vector((0, 0, arc.pulled(self.props[P["counter"]].matrix_world.translation, p, P["wheel"]) - P["length"])) + off
             return Vector(P["rest"]) + Vector((0, 0, P["from"] - self.props[P["counter"]].matrix_world.translation.z)) + off
         if "fist" in P:
             return self._fist[P["fist"]] + off

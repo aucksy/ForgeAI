@@ -1,6 +1,11 @@
 """Distances round a free bar that leads the hands (25 Dec 2026). Plain numpy: bar_check.py uses it in Blender, the pose
 kit uses the same lines without Blender. All in metres; + = free, - = cut in. The bar lies along world X, `c` = its middle."""
 import numpy as np
+try:
+    from . import arc
+except ImportError:   # the pose kit loads this file by itself
+    import os, sys
+    sys.path.append(os.path.dirname(os.path.abspath(__file__))); import arc
 
 
 def shaft(P, c, r):
@@ -343,3 +348,87 @@ def hinge_checks(rows, start, end, jump, up, down, move):
                 ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
+# ---- a handle on a cable that is not a wide pulldown: pushdowns and seated rows (25 Dec 2026); arms and feet from curl_frame, trunk from hinge_frame ----
+
+CABLES = ("pushdown", "cable_row")
+
+
+def handle_parts(c, p):
+    """[(point, point, radius, is it a grip)] of the handle in the world, middle at c"""
+    c = np.asarray(c, float)
+    if p["type"] == "v_handle":
+        return [(c + a, c + b, r, g) for a, b, r, g in arc.v_handle(p)]
+    L = lat_line(c, p); L = L if p.get("out", .12) else L[1:3]
+    return [(a, b, p.get("r", .016), True) for a, b in zip(L, L[1:])]
+
+
+def handle_gap(P, c, p, grips=None):
+    """points to the handle; grips True / False = only the grips / only the rest"""
+    q = [capsule(P, a, b, r) for a, b, r, g in handle_parts(c, p) if grips is None or g == grips]
+    return np.min(q, 0) if q else np.full(len(P), 9.)
+
+
+def foot_gap(P, things):
+    """points to the nearest foot plate, None without one"""
+    q = [box(P, M, s) for _, role, _, M, s in things if role == "foot"]
+    return np.min(q, 0) if q else None
+
+
+def cable_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar, c, wheel, cable_r, things, spine, leg):
+    """One frame. wheel = the fixed point where the cable meets its wheel; things as in lat_frame (role "pad" = seat, "foot" = foot plate, "" = frame);
+    spine = (low, neck), leg = (hip, knee) of the left side; joints as in curl_frame."""
+    r = curl_frame(P, F, part, {}, foot, ankle, toe, sets, joints, weights={}); r.update(hinge_frame(c, joints, *spine, leg[0], bar, leg[1], ankle, toe))
+    c, wheel = np.asarray(c, float), np.asarray(wheel, float); d = handle_gap(P, c, bar); g = handle_gap(P, c, bar, True)
+    for k in ("trunk", "head", "arm", "leg"):
+        r["bar_" + k] = float(d[part[k]].min())
+    f = {k: float(g[i].min()) for k, i in fingers.items()}
+    r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -min(float(g[part["hand"]].min()), min(f.values()))
+    r["hand_frame"] = float(handle_gap(P[part["hand"]], c, bar, False).min()); r["hand_mid"] = float(np.abs(P[part["hand"], 0]).min())   # the rest of the handle to the hands; the hands to the middle line
+    N = normals(P, F); r["hand_trunk"] = min(small_gap(P, N, np.where(part["hand"] & ((1 if s == "L" else -1) * P[:, 0] > 0))[0][::3], v["arm_trunk"][1]) for s, v in sets.items())
+    r["hand_leg"] = arm_leg(P, F, part["hand"], part["leg"])
+    eye = c + bar.get("eye", [0, 0, .05]); w = capsule(P, eye, wheel, cable_r); r["cable_head"] = float(w[part["head"]].min())
+    r["cable_body"] = float(w[part["trunk"] | part["arm"] | part["leg"]].min()); r["cable_hand"] = float(w[part["hand"]].min())
+    r["cable_up"] = float(np.degrees(np.arctan2(np.hypot(*(wheel - eye)[:2]), wheel[2] - eye[2]))); r["cable_out"] = float(np.linalg.norm(wheel - eye))
+    k = np.asarray(leg[1], float); u, v = k - leg[0], np.asarray(ankle, float) - k; r["knee_bend"] = float(np.degrees(np.arccos(np.clip(u @ v / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))))
+    body = part["trunk"] | part["head"] | part["arm"] | part["leg"] | part["hand"]; line = np.concatenate([a + (b - a) * np.linspace(0, 1, 40)[:, None] for a, b, *_ in handle_parts(c, bar)]); near = far = (9., "")
+    for nm, role, shape, M, s in things:
+        fn = {"box": box, "cyl": cyl}[shape]; near = min(near, (float(fn(line, M, s).min()) - bar.get("r", .016), nm)); q = fn(P, M, s)
+        if role == "pad":
+            r["seat"] = float(q[part["trunk"] | part["leg"]].min())
+        elif role != "foot":
+            far = min(far, (float(q[body].min()), nm))
+        else:   # which way the sole points: the plate's own -Y
+            y = (P[foot] - np.asarray(ankle, float)) @ -M[:3, 1]
+            if M[0, 3] * ankle[0] > 0: h = box(P[foot], M, s); r["heel"], r["ball"] = float(h[y < 0].min()), float(h[y > .08].min())
+    r["bar_machine"], r["machine_part"] = near; r["frame_body"], r["frame_part"] = far
+    return r
+
+
+def cable_checks(rows, start, end, jump, up, down, move):
+    """rows also hold "rise" = how much the plates are lifted. up, down = seconds of the way to "end" and back"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move == "cable_row"
+    s = [x for x in "LR" if "bend_" + x in A]; at = lambda k, r: [round(r[k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v)
+    arm = lambda r, x: np.array([r["el_fwd_" + x], r["el_out_" + x], r["el_up_" + x]]) / np.linalg.norm([r["el_fwd_" + x], r["el_out_" + x], r["el_up_" + x]])
+    rise = max(abs(r["rise"] - (r["cable_out"] - A["cable_out"])) for r in rows); lean = mx("lean") - mn("lean")
+    C = [("handle to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("handle to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .005), ("handle to the machine, nearest (m)", mn("bar_machine"), mn("bar_machine") > .05),
+         ("rest of the handle to the hands, nearest (m)", mn("hand_frame"), mn("hand_frame") > .001), ("hands to the middle line (they do not touch each other), nearest (m)", mn("hand_mid"), mn("hand_mid") > .002),
+         ("hands to the legs, skin, nearest (m)", mn("hand_leg"), mn("hand_leg") > (.02 if row else .022)), ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .06), ("cable to trunk, arms and legs, nearest (m)", mn("cable_body"), mn("cable_body") > .03),
+         ("cable to the hands, nearest (m)", mn("cable_hand"), mn("cable_hand") > .005), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .03), ("plates rise as much as the cable is pulled, worst (m)", rise, rise < .001), ("way of the plates (m)", mx("rise"), mx("rise") > (.30 if row else .25)),
+         ("elbows close to the sides, outside the shoulder joint, least / most (m)", (round(min(mn("el_out_" + x) for x in s), 4), round(max(mx("el_out_" + x) for x in s), 4)), min(mn("el_out_" + x) for x in s) > -.03 and max(mx("el_out_" + x) for x in s) < .10)]
+    if row:
+        touch = min(Z["bar_trunk"], Z["hand_trunk"])
+        C += [("cable off level, worst (deg)", max(abs(mx("cable_up") - 90), abs(mn("cable_up") - 90)), max(abs(mx("cable_up") - 90), abs(mn("cable_up") - 90)) < 2), ("trunk upright, lean least / most, + = forward (deg)", two("lean"), -8 < mn("lean") and mx("lean") < 10 and lean < 10),
+              ("arms nearly straight at the start, elbow bend (deg)", at("bend_", A), within(at("bend_", A), 5, 20)), ("handle or hands at the belly at the end (m)", touch, -.004 < touch < .012), ("handle and hands to the trunk, nearest on any frame (m)", min(mn("bar_trunk"), mn("hand_trunk")), min(mn("bar_trunk"), mn("hand_trunk")) > -.004),
+              ("place of the handle along the trunk at the end, 0 = hips, 1 = neck", Z["bar_along"], .10 < Z["bar_along"] < .34), ("elbows go back past the trunk's middle line (m)", Z["elbow_back"], Z["elbow_back"] > .06), ("handle to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .02),
+              ("hips and thighs to the seat, least / most (m)", two("seat"), -.008 < mn("seat") and mx("seat") < .002), ("knees soft, bend least / most (deg)", two("knee_bend"), 18 < mn("knee_bend") and mx("knee_bend") < 32 and mx("knee_bend") - mn("knee_bend") < 4)]
+    else:
+        turn = max(float(np.degrees(np.arccos(np.clip(arm(a, x) @ arm(b, x), -1, 1)))) for x in s for a in rows[::6] + [Z] for b in rows)
+        C += [("cable off upright, worst (deg)", mx("cable_up"), mx("cable_up") < 12), ("trunk held still, lean least / most, + = forward (deg)", two("lean"), 4 < mn("lean") and mx("lean") < 11 and lean < 1),
+              ("upper arms held still, turn in all (deg)", turn, turn < 5.5), ("elbows bent at the start (deg)", at("bend_", A), within(at("bend_", A), 88, 102)), ("hand over the elbow at the start: forearm a little above level (m)", [round(a - b, 4) for a, b in zip(at("hand_up_", A), at("el_up_", A))], within([a - b for a, b in zip(at("hand_up_", A), at("el_up_", A))], 0, .08)),
+              ("arms nearly straight at the end, elbow bend (deg)", at("bend_", Z), within(at("bend_", Z), 4, 12)), ("bar in front of the thighs at the end, skin (m); the shorts stand off up to 0.02", Z["bar_leg"], .022 < Z["bar_leg"] < .09), ("bar to the legs, skin, nearest on any frame (m)", mn("bar_leg"), mn("bar_leg") > .022),
+              ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .02), ("knees soft, bend least / most (deg)", two("knee_bend"), 3 < mn("knee_bend") and mx("knee_bend") < 20)]
+    return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("skin of the heel to the floor or foot plate, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor or foot plate, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("the way back is slower (s)", (up, down), down > up * 1.2)]
