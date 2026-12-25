@@ -91,7 +91,8 @@ test(`stops asking Claude once ₹${MONTHLY_CAP_INR} is spent this India month`,
 });
 
 test('an AI error or a bad answer: thanks instead, counted as failed, key never logged', async () => {
-  for (const ai of [fakeClaude('not json'), fakeClaude(null, { status: 500 })]) {
+  // R-1249: a refused call leaves its status and its short code.
+  for (const [ai, line] of [[fakeClaude('not json'), /no usable answer|not JSON/], [fakeClaude(null, { status: 500 }), /Claude call failed .*status 500, code api_error/]]) {
     const e = env();
     const logged = [];
     const orig = console.error;
@@ -103,8 +104,9 @@ test('an AI error or a bad answer: thanks instead, counted as failed, key never 
       console.error = orig;
     }
     assert.equal(e.WEB.sqlite.prepare('SELECT failed FROM help_usage').get().failed, 1);
-    assert.ok(logged.length > 0);
+    assert.match(logged.join('\n'), line);
     assert.ok(!logged.join('\n').includes(KEY));
+    assert.doesNotMatch(logged.join('\n'), /boom/, 'R-1249: the words of the answer stay out of the log');
   }
 });
 

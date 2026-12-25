@@ -67,6 +67,46 @@ export function resetOpenGuardForTests(): void {
   lastOpen = Number.NEGATIVE_INFINITY;
 }
 
+/** The words of the question over an open workout. PURE. A past workout that is being logged is saved nowhere yet. */
+export function openWorkoutQuestion(
+  s: Pick<ReturnType<typeof useActiveWorkout.getState>, 'editingSessionId' | 'pastLog' | 'exercises'>,
+  startLabel?: string,
+): { title: string; body: string; confirmLabel: string; cancelLabel: string; destructive: true } {
+  const sets = s.exercises.flatMap((e) => e.sets);
+  const ticked = sets.filter((x) => x.done && !x.isWarmup).length;
+  if (s.editingSessionId != null) {
+    return {
+      title: 'You are editing a saved workout',
+      body: 'Resume editing, or discard your changes (the saved workout stays as it was) and go on.',
+      confirmLabel: startLabel ?? 'Discard changes and start new',
+      cancelLabel: 'Resume editing',
+      destructive: true,
+    };
+  }
+  if (s.pastLog) {
+    const all = sets.filter((x) => x.done).length;
+    return {
+      title: 'You are logging a past workout',
+      body:
+        'It is not saved yet. Resume it, or discard it and go on. ' +
+        (all > 0 ? `Discarding deletes its ${all} ${all === 1 ? 'set' : 'sets'}.` : 'Discarding deletes what you typed.'),
+      confirmLabel: startLabel ?? 'Discard and start new',
+      cancelLabel: 'Resume logging',
+      destructive: true,
+    };
+  }
+  return {
+    title: 'A workout is already open',
+    body:
+      ticked > 0
+        ? `Resume it, or discard it and start this one. Discarding deletes its ${ticked} ${ticked === 1 ? 'set' : 'sets'}.`
+        : 'Resume it, or discard it and start this one.',
+    confirmLabel: startLabel ?? 'Discard and start new',
+    cancelLabel: 'Resume workout',
+    destructive: true,
+  };
+}
+
 /**
  * Before starting a workout: is one already open? Loads a saved one first (it only loads on
  * the Workout tab), then asks. 'none' = nothing open, start; 'resume' = open the one in
@@ -77,28 +117,7 @@ export async function askAboutOpenWorkout(opts: { startLabel?: string } = {}): P
   await store.hydrate();
   const s = useActiveWorkout.getState();
   if (!s.active) return 'none';
-  const editing = s.editingSessionId != null || s.pastLog;
-  const ticked = s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done && !x.isWarmup).length, 0);
-  const discard = await askConfirm(
-    editing
-      ? {
-          title: 'You are editing a saved workout',
-          body: 'Resume editing, or discard your changes (the saved workout stays as it was) and go on.',
-          confirmLabel: opts.startLabel ?? 'Discard changes and start new',
-          cancelLabel: 'Resume editing',
-          destructive: true,
-        }
-      : {
-          title: 'A workout is already open',
-          body:
-            ticked > 0
-              ? `Resume it, or discard it and start this one. Discarding deletes its ${ticked} ${ticked === 1 ? 'set' : 'sets'}.`
-              : 'Resume it, or discard it and start this one.',
-          confirmLabel: opts.startLabel ?? 'Discard and start new',
-          cancelLabel: 'Resume workout',
-          destructive: true,
-        },
-  );
+  const discard = await askConfirm(openWorkoutQuestion(s, opts.startLabel));
   if (!discard) return 'resume';
   await useActiveWorkout.getState().discard();
   return 'replaced';

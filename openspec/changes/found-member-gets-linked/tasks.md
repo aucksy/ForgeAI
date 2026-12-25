@@ -29,6 +29,6 @@ Never edit: src/engine/*, src/db/schema.ts, src/lib/outbox.ts, supabase/*, deplo
 - [ ] 4.4 In `openspec/changes/found-member-gets-linked/` a fresh helper that built nothing writes verify.md, one row for each scenario with its exact title, the proof and PASS. Then archive. No version, no tag. Proof: verify.md.
 
 ## Open from build
-- 1.5: BAD_PROOF, and she left the page while the membership was read: when that read says linked, the link is owed (the next try shows the card), so a closed page is never set to 'found' (D5 did not say it).
-- 3.1 to 3.3: the flow files and the lists are written; no phone has run them, so the three boxes stay open until 3.4 gives the run ids and the pictures.
-- 3.2, 3.3: the terms flow starts from its own clean phone and joins the run's own test gym (Android TCODE, iPhone CODE), not the "QA UAT Gym" (only an earlier part of the chain has that one). So one round shows the faults of both flows; in part u1140 and in ios-r1140 the second flow runs also after a red first one.
+- 1.5: BAD_PROOF, and she left the page while the membership was read: when that read says linked, the link is owed (the next try shows the card), so a closed page is never set to 'found' (D5 did not say it). Answer: yes, keep it; the next try shows the card, so nothing is lost.
+- 3.1 to 3.3: the flow files and the lists are written; no phone has run them, so the three boxes stay open until 3.4 gives the run ids and the pictures. Answer: yes.
+- 3.2, 3.3: the terms flow starts from its own clean phone and joins the run's own test gym (Android TCODE, iPhone CODE), not the "QA UAT Gym" (only an earlier part of the chain has that one). So one round shows the faults of both flows; in part u1140 and in ios-r1140 the second flow runs also after a red first one. Answer: yes.

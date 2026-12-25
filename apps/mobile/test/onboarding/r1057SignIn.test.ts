@@ -5,7 +5,7 @@
  * Platform.OS is 'android').
  * Tests first (G3): written as it.fails until the build turns each green, then switched to it().
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -140,6 +140,25 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     // Any other failure, and the member who just joined her gym here, keep today's line and no erase link.
     expect(phone).toContain("r.kind === 'error' && r.refused && !backupOnly");
     expect(phone).toContain('setBackupLine(`${r.words} ${PHONE_ACCOUNT_WORDS.backupOff}`)');
+  });
+  it('R-1132: every Google, Apple and phone button of the welcome shows the welcome words and the erase link when refused', () => {
+    // Every welcome part that signs in itself: a new one must say the same.
+    const parts = readdirSync(resolve(__dirname, '../../src/onboarding/components')).filter((f) => f.endsWith('.tsx'));
+    const asks = parts.filter((f) => /\.signIn\(\{/.test(src(`onboarding/components/${f}`)));
+    expect(asks.sort()).toEqual(['SignFirst.tsx', 'WelcomeGoogle.tsx', 'WelcomePhone.tsx']);
+    for (const f of asks) {
+      const text = src(`onboarding/components/${f}`);
+      expect(text, f).toContain('welcomeRefusal(r.noWorkouts === true)');
+      expect(text, f).toContain('<EraseForAnother');
+    }
+    // R-1294: the Google button under the phone form and of the old start view. Any other failure keeps its own line, and
+    // so does the member who joined her gym here a moment ago: the erase would take that too.
+    const google = src('onboarding/components/WelcomeGoogle.tsx');
+    expect(google).toContain('const canErase = r.refused === true && !backupOnly;');
+    expect(google).toContain('setError(canErase ? welcomeRefusal(r.noWorkouts === true) : r.words);');
+    expect(google).toMatch(/\{refused && error \? \(\s*<EraseForAnother\s+noWorkouts=\{refused\.noWorkouts\}/);
+    const welcome = src('onboarding/components/WelcomeScreen.tsx');
+    expect(welcome).toMatch(/<WelcomeGoogle\s+small\s+agreement=\{terms\}\s+backupOnly=\{backupOnly\}/);
   });
 });
 

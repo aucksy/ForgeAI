@@ -46,6 +46,17 @@ nothing.
 - WHEN an Android member sends a desk request with "Messages from my gym" on
 - THEN Android's own pop-up shows once, as 1b F450 says, and the address is saved as 'android'
 
+### Requirement: Gym pop-ups on iPhone wait behind a switch
+Every normal build SHALL keep gym pop-ups on iPhone switched off until his yes to the preview, and not before 6 January 2027.
+
+#### Scenario: The switch is off: an iPhone works as before
+- WHEN a member uses an iPhone with a normal build, joins a gym, agrees to the terms, or opens Settings
+- THEN no gym message makes the iPhone ask for notifications, no push address is read or saved, Settings has no "Reminders" row, the joins and the terms sheet show no "Get news from your gym", and that choice is saved off
+
+#### Scenario: The switch changes nothing on Android
+- WHEN the switch is off or on
+- THEN an Android phone asks, saves its address, shows the choices and shows pop-ups as before
+
 ### Requirement: The server sends gym pop-ups to iPhones through Apple
 The gym server SHALL send every member pop-up kind that Android gets to an iPhone address through Apple, with the
 same title and line.

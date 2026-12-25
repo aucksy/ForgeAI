@@ -92,6 +92,14 @@ describe('the open page answers the service worker', () => {
     expect(message({ route: VIKRAM })).toEqual([{ ok: true }]);
     expect(page.hash).toBe(`#${VIKRAM}`);
   });
+  it('R-1256: "something is new" moves no page and gets no answer; the page looks again', () => {
+    const said: string[] = [];
+    (window as unknown as { dispatchEvent: (e: Event) => boolean }).dispatchEvent = (e) => said.push(e.type) > 0;
+    page.hash = '#/plans';
+    expect(message({ type: 'mettleup-news' })).toEqual([]);
+    expect(page.hash).toBe('#/plans');
+    expect(said).toEqual(['mettleup:panel-news']);
+  });
   it('a request opens on Today, and the address keeps no request', () => {
     page.hash = '#/plans';
     expect(message({ route: REQUEST })).toEqual([{ ok: true }]);

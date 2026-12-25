@@ -17,6 +17,7 @@ import { cleanUntrusted, fence, ownWords, stripMarkers } from '../../packages/th
 // R-861: the one shared privacy filter: a person's numbers and emails in the question never reach Google.
 import { guardAiRequest, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { HELP_ARTICLES } from '../panel/helpArticles.js';
+import { codeIn } from '../panel/voice.js';
 import { ENGLISH_SYSTEM } from './englishPrompt.js';
 
 /**
@@ -106,7 +107,11 @@ export function namesFor(source) {
       if (!/\d|\.\.\./.test(name) && !inTitle) names.add(name);
     }
   }
-  return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${[...names].join(' | ')}`;
+  // "Save" is inside "Save details", so the longer name says it too: each name stands one time only.
+  const all = [...names, ...arts.map((a) => a.title)];
+  const inLonger = (name) => all.some((x) => x !== name && ` ${x.replace(/[()"]/g, ' ')} `.includes(` ${name} `));
+  const said = [...names].filter((name) => !inLonger(name));
+  return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${said.join(' | ')}`;
 }
 
 /** Gemini's instructions: englishPrompt.js, then the name list. PURE. */
@@ -220,8 +225,6 @@ async function ask(env, model, body, fetchImpl, timeoutMs) {
   return { status: res.status, text };
 }
 
-const short = (t) => String(t || '').replace(/\s+/g, ' ').slice(0, 160);
-
 /**
  * Is the key's project billed? 'paid' | 'free' | 'badkey' | 'unknown'. A tiny probe (no member text) to
  * a Pro model; the answer is kept a day ('paid') or 15 minutes ('free'); 'unknown' is never kept.
@@ -252,10 +255,10 @@ export async function checkTier(env, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS
       return 'badkey';
     }
     if (r.status === 404) {
-      log(`[hq-english] tier probe model ${model} not found (404), trying the next: ${short(r.text)}`);
+      log(`[hq-english] tier probe model ${model} not found (404), trying the next: code ${codeIn(r.text)}`);
       continue;
     }
-    log(`[hq-english] tier probe ${model} answered ${r.status}: ${short(r.text)}`);
+    log(`[hq-english] tier probe ${model} answered ${r.status}: code ${codeIn(r.text)}`);
     return 'unknown';
   }
   return 'unknown';
@@ -299,7 +302,7 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
       continue;
     }
     if (r.status === 404) {
-      log(`[hq-english] model ${model} not found (404; Google may have retired it), trying the next: ${short(r.text)}`);
+      log(`[hq-english] model ${model} not found (404; Google may have retired it), trying the next: code ${codeIn(r.text)}`);
       continue;
     }
     if (isFreeTier(r.status, r.text)) {
@@ -317,7 +320,7 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
       continue;
     }
     if (r.status !== 200) {
-      log(`[hq-english] ${model} answered ${r.status}: ${short(r.text)}`);
+      log(`[hq-english] ${model} answered ${r.status}: code ${codeIn(r.text)}`);
       return { error: 'GEMINI_FAILED' };
     }
     let data = null;

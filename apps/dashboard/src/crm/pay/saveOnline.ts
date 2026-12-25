@@ -39,11 +39,12 @@ export interface SaveOption {
 }
 
 /**
- * Where this money can be saved: the member's plans with something due, newest first. None when the member is not
+ * Where this money can be saved: the member's plans with something due, the plan it was paid for first (a fee payment
+ * names it), then newest first. None when the member is not
  * known (a join request nobody made a member), nothing is due (sell them a plan first), or it is test-mode money. PURE.
  */
 export function saveOptions(
-  r: Pick<PayRequest, 'status' | 'paidP' | 'amountP' | 'testMode'>,
+  r: Pick<PayRequest, 'status' | 'paidP' | 'amountP' | 'testMode' | 'ref'>,
   memberId: string | null,
   memberships: readonly Pick<Membership, 'id' | 'memberId' | 'planName' | 'startsOn' | 'priceP' | 'joiningFeeP' | 'cancelled'>[],
   payments: readonly Pick<Payment, 'membershipId' | 'amountP' | 'voided'>[],
@@ -54,7 +55,7 @@ export function saveOptions(
     .filter((m) => m.memberId === memberId && !m.cancelled)
     .map((m) => ({ m, unpaidP: unpaidForMembership(m as Membership, payments as readonly Payment[]) }))
     .filter((x) => x.unpaidP > 0)
-    .sort((a, b) => b.m.startsOn.localeCompare(a.m.startsOn))
+    .sort((a, b) => Number(b.m.id === r.ref) - Number(a.m.id === r.ref) || b.m.startsOn.localeCompare(a.m.startsOn))
     .map(({ m, unpaidP }) => {
       const saveP = Math.min(money, unpaidP);
       return { membershipId: m.id, planName: m.planName, startsOn: m.startsOn, unpaidP, saveP, extraP: money - saveP };

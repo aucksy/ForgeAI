@@ -179,6 +179,7 @@ const ERRORS = {
   MSG_NOT_READY: 'Messages need the database update (waiting for your yes).',
   BAD_TITLE: 'Write a title (at least 3 letters).',
   BAD_BODY: 'Write the message (at least 3 letters).',
+  REPLY_BUSY: 'Another reply was saved at the same moment, and yours was not saved. Copy your words, reload the page to read the other reply, then send yours if it is still needed.',
   REPLY_NOT_READY: 'Replies need the database update (waiting for your yes).',
   NOT_PENDING: 'That payment is already confirmed or not confirmed. The page was refreshed.',
   LIFETIME: 'This gym has a lifetime plan: nothing more to pay.',
@@ -211,11 +212,26 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
+/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply. PURE. */
+export function replyWords(pushed) {
+  if (pushed === 'sent') return { words: 'Sent. We sent a pop-up to their phone.', tone: 'good' };
+  if (pushed === 'dead') return { words: 'Your reply is saved. No pop-up went out: they probably removed the app from that phone.', tone: 'warn' };
+  if (pushed === 'retry') return { words: 'Your reply is saved, but the pop-up did not go out. Press \u201cSend reply\u201d to try the pop-up again.', tone: 'warn' };
+  return { words: 'Sent. They see it the next time they open the app.', tone: 'good' };
+}
+
+/** The card's question after a reply was saved: the reply in its list, done, and whether a pop-up can still go. PURE. */
+export function afterReply(r, text, res, at) {
+  const old = Array.isArray(r.replyList) && r.replyList.length ? r.replyList : r.reply ? [{ text: r.reply, at: r.reply_at || '' }] : [];
+  const replyList = res.again ? old : r.replyListKept === true ? [...old, { text, at }] : [{ text, at }];
+  return { ...r, reply: text, reply_at: res.again ? r.reply_at : at, replyList, status: 'done', needsReply: false, can_push: res.pushed === 'retry' ? 1 : 0 };
+}
+
 /** The audit log's action names, in plain words. */
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
   sign_out_all: 'Signed out of HQ on all devices',
-  alarm_phone_on: 'Added a phone for the alerts of HQ',
+  alarm_phone_on: 'Added a device for the alerts of HQ',
   alarm_phone_off: 'Took the phone app off the alerts of HQ',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
@@ -242,6 +258,9 @@ const ACTIONS = {
   delete_gym_refused: 'A gym delete was refused (nothing deleted)',
   feedback_status: 'Changed a feedback status',
   feedback_reply: 'Replied to a help question',
+  help_pop_up_again: 'Only the pop-up was tried again',
+  help_same_reply: 'The same reply was already saved, nothing was sent',
+  mail_delete: 'Deleted an email from HQ',
   english_rewrite: 'Used the English helper on a reply',
   lead_status: 'Changed a lead status',
   ai_limit_set: 'Changed a gym’s AI limit',
@@ -271,6 +290,9 @@ const ACTIONS = {
 };
 
 export function actionWords(action) {
+  // R-1249: the line above this one named a change; the server could not save it.
+  const tried = /^(.+)_not_saved$/.exec(String(action || ''));
+  if (tried) return `Not saved: ${ACTIONS[tried[1]] || tried[1]}`;
   return ACTIONS[action] || action;
 }
 
@@ -803,6 +825,28 @@ export function callRequest(text) {
   return { gym: line('Gym'), number: line('Number'), other: line('Other number'), time: line('Best time') };
 }
 
+/**
+ * R-1196: one email to contact@mettleup.fit as deploy/mail/worker.js (rowText) keeps it: five lines, an empty line, the text.
+ * A typed subject cannot add a line: the Worker makes one line of each value. "Proven" is only the line right above the empty
+ * one. PURE.
+ */
+export function mailOf(text) {
+  const all = String(text || '').split('\n');
+  const end = all.includes('') ? all.indexOf('') : all.length;
+  const head = all.slice(0, end);
+  const line = (name) => (head.find((l) => l.startsWith(`${name}: `)) || '').slice(name.length + 2);
+  return {
+    from: line('From'), address: line('Address'), answerTo: line('Answer to'), subject: line('Subject'),
+    proven: head.at(-1) === 'Proven: yes', text: all.slice(end + 1).join('\n'),
+  };
+}
+
+/** The link of "Answer", or '' when the address is not a plain one: a % or a comma could add a second address. PURE. */
+export function answerLink(mail) {
+  if (!/^[A-Za-z0-9._+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(mail.answerTo)) return '';
+  return `mailto:${mail.answerTo}?subject=${encodeURIComponent(`Re: ${mail.subject.replace(/^(?:re:\s*)+/i, '')}`)}`;
+}
+
 /** 98290 12345: easy to read and to compare. PURE. */
 export const spacedNumber = (n) => String(n || '').replace(/^(\d{5})(\d{5})$/, '$1 $2');
 
@@ -821,21 +865,26 @@ export const CALL_CHECK = [
 ];
 
 /**
- * The lines of HQ's "Needs you" list, from /api/needs: { leadsNew, gymsNew, helpNeedsReply, feedbackNew }
- * (a part that could not be read is null and left out). Each line: { key, n, words, href }. PURE.
+ * The lines of HQ's "Needs you" list, from /api/needs: { callsWaiting, mailsWaiting, leadsNew, gymsNew, helpNeedsReply, feedbackNew, ... }
+ * (a part that could not be read is null and left out). Each line: { key, n, words, href }, and `subject` = its short words for an
+ * alert or the subject of an alarm email, where the full words are too long or hold a web address. PURE.
  */
 export function needsLines(d, now = Date.now()) {
   const lines = [
     // R-1194: first, and red: this gym cannot work until somebody calls.
     ['calls', d && d.callsWaiting, (n) => `Call ${n === 1 ? '1 person' : `${n} people`} who cannot sign in`, '#feedback/call-me', 'bad'],
+    // R-1196: emails to contact@, saved by deploy/mail.
+    ['mails', d && d.mailsWaiting, (n) => `Answer ${count(n, 'email')} to contact@mettleup.fit`, '#feedback/mail', undefined, (n) => `${count(n, 'email')} to answer`],
+    ['mail-full', d && d.mailFull, () => 'HQ can take no more emails now. New ones may be only in Gmail. Delete some to make room.', '#feedback/mail', 'bad', () => 'HQ has no room for more emails'],
     ['help', d && d.helpNeedsReply, (n) => `${count(n, 'help question')} waiting for your reply`, '#feedback/needs-reply'],
     ['leads', d && d.leadsNew, (n) => `${count(n, 'new lead')} to call`, '#leads'],
     ['gyms', d && d.gymsNew, (n) => `${count(n, 'new gym')} to check`, '#gyms'],
     ['feedback', d && d.feedbackNew, (n) => `${count(n, 'new feedback message')} to read`, '#feedback/new'],
+    ['mail-quiet', d && d.mailsQuiet, (n) => `Look at ${n === 1 ? '1 email from a robot or a sender' : `${n} emails from robots or senders`} that failed the check`, '#feedback/mail'],
     ['payments', d && d.paymentsWaiting, (n) => `${count(n, 'payment')} to confirm`, '#payments'],
     ['checks', d && d.paymentsToCheck, (n) => `${count(n, 'online payment')} to check (paid, but not added to a plan)`, '#payments'],
   ];
-  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}) }));
+  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone, subject]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}), ...(subject ? { subject: subject(Number(n)) } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
   return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
@@ -1160,11 +1209,11 @@ export function roomSystemLines(record) {
 /**
  * The red number on the menu: only what needs the owner to DO something (reply, call, check, confirm).
  * New feedback to read is listed on Needs you but not counted (fresh eyes, 8 Nov 2026: 51 messages to read
- * buried the 6 real jobs in "57"). PURE.
+ * buried the 6 real jobs in "57"). The same for emails of robots and of senders that failed the check. PURE.
  */
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
-  return [d.callsWaiting, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
+  return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
     [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
@@ -1175,14 +1224,14 @@ export function titleWithCount(base, n) {
   return `(${n > 99 ? '99+' : n}) ${clean}`;
 }
 
-/** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
+/** Which counts went UP since the last look (for the sound and the pop-up), never 'mail-quiet'. First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
   const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
-    : Number(before[{ calls: 'callsWaiting', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
-  return needsLines(now).filter((l) => l.n > was(l.key));
+    : Number(before[{ calls: 'callsWaiting', mails: 'mailsWaiting', 'mail-full': 'mailFull', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
+  return needsLines(now).filter((l) => l.key !== 'mail-quiet' && l.n > was(l.key));
 }
 
 // ------------------------------------------------------------------ Payments to MettleUp (T79, 0060)

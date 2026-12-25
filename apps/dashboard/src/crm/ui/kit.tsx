@@ -333,7 +333,8 @@ const TONE_TEXT: Record<Tone, string> = {
   accent: color.accentBright,
 };
 
-export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?: Tone }) {
+/** `wrap`: a name that people type can be longer than a phone is wide; it then takes a second line. */
+export function Pill({ children, tone = 'muted', wrap = false }: { children: ReactNode; tone?: Tone; wrap?: boolean }) {
   return (
     <span
       style={{
@@ -346,7 +347,8 @@ export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?:
         border: `1px solid ${color.border}`,
         borderRadius: radius.pill,
         padding: '3px 9px',
-        whiteSpace: 'nowrap',
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : undefined,
       }}
     >
       {children}
@@ -1172,13 +1174,15 @@ export function Toast({ message }: { message: string }) {
         zIndex: 60,
         background: color.surfaceRaised,
         border: `1px solid ${color.borderStrong}`,
-        borderRadius: radius.pill,
+        // A long message (two or three lines on a phone) uses the width of the screen, and is a box, not a round blob.
+        borderRadius: 16,
         padding: '10px 20px',
         color: color.ink,
         fontFamily: font.body,
         fontSize: 14,
         boxShadow: '0 8px 30px rgba(0,0,0,0.45)',
-        maxWidth: 'calc(100vw - 32px)',
+        width: 'max-content',
+        maxWidth: 'min(560px, calc(100vw - 32px))',
         textAlign: 'center',
       }}
     >

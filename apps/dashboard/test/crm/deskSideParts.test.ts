@@ -73,7 +73,8 @@ function run(src: string, page: Page | null) {
       return client;
     },
     postMessage: (m: { type?: string; route?: string }, ports?: { postMessage: (d: unknown) => void }[]) => {
-      did.push('ask');
+      // R-1256: the word "something is new", when the alert rings. It asks nothing.
+      did.push(m.type === 'mettleup-news' ? 'news' : 'ask');
       const route = safeAlertRoute(m.route);
       if (!at.answers || m.type !== 'mettleup-open' || route === null) return;
       at.shows = route;
@@ -151,7 +152,7 @@ describe('R-1189 part: the old service worker is still there', () => {
     expect(w.did).toEqual(['no waiting', 'takes the open pages']);
     w.did.length = 0;
     await w.pushAndTap(JOIN);
-    expect(w.did).toEqual(['ask', 'front']);
+    expect(w.did).toEqual(['news', 'ask', 'front']);
     expect(page.shows).toBe(REQUEST);
     expect(page.url).toBe(HOME);
     // Each opening of the live admin app asks for the worker at the same address, so the browser finds the new one.

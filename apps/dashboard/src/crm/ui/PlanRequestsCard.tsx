@@ -10,8 +10,11 @@
  * R-950 B1 + B4 (code review, 10 Dec 2026): an approved renewal said paid by UPI is saved with one tap (Save payment),
  * with the payment's own once-only id, so a retry or a second desk never saves it twice; once saved by hand it only
  * offers Done. "Nothing to collect" is said only when the money covers what the sold plan costs now.
+ * R-1203 (F384): a renewal also says what the member still owes on an old plan, as the renew form does.
  * R-1182: the desk may have done the request by hand on the member's page already. Approve and Decline first send and
  * read everything again; then the row asks before a second sale or a second pause ("Yes, close the request").
+ * F402: a row says what the request is and who asks. A request that the member took back while the desk answered has no
+ * row any more, so the card says it, with what was already saved for them.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -33,7 +36,11 @@ import {
   PLAN_REQUEST_ASK_WORDS as ASK,
   PLAN_REQUEST_DESK_WORDS as W,
   renewAskWords,
+  requestIsGone,
+  requestKindWords,
+  requestName,
   requestWhat,
+  savedFromRequest,
   sortRequests,
   staffPause,
   type DoneByHand,
@@ -43,6 +50,7 @@ import {
   renewApproveNote,
   renewDoneAction,
   renewDoneNote,
+  renewOldDues,
   renewPayFor,
   renewPayLine,
   saidReceipt,
@@ -52,6 +60,9 @@ import {
   type RenewPayState,
 } from '../logic/renewPay';
 import { diffDays } from '../logic/dates';
+import { oldDueTotalP } from '../logic/membership';
+import { oldDueLine } from '../logic/oldDueWords';
+import { boughtAfterArchive, bringBackAfterSale } from '../logic/selling';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
@@ -59,12 +70,23 @@ import { SaveOnlinePayment } from '../pay/SaveOnlinePayment';
 import { savedReceipt } from '../pay/saveOnline';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
+import { navigate } from './router';
 import { useCrm } from '../store';
+import { t } from '../lang/lang';
+import type { Member } from '../types';
 import { HeldMoneyLine } from './offline';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 
 // R-950: how often the renewal payments are read while the panel is in view (as Today's "Joined online").
 const PAYS_EVERY_MS = 2 * 60_000;
+
+/** F402: a request that the member took back, and what this desk had already saved for it. */
+interface GoneRequest {
+  name: string;
+  kind: 'renew' | 'freeze';
+  memberId: string;
+  saved: 'days' | 'plan' | null;
+}
 
 /** R-1182: the question a row shows in place of its buttons: what was done by hand, and which button was tapped. */
 interface Question extends DoneByHand {
@@ -78,10 +100,14 @@ export function PlanRequestsCard() {
   const role = useRole();
   const taker = takerOf(session);
   const canFreeze = useCan()('freeze');
-  const { snapshot, today, freshSnapshot, extendMembership, markPauseByHand, sellMembership, recordPayment } = useCrm();
+  const canCancel = useCan()('cancelMembership');
+  const { snapshot, today, freshSnapshot, extendMembership, markPauseByHand, sellMembership, setMemberArchived, recordPayment } = useCrm();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
+  // desk-day-fixes: the plan is saved from the request, but this member could not be brought back to the Members list.
+  const [stillArchived, setStillArchived] = useState<{ id: string; name: string } | null>(null);
+  const [gone, setGone] = useState<GoneRequest | null>(null);
   // The question takes the place of the button that was tapped, so the focus goes to its first button, once.
   const askBox = useRef<HTMLDivElement | null>(null);
   const focused = useRef<Question | null>(null);
@@ -160,7 +186,7 @@ export function PlanRequestsCard() {
     }
   };
 
-  if (!key || ((!rows || rows.length === 0) && left.length === 0)) return null;
+  if (!key || ((!rows || rows.length === 0) && left.length === 0 && stillArchived === null && gone === null)) return null;
 
   // R-950 B4: what the plan Approve would sell costs now (price + joining fee), for the note before Approve.
   const dueNow = (r: PlanRequestRow): number | null => {
@@ -187,29 +213,44 @@ export function PlanRequestsCard() {
       return null;
     }
     const row = list.find((x) => x.id === r.id);
-    if (!row || row.status !== 'pending') {
+    if (!row) {
+      // An answered request stays in the server's list for 14 days; one that was taken back is deleted.
+      setGone({ name: requestName(r), kind: r.kind, memberId: r.rosterId, saved: savedFromRequest(r, now.memberships) });
+      return null;
+    }
+    if (row.status !== 'pending') {
       setProblem({ id: r.id, text: ASK.answered });
       return null;
     }
     return { row, now };
   };
 
+  /** An archived member with a new plan is back on the Members list; when that fails, the card says what to tap. */
+  const backOnList = async (member: Member): Promise<void> => {
+    if ((await bringBackAfterSale(member, setMemberArchived)) === 'still-archived') setStillArchived({ id: member.id, name: member.fullName });
+  };
+
   const approve = async (r: PlanRequestRow, now: CrmSnapshot, sellAnyway: boolean): Promise<void> => {
     try {
       let membershipId: string;
+      let back: Member | undefined;
       if (r.kind === 'freeze') {
         const plan = planFreeze(r, now.memberships);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's freeze tool: the same write as the member page's "Freeze / extra days".
-        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason);
+        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause);
         membershipId = plan.membershipId;
       } else {
         const plan = planRenewal(r, now, today, role === 'staff' ? 'staff' : 'owner', taker);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's sell tool, nothing collected (paid at the desk); the request id makes it once only.
         membershipId = plan.alreadyDone ? plan.membershipId : (await sellMembership(sellAnyway ? { ...plan.input, sellAnyway: true } : plan.input)).membership.id;
+        const member = now.members.find((m) => m.id === r.rosterId);
+        // A plan sold earlier: somebody may have archived him on purpose since.
+        if (member && (!plan.alreadyDone || boughtAfterArchive(member, now.memberships, today))) back = member;
       }
       await decidePlanRequest(key, r.id, 'approved', membershipId);
+      if (back) await backOnList(back);
       // R-950: paid online: the receipts sweep makes that payment the new plan's receipt now, not in 5 minutes.
       if (r.kind === 'renew' && renewPayFor(r.id, pays).kind === 'paid') sweepSoon(0);
       await load();
@@ -217,18 +258,21 @@ export function PlanRequestsCard() {
       // R-1182: another desk sold a plan in this same moment; nothing was sold here.
       if (e instanceof AlreadyRenewedError) return setQuestion({ id: r.id, how: 'approve', plan: e.membership, days: null });
       console.warn('[ForgeErr] plan requests: approve', e);
-      setProblem({ id: r.id, text: approveErrorWords(e) });
+      // The days or the plan are saved before the server is told, so the card says that too.
+      if (requestIsGone(e)) setGone({ name: requestName(r), kind: r.kind, memberId: r.rosterId, saved: r.kind === 'freeze' ? 'days' : 'plan' });
+      else setProblem({ id: r.id, text: approveErrorWords(e) });
       await load();
     }
   };
 
-  const decline = async (r: PlanRequestRow): Promise<void> => {
+  const decline = async (r: PlanRequestRow, now: CrmSnapshot): Promise<void> => {
     try {
       await decidePlanRequest(key, r.id, 'declined', null);
       await load();
     } catch (e) {
       console.warn('[ForgeErr] plan requests: decline', e);
-      setProblem({ id: r.id, text: decideErrorWords(e) });
+      if (requestIsGone(e)) setGone({ name: requestName(r), kind: r.kind, memberId: r.rosterId, saved: savedFromRequest(r, now.memberships) });
+      else setProblem({ id: r.id, text: decideErrorWords(e) });
       await load();
     }
   };
@@ -237,6 +281,8 @@ export function PlanRequestsCard() {
   const answer = async (r: PlanRequestRow, how: 'approve' | 'decline', asked = false): Promise<void> => {
     setBusy(r.id);
     setProblem(null);
+    setStillArchived(null);
+    setGone(null);
     try {
       const read = await readAgain(r);
       if (!read) return setQuestion(null);
@@ -247,7 +293,7 @@ export function PlanRequestsCard() {
         return setQuestion(done.days !== null && !canFreeze ? null : { ...done, id: row.id, how });
       }
       setQuestion(null);
-      await (how === 'approve' ? approve(row, now, asked) : decline(row));
+      await (how === 'approve' ? approve(row, now, asked) : decline(row, now));
     } finally {
       setBusy(null);
     }
@@ -257,9 +303,13 @@ export function PlanRequestsCard() {
   const closeDone = async (r: PlanRequestRow, q: Question): Promise<void> => {
     setBusy(r.id);
     setProblem(null);
+    setStillArchived(null);
+    setGone(null);
     try {
-      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id);
+      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id, r.from && r.to ? { from: r.from, to: r.to } : undefined);
       await decidePlanRequest(key, r.id, 'approved', q.plan.id);
+      const member = r.kind === 'renew' ? snapshot.members.find((m) => m.id === r.rosterId) : undefined;
+      if (member && boughtAfterArchive(member, snapshot.memberships, today)) await backOnList(member);
       setQuestion(null);
       await load();
       // R-1182 (D7): the list now names the plan sold by hand, so money paid online becomes that plan's receipt.
@@ -268,7 +318,8 @@ export function PlanRequestsCard() {
       console.warn('[ForgeErr] plan requests: close, done by hand', e);
       // The question goes, so the row has its Approve and Decline again; the words say why the request is still open.
       setQuestion(null);
-      setProblem({ id: r.id, text: closeErrorWords(r.kind, e) });
+      if (requestIsGone(e)) setGone({ name: requestName(r), kind: r.kind, memberId: r.rosterId, saved: null });
+      else setProblem({ id: r.id, text: closeErrorWords(r.kind, e) });
       await load();
     } finally {
       setBusy(null);
@@ -279,13 +330,47 @@ export function PlanRequestsCard() {
     <Card pad={space.lg} style={{ marginBottom: space.md }}>
       <SectionTitle>{W.title}</SectionTitle>
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
-        {(rows ?? []).map((r) => {
+        {stillArchived !== null && (
+          <div role="status" data-testid="request-still-archived" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+            {t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: stillArchived.name })}
+            <div style={{ marginTop: space.sm }}>
+              <Button variant="ghost" onClick={() => navigate(`/members/${stillArchived.id}`)} data-testid="request-still-archived-open">
+                {t('Open member')}
+              </Button>
+            </div>
+          </div>
+        )}
+        {gone !== null && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: space.sm, alignItems: 'flex-start' }}>
+          <div role="status" data-testid="plan-request-gone" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+            {gone.kind === 'freeze'
+              ? t('The pause request from {name} is no longer there. They may have taken it back.', { name: gone.name })
+              : t('The renewal request from {name} is no longer there. They may have taken it back.', { name: gone.name })}
+            {gone.saved === 'days' ? ` ${t('Their plan is changed already. Open their page and look at the last day.')}` : null}
+            {gone.saved === 'plan'
+              ? ` ${
+                  canCancel
+                    ? t('A new plan is already saved for them, and its fee is due. If they do not want it, open their page and cancel that plan.')
+                    : t('A new plan is already saved for them, and its fee is due. If they do not want it, ask the owner to cancel that plan.')
+                }`
+              : null}
+          </div>
+          {gone.saved !== null ? (
+            <Button variant="ghost" onClick={() => navigate(`/members/${gone.memberId}`)} data-testid="plan-request-gone-open">
+              {t('Open member')}
+            </Button>
+          ) : null}
+          </div>
+        )}
+        {(rows ?? []).map((r, i) => {
           const money = r.kind === 'renew' ? renewPayFor(r.id, pays) : ({ kind: 'none' } as const);
           const moneyLine = renewPayLine(money);
           const approveNote = r.status === 'pending' ? renewApproveNote(money, dueNow(r)) : null;
           const sold = r.status === 'approved' ? soldPlanOf(payOf(money), r.membershipId, snapshot.memberships, snapshot.payments) : null;
           const doneAction = r.status === 'approved' ? renewDoneAction(money, sold) : null;
           const saidPay = payOf(money);
+          const oldDues = renewOldDues(r, snapshot.memberships, snapshot.payments, today);
+          const oldLine = oldDueLine(oldDues, r.planName);
           const pending = r.status === 'pending';
           const q = pending && question?.id === r.id ? question : null;
           // A few days (a day pass) seldom answers a request for another plan: the bright button is then the sale.
@@ -293,10 +378,12 @@ export function PlanRequestsCard() {
           // R-1182 (D5): only the owner may give free days, so the front desk sees its own line on a pause.
           const staff = pending && r.kind === 'freeze' && !canFreeze ? staffPause(r, snapshot.memberships) : 'open';
           return (
-          <div key={r.id} data-request-row={r.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div key={r.id} data-request-row={r.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 6, ...(i > 0 ? { borderTop: `1px solid ${color.border}`, paddingTop: space.md } : null) }}>
             <Row gap={space.md}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{r.memberName}</div>
+                <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+                  {requestKindWords(r.kind)} from <span data-testid="plan-request-name">{requestName(r)}</span>
+                </div>
                 <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{requestWhat(r)}</div>
                 {moneyLine ? (
                   <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: moneyLine.tone === 'good' ? color.goodText : color.inkSecondary }}>{moneyLine.text}</div>
@@ -309,7 +396,11 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}
                 {r.status !== 'pending' ? (
-                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold))}</div>
+                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold, oldDueTotalP(oldDues)))}</div>
+                ) : null}
+                {/* R-1203: the last line, because the line above can say "look at what they still owe below". */}
+                {oldLine ? (
+                  <div data-testid="plan-request-old-due" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>{oldLine}</div>
                 ) : null}
               </div>
               {doneAction && saidPay ? (

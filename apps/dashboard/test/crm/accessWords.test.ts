@@ -22,7 +22,16 @@ describe('R-1224: what an owner reads about MettleUp opening the records', () =>
   it('the card: when you let them, or in an emergency, up to one hour, with an alert at once', () => {
     expect(card).toContain('MettleUp support can read your records when you let them, for one hour at most.');
     expect(card).toContain('In an emergency, such as a data leak or a legal order, MettleUp can open them itself for up to one hour, only to read them, never to change them.');
-    expect(card).toContain('You then get an alert in the bell at once. The list below shows each time and the reason.');
+    expect(card).toContain('You then get an alert in the bell at once. The list below shows each of these emergencies and its reason.');
+  });
+
+  it('R-1250: the card promises only the looks that are listed, and names the ones that are not', () => {
+    expect(card).toContain("Day to day, MettleUp support sees only your gym's totals (how many members, check-ins and money in all) and the owner's own name and number, never a member's name or number.");
+    expect(card).toContain('MettleUp support has not opened your records in the last 2 years.');
+    expect(card).toContain("The person who runs MettleUp's systems can also read or change records without support access. Those reads and changes are not in this list. Automatic work by our servers, and looks at the nightly backup copy, are not in this list either.");
+    expect(card).toContain('They cannot change anything. It closes by itself after an hour, and what they looked at is listed here.');
+    expect(card).toContain('This list shows only the newest entries. There may be older ones.');
+    expect(card).not.toMatch(/every look|never opened/);
   });
 
   it('Settings: the same, and where to see it', () => {

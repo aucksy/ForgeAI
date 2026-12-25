@@ -51,6 +51,7 @@ vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
 }));
 
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
 import { planPushToken } from '@/shop/pushPlan';
 import { termsPaused } from '@/shop/termsReask';
@@ -126,7 +127,18 @@ describe('6.4 E24: the push save right after the terms tick', () => {
     expect(planPushToken({ ...base, switchOn: false, allowed: true }).kind).not.toBe('save');
   });
 
-  it("F444 R7: iPhone: the real push save saves Apple's address once after a tick, as 'ios'", async () => {
+  it('iPhone, gym pop-ups switched off (every normal build): the real push save saves nothing after a tick', async () => {
+    const real = await vi.importActual<typeof import('@/shop/pushToken')>('@/shop/pushToken');
+    const read = vi.fn(async () => ({ type: 'ios', data: 'ab'.repeat(32) }));
+    real.setPushNotificationsForTests({ getPermissionsAsync: async () => ({ granted: true }), getDevicePushTokenAsync: read });
+    expect(await run.agreeFromReask({ trainers: true, machines: false, messages: true })).toBe(true);
+    await real.syncPushToken();
+    expect(read).not.toHaveBeenCalled();
+    expect(h.saved).not.toHaveBeenCalled();
+  });
+
+  it("F444 R7, switched on: iPhone: the real push save saves Apple's address once after a tick, as 'ios'", async () => {
+    setIphoneGymAlertsForTests(true);
     const real = await vi.importActual<typeof import('@/shop/pushToken')>('@/shop/pushToken');
     const apple = 'ab'.repeat(32);
     real.setPushNotificationsForTests({
@@ -137,6 +149,7 @@ describe('6.4 E24: the push save right after the terms tick', () => {
     await real.syncPushToken();
     expect(h.saved).toHaveBeenCalledTimes(1);
     expect(h.saved).toHaveBeenCalledWith('k1', apple, 'ios');
+    setIphoneGymAlertsForTests(null);
   });
 
   it('source: both unpause paths call resumeSharing; the push save loads notifications on Android and iPhone', () => {
@@ -146,6 +159,7 @@ describe('6.4 E24: the push save right after the terms tick', () => {
     expect(t).toMatch(/function resumeSharing\(\): void \{[\s\S]{0,120}syncPushToken\(\)/);
     const p = src('shop/pushToken.ts');
     expect(p).toMatch(/if \(Platform\.OS !== 'android' && Platform\.OS !== 'ios'\) return mod;/);
+    expect(p).toContain("if (Platform.OS === 'ios' && !iphoneGymAlertsOn()) return null;");
     expect(p).toMatch(/if \(link && switchOn && termsPaused\(\)\) return;/);
   });
 });

@@ -42,3 +42,7 @@ Checked on 25 Dec 2026 by a fresh agent that did not build it, on commit cf8f33c
 - These tests would also be green on the old code: aWatchThatCallsEveryNumberBadKeepsThem, aWatchWithNoBadMarkKeepsItsNumber, theLogGetsTheWordAndNeverTheNumber. They are negative checks, as planned. eachStartOfTheSensorBeginsFresh came after the red run and was never shown red.
 - No test runs the way from the sensor to the screen. The two connections were only read in the code.
 - No cloud watch sent a bad mark. How a real sensor marks its numbers, and if the number blinks between white and grey, only a real wrist can show (task 3.3).
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. K-heart-now is INFO on both, as expected: the image sends no bad marks. A real wrist is still open for H1 and H5.

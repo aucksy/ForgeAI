@@ -55,6 +55,7 @@ const SAID_NO = { granted: false, canAskAgain: false, status: 'denied' };
 async function load(os: 'ios' | 'android', perm = NEVER_ASKED) {
   h.plat.OS = os;
   vi.resetModules();
+  (await import('@/shop/iphoneGymAlerts')).setIphoneGymAlertsForTests(true); // off in a normal build
   const m = await import('@/tracker/services/workoutAlerts');
   const fake = fakeNotifications(perm);
   if (os === 'ios') m.setIphoneNotificationsForTests(fake);
@@ -270,9 +271,9 @@ describe('F444 2.1 / R5: who calls which ask', () => {
     expect(messages).not.toContain('ensureAlertPermission()');
     expect(settings.slice(settings.indexOf('export function GymRemindersSwitch('))).toContain('void ensureAlertPermission()');
   });
-  it('review fix (R1): the phone-verify join starts "Messages" ON on iPhone too (was: OFF on iPhone)', () => {
+  it('review fix (R1): the phone-verify join starts "Messages" ON on iPhone too (was: OFF on iPhone); with the switch off it stays OFF, as the features that show', () => {
     const w = src('onboarding/components/WelcomePhone.tsx');
-    expect(w).toContain('joinStartChoice({ trainers: true, machines: true, messages: true })');
+    expect(w).toContain("joinStartChoice({ trainers: true, machines: true, messages: features.some((f) => f.key === 'messages') })");
     expect(w).not.toContain("messages: Platform.OS !== 'ios'");
   });
 });

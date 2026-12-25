@@ -151,7 +151,7 @@ export function RefusedMemberNote({ phone, style }: { phone: string | null; styl
   );
 }
 
-type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt'>;
+type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt' | 'hasReceipt' | 'memberMissing'>;
 
 /** "₹2,000 taken on 23 Dec 2026", or "₹2,500 taken in 2 payments". PURE. */
 function moneyTaken(m: { amountP: number; at: number; n: number }): string {
@@ -163,8 +163,18 @@ export function heldMemberMoneyWords(h: MemberHeld): string | null {
   return h.moneyWithIt ? `${moneyTaken(h.moneyWithIt)} waits with this member and is not saved.` : null;
 }
 
+/** R-1207 (D19): the member may hold a paper for money that goes with this item: what to do first. Empty: no money. PURE. */
+function receiptOutWords(h: MemberHeld): string {
+  if (h.hasReceipt && !h.memberMissing) return ' The member may have this receipt. Tell them, or tap “Save as cancelled receipt” instead.';
+  return h.moneyWithIt || h.hasReceipt ? ' The member may have a receipt for this money. Tell them first.' : '';
+}
+
 /** The question before "Yes, remove it": names everything that goes. PURE. */
 export function removeHeldWords(h: MemberHeld): string {
+  return `${heldGoesWords(h)}${receiptOutWords(h)}`;
+}
+
+function heldGoesWords(h: MemberHeld): string {
   if (h.moneyWithIt) {
     return `Remove ${h.memberName} from this device for good? Their plan and ${moneyTaken(h.moneyWithIt)} will be gone too. They were never saved.`;
   }

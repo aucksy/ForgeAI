@@ -1317,10 +1317,11 @@ def ios_asks(names):
     that ios.yml wants beside another one come with it."""
     import flows_to_check as ftc
     import nightly
+    import tryout_plan
     want = set(names) | {ftc.IOS_NEEDS[n] for n in names if n in ftc.IOS_NEEDS}
     if {"ios-r862-help", "ios-gate-qr"} <= want:  # R-1060
         want.add("ios-share-r858")
-    alone = sorted(want & {n for n in nightly.IOS_NIGHT if "," not in n})
+    alone = sorted(want & ({n for n in nightly.IOS_NIGHT if "," not in n} | set(tryout_plan.RUN_ALONE)))
     rest = sorted(want - set(alone))
     return alone + ([",".join(rest)] if rest else [])
 

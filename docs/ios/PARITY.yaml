@@ -219,7 +219,8 @@ features:
   - id: gym-push
     name: Pop-ups from the gym (replies, offers, gym messages) sent by the server's push service [F444 iphone-gym-alerts]
     android: done
-    ios: done
+    ios: todo
+    reason: The iPhone part is in the code, but switched off in every normal build (src/shop/iphoneGymAlerts.ts, F444 iphone-gym-alerts, design R22). Only the test build of the iPhone trial ios-f444 has it on. Write done here when task 5.10 of that change opens the switch.
     blocking: false
     covers:
       files: [src/shop/pushToken.ts]
@@ -228,7 +229,7 @@ features:
     name: Workout reminders, gym reminders, gym notices, background notice check, the pop-up for a help reply from the MettleUp team [2a Group A, R-452]
     android: done
     ios: todo
-    reason: These switch off on everything but Android today, except the gym's push pop-ups, which reach iPhones since F444 iphone-gym-alerts (Apple's push service through the APNs key "MettleUp push"; pushToken passes 'ios'; row gym-push). The rest needs BGTaskScheduler and local notifications on iPhone. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-1136 (24 Dec 2026), a switch for each kind of alert (alertKind.ts, openChannelSettings) and the phones that take the sound (phoneTakesSound) are Android only. An iPhone has one switch for the whole app, so the app says nothing about one kind there. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
+    reason: These switch off on everything but Android today, except the gym's push pop-ups, which are built for iPhones by F444 iphone-gym-alerts and wait for its switch (Apple's push service through the APNs key "MettleUp push"; pushToken passes 'ios'; row gym-push). The rest needs BGTaskScheduler and local notifications on iPhone. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-1136 (24 Dec 2026), a switch for each kind of alert (alertKind.ts, openChannelSettings) and the phones that take the sound (phoneTakesSound) are Android only. An iPhone has one switch for the whole app, so the app says nothing about one kind there. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
     blocking: false
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,

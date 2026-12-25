@@ -5,10 +5,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { GYM_FIRST_WORDS, parseJoined } from '@/onboarding/gymFirst';
 import { startButtons } from '@/onboarding/welcomeStart';
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { afterMembershipRead, shownNumber, verifyNumber, verifyPrivacyLine, verifyView } from '@/shop/verifyMembership';
 
@@ -55,7 +56,13 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
 });
 
 describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
-  it('F444: the iPhone shows the news switch too, so it is saved ON there (was: hidden and saved off)', () => {
+  afterEach(() => setIphoneGymAlertsForTests(null));
+  it('iPhone shows no news switch, so it is saved off there', () => {
+    const shown = shownFeatures({ os: 'ios', machinesOn: true });
+    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: false });
+  });
+  it('F444, gym pop-ups on iPhone switched on: the iPhone shows the news switch too, so it is saved ON there', () => {
+    setIphoneGymAlertsForTests(true);
     const shown = shownFeatures({ os: 'ios', machinesOn: true });
     expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: true });
   });

@@ -7,6 +7,7 @@
  * PURE apart from the pause flag. termsTickRun.ts does the calls; app/terms-changed.tsx is the sheet.
  * Words finalized by Claude (owner rule 27 Nov 2026: he does not read privacy words; member-words rules).
  */
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { agreementKept, TERMS_AGREED_VERSION } from './joinTerms';
 import type { SharingChoice } from './joinSharing';
 
@@ -171,10 +172,12 @@ export const reaskAfterList = (inGym: boolean): string => (inGym ? `${REASK_WORD
  * Which optional features the sheet shows (G2, 5 Dec 2026). F444 (R1): gym news pop-ups now reach iPhones, so
  * "messages" shows on both phones (each switch starts at the member's saved value: an iPhone member saved OFF before
  * starts OFF). Busy machines only when the member's gym has the feature on (machineBusySync answer.on, as Settings ->
- * What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave). PURE.
+ * What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave).
+ * While the switch for gym pop-ups on iPhone is off (iphoneGymAlerts.ts), an iPhone does not show "messages", as before.
  */
 export function shownFeatures(f: { os: string; machinesOn: boolean }): Array<(typeof REASK_WORDS.features)[number]> {
-  return REASK_WORDS.features.filter((x) => !(x.key === 'machines' && !f.machinesOn));
+  const messages = f.os !== 'ios' || iphoneGymAlertsOn();
+  return REASK_WORDS.features.filter((x) => !(x.key === 'messages' && !messages) && !(x.key === 'machines' && !f.machinesOn));
 }
 
 /**

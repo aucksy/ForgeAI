@@ -1,0 +1,177 @@
+{
+  "id": "R-1202",
+  "title": "Small truths at the desk",
+  "lane": "standard",
+  "family": "A fact written for the good case, or made in two places with two rules (proposal.md, Root cause)",
+  "findings": [
+    "openspec/changes/desk-small-truths"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST). The Gate of the plan uses this yes for all audit fixes; it holds no yes that names this plan. The panel deploy needs its own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/ai-questions-uat.spec.mjs",
+    "apps/dashboard/e2e/desk-small-truths.spec.mjs",
+    "apps/dashboard/e2e/growth.spec.mjs",
+    "apps/dashboard/e2e/timings.spec.mjs",
+    "apps/dashboard/public/_headers",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/BranchSwitch.tsx",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appReachWords.ts",
+    "apps/dashboard/src/crm/logic/businessGrowth.ts",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/panelUpdate.ts",
+    "apps/dashboard/src/crm/logic/sheets.ts",
+    "apps/dashboard/src/crm/logic/weekSummary.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/move/MoveBanner.tsx",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/AppReachLine.tsx",
+    "apps/dashboard/src/crm/ui/GymDataActions.tsx",
+    "apps/dashboard/src/crm/ui/UpdateLine.tsx",
+    "apps/dashboard/src/crm/ui/alertTaps.ts",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/src/crm/ui/unsavedWork.ts",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "apps/dashboard/test/crm/businessGrowth.test.ts",
+    "apps/dashboard/test/crm/deskSmallTruths.test.ts",
+    "apps/dashboard/test/crm/gymExport.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/panelUpdate.test.ts",
+    "apps/dashboard/test/crm/swKeeps.test.ts",
+    "apps/dashboard/test/crm/unsavedWork.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/legal/selfHostFonts.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpCredits.test.mjs",
+    "deploy/panel/helpPages.js",
+    "deploy/panel/helpPages.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1202.json",
+    "docs/system-map/**",
+    "openspec/changes/desk-small-truths/**"
+  ],
+  "screens": [
+    "Top of every page (update line)",
+    "Gym timings",
+    "All branches",
+    "Settings, Branches",
+    "Help and feedback",
+    "Your growth",
+    "Import members",
+    "Download a backup",
+    "Branding",
+    "Challenges",
+    "Automatic reminders",
+    "Shop"
+  ],
+  "neighbour_screens": [
+    "Sign-in",
+    "Today (Monday summary)",
+    "AI Assistant",
+    "The bar about the new address",
+    "Invite poster button (every page)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words and rules on screens that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: fresh critic, 24 Dec 2026, 19:08, ready after small repairs; every point answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. panelUpdate, deskSmallTruths, gymExport, launchFixes, businessGrowth, branches, selfHostFonts, helpCredits and helpPages tests and e2e/desk-small-truths.spec.mjs: they expect lines and functions that are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Tasks 1 to 7 and the eight repairs of the code review. Green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST, eight repairs (review.md). Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Gym timings",
+          "what": "The line looked as if the edit was ignored: it now names today",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Download a backup",
+          "what": "The error was hidden on the phone",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "Nobody in the app: half a sentence and a wrong verb",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Top of every page (update line)",
+          "what": "The line pushes the side menu down, and its last lines go under the edge",
+          "status": "not_a_problem",
+          "why": "The menu scrolls and shows More below. The line goes with one tap."
+        },
+        {
+          "screen": "Top of every page (update line)",
+          "what": "Reload moves to the left when an error comes",
+          "status": "not_a_problem",
+          "why": "The button stays in view, beside its error."
+        },
+        {
+          "screen": "Help and feedback",
+          "what": "\"this answer is from the help pages\" when no help page fits",
+          "status": "not_a_problem",
+          "why": "The next sentence says that the MettleUp team will reply. The line tells the owner why the AI did not answer, and how to get credits."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "\"7 of 12 on\" under \"12 members\"",
+          "status": "not_a_problem",
+          "why": "Old words. It stands at the list of the 12 reminders."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers a part of the text at the top of a page",
+          "status": "backlog",
+          "backlog_row": "F586"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 44 PASS, 13 PARTLY, 0 FAIL. Paper: openspec/changes/desk-small-truths/verify.md; each PARTLY row says what no test checks. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

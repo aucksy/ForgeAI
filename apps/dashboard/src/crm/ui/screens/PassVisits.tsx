@@ -67,6 +67,8 @@ function PassVisits({ onToast }: { onToast: (msg: string) => void }) {
   const [month, setMonth] = useState(() => monthOfDay(today));
   const shown = rows.filter((r) => r.month === month);
   const people = useMemo(() => passPeopleInMonth(lines, month), [lines, month]);
+  // One person can stand in the list once for each company (R-829): the tile counts people.
+  const came = useMemo(() => new Set(people.map((p) => p.memberId)).size, [people]);
   const total = shown.reduce((n, r) => n + r.visits, 0);
 
   const exportCsv = () => {
@@ -94,7 +96,7 @@ function PassVisits({ onToast }: { onToast: (msg: string) => void }) {
 
       <Grid min={150}>
         <StatTile label={t('Pass visits')} value={total} sub={passMonthLabel(month)} tone={total > 0 ? 'accent' : undefined} />
-        <StatTile label={t('Pass members who came')} value={people.length} sub={passMonthLabel(month)} />
+        <StatTile label={t('Pass members who came')} value={came} sub={passMonthLabel(month)} />
       </Grid>
 
       <div style={{ height: space.lg }} />

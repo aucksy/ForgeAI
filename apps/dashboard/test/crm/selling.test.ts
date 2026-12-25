@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  discountTooHigh,
   hasPaidJoiningFee,
+  joiningFeeProblem,
   saleDefaults,
   STAFF_BACKDATE_DAYS,
   validateSale,
@@ -184,6 +186,43 @@ describe('validateSale', () => {
   it('allows any start date for a lapsed member', () => {
     const lapsed = makeMembership({ startsOn: '2026-01-01', endsOn: '2026-04-30' });
     expect(validateSale({ ...ok, startsOn: TODAY }, [lapsed], TODAY)).toBeNull();
+  });
+});
+
+describe('R-1207: numbers that cannot be saved', () => {
+  const FEE_WORDS = 'The joining fee for a new member is ₹500. Only the owner can remove it.';
+
+  it('discountTooHigh: more than the price, or over 100%', () => {
+    // `typed` as the sheet gives it: paise, or percent x 100.
+    expect(discountTooHigh(10_000, 50_000, false)).toBe(true);
+    expect(discountTooHigh(10_000, 10_001, false)).toBe(true);
+    expect(discountTooHigh(10_000, 10_000, false)).toBe(false);
+    expect(discountTooHigh(10_000, 0, false)).toBe(false);
+    expect(discountTooHigh(10_000, 10_000, true)).toBe(false);
+    expect(discountTooHigh(10_000, 10_050, true)).toBe(true);
+    expect(discountTooHigh(10_000, 15_000, true)).toBe(true);
+    expect(discountTooHigh(0, 100, true)).toBe(false);
+  });
+
+  it('joiningFeeProblem: only the front desk, only for someone with no plan yet', () => {
+    expect(joiningFeeProblem('staff', false, 20_000, 50_000)).toBe(FEE_WORDS);
+    expect(joiningFeeProblem('staff', false, 50_000, 50_000)).toBeNull();
+    expect(joiningFeeProblem('staff', false, 60_000, 50_000)).toBeNull();
+    expect(joiningFeeProblem('staff', true, 20_000, 50_000)).toBeNull();
+    expect(joiningFeeProblem('owner', false, 20_000, 50_000)).toBeNull();
+    expect(joiningFeeProblem('staff', false, 0, null)).toBeNull();
+    expect(joiningFeeProblem('staff', false, 0, undefined)).toBeNull();
+  });
+
+  it('validateSale says the same three texts as before', () => {
+    const sale = { planId: 'plan_1', startsOn: TODAY, priceP: 10_000, joiningFeeP: 50_000, collectNowP: 0, listPriceP: 10_000, listJoiningFeeP: 50_000 };
+    expect(validateSale(sale, [], TODAY, 'staff')).toBeNull();
+    expect(validateSale({ ...sale, priceP: -40_000 }, [], TODAY)).toEqual({ field: 'priceP', message: 'The discount cannot be more than the plan price of ₹100.' });
+    expect(validateSale({ ...sale, joiningFeeP: 20_000 }, [], TODAY, 'staff')).toEqual({ field: 'joiningFeeP', message: FEE_WORDS });
+    expect(validateSale({ ...sale, collectNowP: 60_001 }, [], TODAY)).toEqual({ field: 'collectNowP', message: 'Amount received is more than the total.' });
+    // Still right: a free plan, and the owner without the fee.
+    expect(validateSale({ ...sale, priceP: 0 }, [], TODAY)).toBeNull();
+    expect(validateSale({ ...sale, joiningFeeP: 0 }, [], TODAY)).toBeNull();
   });
 });
 

@@ -4,15 +4,18 @@ import {
   categoryOptions,
   EXPENSE_CATEGORIES,
   expensesInMonth,
+  gstInDays,
   monthBounds,
   monthSummary,
   monthTitle,
   shiftMonth,
+  shopOrdersCut,
+  shopTakingsP,
   totalsByCategory,
   totalsByMonth,
 } from '../../src/crm/logic/expenses';
 import type { Expense } from '../../src/crm/types';
-import { makePayment } from './fixtures';
+import { VALID_GSTIN, makePayment } from './fixtures';
 
 let seq = 0;
 function makeExpense(over: Partial<Expense> = {}): Expense {
@@ -62,6 +65,44 @@ describe('monthSummary', () => {
   });
 });
 
+// R-1207, line 14: the line under Profit follows the rule of the receipt (receiptDoc.ts).
+describe('gstInDays', () => {
+  const inOctober = (over: Parameters<typeof makePayment>[0], gymGstin: string | null = null) =>
+    gstInDays([makePayment({ paidOn: '2026-10-15', gstinAtSale: VALID_GSTIN, ...over })], '2026-10-01', '2026-10-31', gymGstin);
+
+  it('counts the first and the last day, and no day outside them', () => {
+    expect(inOctober({ paidOn: '2026-10-01' })).toBe(true);
+    expect(inOctober({ paidOn: '2026-10-31' })).toBe(true);
+    expect(inOctober({ paidOn: '2026-09-30' })).toBe(false);
+    expect(inOctober({ paidOn: '2026-11-01' })).toBe(false);
+  });
+
+  it('a cancelled receipt, a wrong number, or no number when the money was taken: no GST', () => {
+    expect(inOctober({ voided: true })).toBe(false);
+    expect(inOctober({ gstinAtSale: '27AAPFU0939F1ZX' })).toBe(false);
+    expect(inOctober({ gstinAtSale: null }, VALID_GSTIN)).toBe(false);
+  });
+
+  it('an old record without the field uses the number the gym has today', () => {
+    const old = makePayment({ paidOn: '2026-10-15' });
+    delete (old as { gstinAtSale?: string | null }).gstinAtSale;
+    expect(gstInDays([old], '2026-10-01', '2026-10-31', VALID_GSTIN)).toBe(true);
+    expect(gstInDays([old], '2026-10-01', '2026-10-31', null)).toBe(false);
+  });
+
+  it('one such receipt among others is enough, and none is no GST', () => {
+    expect(gstInDays([makePayment({ paidOn: '2026-10-02' }), makePayment({ paidOn: '2026-10-03', gstinAtSale: VALID_GSTIN })], '2026-10-01', '2026-10-31', null)).toBe(true);
+    expect(gstInDays([], '2026-10-01', '2026-10-31', VALID_GSTIN)).toBe(false);
+  });
+
+  it('changes no sum', () => {
+    const row = { paidOn: '2026-10-15', amountP: 150_000 };
+    const plain = monthSummary([makePayment({ ...row, gstinAtSale: null })], [], '2026-10');
+    expect(monthSummary([makePayment({ ...row, gstinAtSale: VALID_GSTIN })], [], '2026-10')).toEqual(plain);
+    expect(plain.profitP).toBe(150_000);
+  });
+});
+
 describe('totals', () => {
   const expenses = [
     makeExpense({ spentOn: '2026-10-01', category: 'salary', amountP: 1_500_000 }),
@@ -100,6 +141,41 @@ describe('expensesInMonth', () => {
     const c = makeExpense({ spentOn: '2026-10-20' });
     const d = makeExpense({ spentOn: '2026-11-01' });
     expect(expensesInMonth([a, b, c, d], '2026-10').map((e) => e.id)).toEqual([c.id, b.id, a.id]);
+  });
+});
+
+describe('R-1207: the shop in the profit', () => {
+  const at = (day: string, time = '12:00') => Date.parse(`${day}T${time}:00+05:30`);
+  const order = (day: string, totalP: number, status: 'ordered' | 'ready' | 'collected' | 'cancelled' = 'collected', time?: string) => ({ status, totalP, updatedAt: at(day, time) });
+
+  it('shopTakingsP counts orders handed over, on the first and the last day too', () => {
+    const orders = [
+      order('2026-10-04', 1),
+      order('2026-10-05', 10, 'collected', '00:05'),
+      order('2026-10-10', 100, 'collected', '23:55'),
+      order('2026-10-11', 1_000),
+      order('2026-10-07', 10_000, 'ready'),
+      order('2026-10-07', 20_000, 'ordered'),
+      order('2026-10-07', 40_000, 'cancelled'),
+    ];
+    expect(shopTakingsP(orders, '2026-10-05', '2026-10-10')).toBe(110);
+    expect(shopTakingsP([], '2026-10-05', '2026-10-10')).toBe(0);
+  });
+
+  it('shopOrdersCut: a full list of 300 that starts after the first asked day', () => {
+    const list = (n: number, oldest: string) => [{ createdAt: at(oldest) }, ...Array.from({ length: n - 1 }, () => ({ createdAt: at('2026-10-20') }))];
+    expect(shopOrdersCut(list(300, '2026-10-02'), '2026-10-01')).toBe(true);
+    expect(shopOrdersCut(list(299, '2026-10-02'), '2026-10-01')).toBe(false);
+    expect(shopOrdersCut(list(300, '2026-10-01'), '2026-10-01')).toBe(false);
+    expect(shopOrdersCut(list(300, '2026-09-30'), '2026-10-01')).toBe(false);
+    expect(shopOrdersCut([], '2026-10-01')).toBe(false);
+  });
+
+  it('monthSummary is as before: the orders handed over in the month', () => {
+    const orders = [order('2026-10-01', 5_000), order('2026-10-31', 7_000, 'collected', '23:55'), order('2026-09-30', 900, 'collected', '23:55'), order('2026-11-01', 800), order('2026-10-09', 700, 'ready')];
+    expect(monthSummary([makePayment({ paidOn: '2026-10-03', amountP: 100_000 })], [makeExpense({ amountP: 30_000 })], '2026-10', orders)).toEqual({
+      feesP: 100_000, shopP: 12_000, collectedP: 112_000, spentP: 30_000, profitP: 82_000,
+    });
   });
 });
 

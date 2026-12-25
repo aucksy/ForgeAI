@@ -25,7 +25,7 @@ A gym link, a typed code, a scan or a found number SHALL open "Join {gym}". The 
 
 #### Scenario: still works: other ways on the join form
 - **WHEN** a new member taps "Not your gym? Other ways to start"
-- **THEN** the other ways show, as now
+- **THEN** the join form closes, no join is made, and she goes on without this gym (a test build shows the old start page)
 
 #### Scenario: still works: a waiting request
 - **WHEN** a request to the desk waits
@@ -77,10 +77,6 @@ The app SHALL count Play's answer as read only when Play really answered. A fail
 #### Scenario: Play answers during a join
 - **WHEN** the member scanned the QR, waits for WhatsApp, and Play answers now
 - **THEN** no second join screen opens, and the running join goes on
-
-#### Scenario: reset or erased on the welcome, came by the QR
-- **WHEN** the owner reset the person, or the person tapped "Erase and start fresh", and the app was opened or installed by the gym's QR
-- **THEN** the new member screens open, and after sign-in "Join {gym}" opens
 
 #### Scenario: Play does not say when the link was tapped
 - **WHEN** the install is less than 7 days old and Play gives a gym code but no tap time
