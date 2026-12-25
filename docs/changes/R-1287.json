@@ -1,0 +1,93 @@
+{
+  "id": "R-1287",
+  "title": "Pages open in one move, and an open workout comes first after a restart",
+  "lane": "full",
+  "family": "ONLY-STILL-PICTURES-REVIEWED: each part of a page reads and slides in alone, and no test looked at the first second",
+  "findings": [
+    "R-1287",
+    "openspec/changes/smooth-loading"
+  ],
+  "approved_by": "\"Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it.\" (25 Dec 2026, 19:54 IST)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib",
+    "apps/mobile/src/app",
+    "apps/mobile/src/components",
+    "apps/mobile/src/tracker",
+    "apps/mobile/src/shop",
+    "apps/mobile/qa",
+    "apps/mobile/test",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/ios.yml",
+    "scripts/ci/qa_shards.py"
+  ],
+  "screens": [
+    "App start",
+    "Workout tab",
+    "Gym tab",
+    "Profile",
+    "Charts",
+    "Exercise page",
+    "Exercise library",
+    "Routine page",
+    "Routine editor",
+    "Finish workout",
+    "Settings",
+    "Calendar",
+    "Find my gym"
+  ],
+  "neighbour_screens": [
+    "Workout in progress",
+    "Welcome",
+    "Join your gym",
+    "Leaderboard",
+    "Shop",
+    "Notification card",
+    "Watch: workout"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/smooth-loading/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript only; no native file changes",
+    "parity": "",
+    "real_iphone": []
+  }
+}
