@@ -1,0 +1,39 @@
+name: Try-out of the video row in a scanner view (R-1334, test only)
+
+# Task 1.8 of openspec/changes/help-videos-in-hindi: a phone scanner that shows pages itself (a WebView) opens the gym link
+# page; a tap on the row shows the video or YouTube, never an error page. The page is the file of this commit with a made-up gym
+# (Shakti Gym, QA0002), served by this machine. Reads only public YouTube pages. Lands nothing.
+on:
+  push:
+    branches: ['try/scanner-video**']
+
+permissions:
+  contents: read
+
+jobs:
+  scanner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The row in a WebView and in Chrome
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/ci/scanner_video_try.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-video
+          path: scanner-video
+          retention-days: 7
