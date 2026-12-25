@@ -4,6 +4,20 @@
 # "Ring through Do Not Disturb" still on; the followed plan's routine Full Body A.
 appId: com.mettleup.app
 ---
+# R-1058 (D28): a phone used with no account sees the sign-in screen once on its first start after an update, with
+# "Not now" (as xc-seed-demo.yaml). Answer it when it shows; the seed's "Other ways to start" usually marks it answered.
+- extendedWaitUntil:
+    visible: "^Profile$|Minimise workout. It keeps running.|Skip rest|^Not now$"
+    timeout: 120000
+    optional: true  # then xc-sub-reopened.yaml waits and checks
+# in-view: the one-time ask is the sign-in screen; "Not now" sits under its buttons, on screen without scrolling
+- runFlow:
+    when:
+      visible:
+        id: "sign-first-not-now"
+    commands:
+      - tapOn:
+          id: "sign-first-not-now"
 - runFlow: xc-sub-reopened.yaml
 - runFlow:
     file: xc-sub-find.yaml
