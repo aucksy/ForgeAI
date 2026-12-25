@@ -1,6 +1,27 @@
 --- a/.github/workflows/ios-release.yml
 +++ b/.github/workflows/ios-release.yml
-@@ -83,6 +83,13 @@
+@@ -1,4 +1,5 @@
+ name: iPhone upload to TestFlight (draft, not in use yet)
++# Never rename this file: GitHub counts its runs by the file name, and that count is the build number (R-1275).
+ 
+ # 19 Nov 2026 (owner: "set up a backend entry point to automatically push releases ... I don't want to
+ # start the app development right now"). Groundwork only. The iPhone app is still paused (R-348), so this
+@@ -40,6 +41,14 @@ jobs:
+         run: |
+           echo "::notice::No App Store Connect API key in the repo secrets yet (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8). Nothing built, nothing uploaded."
+ 
++      # R-1275: a re-run keeps the run number, so the build number, and Apple takes each number one time. Seconds here instead
++      # of a whole Mac build that Apple refuses. Only in this job: a re-run of another job alone does not come here.
++      - name: A re-run sends no build (R-1275)
++        if: env.HAS_KEY == 'true' && github.run_attempt > 1
++        run: |
++          echo "::error::This is a re-run of run $GITHUB_RUN_NUMBER, and the first try may have sent its build already. Look in TestFlight for build $GITHUB_RUN_NUMBER. Apple can take 45 minutes to show it. If it is there, the upload is done. If it is not there, start a new run: gh workflow run ios-release.yml --ref $GITHUB_REF_NAME"
++          exit 1
++
+       - name: Checkout
+         if: env.HAS_KEY == 'true'
+         uses: actions/checkout@v4
+@@ -83,6 +92,13 @@ jobs:
          working-directory: apps/mobile
          run: npx expo prebuild --platform ios --clean --no-install
  
@@ -14,7 +35,7 @@
        - name: CocoaPods
          if: env.HAS_KEY == 'true'
          working-directory: apps/mobile/ios
-@@ -149,6 +156,10 @@
+@@ -149,6 +165,10 @@ jobs:
            grep -q "com.apple.developer.associated-domains" "$RUNNER_TEMP/ent.plist" \
              || { echo "::error::The archived app lost its entitlements (no associated domains)."; exit 1; }
  

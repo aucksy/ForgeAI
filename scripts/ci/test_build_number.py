@@ -138,7 +138,33 @@ class Write(Case):
 
     def test_another_variable_in_the_path(self):
         self.project('INFOPLIST_FILE = "$(TARGET_NAME)/Info.plist";')
-        self.refused("$(TARGET_NAME)/Info.plist")
+        self.refused("the path $(TARGET_NAME)/Info.plist has a variable")
+
+    def test_the_folder_of_the_project_in_curly_brackets(self):
+        self.project('INFOPLIST_FILE = "${SRCROOT}/Rest/Info.plist";', 'INFOPLIST_FILE = "${PROJECT_DIR}/New/Info.plist";')
+        a = self.plist("Rest/Info.plist", CFBundleVersion="1")
+        b = self.plist("New/Info.plist", CFBundleVersion="1")
+        code, out = self.write()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([get(a)["CFBundleVersion"], get(b)["CFBundleVersion"]], ["57", "57"])
+
+    def test_a_setting_for_one_system(self):
+        self.project(APP, '"INFOPLIST_FILE[sdk=iphoneos*]" = "Rest/Info.plist";')
+        self.plist("MettleUp/Info.plist", CFBundleVersion="1")
+        p = self.plist("Rest/Info.plist", CFBundleVersion="1")
+        code, out = self.write()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(get(p)["CFBundleVersion"], "57")
+
+    def test_a_binary_file_stays_binary(self):
+        self.project(APP)
+        p = os.path.join(self.ios, "MettleUp", "Info.plist")
+        put(p, plistlib.dumps({"CFBundleVersion": "1", "CFBundleName": "x"}, fmt=plistlib.FMT_BINARY))
+        code, out = self.write()
+        self.assertEqual(code, 0, out)
+        with open(p, "rb") as f:
+            self.assertTrue(f.read().startswith(b"bplist"))
+        self.assertEqual(get(p), {"CFBundleVersion": "57", "CFBundleName": "x"})
 
     def test_numbers_that_are_refused(self):
         self.project(APP)
@@ -193,6 +219,17 @@ class Read(Case):
         self.three()
         self.bundle("MettleUp.app/Frameworks/hermes.framework", "1")
         self.assertEqual(self.read()[0], 0)
+
+    def test_a_number_that_only_begins_with_the_wanted_one(self):
+        self.three(app="571")
+        self.one_wrong("MettleUp.app", "571")
+
+    def test_a_bundle_may_have_another_number(self):
+        self.three()
+        self.bundle("MettleUp.app/Pictures.bundle", "1")
+        self.bundle("MettleUp.app/NoNumber.bundle", "")
+        code, out = self.read()
+        self.assertEqual(code, 0, out)
 
     def test_no_app(self):
         os.makedirs(os.path.join(self.root, "M.xcarchive", "Products"))
