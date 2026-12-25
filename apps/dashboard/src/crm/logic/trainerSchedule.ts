@@ -554,4 +554,6 @@ export const TRAINER_WORDS = {
   noMembers: 'No personal-training members yet. A member shows here when the owner picks this trainer on the member’s page, or sells a personal-training plan with this trainer’s name.',
   booked: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
     `Booked: ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
+  cancelled: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
+    `Booking cancelled. ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
 };

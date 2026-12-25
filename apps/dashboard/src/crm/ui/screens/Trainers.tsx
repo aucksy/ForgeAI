@@ -64,6 +64,7 @@ import { useCrm } from '../../store';
 import type { Member, Membership } from '../../types';
 import { shrinkPickedFile } from '../deskPhotoImage';
 import { Avatar, Button, Card, ChipToggle, EmptyState, ErrorBanner, PageHeader, Pill, SearchField, SectionTitle, SelectField, Sheet, TextField, Toast, color, font, space } from '../kit';
+import { PtTellSheet, ptTellPhone, type PtTell } from '../PtTellSheet';
 import { navigate } from '../router';
 import { useEntryKey } from '../useEntryMachines';
 
@@ -82,6 +83,19 @@ function useToast(): [string | null, (m: string) => void] {
     return () => window.clearTimeout(t);
   }, [toast]);
   return [toast, setToast];
+}
+
+/** R-1267: the ready message to the member, or the short note when no message can go or the time has passed. */
+function usePtTell(toast: (m: string) => void) {
+  const { snapshot, today } = useCrm();
+  const nowMin = useNowMin();
+  const [tell, setTell] = useState<PtTell | null>(null);
+  const tellOr = (t: PtTell) => {
+    const over = bookingStarted(t.session, today, nowMin);
+    if (over || ptTellPhone(snapshot.members, t.memberId) === null) toast(t.words);
+    else setTell(t);
+  };
+  return { tell, setTell, tellOr };
 }
 
 /** India minutes now, read again every minute while the screen is open. */
@@ -394,6 +408,7 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
   }, [week]);
   const [booking, setBooking] = useState<BookStart | null>(null);
   const [open, setOpen] = useState<PtBooking | null>(null);
+  const { tell, setTell, tellOr } = usePtTell(toast);
   const { nameOf } = useMemberInfo(schedule);
   const rows = dayGrid(day, schedule.trainers, schedule.bookings, today, nowMin);
   // A new sheet hides the last "Booked: ..." note, which would otherwise sit over the sheet's own words.
@@ -494,9 +509,9 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           start={booking}
           days={days}
           onClose={() => setBooking(null)}
-          onBooked={async (words) => {
+          onBooked={async (t) => {
             setBooking(null);
-            toast(words);
+            tellOr(t);
             await reload();
           }}
         />
@@ -507,13 +522,18 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           ownerKey={ownerKey}
           booking={open}
           onClose={() => setOpen(null)}
-          onCancelled={async () => {
+          onTell={(t) => {
             setOpen(null);
-            toast('Booking cancelled.');
+            setTell(t);
+          }}
+          onCancelled={async (t) => {
+            setOpen(null);
+            tellOr(t);
             await reload();
           }}
         />
       )}
+      {tell && <PtTellSheet tell={tell} onClose={() => setTell(null)} />}
     </Card>
   );
 }
@@ -542,7 +562,7 @@ function BookSheet({
   start: BookStart;
   days: readonly DateISO[];
   onClose: () => void;
-  onBooked: (words: string) => Promise<void>;
+  onBooked: (tell: PtTell) => Promise<void>;
 }) {
   const { today } = useCrm();
   const nowMin = useNowMin();
@@ -605,7 +625,12 @@ function BookSheet({
       if (!c.ok) return setProblem(c.words);
       if (c.outsideHours && !outsideOk) return setWarnOutside(true);
       await api.bookPt(ownerKey, { trainerId: trainer.id, memberId: member.id, day, start: startMin, length, outsideOk, requestId });
-      await onBooked(TRAINER_WORDS.booked(member.name, trainer.name, day, startMin, length));
+      await onBooked({
+        kind: 'booked',
+        memberId: member.id,
+        session: { memberName: member.name, trainerName: trainer.name, day, start: startMin, length },
+        words: TRAINER_WORDS.booked(member.name, trainer.name, day, startMin, length),
+      });
     } catch (e) {
       console.warn('[ForgeErr] trainers: booking', e);
       if (/\bOUTSIDE_HOURS\b/.test(String((e as { message?: unknown })?.message ?? e))) setWarnOutside(true);
@@ -736,13 +761,15 @@ function BookingSheet({
   ownerKey,
   booking,
   onClose,
+  onTell,
   onCancelled,
 }: {
   schedule: TrainerSchedule;
   ownerKey: string;
   booking: PtBooking;
   onClose: () => void;
-  onCancelled: () => Promise<void>;
+  onTell: (tell: PtTell) => void;
+  onCancelled: (tell: PtTell) => Promise<void>;
 }) {
   const { today } = useCrm();
   const nowMin = useNowMin();
@@ -754,13 +781,18 @@ function BookingSheet({
   const info = byId.get(booking.memberId);
   const mayCancel = canCancel(schedule.owner, booking, today, nowMin);
 
+  const { snapshot } = useCrm();
+  const started = bookingStarted(booking, today, nowMin);
+  const session = { memberName: name, trainerName: trainer?.name ?? 'your trainer', day: booking.day, start: booking.start, length: booking.length };
+  const mayTell = !started && ptTellPhone(snapshot.members, booking.memberId) !== null;
+
   const cancel = async () => {
     if (busy) return;
     setBusy(true);
     setProblem(null);
     try {
       await api.cancelPt(ownerKey, booking.id);
-      await onCancelled();
+      await onCancelled({ kind: 'cancelled', memberId: booking.memberId, session, words: TRAINER_WORDS.cancelled(name, session.trainerName, booking.day, booking.start, booking.length) });
     } catch (e) {
       console.warn('[ForgeErr] trainers: cancelling', e);
       setProblem(failWords(e));
@@ -791,8 +823,24 @@ function BookingSheet({
         {info && <p style={quiet}>{classesLeftWords(info.left)}</p>}
         {booking.byName && <p style={small}>{`Booked by ${booking.byName}`}</p>}
         {!mayCancel && <p style={small}>This booking has started, so only the gym owner can cancel it.</p>}
-        {bookingStarted(booking, today, nowMin) && <p style={small}>Did they come? Tap "Mark session" on the member’s page.</p>}
-        <div style={{ marginTop: space.sm }}>
+        {started && <p style={small}>Did they come? Tap "Mark session" on the member’s page.</p>}
+        <div style={{ marginTop: space.sm, display: 'flex', gap: space.sm, flexWrap: 'wrap' }}>
+          {mayTell && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                onTell({
+                  kind: 'booked',
+                  memberId: booking.memberId,
+                  session,
+                  words: TRAINER_WORDS.booked(name, session.trainerName, booking.day, booking.start, booking.length),
+                  again: true,
+                })
+              }
+            >
+              Message on WhatsApp
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => navigate(`/members/${encodeURIComponent(booking.memberId)}`)}>
             Open member
           </Button>
@@ -811,6 +859,7 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
   const [editing, setEditing] = useState(false);
   const [booking, setBooking] = useState<BookStart | null>(null);
   const [open, setOpen] = useState<PtBooking | null>(null);
+  const { tell, setTell, tellOr } = usePtTell(toast);
   const { nameOf } = useMemberInfo(schedule);
   const members = trainerPtMembers(trainer, snapshot.members, snapshot.memberships, schedule.assigned, schedule.ahead, today);
   const mine = schedule.bookings.filter((b) => b.trainerId === trainer.id);
@@ -943,9 +992,9 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
           start={booking}
           days={days}
           onClose={() => setBooking(null)}
-          onBooked={async (words) => {
+          onBooked={async (t) => {
             setBooking(null);
-            toast(words);
+            tellOr(t);
             await reload();
           }}
         />
@@ -956,13 +1005,18 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
           ownerKey={ownerKey}
           booking={open}
           onClose={() => setOpen(null)}
-          onCancelled={async () => {
+          onTell={(t) => {
             setOpen(null);
-            toast('Booking cancelled.');
+            setTell(t);
+          }}
+          onCancelled={async (t) => {
+            setOpen(null);
+            tellOr(t);
             await reload();
           }}
         />
       )}
+      {tell && <PtTellSheet tell={tell} onClose={() => setTell(null)} />}
     </>
   );
 }

@@ -183,9 +183,22 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   await expect(book).toBeHidden();
   await expect(page.getByText('Booked: Asha Verma with Rohit Sharma, Sat 17 Oct, 5:00 pm to 6:00 pm.')).toBeVisible();
   expect(booked()).toHaveLength(1);
+  // R-1267: the ready message to Asha. Nothing is sent by itself; "Done" closes it.
+  let tell = sheet(page, 'Session booked');
+  await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/^Hi Asha, your personal training with Rohit Sharma is booked: Saturday 17 Oct, 5 pm to 6 pm\./);
+  const link = tell.getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(link).toHaveAttribute('href', /919829011111/);
+  await expect(link).toHaveAttribute('href', /5%20pm%20to%206%20pm/);
+  await expectFitsPhone(page, 'in Session booked');
+  await shot(page, 'r1267-phone-session-booked', false);
+  await tell.getByRole('button', { name: 'हिन्दी' }).tap();
+  await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/शनिवार 17 अक्टूबर, शाम 5 बजे से शाम 6 बजे तक/);
+  await tell.getByRole('button', { name: 'English' }).tap();
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
   await expect(main.getByRole('button', { name: 'Asha Verma with Rohit Sharma, 5:00 pm to 6:00 pm' })).toBeVisible();
 
-  // Member busy: Asha with Meena at 5 pm. Opening the sheet clears the "Booked: ..." note so it covers nothing.
+  // Member busy: Asha with Meena at 5 pm. No "Booked: ..." words are left over the sheet.
   await main.getByRole('button', { name: 'Book Meena at 5:00 pm' }).tap();
   book = sheet(page, 'Book personal training');
   await expect(page.getByText('Booked: Asha Verma with Rohit Sharma, Sat 17 Oct, 5:00 pm to 6:00 pm.')).toHaveCount(0);
@@ -222,6 +235,7 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   expect(booked()).toHaveLength(1);
   await book.getByRole('button', { name: 'Book anyway' }).tap();
   await expect(book).toBeHidden();
+  await sheet(page, 'Session booked').getByRole('button', { name: 'Done' }).tap();
   expect(booked()).toHaveLength(2);
   expect(booked()[1]).toMatchObject({ trainerId: 'st-rohit', start: 660, length: 60 });
   await expect(main.getByRole('button', { name: 'Bilal Khan with Rohit Sharma, 11:00 am to 12:00 pm' })).toBeVisible();
@@ -249,10 +263,22 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   await expect(detail).toContainText('Sat 17 Oct, 11:00 am to 12:00 pm');
   await expect(detail).toContainText('5 personal-training classes left');
   await shot(page, 'phone-trainers-11-booking', false);
+  // R-1267: the message of a booking that was made before, from its own sheet.
+  await detail.getByRole('button', { name: 'Message on WhatsApp' }).tap();
+  tell = sheet(page, 'Message Bilal Khan');
+  await expect(tell.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /919829033333/);
+  await tell.getByRole('button', { name: 'Close', exact: true }).last().tap();
+  await expect(tell).toBeHidden();
+  await main.getByRole('button', { name: 'Bilal Khan with Rohit Sharma, 11:00 am to 12:00 pm' }).tap();
   await detail.getByRole('button', { name: 'Cancel booking' }).tap();
   await expect(detail).toBeHidden();
   await expect(page.getByText('Booking cancelled.')).toBeVisible();
   expect(booked()).toHaveLength(1);
+  tell = sheet(page, 'Session cancelled');
+  await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/^Hi Bilal, your personal training with Rohit Sharma is cancelled: Saturday 17 Oct, 11 am to 12 noon\./);
+  await shot(page, 'r1267-phone-session-cancelled', false);
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
   await expect(main.getByRole('button', { name: 'Bilal Khan with Rohit Sharma, 11:00 am to 12:00 pm' })).toHaveCount(0);
 
   // Rohit's page shows the booking and Asha's classes booked.
@@ -337,6 +363,7 @@ test('R-845: booking from a past, next or far week offers bookable days and sees
   await expect(book).toBeHidden();
   await expect(page.getByText('Booked: Asha Verma with Rohit Sharma, Tue 20 Oct, 7:00 pm to 8:00 pm.')).toBeVisible();
   expect(server.ptBookings.filter((b) => !b.cancelled && b.id !== 'pt-seed')).toMatchObject([{ day: '2026-10-20', start: 1140 }]);
+  await sheet(page, 'Session booked').getByRole('button', { name: 'Done' }).tap();
   await expect(main.getByRole('button', { name: 'This week' })).toBeVisible();
   await expect(main.getByText(/week of 5 Oct/)).toBeVisible();
 
