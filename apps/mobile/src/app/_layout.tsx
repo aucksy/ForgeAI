@@ -46,6 +46,8 @@ import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { applyQaVideosLink } from '@/lib/helpVideosStore';
 import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
+import { setSlowReads } from '@/db';
+import { slowReads, steadyBuild } from '@/lib/qaSteady';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
@@ -310,6 +312,8 @@ import { useIdlePause } from '@/tracker/services/idlePause';
 SplashScreen.preventAutoHideAsync().catch(() => {}); // quiet: the logo screen may already be gone; the app starts either way
 // R-1132: only a QA build can make the reads of the running workout fail (mettleup://qa-draft). Set before the first read.
 if (hasDraftStandIn(Constants.expoConfig?.extra)) setDraftReadStandIn(qaDraftRead);
+// R-1287: only a QA build can have slow reads (mettleup://qa-steady). Set before the database opens.
+if (steadyBuild()) setSlowReads(slowReads);
 // v0.27.0: kg / lb and km / miles — the pure formatters follow Profile → Units.
 startUnitSync();
 // Gym branding: the joined gym's look (already in the tokens since index.js) follows the gym

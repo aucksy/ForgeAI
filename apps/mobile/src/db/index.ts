@@ -18,10 +18,16 @@ export const FIRST_RUN_KEY = 'first_run_at';
 
 let db: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+/** R-1287: only the test build sets this (app/_layout.tsx, lib/qaSteady.ts): a slow phone, whose reads wait. */
+let slowReads: ((own: SQLite.SQLiteDatabase) => SQLite.SQLiteDatabase) | null = null;
+
+export function setSlowReads(fn: ((own: SQLite.SQLiteDatabase) => SQLite.SQLiteDatabase) | null): void {
+  slowReads = fn;
+}
 
 export function getDb(): SQLite.SQLiteDatabase {
   if (!db) throw new Error('DB not initialised — initDb() must be awaited first');
-  return db;
+  return slowReads ? slowReads(db) : db;
 }
 
 export async function initDb(): Promise<SQLite.SQLiteDatabase> {

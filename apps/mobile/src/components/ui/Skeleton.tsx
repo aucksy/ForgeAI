@@ -12,6 +12,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { steadyBuild } from '@/lib/qaSteady';
+
 import { motionMode, useReduceMotion } from './useReduceMotion';
 
 export interface SkeletonProps {
@@ -27,7 +29,9 @@ export interface SkeletonProps {
 export function Skeleton({ width, height, radius = 10 }: SkeletonProps) {
   const [measured, setMeasured] = useState(typeof width === 'number' ? width : 0);
   const progress = useSharedValue(0);
-  const reduced = useReduceMotion();
+  // R-1287: a still plate too in the test build that films how much a page moves (lib/qaSteady.ts).
+  const lessMotion = useReduceMotion();
+  const reduced = lessMotion || steadyBuild();
 
   useEffect(() => {
     if (reduced) {
