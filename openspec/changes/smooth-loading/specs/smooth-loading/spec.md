@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A page shows its first view in one step
-A main page SHALL read all parts of its first view together and SHALL draw them in one update. It SHALL wait at most 800 ms for data on the phone and then show what it has. A failed read SHALL count as answered. Once shown, a page SHALL never hide again.
+A main page SHALL read all parts of its first view together and SHALL draw them in one update. It SHALL wait at most 800 ms for data on the phone and then show what it has. A failed read SHALL count as answered. A part with a place of its own that has not answered SHALL hold a grey place, and SHALL count as failed after 3 seconds. Once shown, a page SHALL never hide again.
 
 #### Scenario: Member with about 500 workouts opens the app
 - **WHEN** a member with about 500 workouts, routines and no open workout starts the app
@@ -19,7 +19,19 @@ A main page SHALL read all parts of its first view together and SHALL draw them 
 
 #### Scenario: Weak phone
 - **WHEN** a read needs more than 800 ms
-- **THEN** the page shows what it has after 800 ms, each part drawn can be tapped, and a grey place stays where Up next or the routines will come
+- **THEN** the page shows what it has after 800 ms, each part drawn can be tapped, and a grey place stays where Up next, "Train by body part" or the routines will come
+
+#### Scenario: The way to train never stays away
+- **WHEN** a new member with no routine opens the tab and the phone does not answer how he starts his workouts
+- **THEN** a grey place shows, and after 3 seconds at the latest "Train by body part" with "Empty workout" stands there
+
+#### Scenario: Save as routine, finished after the app was closed
+- **WHEN** a member chose to save her workout as a routine, the phone closed the app, and she opens it again
+- **THEN** the new routine is made once and shows in the list in the same visit
+
+#### Scenario: A routine is dragged to a new place
+- **WHEN** a member drags a routine or a folder to a new place
+- **THEN** it stays there at once, and does not jump back while it is saved
 
 #### Scenario: A read fails
 - **WHEN** the routines cannot be read, also after the repeats
@@ -34,7 +46,7 @@ A main page SHALL read all parts of its first view together and SHALL draw them 
 - **THEN** no page and no card fades or slides
 
 ### Requirement: An open workout comes first
-After a restart in the middle of a workout, the Workout tab SHALL show "Resume workout" as soon as the saved workout is read, and SHALL never show "Start" in its place. While the saved workout is not read yet, the place SHALL show neither.
+After a restart in the middle of a workout, the Workout tab SHALL show "Resume workout" as soon as the saved workout is read, and SHALL never show "Start" in its place. While the saved workout is not read yet, the place SHALL show neither. "Your earlier workout is saved" SHALL show only when the phone knows that a workout is kept.
 
 #### Scenario: The app was closed in the middle of a workout
 - **WHEN** a member had a workout open, the phone closed the app, and he opens it again
@@ -42,30 +54,89 @@ After a restart in the middle of a workout, the Workout tab SHALL show "Resume w
 
 #### Scenario: Resume is tapped at once
 - **WHEN** he taps "Resume workout" while the targets of the workout are still being read
-- **THEN** the button reacts at once and the workout opens within half a second, with every ticked set
+- **THEN** the button reacts at once and the workout opens within half a second
+
+#### Scenario: Sets ticked while the app was closed
+- **WHEN** she ticked 2 sets on the notification card or the watch while the app was closed, and opens the app
+- **THEN** the card on the Workout tab shows no number of sets until these 2 are in, and in the workout each of them has the numbers that the card or the watch showed
 
 #### Scenario: Discard is tapped at once
 - **WHEN** he taps "Discard workout" and says yes while the workout is still being read
-- **THEN** the workout is thrown away once, and the tab shows the normal Up next
+- **THEN** both buttons are off and "Resume workout" shows that it works, the workout is thrown away once within half a second, no notification card comes for it, and the tab shows the normal Up next
 
 #### Scenario: The saved workout is broken
 - **WHEN** the saved workout cannot be understood
 - **THEN** the tab shows the normal Up next, and Start works
 
 #### Scenario: The saved workout is slow to read
-- **WHEN** the saved workout is not read after 3 seconds
-- **THEN** its place shows "Your earlier workout is saved" with "Try again", not "Start"
+- **WHEN** the saved workout is not read after 3 seconds, and nobody knows yet whether there is one
+- **THEN** its place stays grey, without "Start" and without the words "Your earlier workout is saved"
+
+#### Scenario: The saved workout could not be read
+- **WHEN** all three tries to read the saved workout failed
+- **THEN** "Your earlier workout is saved" shows with "Try again", as today
 
 #### Scenario: No open workout
 - **WHEN** no workout is open
 - **THEN** Start works as soon as it is seen
 
+### Requirement: A reopened workout never saves a wrong number
+After "Resume workout", a set SHALL show no suggested number, and a set with an empty box SHALL not be ticked, until the suggested numbers have answered or failed. No answer after 10 seconds SHALL count as failed. A number that shows SHALL not change by itself after that.
+
+#### Scenario: A quick tick after Resume
+- **WHEN** the suggested weight is still being worked out and she taps the tick of a set she did not type in
+- **THEN** the set stays open, the row says "Add the weight first" or "Add reps first" as today for an empty box, and nothing is saved
+
+#### Scenario: Typed numbers
+- **WHEN** she types the weight and the reps in that moment and taps the tick
+- **THEN** exactly these numbers are saved
+
+#### Scenario: Only the reps are typed on a move with extra weight
+- **WHEN** she types only the reps of a weighted pull-up in that moment and taps the tick
+- **THEN** the set stays open and asks for the weight; it is not saved with 0
+
+#### Scenario: The suggested numbers arrive
+- **WHEN** they are ready
+- **THEN** they show in the open boxes, sets she typed or ticked stay as they are, and the rows of a card whose goal box has no tip stay in their place
+
+#### Scenario: The suggested numbers cannot be read
+- **WHEN** they fail or do not answer within 10 seconds
+- **THEN** the open boxes show the numbers of the previous workout, as today without a suggestion, and do not change any more
+
+#### Scenario: Done on the notification card or the watch in that moment
+- **WHEN** she taps Done there while the numbers are still read
+- **THEN** the phone keeps the tap and ticks the set when the numbers are there, once, with the numbers that the card or the watch showed
+
+#### Scenario: Suggestions are off
+- **WHEN** "Suggest my next weight and reps" is off, or her plan has no suggestions
+- **THEN** the numbers of her previous workout show, without waiting for a suggestion
+
 ### Requirement: Nothing moves above what the member reads
-After the first view, a card that comes late SHALL wait for the next visit to the page. Coming back to the tab or to the app SHALL count as a visit. A new number or text of a card on screen SHALL change in its place. The answer to a tap, a stopped backup, a verified membership, a failed save and an error SHALL show at once.
+After the first view, a card that comes late SHALL wait for the next visit to the page. Coming back to the tab SHALL count as a visit; coming back to the app SHALL count as a visit after 60 seconds or more. A card that is ready within the first picture of a visit SHALL show in that visit. A new number or text of a card on screen SHALL change in its place. The answer to a tap, a stopped backup, a verified membership, "added you as a member", a failed save and an error SHALL show at once.
 
 #### Scenario: A late notice
 - **WHEN** "What's new" is ready 2 seconds after the tab is shown
 - **THEN** Start stays where it is, and "What's new" shows at the next visit to the tab
+
+#### Scenario: A short way out is no visit
+- **WHEN** a member opens the share sheet, a picker or a permission box and is back within 60 seconds
+- **THEN** no card comes in and no card goes
+
+#### Scenario: Back after a minute
+- **WHEN** a member comes back to the app after 60 seconds or more and "What's new" was late before
+- **THEN** it is part of the first picture of this visit, not of the one after it
+
+#### Scenario: A gym added the member
+- **WHEN** the desk adds a member's number and she opens the app
+- **THEN** "Iron Gym added you as a member." with Join shows as soon as the phone knows it, in the same visit
+
+#### Scenario: The muscle tip
+- **WHEN** a member opens the app, trains and closes it, and the tip was slow to work out
+- **THEN** the tip shows in the first picture of the next start, while her routines are the same
+
+#### Scenario: The tip belongs to its routine
+- **WHEN** a tip is on screen and she follows another plan
+- **THEN** the tip goes at once, and "Add" never changes a routine she does not see
 
 #### Scenario: A more important notice comes later
 - **WHEN** the watch card is on screen and "Your plan ends" becomes ready
@@ -81,7 +152,11 @@ After the first view, a card that comes late SHALL wait for the next visit to th
 
 #### Scenario: The gym set a workout of the day
 - **WHEN** the phone already knows the gym's workout of this day
-- **THEN** its card is part of the first view, also with no internet
+- **THEN** its card is part of the first view, also with no internet, and "Start this workout" works
+
+#### Scenario: The kept workout belongs to one member
+- **WHEN** the member of this phone changes, leaves the gym or erases the data
+- **THEN** the kept workout goes, and the tab asks the gym for the new member
 
 #### Scenario: The gym's workout comes late
 - **WHEN** a new workout of the day arrives after the tab is shown
@@ -103,7 +178,7 @@ Cards, headers, sections and charts SHALL have no entrance of their own. Only th
 - **THEN** the line with "Undo" comes in as today
 
 ### Requirement: The logo stays until there is a page
-The start logo SHALL leave only when a page can be drawn, and SHALL always leave after a fixed limit.
+The start logo SHALL leave when a page can be drawn, and SHALL always leave after a fixed limit: 9 seconds after start-up is ready, and 15 seconds after the app is opened when start-up gives no answer. A gym's own opening SHALL not take longer than before. A check-in poster, a join link and a tap on a notification SHALL get no extra logo time.
 
 #### Scenario: A normal start
 - **WHEN** a member who is set up opens the app
@@ -117,16 +192,36 @@ The start logo SHALL leave only when a page can be drawn, and SHALL always leave
 - **WHEN** the question about the sign-in does not answer
 - **THEN** the app opens after the present limits, and the logo leaves at the latest 9 seconds after start-up is ready
 
+#### Scenario: Start-up itself hangs
+- **WHEN** the phone has not opened the member's data 15 seconds after the start
+- **THEN** the logo leaves and a plain page says "MettleUp is still starting" with "Try again"; her data is not touched, and the app opens by itself when the data answers
+
+#### Scenario: A start from a notification
+- **WHEN** a member taps a notification or the rest card while the app is closed
+- **THEN** the logo leaves as early as before, and the page of the notification opens
+
 ### Requirement: The Gym tab opens from the phone
 The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh them in their places. It SHALL wait at most 1.5 seconds. Its parts SHALL come together. It SHALL show one loading line at most.
 
 #### Scenario: Gym member with a slow line
 - **WHEN** a gym member with a kept plan opens the Gym tab on a slow line
-- **THEN** his plan and "Check in" show together within 1.5 seconds, and the fresh plan replaces the kept one in its place
+- **THEN** his plan and "Check in" show together within 1.5 seconds, the fresh plan replaces the kept one in its place, and "Check in" does not move
 
 #### Scenario: Gym member without internet
 - **WHEN** the phone has no internet
-- **THEN** the kept plan shows with its age line as today, and "Check in" can be tapped
+- **THEN** the kept plan shows, the line "No internet. As of …" comes into its kept place when the gym cannot be reached, and "Check in" can be tapped and does not move
+
+#### Scenario: Nothing kept and a weak signal
+- **WHEN** a member opens the Gym tab for the first time and the gym has not answered after 1.5 seconds
+- **THEN** a grey card holds the place of the membership above "Check in", and the membership comes into that place
+
+#### Scenario: Pause, renew, report and pay come late
+- **WHEN** one of these parts answers after the page is shown
+- **THEN** "Check in" does not move, and the part shows at the next visit or after a pull to refresh
+
+#### Scenario: A tap on a gym notification
+- **WHEN** a member taps a push of the gym, for example about a payment
+- **THEN** the part it is about shows in that visit
 
 #### Scenario: First visit after a join
 - **WHEN** nothing is kept on the phone yet
@@ -145,11 +240,19 @@ The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh 
 - **THEN** the page to join a gym comes in as today
 
 ### Requirement: The moves are counted
-A cloud test SHALL film the main pages on Android and iPhone with animations on, and SHALL print the number of steps after the first picture, the time until the page is still, plain frames after the logo, and the movement of Start or Resume.
+A cloud test SHALL film the main pages on Android and iPhone with animations on, and SHALL print, for each case, the total movement in dp, the movement of Start, Resume or Check in, the time to the first usable picture, the time from a tap on Start to the workout, the number of steps, and plain frames after the logo. It SHALL say "better", "worse" or "the same", and SHALL do so only when the noise between two runs of the same app is at most one third of the wanted gain.
 
 #### Scenario: The counting is right
-- **WHEN** the script reads three made films: one step, three late cards that push a button by 60, and only a turning spinner
-- **THEN** it prints 0, 3 and 0 steps, and 0, 60 and 0 moved
+- **WHEN** the script reads four made films: one step, three late cards that push a button by 20 each, the same three without a pause, and only a turning spinner
+- **THEN** it prints 0, 3, 1 and 0 steps, and 0, 60, 60 and 0 dp of movement
+
+#### Scenario: A slow phone is filmed
+- **WHEN** the test build waits a little before each read of the phone's data
+- **THEN** the Workout tab, a quick "Resume workout" and the first visit to the Gym tab are filmed in that state
+
+#### Scenario: Grey shapes do not hide a move
+- **WHEN** grey shapes are on screen in the test build
+- **THEN** they stand still, so each move of the page is counted
 
 #### Scenario: Before and after
 - **WHEN** the app of today and the repaired app are filmed on both phone settings
@@ -187,7 +290,7 @@ The journeys that use the changed parts SHALL work as before.
 
 #### Scenario: still works: the rest timer and notification card after a restart
 - **WHEN** the phone closed the app during a rest and the member opens it again
-- **THEN** the rest goes on, a set ticked on the notification card is ticked, and the alert comes in time
+- **THEN** the rest shows as soon as the workout is open, a set ticked on the notification card is ticked, and the alert comes in time
 
 #### Scenario: still works: the watch after a restart
 - **WHEN** a set is ticked on the Android watch or the Apple Watch while the phone app is closed
@@ -196,6 +299,26 @@ The journeys that use the changed parts SHALL work as before.
 #### Scenario: still works: Resume from another page
 - **WHEN** a member with an open workout starts the app from a link or opens a routine
 - **THEN** he reaches his open workout as today
+
+#### Scenario: still works: ticking a set in a normal workout
+- **WHEN** a member ticks a set in a workout that was not closed, in an edit or in a past workout
+- **THEN** the grey numbers of the row are saved, as before
+
+#### Scenario: still works: the pause after an idle hour
+- **WHEN** a workout had no set for an hour and the app is opened again
+- **THEN** its clock is paused as before, and sets ticked while the app was closed are counted first
+
+#### Scenario: still works: save as routine and the order of routines
+- **WHEN** a member makes, renames, moves or deletes a routine or a folder
+- **THEN** the list shows it at once, and a failed save says so
+
+#### Scenario: still works: a plan sent by the gym
+- **WHEN** the gym sends or changes a plan while the tab is open
+- **THEN** its folder shows as before
+
+#### Scenario: still works: Add, Swap, Undo and "Not now" on the muscle tip
+- **WHEN** a member taps "Add", "Swap", "Not now" or "Undo" on the tip
+- **THEN** the routine and the tip change at once, as before
 
 #### Scenario: still works: routine start
 - **WHEN** a member taps Start on Up next or on a routine
@@ -221,6 +344,10 @@ The journeys that use the changed parts SHALL work as before.
 - **WHEN** a member verifies his membership or opens a wrong link
 - **THEN** the answer shows at once on the Workout tab
 
+#### Scenario: still works: Join from "added you"
+- **WHEN** a member taps Join or "Not now" on "Iron Gym added you as a member."
+- **THEN** the join opens or the card goes, as before
+
 #### Scenario: still works: leave gym and erase forget the kept gym workout
 - **WHEN** a member leaves the gym or erases all data
 - **THEN** no gym workout shows on the Workout tab
@@ -239,11 +366,11 @@ The journeys that use the changed parts SHALL work as before.
 
 #### Scenario: still works: gym logo opening
 - **WHEN** a member of a gym with its own look starts the app
-- **THEN** the gym's logo shows for its full time, then the tab
+- **THEN** the gym's logo comes as early and shows as long as before, then the tab
 
-#### Scenario: still works: a join link from a cold start
-- **WHEN** a member opens a join link while the app is closed
-- **THEN** the join page opens as today, and the logo does not stay
+#### Scenario: still works: a join link, a check-in poster and a notification from a cold start
+- **WHEN** a member opens one of them while the app is closed
+- **THEN** its page opens as today, and the logo does not stay longer than before
 
 #### Scenario: still works: check in and verify your membership
 - **WHEN** a gym member opens the Gym tab
@@ -256,3 +383,35 @@ The journeys that use the changed parts SHALL work as before.
 #### Scenario: still works: claim an offer
 - **WHEN** a member claims an offer
 - **THEN** the result shows at once on the card
+
+#### Scenario: still works: renew, pause, pay and report
+- **WHEN** a member taps "Renew my plan", "Pause my plan", pays a fee or answers the gym's request for a report
+- **THEN** each opens and answers as before, and "Renew my plan" under a locked "Ask a trainer" still opens the plan list
+
+#### Scenario: still works: the store build reads as before
+- **WHEN** the app is not a test build
+- **THEN** no read waits, and the grey shapes shimmer as before
+
+#### Scenario: still works: suggestions off
+- **WHEN** a member with "Suggest my next weight and reps" off opens or reopens a workout
+- **THEN** each open row shows the set of her previous workout, as before
+
+#### Scenario: still works: the rest bar
+- **WHEN** a member ticks a set and a rest starts, also right after "Resume workout"
+- **THEN** the rest bar counts down, and −15, +15 and Skip work as before
+
+#### Scenario: still works: following another plan
+- **WHEN** a member follows another plan and goes back to the Workout tab
+- **THEN** Up next names the routine of the new plan in the first picture
+
+#### Scenario: still works: a change of member
+- **WHEN** another account signs in or another person sets up this phone
+- **THEN** the Workout tab and the Gym tab show only what belongs to the new member, as before
+
+#### Scenario: still works: Save my data file
+- **WHEN** start-up failed with an error
+- **THEN** the error page shows "Try again", "Save my data file" and "Details", as before
+
+#### Scenario: still works: a tap on a gym notification
+- **WHEN** a member taps a push of the gym, with the app open or closed
+- **THEN** the Gym tab opens on "My gym" as before

@@ -21,7 +21,10 @@
     "apps/mobile/test",
     ".github/workflows/qa-device.yml",
     ".github/workflows/ios.yml",
-    "scripts/ci/qa_shards.py"
+    "scripts/ci/qa_shards.py",
+    "apps/mobile/src/db/index.ts",
+    "apps/mobile/src/onboarding",
+    "scripts/ci/test_ios_switches.py"
   ],
   "screens": [
     "App start",
@@ -36,10 +39,11 @@
     "Finish workout",
     "Settings",
     "Calendar",
-    "Find my gym"
+    "Find my gym",
+    "Start-up error page",
+    "Workout in progress"
   ],
   "neighbour_screens": [
-    "Workout in progress",
     "Welcome",
     "Join your gym",
     "Leaderboard",
@@ -57,8 +61,8 @@
       "evidence": ""
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/smooth-loading/review.md: goldfish-critic, 25 Dec 2026, 14 findings, all answered"
     },
     "G3_tests_first": {
       "done": false,

@@ -10,9 +10,9 @@
 
 **First part:** the measuring, "Resume workout" first, the Workout tab, one entrance per page, the logo at the start, the Gym tab. **Second part, after the first is proven:** exercise page, library, routine pages, Profile, Charts, finish page, empty workout, Settings, calendar, Find my gym, keyboard.
 
-**What we found while looking.** After the phone closes the app in the middle of a workout, the Workout tab can show "Start" for up to 3 seconds before "Resume workout" comes. No workout is lost. We repair this first.
+**What we found while looking.** After the phone closes the app in the middle of a workout, the Workout tab can show "Start" for up to 3 seconds before "Resume workout" comes. No workout is lost. On a slow phone a quick tick right after Resume can save the previous weight in place of the suggested one. We repair both first.
 
-**What it costs.** No money. The first part is one landing with a full phone round.
+**What it costs.** No money. The first part is one landing with a full phone round. The order: film the app of today, first part, the polish of the other plan, second part.
 
 **My view:** right problem, seen by everybody on each open. Build it. You get a test app and before and after videos before it goes in.
 
@@ -20,29 +20,36 @@
 
 ### Texts and functions that change
 
-| # | Where | Now | After |
-|---|---|---|---|
-| 1 | All pages | Each card slides in alone | The page comes in as one. Cards do not slide |
-| 2 | App start | The logo goes away, then an empty page can show for a moment | The logo stays until the page can be drawn (0.8 seconds more at most in a normal start) |
-| 3 | Workout tab, after the app was closed in a workout | "Start" first, "Resume workout" up to 3 seconds later | "Resume workout" at once |
-| 4 | Workout tab: What's new, plan ends, watch, backup and the update line | A late one comes in at once and pushes Start down. A more important one replaces the one on screen | A late one shows at your next visit to the tab. The one on screen stays until you close it or leave |
-| 5 | Workout tab: the easy-week offer and the muscle tip | Come in late, inside the Up next card | Show at your next visit to the tab |
-| 6 | Workout tab: the gym's workout of the day | Asked again at each app start, comes in late | Kept on the phone for the day, so it is there at once. A new one that arrives late shows at your next visit |
-| 7 | Gym tab: the text "Loading your gym…" | Up to 4 seconds, and again after Leaderboard or Shop | At most 1.5 seconds, only when the page is not ready after 0.3 seconds, and not again when you come back |
-| 8 | Gym tab: a second line "Loading…" above the parts | Shows at the first visit together with "Loading your gym…" | This second line goes away; "Loading your gym…" stays |
-| 9 | Gym tab: a card that arrives late (busy hours, machine tip, offer, bring a friend, diet plan, messages) | Comes in at once and pushes the rest | Shows at your next visit, or when you pull the page down |
-| 10 | Second part: finish page | "Update routine?" opens while the page still moves | It opens when the page is still |
-| 11 | Second part: empty workout | "Add your first exercise" shows for a moment, then your exercises | Your exercises are there when the page opens |
-| 12 | Second part: exercise page and library | Lines and rows come in after the page | The page shows complete, a moment later than now |
+| # | Where | Now | After | Why |
+|---|---|---|---|---|
+| 1 | All pages | Each card slides in alone | The page comes in as one. Cards do not slide | One move, not many |
+| 2 | App start | The logo goes away, then an empty page can show for a moment | The logo stays until the page can be drawn (0.8 seconds more at most in a normal start). Not longer for a gym with its own opening, a check-in poster, a join link or a tap on a notification | No empty page |
+| 3 | App start that hangs | The logo stays, with no end | After 15 seconds a plain page. **New text:** "MettleUp is still starting. This takes longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again." with "Try again". It goes by itself when the app is ready | The logo must always leave |
+| 4 | Workout tab, after the app was closed in a workout | "Start" first, "Resume workout" up to 3 seconds later | "Resume workout" at once. The part "3 sets done" on this card comes a moment later, when it is right | Sets ticked on the watch or the notification card are counted first |
+| 5 | The workout page right after "Resume workout" | On a slow phone the numbers of the previous workout can show as the suggestion, and a quick tick saves them | No number shows until the right one is there. A tick on an empty set then says "Add the weight first" or "Add reps first", the words of today. Typed numbers work at once | Never a wrong weight |
+| 6 | "Discard workout" right after the start | Not possible yet | Possible. Both buttons are off for up to half a second while it is thrown away | No double tap |
+| 7 | Workout tab: What's new, plan ends, watch, backup and the update line | A late one comes in at once and pushes Start down. A more important one replaces the one on screen | A late one shows at your next visit to the tab. The one on screen stays until you close it or leave. At once, as today: "Iron Gym added you as a member", verified, backup stopped, a wrong link | Start does not move |
+| 8 | Workout tab: the easy-week offer and the muscle tip | Come in late, inside the Up next card | The tip is kept on the phone, so it is there at once; it goes when you follow another plan. A late offer shows at your next visit | Start does not move, and no tip is lost |
+| 9 | Workout tab: the gym's workout of the day | Asked again at each app start, comes in late | Kept on the phone for the day, for this member, so it is there at once. A new one that arrives late shows at your next visit. It goes with the gym and with "Erase all data" | Start does not move |
+| 10 | Workout tab on a slow phone | Parts come in one after the other, for as long as it takes | At 0.8 seconds all that is ready; a grey place for the rest; after 3 seconds "Train by body part" with "Empty workout" is there in any case | You can always train |
+| 11 | What a "visit" is | Each return to the app reads again | Back to the tab, or back to the app after 1 minute or more | A share sheet or a picker must not move the page |
+| 12 | Gym tab: the text "Loading your gym…" | Up to 4 seconds, and again after Leaderboard or Shop | At most 1.5 seconds, only when the page is not ready after 0.3 seconds, and not again when you come back | A shorter wait |
+| 13 | Gym tab: a second line "Loading…" above the parts | Shows at the first visit together with "Loading your gym…" | This second line goes away; "Loading your gym…" stays | It says the same thing twice |
+| 14 | Gym tab: the line "No internet. As of …" | Shows for a moment at each visit, also with internet | Shows only when the gym cannot be reached. Same words | It was not true, and it moved "Check in" |
+| 15 | Gym tab: a card that arrives late (busy hours, machine tip, offer, bring a friend, diet plan, messages; "Renew my plan" and "Pause my plan", the gym's request for a report, a payment) | Comes in at once and pushes "Check in" | Shows at your next visit, or when you pull the page down. After a tap on a push of the gym it shows in that visit | "Check in" does not move |
+| 16 | Gym tab, first visit with a weak signal | "Check in" can stand alone, then your membership pushes it down | A grey card holds the place of your membership | "Check in" is never alone first |
+| 17 | Second part: finish page | "Update routine?" opens while the page still moves | It opens when the page is still (1.2 seconds) | No tap on the wrong thing |
+| 18 | Second part: empty workout | "Add your first exercise" shows for a moment, then your exercises | Your exercises are there when the page opens | One move |
+| 19 | Second part: exercise page and library | Lines and rows come in after the page | The page shows complete, a moment later than now | One move |
 
-No new words. One text goes away: number 8. No card, button or function is taken out.
+One new text (number 3). One text goes away (number 13). One text shows less often (number 14). No card, button or function is taken out.
 
 ### Who sees what
 
 | Who | Sees | Can do |
 |---|---|---|
 | Member with a routine or a plan | The Workout tab in one move | Start at once |
-| Member in the middle of a workout | "Resume workout" first | Resume at once |
+| Member in the middle of a workout | "Resume workout" first, then her sets; the suggested numbers a moment later | Resume, type and tick at once |
 | New member, no data | The empty tab in one move | Start an empty workout, make a routine |
 | Gym member | The kept plan first, then fresh facts in the same place | Check in at any time |
 | Member without a gym | No change in what the Gym tab offers | Join a gym |
@@ -53,6 +60,8 @@ No new words. One text goes away: number 8. No card, button or function is taken
 | Action | Who must know | What their screen shows | How they are told | How fast |
 |---|---|---|---|---|
 | The gym sets the workout of the day | The member | The card on the Workout tab | No message, as today | At his next visit to the tab |
+| The gym adds a member's number | The member | "Iron Gym added you as a member." with Join | On the Workout tab, as today | At once |
+| The desk asks for a payment | The member | The payment part on the Gym tab | Push, as today | After a tap on the push at once; else at his next visit |
 | The gym answers a message | The member | The number on the Gym tab and the push, as today | As today | As today |
 | The member checks in | The front desk | The check-in list, as today | As today | As today |
 
@@ -62,7 +71,7 @@ No new words. One text goes away: number 8. No card, button or function is taken
 
 **A better way than "make it faster"?** Yes. Speed alone does not remove the steps: 13 fast answers are still 13 moves. The repair is one rule for each page: collect, then draw once.
 
-**Where I push back.** (1) A wait can hide a slow phone, so every wait has a limit, and Start, Resume, the rest timer and Check in never wait. (2) A card that waits for the next visit is seen a little later. That is right for a tip, not for a problem: a stopped backup, a failed save and the answer to a tap still show at once. (3) All pages in one landing is too much risk before the launch. So there are two parts.
+**Where I push back.** (1) A wait can hide a slow phone, so every wait has a limit, and Start, Resume, the rest timer and Check in never wait. (2) A card that waits for the next visit is seen a little later. That is right for a tip, not for a problem: a stopped backup, a failed save, "added you as a member" and the answer to a tap still show at once. (3) All pages in one landing is too much risk before the launch. So there are two parts.
 
 **Not to build:** new grey shapes on each page, moving placeholders, a new animation. They hide the fault and add work for a weak phone.
 
@@ -78,9 +87,9 @@ No new words. One text goes away: number 8. No card, button or function is taken
 
 **Gap type:** ONLY-STILL-PICTURES-REVIEWED. The register has no row of this type.
 
-**The repair of the stage:** part `uload` films the main pages with animations on and counts the moves. Its numbers have a limit, so a new late card turns the number red. A code test refuses a new entrance outside a short list.
+**The repair of the stage:** part `uload` films the main pages with animations on, also on a made slow phone, and measures how far the page and its button move and when the page can be used. Its numbers have a limit, so a new late card turns the number red. A code test refuses a new entrance outside a short list.
 
-**Proof on the old state:** the same part runs first on the app of today, and must report more than one move on the Workout tab.
+**Proof on the old state:** the same part runs first on the app of today, two times, and must report that the Workout tab moves by more than 8 dp after its first picture.
 
 ## What changes
 
@@ -105,6 +114,8 @@ No new words. One text goes away: number 8. No card, button or function is taken
 - R-763: a kept gym fact shows only while it is fresh. It stays.
 - The words "Previous", "Next", "This workout"; never "Last" or "Today" for workouts.
 
+- 25 Dec 2026, decisions after the critic: the logo always leaves, also when start-up hangs; no extra logo time for a poster, a link or a notification; a gym's own opening never longer; no suggested number and no tick of an untyped set until the numbers are there; "added you as a member" at once; a visit = away for 60 seconds or more; the kept gym workout is keyed by member and leaves with the gym and with an erase.
+
 ## Not in this change
 
 | Left out | Why |
@@ -113,6 +124,7 @@ No new words. One text goes away: number 8. No card, button or function is taken
 | The start of a routine workout | It already opens complete |
 | The busy card that goes away when its number is old | An old number must not stay. It is counted in the numbers |
 | A new look of any card, new grey shapes | Not needed for this |
+| The page change (how a page slides in) | The other plan (R-1288) changes it to the phone's own, after the first part; the second part keeps that |
 | Panel, HQ, website, watch | They have no such first view |
 
 ## Roles and surfaces
@@ -125,7 +137,8 @@ Member app on Android and iPhone, shared code, one batch. No server, database or
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: his test
 - Card: R-1287
-- Removals: one doubled loading line on the Gym tab (number 8 of the list); no card, button or function
+- Critic review: goldfish-critic, 25 Dec 2026, 14 findings, all answered in review.md
+- Removals: one doubled loading line on the Gym tab (number 13 of the list); no card, button or function
 - Preview: yes: he sees a real build and the before and after videos before it lands
-- No new design: every screen keeps its cards, order, colours and words; only the moment when things show changes
+- No new design: every screen keeps its cards, order and colours; the moment when things show changes. One new text on the present start-error page (number 3 of the list)
 - Owner yes: "Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it." (25 Dec 2026, 19:54 IST, chat ad838a12-23d2-4f33-8d21-6577c3d257a3)
