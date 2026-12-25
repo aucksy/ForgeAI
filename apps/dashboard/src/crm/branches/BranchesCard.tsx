@@ -15,6 +15,7 @@ import { useOffline } from '../ui/offlineContext';
 import { WriteToMettleUp } from '../ui/SupportLine';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
+import { newBranchPlanWords } from './logic';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary } as const;
 
@@ -30,7 +31,7 @@ export function BranchesCard() {
   const { session } = useAuth();
   const online = session?.online === true && Boolean(session.person);
   const { branches, groupName, multi, currentGymId } = useBranches();
-  const { serverReady, addBranch, renameGroup, switchTo } = useBranchActions();
+  const { list, serverReady, addBranch, renameGroup, switchTo } = useBranchActions();
 
   // R-1202: the rule of the branch list at the top: what waits on this device is sent first.
   const { offline, waiting } = useOffline();
@@ -192,7 +193,7 @@ export function BranchesCard() {
             <li>Its receipt numbers start with its own code (like B2), so two branches never print the same number.</li>
             <li>It gets its own gym code and QR poster for members.</li>
             <li>It starts with your first branch’s GST number. If the new branch has its own, change it in Settings after you open it.</li>
-            <li>Its free trial ends when your first branch’s does, on the same MettleUp plan. MettleUp is priced per branch.</li>
+            <li data-testid="branch-plan-line">{newBranchPlanWords(list?.newBranchTrialEndsOn)}</li>
           </ul>
         </Sheet>
       )}

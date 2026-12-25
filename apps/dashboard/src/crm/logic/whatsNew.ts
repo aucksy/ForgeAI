@@ -1169,6 +1169,11 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Enquiries', path: '/enquiries' },
       },
       {
+        // R-1310.
+        text: 'A new branch starts with the same free trial as your first branch. After that it needs its own MettleUp plan, at half price. “Add a branch” now tells you the day.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
         text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
       },
       {

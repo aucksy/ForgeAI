@@ -15,6 +15,7 @@ import {
   branchListFromRow,
   branchSummary,
   clearBranchKeys,
+  newBranchPlanWords,
   readBranchKeys,
   searchAcross,
   totalSummary,
@@ -123,6 +124,18 @@ describe('the branch list and this device’s keys', () => {
     expect(l.canOpen).toBe(true);
     const broken = branchListFromRow([], { gymId: 'g9', name: 'Solo', joinCode: 'SOLO01' });
     expect(broken).toEqual({ groupId: null, groupName: 'Solo', canOpen: false, branches: [{ gymId: 'g9', name: 'Solo', joinCode: 'SOLO01', receiptPrefix: null, branchNo: 1, isThis: true }] });
+  });
+
+  it('R-1310 the sheet names the last day of the free trial and the price, before the tap', () => {
+    const alone = { gymId: 'g1', name: 'Iron Temple', joinCode: 'IRON01' };
+    const read = (at: unknown) => branchListFromRow({ groupId: null, canOpen: true, newBranchTrialEndsAt: at, branches: [] }, alone).newBranchTrialEndsOn;
+    // 20:00 UTC is the next day in India.
+    expect(read('2027-03-13T20:00:00+00:00')).toBe('2027-03-14');
+    expect(newBranchPlanWords('2027-03-14')).toBe(
+      'Its free trial ends on 14 Mar 2027. After that it needs its own MettleUp plan, at half price. Write to MettleUp for your amount before you pay.',
+    );
+    // An older server, the desk (null) and a broken day: the same line with no date.
+    for (const none of [undefined, null, 'soon', 5]) expect(newBranchPlanWords(read(none))).toMatch(/^Its free trial ends when your first branch’s does\. After that it needs its own MettleUp plan, at half price\./);
   });
 
   it('keys are kept per owner: another person signing in on this device never gets them', () => {

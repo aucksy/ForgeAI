@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../../auth/AuthProvider';
+import { useBranches } from '../../branches/context';
 import { t } from '../../lang/lang';
 import { formatINR } from '../../logic/money';
 import {
@@ -88,6 +89,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 export function PayMettleUpScreen() {
+  // R-1310: each branch after the first one has a start of its own for its receipt numbers (0031), and pays half price.
+  const extraBranch = Boolean(useBranches().branches.find((b) => b.isCurrent)?.receiptPrefix);
   const key = useOwnerKey();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [plan, setPlan] = useState<PayPlan>('pro');
@@ -314,12 +317,14 @@ export function PayMettleUpScreen() {
                   {trialLine}
                 </p>
               )}
-              <p style={small}>
-                The price for one branch. More than one branch? Write to MettleUp from{' '}
+              <p data-testid="pay-branch-line" style={extraBranch ? { ...quiet, color: color.ink } : small}>
+                {extraBranch
+                  ? 'This is an extra branch, so it pays half price. Before you pay, write to MettleUp from '
+                  : 'The price for one branch. More than one branch? Write to MettleUp from '}
                 <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
                   Help and feedback
-                </Link>{' '}
-                for your total before you pay.
+                </Link>
+                {extraBranch ? ' for your amount.' : ' for your total before you pay.'}
               </p>
             </div>
           </Card>
