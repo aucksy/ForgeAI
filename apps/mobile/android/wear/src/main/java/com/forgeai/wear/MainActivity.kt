@@ -961,8 +961,9 @@ class MainActivity : ComponentActivity() {
     lastSnap = snap
     // R-873: "Not saved" goes once he logged that set on the phone; the set line knows when an exercise is new.
     logUi = LogFlow.named(LogFlow.movedOn(logUi, old, snap, System.currentTimeMillis()), snap)
-    // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row.
-    snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
+    // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row. R-1274: a number that
+    // they turned here stays, unless they typed another one on the phone.
+    snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row), LogMath.typedOnPhone(snap.row, it)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
     val offWristMs = if (offWristAt > 0L) SystemClock.elapsedRealtime() - offWristAt else 0L
     if (!SelfDim.countsChange(hrStatus, hrAllowed, offWristMs, heartLeft = askHeartRate)) return

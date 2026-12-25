@@ -10,7 +10,8 @@ import org.junit.Test
  * R-689 (F245 / O-01, F246 / O-02 after a phone edit): once he touched a number on the watch, the watch kept its
  * own copy of the row and every later change made on the phone for the same row was ignored, so the watch sent
  * the old numbers (or an empty weight the phone then refused). Now a change the phone makes after the copy shows
- * on the watch; the box he changed on the watch keeps his number until the phone changes that same box again.
+ * on the watch; the box he changed on the watch keeps his number until that set is done, or until he types another
+ * number for that same box on the phone (R-1274).
  */
 class WatchR689Test {
   private val row = "{\"exKey\":\"ex-1\",\"setKey\":\"set-2\",\"sig\":\"20|15\"}"
@@ -26,7 +27,9 @@ class WatchR689Test {
   }
 
   @Test fun thePhonesLaterChangeToTheSameBoxWins() {
-    val ui = LogFlow.fromPhone(watchEdited(), e.copy(w = 25.0), "set-2")
+    // R-1274: 25 kg over a grey hint of 20 kg: it was typed on the phone.
+    val typed = LogMath.typedOnPhone("{\"setKey\":\"set-2\",\"values\":\"20|15||\"}", e.copy(w = 25.0))
+    val ui = LogFlow.fromPhone(watchEdited(), e.copy(w = 25.0), "set-2", typed)
     assertEquals(25.0, LogMath.weight(ui, e.copy(w = 25.0), "set-2")!!, 1e-9)
     // He can still turn it after that, from the phone's number.
     val turned = LogFlow.crown(ui, e.copy(w = 25.0), "set-2", 1, 20L)
@@ -89,5 +92,26 @@ class WatchR689Test {
     // Only tapped, not turned: that box follows the phone.
     val tapped = LogFlow.fromPhone(LogFlow.tapReps(LogUi(), e, "set-2", 0L), first, "set-2")
     assertEquals("a tap alone", 12, LogMath.repsNow(tapped, first, "set-2"))
+  }
+
+  /** R-1274, V19: a number that is not the grey hint of the row was typed on the phone. */
+  @Test fun typedOnPhone() {
+    val nothing = Typed()
+    fun typed(values: String, box: SetEntry) = LogMath.typedOnPhone("{\"exKey\":\"ex-1\",\"setKey\":\"set-2\",\"values\":\"$values\"}", box)
+    val kg = e.copy(w = 22.5, r = 8)
+    val lb = kg.copy(w = 49.6, unit = "lb")
+    assertEquals("the hint in kilos", nothing, typed("22.5|8||", kg))
+    assertEquals("the hint in pounds", nothing, typed("22.5|8||", lb))
+    assertEquals("another weight", Typed(weight = true), typed("22.5|8||", lb.copy(w = 50.0)))
+    assertEquals("other reps", Typed(reps = true), typed("22.5|8||", kg.copy(r = 9)))
+    assertEquals("no hint: both were typed", Typed(weight = true, reps = true), typed("none", kg.copy(w = 60.0)))
+    assertEquals("a hint of 0 is an empty box", nothing, typed("0|8||", kg.copy(w = null)))
+    assertEquals("no weight box", nothing, typed("22.5|8||", kg.copy(wOn = false, w = null)))
+    val open = "{\"setKey\":\"set-2\",\"open\":true,\"values\":null}"
+    assertEquals("the closed phone app made it from the set above", nothing, LogMath.typedOnPhone(open, kg))
+    assertEquals("a row with no values", nothing, LogMath.typedOnPhone(row, kg))
+    val noReps = kg.copy(r = null, wNeed = true)
+    assertEquals("an open row with a weight and no reps", Typed(weight = true), LogMath.typedOnPhone(open, noReps))
+    assertEquals("an open row with no weight box", nothing, LogMath.typedOnPhone(open, noReps.copy(wOn = false, w = null)))
   }
 }

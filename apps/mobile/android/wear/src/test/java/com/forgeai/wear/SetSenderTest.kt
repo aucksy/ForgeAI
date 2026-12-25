@@ -960,7 +960,7 @@ class SetSenderTest {
   /** As MainActivity: a new item reaches the boxes, and another set is the phone's yes to the set sent. */
   private fun phoneSpoke() {
     val s = snap()
-    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
+    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row), LogMath.typedOnPhone(s.row, it)) }
     if (LogFlow.awaits(ui) && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
   }
 
