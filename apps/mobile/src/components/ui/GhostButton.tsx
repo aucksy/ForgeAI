@@ -30,7 +30,7 @@ export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, 
   return (
     <PressScale
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={Boolean(disabled || loading)}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={loading ? { busy: true } : undefined}
       testID={testID}

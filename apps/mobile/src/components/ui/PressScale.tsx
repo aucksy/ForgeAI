@@ -54,6 +54,9 @@ export function PressScale({
   accessibilityState,
   testID,
 }: PressScaleProps) {
+  // Always a plain true or false: with `undefined` the phone keeps the last answer, so a button that was off and came
+  // on still said "off" to a screen reader (R-1151, part U420 of 25 Dec 2026).
+  const off = disabled === true;
   const reduced = useReduceMotion();
   const scale = useSharedValue(1);
   const aStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -61,14 +64,14 @@ export function PressScale({
   return (
     <Pressable
       testID={testID}
-      disabled={disabled}
+      disabled={off}
       hitSlop={hitSlop}
       accessibilityRole={accessibilityRole ?? (onPress ? 'button' : undefined)}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
+      accessibilityState={off ? { ...accessibilityState, disabled: true } : accessibilityState}
       onPressIn={() => {
-        if (!disabled && !reduced) scale.value = withSpring(scaleTo, motion.spring);
+        if (!off && !reduced) scale.value = withSpring(scaleTo, motion.spring);
       }}
       onPressOut={() => {
         scale.value = reduced ? 1 : withSpring(1, motion.spring);
