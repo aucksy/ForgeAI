@@ -245,9 +245,9 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
     return r
 
 
-def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR"):
+def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR", reach=.008):
     """(name, value, good) for the whole clip; start, end = frames of the two poses; jump = biggest change of a skin point's step from one frame
-    to the next (m), up / down = seconds of lift and lowering; sides = the hands that carry a weight and move from start to end"""
+    to the next (m), up / down = seconds of lift and lowering; reach = how much the distance elbow - grip may change (a palm that turns on the way changes it by about 1 cm); sides = the hands that carry a weight and move from start to end"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]
     span = lambda k: max(mx(k + x) - mn(k + x) for x in s); at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; w = "bar" if bar else "dumbbell"
     lo, hi = max(mn("bend_" + x) for x in s), min(mx("bend_" + x) for x in s); top = [max(r["hand_up_" + x] for r in rows) for x in s]; out = [mn("el_out_" + x) for x in s] + [mx("el_out_" + x) for x in s]
@@ -258,9 +258,28 @@ def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="L
     return C + [("arms nearly straight at the bottom, elbow bend (deg)", lo, 5 < lo < 25), ("arms well bent at the top, elbow bend (deg)", hi, 105 < hi < 145),
                 ("hand over the shoulder joint at the top (m)", [round(x, 4) for x in top], all(-.16 < x < .04 for x in top)),
                 ("elbow moves forward in all (m)", span("el_fwd_"), span("el_fwd_") < .08), ("elbow moves sideways in all (m)", span("el_out_"), span("el_out_") < .02), ("elbow beside the ribs, out from the shoulder joint, least / most (m)", (round(min(out), 4), round(max(out), 4)), -.01 < min(out) and max(out) < .09),
-                ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < reach), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
+def seat_frame(P, part, things, weights):
+    """One frame of a free-weight move done sitting (26 Dec 2026, recipe "check": {"seated": true}). things = [(name, role, matrix, size)] of the bench's boxes,
+    role "seat" = under the body, "back" = behind it; weights = the dumbbells' matrices"""
+    r = {}; body = part["trunk"] | part["leg"]; far = 9.; near = 9.; W = np.concatenate([weight_points(np.asarray(m, float)) for m in weights]); arms = part["arm"] | part["hand"]
+    for _, role, M, s in things:
+        q = box(P, M, s); near = min(near, float(box(W, M, s).min())); r["arm_bench"] = min(r.get("arm_bench", 9.), float(q[arms].min()))
+        if role in ("seat", "back"): r["on_" + role] = float(q[body if role == "seat" else part["trunk"]].min())
+        else: far = min(far, float(q[body | part["head"]].min()))
+    r["body_frame"], r["weight_bench"] = far, near
+    return r
+
+
+def seat_checks(rows):
+    """limits as for the other seated clips, set before measuring"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4))
+    return [(f"body on the {n}, least / most (m)", two(k), -.012 < mn(k) and mx(k) < .002) for k, n in (("on_seat", "seat"), ("on_back", "back pad")) if k in rows[0]] + \
+           [("body to the bench's frame, nearest (m)", mn("body_frame"), mn("body_frame") > .01), ("dumbbells to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("arms and hands to the bench, nearest (m)", mn("arm_bench"), mn("arm_bench") > .005)]
 
 
 def alternate_checks(rows):
