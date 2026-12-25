@@ -33,6 +33,7 @@ import { WatchInstallCard } from '@/components/WatchInstallCard';
 import { StraightInNoteCard } from '@/onboarding/components/StraightInNoteCard';
 import { VerifiedNoteCard } from '@/shop/VerifiedNoteCard';
 import { Card, GhostButton, Screen, Skeleton, askConfirm } from '@/components/ui';
+import { useCameFromGrey } from '@/components/ui/FadeFromGrey';
 import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { todayISO } from '@/lib/date';
 import { runGuarded } from '@/lib/guardedAction';
@@ -279,6 +280,9 @@ export default function WorkoutScreen() {
     wod: true,
   });
   const notice = view.notice;
+  // R-1287: only what takes the place of grey shapes fades in; the card of an open workout is there before and stands still.
+  const upFades = useCameFromGrey(view.upNext === 'grey');
+  const listFades = useCameFromGrey(view.routines === 'bars');
   const cardSize: 'full' | 'slim' | null = view.bodyPart === 'nothing' ? null : fullCard ? 'full' : 'slim';
   // F438 (D3): no routine suggestion above a full body-part card (Resume and Resume editing stay).
   const card = topCard(
@@ -505,7 +509,7 @@ export default function WorkoutScreen() {
           {/* R-1287: nobody knows yet what comes here: one grey card in its place, never "Start". */}
           {view.upNext === 'grey' ? <Skeleton width="100%" height={176} radius={radius.lg} /> : null}
           {view.upNext === 'card' && card.kind !== 'none' ? (
-            <UpNextCard card={card} onAction={onAction} starting={starting || settling}>
+            <UpNextCard card={card} onAction={onAction} starting={starting || settling} fade={upFades}>
               {onRoutine || card.kind === 'emptyPlan' ? (
                 <>
                   {week && !easyNow ? (
@@ -593,6 +597,7 @@ export default function WorkoutScreen() {
             helpVideo={<FirstWorkoutVideo active={inHand} counts={counts === oldCounts.current ? null : counts} />}
             drawn={drawn}
             onSavedRead={setSavedRead}
+            fade={{ body: upFades || listFades, list: listFades }}
           />
 
           {/* F438 (owner, 18 Dec 2026, Preview test): "Coming from Hevy or Strong?" sits at the bottom, after the

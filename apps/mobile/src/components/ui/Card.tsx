@@ -1,22 +1,17 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { color, motion, radius, shadow, space } from '@/theme/tokens';
-
-import { useReduceMotion } from './useReduceMotion';
+import { color, radius, shadow, space } from '@/theme/tokens';
 
 export interface CardProps {
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }
 
-/** Default content surface: raised card with hairline border + soft shadow. Still when motion is reduced. */
+/** Default content surface: raised card with hairline border + soft shadow. It has no movement of its own (R-1287: one entrance for each page). */
 export function Card({ style, children }: CardProps) {
-  const reduced = useReduceMotion();
   return (
-    <Animated.View
-      entering={reduced ? undefined : FadeInDown.duration(motion.base)}
+    <View
       style={[
         {
           backgroundColor: color.surface,
@@ -30,6 +25,6 @@ export function Card({ style, children }: CardProps) {
       ]}
     >
       {children}
-    </Animated.View>
+    </View>
   );
 }

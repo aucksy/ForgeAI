@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Card, Skeleton } from '@/components/ui';
-import { color, motion, space, type } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 
 export interface SectionProps {
   /** Omit inside a fold, whose heading already names it (the header row then shows only `right`). */
@@ -19,15 +18,12 @@ export interface SectionProps {
 
 /**
  * Analytics section shell: header row (title + right slot) above a Card,
- * staggered FadeInDown entrance. The right slot doubles as the crosshair
+ * with no entrance of its own (R-1287: `index` no longer delays anything). The right slot doubles as the crosshair
  * inspect readout for chart sections.
  */
-export function Section({ title, right, index, caption, children }: SectionProps) {
+export function Section({ title, right, caption, children }: SectionProps) {
   return (
-    <Animated.View
-      entering={FadeInDown.delay(60 * Math.min(index, 8)).duration(motion.slow)}
-      style={{ marginBottom: space.xxl }}
-    >
+    <View style={{ marginBottom: space.xxl }}>
       {title || right ? (
         <View
           style={{
@@ -60,7 +56,7 @@ export function Section({ title, right, index, caption, children }: SectionProps
           {caption}
         </Text>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -97,17 +93,14 @@ export function HeaderStat({ text }: { text: string }) {
 }
 
 /** Shimmer stand-in for a whole section while the bundle loads. */
-export function SectionSkeleton({ index }: { index: number }) {
+export function SectionSkeleton(_props: { index: number }) {
   return (
-    <Animated.View
-      entering={FadeInDown.delay(60 * Math.min(index, 8)).duration(motion.slow)}
-      style={{ marginBottom: space.xxl }}
-    >
+    <View style={{ marginBottom: space.xxl }}>
       <Skeleton width={150} height={16} radius={6} />
       <View style={{ height: space.md }} />
       <Card>
         <Skeleton width="100%" height={170} radius={12} />
       </Card>
-    </Animated.View>
+    </View>
   );
 }

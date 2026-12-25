@@ -1,8 +1,7 @@
-import { Text } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Text, View } from 'react-native';
 
 import { Card, Icon, PrimaryButton } from '@/components/ui';
-import { color, motion, space, type } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 
 /**
  * A new member's Progress (audit Phase 5, UX-3): one friendly card and the one action that
@@ -10,7 +9,7 @@ import { color, motion, space, type } from '@/theme/tokens';
  */
 export function WelcomeCard({ onStart }: { onStart: () => void }) {
   return (
-    <Animated.View entering={FadeInDown.duration(motion.slow)}>
+    <View>
       <Card style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
         <Icon name="trend" size={28} color={color.accent} />
         <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink, textAlign: 'center' }}>
@@ -21,6 +20,6 @@ export function WelcomeCard({ onStart }: { onStart: () => void }) {
         </Text>
         <PrimaryButton label="Start a workout" icon="dumbbell" onPress={onStart} testID="welcome-card-start-a-workout" />
       </Card>
-    </Animated.View>
+    </View>
   );
 }

@@ -19,13 +19,12 @@
  */
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { usePlanRange } from '@/plan/usePlanRange';
 import { Card } from '@/components/ui';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
-import { chart, color, motion, space, type } from '@/theme/tokens';
+import { chart, color, space, type } from '@/theme/tokens';
 import type { ExerciseHistoryEntry } from '@/tracker/db/exerciseHistory';
 import type { DistUnit, LogType } from '@/tracker/engine/logTypes';
 import { fmtDuration } from '@/tracker/engine/logTypes';
@@ -134,7 +133,7 @@ export function ExerciseMetricChart({
     : undefined;
 
   return (
-    <Animated.View entering={FadeInDown.duration(motion.slow).delay(80)} style={{ gap: space.md }}>
+    <View style={{ gap: space.md }}>
       <Card>
         {/* What the chart shows: one control, the choices in a sheet (Hevy's dropdown). */}
         {metrics.length > 1 ? (
@@ -210,6 +209,6 @@ export function ExerciseMetricChart({
           ))}
         </View>
       </TrackerSheet>
-    </Animated.View>
+    </View>
   );
 }

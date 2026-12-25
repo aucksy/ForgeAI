@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { color, motion, radius, shadow, space } from '@/theme/tokens';
-
-import { useReduceMotion } from './useReduceMotion';
+import { color, radius, shadow, space } from '@/theme/tokens';
 
 export interface GlassCardProps {
   style?: StyleProp<ViewStyle>;
@@ -13,10 +10,8 @@ export interface GlassCardProps {
 
 /** Glassmorphism surface — translucent plane + brighter hairline edge. */
 export function GlassCard({ style, children }: GlassCardProps) {
-  const reduced = useReduceMotion();
   return (
-    <Animated.View
-      entering={reduced ? undefined : FadeInDown.duration(motion.base)}
+    <View
       style={[
         {
           backgroundColor: color.glass,
@@ -30,6 +25,6 @@ export function GlassCard({ style, children }: GlassCardProps) {
       ]}
     >
       {children}
-    </Animated.View>
+    </View>
   );
 }

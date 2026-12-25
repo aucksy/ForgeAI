@@ -1,8 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Card, FoldedList, Icon } from '@/components/ui';
-import { color, motion, space, type } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 import { liftsUpShort } from '@/tracker/engine/headline';
 import { yearRowSub } from '@/tracker/engine/reports';
 import { monthName, monthTitle } from '@/tracker/lib/months';
@@ -56,7 +55,7 @@ export function ReportsCard(p: ReportsCardProps) {
   if (!p.month && p.year == null) return null;
   const workouts = (n: number) => `${n} ${n === 1 ? 'workout' : 'workouts'}`;
   return (
-    <Animated.View entering={FadeInDown.delay(60 * Math.min(p.index, 8)).duration(motion.slow)} style={{ marginBottom: space.xl }}>
+    <View style={{ marginBottom: space.xl }}>
       <Card style={{ paddingVertical: space.sm }}>
         {p.month ? (
           <Row
@@ -109,6 +108,6 @@ export function ReportsCard(p: ReportsCardProps) {
           />
         </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }

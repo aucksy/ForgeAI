@@ -25,6 +25,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Icon, LoadError, Skeleton, askConfirm, type IconName } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
+import { FadeFromGrey } from '@/components/ui/FadeFromGrey';
 import { InlineError } from '@/components/ui/InlineError';
 import { todayISO } from '@/lib/date';
 import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
@@ -307,6 +308,7 @@ export function WorkoutRoutines({
   helpVideo,
   drawn,
   onSavedRead,
+  fade,
 }: {
   /** R-1287: the folders as the tab read them, with its first picture (absent = not read yet). */
   folders: Folder[] | undefined;
@@ -343,6 +345,8 @@ export function WorkoutRoutines({
   drawn: boolean;
   /** R-1287: the reads of "Monday’s workout" ended (false: they began). */
   onSavedRead: (done: boolean) => void;
+  /** R-1287: this part takes the place of grey shapes now: it fades in. */
+  fade: { body: boolean; list: boolean };
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
@@ -643,9 +647,9 @@ export function WorkoutRoutines({
     <View style={{ gap: space.lg }}>
       {!active && bodyPart === 'grey' && !bodySize ? <Skeleton width="100%" height={176} radius={radius.lg} /> : null}
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
-      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
       {!active && bodySize && !tidy ? helpVideo : null}
-      {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'bodyFirst' ? <BodyPartCard size="closed" fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
@@ -681,7 +685,7 @@ export function WorkoutRoutines({
       </View>
 
       {tidy && !showAll ? (
-        <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
+        <FadeFromGrey on={fade.list} style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
           {shownRoutines.map((r, i) => (
             <CompactRoutine
               key={r.id}
@@ -692,7 +696,7 @@ export function WorkoutRoutines({
               fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
             />
           ))}
-        </View>
+        </FadeFromGrey>
       ) : null}
       {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
@@ -710,11 +714,11 @@ export function WorkoutRoutines({
           <Skeleton width="100%" height={48} radius={radius.md} />
         </View>
       ) : folders.length === 0 ? (
-        guideOn ? null : <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>
+        guideOn ? null : <FadeFromGrey on={fade.list}><Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>
           No routines yet. Make your own, or explore ready programs.
-        </Text>
+        </Text></FadeFromGrey>
       ) : (
-        <View style={{ gap: space.xs }}>
+        <FadeFromGrey on={fade.list} style={{ gap: space.xs }}>
           {folders.map((f) => {
             const tag = folderTag(f, up);
             const open = isFolderOpen(saved, f, up, folders.length);
@@ -803,9 +807,9 @@ export function WorkoutRoutines({
               </View>
             );
           })}
-        </View>
+        </FadeFromGrey>
       )}
-      {layout === 'routinesFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'routinesFirst' ? <BodyPartCard size="closed" fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       {/* a folder's ⋯ */}
       <TrackerSheet visible={folderFor != null} title={folderFor?.name ?? ''} subtitle={folderFor ? countWord(folderFor.routines.length, 'routine') : undefined} onClose={() => setFolderFor(null)}>

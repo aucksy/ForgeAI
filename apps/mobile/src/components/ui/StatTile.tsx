@@ -1,15 +1,13 @@
 import { Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { fmtInt, trimNum } from '@/lib/format';
-import { color, motion, radius, shadow, space, type } from '@/theme/tokens';
+import { color, radius, shadow, space, type } from '@/theme/tokens';
 
 import { deltaDirection, statLabel } from './a11y';
 import { AnimatedNumber } from './AnimatedNumber';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PressScale } from './PressScale';
-import { useReduceMotion } from './useReduceMotion';
 
 export interface StatTileProps {
   label: string;
@@ -30,7 +28,6 @@ const defaultFormat = (n: number) => (Math.abs(n) >= 1000 ? fmtInt(n) : trimNum(
  * and "Same" is grey; the number and unit wrap instead of running past the tile at large text.
  */
 export function StatTile({ label, value, unit, delta, icon, onPress }: StatTileProps) {
-  const reduced = useReduceMotion();
   const shown = typeof value === 'number' ? defaultFormat(value) : value;
   const spoken = statLabel({ label, value: shown, unit, delta: delta?.value });
   const dir = delta ? deltaDirection(delta.value) : 'same';
@@ -137,5 +134,5 @@ export function StatTile({ label, value, unit, delta, icon, onPress }: StatTileP
       </PressScale>
     );
   }
-  return <Animated.View entering={reduced ? undefined : FadeInDown.duration(motion.base)}>{body}</Animated.View>;
+  return <View>{body}</View>;
 }

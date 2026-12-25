@@ -19,7 +19,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SessionHistory } from '@/components/exercise/SessionHistory';
@@ -35,7 +34,7 @@ import { liftedWords } from '@/lib/units';
 import { countWord } from '@/lib/words';
 import { useSettings } from '@/store/settingsStore';
 import { popupBarsFollowLook } from '@/theme/appearance';
-import { color, motion, radius, space, type } from '@/theme/tokens';
+import { color, radius, space, type } from '@/theme/tokens';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { MUSCLE_LABEL } from '@/tracker/catalog/muscles';
 import { thumbChoice } from '@/tracker/catalog/pictureChoice';
@@ -378,8 +377,7 @@ export default function ExerciseScreen() {
       {/* R-934: the BubbleRoom at the end of this list keeps the last control clear of the phone's bottom bar. */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl }}>
         {/* header: back chevron + name + muscle + equipment */}
-        <Animated.View
-          entering={FadeInDown.duration(motion.slow)}
+        <View
           style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, marginBottom: space.lg }}
         >
           <IconButton icon="chevron-left" onPress={() => goBack(router, '/profile')} accessibilityLabel="Go back" testID="exercise-go-back" />
@@ -418,7 +416,7 @@ export default function ExerciseScreen() {
               <Glyph name="more" size={24} color={color.inkSecondary} />
             </Pressable>
           ) : null}
-        </Animated.View>
+        </View>
 
         <InlineError message={actionError} />
 

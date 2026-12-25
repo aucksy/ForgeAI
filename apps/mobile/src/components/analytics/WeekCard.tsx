@@ -1,10 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Card, Icon } from '@/components/ui';
 import { fmtInt } from '@/lib/format';
 import { useUnits } from '@/lib/useUnits';
-import { color, motion, space, type } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 import { todayISO } from '@/lib/date';
 import { topLiftText, usualByText, weekGoalStat, type WeekVsUsual } from '@/tracker/engine/progressTop';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
@@ -39,7 +38,7 @@ export function WeekCard({ week, onOpenExercise }: WeekCardProps) {
   const goal = useTrackerPrefs((s) => s.weeklyGoal);
   const goalStat = goal ? weekGoalStat(w.workouts, goal) : null;
   return (
-    <Animated.View entering={FadeInDown.duration(motion.slow)} style={{ marginBottom: space.xl }}>
+    <View style={{ marginBottom: space.xl }}>
       <Card style={{ gap: space.lg }}>
         <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
           This week so far vs your usual
@@ -84,6 +83,6 @@ export function WeekCard({ week, onOpenExercise }: WeekCardProps) {
           </Pressable>
         ) : null}
       </Card>
-    </Animated.View>
+    </View>
   );
 }

@@ -1,11 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { color, gradients, motion, radius, shadow, space } from '@/theme/tokens';
-
-import { useReduceMotion } from './useReduceMotion';
+import { color, gradients, radius, shadow, space } from '@/theme/tokens';
 
 export interface HeroCardProps {
   /** Gradient pair; defaults to the cool steel sheen. Pass gradients.ember for the flagship card. */
@@ -21,10 +18,8 @@ export interface HeroCardProps {
 
 /** Gradient hero surface for the headline card of a screen. */
 export function HeroCard({ gradient, style, children, accessibilityLabel }: HeroCardProps) {
-  const reduced = useReduceMotion();
   return (
-    <Animated.View
-      entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
+    <View
       accessible={accessibilityLabel ? true : undefined}
       accessibilityLabel={accessibilityLabel}
       style={[{ borderRadius: radius.xl, ...shadow.card }, style]}
@@ -43,6 +38,6 @@ export function HeroCard({ gradient, style, children, accessibilityLabel }: Hero
       >
         {children}
       </LinearGradient>
-    </Animated.View>
+    </View>
   );
 }
