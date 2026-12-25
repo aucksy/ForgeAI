@@ -173,18 +173,18 @@ begin
   checks := checks + 2;
   fails := fails || pg_temp.t205_is('7on', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '6 1 30');
   fails := fails || pg_temp.t205_is('7online', pg_temp.t205_line(dp, ma), 'Your gym changed your diet plan: Lean bulk 2. Tap to see your meals.');
-  -- The same, but the 30 minutes are over: at once.
+  -- The same, but the 30 minutes are over: at once. (Each time off keeps its closed note, so the count goes up; one waits.)
   perform pg_temp.t205_older(dp, interval '31 minutes');
   update public.gym_diet_plans set assign = '{"memberIds":["r-bina"],"planIds":[]}' where plan_id = dp;
   update public.gym_diet_plans set assign = '{"memberIds":["r-asha","r-bina"],"planIds":[]}' where plan_id = dp;
-  checks := checks + 1; fails := fails || pg_temp.t205_is('7over', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '6 1 0');
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7over', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '7 1 0');
   -- A new name alone: no new pop-up, and the ones that wait say the new name.
   update public.gym_diet_plans set title = 'Lean bulk 3' where plan_id = dp;
   checks := checks + 1; fails := fails || pg_temp.t205_is('7name', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_line(dp, ma) || ' ' || pg_temp.t205_line(dp, mb),
-    '6 1 Your gym changed your diet plan: Lean bulk 3. Tap to see your meals. Your gym changed your diet plan: Lean bulk 3. Tap to see your meals.');
+    '7 1 Your gym changed your diet plan: Lean bulk 3. Tap to see your meals. Your gym changed your diet plan: Lean bulk 3. Tap to see your meals.');
   -- "Stop sending": the ones that wait go. The ones that went out stay.
   update public.gym_diet_plans set withdrawn = true where plan_id = dp;
-  checks := checks + 1; fails := fails || pg_temp.t205_is('7back', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '5 0, 4 0');
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7back', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '6 0, 4 0');
 
   -- 8. "a member who is new on a plan"
   insert into public.gym_diet_plans(gym_id, title, meals, assign) values (gid, 'Cut', fresh::jsonb, '{"memberIds":["r-asha"],"planIds":[]}') returning plan_id into dp;
