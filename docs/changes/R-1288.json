@@ -1,0 +1,144 @@
+{
+  "id": "R-1288",
+  "title": "The first group of polish: a clear answer to each tap, a big check-in tick, join buttons always in view",
+  "lane": "full",
+  "family": "NO-ANSWER-TO-THE-FINGER: pages work, but they do not answer a tap, and each page made its own movement",
+  "findings": [
+    "openspec/changes/polish-one"
+  ],
+  "approved_by": "\"Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it.\" (25 Dec 2026, 19:54 IST)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "openspec/changes/polish-one/",
+    "docs/changes/R-1288.json",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/src/theme/motion.ts",
+    "apps/mobile/src/theme/tokens.ts",
+    "apps/mobile/src/theme/gymTheme.ts",
+    "apps/mobile/src/lib/haptics.ts",
+    "apps/mobile/src/lib/offlineLine.ts",
+    "apps/mobile/src/components/ui/PressTint.tsx",
+    "apps/mobile/src/components/ui/SuccessMark.tsx",
+    "apps/mobile/src/components/ui/WorkingButton.tsx",
+    "apps/mobile/src/components/ui/AppSwitch.tsx",
+    "apps/mobile/src/components/ui/AnimatedNumber.tsx",
+    "apps/mobile/src/components/ui/ConfirmSheet.tsx",
+    "apps/mobile/src/components/ui/confirmStore.ts",
+    "apps/mobile/src/components/ui/Skeleton.tsx",
+    "apps/mobile/src/components/BrandOpening.tsx",
+    "apps/mobile/src/components/settings/SettingRow.tsx",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx",
+    "apps/mobile/src/tracker/components/KgHeroCard.tsx",
+    "apps/mobile/src/tracker/components/RecordToast.tsx",
+    "apps/mobile/src/tracker/components/Confetti.tsx",
+    "apps/mobile/src/tracker/components/DateLineChart.tsx",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/src/tracker/lib/inUse.ts",
+    "apps/mobile/src/tracker/lib/upNext.ts",
+    "apps/mobile/src/tracker/lib/finishHeadline.ts",
+    "apps/mobile/src/tracker/lib/streakCards.ts",
+    "apps/mobile/src/tracker/lib/useWorkoutActions.ts",
+    "apps/mobile/src/tracker/services/finishSummary.ts",
+    "apps/mobile/src/tracker/services/workoutStart.ts",
+    "apps/mobile/src/onboarding/joinVerified.ts",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeParts.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/CheckInScreen.tsx",
+    "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/src/shop/gymActions.ts",
+    "apps/mobile/src/shop/GymTalkScreen.tsx",
+    "apps/mobile/src/shop/TermsSheetParts.tsx",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/calendar.tsx",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/app/session/pick.tsx",
+    "apps/mobile/src/app/import/index.tsx",
+    "apps/mobile/src/tracker/phone/PhoneCard.tsx",
+    "apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx",
+    "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/app/routines/view/[id].tsx",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/src/app/bodyweight.tsx",
+    "apps/mobile/src/app/photos/index.tsx",
+    "apps/mobile/src/components/ui/scaledText.tsx"
+  ],
+  "screens": [
+    "Open workout",
+    "Rest bar",
+    "Join your gym",
+    "First page",
+    "Check-in",
+    "Finish page",
+    "Question about an open workout",
+    "History",
+    "Workout tab",
+    "Profile chart",
+    "Settings",
+    "MettleUp Plus on iPhone",
+    "Gym tab",
+    "Import"
+  ],
+  "neighbour_screens": [
+    "In use",
+    "Body weight",
+    "Monthly report",
+    "Routine editor",
+    "Welcome after a join"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": [
+        {
+          "screen": "a name from screens or neighbour_screens",
+          "what": "the finding",
+          "status": "fixed | not_a_problem | backlog (neighbour screens only)",
+          "fix": "fixed: what changed",
+          "why": "not_a_problem: why the reviewer was wrong",
+          "backlog_row": "backlog: the OWNER-INBOX row id, e.g. F376"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
