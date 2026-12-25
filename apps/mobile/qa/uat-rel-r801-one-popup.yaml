@@ -116,6 +116,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Workout complete'
 - takeScreenshot: rel-r801-04-summary-clean
+# below: "Done" is the last thing on the summary page, under its title
 - runFlow:
     file: sub-find.yaml
     env:
