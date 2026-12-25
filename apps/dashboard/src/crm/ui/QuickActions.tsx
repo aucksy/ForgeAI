@@ -235,6 +235,7 @@ export function QuickActions() {
             <div style={{ marginTop: space.sm }}>
               <Button
                 variant="ghost"
+                data-testid="quick-save-again"
                 onClick={() => {
                   // The new buttons show at once, as after the X; no answer brings this line back.
                   setEdited(failed);
@@ -266,6 +267,7 @@ export function QuickActions() {
               {failed ? (
                 <Button
                   variant="ghost"
+                  data-testid="quick-sheet-close"
                   onClick={() => {
                     closeSheet();
                     dropEdit();
@@ -274,7 +276,7 @@ export function QuickActions() {
                   {t('Close')}
                 </Button>
               ) : null}
-              <Button disabled={busy} onClick={() => finish('done')}>
+              <Button data-testid="quick-sheet-done" disabled={busy} onClick={() => finish('done')}>
                 {busy ? t('Saving…') : t('Done')}
               </Button>
             </>
@@ -310,10 +312,10 @@ export function QuickActions() {
                   </label>
                   {on ? (
                     <>
-                      <Button variant="quiet" disabled={busy || at === 0} onClick={() => move(a, -1)} ariaLabel={`Move ${a.label} earlier`}>
+                      <Button data-testid="quick-earlier" variant="quiet" disabled={busy || at === 0} onClick={() => move(a, -1)} ariaLabel={`Move ${a.label} earlier`}>
                         ↑
                       </Button>
-                      <Button variant="quiet" disabled={busy || at === ids.length - 1} onClick={() => move(a, 1)} ariaLabel={`Move ${a.label} later`}>
+                      <Button data-testid="quick-later" variant="quiet" disabled={busy || at === ids.length - 1} onClick={() => move(a, 1)} ariaLabel={`Move ${a.label} later`}>
                         ↓
                       </Button>
                     </>
