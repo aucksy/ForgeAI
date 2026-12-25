@@ -19,7 +19,7 @@ As text: `[1, [at, ref, loadMode, logType], ...]`, sorted by ref, only `c:` refs
 ## D2. What the phone keeps
 Meta key `COPY_COUNTING_KEY = 'cloud_copy_counting'` (JSON), "the book":
 - `list`: the rows of the item, also those this phone did not use or does not know. `readLocalItems` packs the item from `list` and from nothing else. So a phone never sends a shorter list than it read.
-- `here`: per key, how this phone counted and logged at the last look, as [loadMode, logType] with NULL WHERE THE PHONE EQUALS THE LIBRARY OF THIS APP VERSION. The compare uses the same form. So a correction of the library in a later app version never looks like a change of the member. An empty `log_type` in the database reads as 'weight_reps', as in `src/tracker/db/exerciseInfo.ts:93`. Only a difference to `here` is a real change. A setting taken from the account is written into `here` at once (D5 and D8), so a receiving phone never counts as the one that changed it.
+- `here`: per key, how this phone counted and logged at the last look, as [loadMode, logType] with NULL WHERE THE PHONE EQUALS THE LIBRARY OF THIS APP VERSION. The compare uses the same form. So a correction of the library's counting in a later app version never looks like a change of the member. A corrected log type can look like one; that is accepted (D9, point 7). An empty `log_type` in the database reads as 'weight_reps', as in `src/tracker/db/exerciseInfo.ts:93`. Only a difference to `here` is a real change. A setting taken from the account is written into `here` at once (D5 and D8), so a receiving phone never counts as the one that changed it.
 
 The key and `cloud_copy_state` are always deleted together (`clearCopyTables`, `forgetCopiedState`, `replaceAllInTransaction`). So the scan never sees "item gone" and never sends a delete for it. A phone without a list has no item and no state row: it sends nothing.
 
@@ -66,11 +66,23 @@ A file changes the counting of an exercise only when it names it; every set of t
 - A library exercise of the copy that lands on the member's own exercise of that name: `resolve` asks `libraryCounting` for a file and `accountCounting`, a map made from the joined list, for the account. D12's sentence "the account copy does not know it" ends; its rule and tests stay.
 - A library row that `resolve` has to make itself: `UPDATE exercises SET load_mode = ? WHERE id = ? AND catalog_key = ? AND load_mode IS NULL` with the value of that map, and the same value goes into `here`.
 
+## D9. Decisions after the tests were written (MAIN, 25 Dec 2026 09:24)
+These win over D2 to D8 where they differ.
+1. `recordRestoreAnswer` in `src/cloud/restoreAsk.ts` (line 216, Start fresh) also deletes `COPY_COUNTING_KEY`: it is the fourth place that deletes `cloud_copy_state`.
+2. A library row that `resolve` has to make itself: the `UPDATE` of D8 runs for the file AND the account (`libraryCounting ?? accountCounting`), before `noteCounting`. When the list has a row for that exercise, `log_type` is set in the same way (6).
+3. `joinBeforeSend` when `readBook` is null: join the queue row's own rows with the account's rows, send them, and save NO book and NO state row.
+4. `noteChanges` with a damaged or missing book also deletes the state row of `p:count`. So a missing book can never become a delete in the account.
+5. The server calls the list older: the row stays in the queue and the drain loop ends for it in this copy (`markFailed`, reason `older`, or a skip for this run). It must never make the card "your workouts are not being backed up" appear (R-942): one test for that. Other older items of the same batch count for "merge pending" as today.
+6. See 2.
+7. A library that corrects the LOG TYPE of an exercise can look like a change of the member. Accepted: a new phone then logs as the old one. Correct the sentence in D2.
+8. `noteChanges` first puts the stored `here` value into the null form of the library as it is now, then compares.
+
 ## The 6 points
 1. User states: specs, one scenario each. 2. Other side: tables in the proposal. 3. Feedback: no new control. 4. Fresh data on retry: a bring-back reads the whole account; a retry of the item reads it again. 5. Kill, offline: the queue is in the database; a cut read writes nothing. 6. Platforms: one shared code for Android and iPhone; watches none.
 
 ## Impact map
 Rows F-phone-1521, 1522, 1523, 1524, 1533, 1511, 1512, 1021. Task 1.1 runs the impact scan; a hit that is not here stops the build.
+The scan (25 Dec 2026) also names 1510 (save the file), 1525 and 1624 (Drive restore and its undo), 1613 (import undo) and 1623 (sign-in, Settings). They reach the change only through the parts of this table.
 
 | Touched part | Also used by | Still-works proof |
 |---|---|---|

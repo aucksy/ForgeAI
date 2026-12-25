@@ -5,8 +5,8 @@ Never edit `src/engine/*`, `src/db/schema.ts` or a server file. On the laptop: o
 RED = fails today and must be seen failing. GUARD = passes today and must stay green.
 
 ## 1. Start
-- [ ] 1.1 Run `python D:/Brain/tools/openspec/impact_scan.py --help`, then the scan on the files of section 3. Every hit has a row in the impact map, or stop and report.
-- [ ] 1.2 `test/cloud/cloudCopy.test.ts`: move `shown`, `countings`, `send`, `newPhone` out of the group "a restore keeps the counting of an own exercise" to the top of the file, unchanged. New helpers: `listOf(server)` = the parsed rows of the server's `p:count`, or null; `beforeUpdate(server, db)` = the state before this change: deletes `p:count` from `server.rows`, from `cloud_copy_state` and `cloud_copy_queue`, and the meta row `cloud_copy_counting`.
+- [x] 1.1 Run `python D:/Brain/tools/openspec/impact_scan.py --help`, then the scan on the files of section 3. Every hit has a row in the impact map, or stop and report.
+- [x] 1.2 `test/cloud/cloudCopy.test.ts`: move `shown`, `countings`, `send`, `newPhone` out of the group "a restore keeps the counting of an own exercise" to the top of the file, unchanged. New helpers: `listOf(server)` = the parsed rows of the server's `p:count`, or null; `beforeUpdate(server, db)` = the state before this change: deletes `p:count` from `server.rows`, from `cloud_copy_state` and `cloud_copy_queue`, and the meta row `cloud_copy_counting`.
 
 ## 2. Tests first
 New file `test/cloud/copyCounting.test.ts` (copy `FakeServer`, `phone`, `signIn`, `workout` and the helpers of 1.2 in; CUR = "Dumbbell Curl", library: two dumbbells). Push once in this state. Proof: run id, the RED ones red, all else green.
