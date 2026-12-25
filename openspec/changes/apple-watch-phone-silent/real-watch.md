@@ -1,5 +1,7 @@
 # The check on a real Apple Watch (design.md section 8; used with TestFlight build 1)
 
+**Not for Aakash: he has no Apple Watch (his words, 25 Dec 2026). The list stays for the first person who tries MettleUp on a real one.**
+
 A cloud watch has no arm and no real Bluetooth. These points stay unproven until a real watch shows them. The check takes about 20 minutes. The iPhone and the watch have the TestFlight build, and a workout with a rest after each set is open on the iPhone.
 
 | # | Do this | What is right | What was seen |
