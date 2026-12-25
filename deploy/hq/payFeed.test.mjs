@@ -229,6 +229,8 @@ test('R-1312: paidItems: a fee without a receipt has its plan, amount and time; 
     ['pr_iiiiiiii10', { paid_p: 'much' }, {}],
     ['pr_iiiiiiii11', { paid_p: null }, {}],
     ['pr_iiiiiiii12', { paid_at: 'yesterday' }, {}],
+    ['pr_iiiiiiii13', { ref: 'ms-1\u0000' }, {}],
+    ['pr_iiiiiiii14', { ref: 'ms 1' }, {}],
   ];
   assert.deepEqual(
     paidItems(cases.map(([id, over]) => ({ ...row, id, ...over }))),
@@ -252,6 +254,16 @@ test('R-1312: an id in rowsFailed keeps its empty mark and is handed again; the 
   assert.deepEqual(await feedPaidOnline(ENV(db), { fetchImpl: up.fetchImpl, now: NOW + 60_000 }), { paid: 1, alerts: 1 });
   assert.deepEqual(up.calls.map((c) => c.map((x) => x.id)), [['pr_jjjjjjjj02']]);
   assert.equal(markOf(db, 'pr_jjjjjjjj02'), new Date(NOW + 60_000).toISOString());
+});
+
+test('R-1312: a payment of more than 3 days ago whose row fails is marked: it can not stand in front of a new one for days', async () => {
+  const db = sqliteD1();
+  addPaid(db, { id: 'pr_pppppppp01', ref: 'ms-1', at: NOW - 3 * 86400000 - 60_000 });
+  addPaid(db, { id: 'pr_pppppppp02', ref: 'ms-2', at: NOW - 3 * 86400000 + 60_000 });
+  const bad = server((items) => ({ ok: true, alerts: 2, rowsFailed: items.map((x) => x.id) }), 'hq_paid_alerts');
+  await quietly(() => feedPaidOnline(ENV(db), { fetchImpl: bad.fetchImpl, now: NOW }));
+  assert.equal(markOf(db, 'pr_pppppppp01'), new Date(NOW).toISOString());
+  assert.equal(markOf(db, 'pr_pppppppp02'), '');
 });
 
 test('R-1312: 150 payments, and HQ was off for 26 hours: all are handed in 2 runs, each one time', async () => {
@@ -302,6 +314,15 @@ test('R-1312: a receipt that is saved is said to the gym server once; nothing el
   assert.equal(calls.length, 1);
 });
 
+test('R-1312: the look for saved receipts reads by the mark and its time, not every paid fee there ever was', async () => {
+  const db = sqliteD1();
+  let sql = '';
+  const watched = { prepare: (q) => ((sql = q), db.prepare(q)) };
+  await feedPaidDone({ ...ENV(db), WEB: watched }, { fetchImpl: doneServer().fetchImpl, now: NOW });
+  const plan = db.sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(paidAt, paidAt).map((r) => r.detail).join(' | ');
+  assert.match(plan, /pay_requests_paid_feed \(status=\? AND paid_fed_at>\? AND paid_fed_at<\?\)/);
+});
+
 test('R-1312: the mark "done" comes only after a good answer; a server without 0210 is quiet and warns one time', async () => {
   const db = sqliteD1();
   addPaid(db, { id: 'pr_mmmmmmmm01', recorded: paidAt, fed: paidAt });
@@ -335,7 +356,7 @@ test('R-1312: 150 saved receipts go in 2 runs, and "done" counts as a call', asy
 test('R-1312: the every-minute run hands the payment first, then says which receipts are saved', async () => {
   const db = sqliteD1();
   addPaid(db, { id: 'pr_oooooooo01', ref: 'ms-1', at: Date.now() - 60_000 });
-  addPaid(db, { id: 'pr_oooooooo02', recorded: paidAt, fed: paidAt, at: Date.now() - 120_000 });
+  addPaid(db, { id: 'pr_oooooooo02', recorded: paidAt, fed: new Date().toISOString(), at: Date.now() - 120_000 });
   const seen = [];
   const fetchImpl = async (url) => {
     seen.push(String(url).split('/rpc/')[1]);

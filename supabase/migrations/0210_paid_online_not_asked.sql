@@ -1,6 +1,7 @@
 -- 0210 R-1312 (26 Dec 2026): the fee alert and the fee reminder count money that was paid online and has no receipt yet.
 -- NOT APPLIED LIVE. The live apply waits for the owner's yes naming this file (a live database change).
 -- SQL Editor -> paste this file -> Run. Re-runnable. Apply after 0175 and 0191; it does not need 0194 to 0209.
+-- Apply it BEFORE the HQ of R-1312 is deployed: that HQ marks a payment as handed, and it goes only one time.
 -- Test: supabase/tests/0210_paid_online_not_asked.sql (and 0075, 0126, 0132, 0136, 0191, security.sql).
 -- Online payments are switched off, so nobody is affected on the day this file is made.
 --

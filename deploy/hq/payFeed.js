@@ -32,6 +32,8 @@ export const MARKED_WINDOW_MS = 7 * 86400000;
 export const LATE_NOTE_MS = 86400000;
 /** R-1312: how far back a saved receipt is still said to the gym server (that server counts a payment for 3 days). */
 export const DONE_WINDOW_MS = 14 * 86400000;
+/** R-1312: the gym server counts a payment with no receipt for this long (0210); an older row that fails has no use. */
+export const WAITING_MS = 3 * 86400000;
 const MAX_ITEMS = 100;
 /** Ids handed already by this copy of the Worker (saves a call; the server's tag is the real guard). */
 const handed = new Map();
@@ -160,7 +162,8 @@ function waitingFields(r) {
   const membershipId = String(r.ref || '');
   const paidP = r.paid_p;
   const at = Date.parse(String(r.paid_at || ''));
-  if (!membershipId || membershipId.length > 64 || !Number.isSafeInteger(paidP) || paidP <= 0 || !Number.isFinite(at)) return {};
+  // Plain letters only: one broken id would make the gym server refuse the whole hand.
+  if (!/^[\x21-\x7e]{1,64}$/.test(membershipId) || !Number.isSafeInteger(paidP) || paidP <= 0 || !Number.isFinite(at)) return {};
   return { membershipId, paidP, paidAt: new Date(at).toISOString() };
 }
 
@@ -221,8 +224,8 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
     const r = await rpc(env, 'hq_paid_alerts', { p_items: items }, { fetchImpl });
     // R-1312: a payment whose row was not written goes again in the next minute (the alert's tag stops a second alert).
     const failed = new Set(Array.isArray(r && r.rowsFailed) ? r.rowsFailed : []);
-    const good = items.map((it) => it.id).filter((id) => !failed.has(id));
-    if (good.length < items.length) console.warn('[pay-feed] waiting payments not written on the gym server:', items.length - good.length);
+    const good = items.filter((it) => !failed.has(it.id) || !(Date.parse(it.paidAt) >= now - WAITING_MS)).map((it) => it.id);
+    if (failed.size) console.warn('[pay-feed] waiting payments not written on the gym server:', failed.size);
     for (const id of good) handedPaid.set(id, now);
     if (marked) await mark(env.WEB, 'paid_fed_at', good, new Date(now).toISOString());
     const alerts = Number(r && r.alerts) || 0;
@@ -246,15 +249,18 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
  */
 export async function feedPaidDone(env, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env || !env.WEB || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
+  // paid_fed_at is a time here ('2026-...'); '', 'skipped', 'before-0019' and 'done' are outside the two limits. The limits
+  // also let D1 use its index (0019): without them each minute would read every paid fee of every gym.
+  const from = new Date(now - DONE_WINDOW_MS).toISOString();
   let ids;
   try {
     const { results } = await env.WEB.prepare(
       `SELECT id FROM pay_requests
-        WHERE kind = 'fee' AND status = 'paid' AND mode = 'live' AND recorded_at <> '' AND paid_at >= ?
-          AND paid_fed_at NOT IN ('', 'skipped', 'before-0019', 'done')
+        WHERE status = 'paid' AND paid_fed_at >= ? AND paid_fed_at < ':' AND paid_at >= ?
+          AND kind = 'fee' AND mode = 'live' AND recorded_at <> ''
         ORDER BY paid_at LIMIT ${MAX_ITEMS}`,
     )
-      .bind(new Date(now - DONE_WINDOW_MS).toISOString())
+      .bind(from, from)
       .all();
     ids = (results || []).map((r) => String(r.id));
   } catch (e) {

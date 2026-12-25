@@ -58,7 +58,7 @@
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 18 of 18 green after (26 Dec 2026). Database part: the tests are written and have not run yet"
+      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 3 more red before the repairs of the review, 20 of 20 green after (26 Dec 2026). Database part: the tests are written and have not run yet"
     },
     "G4_build": {
       "done": false,
@@ -66,7 +66,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "OPEN until the cloud run is green. Fresh code review, 26 Dec 2026: 4 finds (1 should, 3 small, none on money or privacy), all repaired. No screen changes. Live order is a must: the database change first, then HQ",
       "feel_findings": []
     },
     "G6_proven": {
