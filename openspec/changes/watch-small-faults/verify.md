@@ -13,7 +13,7 @@ Proofs, with their short names:
 - **N** = the phone's native unit tests of wear-build 51519629837 (module forge-rest, 136 tests, 0 failures).
 - **J** = the phone's tests of ci 51519636382 (`apps/mobile/test`; 9,291 green, 1 red: the faulty watchContract test "Done carries the row of the phone", TF-349, repaired in 4940f1663; no row leans on it).
 - **C** = my comparison of all watch pictures of run 51430108458 (053378ab9) with run 51519629837: 2,879 with the same name, 2,711 the same pixel for pixel. The other 168 are only the effort page (L06, L43, L44: 9.5 is new, R-1170) and the first questions (08, 09, 09b: R-1171).
-- **Red**: no run id of the tests on the old code (tasks 1.1 and 1.2) was given to me, so that these tests fail on the old app is NOT proven here. It does not change a row.
+- **Red**: no run id of the tests on the old code (tasks 1.1 and 1.2) was given to me, so that these tests fail on the old app was not proven at that time. It is proven since 25 Dec 2026, see the end of this file.
 
 Files: `WatchLog.kt`, `LogScreens.kt`, `WatchState.kt`, `RestText.kt`, `SetSender.kt`, `WatchSync.kt`, `MainActivity.kt` in apps/mobile/android/wear/src/main/java/com/forgeai/wear; the phone: `restDoneRun.ts`.
 
@@ -54,3 +54,5 @@ The real Bluetooth way between watch and phone. 2 minutes on the owner's own wat
 ## The landing, 25 Dec 2026
 
 On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. effortTitleKeepsClearOfTheButtons is green on all 7 sizes.
+
+**The tests see the fault (25 Dec 2026, 20:32), after the build and not before it:** ci 51802657344 on branch red/watch-old-faults (0ade21a47, never lands) has the landed code with two fixes of this change taken out (the set kept in the effort question; the end of a rest). Red: 6 cases of SetSenderTest and WatchLinkTest.minusFifteenNearTheEndBuzzesOnce. All other tests of those jobs were green but for the tests of the two other cards that were tried in the same run.

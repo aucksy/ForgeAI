@@ -83,8 +83,8 @@
    "evidence": "openspec/changes/f378-watch-rest-screen/review.md (two critic rounds and the promises check, 23 Dec 2026, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "The tests are green on the landed code; a red run without the fix is on its way (branch red/watch-old-faults)"
+   "done": true,
+   "evidence": "red without the fix, in ci 51802657344 (branch red/watch-old-faults, 25 Dec 2026: lines of the landed fixes taken out: the count of yesterday, a watch that cannot count steps, the first second of the bottom line; 11 watch tests red, 4 of DayStepsTest, 6 of RestTapTest and WatchLayoutTest.theOrangeLineTakesATapOnlyAfterOneSecond); green with it in ci 51752900248 and wear-build 51750222977. This proof was made after the build, not before it"
   },
   "G4_build": {
    "done": true,
