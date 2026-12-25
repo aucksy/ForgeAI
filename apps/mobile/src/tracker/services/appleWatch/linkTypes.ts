@@ -44,6 +44,8 @@ export interface LinkRow {
   askEffort: boolean;
   /** Seconds of rest after this set; 0 = none. */
   rest: number;
+  /** R-1273: the boxes whose number was typed on the phone for this set; absent = only grey hints. */
+  typed?: 'w' | 'r' | 'wr';
   /**
    * R-1167: the set above that gives this row its numbers (an empty row) or changes them (`carry`) once it was logged on
    * the watch. An older watch app uses it only for an empty row.

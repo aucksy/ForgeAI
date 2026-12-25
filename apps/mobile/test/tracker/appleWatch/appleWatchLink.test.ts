@@ -316,6 +316,23 @@ describe('what the watch hears', () => {
     expect(native.last()?.rest).toBeUndefined();
   });
 
+  it("the gym's colour goes to the watch, and none after he left the gym", async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    // After the boot: the same copies of these files as the link has.
+    const { appliedBrand, appliedBrandPalette, applyBrandToTokens } = await import('@/theme/brandTokens');
+    const { watchAccent } = await import('@/tracker/services/restCard');
+    const { useRestAlertPrefs } = await import('@/tracker/store/restAlertPrefsStore');
+    applyBrandToTokens({ accent: '#1DB954', bg: null, logoUrl: null, heading: 'normal', updatedAt: null });
+    useRestAlertPrefs.getState().setRingThroughDnd(true);
+    const accent = native.last()?.settings.accent;
+    expect(accent).toBe(watchAccent(appliedBrand(), appliedBrandPalette()));
+    expect(accent).toMatch(/^#[0-9A-F]{6}$/);
+    applyBrandToTokens(null);
+    useRestAlertPrefs.getState().setRingThroughDnd(false);
+    expect(native.last()?.settings.accent).toBe('');
+  });
+
   it('Finish says "saved", a workout thrown away says "discarded"', async () => {
     await openWorkout([card([row('a1', { weightKg: 60, reps: 8, done: true, doneAt: START + MIN })])]);
     await startLink();

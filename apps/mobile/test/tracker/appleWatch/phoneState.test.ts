@@ -301,6 +301,22 @@ describe('the rows ahead', () => {
     expect(rowsAhead({ startedAt: START, exercises }, fill, 'metric', 90).map((r) => r.values)).toEqual(['0|0|45|', '70|8||']);
   });
 
+  it('a number typed on the phone says so, a grey hint never does (R-1273)', () => {
+    const sets = [row('a1'), row('a2', { weightKg: 70 }), row('a3', { reps: 6 }), row('a4', { weightKg: 70, reps: 6 }), row('a5')];
+    const workout = { startedAt: START, exercises: [card('a', 'Bench Press', sets)] };
+    const rows = rowsOf(phoneState(input({ workout, fillFor: hint, carry: rule })));
+    expect(rows.map((r) => r.typed)).toEqual([undefined, 'w', 'r', 'wr', undefined]);
+    expect(rows.map((r) => 'typed' in r)).toEqual([false, true, true, true, false]);
+    // A row with a typed number follows no other set.
+    expect(rows.map((r) => r.from?.setKey)).toEqual([undefined, undefined, undefined, undefined, 'a4']);
+    // The phone's own numbers change: still nobody typed them.
+    const other = rowsOf(phoneState(input({ workout, fillFor: () => ({ weightKg: 50, reps: 9 }), carry: rule })));
+    expect(other.map((r) => r.typed)).toEqual(rows.map((r) => r.typed));
+    // An empty row with only its weight typed.
+    const half = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1', { weightKg: 60 })])] };
+    expect(rowsOf(phoneState(input({ workout: half })))[0]).toMatchObject({ open: true, w: 60, typed: 'w' });
+  });
+
   it('no effort question after a warm-up, and none when "Track RPE" is off', () => {
     const workout = { startedAt: START, exercises: [card('a', 'Bench Press', [row('w1', { isWarmup: true }), row('a1')])] };
     const ask = (askEffort: boolean): [boolean, boolean][] =>

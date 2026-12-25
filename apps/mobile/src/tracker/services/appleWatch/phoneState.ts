@@ -56,6 +56,7 @@ function linkRow(row: AheadRow): LinkRow | null {
     askEffort: entry.rpe,
     rest: Math.round(row.rest),
     ...(row.from ? { from: linkFrom(row.from) } : {}),
+    ...(row.typed ? { typed: row.typed } : {}),
   };
 }
 

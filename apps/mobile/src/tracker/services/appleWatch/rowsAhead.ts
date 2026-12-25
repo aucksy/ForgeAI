@@ -8,6 +8,7 @@
  * `values` differs too: it is what a tick saves, a number typed in the row included. The Android card carries only the
  * grey hint and reads the typed boxes again at the tap; a set that arrives hours later must bring its own numbers, and a
  * hold typed as 45 s with a hint of 60 s would otherwise come back as 60 s.
+ * `typed` is only here: the Android card tells a typed number from its hint by `values`.
  */
 import type { UnitSystem } from '@/lib/units';
 
@@ -19,11 +20,18 @@ import { carryFrom, fromAbove, type CarryRule, type PlanStep } from '../livePlan
 import { hintSignature, type RowFill } from '../restDone';
 import { afterSetCompleted } from '../restRules';
 import { tickValues } from '../setTick';
+import type { LinkRow } from './linkTypes';
 
 /** At most this many rows in one message (design.md P6; 20 when only 16 KB fits by one road). */
 export const MAX_ROWS = 40;
 
-export type AheadRow = PlanStep & { exKey: string; setKey: string };
+export type AheadRow = PlanStep & { exKey: string; setKey: string; typed?: LinkRow['typed'] };
+
+/** R-1273: the boxes of this row that hold a typed number; null in the row = the box shows the grey hint. PURE. */
+function typedBoxes(s: DraftSet): LinkRow['typed'] {
+  if (s.weightKg != null) return s.reps != null ? 'wr' : 'w';
+  return s.reps != null ? 'r' : undefined;
+}
 
 /** The rows in the phone's order, without the "All sets done" row that ends the Android plan. */
 export function rowsAhead(
@@ -72,6 +80,7 @@ export function rowsAhead(
     }
     exercises = exercises.map((e) => (e.key === ex.key ? { ...e, sets: e.sets.map((x) => (x.key === s.key ? ticked : x)) } : e));
     const rest = afterSetCompleted(exercises, ex.key, s.key, defaultRestSec).restSec ?? 0;
+    const typed = typedBoxes(s);
     rows.push({
       exKey: d.exKey,
       setKey: d.setKey,
@@ -84,6 +93,7 @@ export function rowsAhead(
       watch: withRest(card.watch ?? null, rest),
       rest,
       ...(d.open || from ? { from } : {}),
+      ...(typed ? { typed } : {}),
     });
     shown.set(s.key, { w: card.watch?.entry?.w ?? null, r: card.watch?.entry?.r ?? null });
   }

@@ -118,3 +118,4 @@ Frozen: `src/engine/*`, `src/db/schema.ts`. Not touched: everything under `apps/
 
 ## Open from build
 - The red run of 2.2 to 2.9 would be a wanted red run on check/, which the time-lost guard counts as a faulty test. Answer: `wanted-red.txt` in this folder names the 53 tests; the job `kit` is green only when exactly these are red (25 Dec 2026, the main chat). The stubs get no run of their own: the same run shows that every other old test is green. The first commit of section 3 takes the file away.
+- Task 3.4 wanted its own commit. Answer: the first commit of section 3 failed for lack of memory on the laptop, so 97fd35a9d holds 3.1, 3.2 and 3.4 together under the message of 3.4; the history stays as it is (25 Dec 2026).
