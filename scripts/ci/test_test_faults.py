@@ -404,6 +404,14 @@ class FaultIds(unittest.TestCase):
         self.assertEqual(tf.id_problems([dict(A, lock="abc1234")], [A]), [])
         self.assertEqual(tf.id_problems([dict(B, runs=[9], date=A["date"], signature=A["signature"])], [A]), [])
 
+    def test_a_run_in_two_rows_is_named(self):
+        """R-1294: what CommittedLog refuses in CI, the push check says before the push."""
+        rows = [{"id": "TF-1", "runs": [51, 52]}, {"id": "TF-2", "runs": [53]}, {"id": "TF-3", "runs": [52]}]
+        out = tf.id_problems(rows, [])
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("run 52 stands in 2 rows (TF-1, TF-3)", out[0])
+        self.assertEqual(tf.id_problems(rows[:2], []), [])
+
     def test_next_number_reads_every_list(self):
         self.assertEqual(tf.next_number([{"id": "TF-009"}], [A], [C, {"id": "x"}]), 125)
         self.assertEqual(tf.next_number(), 1)

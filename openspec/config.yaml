@@ -68,7 +68,7 @@ operations:
       - The build runs in a fresh chat at medium effort (Full lane - high) that is given only this change folder. Follow tasks.md exactly and never improvise. A surprise, a missing detail or a red run with an unclear cause goes under '## Open from build' in tasks.md, and the build stops until the plan answers it.
       - Build only what the proposal, specs and design say. A new decision from the owner goes into the specs first (openspec-update-change), in the same turn.
       - Run the impact scan again on the files really changed. A new neighbour found now goes into the impact map and the specs before anything ships.
-      - Fix by family - find every other place with the same cause and fix it in the same change.
+      - Fix by family - list every sister place of the fault (all platforms, all screens, all copies) and say for each - repaired here, or not touched and why.
       - Update every test the change touches in the same commit. Never change what a test expects just to make it pass.
       - Nothing heavy on the laptop - push and read the cloud result.
       - "Gate 'Preview: yes' (his normal rule, 17 Dec 2026): never push land/ or start a shared phone run on preview/ before tasks.md holds 'Preview yes: \"<his words>\"' or a 'Preview skipped:' line he allowed; the land/ head is always a new commit, never one pushed to preview/."
