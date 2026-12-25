@@ -198,19 +198,35 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
   without our picture
 
 ### Requirement: Exercises show how to do them with start and end pictures
-69 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the 30 older and 10 new ones with our own
-pictures listed in design D10 and D11. The pictures of the Chest-Supported T-Bar Row and the Standing T-Bar Row Machine are late. 397 of 421
-exercises then have a picture. Of the other 24, the 6 older ones with the old grey line drawing SHALL keep it, and 18 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
+76 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the 37 older and 10 new ones with our own
+pictures listed in design D10, D11 and D13. The pictures of the Chest-Supported T-Bar Row and the Standing T-Bar Row Machine are late. 404 of 421
+exercises then have a picture. Of the other 17, the 5 older ones with the old grey line drawing SHALL keep it, and 12 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
 
 #### Scenario: a new picture pair
 - **WHEN** a member opens Smith Machine Romanian Deadlift
 - **THEN** the first picture shows the man standing tall with the label "Start", and the second shows him bent with "End"
 
 #### Scenario: an exercise that had no picture shows its own start and end picture
-- **WHEN** a member opens Zottman Curl or Iso-Lateral Chest Press, or any other of the 40 exercises in design D10 and D11, online or offline
+- **WHEN** a member opens Decline Oblique Crunch or Iso-Lateral Chest Press, or any other of the 47 exercises in design D10, D11 and D13, online or offline
 - **THEN** the page shows our own picture of the start with the label "Start" and our own picture of the end with the label "End"
 - **AND** the exercise list shows the small picture of the same man, not the old grey line drawing
 - **AND** the exercise pop-up shows both pictures in turn, a screen reader says "Moving demo of the exercise", and there is no drawing credit
+
+#### Scenario: a wrong picture of the bought library is replaced by our own
+- **WHEN** a member opens Fire Hydrant, or any other of the 9 exercises in design D13 (b), online or offline
+- **THEN** the page, the list and the pop-up show our own picture (Fire Hydrant: the bent leg opens to the side), and the old library picture is not in the app
+
+#### Scenario: a wrong picture of our own is drawn again
+- **WHEN** a member opens Weighted Chin-Up, or any other of the 13 exercises in design D13 (c)
+- **THEN** the page, the list and the pop-up show the new picture, with the same labels as before ("Start" and "End"; Knee Plank "Hold")
+
+#### Scenario: two exercises show the start first
+- **WHEN** a member opens Barbell Hip Thrust or Seated Knee Tuck
+- **THEN** "Start" shows the hips low (Barbell Hip Thrust) or the legs out straight (Seated Knee Tuck), and "End" shows the hips up or the knees pulled in
+
+#### Scenario: Zottman Curl keeps its line drawing
+- **WHEN** a member opens Zottman Curl
+- **THEN** its page has no Start and End picture, and the list and the pop-up show the old line drawing with its credit, as before this change
 
 #### Scenario: the picture of the chest-supported machine is late
 - **WHEN** the release is built and the picture of Chest-Supported T-Bar Row is not ready (design D9)

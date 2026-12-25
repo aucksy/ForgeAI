@@ -243,11 +243,11 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   17 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine ones. T-bar row: Standing T-Bar Row Machine. Shoulder press machine: Plate-Loaded and Single-Arm Machine Shoulder Press. Chest press machine:
   Plate-Loaded Incline and Decline Chest Press. Row machine: Single-Arm Machine Row. Lying and seated leg curl: the two Single-Leg ones. Lat pulldown: Behind-the-Neck and Neutral-Grip. Cable station: Single-Arm Rope Pushdown, Cable Side Bend. In the trainers' list also give Chest-Supported T-Bar Row its new search words: plate loaded, chest supported, t bar machine, plate loaded t bar row, t-bar row machine."
   **Texts for the main manager, 25 Dec 2026 (both pictures late, D9). The tracker file is not edited here:**
-  - Add to F597: "Part 1 built (25 Dec 2026, not on main yet): 19 new exercises, 421 in all; 69 new pictures, so 397 exercises have a current picture and 24 have none (6 with the
-    old grey line drawing, 18 with steps only). Part 2 draws 8 of them and the standing T-bar row, part 3 the other 16. The T-bar machine that the owner uses is the chest-supported
+  - Add to F597: "Part 1 built (25 Dec 2026, not on main yet): 19 new exercises, 421 in all; 76 exercises get a picture, so 404 exercises have a current picture and 17 have none (5 with the
+    old grey line drawing, 12 with steps only). Part 2 draws 7 of the 17 and the standing T-bar row, part 3 the other 10. 22 wrong pictures are drawn again. The T-bar machine that the owner uses is the chest-supported
     one (24 Dec 2026, about 15:30, through the main manager). The standing one is one of the 20, not number 1 for his gym."
-  - Add to F603: "Part 1 built (25 Dec 2026, not on main yet): 51 exercises that were in the app got a picture. 24 exercises have no current picture (6 with the old grey line drawing,
-    18 with steps only): part 2 draws 8 of them and the standing T-bar row, part 3 the other 16."
+  - Add to F603: "Part 1 built (25 Dec 2026, not on main yet): 58 exercises that were in the app got a picture, and 16 others got a corrected one. 17 exercises have no current picture (5 with the old grey line drawing,
+    12 with steps only): part 2 draws 7 of them and the standing T-bar row, part 3 the other 10."
   - New row: "Picture of Chest-Supported T-Bar Row, the machine at the owner's gym."
   - New row: "Add the Standing T-Bar Row Machine with its picture. Its row waits in `openspec/changes/exercises-and-pictures/new-rows.json`; what to add with it: design D9, table (b)."
   - New row: "Add the 19 new exercises to the trainers' list and 16 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine
@@ -328,7 +328,7 @@ Source: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready/`, 63 fi
 - [x] P2.5 (proof: the byte sum of the folder before and after) App size of `apps/mobile/assets/exercise-pictures-own/`: 63 files, 364,474 bytes = 356 KB more in the app (own pictures 1,172 KB -> 1,528 KB).
   **P2.1 to P2.5 built 25 Dec 2026. Laptop, `exercisePictures.test.ts`: 49 red of 67 before the pictures, 2 red after. Those 2 look for the RepDB files, which only the cloud fetches.
   `onePictureLook.test.ts`: 6 of 6 green. The two phone flows have not run yet (P2.6).**
-- [ ] P2.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P2.3. Then `phase2-c` (part C) and `upic` on the phone in the next try-out round: Zottman Curl shows Start and End, and
+- [ ] P2.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P2.3. Then `phase2-c` (part C) and `upic` on the phone in the next try-out round: Decline Oblique Crunch (Part 5; Zottman Curl went out) shows Start and End, and
   the pop-up of Stomach Vacuum shows the drawing with its credit. The owner sees the 21 in the preview of 7.2.
 
 ## Part 3: 19 more own pictures (docs, apps/mobile, tools)
@@ -374,6 +374,25 @@ Added 25 Dec 2026 after the fresh code review (find F1, a counting fault in the 
   **Built 25 Dec 2026. Laptop: 2 red before the repair (each showed 2,000 kg in place of 1,000 kg), the other 2 guard what was right already; after it 14 of 14, and the whole `cloudCopy.test.ts` 65 of 65.**
 - [ ] P4.4 (cloud; proof: run id) ci.yml green on this commit.
 
+## Part 5: the last own pictures and the corrected ones (docs, apps/mobile, tools)
+
+Added 25 Dec 2026. Read design D13 first; the keys are there in groups (a) to (e). 30 exercises, 89 files. New numbers: 404 of 421 with a current picture, 17 without (5 old grey line drawing, 12 steps only).
+
+- [ ] P5.1 (red before P5.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 397 -> 404, `WITHOUT_PICTURE` 24 -> 17, 6 and 18 -> 5 and 12; `zottman_curl` out of `PART_2` (20 keys) and a test that it
+  shows the line drawing; `PART_5` = the 17 keys of (a) and (b) in `EXPECTED`, with the size test and the two-frames test; (b) not in `matches`, with a reason in `dropped`, and no library file name
+  in `pictures.ts`; the 13 of (c) are not the old files (SHA-256 of the old start picture) and have the right size; both keys of (d) have `swap`. The last group has one list for each letter, so a
+  picture can come or go with one line.
+- [ ] P5.2 (red before the pictures) `qa/uat-rel-pics-own.yaml`: the Zottman Curl block becomes Decline Oblique Crunch (picture `rel-pics-03f-oblique-crunch`); a new block for Arnold Press (picture
+  `rel-pics-03h-arnold`). `qa/phase2-c.yaml` and `onePictureLook.test.ts`: only the comments ("one of the 5"; Zottman Curl). A unit test reads the names of the own-picture blocks from the flow.
+- [ ] P5.3 Copy the 89 files, delete the 3 of `zottman_curl`, change `repdb-match.json` ((b), (d)), write `pictures.ts` with `write_ts` and `ownPictures.ts` with `export_pictures.py --index`: it prints
+  "137 exercises". `tools/exercise-anim/qa.json`: the 30 keys with date, cloud run and tries, `zottman_curl` "fail" with the reason. One entry in `DAILY-LOG.md`. Proof: P5.1 and P5.2 green.
+- [ ] P5.4 (proof: `git diff`) `LICENSES.md`, `picture-sources.csv`, `new-rows.json` (the `picture` notes of the new exercises), `PROGRESS.md` (76 new pictures; the draft line says "58 more exercises now have new
+  pictures" (21 of D5, 16 of D10, 13 of D11, 8 of D13) and "16 others are corrected"), the tracker texts of 5.5 and the numbers of 9.4. No help article or store text has a picture number.
+- [ ] P5.5 (proof: the byte sum of the folder before and after) App size: own pictures 358 files, 1,951,596 bytes -> 406 files, 2,195,096 bytes (238 KB more). The 27 library files that go out are
+  about 124 KB, so the app grows by about 114 KB.
+- [ ] P5.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P5.3. Then `upic` on the phone in the next try-out round: Decline Oblique Crunch, Arnold Press and Weighted Chin-Up show the
+  new Start and End. Read the built library pictures of Barbell Hip Thrust (hips low first) and Seated Knee Tuck (legs straight first). The owner sees them in the preview of 7.2.
+
 ## 7. Preview for the owner (then his try)
 
 - [ ] 7.1 Fresh-eyes review of the pictures of 6.6 (fresh-eyes-screens helper): right man, right machine, nothing cut off, caption true. Fix every real finding.
@@ -405,7 +424,7 @@ Added 25 Dec 2026 after the fresh code review (find F1, a counting fault in the 
   the words "422 exercises" in English and Hindi. Quote it in `verify.md`.
 - [ ] 9.3 Remove the check of 6.4 in one small commit: `qa/update-proof-library.yaml`, its line in `part_upic`, `judge_library` and `library_version` with their four tests, the extra
   file in `action.yml`, and `upic` 9.5 -> 9.0. From the next release on both versions hold the new exercises, so it proves nothing. Proof: ci.yml green; run id.
-- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: the numbers of design D11 for the T-bar pictures that are ready; with none of the two: 421 exercises; 397 with the current pictures; 24 without (6 show the old grey line drawing, 18 show steps only); part 2 next.
+- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: the numbers of design D13 for the T-bar pictures that are ready; with none of the two: 421 exercises; 404 with the current pictures; 17 without (5 show the old grey line drawing, 12 show steps only); part 2 next.
 
 ## Open from build
 

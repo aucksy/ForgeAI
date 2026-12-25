@@ -173,11 +173,11 @@ In `docs/exercise-library/repdb-match.json`. All ids exist at the pinned commit 
 | `neutral_grip_dumbbell_press` | `close-grip-db-bench-press` | swap |
 | `hindu_push_up` | `downward-dog-to-upward-dog` | |
 | `seated_barbell_overhead_extension` | `barbell-overhead-extension` | |
-| `seated_knee_tuck` | `bench-leg-pull-in` | |
+| `seated_knee_tuck` | `bench-leg-pull-in` | swap (since D13) |
 | `weighted_russian_twist` | `kettlebell-russian-twist` | |
 | `barbell_21s` | `barbell-curl` | |
-| `weighted_back_extension` | `back-extension` | |
-| `weighted_push_up` | `push-up` | |
+| `weighted_back_extension` | `back-extension` | out since D13: our own picture |
+| `weighted_push_up` | `push-up` | out since D13: our own picture |
 | `smith_machine_romanian_deadlift` | `smith-machine-rdl` | swap |
 | `smith_machine_reverse_lunge` | `smith-machine-reverse-lunge` | |
 | `smith_machine_bulgarian_split_squat` | `smith-machine-bulgarian-split` | |
@@ -321,7 +321,7 @@ list picture. No row, name, step or search word changes, so the library version 
 - Older, had steps only (6): `cable_woodchop`, `curtsy_lunge`, `incline_y_raise`, `kneeling_cable_pulldown`, `kneeling_cable_triceps_extension`, `single_arm_cable_preacher_curl`
 - New in this change (4): `cable_side_bend`, `neutral_grip_lat_pulldown`, `single_arm_machine_row`, `single_arm_rope_pushdown`
 
-**The picture numbers with these 21. This table wins over the numbers of D5, D8, D9 and "Who sees what". The table of D11 (19 more) is newer and wins over this one.**
+**The picture numbers with these 21. This table wins over the numbers of D5, D8, D9 and "Who sees what". The tables of D11 (19 more) and D13 are newer and win over this one. `zottman_curl` is out since D13.**
 | | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
 |---|---|---|---|---|
 | Exercises in the library | 422 | 421 | 422 | 421 |
@@ -349,7 +349,7 @@ library version stays 3. Source folders: `D:/Brain/Projects/mettleup-exercise-cl
 - New in this change (6): `pendulum_squat`, `plate_loaded_decline_chest_press`, `plate_loaded_incline_chest_press`, `plate_loaded_shoulder_press`, `smith_machine_close_grip_bench_press`,
   `v_squat_machine`
 
-**The picture numbers. This table wins over every older one (D5, D8, D9, D10, "Who sees what").** Counted from the library, `repdb-match.json` (276), our own pictures (102 + 19 = 121) and `media.ts`.
+**The picture numbers. This table wins over every older one (D5, D8, D9, D10, "Who sees what"); the table of D13 is newer and wins over this one.** Counted from the library, `repdb-match.json` (276), our own pictures (102 + 19 = 121) and `media.ts`.
 | | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
 |---|---|---|---|---|
 | Exercises in the library | 422 | 421 | 422 | 421 |
@@ -395,6 +395,40 @@ The map is made again each time. `pullCopy` always reads the whole copy.
 
 Rejected: write the counting on the library row of this phone. That row's counting is not in the cloud copy, so the next phone would double the sets again.
 
+## D13. The last own pictures, and the pictures that a coach found wrong (added 25 Dec 2026)
+A coach looked at every picture, ours and those of the bought library (RepDB). Made the same way as D10 (look D, cloud Blender, Rs 0, no outside source). No row, name, step or
+search word changes, so the library version stays 3. Source: `ready-7/`, `ready-8/`, `ready-9/`, `ready-redo-a/`, `ready-redo-c/`, `ready-redo-d/` in `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/`.
+
+- **(a) 8 older exercises that had no current picture.** Old grey line drawing: `decline_dumbbell_skull_crusher`, `decline_oblique_crunch` (from `ready-redo-d/`). Steps only: `burpee`,
+  `dumbbell_leg_curl`, `handstand_push_up` (from `ready-redo-d/`), `plank_shoulder_tap`, `toes_to_bar`, `waiter_curl`.
+- **(b) 9 pictures of the bought library that show another movement or leave out the weight.** `weighted_push_up`, `weighted_back_extension`, `seated_leg_press`, `barbell_sumo_squat`,
+  `dumbbell_triceps_kickback`, `single_arm_cable_pushdown` (`ready-8/`), `arnold_press`, `rear_delt_fly`, `fire_hydrant` (`ready-9/`). `picturesFor` takes the library picture first, so the
+  key goes out of `matches` in `repdb-match.json` and into `dropped` with the reason. Then the build does not make or pack the library file, and our picture shows. `pictures.ts` is
+  written again by `write_ts` of `build-exercise-pictures.py`. The code of `picturesFor` does not change.
+- **(c) 13 own pictures drawn again.** In the app since November (8, `ready-redo-c/`): `behind_the_back_wrist_curl`, `iso_lateral_low_row`, `kettlebell_clean_and_press`, `knee_plank` (one
+  picture, "Hold"), `seated_cable_rear_delt_fly`, `weighted_chin_up`, `weighted_sissy_squat`, `wide_grip_ez_bar_curl`. Only in this build (5): `curtsy_lunge`, `lying_cable_curl`,
+  `single_arm_machine_row`, `standing_barbell_overhead_extension` (`ready-redo-a/`), `meadows_row` (`ready-8/`, not the one in `ready-redo-a/`). Same file names, new files.
+- **(d) 2 library pictures in the wrong order.** `barbell_hip_thrust` and `seated_knee_tuck` get `"swap": true`: RepDB draws the end first. The list picture is cut from the new start.
+- **(e) `zottman_curl` goes out.** Three tries did not show the turn of the hands. It shows the old line drawing with its credit, as before this change. RepDB stays `dropped` for it.
+
+(b) and (c) are 22 pictures drawn again. 15 of the 22 are in the live app (8 own, 7 library), and so is the Barbell Hip Thrust of (d): 16 exercises of the live app get a corrected picture.
+
+**The picture numbers. This table wins over every older one (D5, D8, D9, D10, D11, "Who sees what").** Counted from the library, `repdb-match.json` (276 - 9 = 267), our own pictures (121 + 8 + 9 - 1 = 137) and `media.ts`.
+| | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
+|---|---|---|---|---|
+| Exercises in the library | 422 | 421 | 422 | 421 |
+| Exercises with a new picture (had none before this change) | 78 | 77 | 77 | 76 |
+| Of these start and end / single | 65 / 13 | 64 / 13 | 64 / 13 | 63 / 13 |
+| With the current pictures | 406 | 405 | 405 | 404 |
+| Without | 16 | 16 | 17 | 17 |
+| Old grey line drawing / steps only | 5 / 11 | 5 / 11 | 5 / 12 | 5 / 12 |
+| Still to draw: part 2 / part 3 | 6 / 10 | 6 / 10 | 7 / 10 | 7 / 10 |
+
+**The phone test that this breaks.** `qa/uat-rel-pics-own.yaml` proves the way from line drawing to own picture on Zottman Curl. It moves to Decline Oblique Crunch. One more block there: Arnold
+Press, our picture in place of the library one. The drawing credit stays on Stomach Vacuum, one of the 5 that keep the line drawing.
+
+**A picture that must stay out later.** (a) or (c): take its files and its key out again. (b): also move the key back from `dropped` to `matches`; then the library picture shows as before.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
@@ -420,6 +454,7 @@ Rejected: write the counting on the library row of this phone. That row's counti
 | Exercise names read by importMatch.ts | Hevy import, Strong import, "Same as?" step | still works: import with "Same as?" (Hevy and Strong file) | `test/tracker/newExercises.test.ts`, `phase4ImportsC.test.ts`, `strongImport.test.ts` |
 | Search words read by exerciseGuess.ts | New exercise form | still works: guess on the New exercise form | `test/tracker/newExercises.test.ts`, `phase4Exercises.test.ts` |
 | balanceBlock.ts (F-phone-539) | focus block | still works: plan builder, quick workout and focus block | `test/tracker/balanceBlock.test.ts` |
+| repdb-match.json, pictures.ts, ownPictures.ts (D13) | exercise page, list, pop-up, How to card, live workout card, build action | still works: exercise detail page; still works: live workout card picture; still works: a real hold | `exercisePictures.test.ts`, `onePictureLook.test.ts`, `newExercises.test.ts`, `uat-rel-pics-own.yaml` |
 | ExercisePictures.tsx, pictures.ts (F-phone-711) | exercise detail, holds | still works: exercise detail page; still works: a real hold | `exercisePictures.test.ts`, `uat-rel-pics-own.yaml` |
 | ExerciseDemoSheet.tsx (F-phone-711, 900) | exercise pop-up in the workout, exercise pop-up in the picker, exercise clips | a still picture is not called a moving demo (pop-up from the workout and the picker); still works: workout; still works: exercise picker; the clips test | `exercisePictures.test.ts`, `exerciseClips.test.ts`, `onePictureLook.test.ts`, `phase0RestLateCredits.test.ts` |
 | build-exercise-pictures.py | none: only the build uses it | the picture list test | `exercisePictures.test.ts` |
