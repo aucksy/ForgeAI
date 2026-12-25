@@ -79,8 +79,8 @@
    "evidence": "openspec/changes/watch-kept-sets/review.md: goldfish-critic, 24 Dec 2026, 2 P2, 5 P3 and 1 P4, all answered in the plan"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "The tests are green on the landed code; a red run without the fix is on its way (branch red/watch-old-faults)"
+   "done": true,
+   "evidence": "red without the fix, in ci 51802657344 (branch red/watch-old-faults, 25 Dec 2026: lines of the landed fixes taken out: a Done with the app open, the same heart number again, a workout on its way; 13 phone tests red, of restDone.test.ts and firstSetPath.test.ts, and 5 watch tests, 4 of HeartRedrawTest and WatchAsksTest.theSavedWorkoutCountsBeforeTheScreenDrawsIt); green with it in ci 51752900248 and wear-build 51750222977. This proof was made after the build, not before it"
   },
   "G4_build": {
    "done": true,

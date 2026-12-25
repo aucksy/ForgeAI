@@ -74,8 +74,8 @@
    "evidence": "openspec/changes/watch-small-faults/review.md (goldfish-critic, 24 Dec 2026: 9 finds, 0 P0 or P1, all answered in the plan)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "The tests are green on the landed code; a red run without the fix is on its way (branch red/watch-old-faults)"
+   "done": true,
+   "evidence": "red without the fix, in ci 51802657344 (branch red/watch-old-faults, 25 Dec 2026: lines of the landed fixes taken out: the kept set in the effort question and the end of a rest; 7 watch tests red, 6 of SetSenderTest and WatchLinkTest.minusFifteenNearTheEndBuzzesOnce); green with it in ci 51752900248 and wear-build 51750222977. This proof was made after the build, not before it"
   },
   "G4_build": {
    "done": true,
