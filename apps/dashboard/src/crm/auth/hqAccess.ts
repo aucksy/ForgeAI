@@ -1,8 +1,9 @@
 /**
  * MettleUp HQ (#51, migration 0028): the gym owner's "MettleUp access" list and the button that lets
- * MettleUp support look at the gym's records for one hour. The owner always sees every time MettleUp
+ * MettleUp support look at the gym's records for one hour. The owner always sees every time MettleUp support
  * opened the records (either door), what was looked at, and every other MettleUp action on the gym
  * (paused, new sign-in code, signed out everywhere). Nobody can hide or delete these lines.
+ * Reads and changes made without support access are not in this list, and the card says so (R-1250).
  * Server: owner_hq_access / owner_hq_grant / owner_hq_end (owner only; a front-desk key gets OWNER_ONLY).
  */
 
@@ -74,19 +75,22 @@ export function hqAccessFromRow(raw: unknown): HqAccess {
 
 const IST = 'Asia/Kolkata';
 
-/** "23 Oct, 14:05" in India time. PURE. */
+const yearOf = (d: Date): string => d.toLocaleDateString('en-GB', { timeZone: IST, year: 'numeric' });
+
+/** "23 Oct, 14:05" in India time, "23 Oct 2025, 14:05" when it is not this year. */
 export function dayTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const day = d.toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short' });
+  const year = yearOf(d) === yearOf(new Date()) ? {} : { year: 'numeric' as const };
+  const day = d.toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short', ...year });
   return `${day}, ${clock(iso)}`;
 }
 
-/** "14:05" in India time. PURE. */
+/** "14:05" in India time; midnight is 00:00. PURE. */
 export function clock(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('en-IN', { timeZone: IST, hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toLocaleTimeString('en-IN', { timeZone: IST, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 const WHAT: Record<string, string> = {
@@ -155,6 +159,25 @@ const ACTION: Record<string, string> = {
 export function actionLine(a: HqAction): string {
   const what = ACTION[a.action] ?? 'MettleUp made a change to your gym';
   return `${dayTime(a.at)}: ${what}.${a.reason ? ` Reason: ${a.reason}` : ''}`;
+}
+
+export interface AccessEntry {
+  key: string;
+  at: string;
+  line: string;
+}
+
+/** Support access and other MettleUp actions in one list, newest first. */
+export function accessEntries(a: HqAccess): AccessEntry[] {
+  return [
+    ...a.grants.map((g) => ({ key: `grant|${g.grantId}`, at: g.startsAt, line: grantLine(g) })),
+    ...a.actions.map((x, i) => ({ key: `action|${i}`, at: x.at, line: actionLine(x) })),
+  ].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+}
+
+/** Older entries can exist: the server sends at most 100 openings and 50 other actions. PURE. */
+export function listIsFull(a: HqAccess): boolean {
+  return a.grants.length >= 100 || a.actions.length >= 50;
 }
 
 /** The open grant, if any. PURE. */

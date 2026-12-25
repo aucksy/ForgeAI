@@ -1,9 +1,9 @@
 {
   "id": "R-829",
   "framework": 3,
-  "title": "A pass visit (FITPASS, cultpass...) keeps the company it was made for, so editing, switching or unticking a pass member no longer moves or wipes past months on Visits -> Pass visits",
+  "title": "Edit member sends only what this person changed, and a pass visit (FITPASS, cultpass...) keeps the company it was made for",
   "lane": "full",
-  "family": "C-16: QR, branch-desk and door-machine visits are saved with no pass company, so the admin app reads the company from the member as they are today",
+  "family": "C-16: a pass visit keeps the company it was made for",
   "sub_families": [
     "C-16"
   ],
@@ -24,34 +24,46 @@
   "findings": [
     "FN-A5-panel-logic-2-2-01"
   ],
-  "approved_by": "",
+  "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 4 of the report of 09:38 = A, the FITPASS to cultpass tick box). The live database step and the panel deploy wait for his evening yes.",
   "status": "waiting",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "supabase/migrations/0126_pass_visit_company.sql (new; next free number)",
-    "supabase/tests/0126_pass_visit_company.sql (new)",
-    "supabase/migrations/0127_pass_visit_company_door.sql (new; door part, goes live after 0111; owner Q6)",
-    "supabase/tests/0127_pass_visit_company_door.sql (new)",
-    "supabase/migrations/0111_door_punch_keep.sql (go-live comment line only)",
-    "apps/dashboard/src/crm/logic/passMembers.ts",
-    "apps/dashboard/src/crm/data/local.ts (checkIn and updateMember's pass part only)",
-    "apps/dashboard/src/crm/types.ts (Visit.passCompany note only)",
-    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (pass tile, check-in button words and message only)",
-    "apps/dashboard/src/crm/ui/screens/Attendance.tsx (Pass visits tab condition only)",
-    "apps/dashboard/src/crm/ui/screens/PassVisits.tsx (the 'still count' note only)",
-    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS_PENDING entry)",
-    "apps/dashboard/src/crm/lang/hinglish.ts (the new line only)",
-    "deploy/panel/helpArticles.js (pass-members article, one sentence; owner Q5)",
-    "apps/dashboard/test/crm/passMembers.test.ts",
-    "apps/dashboard/test/crm/local.test.ts",
-    "apps/dashboard/test/crm/checkin.test.ts",
-    "apps/dashboard/test/crm/offlineDesk.test.ts",
+    "apps/dashboard/e2e/member-edit-own-fields.spec.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs",
+    "apps/dashboard/e2e/pass-visits-stay-uat.spec.mjs",
     "apps/dashboard/e2e/pass.spec.mjs",
-    "docs/designs/R-829.md",
-    "docs/changes/R-829.json"
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/members.ts",
+    "apps/dashboard/src/crm/logic/passMembers.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/test/crm/members.test.ts",
+    "apps/dashboard/test/crm/offlinePayments.test.ts",
+    "apps/dashboard/test/crm/passMembers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-829.json",
+    "docs/system-map/**"
+  ],
+  "screens": [
+    "Edit member form",
+    "Member page",
+    "Pass visits"
+  ],
+  "neighbour_screens": [
+    "Members",
+    "Today",
+    "Visits"
   ],
   "gates": {
     "G0_family": {

@@ -340,6 +340,10 @@ test('pure parts: free-tier reading, tags kept out, cost, words', () => {
   assert.ok(namesFor('admin').includes('+ Add member') && namesFor('admin').includes('Use the Today page'));
   assert.ok(!namesFor('member').includes('Use the Today page'));
   assert.ok(namesFor('member').includes('Pause my plan'));
+  // A short name that a longer one holds is not said again ("Save" beside "Save details"); a name of its own stays.
+  const listed = namesFor('admin').split('Names: ')[1].split(' | ');
+  assert.ok(listed.includes('Save details') && !listed.includes('Save'));
+  assert.ok(listed.includes('See all'));
   assert.ok(!/\d/.test(namesFor('member').split('Names:')[1]), 'no worked examples with numbers');
   // Raised 9,000 -> 9,500 (R-1248, 24 Dec 2026): 2 owner articles came out of hiding, their names add about 270 letters.
   assert.ok(systemText('admin').length < 9500 && systemText('member').length < 9500, 'the instructions stay small');

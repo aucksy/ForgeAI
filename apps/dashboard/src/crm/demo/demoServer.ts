@@ -548,7 +548,9 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       case 'owner_send_message': {
         ownerOnly();
         const to = Array.isArray(args.p_to) ? args.p_to.length : recipients;
-        const row: Row = { id: newId('msg'), kind: args.p_kind, title: args.p_title, body: args.p_body, createdAt: ist(now()), recipients: to, seen: 0, withdrawn: false, sendAt: typeof args.p_send_at === 'string' ? args.p_send_at : null, toGroup: Array.isArray(args.p_to), quiet: false };
+        const row: Row = { id: newId('msg'), kind: args.p_kind, title: args.p_title, body: args.p_body, createdAt: ist(now()), recipients: to, seen: 0, withdrawn: false, sendAt: typeof args.p_send_at === 'string' ? args.p_send_at : null, toGroup: Array.isArray(args.p_to), quiet: false,
+          // R-1251: as the server (0198): an announcement sent now to one member stands apart from the 10 a day.
+          apart: args.p_kind === 'announcement' && typeof args.p_send_at !== 'string' && Array.isArray(args.p_to) && args.p_to.length === 1 ? 'person' : null };
         sent.unshift(row);
         return row;
       }

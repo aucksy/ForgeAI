@@ -11,6 +11,8 @@
 
 import { addDays, dateISOFromEpoch, formatDay, IST_OFFSET_MS } from '../logic/dates';
 import { letterCount } from '../logic/messageWords';
+import { groupOf, type GroupNotes } from '../logic/sendQueue';
+import type { MemberView } from '../types';
 import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
 import { errorCode, errorWords } from './logic';
 
@@ -120,6 +122,17 @@ export function draftProblem(d: MessageDraft): string | null {
 
 /** The most messages a gym can send in one day (the server's TOO_MANY, 0008; 20 -> 10 in 0042, R-195). */
 export const DAY_MAX = 10;
+/**
+ * R-1251 (0198): true when this send may stand apart from the gym's 10 a day and pop up: an announcement, now, to exactly
+ * one app member ("Well done"). The server gives a place apart to the first 2 a day to one member (50 for the gym) and
+ * treats any further one as an ordinary message, with its ordinary refusal. False until a row of the Sent list carries the
+ * mark's key: a server before 0198 counts every message. `to` null = every app member. PURE.
+ */
+export function standsApart(kind: MessageKind, to: readonly string[] | null | undefined, timed: boolean, sent: readonly SentMessage[] | null): boolean {
+  if (kind !== 'announcement' || timed || !to || new Set(to).size !== 1) return false;
+  return (sent ?? []).some((m) => m.apart !== undefined);
+}
+
 /** Offers and events: at most this many a day and in any 7 days (OFFER_TODAY / OFFER_WEEK). */
 export const OFFERS_A_DAY = 1;
 export const OFFERS_A_WEEK = 3;
@@ -138,7 +151,8 @@ export function capProblem(kind: MessageKind, sent: readonly SentMessage[] | nul
   const weekStart = addDays(target, -6);
   const sentDay = (m: SentMessage) => dateISOFromEpoch(m.createdAt);
   const dayOf = (m: SentMessage) => dateISOFromEpoch(m.sendAt ?? m.createdAt);
-  if (sent.filter((m) => sentDay(m) === today).length >= DAY_MAX) {
+  // R-1251: personal and prize messages (0198) are not in the 10.
+  if (sent.filter((m) => !m.apart && sentDay(m) === today).length >= DAY_MAX) {
     return `You sent ${DAY_MAX} messages today. That is the most for one day. Send it in the app tomorrow, or on WhatsApp now.`;
   }
   if (!isCapped(kind)) return null;
@@ -159,6 +173,11 @@ export const CALM_DAY = 3;
 /** ...or from this in-app message in any 7 days. */
 export const CALM_WEEK = 8;
 
+/** R-1199 (0196): the kinds that ring members' phones at any number of the day. The server's `always_rings` in _message_quiet says the same. */
+export const ALWAYS_RINGS: readonly MessageKind[] = ['closed'];
+/** 0196: ... while fewer than this many messages stand on that day (timed ones of earlier days count). */
+const RINGS_UP_TO = 10;
+
 /** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st. PURE. */
 export function ordinal(n: number): string {
   const tens = n % 100;
@@ -172,20 +191,28 @@ export function ordinal(n: number): string {
  * still allowed. Counted like capProblem: India days, a timed message on the day it appears, a
  * message taken back not at all. The pop-up sentence shows only once the server says it marks
  * messages quiet (0042 live: its rows carry "quiet"). Null below those counts. PURE.
+ * R-1199 (0196): a kind in ALWAYS_RINGS still rings, and the line says so. A message to many is quiet only after two that
+ * were not a note to one single member; `toOne`: this one is such a note, so every message of the day counts for it.
  */
-export function calmNudge(sent: readonly SentMessage[] | null, now: number, at: number = now): string | null {
+export function calmNudge(sent: readonly SentMessage[] | null, now: number, at: number = now, kind?: MessageKind, toOne = false): string | null {
   if (!sent) return null;
   const today = dateISOFromEpoch(now);
   const target = dateISOFromEpoch(at);
   const weekStart = addDays(target, -6);
-  const live = sent.filter((m) => !m.withdrawn);
+  const live = sent.filter((m) => !m.withdrawn && !m.apart); // R-1251: as the server's quiet rule (0198)
   const dayOf = (m: SentMessage) => dateISOFromEpoch(m.sendAt ?? m.createdAt);
-  const thisDay = live.filter((m) => dayOf(m) === target).length + 1;
+  const sameDay = live.filter((m) => dayOf(m) === target);
+  const thisDay = sameDay.length + 1;
+  const loud = sameDay.filter((m) => toOne || !(m.toGroup && m.recipients === 1)).length;
   const ignore = 'Members who get many messages start to ignore them';
   if (thisDay >= CALM_DAY) {
     const day = target === today ? 'today' : 'for that day';
+    const always = kind !== undefined && ALWAYS_RINGS.includes(kind);
+    if (always && sameDay.length < RINGS_UP_TO) {
+      return `This is your ${ordinal(thisDay)} message ${day}. A “${kindLabel(kind)}” message still shows a phone pop-up.`;
+    }
     const quietLive = sent.some((m) => m.quiet !== undefined);
-    return quietLive
+    return quietLive && (always || loud >= CALM_DAY - 1)
       ? `This is your ${ordinal(thisDay)} message ${day}, so members get it in the app without a phone pop-up. ${ignore}.`
       : `This is your ${ordinal(thisDay)} message ${day}. ${ignore}, so send only what matters.`;
   }
@@ -217,6 +244,11 @@ export interface SentMessage {
    * Absent while the server does not say (0042 not live yet).
    */
   quiet?: boolean;
+  /**
+   * R-1251 (0198): not in the gym's 10 a day: 'person' = a personal message to one member, 'prize' = a challenge
+   * winner's message; null = an ordinary message. Absent while the server does not say (0198 not live yet).
+   */
+  apart?: 'person' | 'prize' | null;
 }
 
 const KINDS = new Set<string>(MESSAGE_KINDS.map((k) => k.kind));
@@ -242,6 +274,7 @@ export function sentFromRow(raw: unknown): SentMessage | null {
     sendAt: typeof r.sendAt === 'string' && Number.isFinite(Date.parse(r.sendAt)) ? Date.parse(r.sendAt) : null,
     toGroup: r.toGroup === true,
     ...(typeof r.quiet === 'boolean' ? { quiet: r.quiet } : {}),
+    ...('apart' in r ? { apart: r.apart === 'person' || r.apart === 'prize' ? r.apart : null } : {}),
   };
 }
 
@@ -249,6 +282,43 @@ export function sentFromRow(raw: unknown): SentMessage | null {
 export function isWaiting(m: Pick<SentMessage, 'sendAt'>, now: number): boolean {
   return m.sendAt !== null && m.sendAt > now;
 }
+
+/** R-1253: how long after a message went out its line in the Sent list still offers WhatsApp. */
+export const WHATSAPP_DAYS = 7;
+
+/** R-1253: a message that waits, or went out in the past 7 days, and was not taken back. PURE. */
+export function whatsAppOpen(m: Pick<SentMessage, 'withdrawn' | 'sendAt' | 'createdAt'>, now: number): boolean {
+  return !m.withdrawn && now - (m.sendAt ?? m.createdAt) <= WHATSAPP_DAYS * 24 * 60 * 60_000;
+}
+
+/**
+ * R-1253: who a line of the Sent list offers WhatsApp to. `noApp` = the gym's members without the app now; the answer is
+ * `noApp` itself for a message to everyone; for a group, its members without the app
+ * when it was sent who are still in `views` (the gym's list), also one who got the app since: the server never shows it to them. 'unknown' = the group was picked in
+ * another browser. null = nothing to say: too old, taken back, or praise or a prize (its one member has the app). PURE.
+ */
+export function whatsAppLeft(m: SentMessage, noApp: readonly MemberView[], views: readonly MemberView[], notes: GroupNotes, now: number): readonly MemberView[] | 'unknown' | null {
+  if (!whatsAppOpen(m, now)) return null;
+  if (!m.toGroup) return noApp;
+  // The note first: the server marks a group with only one app member 'person' too (0198).
+  const group = groupOf(notes, m);
+  if (group) {
+    const ids = new Set(group);
+    return views.filter((v) => ids.has(v.member.id));
+  }
+  const praise = m.kind === 'announcement' && m.recipients === 1 && m.sendAt === null;
+  return m.apart || praise ? null : 'unknown';
+}
+
+/** Was this message written for one person? A picked group with only one app member is still a group. PURE. */
+export function toOneMember(m: SentMessage, notes: GroupNotes): boolean {
+  // The note holds the members without the app: somebody in it was meant too.
+  if ((groupOf(notes, m)?.length ?? 0) > 0) return false;
+  return m.apart === 'person' || m.recipients === 1;
+}
+
+/** R-1253: the Messages page says so after a cancel, so an open AI Assistant reads the Sent list again. */
+export const MESSAGES_CHANGED = 'mettleup:messages-changed';
 
 /** "8 Nov 2026, 7:30 am" (India time) for a timed message. PURE. */
 export function whenWords(ms: number): string {

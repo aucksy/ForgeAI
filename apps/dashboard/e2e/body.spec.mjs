@@ -150,7 +150,7 @@ test('J61 diet plans: the trainer starts from a ready-made plan, sends it to a m
   await send.getByRole('button', { name: 'Cancel' }).tap();
 
   // ---- Stop sending it to her from her page, then send it again in one tap.
-  await diet.getByRole('button', { name: `Stop sending Fat loss veg · 1,600 kcal to ${ASHA.name}` }).tap();
+  await diet.getByTestId('r1205-stop-diet').and(page.getByRole('button', { name: `Stop sending Fat loss veg · 1,600 kcal to ${ASHA.name}` })).tap();
   await expect(toast(page)).toContainText('Asha Verma no longer gets “Fat loss veg · 1,600 kcal”.');
   await expect(diet).toContainText('No diet plan sent yet.');
   await diet.getByRole('button', { name: 'Send a diet plan' }).tap();

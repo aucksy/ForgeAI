@@ -21,7 +21,7 @@ import type { SellMembershipInput } from '../data/adapter';
 import type { DateISO, Member, Membership, Payment, Plan } from '../types';
 import { addDays, dateISOFromEpoch, diffDays, formatDay, isValidDateISO } from './dates';
 import { DEFAULT_PAYMENT_METHOD } from './payments';
-import { isPtMembership, isPtPlan } from './pt';
+import { isPtMembership, isPtPlan, ptLeft } from './pt';
 import { saleDefaults, validateSale } from './selling';
 
 export type PlanRequestKind = 'freeze' | 'renew';
@@ -124,6 +124,21 @@ export function requestWhat(r: Pick<PlanRequestRow, 'kind' | 'from' | 'to' | 'pl
   return `Renew: ${r.planName ?? 'a plan'}`; // member-words
 }
 
+/** What the request is, in two words: the first words of its line on Today. PURE. */
+export function requestKindWords(kind: PlanRequestKind): string {
+  return kind === 'freeze' ? 'Pause request' : 'Renewal request'; // member-words
+}
+
+/** Who asks, inside a sentence: "a member" when the gym's list has no name (planRequestRowFrom writes "A member"). PURE. */
+export function requestName(r: Pick<PlanRequestRow, 'memberName'>): string {
+  return r.memberName === 'A member' ? 'a member' : r.memberName;
+}
+
+/** F402: "Pause request from Ravi Kumar" / "Renewal request from a member". PURE. */
+export function requestTitle(r: Pick<PlanRequestRow, 'kind' | 'memberName'>): string {
+  return `${requestKindWords(r.kind)} from ${requestName(r)}`; // member-words
+}
+
 /** The gym plan a pause goes on: the member's non-cancelled gym plan that ends last (F81's rule). PURE. */
 export function planToPause(memberships: readonly Membership[], memberId: string): Membership | null {
   let best: Membership | null = null;
@@ -134,21 +149,55 @@ export function planToPause(memberships: readonly Membership[], memberId: string
   return best;
 }
 
+/** `pause` (R-1201): the days asked for; the plan keeps them, so "who stopped coming" knows when the freeze runs. */
 export type FreezePlan =
-  | { ok: true; membershipId: string; days: number; reason: string; alreadyDone: boolean }
+  | { ok: true; membershipId: string; days: number; reason: string; alreadyDone: boolean; pause: { from: DateISO; to: DateISO } }
   | { ok: false; problem: string };
 
-/** What "Approve" does for a pause. alreadyDone: an earlier tap already added the days. PURE. */
+/**
+ * R-1201 (D3): why Approve adds no days: no gym plan runs on the first day of the pause. `sold`: a later gym plan is
+ * sold already, or a plan with sessions ("Annual + PT") covers that day, so the desk gives the days by hand and sells
+ * nothing. PURE.
+ */
+export function pauseNoPlan(from: DateISO, sold: boolean): string {
+  const start = `No gym plan runs on ${formatDay(from)}, when this pause starts.`; // member-words
+  return sold
+    ? `${start} Give the days with “Freeze / extra days” on their page, or decline it.` // member-words
+    : `${start} Decline it, or sell a plan first.`; // member-words
+}
+
+/**
+ * What "Approve" does for a pause. alreadyDone: an earlier tap already added the days. R-1201 (D3): a pause that starts
+ * on a day with no gym plan gets no days; one that starts inside a plan gets them all, also after that plan ended. PURE.
+ */
 export function planFreeze(r: PlanRequestRow, memberships: readonly Membership[]): FreezePlan {
   if (r.kind !== 'freeze' || !r.from || !r.to) return { ok: false, problem: PLAN_REQUEST_DESK_WORDS.notAPause };
   const mark = requestMark(r.id);
   const done = memberships.find((m) => m.memberId === r.rosterId && !m.cancelled && (m.notes ?? '').includes(mark));
   const days = pauseDays(r.from, r.to);
-  if (done) return { ok: true, membershipId: done.id, days, reason: freezeReason(r.id), alreadyDone: true };
+  const pause = { from: r.from, to: r.to };
+  if (done) return { ok: true, membershipId: done.id, days, reason: freezeReason(r.id), alreadyDone: true, pause };
+  const from = r.from;
+  // A plan with sessions left has its own "Freeze / extra days" on the member's page (MemberDetail.tsx canExtendRow).
+  const withPt = memberships.some((m) => m.memberId === r.rosterId && !m.cancelled && isPtMembership(m) && ptLeft(m) > 0 && m.startsOn <= from && from <= m.endsOn);
   const target = planToPause(memberships, r.rosterId);
-  if (!target) return { ok: false, problem: PLAN_REQUEST_DESK_WORDS.nothingToPause };
+  if (!target) return { ok: false, problem: withPt ? pauseNoPlan(from, true) : PLAN_REQUEST_DESK_WORDS.nothingToPause };
+  const gymPlans = memberships.filter((m) => m.memberId === r.rosterId && !m.cancelled && !isPtMembership(m));
+  if (!gymPlans.some((m) => m.startsOn <= from && from <= m.endsOn)) {
+    return { ok: false, problem: pauseNoPlan(from, withPt || gymPlans.some((m) => m.startsOn > from)) };
+  }
   if (days < 1 || days > 365) return { ok: false, problem: PLAN_REQUEST_DESK_WORDS.badDays };
-  return { ok: true, membershipId: target.id, days, reason: freezeReason(r.id), alreadyDone: false };
+  return { ok: true, membershipId: target.id, days, reason: freezeReason(r.id), alreadyDone: false, pause };
+}
+
+/**
+ * F402: what is saved already from this request itself: the days of a pause (its mark on the plan) or the new plan (it
+ * carries the request's id). A desk can save it, lose the internet, and find the request gone at the next try. PURE.
+ */
+export function savedFromRequest(r: Pick<PlanRequestRow, 'id' | 'kind' | 'rosterId'>, memberships: readonly Membership[]): 'days' | 'plan' | null {
+  const own = memberships.filter((m) => m.memberId === r.rosterId && !m.cancelled);
+  if (r.kind === 'freeze') return own.some((m) => (m.notes ?? '').includes(requestMark(r.id))) ? 'days' : null;
+  return own.some((m) => m.requestId === r.id) ? 'plan' : null;
 }
 
 const HOUR_MS = 3_600_000;
@@ -408,11 +457,16 @@ export function twoPlansNote(name: string, other: Pick<Membership, 'planName' | 
 /** What an error says: an Error, the gym server's { message }, or a text. */
 const errorText = (err: unknown): string => (isObj(err) ? str(err.message) : typeof err === 'string' ? err : '');
 
+/** F402: the server has no such request any more: the member took it back (an answered one stays in its list). PURE. */
+export function requestIsGone(err: unknown): boolean {
+  return /\bGONE\b/.test(errorText(err));
+}
+
 /** Plain words for the server's refusal of a decision. PURE. */
 export function decideErrorWords(err: unknown): string {
   const text = errorText(err);
   if (/\bALREADY_DECIDED\b/.test(text)) return PLAN_REQUEST_ASK_WORDS.answered;
-  if (/\bGONE\b/.test(text)) return 'This request is no longer there. The member may have taken it back.'; // member-words
+  if (requestIsGone(err)) return 'This request is no longer there. The member may have taken it back.'; // member-words
   if (/\bNOT_DONE\b/.test(text)) return 'Not saved yet. Check the internet and press Approve again.'; // member-words
   if (/\bSUSPENDED\b/.test(text)) return 'Your gym account is on hold, so requests can’t be answered now.'; // member-words
   if (/\bBAD_KEY\b/.test(text)) return 'You have been signed out. Sign in again.'; // member-words

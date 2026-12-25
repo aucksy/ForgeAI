@@ -155,6 +155,11 @@ export interface ImportTermsResult {
   payments: number;
   /** Already in the gym (same member, plan, start and end) or the member was not found. */
   skipped: number;
+  /**
+   * R-1207 line 4: archived members who got a new plan that ends today or later; `startsOn` = the first day of the latest
+   * of these plans. Left out when there is nobody.
+   */
+  cameWithPlan?: { id: string; fullName: string; startsOn: DateISO }[];
 }
 
 /** What "Undo this import" took out, and what it kept because the gym used it since. */
@@ -334,7 +339,8 @@ export interface CrmData {
    * `PartialSaveError` with the members already saved.
    */
   createMembers(drafts: readonly MemberDraft[]): Promise<Member[]>;
-  updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member>;
+  /** `moveFrom` (R-829): the pass company the owner picked by mistake; its earlier visits move to the new one. */
+  updateMember(id: string, patch: Partial<MemberDraft>, moveFrom?: string | null): Promise<Member>;
   setMemberArchived(id: string, archived: boolean): Promise<Member>;
 
   createPlan(draft: PlanDraft): Promise<Plan>;
@@ -394,13 +400,15 @@ export interface CrmData {
   /**
    * Freeze or gift days: the membership's last day moves `days` (1-365) later, with the reason in
    * its notes. Days only move forward here; a mistake is fixed by cancelling and selling again.
+   * R-1201: `pause` = the first and last day the member asked for in the app; without it a freeze begins today.
    */
-  extendMembership(id: string, days: number, reason: string): Promise<Membership>;
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership>;
   /**
    * R-1182: the desk says the days it gave by hand were this pause request: one line in the plan's notes with the
    * request's mark (the server and a retry find it). The days do not change. Given twice: one line.
+   * R-1201: `pause` = the days the member asked for; they take the place of the freeze that was given by hand.
    */
-  markPauseByHand(membershipId: string, requestId: string): Promise<Membership>;
+  markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership>;
   /** R-250: a plan that has not started yet starts on [newStart]; it keeps its length. */
   moveMembershipStart(id: string, newStart: DateISO): Promise<Membership>;
   /**

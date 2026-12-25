@@ -11,7 +11,7 @@
 
 ## Live (waits for his own yes)
 
-- [ ] 2.1 `deploy/panel/wrangler.jsonc` and `deploy/hq/wrangler.jsonc`: one panel deploy and one HQ deploy; nothing in the files changes. Before it, read by function name only that 0070 and 0167 are live. Proof: the live terms, the live preview line and one live help article read.
+- [x] 2.1 `deploy/panel/wrangler.jsonc` and `deploy/hq/wrangler.jsonc`: one panel deploy and one HQ deploy; nothing in the files changes. Before it, read by function name only that 0070 and 0167 are live. Proof: 24 Dec 2026, 23:50 IST: the live terms point to section 3a and name the watch app; the live preview line ends with "Pro adds your shop."; the 7 help articles are in the live panel, version 551671e4-f404-4f1f-af62-d79510a303a4 from commit e2bd76001 (read in the commit, because the help has no page to open and a question would write a row). HQ: version dffaea52-c7e0-4155-b694-072eea0829c1, 23:28.
 
 ## Open from build
 

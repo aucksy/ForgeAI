@@ -6,6 +6,7 @@
  */
 import { t } from '../lang/lang';
 import { requestIdOf } from '../logic/openRequest';
+import { NEWS_MESSAGE, sayNews } from '../logic/panelNews';
 import { pathFromHash } from './addressChanges';
 import { formIsOpen, openPanelRoute, pinPromptIsOpen } from './openRequest';
 
@@ -41,9 +42,14 @@ function wordsWait(): boolean {
   return typedIn !== null && typedIn.isConnected && typedIn.value.trim() !== '';
 }
 
+/** A form is open, or words of the desk stand in a box: loading the page new would lose them (ui/UpdateLine.tsx). */
+export function formHasWork(): boolean {
+  return formIsOpen() || wordsWait();
+}
+
 /** Opening `route` would close a form of the desk. On Today, Today itself and a request leave the form where it is. */
 function closesAForm(route: string): boolean {
-  if (pinPromptIsOpen() || !(formIsOpen() || wordsWait())) return false;
+  if (pinPromptIsOpen() || !formHasWork()) return false;
   const here = pathFromHash(window.location.hash);
   if (route === here) return false; // the page of the alert is open already: nothing closes
   const onToday = here === '/';
@@ -80,6 +86,10 @@ export function openFromAlert(route: string): void {
 export function onAlertMessage(data: unknown, port: Pick<MessagePort, 'postMessage'> | undefined): void {
   if (!data || typeof data !== 'object') return;
   const m = data as { type?: unknown; v?: unknown; route?: unknown; at?: unknown };
+  if (m.type === NEWS_MESSAGE) {
+    sayNews();
+    return;
+  }
   if (m.type !== 'mettleup-open' || typeof m.v !== 'number' || m.v > KNOWN_V) return;
   if (typeof m.at !== 'number' || Date.now() - m.at > TAP_MS) return;
   const route = safeAlertRoute(m.route);

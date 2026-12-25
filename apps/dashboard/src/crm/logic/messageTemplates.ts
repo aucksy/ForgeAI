@@ -19,7 +19,7 @@
  */
 
 import type { AudienceType } from './audience';
-import { formatINR } from './money';
+import { formatINR, readTypedRupees, type Paise } from './money';
 import { daysWords, dayMonth, letterCount, timeWords, weekdayDayMonth, type MessageLang } from './messageWords';
 import { planWord, type MessageKind as WhatsAppKind } from './whatsapp';
 import type { MessageKind as ServerKind } from '../shop/messages';
@@ -388,6 +388,16 @@ export function templatesIn(group: TemplateGroup): Template[] {
   return TEMPLATES.filter((t) => t.group === group);
 }
 
+/** R-1207 (D36): the messages the page offers. "Couple and family" only when a sale can give its discount (`family`). PURE. */
+export function readyTemplates(group: TemplateGroup, family: boolean): Template[] {
+  return templatesIn(group).filter((t) => family || t.id !== 'family');
+}
+
+/** R-1207 (D36): the message an address opens, by the same rule. PURE. */
+export function readyTemplateById(id: string | null | undefined, family: boolean): Template | null {
+  return id === 'family' && !family ? null : templateById(id);
+}
+
 // ---------------------------------------------------------------- filling the blanks
 
 /** What the boxes hold, by slot key. A choice's own words sit under `<key>.other`; a discount's unit under `<key>.unit`. */
@@ -400,6 +410,26 @@ function wholeIn(raw: string | undefined, min: number, max: number): number | nu
   if (!WHOLE.test(t)) return null;
   const n = Number(t);
   return n >= min && n <= max ? n : null;
+}
+
+/** R-1201 (D5): a typed amount from ₹1 to ₹10,00,000, or null while it cannot be read. */
+function offerRupees(raw: string): Paise | null {
+  const p = readTypedRupees(raw);
+  return p !== null && p >= 100 && p <= 10_00_000 * 100 ? p : null;
+}
+
+/** A typed amount that is a clear number above ₹10,00,000: the box then names the limit, not "cannot be read". PURE. */
+export function offerTooHigh(raw: string): boolean {
+  const p = readTypedRupees(raw);
+  return p !== null && p > 10_00_000 * 100;
+}
+
+/** R-1201 (D5): a typed percent, a whole number from 1 to 100 ("10", "10.0", "10%"); null for anything else, and for rupees. */
+function offerPercent(raw: string): number | null {
+  const t = raw.normalize('NFKC').trim().replace(/%$/, '');
+  if (/₹|rs|inr|k|rupee|only|\/[-=]/i.test(t)) return null;
+  const p = readTypedRupees(t);
+  return p !== null && p % 100 === 0 && p >= 100 && p <= 100 * 100 ? p / 100 : null;
 }
 
 /** One box's value in words, or null while it is empty (or not a real date, time or number). */
@@ -418,14 +448,16 @@ export function slotWords(slot: Slot, values: SlotValues, lang: 'en' | 'hi'): st
       return hit ? (lang === 'hi' ? hit.hi : hit.en) : null;
     }
     case 'amount': {
-      const n = wholeIn(raw, 1, 10_00_000);
-      return n === null ? null : formatINR(n * 100);
+      const p = offerRupees(raw);
+      return p === null ? null : formatINR(p);
     }
     case 'discount': {
-      const unit = values[`${slot.key}.unit`] === '₹' ? '₹' : '%';
-      const n = wholeIn(raw, 1, unit === '%' ? 100 : 10_00_000);
-      if (n === null) return null;
-      return unit === '%' ? `${n}%` : formatINR(n * 100);
+      if (values[`${slot.key}.unit`] === '₹') {
+        const p = offerRupees(raw);
+        return p === null ? null : formatINR(p);
+      }
+      const n = offerPercent(raw);
+      return n === null ? null : `${n}%`;
     }
     case 'days': {
       const n = wholeIn(raw, 1, 365);

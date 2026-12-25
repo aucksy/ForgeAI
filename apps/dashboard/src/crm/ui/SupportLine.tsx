@@ -5,7 +5,8 @@
  */
 import { SUPPORT_EMAIL } from '../auth/signin';
 import { t } from '../lang/lang';
-import { color, font, space } from './kit';
+import { Button, color, font, space } from './kit';
+import { navigate } from './router';
 
 export function SupportLine({ center = false }: { center?: boolean }) {
   return (
@@ -26,5 +27,20 @@ export function SupportLine({ center = false }: { center?: boolean }) {
         {SUPPORT_EMAIL}
       </a>
     </p>
+  );
+}
+
+/**
+ * R-1207, line 9: where a page can only say "write to MettleUp", it shows the ways that exist: the e-mail link and the
+ * page Help and feedback. No phone number: the owner has not chosen one.
+ */
+export function WriteToMettleUp({ center = false }: { center?: boolean }) {
+  return (
+    <div data-testid="write-to-mettleup" style={{ display: 'grid', gap: space.md, justifyItems: center ? 'center' : 'start' }}>
+      <SupportLine center={center} />
+      <Button variant="ghost" onClick={() => navigate('/feedback')} data-testid="write-open-help">
+        {t('Open Help and feedback')}
+      </Button>
+    </div>
   );
 }
