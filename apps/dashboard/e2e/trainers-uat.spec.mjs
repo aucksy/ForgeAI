@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, addMember, addPlan, expectFitsPhone, open, openApp, secondPhone, sell, sheet, signIn, startOnlineGym } from './support.mjs';
+import { DESK, addDeskPerson, addMember, addPlan, expectFitsPhone, open, openApp, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -334,7 +334,7 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   const main = page.getByRole('main');
   await page.reload();
   await go(page, '/trainers/st-rohit');
-  await expect(page.getByRole('heading', { name: 'Rohit Sharma', exact: true })).toBeVisible();
+  await see(page.getByRole('heading', { name: 'Rohit Sharma', exact: true }));
 
   // The answer of the first "Book" is lost; the desk changes the time and taps again: the first one is told.
   const answer = server.answer.bind(server);
@@ -352,7 +352,7 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   await book.getByRole('button', { name: /^Asha Verma/ }).tap();
   await book.getByLabel('Start time').selectOption({ label: '5:00 pm' });
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
-  await expect(book.getByTestId('book-problem')).toBeVisible();
+  await see(book.getByTestId('book-problem'));
   await book.getByLabel('Start time').selectOption({ label: '6:00 pm' });
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
   let tell = sheet(page, 'Session booked');
@@ -374,10 +374,10 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   // A session that has started: no message on its sheet, and the owner's cancel leaves the short note only.
   await main.getByRole('button', { name: /9:00 am to 10:00 am/ }).tap();
   const started = sheet(page, 'Asha Verma with Rohit Sharma');
-  await expect(started.getByRole('button', { name: 'Cancel booking' })).toBeVisible();
+  await see(started.getByRole('button', { name: 'Cancel booking' }));
   await expect(started.getByRole('button', { name: 'Message on WhatsApp' })).toHaveCount(0);
   await started.getByRole('button', { name: 'Cancel booking' }).tap();
-  await expect(page.getByText('Booking cancelled. Asha Verma with Rohit Sharma, Sat 17 Oct, 9:00 am to 10:00 am.')).toBeVisible();
+  await see(page.getByText('Booking cancelled. Asha Verma with Rohit Sharma, Sat 17 Oct, 9:00 am to 10:00 am.'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // No full number: the short note only.
@@ -385,7 +385,7 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   await book.getByRole('button', { name: /^Bilal Khan/ }).tap();
   await book.getByLabel('Start time').selectOption({ label: '8:00 pm' });
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
-  await expect(page.getByText('Booked: Bilal Khan with Rohit Sharma, Sat 17 Oct, 8:00 pm to 9:00 pm.')).toBeVisible();
+  await see(page.getByText('Booked: Bilal Khan with Rohit Sharma, Sat 17 Oct, 8:00 pm to 9:00 pm.'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

@@ -434,12 +434,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Trainer pages and personal-training bookings',
     text:
-      'Open Trainers (on a phone, under More). Each trainer ticked "Trainer" in Staff & sign-in has a card. ' +
-      'Tap "Open page" to see their working hours and their personal-training members with classes left. "Edit page" adds a photo, what they teach and their hours (the owner for anyone, a trainer for themself). ' +
+      'Open Trainers (on a phone, under More). Each person ticked "Trainer" in Staff & sign-in has a card. ' +
+      '"Open page" shows their hours and their members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
       'To book: under "Personal training this week", pick the day, tap "Free" next to the time, pick the member and tap "Book". ' +
-      'A member with no classes left, or a trainer or member already booked then, is refused. Outside working hours, tap "Book anyway". ' +
+      'A member needs classes left, and the time must be free. Outside working hours, tap "Book anyway". ' +
       'Tap a booking to cancel it. Booking does not use up a class. ' +
-      'After you book or cancel, a ready message for the member opens. Tap "Send on WhatsApp" to send it, or "Done" to close it. Nothing is sent by itself.',
+      'After you book or cancel, a message for the member opens. Tap "Send on WhatsApp", or "Done". Nothing is sent by itself.',
     screens: ['apps/dashboard/src/crm/ui/screens/Trainers.tsx'],
   },
   {
