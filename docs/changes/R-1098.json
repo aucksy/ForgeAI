@@ -23,7 +23,10 @@
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "apps/mobile/app.json",
+    "apps/mobile/qa/ios-f444-gym-push-home.yaml",
+    "apps/mobile/qa/ios-f444-gym-push-page.yaml",
     "apps/mobile/qa/ios-f444-gym-push.yaml",
+    "apps/mobile/qa/ios-r1136-undo.yaml",
     "apps/mobile/src/app/settings/notifications.tsx",
     "apps/mobile/src/components/settings/GymSettings.tsx",
     "apps/mobile/src/components/settings/settingsLines.ts",
@@ -69,7 +72,11 @@
     "openspec/changes/iphone-gym-alerts/specs/member-pop-ups/spec.md",
     "openspec/changes/iphone-gym-alerts/tasks.md",
     "scripts/ci/flows_to_check.py",
-    "scripts/ci/test_r874_test_guards.py"
+    "scripts/ci/land.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/tryout_plan.py"
   ],
   "screens": [
     "Apple's Allow notifications pop-up",

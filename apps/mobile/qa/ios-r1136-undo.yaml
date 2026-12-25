@@ -1,12 +1,9 @@
-# iPhone only. R-1136 (openspec alerts-and-changes-in-time, task 5.2; design D13 and D8). Run by ios.yml, trial name
-# ios-r1136-undo, on the big iPhone. The Android twin is uat-r1136-alerts-d.yaml (and b for the Reminders page).
-#  1. The demo member, an empty workout with Dips; set 2 gets 17 reps. "Remove set", then a finger rests on "Set removed"
+# iPhone only. R-1136 (openspec alerts-and-changes-in-time, task 5.2; design D13). Run by ios.yml, trial name
+# ios-r1136-undo, on the big iPhone. The Android twin is uat-r1136-alerts-d.yaml.
+# The demo member, an empty workout with Dips; set 2 gets 17 reps. "Remove set", then a finger rests on "Set removed"
 #     for 3 seconds: the bar waits for the finger, so "Undo" is there about 5 seconds after the set went, and brings
 #     the set back with its 17 reps (picture 01). The bar before R-1136 went after 4 seconds, finger or not.
 #     Removed again and left alone, the bar goes by itself.
-#  2. An iPhone has no switch for one kind of alert, so the Reminders page shows no line about one (picture 02). Since
-#     F444 the iPhone's page holds "Messages from my gym" and the line on what is not on iPhone yet; this phone is in no
-#     gym, so it holds only the line. The same check under a switch that is on: ios-f444-gym-push.yaml.
 # Pictures ios-r1136-undo-*.png. No gym, no network. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -39,7 +36,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 90000
-# ================================================================ 1. removed, a finger on the bar, Undo
+# ================================================================ removed, a finger on the bar, Undo
 - runFlow: ios-sub-saved-workout-new.yaml
 - runFlow: ios-sub-r858-add.yaml
 - runFlow:
@@ -144,27 +141,3 @@ appId: com.mettleup.app
     visible: "^Profile$"
     timeout: 20000
 - runFlow: sub-workout-fresh.yaml
-# ================================================================ 2. Reminders: no line about one kind of alert
-- openLink: "mettleup://settings/notifications"
-# TF-191: iOS can ask seconds after the link, and its question lies over the page: neither end may be missed.
-- repeat:
-    while:
-      notVisible: "^Not on iPhone yet: reminders.*"
-    times: 15
-    commands:
-      # in-view: iOS's own question "Open in MettleUp?", a system alert in front of everything
-      - tapOn:
-          text: "^Open$"
-          optional: true
-      - waitForAnimationToEnd:
-          timeout: 2000
-# F444: with no gym, an iPhone's Reminders page is this one line. Nothing on it stands lower than the screen.
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Not on iPhone yet: reminders.*"
-# in-view: the page is one line long
-- assertNotVisible: "^Workout reminders$"
-# in-view: the page is one line long
-- assertNotVisible: ".*(are off in your phone's settings|make no sound on this phone).*"
-- takeScreenshot: ios-r1136-undo-02-reminders-no-line
