@@ -9,6 +9,11 @@
 - [x] 1.8 `scripts/ci/only_red.py` check_only, `scripts/ci/land.py` files_naming: a check script that no phone run uses,
       or a code test, beside the repair is no change of the app. Reason: many repairs bring their lock in the same
       push. Proof: test_only_red.py, test_a_lock_or_a_code_test_beside_the_repair_is_the_same_app
+- [x] 1.9 `scripts/ci/only_red.py` PLUS_FLOWS and TOOLS, `scripts/ci/flows_to_check.py` part_flows and flow_files,
+      `scripts/ci/preview_parts_check.py` owner_profile: the iPhone Plus folder starts only its own part, a tool named
+      like a test is a tool, a run with its own phone setting is no owner proof. Proof: test_only_red.py,
+      test_preview_parts_check.py; read-only replay on land/help-videos 5aea79024: 4 of 125 Android parts and 1 iPhone
+      name run again
 - [ ] 1.6 Finish the family table: qa-autostart.yml, ci.yml, quick check, nightly
 - [ ] 1.7 Fresh-eyes review done (review.md, 13 finds). Repairs and tests are written, NOT RUN: run test_only_red.py,
       test_land.py, test_flows_gate.py one at a time, mend, commit part A. Then land; read the first real repair in the robot's summary

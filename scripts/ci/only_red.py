@@ -23,6 +23,11 @@ NO_AFFECTED = "noaffected"
 KEY_END = re.compile(r" \[land ([0-9a-f]{12})\]$")
 
 
+# The iPhone flows of MettleUp Plus: one step of ios.yml runs this folder, and nothing else does (a test reads the
+# real files). Their part is an iPhone name, so on the other lanes they touch nobody.
+PLUS_FLOWS, PLUS_PART = ".maestro/ios/", "ios-r899-plus"
+
+
 def is_flow(path):
     """PURE. A phone-test flow file: it is never built into the app."""
     return path.startswith(FLOW_DIRS) and path.endswith((".yaml", ".yml"))
@@ -35,6 +40,7 @@ PHONE_FILES = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml", "
                "apps/mobile/package.json")
 CODE_TESTS = "apps/mobile/test/"  # vitest: never built into the app, no phone run reads them
 SCRIPTS = "scripts/ci/"
+TOOLS = {"test_faults"}  # named like a test, but the phone runs' own scripts import it (a test reads the real files)
 
 
 def check_only(path, namers, deep=60):
@@ -53,7 +59,7 @@ def check_only(path, namers, deep=60):
             if not f.startswith(SCRIPTS):
                 return False
             # a test is part of a phone run only when a phone file starts it itself; a list of test names is no use
-            if f not in seen and f.endswith((".py", ".sh")) and not name.startswith("test_"):
+            if f not in seen and f.endswith((".py", ".sh")) and (name in TOOLS or not name.startswith("test_")):
                 seen.add(f)
                 todo.append(f)
         if len(seen) > deep:
@@ -117,6 +123,8 @@ def touched(changed, own, alive, reach, lane, parts):
     files of the new head; reach: flows_to_check.part_flows() of the new head.
     A flow that is gone and that nothing names any more touches nobody: whoever called it changed too. A flow that
     runs outside the parts, or an iPhone flow under .maestro/, touches every part, also when main changed it."""
+    plus = {PLUS_PART} & set(parts) if any(p.startswith(PLUS_FLOWS) for p in changed) else set()
+    changed = [p for p in changed if not p.startswith(PLUS_FLOWS)]
     names = {p.rsplit("/", 1)[-1] for p in changed}
     side = reach["ios"] if lane == "ios" else {"journeys": reach["journeys"]} if lane == "journeys" else reach["android"]
     here = {f for fs in side.values() for f in fs}
@@ -131,7 +139,7 @@ def touched(changed, own, alive, reach, lane, parts):
     # a part with no known flow file (the runner makes its flows' names up as it goes) is touched by every change but
     # that of a flow only another lane runs
     loose = {n for n in names if n in here or n not in known}
-    return {q for q in parts if (names & set(side[q]) if side.get(q) else loose)}, ""
+    return plus | {q for q in parts if (names & set(side[q]) if side.get(q) else loose)}, ""
 
 
 def states_of(run, lane, parts):
