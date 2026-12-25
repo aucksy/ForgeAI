@@ -107,6 +107,8 @@ vi.mock('@/onboarding/eraseDevice', () => ({
   eraseExerciseMedia: vi.fn(async () => {
     h.state.calls.push({ sql: 'DELETE EXERCISE MEDIA' });
   }),
+  // R-1132: the copy kept for "Undo the last restore", deleted when the demo loads.
+  eraseRestoreCopy: vi.fn(async () => undefined),
 }));
 
 import { forceReseed } from '@/db/seed';

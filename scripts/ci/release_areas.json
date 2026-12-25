@@ -231,6 +231,7 @@
         "apps/mobile/src/lib/alertRoute.ts",
         "apps/mobile/src/lib/workoutNotices.ts",
         "apps/mobile/src/app/qa-push.tsx",
+        "apps/mobile/src/app/qa-gym-note.tsx",
         "apps/mobile/src/app/qa-sleep.tsx"
       ],
       "flows": [
@@ -317,6 +318,7 @@
         "apps/mobile/src/app/ready.tsx",
         "apps/mobile/src/app/qa-dots.tsx",
         "apps/mobile/src/app/qa-fail.tsx",
+        "apps/mobile/src/app/qa-draft.tsx",
         "apps/mobile/src/app/qa-gymadded.tsx",
         "apps/mobile/src/app/qa-help.tsx",
         "apps/mobile/src/app/qa-look.tsx",

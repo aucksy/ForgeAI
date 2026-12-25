@@ -22,15 +22,7 @@ Read design.md first. Every word stands there. Paths are under apps/dashboard. N
 - [x] deploy/panel/helpArticles.js, with its test deploy/panel/helpArticles.test.mjs: the help words of these lines; deploy/panel/assist.js and its review paper: the assistant's words.
 - [x] scripts/ci/test-name-exempt.txt: one line for `thank-none-close`, a state that no browser test opens yet.
 - [x] supabase/tests/0196_member_told_right.sql: "still works" checks only (ask a trainer, check in with a pack). No database step is in this package.
-
-## Open from build
-- Lines 3, 4 and 12: the unit tests stand in test/crm/deskSmall2a.test.ts and the page tests in e2e/desk-small-2a.spec.mjs (two builders at the same time). Answer: accepted, two files.
-- 3.3, ui/forms/MemberFormSheet.tsx `restoreArchived`: a tap that works also takes away the red words of a first tap that failed (`setFormError(null)`). The plan does not name it; else "could not" and W1 stand together. Answer: yes, keep it. Two lines that say the opposite are worse. The spec line is the same: after a good tap no red words stay.
-- 4.4, logic/importSave.ts `ImportSaver.setMemberArchived` gives `Promise<unknown>`, not `Promise<Member>`: the one of `useCrm()` (store.tsx) gives nothing back. The answer is not used. Answer: yes, `Promise<unknown>` is right, the answer has no use.
-- 3.4 and 4.5: the pretend servers of the page tests were read, not run. First run in a try-out round. Answer: yes, the first cloud run is the try-out round.
-- 3.6, 4.6, 12.4: old tests, not run yet. Answer: they run in the same try-out round.
-
-- Visits (found by the pictures of another change, 25 Dec, 05:50): at 360 wide the tags of a member's line lay on the name and pushed "Undo" off the screen. Repaired in ui/screens/Attendance.tsx, test in e2e/desk-small-2d.spec.mjs. Answer: yes, a layout repair, no new screen.
+- [x] The join of land/quick-check-and-list (e93170ac1, with the Saturday batch in it), 25 Dec 2026: apps/mobile comes from there unchanged; .github and scripts come from there and from the base build/evening-one, each part with its own plan. One conflict, in scripts/ci/test-name-exempt.txt: the lines of both sides stay.
 
 ## Code review, 25 Dec 2026, 02:30 (two fresh readers, no P1)
 - Repaired: two payments in one request to the assistant (P2); "Yes, it is done" after a half-failed "No" writes the days that were really added (P3); a short note is compared by whole lines (P3); a type in alertSound.test.ts (P2); one old comment (P3).
@@ -43,3 +35,12 @@ Read design.md first. Every word stands there. Paths are under apps/dashboard. N
 - P3, repaired: "Full" and "Nothing now" stood against the red line above them.
 - Read and not a fault: "Paid by UPI" in the assistant's card comes from the test's own request; without a word about the way of paying the card says Cash, and the person sees it before Save.
 - P2, for a later card, not from this change: "How it changed" draws ₹0 in the middle of the box; a member with a cancelled plan reads "Cancelled" and "No membership yet"; "Pay MettleUp" says "Pay ... by UPI" above "not ready yet"; the invite button lies on the due date of a receipt and on a member's tiles; "Nothing is owed for this plan now" has no button to the member's page; "Free. Questions never use credits." stands under buttons that lead to a 1-credit save; "Arjun is saved, but not every detail" does not name the detail.
+
+## Open from build
+- Lines 3, 4 and 12: the unit tests stand in test/crm/deskSmall2a.test.ts and the page tests in e2e/desk-small-2a.spec.mjs (two builders at the same time). Answer: accepted, two files.
+- 3.3, ui/forms/MemberFormSheet.tsx `restoreArchived`: a tap that works also takes away the red words of a first tap that failed (`setFormError(null)`). The plan does not name it; else "could not" and W1 stand together. Answer: yes, keep it. Two lines that say the opposite are worse. The spec line is the same: after a good tap no red words stay.
+- 4.4, logic/importSave.ts `ImportSaver.setMemberArchived` gives `Promise<unknown>`, not `Promise<Member>`: the one of `useCrm()` (store.tsx) gives nothing back. The answer is not used. Answer: yes, `Promise<unknown>` is right, the answer has no use.
+- 3.4 and 4.5: the pretend servers of the page tests were read, not run. First run in a try-out round. Answer: yes, the first cloud run is the try-out round.
+- 3.6, 4.6, 12.4: old tests, not run yet. Answer: they run in the same try-out round.
+
+- Visits (found by the pictures of another change, 25 Dec, 05:50): at 360 wide the tags of a member's line lay on the name and pushed "Undo" off the screen. Repaired in ui/screens/Attendance.tsx, test in e2e/desk-small-2d.spec.mjs. Answer: yes, a layout repair, no new screen.

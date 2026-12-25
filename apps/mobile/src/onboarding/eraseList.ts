@@ -58,6 +58,12 @@ export const KEPT_FOLDERS: Readonly<Record<string, KeptPlace>> = {
 };
 
 /**
+ * The copy a restore keeps for "Undo the last restore" (store/backupStore.ts), in the documents folder. The erase's
+ * "exports" step deletes it by its name (isExportFile); loading the sample data deletes it by itself (R-1132).
+ */
+export const RESTORE_COPY_FILE = 'forgeai-before-restore.json';
+
+/**
  * The member's photo folders in the documents folder, deleted by the "progress-photos" step.
  * R-917 (F325): `profile-backup/` holds the Profile photo's small backup copy.
  */

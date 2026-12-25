@@ -1,0 +1,21 @@
+# Sub-flow (called with runFlow; not a part of its own), Android and iPhone. verify-tap-answers task 2.4 (R-1134, F580):
+# the check right after the tap on "Join and verify with WhatsApp", while the answer is slow (mettleup://qa-plan?slow=6000).
+# The button stays in view and says "Opening WhatsApp…"; no other card takes the page's place. Callers: uat-1a-signup.yaml,
+# and with JUDGE=1 uat-verify-tap-answers.yaml and ios-verify-tap-answers.yaml. On the code of 23 Dec 2026 it is red (the
+# page went to its top).
+# It never scrolls: a scroll would hide the jump. Short waits, so it ends inside the slow answer. No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the button was tapped a moment ago; it must still be there, so nothing scrolls here on purpose
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet-go"
+    timeout: 2000
+# in-view: the words stand in the button just seen (an iPhone may read the spinner before them)
+- extendedWaitUntil:
+    visible: ".*Opening WhatsApp….*"
+    timeout: 1000
+- assertNotVisible:
+    id: "wa-check-opening"
+- assertNotVisible:
+    id: "wa-check-waiting-open"

@@ -27,6 +27,14 @@ export const useVerifiedNote = create<{ gymName: string | null }>(() => ({ gymNa
 /** Gyms whose card was asked for in this app run (lower case, trimmed). */
 const shownThisRun = new Set<string>();
 
+/** The gym name on the card. */
+const cardGym = (gym: string): string => gym.trim() || useGymShop.getState().link?.gymName?.trim() || 'gym';
+
+/** join-one-journey F477: was this gym's card asked for in this app run? Then she knows, and a scan is a check-in. */
+export function verifiedShown(gym: string): boolean {
+  return shownThisRun.has(cardGym(gym).toLowerCase());
+}
+
 /**
  * Ask for the card. An empty name falls back to the gym this phone is linked to, then to "gym" ("Your gym membership
  * is verified."). Returns true when the card is now asked for; false in the demo or when this gym's card was already
@@ -34,10 +42,9 @@ const shownThisRun = new Set<string>();
  */
 export function showVerifiedNote(gym: string): boolean {
   if (useOnboarding.getState().demo) return false;
-  const name = gym.trim() || useGymShop.getState().link?.gymName?.trim() || 'gym';
-  const key = name.toLowerCase();
-  if (shownThisRun.has(key)) return false;
-  shownThisRun.add(key);
+  const name = cardGym(gym);
+  if (verifiedShown(gym)) return false;
+  shownThisRun.add(name.toLowerCase());
   useVerifiedNote.setState({ gymName: name });
   return true;
 }
@@ -106,16 +113,6 @@ export async function shopTapLanding(data: unknown, waitMs: number = TAP_WAIT_MS
   if (!link) return 'gym';
   showVerifiedNote(link.gymName);
   return 'workout';
-}
-
-/**
- * R-1099 F445 (design W3): the app's verify screen after a join with no Find my gym proof. Opened from the Gym tab's
- * remembered-gym card (1a's `from=door`): `from=gym`, so a verify that completes goes back to the Gym tab. The
- * check-in poster's `then=checkin` rides along. PURE.
- */
-export function verifyPathAfterJoin(o: { checkIn: boolean; fromDoor: boolean }): string {
-  if (o.fromDoor) return o.checkIn ? '/verify-gym?from=gym&then=checkin' : '/verify-gym?from=gym';
-  return o.checkIn ? '/verify-gym?then=checkin' : '/verify-gym';
 }
 
 /** Tests only: a fresh app run. */

@@ -26,7 +26,7 @@ import { SessionHistory } from '@/components/exercise/SessionHistory';
 import { askConfirm, Card, EmptyState, Icon, IconButton, LoadError, Screen, Sheet, SheetRow, Skeleton } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
-import { relativeDay, tinyDateWithYear } from '@/lib/date';
+import { tinyDateWithYear, workoutDay } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
 import { reportCaught } from '@/lib/reportCaught';
 import { allowOrExplain } from '@/plan/locked';
@@ -447,11 +447,11 @@ export default function ExerciseScreen() {
                     <Pressable
                       onPress={() => openSession(last.sessionId)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Previous · ${relativeDay(last.dateISO)}. Open the workout`}
+                      accessibilityLabel={`Previous · ${workoutDay(last.dateISO)}. Open the workout`}
                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, opacity: pressed ? 0.7 : 1 })}
                       testID="exercise-previous-open-the-workout"
                     >
-                      <Text style={[sectionLabel(), { flex: 1 }]}>Previous · {relativeDay(last.dateISO)}</Text>
+                      <Text style={[sectionLabel(), { flex: 1 }]}>Previous · {workoutDay(last.dateISO)}</Text>
                       <Icon name="chevron-right" size={18} color={color.inkMuted} />
                     </Pressable>
                     <SetTable rows={last.rows} logType={shownAs} />

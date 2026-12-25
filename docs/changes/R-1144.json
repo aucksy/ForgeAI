@@ -1,0 +1,73 @@
+{
+  "id": "R-1144",
+  "title": "The welcome of a gym comes one time on a phone, also after a leave and a new join",
+  "lane": "full",
+  "family": "F599 (one-time alerts that come again)",
+  "findings": [
+    "openspec/changes/welcome-comes-once",
+    "F599",
+    "FN-B-time-phone-shop-1-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/autoReminders.ts",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/test/shop/autoReminders.test.ts",
+    "apps/mobile/test/shop/d24Freshness.test.ts",
+    "apps/mobile/test/shop/gymReminders.test.ts",
+    "apps/mobile/test/shop/r1144WelcomeOnce.test.ts",
+    "docs/system-map/features.json",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "Phone notification"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "android only",
+    "why": "the iPhone sets no gym alerts (openspec/changes/iphone-gym-alerts is its own plan)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/welcome-comes-once/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/welcome-comes-once/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/welcome-comes-once/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

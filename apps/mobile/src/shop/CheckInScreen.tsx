@@ -65,6 +65,7 @@ import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
@@ -299,22 +300,27 @@ export function CheckInScreen() {
         <Text style={bodyText()}>{ASK_PHONE_TEXT}</Text>
         <View>
           <Text style={label()}>Your mobile number</Text>
-          <TextInput
-            value={phone}
-            onChangeText={(t) => {
-              // R-580: the 10 digits, whatever the keyboard or autofill put in (it was cut at 16 characters first).
-              setPhone(mobileInput(phone, t));
-              if (view.error) setView({ state: 'ask-phone', error: null });
-            }}
-            {...phoneBoxProps()}
-            returnKeyType="go"
-            onSubmitEditing={sendPhone}
-            placeholder="98290 12345"
-            placeholderTextColor={color.inkFaint}
-            testID="checkin-phone"
-            accessibilityLabel="Your mobile number"
-            style={shopInputStyle()}
-          />
+          <WithPadDone screen="check-in">
+            {(barId) => (
+              <TextInput
+                value={phone}
+                onChangeText={(t) => {
+                  // R-580: the 10 digits, whatever the keyboard or autofill put in (it was cut at 16 characters first).
+                  setPhone(mobileInput(phone, t));
+                  if (view.error) setView({ state: 'ask-phone', error: null });
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                returnKeyType="go"
+                onSubmitEditing={sendPhone}
+                placeholder="98290 12345"
+                placeholderTextColor={color.inkFaint}
+                testID="checkin-phone"
+                accessibilityLabel="Your mobile number"
+                style={shopInputStyle()}
+              />
+            )}
+          </WithPadDone>
         </View>
         <InlineError message={view.error} />
         <PrimaryButton testID="check-in" label="Check in" onPress={sendPhone} />

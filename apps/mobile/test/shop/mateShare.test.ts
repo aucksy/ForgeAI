@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { GymJobStopped } from '@/shop/gymJobStopped';
 import { createMateSharer, MATE_EVERY_MS, MATE_RETRY_MS, mateDue, type MateDeps, type MateSendResult } from '@/shop/mateShare';
 
 function rig(over: Partial<MateDeps> = {}, start: { on?: boolean; pending?: boolean } = {}) {
@@ -100,6 +101,27 @@ describe('createMateSharer', () => {
   it('never with the sample data, and not without a gym', async () => {
     expect(await rig({ isDemo: async () => true }).s.share('workout')).toBe('demo');
     expect(await rig({ memberKey: async () => null }).s.share('workout')).toBe('no-gym');
+  });
+
+  it('R-1132: a share that is not this gym key\'s any more is not sent; the next return does not wait 6 hours', async () => {
+    let mine = true;
+    const began: string[] = [];
+    const r = rig({
+      begin: (key) => {
+        began.push(key);
+        return async () => {
+          if (!mine) throw new GymJobStopped();
+        };
+      },
+    });
+    expect(await r.s.share('workout')).toBe('sent');
+    expect(await r.s.share('active')).toBe('throttled');
+    mine = false;
+    expect(await r.s.share('workout')).toBe('failed');
+    expect([r.state.builds, r.state.sent]).toEqual([2, 1]);
+    mine = true;
+    expect(await r.s.share('active')).toBe('sent');
+    expect([r.state.sent, began]).toEqual([2, ['key-1', 'key-1', 'key-1']]);
   });
 
   it('one at a time: a workout saved while one is out runs right after it', async () => {

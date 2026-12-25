@@ -2,12 +2,15 @@
  * Phase 3 — the body map, measurements, progress photos, and the monthly report / year in
  * review. Pure rules only (the screens are photographed on the cloud phone).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { BODY_BACK, BODY_FRONT, BODY_MAP_LICENSE } from '@/tracker/catalog/bodyMapPaths';
 import { MUSCLES } from '@/tracker/catalog/muscles';
 import { levelFor, MAPPED_MUSCLES, muscleLevels, regionLevel, untrainedLine, untrainedMuscles } from '@/tracker/engine/bodyMap';
-import { MEASURES, measurementsToSave, parseMeasure, seriesFor, summarize, type MeasurementEntry } from '@/tracker/engine/measurements';
+import { MEASURES, badNumbersText, measureInRange, measurementsToSave, parseMeasure, seriesFor, summarize, type MeasurementEntry } from '@/tracker/engine/measurements';
 import {
   biggestGain,
   bodyweightChange,
@@ -20,6 +23,7 @@ import {
   topExercises,
   type ReportSession,
 } from '@/tracker/engine/reports';
+import { entryPlan } from '@/tracker/lib/measuresView';
 import { apartText, daysInMonth, firstWeekday, monthDays, monthTitle, shiftMonth } from '@/tracker/lib/months';
 import { demoMeasurementPlan } from '@/tracker/db/demoBody';
 import { isOwnPhotoPath, photoExtension } from '@/tracker/services/progressPhotos';
@@ -73,6 +77,33 @@ describe('measurements', () => {
     const { values, bad } = measurementsToSave({ waist: '81.04', chest: '', arm: 'big' });
     expect(values).toEqual({ waist: 81 });
     expect(bad).toEqual(['arm']);
+  });
+
+  it('C-50: body fat is a number from 1 to 75; 150 is not saved', () => {
+    for (const typed of ['150', '75.1', '0.5', '0', 'x']) {
+      expect(measurementsToSave({ body_fat: typed }), typed).toEqual({ values: {}, bad: ['body_fat'] });
+    }
+    for (const [typed, value] of [['75', 75], ['1', 1], ['18,5', 18.5]] as const) {
+      expect(measurementsToSave({ body_fat: typed }), typed).toEqual({ values: { body_fat: value }, bad: [] });
+    }
+  });
+
+  it('still works: other measures have no top: a waist of 150 is saved', () => {
+    expect(measurementsToSave({ waist: '150', neck: '0.5' })).toEqual({ values: { waist: 150, neck: 0.5 }, bad: [] });
+  });
+
+  it('C-50: the app says which number to type, body fat first with its own range', () => {
+    const fat = 'Body fat: type a number from 1 to 75, like 18.5.';
+    expect(badNumbersText(entryPlan('', { body_fat: '150' }, 'metric').bad)).toBe(fat);
+    expect(badNumbersText(entryPlan('', { body_fat: '150', neck: 'x' }, 'metric').bad)).toBe(`${fat} Neck: type a number above 0, like 82.5.`);
+    expect(badNumbersText(entryPlan('abc', { chest: 'x' }, 'metric').bad)).toBe('Body weight, Chest: type a number above 0, like 82.5.');
+  });
+
+  it('C-50: the "+" form and the edit of an entry use the same limit and text (source check)', () => {
+    expect(measureInRange('body_fat', 150)).toBe(false);
+    const read = (f: string): string => readFileSync(join(__dirname, '..', '..', 'src/app/measures', f), 'utf8');
+    expect(read('add.tsx')).toContain("tell('Check the numbers', badNumbersText(plan.bad))");
+    expect(read('index.tsx')).toMatch(/!measureInRange\(kind, v\)\)\) \{\s*setEditError\(kind === 'body_fat' \? BODY_FAT_RANGE_TEXT : /);
   });
 
   it('latest value and change since the first, in the form order', () => {

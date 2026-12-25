@@ -19,6 +19,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark, noteErased, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { PLAN_NAME } from '@/db/seed/plan';
 import { SEED_PROFILE } from '@/db/seed/profile';
@@ -30,9 +31,9 @@ import { seedDemoMeasurements } from '@/tracker/db/demoBody';
 import { deleteAllProgressPhotoFiles } from '@/tracker/services/progressPhotos';
 import { deleteAllWorkoutPhotoFiles } from '@/tracker/services/workoutPhotos';
 
-import { insertExerciseCatalog } from './catalog';
+import { catalogRows, EXERCISE_COLUMNS, insertExerciseCatalog } from './catalog';
 import { computeTargets, normalizeName, type OnboardingInput } from '../form';
-import { eraseDeviceData, eraseExerciseMedia } from '../eraseDevice';
+import { eraseDeviceData, eraseExerciseMedia, eraseRestoreCopy } from '../eraseDevice';
 
 type TxLike = Pick<SQLiteDatabase, 'runAsync' | 'getFirstAsync'>;
 
@@ -248,6 +249,58 @@ export async function countOwnWorkouts(): Promise<number> {
   return own?.n ?? 0;
 }
 
+/**
+ * R-1132: does this phone hold anything its member made: a workout, a routine or a folder of their own name, body
+ * weight, a measurement, a progress photo, an exercise of their own, a rest time, a workout in progress? What a phone has by itself does not
+ * count: the exercise library, the empty "My routines" folder, the demo's rows. Nor do the set-up answers alone (the
+ * profile and the ONE body weight completeOnboarding writes): a new member who answered them may still sign in with
+ * another account. Reads only.
+ */
+export async function holdsOwnData(): Promise<boolean> {
+  const db = getDb();
+  const demo = await isDemoData();
+  // Not the demo: no date is before '' and no row is the demo's, so every row counts.
+  const until = demo ? await demoUntil() : '';
+  const on = demo ? 1 : 0;
+  // The first library's names: a row the catalog has not linked yet has no catalog_key either.
+  const seeded = catalogRows().map((r) => r[EXERCISE_COLUMNS.indexOf('name')]);
+  const row = await db.getFirstAsync<{ own: number }>(
+    `SELECT (
+       EXISTS (SELECT 1 FROM workout_sessions WHERE ? = 0 OR NOT ${DEMO_SESSION_WHERE})
+       OR EXISTS (SELECT 1 FROM workout_plans p
+                   WHERE NOT (? = 1 AND p.name = ? AND p.source IS NULL)
+                     AND (LOWER(TRIM(p.name)) NOT IN ('my routines', 'other routines')
+                          OR EXISTS (SELECT 1 FROM plan_days d WHERE d.plan_id = p.id)))
+       OR (SELECT COUNT(*) FROM body_weight WHERE date_iso > ?)
+          > (CASE WHEN ? = 0 AND EXISTS (SELECT 1 FROM user_profile) THEN 1 ELSE 0 END)
+       OR EXISTS (SELECT 1 FROM body_measurements WHERE date_iso > ?)
+       OR EXISTS (SELECT 1 FROM progress_photos)
+       OR EXISTS (SELECT 1 FROM exercises WHERE catalog_key IS NULL AND name NOT IN (${seeded.map(() => '?').join(', ')}))
+       OR EXISTS (SELECT 1 FROM exercise_prefs WHERE rest_sec IS NOT NULL OR records_from IS NOT NULL)
+     ) AS own`,
+    [on, until, on, PLAN_NAME, until, on, until, ...seeded],
+  );
+  return (row?.own ?? 0) === 1 || (await workoutInProgress());
+}
+
+/**
+ * The workout in progress, and an older one set aside (activeWorkoutStore.ts DRAFT_KEY, KEPT_DRAFT_KEY). One with no
+ * exercise yet does not count; one that cannot be read does.
+ */
+async function workoutInProgress(): Promise<boolean> {
+  const rows = await getDb().getAllAsync<{ value: string | null }>("SELECT value FROM meta WHERE key IN ('activeWorkoutDraft', 'activeWorkoutDraftKept')");
+  return rows.some((r) => {
+    if (!r.value) return false;
+    try {
+      const exercises = (JSON.parse(r.value) as { exercises?: unknown } | null)?.exercises;
+      return !Array.isArray(exercises) || exercises.length > 0;
+    } catch (e) {
+      console.warn('[ForgeErr] the workout in progress could not be read; it counts as one', e);
+      return true;
+    }
+  });
+}
+
 /** Ids of the demo's workouts (empty when the data is not the demo). */
 export async function demoSessionIds(): Promise<Set<string>> {
   if (!(await isDemoData())) return new Set();
@@ -332,8 +385,10 @@ async function wipe(tx: TxLike, keep: readonly string[] = KEPT_META_KEYS): Promi
  * Phase 1 (DS-06): "Remove demo data" keeps the member's own workouts and returns to this
  * screen, so a database with workouts but NO profile is a real state. Then nothing is
  * deleted: the profile is added, and the library topped up, around the kept workouts.
+ *
+ * R-1132: `mark` = the erase mark of the restore that makes this profile; after an erase nothing is written.
  */
-export async function completeOnboarding(input: OnboardingInput): Promise<void> {
+export async function completeOnboarding(input: OnboardingInput, mark: number = eraseMark()): Promise<void> {
   const today = todayISO();
   const profileId = uuid();
   const bodyWeightRow =
@@ -341,6 +396,7 @@ export async function completeOnboarding(input: OnboardingInput): Promise<void> 
 
   await enqueueWrite(() =>
     getDb().withExclusiveTransactionAsync(async (tx) => {
+      stopIfErased(mark);
       // Onboarding is only ever reached when the boot check found no profile, but
       // that check runs outside this transaction and a failed READ must never be
       // able to authorise a wipe. Re-verify against the live rows: a profile here
@@ -395,12 +451,16 @@ export async function completeOnboarding(input: OnboardingInput): Promise<void> 
     }),
   );
   // The whole bundled library went in above; nothing to link or top up on next launch.
-  await markCatalogSynced().catch(() => undefined);
+  if (mark === eraseMark()) await markCatalogSynced().catch((e: unknown) => console.warn('[setup] the exercise list mark was not kept; it is read again at the next start', e));
 }
 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */
 async function wipeDatabaseAndFiles(keep: readonly string[] = KEPT_META_KEYS): Promise<void> {
-  await enqueueWrite(() => getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep)));
+  await enqueueWrite(async () => {
+    await getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep));
+    // R-1132: a slow job that began before this writes nothing any more (db/eraseMark.ts).
+    noteErased();
+  });
   // Phase 3: progress photos are files in the app's storage. The rows went in the wipe;
   // the pictures go now, so nothing private outlives an erase.
   await deleteAllProgressPhotoFiles().catch(() => undefined);
@@ -432,6 +492,8 @@ export async function loadDemoData(): Promise<void> {
   // R-632: the member's own exercise photos and videos go too, as the demo's warning says (their rows went
   // in the wipe). A folder that stays is logged; the demo still loads.
   await eraseExerciseMedia().catch((e: unknown) => console.warn('[ForgeErr] demo: exercise photos and videos not deleted', e));
+  // R-1132: the copy from before the last restore goes too: Undo never puts it over the sample data.
+  await eraseRestoreCopy().catch((e: unknown) => console.warn('[ForgeErr] demo: the undo copy of a restore not deleted', e));
   // Flag BEFORE seeding: if the app dies mid-seed, "flagged but empty" is a
   // harmless state, whereas "seeded but unflagged" would present Arjun's 13 weeks
   // as the member's own training with no demo badge — the exact W1 failure.

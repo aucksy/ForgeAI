@@ -1,0 +1,75 @@
+{
+  "id": "R-1146",
+  "title": "Safer steps on 97 exercises: safety stops, locks, racks and help are named in the right order",
+  "lane": "standard",
+  "family": "F613 (exercise steps that leave a danger open)",
+  "findings": [
+    "openspec/changes/safe-exercise-steps",
+    "F613"
+  ],
+  "approved_by": "\"All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first.\" (23 Dec 2026, 19:05 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/exercise-library/part_A.json",
+    "docs/exercise-library/part_B.json",
+    "docs/exercise-library/part_C.json",
+    "docs/exercise-library/part_D.json",
+    "docs/exercise-library/part_E.json",
+    "docs/exercise-library/SPEC.md",
+    "apps/mobile/src/tracker/catalog/catalogData.ts",
+    "apps/mobile/test/tracker/r1146SafeSteps.test.ts",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "apps/mobile/qa/uat-rel-pics-own.yaml"
+  ],
+  "screens": [
+    "Exercise page",
+    "How to do it sheet"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the same text file on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/safe-exercise-steps/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/safe-exercise-steps/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/safe-exercise-steps/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "r1146SafeSteps.test.ts: 0 of 7 pass on the old texts, 9 of 9 on the new texts (24 Dec 2026)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "97 exercises; the apply script shows that only steps changed in 402 exercises"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

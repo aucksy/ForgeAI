@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { JOIN_VERIFIED_WORDS } from '@/onboarding/joinVerified';
 import { plusWords } from '@/onboarding/plusWords';
 
 const SRC = path.resolve(__dirname, '../../src');
@@ -51,8 +52,20 @@ describe('iPhone heading never says Plus (payments off, L8)', () => {
 describe('the join screen draws these words only in the not-verified, not-back face', () => {
   const src = read('onboarding/components/JoinQuiet.tsx');
 
-  it('heading: back title, else "Join {gym}" when verified, else verifyTitle', () => {
-    expect(src).toContain('{head ? head.title : verified ? W.title(gym.gymName) : plus.verifyTitle}');
+  it('heading: back title, else "Join {gym}" when verified or when she needs no WhatsApp again, else verifyTitle', () => {
+    expect(src).toContain('{head ? head.title : verified || joinFace ? W.title(gym.gymName) : plus.verifyTitle}');
+    // One way only: the title never jumps back and forth while she types in the number box.
+    expect(src).toContain('const [joinFace, setJoinFace] = useState(noWhatsApp);');
+    expect(src).toContain('if (noWhatsApp && !joinFace) setJoinFace(true);');
+  });
+
+  it('the page of a verified number never asks for a WhatsApp message in its lead, and its link says "Join later"', () => {
+    // iPhone: the whole lead is "Send one WhatsApp message ..." (no accent part), so it goes; Android keeps its line.
+    expect(src).toContain(') : joinFace && !plus.verifyAccent ? null : (');
+    expect(plusWords(true, false).verifyAccent).toBe('');
+    expect(plusWords(false, false).verifyAccent).not.toBe('');
+    expect(src).toContain('label={noWhatsApp ? JOIN_VERIFIED_WORDS.joinLater : JOIN_VERIFIED_WORDS.later}');
+    expect(JOIN_VERIFIED_WORDS.joinLater).toBe('Join later');
   });
 
   it('lead: verifyLeadPre(gym) + accent + verifyLeadPost; the verified face keeps its verified line', () => {

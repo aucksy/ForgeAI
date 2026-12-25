@@ -1,6 +1,8 @@
 # Part U709 (R-709): a treadmill set's Speed and Incline boxes (F64) keep every key typed slowly, one inputText
 # per key with a pause after it (sub-r709-pause), the box read after the last key. Speed first (keyboard
 # closed), then Incline with the keyboard already up, then the set's distance and time boxes. Pictures rel-709-b*.png.
+# R-1133 (C-50), at the end: a number the app would not save never stays in the box (4, then 5: 45 is over the top of
+# 40, so the box keeps 4), the set is ticked, and the workout's page in History says "incline 4%".
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
@@ -74,3 +76,53 @@ appId: com.mettleup.app
 - takeScreenshot: rel-709-b4-distance-3-2-time-24
 - hideKeyboard
 - takeScreenshot: rel-709-b5-keyboard-closed
+# ---- R-1133 (C-50): a refused number leaves the box. A tap on the box selects its 17, so the 4 replaces it.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- tapOn: "^Incline for set 1$"
+- inputText: " 4"
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+# in-view: the app keeps the box with the cursor above the keyboard
+- assertVisible: "^4$"
+- assertNotVisible: "^45$"
+- takeScreenshot: rel-709-b6-incline-keeps-4
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Mark Treadmill Run set 1 complete$"
+- tapOn:
+    text: "^Mark Treadmill Run set 1 complete$"
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-inuse-close.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Treadmill Run set 1 complete[.] Tap to undo$"
+- takeScreenshot: rel-709-b7-set-ticked
+- runFlow: sub-uat-r439-finish.yaml
+# in-view: the tab bar is always on screen on the tabs
+- tapOn: "^Profile$"
+# in-view: Profile's own button, at the top of the page just opened
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+# The demo has no treadmill, so only the workout just finished can name it.
+- scrollUntilVisible:
+    element: ".*1 set Treadmill Run.* Open$"
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: ".*1 set Treadmill Run.* Open$"
+- tapOn: ".*1 set Treadmill Run.* Open$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Set 1: 3[.]2 km · 0:24 · 8[.]5 km/h · incline 4%(, a record: .*)?$"
+- takeScreenshot: rel-709-b8-history-incline-4

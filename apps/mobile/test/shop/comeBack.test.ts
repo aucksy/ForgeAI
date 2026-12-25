@@ -59,7 +59,7 @@ describe('asked, not yet, declined, offline, gym closed', () => {
   it('asked: "Request sent" view with the two lines and Try again; no Become a member, no second ask (P7)', () => {
     const v = notOnListShow(input({ comeBack: 'asked' }));
     expect(v).toMatchObject({ view: 'asked', tryAgain: true, become: null, ask: null, desk: null });
-    expect(v.lines).toEqual(['We sent your name and number to the Crispy Curves desk.', 'You will see it here as soon as they reply.']);
+    expect(v.lines).toEqual(['We sent your name and number to the Crispy Curves desk.', 'Their reply will show here.']);
   });
   it('not yet: the same view with the not-yet line; a come-back read while waiting keeps the two lines', () => {
     expect(notOnListShow(input({ comeBack: 'deskWait', notYet: true })).lines).toEqual(['The desk has not replied yet. You will see it here as soon as they do.']);
@@ -97,6 +97,27 @@ describe('asked, not yet, declined, offline, gym closed', () => {
   it('still works: the join page come-back (Request sent, the gave-up line)', () => {
     expect(notOnListShow(input({ comeBack: 'sent' })).view).toBe('sent');
     expect(notOnListShow(input({ comeBack: 'gaveUp' }))).toMatchObject({ view: 'card', note: COME_BACK_WORDS.gaveUp, become: 'become' });
+  });
+});
+
+describe('join-one-journey F475: the true reason of a failed answer', () => {
+  const CARD_OFFLINE = 'You are offline. Tap “Refresh” when you are back online.';
+  const CARD_NO_ANSWER = 'The gym did not answer. Wait a moment, then tap “Refresh”.';
+  it('a sent request never looks lost: "Request sent" stays, with the reason and its Refresh button', () => {
+    expect(notOnListShow(input({ comeBack: 'offline', asked: true }))).toMatchObject({ view: 'asked', lines: [CARD_OFFLINE], tryAgain: true, ask: null, become: null });
+    expect(notOnListShow(input({ comeBack: 'noAnswer', asked: true }))).toMatchObject({ view: 'asked', lines: [CARD_NO_ANSWER], tryAgain: true, ask: null, become: null });
+  });
+  it('no sent request: the plain card with "Try again"', () => {
+    expect(notOnListShow(input({ comeBack: 'noAnswer' }))).toMatchObject({ view: 'card', note: 'The gym did not answer. Wait a moment, then tap “Try again”.', tryAgain: true, become: null, ask: null });
+  });
+  it("the owner's case F475: the gym removed the join, also with a sent request: its own view, never the offline words", () => {
+    for (const asked of [true, false]) {
+      const v = notOnListShow(input({ comeBack: 'gone', asked }));
+      expect(v).toMatchObject({ view: 'gone', note: null, tryAgain: false, ask: null, become: null, desk: null });
+      expect(v.lines).toEqual(["This phone's link to the gym has ended. Join again to connect to the gym."]);
+    }
+    expect(COME_BACK_WORDS.goneTitle('Crispy Curves')).toBe('This phone is no longer joined to Crispy Curves');
+    expect(COME_BACK_WORDS.joinAgain).toBe('Join again');
   });
 });
 

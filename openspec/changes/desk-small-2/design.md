@@ -124,11 +124,31 @@ W1 and W2 stand in `ONE_FORM_WORDS` (logic/oneForm.ts) as `broughtBack` and `det
 
 | Touched part | Also used by | Still-works scenario | Proof |
 | --- | --- | --- | --- |
-| `restoreArchived` | Add member, Enquiries, Joined in the app, a request, a request paid online, Edit member | still works: a request paid online is approved after "Bring them back" | test/crm/r978OneForm, r978Parity; new page test |
+| `restoreArchived` | Add member, Enquiries, Joined in the app, a request, a request paid online, Edit member | still works: a request paid online is approved after "Bring them back"; still works: Add member, Enquiries, Joined in the app and a request open this same one form; still works: Edit member stays open on the person who is edited | test/crm/r978OneForm, r978Parity; new page test |
 | "Bring back and mark joined" (Enquiries.tsx) | An enquiry of an archived person | still works: an enquiry of an archived person is closed in one tap | page test 3.4 (f) |
 | `approveJoin` (ui/JoinedOnlineCard.tsx) | Approve of each request paid online | Not changed: it gets the person who is back as `linked`, sells to them and closes the request | test/crm/r978OneForm; page test 3.4 (g) |
-| `linked` in `save` | "Yes, this is {name}"; the second press after a plan that was not saved | still works: the second press sells one plan and makes nobody new | test/crm/r978OneForm ("again") |
-| `addedNoPhoto` | A photo that was not saved, a plan that waits | still works: a photo that was not saved is said with "Close" | test/crm/f453PhotoStep |
-| MemberFormSheet.tsx as text | appMemberNote, dayFirstDates, f453PhotoStep, mobileNumber, offlineMoneySaid, r1097AddMemberPlan, r1103VerifyWords, r978OneForm, r978Parity (all in test/crm) | The lines they look for stay | the same tests |
-| `validateMember`, `tidyMemberForm` | Add and Edit member, import | still works: saving with nothing changed sends nothing | test/crm/members, ownChanges; e2e/member-edit-own-fields |
-| `emergencyPhone` | Member page, data file | still works: a mobile reads "+91 98765 43211" | test/crm/members, gymExport |
+| `linked` in `save` | "Yes, this is {name}"; the second press after a plan that was not saved | still works: the second press sells one plan and makes nobody new; still works: "Yes, this is {name}" makes nobody new and saves the typed details | test/crm/r978OneForm ("again") |
+| `addedNoPhoto` | A photo that was not saved, a plan that waits | still works: a photo that was not saved is said with "Close"; still works: a plan that waits is said in the same place | test/crm/f453PhotoStep |
+| MemberFormSheet.tsx as text | appMemberNote, dayFirstDates, f453PhotoStep, mobileNumber, offlineMoneySaid, r1097AddMemberPlan, r1103VerifyWords, r978OneForm, r978Parity (all in test/crm) | still works: appMemberNote, dayFirstDates, f453PhotoStep, mobileNumber, offlineMoneySaid, r1097AddMemberPlan, r1103VerifyWords, r978OneForm and r978Parity find their lines in the form | the same tests |
+| `validateMember`, `tidyMemberForm` | Add and Edit member, import | still works: saving with nothing changed sends nothing; still works: import reads a mobile as before | test/crm/members, ownChanges, importMembers; e2e/member-edit-own-fields |
+| `emergencyPhone` | Member page, data file | still works: a mobile reads "+91 98765 43211" on the Member page; still works: the data file holds the number as saved | test/crm/members, gymExport |
+
+## Who sees what
+
+| Who | What is new for them | What they do not see |
+| --- | --- | --- |
+| Owner | All lines. Only the owner: the assistant (lines 2 and 37), the day in "Bring them back" of an import (4), Branding with branches (13), the question about free days (18), "Remove from this device" (19) | - |
+| Front desk | One form keeps what was typed (3); the emergency number (12); the note in the UPI QR (6); the total stays hidden for a sum that cannot be saved (38); "Fully paid" (11); the contact line on Trainers and Entry machines (9); GST words in Settings (14); the count above Diet plans and Workout plans (20) | No assistant, no "Freeze / extra days", no Expenses, no "Remove from this device". A file import by the desk saves no plan and brings nobody back |
+| Trainer | The same as the front desk on the pages that a trainer can open | The same |
+| Demo gym, gym in one browser | The same words on the pages that work there | No assistant, no online payment |
+| HQ | Nothing | - |
+
+## Other side
+
+| What the desk does | What the member sees, and when | How the member is told |
+| --- | --- | --- |
+| Welcome on WhatsApp (line 5) | The start day of the plan that the message names | The WhatsApp message that the desk sends |
+| UPI payment (line 6) | The gym's name for the payment in the UPI app: first name and plan, no receipt number | In the member's own UPI app, at the payment |
+| Bring them back (lines 3 and 4) | Their gym and plan in the app again, at the app's next read, as today | No message, as today |
+| Free days for a friend (line 18) | The new last day of the plan, at the app's next read, as today; "Yes, it is done" changes no day | No message, as today |
+| Everything else in this change | Nothing: words and sums on the desk only | none |

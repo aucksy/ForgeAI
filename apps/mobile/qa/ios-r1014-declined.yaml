@@ -7,7 +7,7 @@
 #     D21): the Quiet join screen, "Join and verify with WhatsApp", so the app opens on the Workout tab's verified card (R-1099 F445); "See your membership" -> the Gym tab
 #  2. mettleup://qa-plan?mship=declined (QA builds only; the card says it is a test answer): "<gym> could not accept
 #     your request", the two kind lines, "Call the front desk" (the stand-in desk has no WhatsApp). NEGATIVE: no
-#     reason, no "different number", no "Verify your membership", no "Become a member". Home and back: the same card.
+#     reason, no "Your number is not on the list", no "Verify your membership", no "Become a member". Home and back: the same card.
 #  3. mship=noplan: "No plan yet" with "Become a member" and "Call the front desk"; "Become a member" opens the app's
 #     own "Choose a plan" sheet with the test plan; Close shuts it.
 # The live server's answer, the offline kept copy and the dialer link are proven on Android (part u1014, same shared
@@ -102,8 +102,8 @@ appId: com.mettleup.app
     env:
       FIND: "^Call the front desk$"
 - takeScreenshot: ios-r1014-${TAG}-03-declined-desk
-# NEGATIVE: no reason, no "different number", no re-ask, no waiting line; the stand-in desk has no WhatsApp.
-- assertNotVisible: ".*different number.*"
+# NEGATIVE: no reason, no "Your number is not on the list", no re-ask, no waiting line; the stand-in desk has no WhatsApp.
+- assertNotVisible: "^Your number is not on the list$"
 - assertNotVisible: "^Verify your membership$"
 - assertNotVisible:
     id: membership-verify
@@ -126,7 +126,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^${TGYM} could not accept your request$"
-- assertNotVisible: ".*different number.*"
+- assertNotVisible: "^Your number is not on the list$"
 - takeScreenshot: ios-r1014-${TAG}-04-home-back
 # ================================================================ no plan yet: Become a member
 - openLink: "mettleup://qa-plan?mship=noplan"

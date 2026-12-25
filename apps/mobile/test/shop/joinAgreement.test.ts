@@ -107,8 +107,16 @@ describe('D7: the 18+ / terms tick at Google sign-in', () => {
     expect(card.match(/\{tickBox\}\s*\{\/\*[^*]*\*\/\}\s*\{iphone && againWay !== 'google' \? appleButton\('account-card-apple'\) : null\}\s*\{againWay !== 'apple' \? \(\s*<PrimaryButton label=\{ACCOUNT_WORDS\.signIn\}/g)?.length).toBe(1);
 
     // A gym join records the same tick, so a later sign-in does not ask again.
-    const invite = read('shop/InviteScreen.tsx');
-    expect(invite.indexOf('void saveTermsAgreed(true)')).toBeGreaterThan(invite.indexOf('agreementWords(agreed)'));
+    // join-one-journey B3: the join page's own box is the Quiet list's (useTermsAgreement), and check() saves the tick
+    // before it lets the join go on: with the found gym's proof, and with WhatsApp.
+    const quiet = read('onboarding/components/JoinQuiet.tsx');
+    expect(quiet).toContain("const terms = useTermsAgreement('join');");
+    const joinTap = quiet.slice(quiet.indexOf('const join = async'), quiet.indexOf("if (face === 'loading')"));
+    const asked = joinTap.indexOf('const asked = await tapQuestions(() => closed.current, [() => terms.check(), ');
+    expect(asked).toBeGreaterThan(0);
+    expect(joinTap.indexOf('await verified.onJoin(')).toBeGreaterThan(asked);
+    expect(joinTap.indexOf('await startJoinVerify(')).toBeGreaterThan(asked);
+    expect(read('shop/useTermsAgreement.ts')).toContain('if (words == null && askRef.current) await saveTermsAgreed(true, how);');
   });
 });
 
