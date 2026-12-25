@@ -5,7 +5,7 @@
  * Shared, unchanged, by MettleUp and the old ForgeAI app (0.55.2), so both write the same file.
  */
 import { getDb } from '@/db';
-import { exerciseRef, packHash, PACK_VERSION } from '@/cloud/pack';
+import { COUNTING_ID, exerciseRef, packHash, PACK_VERSION } from '@/cloud/pack';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 
 import {
@@ -71,6 +71,7 @@ export async function collectBackup(o: {
   const items: BackupItem[] = [];
   for (const l of local) {
     if (l.kind === 'f') continue; // in `photos`, with the picture
+    if (l.kind === 'p' && l.id === COUNTING_ID) continue; // R-1330: in `libraryEdits`
     items.push([l.kind, l.id, JSON.parse(l.data) as unknown[]]);
   }
 

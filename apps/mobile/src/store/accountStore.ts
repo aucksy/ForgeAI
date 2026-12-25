@@ -391,8 +391,10 @@ export const useAccount = create<AccountState>()((set, get) => ({
     let ok = false;
     try {
       forgetCopyStamp();
-      const r = await bringBackCopy(Date.now, undefined, { settles: true });
-      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : bringBackFailureWords(r.failure);
+      const r = await bringBackCopy(Date.now, undefined, { settles: true, idle: true });
+      // R-1330: a workout started while the copy was read: nothing was written.
+      const inWorkout = !r.ok && useActiveWorkout.getState().active;
+      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : inWorkout ? ACCOUNT_WORDS.finishWorkoutFirst : bringBackFailureWords(r.failure);
       if (r.ok) {
         ok = true;
         // F490: the server gave her saved copy, so the sign-in works: no "Sign in again" beside "3 workouts brought back".
