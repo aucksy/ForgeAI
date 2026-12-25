@@ -331,6 +331,8 @@ describe('what the answer saves', () => {
 
   it.each([
     ['two halves, both rows showing the balance now', [['6000', '3000', '01/09/2026', '0'], ['6000', '3000', '05/10/2026', '0']], [3000, 3000], 0],
+    ['two halves, the second with a blank balance', [['6000', '3000', '01/09/2026', '0'], ['6000', '3000', '05/10/2026', '']], [3000, 3000], 0],
+    ['a later payment with a blank balance: the lower due', [['6000', '2000', '01/09/2026', '3000'], ['6000', '1000', '05/10/2026', '']], [2000, 1000], 2000],
     ['two equal payments on one day', [['6000', '3000', '01/09/2026', '3000'], ['6000', '3000', '01/09/2026', '0']], [3000, 3000], 0],
     ['both rows showing the balance now, still owing', [['6000', '2000', '01/09/2026', '3000'], ['6000', '1000', '05/10/2026', '3000']], [2000, 1000], 3000],
     ['a copied row is still one payment', [['6000', '3000', '01/09/2026', '3000'], ['6000', '3000', '01/09/2026', '3000']], [3000], 3000],
@@ -357,8 +359,9 @@ describe('what the answer saves', () => {
   it('one letter wrong in "Personal Training" is still that plan', () => {
     expect(similarPlanName('Personal Training', 'Personal Trainng')).toBe(true);
     expect(similarPlanName('Personal Training', 'Personal Trainings')).toBe(true);
-    expect(similarPlanName('Trainer Monthly', 'Trainers Monthly')).toBe(true);
-    expect(similarPlanName('Monthly', 'PT Monthly')).toBe(false);
+    for (const other of ['Persnal Training', 'Personnel Training', 'Pesonal Training', 'Presonal Training']) expect([other, similarPlanName('Personal Training', other)]).toEqual([other, true]);
+    for (const other of ['Trainers Monthly', 'Trianer Monthly', 'Traner Monthly']) expect([other, similarPlanName('Trainer Monthly', other)]).toEqual([other, true]);
+    for (const pt of ['PT Monthly', 'P.T. Monthly', 'P T Monthly', 'MonthlyPT']) expect([pt, similarPlanName('Monthly', pt)]).toEqual([pt, false]);
   });
 
   it('when the details and the plans both failed, "Try again" never makes up a receipt', async () => {

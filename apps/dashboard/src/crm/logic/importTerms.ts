@@ -200,8 +200,8 @@ export function similarPlanName(a: string, b: string): boolean {
   const x = k(a);
   const y = k(b);
   if (x === y) return true;
-  // R-1065: "Monthly" and "PT Monthly" are two letters apart. Looser than `looksLikePt`, for misspellings.
-  const pt = (s: string) => /(^|[^a-z])(pt|person[ae]l|trainer)/.test(s.toLowerCase().replace(/\./g, ''));
+  // R-1065: "Monthly" and "PT Monthly" are two letters apart. "Personal" and "trainer" are longer than that.
+  const pt = (s: string) => /(^|[^a-z])p[\s.]*t|pt\b/i.test(s);
   if (pt(a) !== pt(b)) return false;
   if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
   // Edit distance, stopping early past 2.
@@ -268,6 +268,22 @@ function tryReading({ rows, running, balanceLast, fill }: Reading): { pays: Map<
   return priceP === null || paidP > priceP ? null : { pays, paidP, priceP };
 }
 
+/** No reading adds up: the smallest balance is what is left, and the payments never pass the price. */
+function smallestBalance(oldestFirst: readonly ImportTerm[], given: readonly ImportTerm[], totalP: Paise | null): PlanRead {
+  const dueP = Math.min(...given.map((r) => r.dueP!));
+  let roomP = totalP === null ? Infinity : Math.max(0, Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!)) - dueP);
+  const pays = new Map<ImportTerm, Paise>();
+  let paidP = 0;
+  for (const r of oldestFirst) {
+    const pay = Math.min(writtenPaid(r), roomP);
+    if (pay <= 0) continue;
+    pays.set(r, pay);
+    paidP += pay;
+    roomP -= pay;
+  }
+  return { pays, paidP, dueP, totalP };
+}
+
 /**
  * R-1065: what one plan's rows in a file say together, in file order. Null when no row gives a balance.
  *
@@ -310,26 +326,16 @@ export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
   }
   const fits = ways.flatMap((w) => tryReading(w) ?? []);
   const exact = fits.find((f) => f.priceP === totalP);
-  if (!exact && totalP !== null && all.every((r) => r.dueP === given[0]!.dueP || (r.dueP == null && writtenPaid(r) <= 0))) {
-    // Every payment shows the balance as it is now: all of them, look-alikes too, plus it are the price.
-    const pays = new Map(all.filter((r) => writtenPaid(r) > 0).map((r) => [r, writtenPaid(r)] as const));
-    const paidP = [...pays.values()].reduce((t, a) => t + a, 0);
-    const dueP = given[0]!.dueP!;
-    if (paidP + dueP === totalP) return { pays, paidP, dueP, totalP };
-  }
   const best = exact ?? fits.find((f) => totalP === null || f.paidP <= totalP) ?? fits[0];
-  if (best) return { pays: best.pays, paidP: best.paidP, dueP: best.priceP - best.paidP, totalP };
+  const known = best ? { pays: best.pays, paidP: best.paidP, dueP: best.priceP - best.paidP, totalP } : smallestBalance(oldestFirst, given, totalP);
+  if (exact || totalP === null) return known;
 
-  const dueP = Math.min(...given.map((r) => r.dueP!));
-  let roomP = totalP === null ? Infinity : Math.max(0, Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!)) - dueP);
-  const pays = new Map<ImportTerm, Paise>();
-  let paidP = 0;
-  for (const r of oldestFirst) {
-    const pay = Math.min(writtenPaid(r), roomP);
-    if (pay <= 0) continue;
-    pays.set(r, pay);
-    paidP += pay;
-    roomP -= pay;
-  }
+  // The balance beside the payments is the one now: all of them, look-alikes too, plus it are the price.
+  // When a payment has no balance beside it this is a guess, so it never makes the due bigger.
+  const dueP = given[0]!.dueP!;
+  const pays = new Map(all.filter((r) => writtenPaid(r) > 0).map((r) => [r, writtenPaid(r)] as const));
+  const paidP = [...pays.values()].reduce((t, p) => t + p, 0);
+  const everyRow = all.every((r) => r.dueP != null || writtenPaid(r) <= 0);
+  if (given.some((r) => r.dueP !== dueP) || paidP + dueP !== totalP || (!everyRow && dueP > known.dueP)) return known;
   return { pays, paidP, dueP, totalP };
 }
