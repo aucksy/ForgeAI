@@ -51,17 +51,17 @@
       "evidence": "deploy/panel/aiPrivacy.test.mjs, tests R-1255: with the old file two were red, and the whole run did not end in 100 seconds (the slow list of numbers); all 10 green with the new file, on the laptop on 24 Dec 2026"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/ai-filter-spaced-numbers/review.md: a fresh critic put about 320 texts through the old and the new filter on 24 Dec 2026; 10 finds, each repaired or named in design.md. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. It tried 18 texts more. No screen changes.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/ai-filter-spaced-numbers/verify.md: a fresh reader on c29d09e51, 8 of 8 scenarios PASS"
     },
     "G7_delivered": {
       "done": false,
