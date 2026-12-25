@@ -113,6 +113,6 @@ The member app on Android and iPhone, in one batch. The watch apps, the panel, H
 - Card: R-1288
 - Preview: yes: he sees a real build of all packages before anything lands
 - No new design: the same pages and the same layout; the look is judged on the real build (Preview: yes)
-- Removals: none
+- Removals: two small ones, told to the owner on 25 Dec 2026 under his words "For all polish decisions, go ahead and do it" (25 Dec 2026 19:54): F11, the number "Streak: 0 weeks" on Profile hides until the next workout; T6, the line "+45 kg more than previous" does not show on a day with a record. He sees both in the preview before it lands.
 - Critic review: goldfish-critic, 25 Dec 2026, 15 findings, all answered in review.md
 - Owner yes: "Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it." (25 Dec 2026 19:54 IST)
