@@ -29,6 +29,25 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 - runFlow: apple-signin-close.yaml
+# Run 51804353429 (TF-417; before it TF-202 and TF-315): the cloud iPhone gave the app no time in the background, so
+# iOS closed it and the app started again on the Workout tab. That is iOS, not the app: open the Plan page again, as a
+# member does. The strict check below stays the same.
+- extendedWaitUntil:
+    visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Which body parts do you want to train\\?$"
+    timeout: 30000
+    optional: true  # the strict check follows
+- runFlow:
+    when:
+      visible: "^Which body parts do you want to train\\?$"
+    commands:
+      - takeScreenshot: plus-life-01a-ios-closed-the-app
+      - openLink: "mettleup://plus"
+      - extendedWaitUntil:
+          visible: "^Open$|^Your plan$|^Get MettleUp Plus$"
+          timeout: 60000
+      - tapOn:
+          text: "^Open$"
+          optional: true
 - extendedWaitUntil:
     visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
     timeout: 20000
