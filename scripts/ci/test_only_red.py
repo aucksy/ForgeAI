@@ -118,6 +118,34 @@ class OnlyTheRedPartRunsAgain(unittest.TestCase):
         j = judge(whole, [old], {1: {}}, whole=many)
         self.assertEqual((j["item"], j["kept"]), (whole, {}))
 
+    def test_a_red_part_that_ran_beside_the_named_ones_is_not_lost(self):
+        # review 25 Dec 2026: the old run also ran u9 (piece 0-affected) and it was red; the repair run has noaffected
+        old, states = self.old, {1: RED1 | {"u9": "red"}}
+        j = judge(android(), [old], states, FLOW1)
+        self.assertEqual((j["result"], j["item"]["inputs"]["only"]), ("missing", "u1,u9,noaffected"))
+        new = run(2, j["item"]["title"], "success", "12", sha="new")
+        self.assertEqual(judge(android(), [old, new], states, FLOW1)["result"], "pass")
+        without = run(2, android("u1,noaffected")["title"], "success", "12", sha="new")
+        self.assertEqual(judge(android(), [old, without], states, FLOW1)["result"], "missing")
+
+    def test_too_many_parts_beside_the_named_ones_start_the_item_as_planned(self):
+        many = {f"u{n}": "none" for n in range(10, 60)}
+        j = judge(android(), [self.old], {1: RED1 | many}, FLOW1)
+        self.assertEqual((j["result"], j["item"], j["kept"], sorted(j["again"])), ("missing", android(), {}, PARTS))
+
+    def test_two_repairs_one_after_the_other(self):
+        second = run(2, android("u1,noaffected", key="c" * 12)["title"], at="12", sha="b")
+        j = judge(android(), [self.old, second], {1: RED1, 2: {"u1": "red"}}, FLOW1)
+        self.assertEqual((j["kept"], list(j["again"])), ({"u2": 1, "u3": 1}, ["u1"]))
+        third = run(3, android("u1,noaffected", key="d" * 12)["title"], at="13", sha="c")
+        j = judge(android(), [self.old, second, third], {1: RED1, 2: {"u1": "red"}, 3: {"u1": "green"}})
+        self.assertEqual((j["result"], j["kept"]), ("pass", {"u1": 3, "u2": 1, "u3": 1}))
+
+    def test_a_cancelled_newest_run_hides_an_older_green(self):
+        green, cut = run(1, android(key=OLD)["title"], "success", "09"), run(2, android(key="c" * 12)["title"], "cancelled")
+        j = judge(android(), [green, cut], read=lambda r: o.states_of(r, "owner", PARTS))
+        self.assertEqual((j["kept"], sorted(j["again"])), ({}, PARTS))
+
     def test_the_iphone_group_with_one_red_of_twenty(self):
         names = [f"ios-n{n}" for n in range(20)]
         states = {n: "green" for n in names} | {"ios-n7": "red"}
@@ -164,6 +192,13 @@ class WhichPartsAFlowTouches(unittest.TestCase):
     def test_a_deleted_flow_touches_only_its_old_callers(self):
         self.assertEqual(self.hit(["gone.yaml", "u3.yaml"], alive={QA + "u3.yaml"}), {"u3", "ua"})
 
+    def test_a_common_flow_that_main_changed_keeps_nothing(self):
+        self.assertIsNone(self.hit(["seed.yaml"], own=[]))
+        self.assertIsNone(self.hit([".maestro/ios/plus.yaml"], own=[], lane="ios"))
+
+    def test_a_deleted_flow_that_the_runner_still_names_touches_its_part(self):
+        self.assertEqual(self.hit(["u3.yaml"], alive=set(), parts=("u1", "u3")), {"u3"})
+
     def test_an_unknown_flow_that_only_main_changed_is_no_reason_to_start_all(self):
         self.assertEqual(self.hit(["new-one.yaml"], own=[], parts=("u1", "u2")), set())
 
@@ -172,11 +207,37 @@ class ReadingAnOldRun(unittest.TestCase):
     title = android(key=OLD)["title"]
 
     def read(self, log, conclusion="failure", parts=PARTS):
-        o.pg._PARTIALS.clear()
-        job = {"id": 9, "name": "device-qa (partial)", "conclusion": conclusion, "run_attempt": 1}
-        with mock.patch.object(o.pg, "run_jobs", lambda rid: [job]), \
-                mock.patch.object(o.pg, "job_log_or_none", lambda j: log):
-            return o.states_of(run(1, self.title, conclusion), "owner", parts)
+        logs = log if isinstance(log, dict) else {"partial": log}
+        return self.states({"partial": (parts, conclusion, logs["partial"])}, conclusion)
+
+    def states(self, pieces, conclusion="failure", report=""):
+        """pieces: {piece: (its parts, its job's end, its log)}"""
+        o.pg._ROUNDS.clear()
+        plan = '{"include": [%s]}' % ", ".join(
+            '{"shard": "%s", "parts": "", "only": "%s", "extra": ""}' % (s, " ".join(ps)) for s, (ps, _, _) in pieces.items())
+        jobs = [{"id": n, "name": n, "conclusion": "success"} for n in ("plan", "build")] + [
+            {"id": s, "name": f"device-qa ({s})", "conclusion": c, "run_attempt": 1} for s, (_, c, _) in pieces.items()] + [
+            {"id": "report", "name": "report", "conclusion": "failure"}]
+        texts = {"plan": plan, "report": report} | {s: log for s, (_, _, log) in pieces.items()}
+        with mock.patch.object(o.pg, "run_jobs", lambda rid: jobs), \
+                mock.patch.object(o.pg, "job_log", lambda jid: texts[jid]), \
+                mock.patch.object(o.pg, "job_log_or_none", lambda j: texts[j["id"]]):
+            return o.states_of(run(1, self.title, conclusion), "owner", PARTS)
+
+    def test_a_run_of_several_pieces_keeps_the_greens_of_each(self):
+        # review 25 Dec 2026: a part was "none" in the pieces that did not hold it, so nothing at all was kept
+        ok = "[qa] PART %s PASSED on its first try\n" + GREEN_END
+        got = self.states({"partial": (["u1"], "success", ok % "U1"), "partial-2": (["u2"], "success", ok % "U2"),
+                           "0-affected": (["u9"], "failure", "[qa] PART U9 FAILED TWICE\n" + GREEN_END)})
+        self.assertEqual(got, {"u1": "green", "u2": "green", "u9": "red"})
+
+    def test_a_red_part_the_runner_put_first_by_itself_is_seen(self):
+        log = "[qa] PART A FAILED\n[qa] PART U1 PASSED on its first try\n[qa] PART U2 FAILED TWICE\n" + GREEN_END
+        self.assertEqual(self.states({"partial": (["u1", "u2"], "failure", log)}), {"u1": "green", "u2": "red", "a": "red"})
+
+    def test_too_many_resets_prove_nothing(self):
+        self.assertEqual(self.states({"partial": (PARTS, "failure", self.LOG + GREEN_END)},
+                                     report="3 start-state resets in this round (more than 2)"), {})
 
     LOG = "[qa] PART U1 FAILED TWICE\n[qa] PART U2 PASSED on its first try\n[qa] FLAKY U3: red, then green\n"
 
@@ -191,7 +252,7 @@ class ReadingAnOldRun(unittest.TestCase):
 
     def test_a_log_that_is_gone_proves_nothing_and_a_limit_is_no_answer(self):
         def err(code):
-            return mock.patch.object(o.pg, "partial_records", mock.Mock(
+            return mock.patch.object(o.pg, "round_reader", mock.Mock(
                 side_effect=urllib.error.HTTPError("u", code, "x", None, None)))
         with err(410):
             self.assertEqual(o.states_of(run(1, self.title), "owner", PARTS), {})
@@ -242,6 +303,54 @@ class RealGit(unittest.TestCase):
             self.assertFalse(self.runs(self.base, self.save({p: "9\n"})).same(r), p)
         self.assertFalse(x.same(run(1, "t", sha="f" * 40)))
 
+    def test_a_branch_that_changes_only_flows_keeps_its_greens_too(self):
+        self.g("checkout", "-q", "--detach", self.base)
+        old = self.save({QA + "u1.yaml": "wrong\n"})
+        x = self.runs(self.base, self.save({QA + "u1.yaml": "right\n"}))
+        self.assertTrue(x.same(run(1, "t", sha=old)))
+        self.assertFalse(x.same(run(1, "t", sha=self.old)))   # that push changed the app
+        self.assertFalse(x.same(run(1, "t", sha=self.base)))  # nothing of the branch is in it
+
+    def test_a_changed_picture_or_a_changed_space_is_another_app(self):
+        with open("apps/mobile/p.png", "wb") as f:
+            f.write(b"\0one")
+        first = self.save({QA + "u1.yaml": "a\n"})
+        self.assertTrue(self.runs(self.base, self.save({QA + "u1.yaml": "b\n"})).same(run(1, "t", sha=first)))
+        with open("apps/mobile/p.png", "wb") as f:
+            f.write(b"\0two")
+        self.assertFalse(self.runs(self.base, self.save({QA + "u1.yaml": "c\n"})).same(run(1, "t", sha=first)))
+        self.g("checkout", "-q", "--detach", self.old)
+        x = self.runs(self.base, self.save({"apps/mobile/src/a.ts": "2 \n"}))
+        self.assertFalse(x.same(run(1, "t", sha=self.old)))
+
+    def test_a_network_fault_never_reads_as_another_app(self):
+        # review 25 Dec 2026: "not the same app" cancels a run that still goes, so a fault must stop the branch instead
+        x, r = self.runs(self.base, self.old), run(1, "t", sha="f" * 40)
+        self.g("remote", "add", "origin", "http://127.0.0.1:9/none")
+        self.assertRaises(land.LandError, x.same, r)
+
+    def test_a_whole_round_proves_only_the_parts_it_had(self):
+        lists = 'SHARDS = [("1", "u1 u2"), ("2", "none")]\nUAT_SPLIT = {"2": "u7"}\nGATE_SPLIT = {}\n'
+        sha = self.save({"scripts/ci/qa_shards.py": lists})
+        x = self.runs(self.base, sha)
+        self.assertEqual(x.round_of(sha), {"u1", "u2", "u7"})
+        r = run(1, "Device QA (owner phone, api 34) [land aaaaaaaaaaaa]", "success", sha=sha)
+        self.assertEqual(set(x.read(r, "owner", PARTS)), {"u1", "u2"})
+        self.assertIsNone(o.round_parts("SHARDS = make()"))
+
+    def test_few_calls_left_reads_no_red_run(self):
+        x, old = self.runs(self.base, self.old), run(1, android(key=OLD)["title"])
+        with mock.patch.dict(land.API, left=250), mock.patch.object(o, "states_of") as reader:
+            self.assertIsNone(x.read(old, "owner", PARTS))
+        reader.assert_not_called()
+
+    def test_a_log_costs_a_call(self):
+        x, old = self.runs(self.base, self.old), run(1, android(key=OLD)["title"])
+        with mock.patch.dict(land.API, left=900, calls=0), mock.patch.object(o.pg, "api_bytes", lambda p: b""), \
+                mock.patch.object(o, "states_of", lambda *a: o.pg.job_log(1) and {} or {}):
+            x.read(old, "owner", PARTS)
+            self.assertEqual((land.API["calls"], land.API["left"]), (1, 899))
+
     def test_a_rebase_in_between_keeps_the_app_and_sees_mains_flow_edit(self):
         self.g("checkout", "-q", "-b", "work", self.old)
         self.save({QA + "u1.yaml": "right\n"})
@@ -266,6 +375,10 @@ class RealGit(unittest.TestCase):
             with mock.patch.object(o, "states_of", return_value=RED1) as reader:
                 x.read(old, "owner", PARTS)
             self.assertEqual(reader.called, asked)
+        x.runs = {"w": [old, run(2, ios(["ios-x"])["title"], at="12", status="in_progress")]}
+        with mock.patch.object(o, "states_of", return_value=RED1) as reader:
+            x.read(old, "owner", PARTS)
+        self.assertTrue(reader.called)  # another phone's run says nothing about this one
 
 
 class TheRealFlowMap(unittest.TestCase):
@@ -277,6 +390,12 @@ class TheRealFlowMap(unittest.TestCase):
         self.assertEqual(set(got["ios"]), set(ftc.IOS_TRIAL))
         self.assertIn("ios-r917-join.yaml", got["ios"]["ios-r917"])
         self.assertTrue(got["journeys"])
+        self.assertIn("uat-f1.yaml", got["android"]["uf"])  # started inside uat_wp4b(), one part on a line
+        self.assertNotIn("uat-f1.yaml", got["outside_android"])
+        self.assertEqual(o.CHAIN, ftc.CHAIN)
+        self.assertTrue(set(got["android"]["b"]) <= set(got["android"]["r"]))  # r starts from what b leaves behind
+        with open(qa_shards.__file__, encoding="utf-8") as f:
+            self.assertEqual(o.round_parts(f.read()), qa_shards.whole_round_parts())
 
 
 if __name__ == "__main__":
