@@ -49,7 +49,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Check in$"
-- tapOn: "^Check in$"
+- tapOn:
+    id: "check-in"
 # in-view: the number question is the top of the check-in page as it opens
 - extendedWaitUntil:
     visible: "Type the mobile number your gym has for you[.] The app asks only once[.]"
@@ -66,7 +67,8 @@ appId: com.mettleup.app
       AWAY: "Type the mobile number your gym has for you[.] The app asks only once[.]"
       NEXT: "^Check in$"
 # in-view: step-ios-numpad-close.yaml ends with this button in the middle of the screen
-- tapOn: "^Check in$"
+- tapOn:
+    id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top
 - extendedWaitUntil:
     visible: "First check-in: go to the front desk and ask them to confirm your mobile number[.].*"
@@ -90,7 +92,8 @@ appId: com.mettleup.app
       LINE: ${LINE_URL}
       DO: "stall"
 # in-view: sub-find.yaml centred this button before the picture; the script does not touch the phone
-- tapOn: "^Check in$"
+- tapOn:
+    id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top
 - extendedWaitUntil:
     visible: "We could not reach the gym[.] Wait a moment, then tap Check in[.]"
@@ -108,7 +111,8 @@ appId: com.mettleup.app
       LINE: ${LINE_URL}
       DO: "open"
 # in-view: sub-see.yaml checked this button before the picture; the script does not touch the phone
-- tapOn: "^Check in$"
+- tapOn:
+    id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top
 - extendedWaitUntil:
     visible: "You're checked in at [0-9]{1,2}:[0-9]{2} [ap]m"
