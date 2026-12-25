@@ -185,3 +185,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
   panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
   are otherwise the same.
+- 25 Dec 2026, F597: the chat coach takes "lat pull" as Lat Pulldown; it takes Behind-the-Neck Lat Pulldown only when the
+  words say neck or behind. No new data goes to any AI.

@@ -39,6 +39,13 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- F597/F603 exercises-and-pictures, part 1 (openspec/changes/exercises-and-pictures; Android and iPhone), built on
+  build/exercises-and-pictures, not on main yet: 20 new exercises, 78 new pictures (59 for exercises that were there; 51 of the 78 are our own drawings),
+  corrected pictures for 16 exercises that had a wrong one,
+  search words of the machines, "During the exercise" under a picture of a moving exercise, and the library update repairs
+  raw names. The two T-bar machines have their pictures (his yes, 25 Dec 2026). After the release: website number 402 -> 422 (task 9.2).
+  What's new draft: "The app has 20 new exercises, like the Smith Machine Romanian Deadlift. 59 more exercises now have new
+  pictures, like the Chest-Supported T-Bar Row, and the pictures of 16 others are corrected. To see them, open Profile and tap Exercises."
 - R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
   rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
