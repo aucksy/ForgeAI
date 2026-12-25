@@ -22,7 +22,7 @@ import { uuid } from '@/lib/uuid';
 import { getProfileExtras, setProfileExtras, turnProfilePhoto } from '../db/profileExtras';
 import { filesGone } from './filesGone';
 import { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_LONG_SIDE, PROFILE_BACKUP_MAX_BYTES, PROFILE_BACKUP_NAME, shrinkPhoto } from './photoBackup';
-import { rebasePath } from './photoPaths';
+import { presentDocDir, rebasePath } from './photoPaths';
 import { photoExtension } from './progressPhotos';
 
 export const PROFILE_PHOTO_FOLDER = 'profile-photo/';
@@ -52,7 +52,9 @@ export interface ProfilePhotoDeps {
 export async function keepProfilePhoto(asset: { uri: string }, d: ProfilePhotoDeps): Promise<string> {
   await d.mkdir(d.dir).catch(() => undefined);
   const dest = `${d.dir}${d.newId()}.${photoExtension(asset.uri)}`;
-  const before = await d.previous().catch(() => null);
+  const saved = await d.previous().catch(() => null);
+  // R-1152: the row may still hold the app's old folder (the address step at the start failed).
+  const before = saved && rebasePath(saved, d.dir.slice(0, -PROFILE_PHOTO_FOLDER.length));
   await d.copy(asset.uri, dest);
   try {
     await d.save(dest);
@@ -293,8 +295,9 @@ export async function keepPendingProfilePhoto(): Promise<string | null> {
 
 /** Remove the photo: the path first, then the file and its backup copy (R-917). */
 export async function removeProfilePhoto(): Promise<void> {
-  const before = (await getProfileExtras()).photoUri;
+  const saved = (await getProfileExtras()).photoUri;
   await setProfileExtras({ photoUri: null });
-  if (before && isOwnProfilePhoto(before)) await FileSystem.deleteAsync(before, { idempotent: true }).catch(() => undefined);
+  const before = saved && rebasePath(saved, presentDocDir()); // R-1152: as in keepProfilePhoto
+  if (before && isOwnProfilePhoto(before)) await FileSystem.deleteAsync(before, { idempotent: true }).catch((e: unknown) => console.warn('[ForgeErr] profile photo: its file stays', e));
   await renewProfileCopy({ photo: null });
 }

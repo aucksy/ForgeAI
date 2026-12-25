@@ -26,6 +26,7 @@ import { tempPictureDirs } from '@/lib/tempPictures';
 import { uuid } from '@/lib/uuid';
 
 import { backupNames } from './photoBackupPlan';
+import { presentDocDir, rebasePath } from './photoPaths';
 
 export interface ProgressPhoto {
   id: string;
@@ -190,7 +191,9 @@ export async function keepPendingPhoto(): Promise<ProgressPhoto | null> {
  */
 export async function deleteProgressPhoto(photo: Pick<ProgressPhoto, 'id' | 'uri'>): Promise<void> {
   await enqueueWrite(() => getDb().runAsync('DELETE FROM progress_photos WHERE id = ?', [photo.id]));
-  if (isOwnPhotoPath(photo.uri)) await FileSystem.deleteAsync(photo.uri, { idempotent: true }).catch(() => undefined);
+  // R-1152: the row may still hold the app's old folder (the address step at the start failed).
+  const here = rebasePath(photo.uri, presentDocDir());
+  if (isOwnPhotoPath(here)) await FileSystem.deleteAsync(here, { idempotent: true }).catch((e: unknown) => console.warn('[ForgeErr] progress photo: its file stays', e));
   if (FileSystem.documentDirectory) {
     for (const name of backupNames(photo.id, photo.uri)) {
       await FileSystem.deleteAsync(`${FileSystem.documentDirectory}photo-backup/${name}`, { idempotent: true }).catch(() => undefined);

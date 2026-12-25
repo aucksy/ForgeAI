@@ -170,7 +170,8 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
     const failed = await runEraseSteps(fileEraseSteps(fs));
     expect(failed).toEqual(['progress-photos']);
     await keepEraseLeft(failed, fs);
-    expect(note()).toEqual({ steps: [], files: ['docs/progress-photos/a.jpg', 'docs/progress-photos/b.jpg'] });
+    // R-1152: folder and name only, never the whole address (the phone may move the app's folder).
+    expect(note()).toEqual({ steps: [], files: ['progress-photos/a.jpg', 'progress-photos/b.jpg'] });
   });
 
   it('a folder that cannot even be read keeps the step name instead', async () => {
@@ -193,7 +194,7 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
     mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: [], files: ['docs/progress-photos/a.jpg', 'docs/progress-photos/b.jpg'] }));
     const fs = phoneFiles({}, ['b.jpg']);
     await retryEraseLeft({ hasProfile: false, fs });
-    expect(note()).toEqual({ steps: [], files: ['docs/progress-photos/b.jpg'] });
+    expect(note()).toEqual({ steps: [], files: ['progress-photos/b.jpg'] });
     expect(String(warn.mock.calls.at(-1)?.[0])).toMatch(/^\[ForgeErr\]/);
   });
 
@@ -247,6 +248,60 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
     mem.set(ERASE_LEFT_KEY, 'not json');
     await expect(retryEraseLeft({ hasProfile: false, fs })).resolves.toBeUndefined();
     expect(note()).toBeNull();
+  });
+});
+
+describe("R-1152: the old files are found after the phone moved the app's folder", () => {
+  const OLD = 'file:///var/mobile/Containers/Data/Application/AAAA-1111/Documents/';
+  const NEW = 'file:///var/mobile/Containers/Data/Application/BBBB-2222/Documents/';
+  const ALL = ['exercise-media/', 'workout-photos/', 'progress-photos/', 'photo-backup/', 'profile-photo/', 'profile-backup/'];
+  /** The stand-in phone with its documents folder at `docs`; one old file in each photo folder. */
+  const phoneAt = (docs: string | null) => ({ ...phoneFiles(Object.fromEntries(ALL.map((f) => [`${docs ?? ''}${f}`, ['old.jpg']]))), documentDirectory: docs });
+
+  it('the erase notes folder and name; after the move the next start deletes them, in every photo folder', async () => {
+    await keepEraseLeft(['exercise-media', 'workout-photos', 'progress-photos'], phoneAt(OLD));
+    expect(note()).toEqual({ steps: [], files: ALL.map((f) => `${f}old.jpg`) });
+    const fs = phoneAt(NEW);
+    await retryEraseLeft({ hasProfile: true, fs });
+    expect(fs.deleted).toEqual(ALL.map((f) => `${NEW}${f}old.jpg`));
+    expect(note()).toBeNull();
+  });
+
+  it('a note of an older version, with whole addresses, works too', async () => {
+    mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: [], files: ALL.map((f) => `${OLD}${f}old.jpg`) }));
+    const fs = phoneAt(NEW);
+    await retryEraseLeft({ hasProfile: true, fs });
+    expect(fs.deleted).toEqual(ALL.map((f) => `${NEW}${f}old.jpg`));
+    expect(note()).toBeNull();
+  });
+
+  it('Android, the folder did not move: a whole address is deleted at that same address', async () => {
+    const docs = 'file:///data/user/0/com.mettleup.app/files/';
+    mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: [], files: [`${docs}photo-backup/old.jpg`] }));
+    const fs = phoneAt(docs);
+    await retryEraseLeft({ hasProfile: true, fs });
+    expect(fs.deleted).toEqual([`${docs}photo-backup/old.jpg`]);
+  });
+
+  it('a line that is not one file in a photo folder deletes nothing, is dropped and is logged', async () => {
+    const bad = ['', '../other.db', 'SQLite/forgeai.db', `${NEW}SQLite/forgeai.db`, 'progress-photos/', 'progress-photos/.', 'progress-photos/..', 'progress-photos/../SQLite/forgeai.db', 'progress-photos/%2e%2e', 'progress-photos/..%2FSQLite', 'progress-photos/sub/a.jpg', 'my-progress-photos/a.jpg'];
+    for (const line of bad) {
+      mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: [], files: [line] }));
+      const before = warn.mock.calls.length;
+      const fs = phoneAt(NEW);
+      await retryEraseLeft({ hasProfile: false, fs });
+      expect([line, fs.deleted]).toEqual([line, []]);
+      expect(note()).toBeNull();
+      expect(warn.mock.calls.length).toBe(before + 1);
+    }
+  });
+
+  it('the documents folder is not known at this start: nothing is deleted and the note stays', async () => {
+    mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: [], files: ['progress-photos/old.jpg'] }));
+    const fs = phoneAt(null);
+    await retryEraseLeft({ hasProfile: false, fs });
+    expect(fs.deleted).toEqual([]);
+    expect(note()).toEqual({ steps: [], files: ['progress-photos/old.jpg'] });
   });
 });
 

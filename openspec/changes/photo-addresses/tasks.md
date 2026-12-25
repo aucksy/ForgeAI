@@ -18,8 +18,15 @@ Read design.md first. Paths are under `apps/mobile/`. Laptop: one small test fil
 - [x] 2.6 The base of the Saturday batch (25 Dec): two helpers of another branch were missing there. `src/db/oneStep.ts` is added, the same file as on that branch; `repairFailed` is added in `onboardingStore.ts`. Proof: test 1.1.
   - State: without them 10 of 17 cases passed, and a failed address step stopped the start of the app. With them 17 of 17 (25 Dec). `test/allOrNothing.test.ts` is not on this base (it belongs to the other branch), so it did not run here.
 
+Repairs after the fresh review (25 Dec 2026, on the third batch; design.md D8). Laptop runs of one test file at a time.
+
+- [x] 2.7 The note of an erase that did not finish: `src/onboarding/eraseDevice.ts`. Proof: `test/onboarding/eraseQuietRetry.test.ts`, 34 of 40 on the old code, 40 of 40 with the change (5 new cases, 2 with the new short form); negative: a line that is not one file in a photo folder deletes nothing.
+- [x] 2.8 A photo deleted or replaced after a failed step: `progressPhotos.ts`, `workoutPhotos.ts`, `exerciseMedia.ts`, `profilePhoto.ts` in `src/tracker/services/`. Proof: test 1.1, 21 of 27 on the old code (the 6 delete cases red), 27 of 27 with the change; negative: an address outside the photo folder of its kind deletes no file.
+- [x] 2.9 The missing case "the address step fails after a restore" in test 1.1. Proof: green on the present code (the code was right). With the failure swallowed on purpose in `clearMissingExerciseMedia` the case is red (25 of 27); the code was then put back.
+
 ## 3. Landing and proof
 
+- [ ] 3.7 Before land/: the cloud suite and the type check are green on the commit that holds 2.7 to 2.9, and a fresh helper checks rows 13 and 17 to 20 of verify.md. Proof: the CI run id in verify.md.
 - [ ] 3.0 Before land/: the six neighbour tests that did not run on the laptop (named under 2.5) are green in the cloud suite: `.github/workflows/ci.yml` on the branch that holds the commit. Proof: the CI run id in verify.md.
 - [ ] 3.1 (the line and the row are written, 25 Dec) The main chat puts the commit on its landing branch with one line in `PROGRESS.md` and row F327 in `docs/OWNER-INBOX.md`. Proof: the CI run id with the unit tests and the type check green, in verify.md.
 - [ ] 3.2 iPhone proof, trial name `ios-r1152-photos`, step `ios_photos`, exactly as in design.md, "iPhone proof". Files: `.github/workflows/ios.yml` (the step, `TRIAL_NAMES`, the group `update`, the set `trial_only`, the words of the input `only`), new `apps/mobile/qa/ios-r1152-photos.yaml`, `scripts/ci/flows_to_check.py` and `scripts/ci/whole-run-allowlist.json` (one line each, beside `ios-update`). Proof: two runs in one try-out round on `lab/photo-addresses`: green with the change, and red at "addresses" with the input `photos_old_addresses`; the four pictures read.

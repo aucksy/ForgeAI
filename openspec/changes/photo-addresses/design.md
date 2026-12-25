@@ -25,6 +25,11 @@ Four columns hold a full address: `progress_photos.uri`, `workout_photos.uri`, `
 
 **D7. Side effect that is accepted.** A new address of an exercise photo counts as a change of that exercise (trigger `tc_exercises_upd`), so its records are worked out again one time after a move. The result is the same.
 
+**D8. Places the first plan missed (fresh review, 25 Dec 2026).** Two more kinds of saved address were compared with a folder or used as they were:
+- *The note of an erase that did not finish* (`src/onboarding/eraseDevice.ts`, `ERASE_LEFT_KEY`) held whole addresses. It now holds `<folder>/<name>`, for all six photo folders (also `photo-backup/` and `profile-backup/`); the address is built at the time of the delete. A note of an older version works: only its folder and name count. A line that does not name one file directly in a photo folder (`..`, a further `/`, no name) deletes nothing, is dropped and is logged. No known documents folder: the note stays for the next start.
+- *Deleting a photo after a failed step*: `deleteProgressPhoto`, `deleteFiles` (`workoutPhotos.ts`), `deleteKeptMedia`, `keepProfilePhoto` and `removeProfilePhoto` call `rebasePath` before the folder check. The check itself stays, so nothing outside the photo's own folder is deleted.
+- *Known and left as it is:* after a failed step, `src/backup/backupCollect.ts` looks for each photo at its saved address, so a backup made before the next start has no photos. That folder belongs to another change.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Proof |
@@ -33,6 +38,7 @@ Four columns hold a full address: `progress_photos.uri`, `workout_photos.uri`, `
 | `exerciseMedia.ts`, `backupStore.ts` | Google Drive restore and its undo | still works: Google Drive restore and its undo | test/backup/driveBackup.test.ts, test/cloud/undoRestore.test.ts |
 | `photoBackup.ts` | progress photos after a reinstall | still works: progress photos after a reinstall | test/tracker/auditPhase5Body.test.ts, test/tracker/auditPhase5Fixes.test.ts |
 | `profilePhoto.ts` | profile photo after a reinstall | still works: profile photo after a reinstall | test/tracker/profileBackupR917.test.ts |
+| `eraseDevice.ts`, the delete functions of the four photo kinds | erase all data, start over, delete or replace a photo | still works: erase all data | test/onboarding/eraseQuietRetry.test.ts, test/onboarding/eraseLeftBehind.test.ts, test/tracker/profilePhoto.test.ts |
 | `activeWorkoutStore.ts` | open workout after a restart | still works: open workout after a restart | test/tracker/draftUnread.test.ts |
 
 ## Who sees what

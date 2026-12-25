@@ -16,7 +16,7 @@ import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 
 import { filesGone } from './filesGone';
-import { rebasePhotoPaths } from './photoPaths';
+import { presentDocDir, rebasePath, rebasePhotoPaths } from './photoPaths';
 
 export interface PickedMedia {
   uri: string;
@@ -111,8 +111,11 @@ export async function keepPendingMedia(forExercise?: string): Promise<PickedMedi
 
 /** Remove a file this module copied in (never anything outside its own folder). */
 export async function deleteKeptMedia(uri: string | null | undefined): Promise<void> {
-  if (!uri || !uri.startsWith(DIR)) return;
-  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+  if (!uri) return;
+  // R-1152: the row may still hold the app's old folder (the address step at the start failed).
+  const here = rebasePath(uri, presentDocDir());
+  if (!here.startsWith(DIR)) return;
+  await FileSystem.deleteAsync(here, { idempotent: true }).catch((e: unknown) => console.warn('[ForgeErr] exercise photo: its file stays', e));
 }
 
 /**

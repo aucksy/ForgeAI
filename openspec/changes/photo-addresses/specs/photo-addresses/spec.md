@@ -36,6 +36,10 @@ When the database refuses the step, the app SHALL open, SHALL keep every row and
 - **WHEN** one of the addresses cannot be written
 - **THEN** no address changes, the failure is logged, the app opens, no photo is removed, and the next start puts all right
 
+#### Scenario: Photo deleted after a failed step
+- **WHEN** the folder moved, the step failed, and the member deletes or replaces a photo of any kind
+- **THEN** its file is deleted from the phone too, and no file outside that kind's photo folder is deleted
+
 #### Scenario: Small copies after a failed step
 - **WHEN** the step failed, and small copies of the progress photo and the profile photo are on the phone
 - **THEN** the full photos come back in their places, not the small copies
@@ -47,6 +51,21 @@ When the database refuses the step, the app SHALL open, SHALL keep every row and
 #### Scenario: still works: profile photo after a reinstall
 - **WHEN** the profile photo's file is gone and only its small copy is here
 - **THEN** the small copy comes back as before
+
+### Requirement: An erase that did not finish finds its old photos after a move
+The app SHALL note an old photo file by its photo folder and name, and SHALL delete it from the app's present folder at the next start.
+
+#### Scenario: Old photos of an erase after a move
+- **WHEN** an erase could not delete photo files, and the folder moved before the next start
+- **THEN** those files are deleted at that start, also when an older version wrote the note
+
+#### Scenario: Wrong line in the erase note
+- **WHEN** a line of the note does not name one file directly in a photo folder
+- **THEN** nothing is deleted for it, it is dropped, and this is logged
+
+#### Scenario: still works: erase all data
+- **WHEN** the folder did not move
+- **THEN** the same old files are deleted at the next start as before, and no file of a new member
 
 ### Requirement: A Drive restore and its undo keep the photos of this phone
 After a restore from Google Drive and after its undo, the app SHALL put the addresses right before it clears exercise photos that are not on this phone.

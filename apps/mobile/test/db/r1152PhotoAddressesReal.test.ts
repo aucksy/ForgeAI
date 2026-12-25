@@ -126,11 +126,11 @@ async function start() {
   return useOnboarding.getState().status;
 }
 
-/** The database refuses to write a new address of a workout photo. */
-function refuseAddresses(): () => void {
+/** The database refuses to write a new address of a workout photo (or of another table's photo). */
+function refuseAddresses(write = 'UPDATE workout_photos SET uri = ?'): () => void {
   const real = db.runAsync.bind(db);
   db.runAsync = (async (sql: string, ...p: unknown[]) => {
-    if (sql.startsWith('UPDATE workout_photos SET uri')) throw new Error('disk I/O error (code 10)');
+    if (sql.startsWith(write)) throw new Error('disk I/O error (code 10)');
     return (real as (s: string, ...x: unknown[]) => Promise<unknown>)(sql, ...p);
   }) as typeof db.runAsync;
   return () => {
@@ -250,6 +250,86 @@ describe('the address step fails', () => {
   });
 });
 
+describe('a photo is deleted while the rows still hold the old folder', () => {
+  /** The folder moved and the address step failed: the rows name the old folder. */
+  async function stepFailed(): Promise<void> {
+    await memberWithPhotos(OLD);
+    folderMoves();
+    refuseAddresses();
+    await start();
+    expect(addresses()).toEqual(at(OLD));
+  }
+  const left = (): string[] => [...phone.files.keys()].filter((k) => at(NEW).includes(k));
+
+  it('a progress photo leaves the phone, with its small copy', async () => {
+    await stepFailed();
+    phone.files.set(`${NEW}photo-backup/p1.jpg`, 'small');
+    await (await import('@/tracker/services/progressPhotos')).deleteProgressPhoto({ id: 'p1', uri: addresses()[0] as string });
+    expect(left()).toEqual([NEW + NAMES.workout, NEW + NAMES.exercise, NEW + NAMES.profile]);
+    expect(inside(`${NEW}photo-backup/`)).toEqual([]);
+  });
+
+  it('a workout photo leaves the phone', async () => {
+    await stepFailed();
+    await (await import('@/tracker/services/workoutPhotos')).deleteWorkoutPhoto({ id: 'w1', uri: addresses()[1] as string });
+    expect(left()).toEqual([NEW + NAMES.progress, NEW + NAMES.exercise, NEW + NAMES.profile]);
+  });
+
+  it('the photos of a deleted workout leave the phone', async () => {
+    await stepFailed();
+    await (await import('@/tracker/services/workoutPhotos')).removeWorkoutPhotos(workout);
+    expect(left()).toEqual([NEW + NAMES.progress, NEW + NAMES.exercise, NEW + NAMES.profile]);
+  });
+
+  it('an exercise photo leaves the phone', async () => {
+    await stepFailed();
+    await (await import('@/tracker/services/exerciseMedia')).deleteKeptMedia(addresses()[2]);
+    expect(left()).toEqual([NEW + NAMES.progress, NEW + NAMES.workout, NEW + NAMES.profile]);
+  });
+
+  it('a removed profile photo leaves the phone', async () => {
+    await stepFailed();
+    await (await import('@/tracker/services/profilePhoto')).removeProfilePhoto();
+    expect(left()).toEqual([NEW + NAMES.progress, NEW + NAMES.workout, NEW + NAMES.exercise]);
+  });
+
+  it('a new profile photo takes the old one away', async () => {
+    await stepFailed();
+    phone.files.set('file:///cache/ImagePicker/n.jpg', 'new face');
+    const fs = await import('expo-file-system/legacy');
+    await (await import('@/tracker/services/profilePhoto')).keepProfilePhoto(
+      { uri: 'file:///cache/ImagePicker/n.jpg' },
+      {
+        dir: `${NEW}profile-photo/`,
+        cacheDir: 'file:///cache/',
+        mkdir: async () => undefined,
+        copy: (from, to) => fs.copyAsync({ from, to }),
+        remove: (uri) => fs.deleteAsync(uri),
+        previous: async () => addresses()[3] ?? null,
+        save: async () => undefined,
+        newId: () => 'new',
+      },
+    );
+    expect(inside(`${NEW}profile-photo/`)).toEqual([`${NEW}profile-photo/new.jpg`]);
+  });
+
+  it('an address outside the photo folder of its kind deletes no file', async () => {
+    await stepFailed();
+    const gallery = 'file:///var/mobile/Media/DCIM/a.jpg';
+    phone.files.set(gallery, 'x');
+    const { deleteProgressPhoto } = await import('@/tracker/services/progressPhotos');
+    const { deleteWorkoutPhoto } = await import('@/tracker/services/workoutPhotos');
+    const { deleteKeptMedia } = await import('@/tracker/services/exerciseMedia');
+    for (const uri of [gallery, OLD + NAMES.profile, `${OLD}progress-photos/sub/a.jpg`]) {
+      await deleteProgressPhoto({ id: 'none', uri });
+      await deleteWorkoutPhoto({ id: 'none', uri });
+      await deleteKeptMedia(uri);
+    }
+    expect(left()).toEqual(at(NEW));
+    expect(phone.files.has(gallery)).toBe(true);
+  });
+});
+
 describe('after the addresses are right', () => {
   it('a photo that the member deletes leaves the phone, each kind', async () => {
     await memberWithPhotos(OLD);
@@ -350,6 +430,26 @@ describe('a restore from Google Drive and its undo', () => {
     phone.files.delete(OLD + NAMES.exercise);
     await restored();
     expect(addresses()[2]).toBeNull();
+  });
+
+  it('the address step fails after a restore: no photo is cleared, it is logged, and the next start puts all right', async () => {
+    await memberWithPhotos(OLD);
+    const { exportSnapshot } = await import('@/cloud/snapshot');
+    const json = await exportSnapshot();
+    folderMoves();
+    await start();
+    const { describeSnapshot, parseSnapshot } = await import('@/cloud/snapshot');
+    const { useBackup } = await import('@/store/backupStore');
+    useBackup.setState({ found: { ...describeSnapshot(parseSnapshot(json)), json } });
+    const heal = refuseAddresses('UPDATE exercises SET media_uri = ? WHERE media_uri = ?');
+    warned = [];
+    expect(await useBackup.getState().restoreFound()).toBe(true);
+    expect(addresses()[2]).toBe(OLD + NAMES.exercise);
+    expect(warned.join('\n')).toContain('the photo addresses were not put right');
+    for (const f of at(NEW)) expect(phone.files.has(f)).toBe(true);
+    heal();
+    await start();
+    expect(addresses()).toEqual(at(NEW));
   });
 
   it('the address step fails: no photo is cleared, and it is logged', async () => {
