@@ -7,9 +7,9 @@
 
 ## 2. Gym panel (apps/dashboard)
 - [x] 2.1 `src/crm/logic/helpHistory.ts` and `src/crm/logic/feedback.ts` (design B1 to B5): replies list, mineItemsFrom, joinServerList, read marks, syncHelp, the retry's sender, the gym code, the event. The old test "nothing about the gym" now reads: without a sign-in key nothing about the gym; with one, only its code. Proof: `test/crm/feedback.test.ts` and `test/crm/helpHistory.test.ts`.
-- [ ] 2.2 `src/crm/ui/useHelpReplies.ts`, `src/crm/ui/WhatsNew.tsx`, `src/crm/ui/screens/Feedback.tsx` (design B5 to B7, C; Hinglish in `src/crm/lang`). `src/crm/logic/bellGroups.ts` only when its count needs it. Update `e2e/r1123-help-person-uat.spec.mjs` (the empty sentence, an answer for `/api/help/mine`). Proof: new `e2e/r1320-replies-uat.spec.mjs` at 360 and 1280: ask on browser 1, reply, second browser shows it, the dot alone and beside a number, the bell line, "Read the reply" opens Help and feedback, then no dot; signed out and in again = still read; two replies; shared computer; sign out while the list is read.
-- [ ] 2.3 Words: help article, What's new entry, privacy notice part E in English and Hindi, `docs/legal/data-flows.json` row help-feedback, `docs/legal/no-tick-needed.json`. Proof: `deploy/panel/helpArticles.test.mjs`, `test/crm/whatsNew.test.ts`, `python -X utf8 scripts/legal_pages.py --check`.
-- [ ] 2.4 `docs/system-map`: rows F-panel-help-per-person, F-server-113, F-hq-123; `docs/changes/R-1320.json`; tracker row R-850.
+- [x] 2.2 `src/crm/ui/useHelpReplies.ts`, `src/crm/ui/WhatsNew.tsx`, `src/crm/ui/screens/Feedback.tsx` (design B5 to B7, C; Hinglish in `src/crm/lang`). `src/crm/logic/bellGroups.ts` only when its count needs it. Update `e2e/r1123-help-person-uat.spec.mjs` (the empty sentence, an answer for `/api/help/mine`). Proof: new `e2e/r1320-replies-uat.spec.mjs` at 360 and 1280: ask on browser 1, reply, second browser shows it, the dot alone and beside a number, the bell line, "Read the reply" opens Help and feedback, then no dot; signed out and in again = still read; two replies; shared computer; sign out while the list is read.
+- [x] 2.3 Words: help article, What's new entry, privacy notice part E in English and Hindi, `docs/legal/data-flows.json` row help-feedback, `docs/legal/no-tick-needed.json`. Proof: `deploy/panel/helpArticles.test.mjs`, `test/crm/whatsNew.test.ts`, `python -X utf8 scripts/legal_pages.py --check`.
+- [x] 2.4 `docs/system-map`: rows F-panel-help-per-person, F-server-113, F-hq-123; `docs/changes/R-1320.json`; tracker row R-850.
 
 ## 3. Proof
 - [ ] 3.1 Cloud run green, run id.
@@ -28,3 +28,8 @@
 - 2.1: a question sent again after the person's number took the old number's place lies under the old number. That number is then kept again, so the next look moves the question.
 - 2.1: a question that waits to be sent again is remembered per person and gym, so a try in one branch never gives its number to another branch.
 - 2.1: more than 30 questions: a question of this browser that the server did not return always stays (design B2), so it can take the place of one of the oldest questions of the server.
+- 2.2: a dot with no number stands where the news dot stands (top right); beside a number the dot stands at the top left of the bell. `bellGroups.ts` did not change.
+- 2.2: when there are two or more replies, "New" stands on the newest one only.
+- 2.2: the pretend help box for browser tests is `installHelpBox` in `e2e/support.mjs`. Both help specs use it.
+- 2.2: "Read the reply" opens Help and feedback at its top. The reply stands lower on the page, under the message box and the videos. The pictures (3.2) must say if that is good enough.
+- 2.3: the privacy notice and What's new carry 28 Dec 2026. When the panel goes live on another day, both dates move, and the entry in `no-tick-needed.json` with them (its fingerprints too).

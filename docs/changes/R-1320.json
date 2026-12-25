@@ -13,6 +13,7 @@
   "file_boundary": [
     "apps/dashboard/e2e/r1123-help-person-uat.spec.mjs",
     "apps/dashboard/e2e/r1320-replies-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
     "apps/dashboard/public/privacy.html",
     "apps/dashboard/src/crm/lang",
     "apps/dashboard/src/crm/logic/bellGroups.ts",
@@ -24,6 +25,7 @@
     "apps/dashboard/src/crm/ui/useHelpReplies.ts",
     "apps/dashboard/test/crm/feedback.test.ts",
     "apps/dashboard/test/crm/helpHistory.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "apps/hq/public/app.js",
     "apps/hq/public/logic.js",
@@ -76,8 +78,8 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "sections 1 and 2 of openspec/changes/replies-reach-the-person/tasks.md; small tests on the laptop green (help, helpArticles, feedback, helpHistory, hinglish, whatsNew, legalPages, bellGroups); no cloud run yet (task 3.1)"
     },
     "G5_review": {
       "done": false,
