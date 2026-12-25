@@ -63,24 +63,62 @@
       "evidence": "No new screen and no new word on a screen"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Two critic readings on 24 Dec 2026, all finds answered (not needed in the Standard lane)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Written; no cloud run yet"
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. ownOverNewest.test.ts and e2e/other-forms-own-fields.spec.mjs: they use functions that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Written; no cloud run yet"
+      "done": true,
+      "evidence": "All eleven forms; green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: two fresh reviewers, 24 Dec 2026; 1 MUST and 2 SHOULD, all repaired, no MUST left. The 6 pictures r1205-*.png of run 51793409350 read by a fresh reader on 25 Dec 2026: 0 P1",
+      "feel_findings": [
+        {
+          "screen": "Gym timings",
+          "what": "After a failed save the message stood outside the phone screen",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Your web page",
+          "what": "\"Saved.\" is still on the screen beside \"Needs internet\" or the red error",
+          "status": "not_a_problem",
+          "why": "It belongs to the save just before, which was real (the test reads the server), and goes away by itself after 3 seconds."
+        },
+        {
+          "screen": "Your web page",
+          "what": "The picture without internet does not show the typed city",
+          "status": "not_a_problem",
+          "why": "The Saved message lies on the box in the picture. The browser test reads the box: the typed city is there, and nothing was sent."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "The Saved message covers the Save button for a moment",
+          "status": "not_a_problem",
+          "why": "It goes away by itself after 3 seconds."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "The days stand as \"7, 3, 0, -3\"",
+          "status": "not_a_problem",
+          "why": "Old way of this page, with its explanation beside it. This card changes no word."
+        },
+        {
+          "screen": "Your web page",
+          "what": "The words speak of a tick box above the button \"Turn my page on\"",
+          "status": "not_a_problem",
+          "why": "Both ways work and give the same result. This card changes no word."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "OPEN: 11 rows are PARTLY, and two of them are about records of members. (1) The row on the saved record is checked for reminders and timings only, not for the other eight kinds. (2) Four of the kinds are not followed to the member app. The other nine: Save after a put back (web page only); a problem from both devices on the screen; an answer that cannot be read; the words and the time limit on a slow network; which photos stay and 8 ticks; the meals of a diet plan as one detail; the one link; branding opened by the front desk; the birthday switch in the AI Assistant. Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. 27 PASS, 11 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

@@ -77,20 +77,46 @@
    "evidence": "openspec/changes/watch-no-set-number/review.md: fresh critic, 24 Dec 2026, 2 P1, 1 P2, 5 P3 and 4 P4, all answered in the plan"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red on purpose in wear-build 51686080342 (only the planned tests: a page says which set it is); green in 51690106591 and in 51750222977"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
    "done": false,
-   "evidence": ""
+   "evidence": "code: openspec/changes/watch-no-set-number/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026) and openspec/changes/watch-no-set-number/pictures-review.md. 2 find(s) on a page of this card stand open, so this gate is not done",
+   "feel_findings": [
+    {
+     "screen": "Watch: next set",
+     "what": "\"Saved\" over the numbers of the next set can be read as \"this set is done\"",
+     "status": "open",
+     "note": "Right. Repaired in R-1274 (\"Saved, Next set\"), which is not on main"
+    },
+    {
+     "screen": "Watch: next set",
+     "what": "\"New exercise\" is faint on the dim screen",
+     "status": "open",
+     "note": "Right. Repaired in R-1274, which is not on main"
+    },
+    {
+     "screen": "Watch: Rest is over",
+     "what": "It says New exercise, not which one",
+     "status": "not_a_problem",
+     "why": "The next page shows the name after 5 seconds at most, and the label is the choice of the owner"
+    },
+    {
+     "screen": "Watch: next set",
+     "what": "Saving is thin and grey",
+     "status": "not_a_problem",
+     "why": "It shows for less than a second; a white word would flash at each set"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/watch-no-set-number/verify.md: 22 scenarios, 21 PASS. Still open: the 11 pictures of the website and the store are ready, and go live with the release (row 11). Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
@@ -98,5 +124,11 @@
   }
  },
  "escapes": [],
- "commits": ["ecffa2706", "78136ffa0", "90ccf5cd5", "821365b53", "6c9722ff9"]
+ "commits": [
+  "ecffa2706",
+  "78136ffa0",
+  "90ccf5cd5",
+  "821365b53",
+  "6c9722ff9"
+ ]
 }
