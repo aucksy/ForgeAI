@@ -545,9 +545,11 @@ def legs_checks(rows, start, end, jump, up, down, move):
 # ---- presses and flies on a bench, flat or inclined, with a bar or two dumbbells (25 Dec 2026); numbers from curl_frame plus the trunk's own frame ----
 
 # bench = angle of the back pad (deg); feet = place of the hand at the bottom, from the shoulder joint toward the feet along the trunk (m);
-# side = upper arm against the trunk at the bottom (deg); fore = forearm off upright at the bottom and on any frame, at most (deg), None = a fly
+# side = upper arm against the trunk at the bottom (deg); fore = forearm off upright at the bottom and on any frame, at most (deg), None = a fly; palms = which way the handles lie
+# ("across" the body = palms to the feet, "trunk" = along the trunk, "level" = level and straight forward, palms face each other); without it: a press across, a fly trunk
 BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10, 22)), "press_incline": dict(bench=30, feet=(-.05, .09), side=(35, 80), fore=(12, 24)),
-           "fly_flat": dict(bench=0, feet=(-.02, .16), side=(65, 100), fore=None)}
+           "fly_flat": dict(bench=0, feet=(-.02, .16), side=(65, 100), fore=None), "fly_incline": dict(bench=30, feet=(-.08, .12), side=(60, 105), fore=None, palms="level"),
+           "press_neutral": dict(bench=0, feet=(.10, .24), side=(15, 55), fore=(10, 22), palms="trunk")}
 
 
 def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, things, bar=None, c=None, weights=None):
@@ -567,7 +569,7 @@ def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, thin
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); a = (P - S) @ z; m = part["trunk"] & (a > -.16) & (a < 0) & (np.abs(P[:, 0]) < .20)
         r["feet_" + s] = float((S - H) @ z); r["over_" + s] = float((H - S) @ n - ((P[m] - S) @ n).max()); r["side_" + s] = float(np.degrees(np.arccos(np.clip((S - E) @ z / np.linalg.norm(E - S), -1, 1)))); r["reach_" + s] = float(np.linalg.norm(H - S)); r["el_low_" + s] = float((E - S) @ n)
-        if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0])))
+        if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1])))))
     return r
 
 
@@ -585,7 +587,7 @@ def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", 
     else:
         C += [("dumbbell to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .003), ("handle against the chest skin at the bottom, over it (m)", at("over_", end), within(at("over_", end), -.05, .05))]
         if mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
-        k = "across_" if B["fore"] else "along_"; C.append(("palms toward the feet, handle off straight across (deg)" if B["fore"] else "palms face each other, handle off the trunk's line (deg)", most(k), most(k) < 12))
+        k, t = {"across": ("across_", "palms toward the feet, handle off straight across (deg)"), "trunk": ("along_", "palms face each other, handle off the trunk's line (deg)"), "level": ("level_", "palms face each other, handle off level and straight forward (deg)")}[B.get("palms", "across" if B["fore"] else "trunk")]; C.append((t, most(k), most(k) < 12))
         C.append(("hands come together on the way up (m)", min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))), min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))) > .05))
     if B["fore"]: C += [("forearm off upright at the bottom (deg)", at("fore_off_", end), max(at("fore_off_", end)) < B["fore"][0]), ("forearm off upright, worst on any frame (deg)", most("fore_off_"), most("fore_off_") < B["fore"][1]), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), 80, 142))]
     else: C += [("elbows softly bent, all frames (deg)", (round(min(mn("bend_" + x) for x in s), 1), round(most("bend_"), 1)), min(mn("bend_" + x) for x in s) > 12 and most("bend_") < 24), ("that bend does not change (deg)", span("bend_"), span("bend_") < 4), ("hand stays on its arc round the shoulder joint, distance changes (m)", span("reach_"), span("reach_") < .010)]
