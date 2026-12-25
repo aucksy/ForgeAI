@@ -11,6 +11,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -71,9 +76,12 @@ appId: com.mettleup.app
 - takeScreenshot: ios-40-after-welcome-no-connect-screen
 # R-1060 (D24): the page is gone on both phones; its old link lands on the Gym tab door (no page, no dead end).
 - openLink: "mettleup://connect-gym"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: the door is on the screen already, so first a look for the iPhone's question itself.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Join your gym$"
 # in-view: the door's title at the top of the Gym tab the link redirects to
 - extendedWaitUntil:
     visible: "^Join your gym$"
@@ -103,9 +111,10 @@ appId: com.mettleup.app
     direction: DOWN
     timeout: 10000
 - openLink: "mettleup://shop"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Join your gym$"
 # in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
     visible: "^Join your gym$"
@@ -114,9 +123,10 @@ appId: com.mettleup.app
 # code and Skip under the number box. Skip opens the Workout tab (never a dead end).
 # inside-ok: only the look of this form; the start itself is walked by ios-join-start-signin.yaml
 - openLink: "mettleup://find-gym?from=iphonecode"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "find-gym-phone"
 # in-view: the Find my gym screen's own top (its number box is the first field)
 - extendedWaitUntil:
     visible:
@@ -223,9 +233,10 @@ appId: com.mettleup.app
     timeout: 20000
 # R-781: the gate's Join link again, now in that gym: "Check in now" checks in.
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "You're already in QA Check-in Gym[.]"
 # in-view: the top of the Join page as it opens
 - extendedWaitUntil:
     visible: "You're already in QA Check-in Gym[.]"
