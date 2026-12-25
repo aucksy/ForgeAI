@@ -329,6 +329,9 @@ describe('R-586: what is sent', () => {
     expect(back.indexOf('busy.current = false')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
     expect(back.indexOf('setTakingBack(false)')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
     expect(page.match(/<GhostButton label=\{ASK_WORDS\.takeBack\} loading=\{takingBack\}/g)).toHaveLength(2);
+    // The two buttons by name: the open question at the top, and the same question in the list.
+    expect(page).toMatch(/onPress=\{\(\) => void takeBack\(open\)\} testID="gym-talk-screen-take-back"/);
+    expect(page).toMatch(/onTakeBack \? <GhostButton [^\n]*testID="ask-question-take-back"/);
     const ghost = read('components', 'ui', 'GhostButton.tsx');
     expect(ghost).toContain('disabled={disabled || loading}');
     expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
