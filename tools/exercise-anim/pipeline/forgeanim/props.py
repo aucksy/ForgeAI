@@ -22,6 +22,12 @@ def _cyl(name, r, depth, verts=48, axis="X", mat=None, bevel=0.0, loc=(0, 0, 0),
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=verts, radius1=r, radius2=r, depth=depth)
     rot = {"X": Matrix.Rotation(math.radians(90), 4, "Y"), "Y": Matrix.Rotation(math.radians(90), 4, "X"), "Z": Matrix.Identity(4)}[axis]
+    if look.MUSCLE and bevel <= 0:
+        # The flat ends tilt the smooth normals at both ends, and without a ring in between that tilt runs along the WHOLE
+        # cylinder: its outline then lies up to 17 degrees behind the visible edge on the half nearer the camera, counts as
+        # hidden and is not drawn (bench press shaft, 25 Dec 2026). A ring 1 mm from each end keeps the tilt out of the rest.
+        for s in (1, -1):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, s * (depth / 2 - min(0.001, depth * 0.05))), plane_no=(0, 0, 1))
     bmesh.ops.transform(bm, matrix=Matrix.Translation(loc) @ rot, verts=bm.verts)
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me)
@@ -299,6 +305,23 @@ def cable_bar(name="FA_CableBar", length=0.60):
 
 
 BAR_EYE = 0.075
+
+
+LAT_EYE = 0.05    # lat bar: the cable clips on this far above the bar's middle
+
+
+def lat_bar(name="FA_LatBar", half=0.44, out=0.12, drop=0.09, r=0.016):
+    """Wide lat pulldown bar (25 Dec 2026, our own design). Origin = middle of the bar, straight along local X to +-half,
+    then both ends bend outward by `out` and down by `drop`. The cable eye is LAT_EYE above the middle and no deeper than
+    the bar itself, so the bar can come right up to the chest."""
+    M = _mats()
+    root = _empty(name)
+    _cyl(name + "_Shaft", r, 2 * half, verts=32, mat=M["rubber"], parent=root)
+    for s in (1, -1):
+        _ball(name + f"_Bend{s}", r, (s * half, 0, 0), M["rubber"], root)
+        _rod(name + f"_End{s}", (s * half, 0, 0), (s * (half + out), 0, -drop), r, M["rubber"], root)
+    _box(name + "_Eye", (0.03, 0.024, LAT_EYE), loc=(0, 0, LAT_EYE / 2 + 0.006), mat=M["chrome"], bevel=0.004, parent=root)
+    return root
 
 
 def rope_parts(name="FA_Rope"):

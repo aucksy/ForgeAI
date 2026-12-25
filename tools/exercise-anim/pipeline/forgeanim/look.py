@@ -468,6 +468,25 @@ def setup_lines(scene):
         if MUSCLE:   # very short strokes are the likely source of the tiny black dots of the first clip
             st.use_length_min = True; st.length_min = float(os.environ.get("FA_MIN_STROKE", 10)) * r.resolution_x / 768
             st.thickness = LINE_PX * r.resolution_x / 768 * 0.8
+    if MUSCLE and os.environ.get("FA_EQ_STROKE"):
+        # FA_MIN_STROKE drops every stroke shorter than that, also the real edges of small parts (rack hooks, the foot of a
+        # post, pieces of a plate's rim). Recipe env FA_EQ_STROKE = a shorter limit for the OUTER edges of the equipment
+        # only (25 Dec 2026). Not for the bar in the hands: short pieces of it would show between the fingers.
+        eq = bpy.data.collections.get("FA_EquipLines") or bpy.data.collections.new("FA_EquipLines")
+        if eq.name not in scene.collection.children:
+            scene.collection.children.link(eq)
+        mats = {"FA_Iron", "FA_Chrome", "FA_Frame", "FA_Pad", "FA_Rubber"}
+        for o in list(scene.objects):
+            if o.type == "MESH" and any(m and m.name in mats for m in o.data.materials) and not any(k in o.name for k in ("_Shaft", "_Grip")) and o.name not in eq.objects:
+                eq.objects.link(o)
+        ls = fs.linesets.new("FA_Equip")
+        ls.select_by_visibility = True; ls.visibility = "VISIBLE"; ls.select_by_edge_types = True
+        ls.select_silhouette = True; ls.select_contour = True; ls.select_external_contour = True
+        ls.select_border = False; ls.select_crease = False; ls.select_material_boundary = False
+        ls.select_by_collection = True; ls.collection = eq; ls.collection_negation = "INCLUSIVE"
+        st = ls.linestyle; st.color = srgb(LINE)[:3]; st.thickness_position = "CENTER"; st.alpha = 1.0
+        st.thickness = LINE_PX * r.resolution_x / 768 * 0.8
+        st.use_length_min = True; st.length_min = float(os.environ["FA_EQ_STROKE"]) * r.resolution_x / 768
 
 
 def setup_world_and_render(scene, res=720, samples=48, transparent=False):

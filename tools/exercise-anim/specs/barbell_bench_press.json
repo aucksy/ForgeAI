@@ -387,6 +387,7 @@
   "FA_FIBRE": ".0011",
   "FA_BORDER": ".0026",
   "FA_MIN_STROKE": "19",
+  "FA_EQ_STROKE": "5",
   "FA_FRONT": "1"
  }
 }
