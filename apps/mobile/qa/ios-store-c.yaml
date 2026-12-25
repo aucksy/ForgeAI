@@ -40,6 +40,7 @@ appId: com.mettleup.app
                 start: "50%, 40%"
                 end: "50%, 62%"
                 duration: 800
+      # in-view: the steps above brought a tick below the top bar's line.
       - tapOn:
           text: 'Mark .* complete'
           below: 'This workout so far: .*'
@@ -74,6 +75,7 @@ appId: com.mettleup.app
                 start: "50%, 40%"
                 end: "50%, 62%"
                 duration: 800
+      # in-view: the steps above brought a tick below the top bar's line.
       - tapOn:
           text: 'Mark .* complete'
           below: 'This workout so far: .*'

@@ -10,6 +10,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Choose Hevy file"
     timeout: 30000
+# in-view: the wait right above saw this button.
 - tapOn: "Choose Hevy file"
 # Try 5 (run 47398303573): nothing changed after this tap, and the run could not say why. While the file is read the
 # button says "Reading..." and a bad file shows a red line, so the picture below tells a lost tap (the button still
@@ -153,6 +154,7 @@ appId: com.mettleup.app
     duration: 800
 # "Your workouts are not saved in a MettleUp account yet" (SafekeepNudgeCard) has no place in a store picture: hide it
 # with its own button. No other notice comes that day.
+# in-view: the swipe above went back to the top of the page, where this card stands.
 - tapOn:
     id: "safekeep-nudge-card-hide"
     optional: true
