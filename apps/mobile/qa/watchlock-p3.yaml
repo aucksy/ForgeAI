@@ -6,7 +6,6 @@
 # when its "Copy to sets below" bar shows: hideKeyboard with no keyboard is Android's Back (sub-agree.yaml).
 appId: com.mettleup.app
 ---
-- runFlow: watchlock-popup.yaml
 # P2 left its 90 s rest running; this closes "In use" if it opened and skips the rest.
 - runFlow: sub-uat-rest-clear.yaml
 - runFlow:

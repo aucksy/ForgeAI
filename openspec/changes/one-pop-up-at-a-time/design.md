@@ -404,3 +404,12 @@ The lines that follow (Done, then the offer within 30 seconds) prove the other h
 | Phone, pass 2 | the pop-up lies behind the update and shows after "Later": can be green | no, it only shows that "Later" still works |
 | Phone, pass 3 | the pop-up opens the moment the workout ends: red inside `sub-uat-r358-finish.yaml` or at the `assertNotVisible` after it | yes |
 | Phone, G1 | the offer opens on the summary half a second after the app comes back: red at the new `assertNotVisible` | yes |
+
+## 12. After the code review (25 Dec 2026)
+A fresh reviewer read the built code: nothing blocks, six points. Sections 2, 3, 4 and 8 above show the first build; the code of now differs in these points.
+1. **The app goes away while the 4 seconds run.** Android keeps the timer and fires it at the return, before the page of a gym's QR or of a notification is there. So `planNoticeTurn.ts` has `openAfterQuiet(front, open)`: the wait ends when the app leaves the front and starts from zero when it is back. `PlanNotice.tsx` calls it with React Native's `AppState`. Four unit tests with a made-up clock.
+2. **Very short visits.** "5 days left" can be missed by a member who never stays 4 seconds on a main tab. Left as it is: "has ended" stays due until it is seen.
+3. **The watch update right after a question closes.** Two pop-ups that change in one frame can lose the new one on Android, and then `up` would hold the free month's pop-up for as long as the app runs. `WatchUpdatePrompt.tsx` now waits for the closing sheet (`sheetWaitNow()`), as `ConfirmHost` and `RestoreChoiceHost` do.
+4. **Watch lock test, steps P2 and P3.** A workout is open there, so the pop-up cannot come; the 12 seconds of waiting are gone. P4 keeps its look.
+5. **Phone part u673.** It moves the clock 29 days on, so "Your free month ends today" was due. It now sets day 2 of the free month after the clock move, and day 1 at the end, as part u576 does.
+6. **"Ends today" open past midnight.** "Has ended" then comes at the next tab change or app start. Left as it is.

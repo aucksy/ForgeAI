@@ -7,6 +7,7 @@
  */
 import { useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 
 import { askConfirm, useConfirmStore } from '@/components/ui';
 import { useAppUpdate } from '@/lib/updateStore';
@@ -17,7 +18,7 @@ import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { duePopUp } from './memberPlan';
 import { markSeen, memberAccessNow, useMemberAccess, useMemberPlan } from './memberPlanStore';
-import { PLAN_NOTICE_WAIT_MS, planNoticeFree } from './planNoticeTurn';
+import { openAfterQuiet, planNoticeFree } from './planNoticeTurn';
 import { CLOSE, TRIAL_ENDED_BODY, TRIAL_ENDED_TITLE, TRIAL_SOON_BODY, TRIAL_SOON_BUTTON, trialSoonTitle, SEE_PLUS } from './planWords';
 
 export function PlanNotice(): null {
@@ -43,7 +44,7 @@ export function PlanNotice(): null {
 
   useEffect(() => {
     if (!dueKey || !free || asking.current) return undefined;
-    const t = setTimeout(() => {
+    return openAfterQuiet(AppState, () => {
       // Worked out again: the day can have changed while it waited.
       const now = duePopUp(memberAccessNow(), useMemberPlan.getState());
       if (!now || asking.current) return;
@@ -61,8 +62,7 @@ export function PlanNotice(): null {
         .finally(() => {
           asking.current = false;
         });
-    }, PLAN_NOTICE_WAIT_MS);
-    return () => clearTimeout(t);
+    });
   }, [dueKey, free, router]);
 
   return null;

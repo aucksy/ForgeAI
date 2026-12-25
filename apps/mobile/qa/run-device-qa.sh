@@ -4033,6 +4033,8 @@ part_u673() {
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 29 * 86400))" >/dev/null 2>&1 || true
   log "U673 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  # R-801: 29 days on, "Your free month ends today" is due and would open on a main tab in flow c or d (as part u576).
+  u576_plan 2
   if uat_flow uatr673b uat-rel-r673-b-met-typed.yaml -e LINE="$line" -e NOTLINE="$notline"; then
     mkdir -p "$OUT/feel" "$OUT/uat-release"
     adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
@@ -4072,6 +4074,7 @@ part_u673() {
   adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "U673: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  u576_plan 1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r673-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r673-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

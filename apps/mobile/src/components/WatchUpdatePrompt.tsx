@@ -32,6 +32,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Circle, Defs, Rect, Stop, LinearGradient as SvgGradient } from 'react-native-svg';
 
 import { PrimaryButton, useConfirmStore } from '@/components/ui';
+import { sheetWaitNow } from '@/components/ui/sheetClock';
 import { hasUpdateStandIn } from '@/lib/updatePrompt';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { useAppUpdate } from '@/lib/updateStore';
@@ -252,7 +253,23 @@ export function WatchUpdatePrompt() {
       : null;
   const due = decision?.shows === true;
   // After the tap the member reads the answer even if the phone's own update turned up meanwhile.
-  const visible = !closed && onTabs && !workout && found != null && (step !== 'offer' || due);
+  const wanted = !closed && onTabs && !workout && found != null && (step !== 'offer' || due);
+  // R-801: a question that just closed (the free month's pop-up) slides away first: two Modals in one frame can lose this one.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!wanted) {
+      setReady(false);
+      return undefined;
+    }
+    const wait = sheetWaitNow();
+    if (wait === 0) {
+      setReady(true);
+      return undefined;
+    }
+    const t = setTimeout(() => setReady(true), wait);
+    return () => clearTimeout(t);
+  }, [wanted]);
+  const visible = wanted && ready;
   useEffect(() => {
     useWatchPopupUp.setState({ up: visible });
     return () => useWatchPopupUp.setState({ up: false });

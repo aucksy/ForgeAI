@@ -4,7 +4,7 @@
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://qa-plan?day=31"
-- runFlow: watchlock-popup.yaml
+# R-801: the free month pop-up waits for the workout to end, so it is not looked for here (P4 does).
 - takeScreenshot: watchlock-phone-p2-basic-mid-workout
 - runFlow:
     file: sub-uat-r358-set.yaml
