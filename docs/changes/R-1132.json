@@ -82,24 +82,25 @@
       "evidence": "openspec/changes/saved-data-safe/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/saved-data-safe/review.md (goldfish-critic, 23 Dec 2026: 15 findings, all answered in the plan)"
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. Red before the code, then green (counts in tasks.md): copyPlan 3 of 28, accountWords 2 of 8, cloudCopy 5 of 23, then 28 of 43 green before the repair and 43 of 43 after it. draftUnread and r731IdleEverywhere: the red cases are named in tasks.md 3.4 and 3.5. The tests of tasks 3.1, 3.2, 4.1 and 6.1 do not exist."
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. Tasks 1.1, 2.1, 2.2, 3.3, 3.4 and 3.5 are on main. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. Tasks 3.1, 3.2, 4.1 and 6.1 are not in this build."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. The parts on main had fresh code reviews on 23 and 24 Dec 2026; their repairs are commits, for example 818564db4, c36163fe2, fbc1de4bf and 24c42c395. Picture review of 25 Dec 2026: the kept workout passes on Android (both phones) and iPhone, with no fault in its pictures. The tasks that are not in this build have no review.",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. verify.md: 43 scenarios PASS, 12 OPEN. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51547619355 green (401cd4f75, the same files for this card)."
     },
     "G7_delivered": {
       "done": false,
