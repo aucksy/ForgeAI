@@ -168,6 +168,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
+      // R-1212: the Hindi help videos; waits for the first link.
+      'pending-hindi-videos',
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
       // R-950's phone step went out with the 10 Dec 2026 deploy.

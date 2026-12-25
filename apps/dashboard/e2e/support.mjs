@@ -1394,6 +1394,10 @@ export class FakeServer {
     await context.route('**/api/pay/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ on: false, why: 'NOT_READY' }) }),
     );
+    // R-1212: the links of the Hindi help videos (deploy/panel): none by default; help-videos-uat.spec.mjs sets them.
+    await context.route('**/api/videos', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ join: '', workout: '' }) }),
+    );
     // F187: WhatsApp codes live on the Worker too (deploy/panel/phoneCode.js): switched off by default;
     // whatsapp-code-uat.spec.mjs routes /api/phone-code/** on its page (a page route wins).
     await context.route('**/api/phone-code/**', (route) =>
