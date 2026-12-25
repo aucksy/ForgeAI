@@ -201,7 +201,7 @@ export function similarPlanName(a: string, b: string): boolean {
   const y = k(b);
   if (x === y) return true;
   // R-1065: "Monthly" and "PT Monthly" are two letters apart. "Personal" and "trainer" are longer than that.
-  const pt = (s: string) => /(^|[^a-z])p[\s.]*t|pt\b/i.test(s);
+  const pt = (s: string) => /(^|[^a-z.])(pt|p[\s./-]+t(?![a-z]))|(ly|s|\d)pt\b/i.test(s);
   if (pt(a) !== pt(b)) return false;
   if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
   // Edit distance, stopping early past 2.
@@ -268,74 +268,94 @@ function tryReading({ rows, running, balanceLast, fill }: Reading): { pays: Map<
   return priceP === null || paidP > priceP ? null : { pays, paidP, priceP };
 }
 
+/** Every reading of these rows whose numbers add up, the likeliest first. */
+function readingsOf(rows: readonly ImportTerm[]) {
+  const fits: NonNullable<ReturnType<typeof tryReading>>[] = [];
+  for (const fill of [false, true]) {
+    for (const running of [false, true]) {
+      for (const list of [byDate(rows), byDate([...rows].reverse())]) {
+        for (const balanceLast of fill ? [false] : [true, false]) {
+          const fit = tryReading({ rows: list, running, balanceLast, fill });
+          if (fit) fits.push(fit);
+        }
+      }
+    }
+  }
+  return fits;
+}
+
+/** The rows without the copies: a copy that has a balance takes the place of one without. */
+function withoutCopies(all: readonly ImportTerm[], copy: (a: ImportTerm, b: ImportTerm) => boolean): ImportTerm[] {
+  const rows: ImportTerm[] = [];
+  for (const r of all) {
+    const at = rows.findIndex((o) => writtenPaid(r) > 0 && writtenPaid(o) === writtenPaid(r) && copy(o, r));
+    if (at < 0) rows.push(r);
+    else if (rows[at]!.dueP == null && r.dueP != null) rows[at] = r;
+  }
+  return rows;
+}
+
 /** No reading adds up: the smallest balance is what is left, and the payments never pass the price. */
-function smallestBalance(oldestFirst: readonly ImportTerm[], given: readonly ImportTerm[], totalP: Paise | null): PlanRead {
+function smallestBalance(rows: readonly ImportTerm[], given: readonly ImportTerm[], capP: Paise): Pick<PlanRead, 'pays' | 'paidP' | 'dueP'> {
   const dueP = Math.min(...given.map((r) => r.dueP!));
-  let roomP = totalP === null ? Infinity : Math.max(0, Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!)) - dueP);
+  let roomP = Math.max(0, capP - dueP);
   const pays = new Map<ImportTerm, Paise>();
   let paidP = 0;
-  for (const r of oldestFirst) {
+  for (const r of byDate(rows)) {
     const pay = Math.min(writtenPaid(r), roomP);
     if (pay <= 0) continue;
     pays.set(r, pay);
     paidP += pay;
     roomP -= pay;
   }
-  return { pays, paidP, dueP, totalP };
+  return { pays, paidP, dueP };
+}
+
+/** Every payment row of the list is a payment, and the one balance beside them is the balance now. */
+function balanceNow(rows: readonly ImportTerm[], dueP: Paise): Pick<PlanRead, 'pays' | 'paidP' | 'dueP'> {
+  const pays = new Map(rows.filter((r) => writtenPaid(r) > 0).map((r) => [r, writtenPaid(r)] as const));
+  return { pays, paidP: [...pays.values()].reduce((t, p) => t + p, 0), dueP };
 }
 
 /**
  * R-1065: what one plan's rows in a file say together, in file order. Null when no row gives a balance.
  *
- * Lists are written in different ways, so every way is tried (oldest or newest payment first, single
- * payments or "paid so far") and one whose numbers all add up is used: paid + still due must be the
- * same at every balance. Best is one that gives the plan's own price, then one that is not paid more
- * than the price, then the first in the list below. When none adds up, the smallest balance is the
- * newest and is what is left. PURE.
+ * Lists are written in different ways, so every way is tried (`readingsOf`) and one whose numbers all
+ * add up is used: paid + still due must be the same at every balance.
+ *  1. Without look-alike rows, a reading that gives the plan's own price.
+ *  2. The same with the look-alikes kept, then with only exact copies left out. When a payment has no
+ *     balance beside it this is a guess, so it never makes the due bigger than 3 or 4 would.
+ *  3. Without look-alikes, a reading that gives another price (a discount, a joining fee).
+ *  4. The smallest balance is the newest and is what is left.
+ * PURE.
  */
 export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
-  // A copied row is one payment: the same amount on the same date, or with the same balance after it.
-  // Two different balances are two payments.
-  const rows: ImportTerm[] = [];
-  for (const r of all) {
-    const at = rows.findIndex(
-      (o) =>
-        writtenPaid(r) > 0 &&
-        writtenPaid(o) === writtenPaid(r) &&
-        (r.dueP == null || o.dueP == null || o.dueP === r.dueP) &&
-        ((!!o.paidOnGiven && !!r.paidOnGiven && o.paidOn === r.paidOn) || (r.dueP != null && o.dueP === r.dueP)),
-    );
-    if (at < 0) rows.push(r);
-    else if (rows[at]!.dueP == null && r.dueP != null) rows[at] = r;
-  }
-  const given = rows.filter((r) => r.dueP != null);
+  const given = all.filter((r) => r.dueP != null);
   if (given.length === 0) return null;
-  const totals = rows.flatMap((r) => (r.totalP != null ? [r.totalP] : []));
+  const totals = all.flatMap((r) => (r.totalP != null ? [r.totalP] : []));
   const totalP = totals.length > 0 ? Math.max(...totals) : null;
 
-  const oldestFirst = byDate(rows);
-  const newestFirst = byDate([...rows].reverse());
-  const ways: Reading[] = [];
-  for (const fill of [false, true]) {
-    for (const running of [false, true]) {
-      for (const list of [oldestFirst, newestFirst]) {
-        if (!fill) ways.push({ rows: list, running, balanceLast: true, fill });
-        ways.push({ rows: list, running, balanceLast: false, fill });
-      }
-    }
-  }
-  const fits = ways.flatMap((w) => tryReading(w) ?? []);
+  // A look-alike is the same amount on the same date, or with the same balance after it. Two
+  // different balances are two payments.
+  const sameDay = (a: ImportTerm, b: ImportTerm) => !!a.paidOnGiven && !!b.paidOnGiven && a.paidOn === b.paidOn;
+  const rows = withoutCopies(all, (a, b) => (a.dueP == null || b.dueP == null ? sameDay(a, b) : a.dueP === b.dueP));
+  const fits = readingsOf(rows);
+  const say = (f: { pays: Map<ImportTerm, Paise>; paidP: Paise; priceP: Paise }): PlanRead => ({ pays: f.pays, paidP: f.paidP, dueP: f.priceP - f.paidP, totalP });
   const exact = fits.find((f) => f.priceP === totalP);
-  const best = exact ?? fits.find((f) => totalP === null || f.paidP <= totalP) ?? fits[0];
-  const known = best ? { pays: best.pays, paidP: best.paidP, dueP: best.priceP - best.paidP, totalP } : smallestBalance(oldestFirst, given, totalP);
-  if (exact || totalP === null) return known;
+  if (exact) return say(exact);
 
-  // The balance beside the payments is the one now: all of them, look-alikes too, plus it are the price.
-  // When a payment has no balance beside it this is a guess, so it never makes the due bigger.
-  const dueP = given[0]!.dueP!;
-  const pays = new Map(all.filter((r) => writtenPaid(r) > 0).map((r) => [r, writtenPaid(r)] as const));
-  const paidP = [...pays.values()].reduce((t, p) => t + p, 0);
+  const capP = totalP === null ? Infinity : Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!));
+  const best = fits.find((f) => totalP === null || f.paidP <= totalP);
+  const known: PlanRead = best ? say(best) : { ...smallestBalance(rows, given, capP), totalP };
+  if (totalP === null) return known;
+
   const everyRow = all.every((r) => r.dueP != null || writtenPaid(r) <= 0);
-  if (given.some((r) => r.dueP !== dueP) || paidP + dueP !== totalP || (!everyRow && dueP > known.dueP)) return known;
-  return { pays, paidP, dueP, totalP };
+  const oneBalance = given.every((r) => r.dueP === given[0]!.dueP);
+  for (const list of [all, withoutCopies(all, (a, b) => a.paidOn === b.paidOn && a.dueP === b.dueP)]) {
+    const found = readingsOf(list).find((f) => f.priceP === totalP);
+    const reads = [...(found ? [say(found)] : []), ...(oneBalance ? [{ ...balanceNow(list, given[0]!.dueP!), totalP }] : [])];
+    const right = reads.find((f) => f.paidP + f.dueP === totalP && (everyRow || f.dueP <= known.dueP));
+    if (right) return right;
+  }
+  return known;
 }
