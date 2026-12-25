@@ -125,8 +125,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: these rows have no finished test run: trainer pack start on the older app, member list one by one, Refresh. The tests are written on branch desk-proofs-2 (tests only). cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 67 PASS, 8 PARTLY, 0 FAIL. 14 more promises belong to the part that is not built (D4). The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 73 PASS, 2 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: what is said without internet; a list of birthdays. 14 more promises belong to the part that is not built (D4). The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

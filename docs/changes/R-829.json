@@ -156,8 +156,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: these rows have no finished test run: import, sale and undo on a member with a pass. The tests are written on branch desk-proofs-2 (tests only). Cloud run 51782971176 on 659770ce2 (the same panel code), then cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 57 PASS, 10 PARTLY, 0 FAIL. Two rare limits are known and written down: a visit of the same day after two changes of the pass on that day, and a move back after a save that got no answer. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy.",
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 62 PASS, 5 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: a browser that is closed in the middle, the Excel file after a move, a question to the assistant. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy.",
       "checks": {
         "life_events": "",
         "regression_30d": "",

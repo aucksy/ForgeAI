@@ -117,8 +117,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: these rows have no finished test run: birthday switch, second tap on a diet plan. The tests are written on branch desk-proofs-2 (tests only). cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 26 PASS, 12 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 27 PASS, 11 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: details of settings forms: the longest list, a slow network, an answer that cannot be read, the assistant. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,
