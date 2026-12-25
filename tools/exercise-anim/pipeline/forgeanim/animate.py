@@ -399,6 +399,8 @@ class Clip:
             if "rot" in f:
                 ft.rotation_quaternion = Euler([math.radians(a) for a in f["rot"]], "XYZ").to_quaternion() @ self.foot_rest[s]
         R.update()
+        if self.spec.get("leg_solver") == "direct":
+            self.place_legs()
         if pose.get("lever"):
             if self.lever["type"] == "dumbbell":
                 self.place_dumbbells(pose, T)
@@ -946,6 +948,27 @@ class Clip:
             # socket itself rises only a little: pivot `ur_pivot` of the way from the bone's head to the joint.
             turn("shoulder01", (math.sin(sca), -sx * math.cos(sca), 0), ur, g.get("ur_pivot", 0.8))
 
+    LEG_BONES = ("upperleg01", "upperleg02", "lowerleg01", "lowerleg02")
+
+    def place_legs(self):
+        """Recipe field "leg_solver": "direct" (25 Dec 2026): hip and knee in closed form, the same lines as the pose kit (pk.pose): the knee lies in the plane
+        of hip, foot and knee point, each segment takes the shortest swing from the rest pose. Blender's solver only turns the thigh's own axis toward the knee
+        point and lets the knee bend to any side: on a bent hip the knee ended up to 7 cm off and the thigh was rolled 30 degrees (leg press, leg extension)."""
+        rig = self.rig; pb = rig.pose.bones; at = lambda n: R.world_head(rig, n)
+
+        def swing(p, a, b):
+            q = a.rotation_difference(b); c = p.head.copy()
+            p.matrix = Matrix.Translation(c) @ q.to_matrix().to_4x4() @ Matrix.Translation(-c) @ p.matrix; p.location = (0, 0, 0); p.scale = (1, 1, 1); R.update()
+        for s in R.SIDES:
+            pb[f"lowerleg02.{s}"].constraints["FA_IK"].mute = True
+            for b in self.LEG_BONES:
+                p = pb[f"{b}.{s}"]; p.rotation_mode = "QUATERNION"; p.rotation_quaternion = (1, 0, 0, 0); p.location = (0, 0, 0)
+            R.update()
+            hip, knee, ankle = at(f"upperleg01.{s}"), at(f"lowerleg01.{s}"), at(f"foot.{s}"); L1, L2 = (knee - hip).length, (ankle - knee).length
+            d = self.ctl[f"foot.{s}"].location - hip; u = d.normalized(); r = min(d.length, (L1 + L2) * .9995); a = (L1 * L1 + r * r - L2 * L2) / (2 * r)
+            v = self.ctl[f"knee.{s}"].location - hip; v = (v - u * v.dot(u)).normalized(); K = hip + u * a + v * math.sqrt(max(0., L1 * L1 - a * a)); A = hip + u * r
+            swing(pb[f"upperleg01.{s}"], knee - hip, K - hip); k = at(f"lowerleg01.{s}"); swing(pb[f"lowerleg01.{s}"], at(f"foot.{s}") - k, A - k)
+
     def pose_arm_fk(self, s, h, T):
         """Set the arm bones directly: each segment takes the shortest swing from where it points to where it must point,
         so the upper arm never spins about its own length (the IK solver's free roll caused an uncanny shoulder twist)."""
@@ -1439,6 +1462,8 @@ class Clip:
         # a lever recipe may keep its hands in "defaults", so ask for the lever itself (24 Dec 2026: the arms stood still)
         fk = hasattr(self, "lever") or any("arm" in h for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
         fk_bones = [f"{b}.{s}" for b in self.FK_BONES for s in R.SIDES] if fk else []
+        if self.spec.get("leg_solver") == "direct":
+            fk_bones += [f"{b}.{s}" for b in self.LEG_BONES for s in R.SIDES]
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]
             fk_bones += girdle_bones
@@ -1552,7 +1577,7 @@ class Clip:
                   f"{ {s: [round(c, 4) for c in f['at']] for s, f in pose.get('feet', {}).items() if 'at' in f} }")
 
     def highlight(self):
-        prim = self.spec.get("primary", []); sec = self.spec.get("secondary", [])
+        prim = self.spec.get("primary", []); sec = [m for m in self.spec.get("secondary", []) if m not in self.spec.get("unpainted", [])]   # "unpainted": helping muscles the camera sees only as a torn strip (buttocks on a seat)
         if look.MUSCLE:
             MU.paint(prim, sec)
             return

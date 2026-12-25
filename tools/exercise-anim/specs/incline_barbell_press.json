@@ -112,6 +112,7 @@
  "check": {
   "move": "press_incline"
  },
+ "leg_solver": "direct",
  "defaults": {
   "root": {
    "loc": [

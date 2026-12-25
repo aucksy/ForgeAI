@@ -104,6 +104,7 @@
  "check": {
   "move": "rope_pushdown"
  },
+ "leg_solver": "direct",
  "defaults": {
   "feet": {
    "L": {
