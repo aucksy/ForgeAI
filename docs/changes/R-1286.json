@@ -15,6 +15,7 @@
     "docs/changes/R-1286.json",
     "docs/qa/test-faults.jsonl",
     ".github/workflows/ios.yml",
+    ".github/workflows/ci.yml",
     "scripts/ci/tryout_plan.py",
     "scripts/ci/test_tryout_plan.py",
     "scripts/ci/ios_crash_owner.py",
