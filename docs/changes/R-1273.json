@@ -1,0 +1,120 @@
+{
+ "id": "R-1273",
+ "title": "Apple Watch: words when the iPhone does not answer, the gym's colour, the spoken orange line, the tip, and \"Saved · Next set\"",
+ "lane": "full",
+ "family": "A member with an Apple Watch has no MettleUp on the wrist",
+ "findings": [
+  "openspec/changes/apple-watch-phone-silent",
+  "F318",
+  "F185"
+ ],
+ "touches": [
+  "screen",
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST). The pages whose parts it uses: \"1A 2A\" (owner, 24 Dec 2026, 20:43 IST). The gym's colour: decided 25 Dec 2026, DECISIONS.md.",
+ "status": "active",
+ "commits": [],
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "project_path": "D:/Apps/ForgeAI/wt-watch-native",
+ "dark": false,
+ "screens": [
+  "Apple Watch: next set",
+  "Apple Watch: rest timer",
+  "Apple Watch: Rest is over",
+  "Apple Watch: messages"
+ ],
+ "neighbour_screens": [
+  "Apple Watch: How hard was it?",
+  "Watch: next set (Wear OS)",
+  "Watch: rest timer (Wear OS)"
+ ],
+ "case": "A member logs a set on the Apple Watch, the iPhone is near, and its app gives no answer. The watch says nothing, and the member thinks that the set is lost.",
+ "iphone": {
+  "machine_tag": "iphone-only",
+  "tag": "iphone-only",
+  "why": "the Apple Watch app only; the Wear OS watch has the gym's colour, the spoken line and the tip already, and gets \"Saved · Next set\" in R-1274",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 6.2 of the plan)",
+  "real_iphone": []
+ },
+ "file_boundary": [
+  ".github/workflows/apple-watch.yml",
+  "scripts/ci/watch_pictures.py",
+  "scripts/ci/test_watch_pictures.py",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/SilentPhone.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/GymColour.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/TipRules.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchPages.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchWords.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/WatchFace.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/SilentPhoneTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/GymColourTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/TipRulesTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/WatchPagesTests.swift",
+  "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/WatchWordsTests.swift",
+  "apps/mobile/targets/watch/WatchModel.swift",
+  "apps/mobile/targets/watch/WatchRoot.swift",
+  "apps/mobile/targets/watch/LinkTestCommands.swift",
+  "apps/mobile/targets/watch/Screens/Look.swift",
+  "apps/mobile/targets/watch/Screens/SetPage.swift",
+  "apps/mobile/targets/watch/Screens/EffortPage.swift",
+  "apps/mobile/targets/watch/Screens/RestPage.swift",
+  "apps/mobile/targets/watch/Screens/RestOverPage.swift",
+  "apps/mobile/targets/watch/Screens/MessagePage.swift",
+  "apps/mobile/targets/watch/Screens/QuestionPage.swift",
+  "apps/mobile/targets/watch/Screens/NewsPage.swift",
+  "apps/mobile/targets/watch-pictures/Samples.swift",
+  "apps/mobile/targets/watch-pictures/PicturesApp.swift",
+  "apps/mobile/targets/watch-pictures/project.yml",
+  "docs/ios/PARITY.yaml",
+  "docs/system-map/features.json",
+  "openspec/changes/apple-watch-phone-silent/proposal.md",
+  "openspec/changes/apple-watch-phone-silent/design.md",
+  "openspec/changes/apple-watch-phone-silent/tasks.md",
+  "openspec/changes/apple-watch-phone-silent/review.md",
+  "openspec/changes/apple-watch-phone-silent/pictures-review.md",
+  "openspec/changes/apple-watch-phone-silent/code-review.md",
+  "openspec/changes/apple-watch-phone-silent/real-watch.md",
+  "openspec/changes/apple-watch-phone-silent/verify.md",
+  "openspec/changes/apple-watch-phone-silent/specs/apple-watch-phone-silent/spec.md",
+  "docs/changes/R-1273.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/apple-watch-phone-silent/proposal.md"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/apple-watch-phone-silent/design.md (parts of the approved pages, no new design)"
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "gate_log": []
+}
