@@ -1,0 +1,85 @@
+{
+  "id": "R-1271",
+  "title": "One pop-up at a time: the free month's pop-up and the gym icon offer wait for a quiet moment",
+  "lane": "standard",
+  "family": "a sleeping feature is switched on without a new look at its neighbours",
+  "findings": [
+    "openspec/changes/one-pop-up-at-a-time",
+    "C-69"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems\" (owner, 23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/plan/PlanNotice.tsx",
+    "apps/mobile/src/plan/planNoticeTurn.ts",
+    "apps/mobile/src/lib/watchPopupUp.ts",
+    "apps/mobile/src/components/WatchUpdatePrompt.tsx",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/test/plan/planNoticeTurn.test.ts",
+    "apps/mobile/test/shop/gymIconOffer.test.ts",
+    "apps/mobile/test/shop/r77GymTab.test.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r801-one-popup.yaml",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml",
+    "apps/mobile/qa/uat-lab-1b-icon.yaml",
+    "apps/mobile/qa/watchlock-p4.yaml",
+    "apps/mobile/qa/watchlock-popup.yaml",
+    "docs/system-map/features.json",
+    "docs/changes/R-1271.json",
+    "openspec/changes/one-pop-up-at-a-time"
+  ],
+  "screens": [
+    "Free month pop-up",
+    "Gym icon pop-up"
+  ],
+  "neighbour_screens": [
+    "A new MettleUp is here",
+    "Watch update pop-up",
+    "Workout complete"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared code, but none of these pop-ups opens on an iPhone",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/one-pop-up-at-a-time/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/one-pop-up-at-a-time/design.md; no new design, only the moment changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/one-pop-up-at-a-time/review.md (C1 to C8, each answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "commit 1 holds the tests; the red run on the old code (task 1.7) is still to come"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Built, waits for the run. Stays on purpose: the watch update waits for the phone update, and the phone update can open over an open question (P4)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
