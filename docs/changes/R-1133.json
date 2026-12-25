@@ -75,24 +75,41 @@
       "evidence": "openspec/changes/routine-save-number-boxes/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/routine-save-number-boxes/review.md (goldfish-critic, 23 Dec 2026: 7 findings, all answered in the plan)"
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. Red on the code before the repair, then green: routineNew 11 red and machineBoxTyping 1 red (690855672); routineNew 11 red and machineBoxTyping 2 red (778a914fa). The first tests came in the same commits as their code (18e3b57ac, 79302142e, 2a6e2a304, 6845706d8). boxText and the body fat cases of phase3Progress have no kept red run."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 18e3b57ac, 2a6e2a304, 79302142e, 6845706d8, 4f209ac26, 690855672, 0b37f4c66, fa6854869 and 778a914fa. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Fresh code reviews on 23 Dec 2026; their points are repaired in 690855672 and 778a914fa. Picture review of 25 Dec 2026: Save routine and the number boxes pass on Android (both phones) and iPhone. It also has three findings on screens of this card; no repair and no decision was found for them, so this gate stays open.",
+      "feel_findings": [
+        {
+          "screen": "Edit routine",
+          "what": "A new routine opens with the title \"Edit routine\".",
+          "status": "open"
+        },
+        {
+          "screen": "Edit routine",
+          "what": "The same treadmill has the tag \"Quads\" in the routine and \"Cardio\" in the workout.",
+          "status": "open"
+        },
+        {
+          "screen": "Workout",
+          "what": "Treadmill time: typing 24 gives 0:24, 24 seconds. A member may mean 24 minutes.",
+          "status": "open"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "verify.md: all 17 scenarios PASS. The whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings), with the parts u420, u709 and u725. iPhone 51643216867 green (2d68d3cf2, the same app code). Limits: the body fat limit has no picture; the drag from a box on iPhone, and speed and level in History, have tests only."
     },
     "G7_delivered": {
       "done": false,
