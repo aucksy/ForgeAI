@@ -94,6 +94,14 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
 
 ## Run log (newest first)
 
+### 25 Dec 2026 (19 more pictures, look D; openspec exercises-and-pictures, design D11)
+- 19 exercises (4 Smith machine, 8 free weights, 7 plate-loaded; runs and tries in qa.json) are in the app: 121 own pictures now, 397 of 421 exercises
+  have a picture, 24 have none. 11 of the 19 had failed on 12 or 13 Nov and pass now.
+- Three plate-loaded presses (flat, incline, decline) were drawn again the same day, because an arm or a hand was hidden. For a coach's look: the low
+  pivot of the flat and the decline press is our pick (the maker's machine has it above). Pendulum Squat was compared with photos of two makers.
+- Learned: on squat machines check the ankle, not only the knee (shin lean plus foot plate slope under about 35 degrees); an overhead press needs a low camera.
+- The phone tests of "no picture" stand on Swimming and Single-Leg Seated Leg Curl now. A unit test is red when one of them gets a picture.
+
 ### 25 Dec 2026 (21 more pictures, look D; openspec exercises-and-pictures, design D10)
 - 21 exercises drawn in three batches (runs and tries in qa.json) and put in the app: 102 own pictures now, 378 of 421 exercises
   have a picture, 43 have none. Zottman Curl, Cable Shrug, Cable Hip Adduction and 8 more had failed on 12 or 13 Nov and pass now.

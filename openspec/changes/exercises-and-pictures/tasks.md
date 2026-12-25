@@ -338,20 +338,22 @@ Added 25 Dec 2026. Read design D11 first. The 19 keys:
 `pendulum_squat`, `plate_loaded_decline_chest_press`, `plate_loaded_incline_chest_press`, `plate_loaded_shoulder_press`, `reverse_grip_bench_press`,
 `reverse_preacher_curl`, `seated_dumbbell_calf_raise`, `smith_machine_close_grip_bench_press`, `smith_machine_deadlift`, `smith_machine_good_morning`,
 `smith_machine_incline_press`, `standing_barbell_overhead_extension`, `trap_bar_shrug`, `v_squat_machine`.
-Source: `ready-4/`, `ready-5/` and `ready-6/` in `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/`, 57 files. New numbers: 397 of 421 with a current picture, 24 without (6 old grey line drawing, 18 steps only).
+Source: `ready-4/`, `ready-5/`, `ready-6/` and, for the flat, incline and decline plate-loaded press (drawn again), `ready-redo-b/` in `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/`, 57 files. New numbers: 397 of 421 with a current picture, 24 without (6 old grey line drawing, 18 steps only).
 
-- [ ] P3.1 (red before P3.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 378 -> 397, `WITHOUT_PICTURE` 43 -> 24, 14 and 29 -> 6 and 18; the 19 keys in `EXPECTED`; the size test and the
+- [x] P3.1 (red before P3.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 378 -> 397, `WITHOUT_PICTURE` 43 -> 24, 14 and 29 -> 6 and 18; the 19 keys in `EXPECTED`; the size test and the
   two-frames test of P2.1 also for the 19; "an exercise with no match gets no pictures" uses `swimming`, not `iso_lateral_chest_press`. `test/tracker/newExercises.test.ts`: the live workout card
   has none for `single_leg_seated_leg_curl` (was `pendulum_squat`).
-- [ ] P3.2 (red before the flow changes) `test/tracker/exercisePictures.test.ts`, new test: `the phone tests of "no picture frame" use exercises that still have no picture` (reads the names from the two flows).
+- [x] P3.2 (red before the flow changes) `test/tracker/exercisePictures.test.ts`, new test: `the phone tests of "no picture frame" use exercises that still have no picture` (reads the names from the two flows).
   `qa/uat-rel-pics-own.yaml`: Iso-Lateral Chest Press gets a block with Start and End (picture `rel-pics-03g-iso-chest-press`); the "no picture" block uses Swimming.
   `qa/uat-rel-new-exercises.yaml` step 5: Single-Leg Seated Leg Curl with its own step text (picture `rel-newex-08-seated-leg-curl-steps`). Both flows go in `QA_READ_BY_CODE` of `scripts/ci/ci_scope.py`.
   `qa/phase2-c.yaml`: Stomach Vacuum stays; only "one of the 14" -> "one of the 6".
-- [ ] P3.3 Copy the 57 files with the same names to `assets/exercise-pictures-own/`. Run `python tools/exercise-anim/export_pictures.py --index`: it prints "121 exercises". `tools/exercise-anim/qa.json`: the 19 keys
+- [x] P3.3 Copy the 57 files with the same names to `assets/exercise-pictures-own/`. Run `python tools/exercise-anim/export_pictures.py --index`: it prints "121 exercises". `tools/exercise-anim/qa.json`: the 19 keys
   with look D, "pass", date, cloud run and tries. One entry in `tools/exercise-anim/DAILY-LOG.md`. Proof: the tests of P3.1 and P3.2 green.
-- [ ] P3.4 (proof: `git diff`) `docs/exercise-library/LICENSES.md`, `picture-sources.csv` (note of the 19 rows), `PROGRESS.md` (69 new pictures; the draft line says "51 more exercises now have new pictures":
+- [x] P3.4 (proof: `git diff`) `docs/exercise-library/LICENSES.md`, `picture-sources.csv` (note of the 19 rows), `PROGRESS.md` (69 new pictures; the draft line says "51 more exercises now have new pictures":
   21 of D5, 17 of D10 and 13 of D11; the 6 new ones are in "19 new exercises"), the tracker texts of 5.5 and the numbers of 9.4.
-- [ ] P3.5 (proof: the byte sum of the folder before and after) App size of `apps/mobile/assets/exercise-pictures-own/`: 57 files, 388,576 bytes = 379 KB more in the app (own pictures 1,528 KB -> 1,907 KB).
+- [x] P3.5 (proof: the byte sum of the folder before and after) App size of `apps/mobile/assets/exercise-pictures-own/`: 57 files, 387,218 bytes = 378 KB more in the app (own pictures 1,528 KB -> 1,906 KB).
+  **P3.1 to P3.5 built 25 Dec 2026. Laptop, `exercisePictures.test.ts`: 45 red of 107 before the pictures, 2 red after. Those 2 look for the RepDB files, which only the cloud fetches.
+  `onePictureLook.test.ts`: 6 of 6 green. `newExercises.test.ts`: 25 of 25 green. With V-Squat Machine back in the flow, the new flow test is red. The phone flows have not run yet (P3.6).**
 - [ ] P3.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P3.3. Then `upic` on the phone in the next try-out round: Iso-Lateral Chest Press shows Start and End; Swimming and Single-Leg
   Seated Leg Curl show no picture frame. The owner sees the 19 in the preview of 7.2.
 

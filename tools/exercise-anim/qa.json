@@ -58,10 +58,10 @@
     "tries": 1
   },
   "behind_the_head_skull_crusher": {
-    "rendered": "2026-11-13",
-    "run": "43374536640",
-    "qa": "fail",
-    "reason": "end: the bar hangs ~25 cm past the head and the upper arms cover the face in both tries (elev 135/elbow 100, then 120/105); same flat-bench offset as reverse_grip_bench_press",
+    "rendered": "2026-12-25",
+    "run": "51691250936",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   },
   "bent_over_cable_rear_delt_raise": {
@@ -390,19 +390,18 @@
     "tries": 1
   },
   "iso_lateral_chest_press": {
-    "rendered": "2026-11-13",
-    "run": "43452963165",
-    "qa": "fail",
-    "reason": "after the retry the right lever cuts across his chest at the start and across his neck and face at the end; overhead-hung levers do not read as this machine (13 Nov 2026)",
+    "rendered": "2026-12-25",
+    "run": "51702007785",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   },
   "iso_lateral_high_row": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51694994783",
     "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "end elbows flare out at shoulder height; one handle hidden"
+    "qa": "pass",
+    "tries": 1
   },
   "iso_lateral_low_row": {
     "rendered": "2026-11-13",
@@ -419,12 +418,11 @@
     "tries": 3
   },
   "jm_press": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
+    "rendered": "2026-12-25",
+    "run": "51689711075",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "camera from the feet hides the head, so it reads as a close-grip bench press"
+    "qa": "pass",
+    "tries": 2
   },
   "kettlebell_clean_and_press": {
     "rendered": "2026-11-13",
@@ -505,12 +503,11 @@
     "tries": 2
   },
   "meadows_row": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51692765317",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "plate overlaps the thigh; odd pivot at the bar end"
+    "qa": "pass",
+    "tries": 3
   },
   "neutral_grip_dumbbell_press": {
     "rendered": "2026-11-11",
@@ -540,6 +537,13 @@
     "qa": "pass",
     "tries": 2
   },
+  "pendulum_squat": {
+    "rendered": "2026-12-25",
+    "run": "51696130926",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
   "plank_shoulder_tap": {
     "rendered": "2026-11-11",
     "run": "43082982264",
@@ -561,6 +565,27 @@
     "qa": "pass",
     "tries": 3
   },
+  "plate_loaded_decline_chest_press": {
+    "rendered": "2026-12-25",
+    "run": "51702029426",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
+  "plate_loaded_incline_chest_press": {
+    "rendered": "2026-12-25",
+    "run": "51703038217",
+    "look": "D",
+    "qa": "pass",
+    "tries": 4
+  },
+  "plate_loaded_shoulder_press": {
+    "rendered": "2026-12-25",
+    "run": "51695801426",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
   "plate_reverse_curl": {
     "rendered": "2026-11-13",
     "run": "43478713570",
@@ -576,10 +601,10 @@
     "tries": 1
   },
   "reverse_grip_bench_press": {
-    "rendered": "2026-11-13",
-    "run": "43374536640",
-    "qa": "fail",
-    "reason": "bar lands at the collarbone, not the lower chest, in both tries (elev 46/plane -74, then 38/-55); on the flat bench the hands land ~15-20 cm further toward the head than the torso-frame maths says. Try 1 also had a plate hiding the head. Measure with measure_press.py in the cloud before the next try",
+    "rendered": "2026-12-25",
+    "run": "51689140807",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   },
   "reverse_grip_triceps_pushdown": {
@@ -597,12 +622,11 @@
     "tries": 2
   },
   "reverse_preacher_curl": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
+    "rendered": "2026-12-25",
+    "run": "51689691493",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "end: the bar and fists cover the face"
+    "qa": "pass",
+    "tries": 2
   },
   "rkc_plank": {
     "rendered": "2026-11-11",
@@ -648,10 +672,10 @@
     "tries": 3
   },
   "seated_dumbbell_calf_raise": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "start foot is flat on the floor beside the block, not on it; the hand hovers over the dumbbell; the far foot stays on the floor",
+    "rendered": "2026-12-25",
+    "run": "51689670246",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   },
   "seated_hammer_curl": {
@@ -808,13 +832,33 @@
     "qa": "pass",
     "tries": 2
   },
-  "smith_machine_incline_press": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+  "smith_machine_close_grip_bench_press": {
+    "rendered": "2026-12-25",
+    "run": "51689545214",
     "look": "D",
-    "qa": "fail",
-    "tries": 2,
-    "reason": "start bar crosses the chin and throat instead of sitting above the upper chest"
+    "qa": "pass",
+    "tries": 3
+  },
+  "smith_machine_deadlift": {
+    "rendered": "2026-12-25",
+    "run": "51688566652",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
+  },
+  "smith_machine_good_morning": {
+    "rendered": "2026-12-25",
+    "run": "51688587040",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
+  },
+  "smith_machine_incline_press": {
+    "rendered": "2026-12-25",
+    "run": "51688606995",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "stability_ball_back_extension": {
     "rendered": "2026-11-13",
@@ -838,12 +882,11 @@
     "tries": 2
   },
   "standing_barbell_overhead_extension": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51689160174",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "skin tears through the tank top at the shoulders; end bar beside the head like a javelin"
+    "qa": "pass",
+    "tries": 2
   },
   "standing_leg_curl": {
     "rendered": "2026-11-13",
@@ -893,12 +936,11 @@
     "tries": 3
   },
   "trap_bar_shrug": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51687629466",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "start and end look almost the same (shrug too small to see)"
+    "qa": "pass",
+    "tries": 1
   },
   "treadmill_run": {
     "rendered": "2026-11-13",
@@ -913,6 +955,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 3
+  },
+  "v_squat_machine": {
+    "rendered": "2026-12-25",
+    "run": "51695017275",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "waiter_curl": {
     "rendered": "2026-11-12",

@@ -40,10 +40,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
 - F597/F603 exercises-and-pictures, part 1 (openspec/changes/exercises-and-pictures; Android and iPhone), built on
-  build/exercises-and-pictures, not on main yet: 19 new exercises, 50 new pictures (38 for exercises that were there; 21 of the 50 are our own drawings),
+  build/exercises-and-pictures, not on main yet: 19 new exercises, 69 new pictures (51 for exercises that were there; 40 of the 69 are our own drawings),
   search words of the machines, "During the exercise" under a picture of a moving exercise, and the library update repairs
   raw names. The pictures of the two T-bar machines come later. After the release: website number 402 -> 421 (task 9.2).
-  What's new draft: "The app has 19 new exercises, like the Smith Machine Romanian Deadlift. 38 more exercises now have new
+  What's new draft: "The app has 19 new exercises, like the Smith Machine Romanian Deadlift. 51 more exercises now have new
   pictures. To see them, open Profile and tap Exercises."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet

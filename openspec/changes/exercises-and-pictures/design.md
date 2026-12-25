@@ -340,7 +340,8 @@ as soon as the exercise gets a picture, so the next batch finds it before a clou
 
 ## D11. 19 more own pictures (added 25 Dec 2026)
 Made the same way as the 21 of D10 (look D, cloud Blender, Rs 0, no outside source; start, end and list picture). No row, name, step or search word changes, so the
-library version stays 3. Source folders: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready-4/` (4, Smith machine), `ready-5/` (8, free weights), `ready-6/` (7, plate-loaded).
+library version stays 3. Source folders: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready-4/` (4, Smith machine), `ready-5/` (8, free weights), `ready-6/` (7, plate-loaded; `iso_lateral_chest_press`,
+`plate_loaded_decline_chest_press` and `plate_loaded_incline_chest_press` were drawn again and come from `ready-redo-b/`).
 
 - Older, had the old grey line drawing (8): `behind_the_head_skull_crusher`, `jm_press`, `reverse_grip_bench_press`, `seated_dumbbell_calf_raise`, `smith_machine_deadlift`,
   `smith_machine_good_morning`, `smith_machine_incline_press`, `standing_barbell_overhead_extension`
