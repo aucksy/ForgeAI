@@ -292,5 +292,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-324 | 2026-12-25 | The Android update check (run 51727544317) | The first step was from 17 Nov | The start page changed since; the button stands behind another link now. The update itself was tested green later (run 51736116247). | 1 | 47 |
 | TF-393 | 2026-12-25 | The whole code run of the Android watch batch (run 51730986688) | The test held a day written by hand | The privacy notice got its right day, 25 December. The test still wanted 27 December in Hindi. The app was right. | 1 | 44 |
 | TF-394 | 2026-12-25 | The third set of small watch repairs (runs 51732127904, 51732131781 and 51738365649) | The test guessed a size | It measured a long name by a height that I had guessed, two times. The watch drew the name right, on one line. | 3 | 96 |
+| TF-337 | 2026-12-25 | Android pictures of the new exercise card (run 51760223732) | The test expected a wrong number | The test waited for "22.5 kg each". After an import the app counts a pair of dumbbells as one total, so it rightly shows 25 kg. The app was fine. The test is repaired, and the pictures run again (run 51767855143). | 1 | 54 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
