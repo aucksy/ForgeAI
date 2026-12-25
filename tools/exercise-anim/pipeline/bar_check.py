@@ -188,11 +188,12 @@ else:
           ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),
           ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05), ("bar and plates to bench and rack, nearest (m)", mn("bar_rack"), mn("bar_rack") > .02)]
 if pads:
+    FREE = BENCH and BG.BENCHES[MOVE].get("over")   # overhead on an upright pad: the pad ends at the shoulders, so the head only has to stay clear of it
     ok = lambda k, x, y: ((round(mn(k), 4), round(mx(k), 4)), x < mn(k) and mx(k) < y)
     CHECKS += [("upper back to the pad, least / most (m)", *ok("pad_back", -.008, .002)), ("hips to the pad, least / most (m)", *ok("pad_hips", -.008, .002)),
-               ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
+               ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
     if hair is not None:
-        CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", -.010, .003)))
+        CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", *((.002, 9.) if FREE else (-.010, .003)))))
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
