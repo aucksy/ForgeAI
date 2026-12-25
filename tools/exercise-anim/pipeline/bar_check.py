@@ -42,7 +42,7 @@ for i, t in enumerate(top):
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; LAT = bar["type"] == "lat_bar" and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
-SEATED = spec.get("check", {}).get("seated")
+SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
         ob = next(objs)
@@ -58,6 +58,8 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
             continue
         if BENCH and pt["shape"] == "cyl" and pt.get("role"):   # the rolls that hold the legs on a decline bench
             machine.append((pt.get("name", f"{i}{s}"), pt["role"], np.array(ob.matrix_world), pt["size"]))
+        if pt.get("role") in ("post", "post base"):
+            posts.append((pt["role"], pt["shape"], np.array(ob.matrix_world), pt["size"]))
         if pt["shape"] != "box":
             continue
         M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
@@ -126,6 +128,8 @@ for f in range(n):
             BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
         if SEATED:
             g_.update(BG.seat_frame(P, part, machine, WM.values()))
+        if posts:
+            own = part["hand"] & (rest[:, 0] < 0); g_.update(BG.post_frame(P, posts, own, HF["R"], (code >= 0) & ~own, WM.values()))
         if CABLE:
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
         if HINGE:
@@ -194,6 +198,8 @@ elif CURL:
     CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
     if SEATED:
         CHECKS += BG.seat_checks(rows)
+    if posts:
+        CHECKS += BG.post_checks(rows)
     if "other" in at:   # one arm after the other
         CHECKS += BG.alternate_checks(rows)
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))

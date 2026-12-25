@@ -313,6 +313,23 @@ def seat_checks(rows):
            [("body to the bench's frame, nearest (m)", mn("body_frame"), mn("body_frame") > .01), ("dumbbells to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("arms and hands to the bench, nearest (m)", mn("arm_bench"), mn("arm_bench") > .005)]
 
 
+def post_frame(P, posts, hand, fingers, body, weights):
+    """One arm works, the other hand holds a post (26 Dec 2026, parts with the role "post" or "post base"). posts = [(role, shape, matrix, size)], hand / fingers = the
+    holding hand's points, body = all other skin, weights = the dumbbells' matrices"""
+    r = {"post_body": 9., "post_weight": 9.}; W = np.concatenate([weight_points(np.asarray(m, float)) for m in weights])
+    for role, shape, M, size in posts:
+        far = cyl if shape == "cyl" else box; r["post_body"] = min(r["post_body"], float(far(P[body], M, size).min())); r["post_weight"] = min(r["post_weight"], float(far(W, M, size).min()))
+        if role == "post": q = far(P, M, size); r["post_finger"] = max(float(q[i].min()) for i in fingers.values()); r["post_in"] = -float(q[hand].min())
+    return r
+
+
+def post_checks(rows):
+    """limits as for a hand on a bar, set before measuring"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows)
+    return [("holding hand: every finger on the post, worst (m)", mx("post_finger"), mx("post_finger") < .002), ("holding hand: skin inside the post, worst (m)", mx("post_in"), mx("post_in") < .004),
+            ("post and base to the rest of the body, nearest (m)", mn("post_body"), mn("post_body") > .03), ("dumbbell to the post, nearest (m)", mn("post_weight"), mn("post_weight") > .10)]
+
+
 def alternate_checks(rows):
     """one arm after the other (26 Dec 2026): the resting hand stays down, first the left, then the right; limits set before measuring"""
     h = {s: np.array([r["hand_up_" + s] for r in rows]) for s in "LR"}; low = {s: h[s] - h[s].min() for s in "LR"}; both = float(np.minimum(low["L"], low["R"]).max()); a, b = int(h["L"].argmax()), int(h["R"].argmax()); up = {s: float(low[s].max()) for s in "LR"}
