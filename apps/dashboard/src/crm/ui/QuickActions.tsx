@@ -4,7 +4,7 @@
  * the gym (R-1211, GymRecord.quickButtons), so every device shows it. Until the owner picks for the gym, a device shows
  * the choice it kept in its own browser before.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { canOpen } from '../auth/permissions';
 import { useAuth, useCan, useRole } from '../auth/AuthProvider';
@@ -47,6 +47,9 @@ function readSaved(gymId: string): unknown {
   }
 }
 
+/** R-1211: the lists that were not saved, by gym. The owner may be on another page when the answer comes; Today then says it. */
+const unsaved = new Map<string, QuickActionId[]>();
+
 export function QuickActions() {
   const { snapshot, updateGym } = useCrm();
   const online = Boolean(useAuth().session?.online);
@@ -64,18 +67,29 @@ export function QuickActions() {
   // that ends late never closes a sheet that was opened again since, and an older save never speaks for a newer one.
   const opens = useRef(0);
   const saves = useRef(0);
-  const opened = useRef<QuickActionId[]>([]);
+  /** What the gym has, as far as the open sheet knows: also a list on its way; null = a save failed, and may still land. */
+  const base = useRef<QuickActionId[] | null>([]);
   const sheetOpen = useRef(false);
   /** The opening of the sheet whose list is on its way; null = nothing is on its way. */
   const [savingFor, setSavingFor] = useState<number | null>(null);
-  const [failed, setFailed] = useState<QuickActionId[] | null>(null);
+  const [failed, showFailed] = useState<QuickActionId[] | null>(() => unsaved.get(gymId) ?? null);
+  const setFailed = useCallback(
+    (list: QuickActionId[] | null) => {
+      if (list) unsaved.set(gymId, list);
+      else unsaved.delete(gymId);
+      showFailed(list);
+    },
+    [gymId],
+  );
   const busy = savingFor !== null && savingFor === opens.current;
 
   // A save that got no answer can still land by itself: then there is nothing left to say.
   const landed = failed !== null && Array.isArray(gymList) && sameQuick(gymList, failed);
   useEffect(() => {
-    if (landed) setFailed(null);
-  }, [landed]);
+    if (!landed) return;
+    base.current = failed;
+    setFailed(null);
+  }, [landed, failed, setFailed]);
 
   const send = async (list: QuickActionId[]) => {
     const n = ++saves.current;
@@ -85,6 +99,7 @@ export function QuickActions() {
     try {
       await updateGym({ quickButtons: list });
       if (n !== saves.current) return;
+      base.current = list;
       if (from === opens.current) {
         sheetOpen.current = false;
         setEditing(false);
@@ -93,6 +108,7 @@ export function QuickActions() {
     } catch (e) {
       console.warn('[quick actions] the buttons were not saved', e instanceof Error ? e.message : e);
       if (n !== saves.current) return;
+      base.current = null;
       setFailed(list);
       if (!sheetOpen.current) setEdited(null);
     }
@@ -113,7 +129,7 @@ export function QuickActions() {
       if (how === 'close') closeSheet();
       return;
     }
-    const list = how === 'done' && failed ? ids : quickToSave(ids, opened.current, Array.isArray(gymList), how);
+    const list = base.current === null ? [...ids] : quickToSave(ids, base.current, Array.isArray(gymList), how);
     if (how === 'close' || !list) closeSheet();
     if (list) void send(list);
     else dropEdit();
@@ -175,7 +191,7 @@ export function QuickActions() {
     setFocusNext(null);
     opens.current += 1;
     sheetOpen.current = true;
-    opened.current = quickFor(gymList, readSaved(gymId));
+    base.current = savingFor !== null ? ids : quickFor(gymList, readSaved(gymId));
     setFailed(null);
     setEdited(ids);
     setEditing(true);
@@ -212,12 +228,19 @@ export function QuickActions() {
           ))}
         </div>
       ) : null}
-      {failed && !editing ? (
+      {failed && owner && !editing ? (
         <div style={{ marginTop: space.sm }}>
           <ErrorBanner>
             <p style={{ margin: 0 }}>{t('Could not save. Check your internet and try again.')}</p>
             <div style={{ marginTop: space.sm }}>
-              <Button variant="ghost" disabled={savingFor !== null} onClick={() => void send(failed)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  // The new buttons show at once, as after the X; no answer brings this line back.
+                  setEdited(failed);
+                  void send(failed);
+                }}
+              >
                 {t('Try again')}
               </Button>
             </div>

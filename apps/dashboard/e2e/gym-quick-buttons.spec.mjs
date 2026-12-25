@@ -2,7 +2,7 @@
 // phone and computer shows them. One gym server, two devices; a phone (360 x 780) and a computer (1280 x 800), dark.
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { DESK, SIGN_IN_CODE, addDeskPerson, deskSaves, expectFitsPhone, open, openApp, secondPhone, see, sheet, signIn, startDemo, startOnlineGym, wait } from './support.mjs';
+import { DESK, SIGN_IN_CODE, addDeskPerson, deskSaves, expectFitsPhone, open, openApp, secondPhone, see, settle, sheet, signIn, startDemo, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -99,6 +99,7 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await change(page);
     await closeX(page);
     await expect(box(page)).toHaveCount(0);
+    await settle(page);
     expect(deskSaves(server)).toBe(sent);
     expect(saved(server)).toBeUndefined();
 
@@ -122,7 +123,8 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await expect.poll(() => saved(server)).toEqual(['invite', 'dues', 'check-in']);
     expect(server.records.get('gym:gym').d).toEqual({ ...before, quickButtons: ['invite', 'dues', 'check-in'] });
 
-    // The page opened again without internet shows the gym's buttons.
+    // The page opened again without internet shows the gym's buttons (once this device has written its own copy).
+    await settle(page);
     server.disconnect();
     await page.reload();
     await expect(links(page)).toHaveText(['Invite poster', 'Collect dues', 'Check in'], { timeout: 20_000 });
@@ -164,6 +166,10 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await expect(links(page)).toHaveText(FOUR);
     await expectFitsPhone(page, 'on Today with "Try again"');
     await shot(page, '3-today-try-again');
+    // Another page and back: Today still says it.
+    await open(page, 'Members');
+    await open(page, 'Today');
+    await see(today(page).getByText(FAILED));
     server.reconnect();
     await today(page).getByRole('button', { name: 'Try again' }).click();
     await expect.poll(() => saved(server), { timeout: 15_000 }).toEqual(['new-member', 'dues', 'check-in', 'shop', 'invite']);
@@ -207,6 +213,44 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
     await done(page).click();
     await expect(box(page)).toHaveCount(0);
     expect(saved(server)).toEqual(['new-member', 'dues', 'check-in', 'shop', 'expense', 'invite']);
+  });
+
+  test(`R-1211 ${size}: a tick taken back while its save is on its way, or after no answer, is the choice that stays`, async ({ page }) => {
+    const server = await gym(page);
+    await page.setViewportSize({ width, height });
+    let letGo = () => {};
+    const held = new Promise((resolve) => (letGo = resolve));
+    await page.route(PUSH, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await change(page);
+    await tick(page, 'Add expense');
+    await closeX(page);
+    await expect(box(page)).toHaveCount(0);
+    await change(page);
+    await tick(page, 'Add expense', false);
+    await done(page).click();
+    await see(box(page).getByRole('button', { name: 'Saving…' }));
+    letGo();
+    await expect(box(page)).toHaveCount(0, { timeout: 15_000 });
+    expect(saved(server)).toEqual(['new-member', 'dues', 'check-in', 'shop']);
+    await expect(links(page)).toHaveText(FOUR);
+
+    await change(page);
+    await tick(page, 'Invite poster');
+    server.dropAfterCalls('crm_push', 0);
+    await done(page).click();
+    await see(box(page).getByText(FAILED), { timeout: 30_000 });
+    await tick(page, 'Invite poster', false);
+    server.reconnect();
+    await closeX(page);
+    await expect(box(page)).toHaveCount(0);
+    await settle(page);
+    await expect(links(page)).toHaveText(FOUR);
+    await expect.poll(() => saved(server), { timeout: 15_000 }).toEqual(['new-member', 'dues', 'check-in', 'shop']);
+    await page.waitForTimeout(1_500);
+    expect(saved(server)).toEqual(['new-member', 'dues', 'check-in', 'shop']);
   });
 }
 
