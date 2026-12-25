@@ -8,7 +8,7 @@
  *    nothing here can throw into them.
  *  - The place of the phone is compared here and then gone: it is not in the store, not kept, not sent, not in a log.
  *    So a failure of the location part is logged with fixed words only.
- *  - Nothing here asks for the permission: the sheet does that.
+ *  - Nothing here asks for the permission: the sheet does that (NearCheckInHost.tsx).
  *
  * test/shop/nearCheckInRun.test.ts holds it.
  */
@@ -32,6 +32,7 @@ import { useGymShop } from './gymStore';
 import { onGymKnowsMember } from './membershipKept';
 import {
   afterAnswer,
+  askAfterSheet,
   askSeen,
   indiaDay,
   nearAnswer,
@@ -96,6 +97,8 @@ export interface NearState extends Omit<AskState, 'workout'> {
   saidDay: string | null;
   waiting: readonly WaitingVisit[];
   looking: boolean;
+  /** `phone` and `locationOn` were read from the phone; before that they are only the start values. */
+  phoneRead: boolean;
   line: NearLineNow | null;
 }
 
@@ -122,6 +125,7 @@ export const useNearCheckIn = create<NearState>()(() => ({
   account: null,
   phone: 'no',
   locationOn: false,
+  phoneRead: false,
   looking: false,
 }));
 const now = (): NearState => useNearCheckIn.getState();
@@ -279,6 +283,17 @@ async function readWho(): Promise<void> {
 /** What the phone allows now. Only read, never asked; and only for a member who said "Continue". */
 async function readPhone(): Promise<void> {
   if (!nearIsFor(now()) || now().ask?.answer !== 'yes') return;
+  const { phone, locationOn } = await phoneNow();
+  put({ phone, locationOn, phoneRead: true });
+  const before = now().ask;
+  const ask = askSeen(before, phone, indiaDay(Date.now()));
+  if (ask !== before) {
+    put({ ask });
+    void keep(NEAR_ASK_KEY, ask);
+  }
+}
+
+async function phoneNow(): Promise<Pick<NearState, 'phone' | 'locationOn'>> {
   let phone: PhoneSays = 'no';
   let locationOn = false;
   try {
@@ -289,13 +304,7 @@ async function readPhone(): Promise<void> {
   } catch {
     console.warn('[ForgeErr] near check-in: the location part of the phone gave no answer'); // no details: see the top
   }
-  put({ phone, locationOn });
-  const before = now().ask;
-  const ask = askSeen(before, phone, indiaDay(Date.now()));
-  if (ask !== before) {
-    put({ ask });
-    void keep(NEAR_ASK_KEY, ask);
-  }
+  return { phone, locationOn };
 }
 
 // ------------------------------------------------------------------ the gym's spot
@@ -650,6 +659,49 @@ export function nearGymScanned(planOk: boolean | null): void {
     await ready();
     keepDay({ doneDay: indiaDay(Date.now()), planEnded: planOk === false && now().planEnded });
   });
+}
+
+// ------------------------------------------------------------------ what the screens tell this file (3.6 to 3.8)
+
+/** The sheet was answered. `go` = "Continue", and the phone has had its own question already. Never throws. */
+export async function nearSheetAnswered(how: { go: boolean; fromRow: boolean }): Promise<void> {
+  try {
+    await ready();
+    const mine = epoch;
+    const says = how.go ? await phoneNow() : null;
+    if (mine !== epoch || !nearIsFor(now())) return;
+    if (says) put({ ...says, phoneRead: true });
+    const ask = askAfterSheet(now().ask, { ...how, phone: says?.phone ?? 'no' }, indiaDay(Date.now()));
+    put({ ask });
+    void keep(NEAR_ASK_KEY, ask);
+    soon(step);
+  } catch (e) {
+    quietStop(e);
+  }
+}
+
+/** The member's own switch in the Gym tab. */
+export function setNearOn(on: boolean): void {
+  put({ on });
+  void keep(NEAR_ON_KEY, on);
+  if (on) soon(step);
+}
+
+/** The member reads "We could not find your location" now: not again on this India day. */
+export function noteNearSaid(): void {
+  keepDay({ saidDay: indiaDay(Date.now()) });
+}
+
+/** The row in the Gym tab shows, or the app is back in front: the phone's settings may have changed. Never throws. */
+export async function readNearPhone(): Promise<void> {
+  try {
+    await ready();
+    if (!linkNow()) return;
+    await readWho();
+    await readPhone();
+  } catch (e) {
+    quietStop(e);
+  }
 }
 
 /** Runs it after what happens now; a failure is logged and goes no further. */

@@ -19,6 +19,7 @@ import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
+import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
 import { screenStrip } from '@/lib/feedbackButton';
@@ -864,6 +865,8 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
         <FeedbackButtonHost />
         {/* The app's own "Are you sure?" sheet (askConfirm) — mounted once, above every screen. */}
         <ConfirmHost />
+        {/* R-1208: the sheet of check-in by location, before the phone's own question. */}
+        <NearCheckInHost />
         {/* A failed save (e.g. phone storage full) is shown on every screen of the app. */}
         <SaveProblemBanner />
       </KeyboardRoom>
