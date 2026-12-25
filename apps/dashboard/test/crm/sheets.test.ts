@@ -139,7 +139,7 @@ describe('R-1210: the list of members opens first', () => {
   it('what the name of a sheet says', () => {
     const kinds = {
       members: ['Members', 'CLIENT LIST', 'Memberships', 'Member payments', 'Members with trainer', 'Member Report'],
-      outside: ['Enquiries', 'New member enquiries', 'Leads', 'Walk-in', 'Staff'],
+      outside: ['Enquiries', 'New member enquiries', 'Leads', 'Walk-in', 'Staff', 'Staff members', 'Team members'],
       about: ['Payments', 'Visits'],
       other: ['Sheet1', 'Dues', 'Leaderboard'],
     };

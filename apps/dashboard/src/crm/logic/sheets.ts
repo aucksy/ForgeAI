@@ -40,11 +40,11 @@ function mobiles(rows: readonly (readonly Cell[])[]): { distinct: number; repeat
 /**
  * R-1210: what the name of a sheet says. members = the member list; outside = people who are not members; about = a
  * list about members (payments, visits); other = the name says nothing ("Sheet1"). The first rule that fits wins:
- * "New member enquiries" is outside, "Member payments" is members. PURE.
+ * "New member enquiries" and "Staff members" are outside, "Member payments" is members. PURE.
  */
 export function sheetKind(name: string): 'members' | 'outside' | 'about' | 'other' {
   const n = name.toLowerCase();
-  if (/enquir|inquir|prospect|(?:^|[^a-z])leads?(?![a-z])/.test(n)) return 'outside';
+  if (/enquir|inquir|prospect|(?:^|[^a-z])leads?(?![a-z])|(?:staff|team)[\s_-]*members?/.test(n)) return 'outside';
   if (/member|client|customer|student/.test(n)) return 'members';
   if (/walk-?in|visitor|follow|staff|trainer|employee/.test(n)) return 'outside';
   if (/payment|receipt|collection|expense|attendance|check-?in|visit/.test(n)) return 'about';
