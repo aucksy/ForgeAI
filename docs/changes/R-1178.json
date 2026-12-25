@@ -20,7 +20,7 @@
   "real_iphone": []
  },
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
- "status": "active",
+ "status": "skipped",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
@@ -63,25 +63,34 @@
    "evidence": "openspec/changes/watch-heart-rate-is-now/review.md: fresh critic, 24 Dec 2026, C1 to C7, all answered in the plan"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red on purpose in wear-build 51686080342 (T1, T2, T5, T7, T8, T9 of the plan, no other); green in 51690106591 and in 51750222977"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "code review done: openspec/changes/watch-heart-rate-is-now/code-review.md, R1 to R8 answered; no picture yet"
+   "done": true,
+   "evidence": "code: openspec/changes/watch-heart-rate-is-now/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Watch: rest timer",
+     "what": "Check strap stands over bpm",
+     "status": "not_a_problem",
+     "why": "bpm names the place, so nothing jumps when the number comes back"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/watch-heart-rate-is-now/verify.md: 21 scenarios, 21 PASS on cloud watches and tests. Still open: a loose strap on a real wrist (H1, H5); no cloud watch has one. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }
