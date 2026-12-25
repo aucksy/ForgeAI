@@ -37,7 +37,7 @@ import {
 } from './gymBusy';
 import { afterAskAgain, gymBusyAskAgain, lastGymBusy, peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
 import type { GymLink } from './types';
-import { useReportReady } from './gymSectionReady';
+import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 
 const BAR_MAX = 44;
 
@@ -50,6 +50,7 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
   // D9: the Gym part waits for the first read (busy, hidden or switched off all count).
   const [answered, setAnswered] = useState(false);
   useReportReady('busy', answered);
+  const look = useGymLook();
 
   useFocusEffect(
     useCallback(() => {
@@ -63,13 +64,16 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       const force = askedFor.current !== refreshKey;
       askedFor.current = refreshKey;
       lastAsk.current = Date.now();
+      setAnswered(false);
       void readGymBusy(link, { force })
         .then(apply)
         .finally(() => setAnswered(true));
       return () => {
         live = false;
       };
-    }, [link, refreshKey]),
+      // look: a new visit without a new focus asks again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [link, refreshKey, look]),
   );
 
   // R-763: open past FRESH.busyNow (the tab left open, the phone back from sleep): ask again, hide without an answer.
@@ -103,7 +107,10 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       });
   }, [stale, now, link, shownAt]);
 
+  // R-1287: an answer that comes after the page is shown waits for the next visit; an old level goes at once.
+  const held = useGateHeld(crowd != null && !stale);
   if (!crowd || stale) return null;
+  if (!held) return null;
   const span = hourSpan(crowd);
   const at = indiaDayHour(now);
   const level = levelNow(crowd, hours, now);

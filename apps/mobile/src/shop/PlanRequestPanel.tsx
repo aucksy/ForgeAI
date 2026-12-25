@@ -39,6 +39,7 @@ import {
   type PlanRequestsAnswer,
 } from './planRequest';
 import { qaPlanRequestsAnswer } from './membershipQa';
+import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
 import type { GymLink } from './types';
@@ -102,14 +103,24 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     setAnswer(null);
   }, [link.memberKey]);
 
+  const [answered, setAnswered] = useState(false);
+  useReportReady('plan', answered);
+  const look = useGymLook();
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void load(() => live);
+      setAnswered(false);
+      load(() => live)
+        .finally(() => {
+          if (live) setAnswered(true);
+        })
+        .catch((e: unknown) => console.warn('[ForgeErr] plan requests', e));
       return () => {
         live = false;
       };
-    }, [load]),
+      // look: a new visit without a new focus asks again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, look]),
   );
 
   // R-950: back from the payment page or the UPI app: ask again, so "Paid" shows without a refresh.
@@ -136,7 +147,11 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     }
   }, [renewAsked, answer, hasCurrentPlan]);
 
+  // R-1287: the buttons that come after the page is shown wait for the next visit; asked for ("Renew my plan"): at once.
+  const held = useGateHeld(answer?.ok === true, renewAsked != null);
+
   if (!answer || !answer.ok) return null;
+  if (!held) return null;
   const today = answer.day;
   const buttons = planRequestButtons(answer, hasCurrentPlan);
 

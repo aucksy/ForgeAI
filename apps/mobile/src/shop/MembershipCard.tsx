@@ -7,10 +7,10 @@
  * offerActions.ts) adds the free days by itself, so the desk code was not needed any more.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
-import { Card, PrimaryButton } from '@/components/ui';
+import { Card, PrimaryButton, Skeleton } from '@/components/ui';
 import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { NamedGhost } from './VerifyMembership';
@@ -19,8 +19,9 @@ import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
 import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { joinVideoOnMembership, joinWordsOnMembership } from '@/lib/helpVideos';
-import { color, space, type } from '@/theme/tokens';
+import { color, radius, space, type } from '@/theme/tokens';
 
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { COME_BACK_WORDS } from './comeBack';
@@ -32,11 +33,12 @@ import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { AGE_LINE_MS, MEMBERSHIP_WAIT_HEIGHT, ageRoom, membershipPanels, membershipPlace } from './membershipPlace';
 import { membershipShown } from './membershipShown';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
-import { useReportReady } from './gymSectionReady';
+import { useGymLook, useGymPageShown, useReportReady } from './gymSectionReady';
 import { isNoPlanYet } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
@@ -100,23 +102,44 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [otherOpen, setOtherOpen] = useState(false);
   // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
   const asked = useRef({ refreshKey, comeBacks, tries });
+  // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('membership', answered);
+  // R-1287: a visit without a new focus (back from Leaderboard, a tap on a push of the gym) reads again, like a pull.
+  const look = useGymLook();
+  useEffect(() => {
+    if (look > 0) setTries((n) => n + 1);
+  }, [look]);
+  // R-1287: the gym has not answered this read: there is no internet, or it takes longer than AGE_LINE_MS.
+  const [noAnswer, setNoAnswer] = useState<'offline' | 'slow' | null>(null);
+  const firstRead = useRef(true);
+  // R-1287: the read before this one ended with no card: no grey card for it now. / The place of the age line (its
+  // empty lines) once a kept copy was drawn. / The grey card was here in this visit: its place keeps its height.
+  const noCard = useRef(false);
+  const lineRoom = useRef<string | null>(null);
+  const greyHere = useRef(false);
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
     setForMember(link.memberId);
+    setAnswered(false);
+    setNoAnswer(null);
     setShown(null);
     setOtherOpen(false);
     setAskNote(null);
+    lineRoom.current = null;
   }
-  // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
-  const [answered, setAnswered] = useState(false);
-  useReportReady('membership', answered);
 
   useFocusEffect(
     useCallback(() => {
       let live = true;
       const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks || asked.current.tries !== tries;
       asked.current = { refreshKey, comeBacks, tries };
+      const first = firstRead.current;
+      firstRead.current = false;
+      if (!recheck) greyHere.current = false;
+      setAnswered(false);
+      const slow = setTimeout(() => setNoAnswer((n) => n ?? 'slow'), AGE_LINE_MS);
       // 1b: a fresh read replaces the last "Try again" line.
       setDeskLine(null);
       setAskNote(null);
@@ -130,7 +153,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
         if (live && keptOk) {
           setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
-          setAnswered(true);
+          if (first) setAnswered(true); // R-1287: the page opens from the phone's copy; a later visit waits for the gym
         }
         const r = await readMembership(link.memberKey);
         if (!live || !latest.current.isNewest(mine)) return;
@@ -141,6 +164,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         // The next real answer online (after mship=off) replaces it.
         const qaAnswer = qaMembershipAnswer(link.gymName);
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
+        clearTimeout(slow);
+        setNoAnswer(noSignal ? 'offline' : null);
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
           void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
@@ -183,6 +208,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       })();
       return () => {
         live = false;
+        clearTimeout(slow);
       };
     }, [link.memberId, link.memberKey, refreshKey, comeBacks, tries]),
   );
@@ -258,13 +284,40 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     router.push('/verify-gym?from=gym' as never);
   };
 
+  const pageShown = useGymPageShown();
+  const shownKind = shown == null ? 'nothing' : shown.keptAt != null ? 'kept' : 'fresh';
+  if (answered) noCard.current = shown == null;
+  const place = membershipPlace({
+    shown: shownKind,
+    answered: answered || noCard.current,
+    gateOpen: pageShown,
+    sinceAskMs: noAnswer === 'slow' ? AGE_LINE_MS : 0,
+    offline: noAnswer === 'offline',
+    freshCopy: isFresh(shown?.keptAt, Date.now(), FRESH.gymFacts),
+    lineKept: lineRoom.current != null,
+  });
+  // "No internet. As of ...": its place is as high from the start, so "Check in" stays where it is when the words come.
+  const ageWords = shown?.keptAt != null ? keptLine(shown.keptAt, Date.now(), clockTime) : null;
+  if (ageWords != null) lineRoom.current = ageRoom(ageWords);
+  const age = place.ageLine === 'words' ? ageWords : null;
+  const panels = membershipPanels({ shown: shownKind, member: shown?.answer.ok === true, pass: shown?.answer.ok === true && shown.answer.pass != null });
+
+  // R-1287: nothing kept and no answer yet: a grey card holds the place above "Check in".
+  if (place.card === 'grey') {
+    greyHere.current = true;
+    return (
+      <View testID="membership-wait" collapsable={false} style={{ marginBottom: space.md }}>
+        <Skeleton width="100%" height={MEMBERSHIP_WAIT_HEIGHT} radius={radius.lg} />
+      </View>
+    );
+  }
   if (!shown) return null;
   const v = membershipView(shown.answer);
   const deskWaiting = deskAskWaiting(shown.answer);
   const declined = deskDeclinedButtons(shown.answer);
   return (
     // 1b (design E12): the waiting card's test name sits on a wrapper (Card takes none); never folded away by Android.
-    <View testID={deskWaiting ? 'gym-desk-ask-card' : undefined} collapsable={false}>
+    <View testID={deskWaiting ? 'gym-desk-ask-card' : undefined} collapsable={false} style={greyHere.current ? { minHeight: MEMBERSHIP_WAIT_HEIGHT + space.md } : undefined}>
     <Card style={{ gap: space.xs, marginBottom: space.md }}>
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
@@ -280,8 +333,14 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           </Text>
         ))}
         {qaMembershipOn() ? <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>{QA_MEMBERSHIP_NOTE}</Text> : null}
-        {shown.keptAt != null ? (
-          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs }}>{keptLine(shown.keptAt, Date.now(), clockTime)}</Text>
+        {place.ageLine !== 'none' ? (
+          <Text
+            accessibilityElementsHidden={age == null}
+            importantForAccessibility={age == null ? 'no-hide-descendants' : 'auto'}
+            style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs }}
+          >
+            {age ?? lineRoom.current}
+          </Text>
         ) : null}
       </View>
       {/* R-917 (D, F326): the gym has no number for this member yet: "Verify with WhatsApp" opens the verify screen. */}
@@ -341,7 +400,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
-      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {shown.answer.ok && panels.plan ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>
@@ -360,9 +419,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       ) : null}
       {/* F121: "Send your report to the gym?" - only while this gym's desk has asked, and only once
           the server has 0045 (the panel hides itself until then). Not on a kept (offline) plan. */}
-      {shown.answer.ok && shown.keptAt == null ? <GymReportPanel link={link} /> : null}
+      {shown.answer.ok && panels.report ? <GymReportPanel link={link} /> : null}
       {/* F79 (R-328): fees the desk asked this member to pay online (hidden until the server has it). */}
-      {shown.answer.ok && shown.keptAt == null ? <MembershipPayPanel link={link} /> : null}
+      {shown.answer.ok && panels.pay ? <MembershipPayPanel link={link} /> : null}
       {/* 1b (E11 build): never a dead end: "Join a different gym" (1a's words and test name) opens the join card below. */}
       {declined.otherGym && !otherOpen ? (
         <TextLink label={pendingGymWords(shown.answer.gymName).otherGym} onPress={() => setOtherOpen(true)} testID="gym-door-other-gym" />

@@ -301,8 +301,8 @@ appId: com.mettleup.app
       visible: "^My gym$"
     commands:
       - tapOn: "^My gym$"
-# NOT CERTAIN: the loading row lasts only until the parts answer (at most 4 s); a fast answer can end it before this
-# look, so it is optional.
+# NOT CERTAIN: the loading row comes after 0.3 s and lasts only until the parts answer (at most 1.5 s, R-1287); a fast
+# answer can end it before this look, so it is optional.
 # in-view: the loading row is the first thing under the gym's tabs
 - extendedWaitUntil:
     visible:
@@ -325,6 +325,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible:
       id: "gym-section-loading"
+    timeout: 15000
+# R-1287: nothing kept and a gym that takes longer than 1.5 s: a grey card holds the place of the membership for it.
+- extendedWaitUntil:
+    notVisible:
+      id: "membership-wait"
     timeout: 15000
 - runFlow:
     when:

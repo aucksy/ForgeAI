@@ -13,7 +13,7 @@
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
 import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
@@ -48,7 +48,7 @@ import { useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
 import { GymHeaderMark } from './GymHeaderMark';
-import { GymReadyGate, ReportReady } from './gymSectionReady';
+import { GateHeld, GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
 import { GymBusyCard } from './GymBusyCard';
 import { GymTalkRow } from './GymTalkRow';
@@ -218,6 +218,9 @@ function GymShop({ link }: { link: GymLink }) {
   // R-225: Shop (first when on) · My gym · Leaderboard. The member's pick holds while the tab is open.
   const [picked, setPicked] = useState<GymSection | null>(null);
   const section = gymSectionShown(picked, shopOn);
+  // R-1287: "My gym" is drawn at the first look at it and stays, so coming back from Shop or Leaderboard shows it at once.
+  const gymSeen = useRef(false);
+  if (section === 'gym') gymSeen.current = true;
   // A reminder tap or a What's new button asked for one part (also when the tab is already open).
   const asked = useGymSectionRequest((s) => s.n);
   useEffect(() => {
@@ -275,6 +278,9 @@ function GymShop({ link }: { link: GymLink }) {
       setPulling(true);
       setPulls((n) => n + 1);
     } else setLoading(true);
+    // R-1287: read again: a row that comes with this visit is part of its picture.
+    setHoursRead(false);
+    setDietRead(false);
     // Gym branding: the gym's name and look as they are now ride along (quiet on failure).
     // Gym messages: refreshGymNow also refreshes the inbox (the bell's count).
     const [words, , diet, , , gymHours] = await Promise.all([
@@ -343,12 +349,7 @@ function GymShop({ link }: { link: GymLink }) {
             <GymHeaderMark tagline={tagline} />
           </View>
         ) : null}
-        {!hasList && loading ? (
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
-            <ActivityIndicator color={color.accent} />
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>Loading…</Text>
-          </View>
-        ) : null}
+        {/* R-1287: no "Loading…" row here: it pushed the page down and up; the Gym part has its own ("Loading your gym…"). */}
         {!hasList && !loading && problem ? (
           <View style={{ gap: space.md, paddingVertical: space.lg }}>
             <InlineError message={problem} />
@@ -358,10 +359,12 @@ function GymShop({ link }: { link: GymLink }) {
         {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
 
         <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
-        {section === 'gym' ? (
-          // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
-          // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
-          <GymReadyGate key={link.joinCode} gymCode={link.joinCode}>
+        {/* D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 1.5 seconds), then all
+            at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again. R-1287: a
+            card that comes later waits for the next visit (gymSectionReady.tsx), so "Check in" stays where it is. */}
+        {gymSeen.current ? (
+          <View collapsable={false} style={{ display: section === 'gym' ? 'flex' : 'none' }}>
+          <GymReadyGate key={link.joinCode} gymCode={link.joinCode} refreshKey={pulls} hidden={section !== 'gym'}>
             {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
             {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
             <MembershipCard link={link} refreshKey={pulls} />
@@ -389,7 +392,7 @@ function GymShop({ link }: { link: GymLink }) {
             <GymTalkRow link={link} refreshKey={pulls} />
             {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}
             <ReportReady part="diet" ready={!plansOn || (diets != null && diets.length > 0) || dietRead} />
-            {plansOn && diets && diets.length > 0 ? (
+            <GateHeld has={plansOn && diets != null && diets.length > 0}>
               <View style={{ marginTop: space.md }}>
                 <LinkRow
                   title="Diet plan"
@@ -402,7 +405,7 @@ function GymShop({ link }: { link: GymLink }) {
                   onPress={() => router.push('/shop/diet')}
                 />
               </View>
-            ) : null}
+            </GateHeld>
             {/* #49 step 2: the gym's workout offer (hidden when there is none, or the server has none yet). */}
             <OfferCard link={link} />
             {/* F147: invite a friend to the gym (hidden until the gym's server has 0056). */}
@@ -410,6 +413,7 @@ function GymShop({ link }: { link: GymLink }) {
             {/* Review: with the shop off there is no Shop part, so past orders show here. */}
             {!shopOn && orderCount > 0 ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
           </GymReadyGate>
+          </View>
         ) : null}
         {/* R-133: the gym's leaderboard and challenge. */}
         {section === 'board' ? <LeaderboardCard link={link} emptyText="Your gym's leaderboard shows here when your gym turns it on and your phone is online." /> : null}

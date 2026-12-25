@@ -13,6 +13,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { GhostButton, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 import { PAY_WORDS as W, askLine, feesToShow, onlineButton, statusLine, upiLink, type MemberPayRequest, type PayShopProblem } from './memberPay';
 import { apiPayCheck, apiPayMine, apiPayShop } from './memberPayApi';
 import type { GymLink } from './types';
@@ -107,15 +108,27 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
     [link.memberKey],
   );
 
+  const [answered, setAnswered] = useState(false);
+  useReportReady('pay', answered);
+  const look = useGymLook();
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void load(() => live);
+      setAnswered(false);
+      load(() => live)
+        .finally(() => {
+          if (live) setAnswered(true);
+        })
+        .catch((e: unknown) => console.warn('[ForgeErr] membership fees', e));
       return () => {
         live = false;
       };
-    }, [load]),
+      // look: a new visit without a new focus asks again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, look]),
   );
+  // R-1287: a fee that comes after the page is shown waits for the next visit, or comes at once after a tap on its push.
+  const held = useGateHeld(fees.length > 0);
 
   // Back from the UPI app or the payment page: ask again, so "Paid" shows without a refresh.
   useEffect(() => {
@@ -130,7 +143,7 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
     return () => sub.remove();
   }, [fees, link.memberKey]);
 
-  if (fees.length === 0) return null;
+  if (fees.length === 0 || !held) return null;
   return (
     <View style={{ marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: color.border, gap: space.md }}>
       <Text style={{ fontFamily: type.display, fontSize: type.size.h3, color: color.ink }}>{W.title}</Text>

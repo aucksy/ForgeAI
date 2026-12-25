@@ -23,7 +23,7 @@ import { offerNumbers, offerView, type OffersAnswer } from './offer';
 import { joinOffer, leaveOffer, readKeptOffer, syncOfferDates } from './offerActions';
 import { OFFER_WORDS, consentWords } from './offerWords';
 import type { GymLink } from './types';
-import { useReportReady } from './gymSectionReady';
+import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 
 export function OfferCard({ link }: { link: GymLink }) {
   const [answer, setAnswer] = useState<OffersAnswer | null>(null);
@@ -44,6 +44,8 @@ export function OfferCard({ link }: { link: GymLink }) {
   // D9: the Gym part waits for the first read (an offer, none, offline or failed all count).
   const [answered, setAnswered] = useState(false);
   useReportReady('offer', answered);
+  const look = useGymLook();
+  const firstRead = useRef(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,11 +54,16 @@ export function OfferCard({ link }: { link: GymLink }) {
         shownFor.current = link.memberId;
         shownAt.current = null;
       }
+      const first = firstRead.current;
+      firstRead.current = false;
+      setAnswered(false);
       void (async () => {
         const kept = await readKeptOffer(link.memberId);
         if (live && kept && shownAt.current == null && isFresh(kept.at, Date.now(), FRESH.gymFacts)) {
           shownAt.current = kept.at;
           setAnswer((a) => a ?? kept.answer);
+          // R-1287: the page opens from the phone's copy; a later visit waits for the gym.
+          if (first) setAnswered(true);
         }
         const load = await syncOfferDates(link);
         // Stale: a Leave happened while this ran; the card shows what the Leave left.
@@ -78,12 +85,16 @@ export function OfferCard({ link }: { link: GymLink }) {
       return () => {
         live = false;
       };
-    }, [link]),
+      // look: a new visit without a new focus asks again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [link, look]),
   );
 
   const today = todayISO();
   const view = offerView(answer, today);
-  if (!view || !answer?.offer) return null;
+  // R-1287: an offer that comes after the page is shown waits for the next visit.
+  const held = useGateHeld(view != null && answer?.offer != null);
+  if (!view || !answer?.offer || !held) return null;
   const offer = answer.offer;
   const consent = consentWords(offerNumbers(offer, answer.gymName));
 

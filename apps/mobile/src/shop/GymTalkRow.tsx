@@ -10,7 +10,7 @@
  *    (it shows in the page's list); a pass member or a member with no plan gets none (askReplySync).
  */
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { LinkRow } from '@/components/stats/parts';
@@ -24,7 +24,7 @@ import { MSG_WORDS, messageSides, messagesRowSub, messagesUnread } from './gymMe
 import { TALK_WORDS } from './gymTalk';
 import { refreshTalkUnread, talkUnreadFor, useGymTalk } from './gymTalkSync';
 import type { GymLink } from './types';
-import { useReportReady } from './gymSectionReady';
+import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 
 export const TALK_DOT = 18;
 
@@ -69,9 +69,15 @@ export function GymTalkRow({ link, refreshKey }: { link: GymLink; refreshKey: nu
   // D9: the Gym part waits for both first reads (the gym side and the trainer side; none or failed count).
   const [answered, setAnswered] = useState(false);
   useReportReady('message', answered);
+  const look = useGymLook();
+  const firstRead = useRef(true);
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      // R-1287: the page opens with the count the app start has read; a later visit waits for both answers.
+      const s0 = useGymTalk.getState();
+      setAnswered(firstRead.current && s0.mode != null && s0.memberId === link.memberId);
+      firstRead.current = false;
       // The Gym tab opening (or a pull) asks at once.
       const talkRead = refreshTalkUnread(link, { force: true });
       const askRead = Promise.all([import('./trainerSync'), import('./askAccessRead')])
@@ -96,12 +102,14 @@ export function GymTalkRow({ link, refreshKey }: { link: GymLink; refreshKey: nu
       return () => {
         live = false;
       };
-      // refreshKey: a pull to refresh asks again.
+      // refreshKey: a pull to refresh asks again; look: a new visit without a new focus.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [link, refreshKey]),
+    }, [link, refreshKey, look]),
   );
   const sides = messageSides(!!mode, ask?.open === true);
-  if (sides.length === 0) return null;
+  // R-1287: a row that comes after the page is shown waits for the next visit.
+  const held = useGateHeld(sides.length > 0);
+  if (sides.length === 0 || !held) return null;
   const unread = messagesUnread(talkUnread, askUnread);
   const sub = messagesRowSub(sides, unread, ask?.waiting === true);
   return (

@@ -12,6 +12,7 @@ import { noteFirstShown } from '@/lib/splashGate';
 import { gymSaidChanged } from '@/shop/gymFresh';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { NOTICE_ROUTE } from '@/shop/noticeAlerts';
+import { noteGymTap } from '@/shop/gymReady';
 import { shopTapLanding } from '@/shop/verifiedNote';
 
 import { phoneWorkoutLive, startPhoneSync } from '../phone/phoneSync';
@@ -60,6 +61,8 @@ export function WorkoutPresenceHost() {
       // R-86: a gym reminder opens the gym's tab (its "My gym" part: the offer card and My membership).
       // R-1099 F445 (design W5): the "you are a member now" notes ('joined', 'desk_added') open the Workout tab with
       // "Your {gym} membership is verified." (shop/verifiedNote.shopTapLanding; a cold start waits for the gym link).
+      // R-1287: what this push is about shows in that visit, also when the gym answers a moment late.
+      if (route === '/shop') noteGymTap();
       if (route === '/shop') {
         void shopTapLanding(data).then((to) => {
           if (to === 'workout') {

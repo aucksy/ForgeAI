@@ -2,72 +2,75 @@
  * onboarding-signup-fixes D9 (F433, review A4, C2): the Gym part draws one "Loading your gym…" row until its parts
  * have their first answer, then shows them all at once, so "Check in" never shows alone before "Verify your
  * membership" pops in above it.
+ * R-1287 (design 6.1): and nothing pushes "Check in" down after that. A card that comes after the page is shown waits
+ * for the next visit: the tab gets the focus, the app was away for a minute, a pull to refresh, `newVisit()`. After a
+ * tap on a gym notification a late card comes in for 4 seconds.
  *
- * - GymReadyGate: the state lives in the gate (no global store), so it starts fresh each time the Gym part draws and
- *   for each gym (ShopScreen renders it with key={joinCode}). Once ready it never hides again (a pull to refresh
- *   keeps everything on screen).
- * - useReportReady(key, ready): each part calls it with `true` after its first answer (shown, hidden or failed); a
- *   part with no read or a switched-off part reports on its first draw. Outside a gate it does nothing (the cards are
- *   used on other screens too).
- * The rule itself (8 keys, 4,000 ms cap) is pure, in gymReady.ts. Shared code: Android and iPhone alike.
+ * - GymReadyGate: the state lives in the gate (no global store), one gate for each gym. Once ready it never hides again
+ *   (a pull to refresh keeps everything on screen). ShopScreen keeps it while Shop or Leaderboard is open (`hidden`).
+ * - useReportReady(key, ready): each part calls it with `true` after its answer (shown, hidden or failed) and `false`
+ *   while it reads again. Outside a gate it does nothing (the cards are used on other screens too).
+ * - useGateHeld(has): is this card there or not. A card whose content is gone goes at once.
+ * The rules (the keys and the limits) are pure, in gymReady.ts. Shared code: Android and iPhone alike.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { useVisit } from '@/lib/useVisit';
 import { color, space, type } from '@/theme/tokens';
 
-import { GYM_READY_CAP_MS, GYM_READY_WORDS, gymReady, type GymReadyKey } from './gymReady';
+import { GymReadyContext, useGateHeld, type GymReadyApi } from './gymHeld';
+import { GYM_READY_WORDS, gymGate, onGymTap, takeGymTap, type GymGate, type GymGateState, type GymPartKey, type GymReadyKey } from './gymReady';
 
-interface GymReadyApi {
-  report: (key: GymReadyKey) => void;
+export { useGateHeld, useGymLook, useGymPageShown } from './gymHeld';
+
+interface GateProps {
+  gymCode: string;
+  /** +1 at each pull to refresh. */
+  refreshKey?: number;
+  /** Shop or Leaderboard is open: the Gym part stays, unseen. */
+  hidden?: boolean;
+  children: ReactNode;
 }
 
-export const GymReadyContext = createContext<GymReadyApi | null>(null);
+/** Another gym starts again. */
+export function GymReadyGate(props: GateProps) {
+  return <GymGateView key={props.gymCode} {...props} />;
+}
 
-export function GymReadyGate({ gymCode, children }: { gymCode: string; children: ReactNode }) {
+function GymGateView({ refreshKey = 0, hidden = false, children }: GateProps) {
+  const gate = useRef<GymGate | null>(null);
+  const [st, setSt] = useState<GymGateState>(() => {
+    gate.current = gymGate((s) => setSt(s));
+    return gate.current.state();
+  });
+  const [look, setLook] = useState(0);
+  const visit = useVisit();
+
   // The wait starts when the Gym part draws (not when the Shop screen opened: the Shop part may show first).
-  const drawnAt = useRef(Date.now());
-  const reported = useRef(new Set<string>());
-  const readyRef = useRef(false);
-  const [ready, setReady] = useState(false);
-  // Another gym on a gate that stayed drawn (the key normally starts a new gate): start again for it.
-  const [forCode, setForCode] = useState(gymCode);
-  if (forCode !== gymCode) {
-    setForCode(gymCode);
-    drawnAt.current = Date.now();
-    reported.current = new Set<string>();
-    readyRef.current = false;
-    setReady(false);
-  }
-
-  const done = useCallback(() => {
-    if (readyRef.current) return;
-    readyRef.current = true;
-    setReady(true);
-  }, []);
-
-  const report = useCallback(
-    (key: GymReadyKey) => {
-      if (readyRef.current) return;
-      reported.current.add(key);
-      if (gymReady(reported.current, drawnAt.current, Date.now())) done();
-    },
-    [done],
-  );
-
-  // The cap: 4 seconds after the gate drew, whatever answered shows; late parts appear in their own place.
   useEffect(() => {
-    if (ready) return;
-    const left = Math.max(0, GYM_READY_CAP_MS - (Date.now() - drawnAt.current));
-    const t = setTimeout(done, left);
-    return () => clearTimeout(t);
-  }, [ready, forCode, done]);
+    if (visit > 0) gate.current?.begin({ tap: takeGymTap() });
+  }, [visit, refreshKey, look]);
+  useEffect(() => () => gate.current?.stop(), []);
 
-  const api = useMemo<GymReadyApi>(() => ({ report }), [report]);
+  const newVisit = useCallback(() => setLook((n) => n + 1), []);
+  useEffect(() => onGymTap(newVisit), [newVisit]);
+  // Back from Shop or Leaderboard: the page is there at once, and its parts read again.
+  const wasHidden = useRef(hidden);
+  useEffect(() => {
+    if (wasHidden.current && !hidden) newVisit();
+    wasHidden.current = hidden;
+  }, [hidden, newVisit]);
+
+  const report = useCallback((key: GymPartKey, answered: boolean) => gate.current?.report(key, answered), []);
+  const forget = useCallback((key: GymPartKey) => gate.current?.forget(key), []);
+  const { ready, loading, open } = st;
+  const now = st.now || hidden;
+  const api = useMemo<GymReadyApi>(() => ({ report, forget, ready, open, now, newVisit, look }), [report, forget, ready, open, now, newVisit, look]);
 
   return (
     <GymReadyContext.Provider value={api}>
-      {!ready ? (
+      {!ready && loading ? (
         <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }} testID="gym-section-loading">
           <ActivityIndicator color={color.accent} />
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>{GYM_READY_WORDS.loading}</Text>
@@ -88,17 +91,28 @@ export function GymReadyGate({ gymCode, children }: { gymCode: string; children:
   );
 }
 
-/** A part of the Gym part says it has its first answer. Does nothing outside a gate. */
-export function useReportReady(key: GymReadyKey, ready = true): void {
+/** A part of the Gym part says it has its answer, or reads again. Does nothing outside a gate. */
+export function useReportReady(key: GymPartKey, ready = true): void {
   const gate = useContext(GymReadyContext);
+  const report = gate?.report;
+  const forget = gate?.forget;
   useEffect(() => {
-    if (gate == null) return;
-    if (ready) gate.report(key);
-  }, [gate, key, ready]);
+    if (report == null) return;
+    report(key, ready);
+  }, [report, key, ready]);
+  useEffect(() => {
+    if (forget == null) return;
+    return () => forget(key);
+  }, [forget, key]);
 }
 
 /** For a part drawn straight in ShopScreen (the opening hours, the Diet plan row): reports for it, draws nothing. */
 export function ReportReady({ part, ready }: { part: GymReadyKey; ready: boolean }) {
   useReportReady(part, ready);
   return null;
+}
+
+/** The same for a row drawn straight in ShopScreen. */
+export function GateHeld({ has, children }: { has: boolean; children: ReactNode }) {
+  return useGateHeld(has) ? <>{children}</> : null;
 }
