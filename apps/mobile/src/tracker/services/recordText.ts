@@ -8,6 +8,7 @@ import { displayUnits, fmtVol, wNum } from '@/lib/units';
 import type { UnitSystem } from '@/types/models';
 
 import { fmtDistance, fmtDuration, weightIsEach, type DistUnit, type LoadMode, type LogType } from '../engine/logTypes';
+import type { RecordGroup } from '../engine/recordGroups';
 import { fmtPace, RECORD_LABEL, sessionUnit, type RecordHit } from '../engine/records';
 import { monthOf, monthTitle } from '../lib/months';
 
@@ -122,6 +123,31 @@ export function recordDetailText(hit: RecordHit, ctx: RecordTextContext): string
 /** The pop-up line: "Best set · 85 kg × 8". */
 export function recordToastLabel(hit: RecordHit, ctx: RecordTextContext): string {
   return `${RECORD_LABEL[hit.kind]} · ${recordValueText(hit, ctx)}`;
+}
+
+/**
+ * R-1159: the value of one row. One record: its own number, as always. Several records of one set: the set itself
+ * ("85 kg × 8", "5 km in 26:00").
+ */
+export function recordGroupValue(group: RecordGroup<RecordHit>, ctx: RecordTextContext): string {
+  const first = group.hits[0];
+  if (group.hits.length > 1) {
+    if (ctx.logType === 'weight_reps' || ctx.logType === 'weighted') return recordValueText({ ...first, kind: 'best_set' }, ctx);
+    if (ctx.logType === 'time_distance') return recordDetailText({ ...first, kind: 'pace' }, ctx) ?? recordValueText(first, ctx);
+  }
+  return recordValueText(first, ctx);
+}
+
+/** R-1159: the grey text beside one badge. With several badges the row shows the set, so each badge says its number. */
+export function recordBadgeText(hit: RecordHit, group: RecordGroup<RecordHit>, ctx: RecordTextContext): string | null {
+  if (group.hits.length <= 1 || hit.kind === 'rep_record' || hit.kind === 'best_set') return recordDetailText(hit, ctx);
+  return recordValueText(hit, ctx);
+}
+
+/** R-1159: one row as a screen reader says it: the name, each record with its text, the value, then the date. */
+export function recordRowSpoken(group: RecordGroup<RecordHit & { exerciseName: string; info: RecordTextContext }>, date?: string): string {
+  const hits = group.hits.flatMap((h) => [RECORD_LABEL[h.kind], recordBadgeText(h, group, group.info)]);
+  return [group.exerciseName, ...hits, recordGroupValue(group, group.info), date].filter(Boolean).join(', ');
 }
 
 export type MonthItem<T> = { kind: 'month'; key: string; title: string } | { kind: 'record'; key: string; row: T };

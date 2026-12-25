@@ -1,0 +1,31 @@
+# Cross-role journey 1, member step 4 (R-1159): the order alert's page from a CLOSED app. The link opens the same page
+# as the alert (not the alert's own tap). Back, then the Gym tab: it shows "Shop", where "My orders" is.
+appId: com.mettleup.app
+---
+- stopApp
+- openLink: "mettleup://shop/orders"
+# in-view: the title of the page that just opened
+- extendedWaitUntil:
+    visible: "^My orders$"
+    timeout: 90000
+- takeScreenshot: xj1-08-alert-closed-app
+# in-view: the page's own Back button, in its header (Android's back could close the app)
+- tapOn: "Go back"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the Gym tab's header (the gym's name) is fixed at its top
+- extendedWaitUntil:
+    visible: "^${GYM}$"
+    timeout: 45000
+# With the shop on, this row is only in "Shop".
+- runFlow:
+    file: xj-sub-find.yaml
+    env:
+      FIND: "^My orders.*"
+- assertNotVisible: "Check in, Scan.*"
+- takeScreenshot: xj1-09-gym-tab-shop

@@ -334,7 +334,9 @@ describe('R-586: what is sent', () => {
     expect(page).toMatch(/onTakeBack \? <GhostButton [^\n]*testID="ask-question-take-back"/);
     const ghost = read('components', 'ui', 'GhostButton.tsx');
     expect(ghost).toContain('disabled={disabled || loading}');
-    expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
+    // R-1159: busyName gives "busy" while it loads, and takes it away after.
+    expect(ghost).toContain('const name = useBusyName(label, loading, accessibilityLabel);');
+    expect(ghost).toContain('{...name}');
     expect(ghost).toMatch(/\{loading \? <ActivityIndicator /);
     expect(page).toMatch(/if \(r\.look\) onLook\(\);/);
     expect(page).toMatch(/onLook=\{\(\) => void fetchAll\(false\)\}/);

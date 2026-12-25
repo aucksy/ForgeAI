@@ -251,6 +251,8 @@ step J1 7 member "My orders shows Ready" -- member xj-1-ready "${A[@]}"
 step J1 8 admin "taps Collected (paid)" -- admin XJ1c
 step J1 9 server "the order is collected; stock still 1" -- server A order "$SHAKER" collected 2 ";" stock "$SHAKER" 1
 step J1 10 member "My orders shows Collected" -- member xj-1-collected "${A[@]}"
+step J1 11 member "app closed: the order page, then the Gym tab on Shop" -- member xj-1-alert-closed "${A[@]}"
+step J1 12 member "from Workout: the order page, Back, then the Gym tab on Shop" -- member xj-1-alert-workout "${A[@]}"
 
 # Journeys 2-4 and 8 lean on the phone being in gym A (J1 step 3).
 [ "${JOINED_A:-0}" = 1 ] || for j in J2 J3 J4 J8; do blocked "$j" 0 "the phone did not join gym A (J1 step 3)"; done

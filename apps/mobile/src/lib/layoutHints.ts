@@ -9,7 +9,7 @@
  * member closes it, 'done' never shows it.
  *
  *  - progressTab: on Profile, "Your charts are now in the Progress tab." (retired by F199: no longer shown)
- *  - shopInGym:   on the Gym tab above its shop, for a member whose tab used to say "Shop".
+ *  - shopInGym:   on "My gym", under the tabs, for a member whose tab used to say "Shop".
  *  - progressInProfile (F199, owner R-403, 8 Nov 2026): on Profile, above the chart, for a member who had
  *    the Progress tab: "Progress is now on your Profile, below the chart."
  */

@@ -13,6 +13,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { EMPTY_GYM_BLOB, cleanGymBlob, cleanPendingOrder, linkWithNow, linkWithPack, upsertOrder, type GymBlob, type GymNow, type OrderFlash, type PendingOrder } from './gym';
+import { clearGymSection } from './gymSectionRequest';
 import { addToBag, removeLine, setLineQty } from './money';
 import type { BagLine, GymLink, GymOrder, Product } from './types';
 
@@ -60,7 +61,10 @@ export const useGymShop = create<GymShopState>()(
       flash: null,
       pendingOrder: null,
       setPendingOrder: (pendingOrder) => set({ pendingOrder }),
-      setLink: (link) => set({ ...EMPTY_GYM_BLOB, link, notice: null, flash: null, sampleOpen: false, pendingOrder: null }),
+      setLink: (link) => {
+        clearGymSection();
+        set({ ...EMPTY_GYM_BLOB, link, notice: null, flash: null, sampleOpen: false, pendingOrder: null });
+      },
       setGymNow: (now) => {
         const link = get().link;
         if (!link) return;
@@ -73,7 +77,10 @@ export const useGymShop = create<GymShopState>()(
         const next = linkWithPack(link, pack);
         if (next !== link) set({ link: next });
       },
-      unlink: (notice = null) => set({ ...EMPTY_GYM_BLOB, notice, flash: null, sampleOpen: false, pendingOrder: null }),
+      unlink: (notice = null) => {
+        clearGymSection();
+        set({ ...EMPTY_GYM_BLOB, notice, flash: null, sampleOpen: false, pendingOrder: null });
+      },
       setProducts: (products, atISO) => set({ products, productsAt: atISO }),
       setOrders: (orders) => set({ orders }),
       putOrder: (order) => set({ orders: upsertOrder(get().orders, order) }),

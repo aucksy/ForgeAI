@@ -64,6 +64,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1142 (openspec/changes/slow-line-never-hangs; Android and iPhone): each wait on a slow internet line has an end, and
   the words name the true reason. Phone runs not done yet.
   What's new draft: "On a weak internet line, check-in no longer keeps you waiting. The app tells you, and you can try again."
+- R-1159 (F435, F363, F364; openspec/changes/small-rows-gym-first-records; Android and iPhone), built on build/small-rows,
+  not on main yet: the Gym tab opens on "My gym", the Records number says what it counts ("711 records from 32 lifts"),
+  one set is one row with a badge for each record, the badge "25 records" is now "25 lifts up", and on Android a screen
+  reader hears a button's own name again after "busy". Phone runs not done yet. It waits for his "Preview yes".
+  What's new draft: 'The Gym tab now opens on "My gym", so you see your membership first. "Shop" is next to it.'
+  What's new draft: 'On the Records page, a set that beats several bests now shows once, with a badge for each record.'
 - R-1140 (openspec/changes/found-member-gets-linked; Android and iPhone): a member who verified on a bad line is linked to
   the gym when the line is back, and the terms page stays in front. Phone runs not done yet. No What's new line.
 - R-1132 (openspec/changes/data-holds-full-phone; Android and iPhone): a delete, a record repair or a routine copy is whole or does not happen, a failed read changes nothing, and Settings tells the truth on a full phone. Cloud runs not done yet. No What's new line.

@@ -3,6 +3,7 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import { gradients, radius, shadow, space, type } from '@/theme/tokens';
 
+import { useBusyName } from './busyName';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PressScale } from './PressScale';
@@ -36,13 +37,13 @@ const INK_ON_EMBER = '#1F0D05';
  */
 export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, oneLine = false, testID, minHeight = 54 }: PrimaryButtonProps) {
   const inactive = Boolean(disabled || loading);
+  const name = useBusyName(label, loading, accessibilityLabel);
   return (
     <PressScale
       testID={testID}
+      {...name}
       onPress={onPress}
       disabled={inactive}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={loading ? { busy: true } : undefined}
       style={{
         borderRadius: radius.pill,
         opacity: disabled ? 0.45 : 1,

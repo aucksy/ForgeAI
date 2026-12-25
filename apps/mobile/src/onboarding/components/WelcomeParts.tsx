@@ -11,6 +11,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/ui';
+import { useBusyName } from '@/components/ui/busyName';
 import { PressScale } from '@/components/ui/PressScale';
 import { color, gradients, radius, shadow, space, type } from '@/theme/tokens';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -60,13 +61,13 @@ export function OrangePill({
   testID?: string;
 }) {
   const inactive = Boolean(disabled || loading);
+  const name = useBusyName(label, loading, accessibilityLabel);
   return (
     <PressScale
       onPress={onPress}
       disabled={inactive}
-      accessibilityLabel={accessibilityLabel}
+      {...name}
       testID={testID}
-      accessibilityState={loading ? { busy: true } : undefined}
       style={{ borderRadius: radius.pill, opacity: disabled ? 0.45 : 1, ...(inactive ? null : shadow.glow) }}
     >
       <LinearGradient
@@ -111,12 +112,13 @@ export function OutlinePill({
   /** R-917: the phone tests' hidden name for this button. */
   testID?: string;
 }) {
+  const name = useBusyName(label, loading);
   return (
     <PressScale
       onPress={onPress}
       disabled={loading}
       testID={testID}
-      accessibilityState={loading ? { busy: true } : undefined}
+      {...name}
       style={{
         minHeight: 52,
         paddingVertical: space.sm,

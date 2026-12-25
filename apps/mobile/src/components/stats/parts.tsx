@@ -72,7 +72,7 @@ export function ChoiceRow<T extends string>({ options, value, onChange, label }:
 }
 
 /** A tappable row: title, a grey line, a value on the right and a chevron — 56 dp or taller. */
-export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, dot, testID }: { title: string; sub?: string; value?: string; onPress: () => void; leading?: ReactNode; spoken?: string; /** R-284: a row that removes something (Leave gym): red title. */ danger?: boolean; /** F198: a new feature waits behind this row: a small dot after the title. */ dot?: DotSpot; /** R-1111: a hidden test name for phone tests. */ testID?: string }) {
+export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, dot, testID, longValue }: { title: string; sub?: string; value?: string; onPress: () => void; leading?: ReactNode; spoken?: string; /** R-284: a row that removes something (Leave gym): red title. */ danger?: boolean; /** F198: a new feature waits behind this row: a small dot after the title. */ dot?: DotSpot; /** R-1111: a hidden test name for phone tests. */ testID?: string; /** R-1159: a value that may be long ("22.5 kg each × 12") wraps and leaves the title its room. */ longValue?: boolean }) {
   const said = spoken ?? [title, sub, value].filter(Boolean).join(', ');
   const titleText = <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: danger ? color.criticalText : color.ink, flexShrink: 1 }}>{title}</Text>;
   return (
@@ -107,7 +107,7 @@ export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, d
         )}
         {sub ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: 2 }}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.inkSecondary }}>{value}</Text> : null}
+      {value ? <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.inkSecondary, ...(longValue ? ({ flexShrink: 1, maxWidth: '45%', textAlign: 'right' } as const) : null) }}>{value}</Text> : null}
       <Icon name="chevron-right" size={18} color={color.inkMuted} />
     </PressScale>
   );

@@ -16,6 +16,8 @@
 # The number is made up, and no server is ever asked about it. The made-up sign-in stores no account, and a gym is
 # remembered only for an account, so step 7 stores the stand-in account of qa-backup (uat-rel-r942-backup-stopped.yaml).
 # No `env:` default here (trap 22).
+# still right because: every wait for this card comes after a tap on the Gym tab, or after "Verify later" on a join opened from
+# that tab, which goes back to it. R-1159 only moved the shop pages' own Back into one shared function; no landing changed.
 appId: com.mettleup.app
 ---
 # ================================================================ 1 to 4. A set-up app with no gym

@@ -36,7 +36,8 @@ export function WhatsNewLines({ lines, onGo, here }: LinesProps) {
                 <Pressable
                   onPress={() => {
                     onGo?.();
-                    if (l.go?.section && inGym) requestGymSection(l.go.section);
+                    // R-1159: an older note names no part: "My gym", also after she picked "Shop".
+                    if (inGym && go.href === '/shop') requestGymSection(l.go?.section ?? 'gym');
                     if (go.tab) router.navigate(go.href as WhatsNewTab);
                     else router.push(go.href as `/settings/${string}`);
                   }}

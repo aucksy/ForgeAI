@@ -103,6 +103,29 @@ appId: com.mettleup.app
     visible:
       id: "progress-row-Exercises"
     timeout: 15000
+# R-1159: the "Records" number at the top of Profile opens the Records page
+- scrollUntilVisible:
+    element:
+      id: "profile-records-number"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "profile-records-number"
+# in-view: the title and the line of the page that just opened
+- extendedWaitUntil:
+    visible: "^Records$"
+    timeout: 15000
+# in-view: the line under the title, at the top of the page
+- extendedWaitUntil:
+    visible: '[\d,]+ records? from .*'
+    timeout: 15000
+- takeScreenshot: rel-f199-05b-records-from-number
+- back
+# in-view: Profile is where it was, at its top
+- extendedWaitUntil:
+    visible:
+      id: "profile-records-number"
+    timeout: 15000
 # Records (the header's "Records" number has the same word: the row is tapped by its id)
 - runFlow:
     file: sub-progress-row.yaml

@@ -30,6 +30,7 @@ import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useBusyName } from '@/components/ui/busyName';
 import { PressScale } from '@/components/ui/PressScale';
 import { success, thud } from '@/lib/haptics';
 import { pictureUrl } from '@/cloud/picture';
@@ -527,6 +528,7 @@ export function AppleButton({
   /** R-1057 S1: Settings' sign-in card uses the same button with its own id. */
   testID?: string;
 }) {
+  const name = useBusyName(label, loading, label);
   const [Apple, setApple] = useState<typeof import('expo-apple-authentication') | null>(null);
   useEffect(() => {
     let live = true;
@@ -544,8 +546,7 @@ export function AppleButton({
       <View
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={loading ? { busy: true } : undefined}
+        {...name}
         style={{ minHeight: 52, borderRadius: radius.pill, backgroundColor: dark ? '#FFFFFF' : '#000000', alignItems: 'center', justifyContent: 'center' }}
       >
         {loading ? <ActivityIndicator size="small" color={dark ? '#000000' : '#FFFFFF'} /> : null}
@@ -568,14 +569,14 @@ export function AppleButton({
 
 /** The prototype's white Google button (white in dark mode too, as Google asks), with Google's G. */
 function GoogleButton({ label, loading, onPress, testID }: { label: string; loading: boolean; onPress: () => void; testID: string }) {
+  const name = useBusyName(label, loading, label);
   return (
     <PressScale
       onPress={onPress}
       disabled={loading}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={loading ? { busy: true } : undefined}
+      {...name}
       style={{
         minHeight: 52,
         paddingVertical: space.sm,

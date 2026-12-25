@@ -101,6 +101,27 @@ appId: com.mettleup.app
     commands:
       - assertVisible: "Edit profile"
       - takeScreenshot: ios-06-profile-tab
+# R-1159: the "Records" number at the top of Profile opens the Records page. No ios-06a-records = it did not.
+# in-view: the number is at the top of Profile, which just opened
+- tapOn:
+    id: "profile-records-number"
+    optional: true
+- extendedWaitUntil:
+    visible: '[\d,]+ records? from [\d,]+ lifts?, newest first'
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: '[\d,]+ records? from [\d,]+ lifts?, newest first'
+    commands:
+      - takeScreenshot: ios-06a-records
+      - tapOn:
+          text: "^Go back$"
+          optional: true
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+    optional: true
 # F199 (R-403): no Progress tab any more; its rows ("Your progress") are lower on Profile.
 - scrollUntilVisible:
     element:

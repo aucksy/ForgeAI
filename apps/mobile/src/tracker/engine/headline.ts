@@ -11,7 +11,7 @@
  *    ("+1.2 kg in 30 days"), coloured by the member's goal.
  */
 import { tinyDate } from '@/lib/date';
-import { shownDiff, trimNum } from '@/lib/format';
+import { fmtInt, shownDiff, trimNum } from '@/lib/format';
 import { kgToShown, weightUnitOf } from '@/lib/units';
 import type { Goal, UnitSystem } from '@/types/models';
 
@@ -30,13 +30,18 @@ export function liftsBeatingBest(events: readonly { exerciseId: string; dateISO:
 
 /**
  * D-05 slice 2 (R-792, 9 Dec 2026): THE records count. A number labelled "Records" counts records, one per
- * row of the member's Records list: Profile's header, the Charts card ("87 in all"), the Records page
- * ("87 records"), each workout card and each workout's page. So the workout cards add up to the header, and
- * the header is the number of rows the member finds. A sentence about lifts still counts lifts
+ * badge of the member's Records list: Profile's header, the Charts card and the Records page (`recordsFromText`),
+ * each workout card and each workout's page. So the workout cards add up to the header, and the header is the
+ * number of badges the member finds (R-1159: one set is one row, with a badge for each record). A sentence about lifts still counts lifts
  * (`liftsBeatingBest`, D10: "4 lifts beat their best this week"). PURE.
  */
 export function recordsTotal(events: readonly unknown[]): number {
   return events.length;
+}
+
+/** R-1159: what the number counts: "711 records from 32 lifts", "1 record from 1 lift". PURE. */
+export function recordsFromText(records: number, lifts: number): string {
+  return `${fmtInt(records)} ${records === 1 ? 'record' : 'records'} from ${fmtInt(lifts)} ${lifts === 1 ? 'lift' : 'lifts'}`;
 }
 
 /** The same count for each workout (sessionId -> records), from ONE read of every record. PURE. */

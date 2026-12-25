@@ -134,6 +134,14 @@ appId: com.mettleup.app
     element: "Sets per muscle"
     timeout: 15000
 - takeScreenshot: 43-month-records-muscles
+# R-1159: one set is one row, with a badge for each record it beat.
+- scrollUntilVisible:
+    element:
+      id: "report-open-exercise"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: 43c-month-record-rows
 # PG-14: "and N more" became "See all N", which opens exactly that month's records.
 - scrollUntilVisible:
     element: 'See all [\d,]+ records of .*'
@@ -153,7 +161,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^Records$'
-      - assertVisible: '[\d,]+ lifts? beat (its|their) best in .* · [\d,]+ records?, newest first'
+      - assertVisible: '[\d,]+ records? from [\d,]+ lifts? in .*, newest first'
       - takeScreenshot: 43b-month-all-records
       - back
 - back
@@ -200,7 +208,7 @@ appId: com.mettleup.app
 - back
 # ---------------------------------------------------------------- records
 # Statistics → Records: the latest three and "See all" (spoken "See all records"), which opens
-# every record; the records page counts LIFTS in its subtitle (D10).
+# every record; both say what the number counts (R-1159): "711 records from 32 lifts".
 - extendedWaitUntil:
     visible: 'Open the year in review for .*'
     timeout: 15000
@@ -214,6 +222,8 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 20000
+# in-view: the line is in the same heading as "See all", which was just centred
+- assertVisible: '[\d,]+ records? from [\d,]+ lifts?'
 - takeScreenshot: 47-statistics-records
 - runFlow:
     file: sub-see.yaml
@@ -228,8 +238,15 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Records$'
-- assertVisible: '[\d,]+ lifts? beat (its|their) best · [\d,]+ records?, newest first'
+- assertVisible: '[\d,]+ records? from [\d,]+ lifts?, newest first'
 - takeScreenshot: 48-all-records
+# R-1159: a long value ("22.5 kg each × 12"; the demo logs one dumbbell's weight) wraps, the name stays whole.
+# below: the page just opened at its top, the rows go down from there
+- scrollUntilVisible:
+    element: '.* each × .*'
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: 48b-long-value
 - back
 # ---------------------------------------------------------------- tap a muscle
 # Statistics → Last 7 days: the body map, and a chip for each trained muscle ("Chest · 12").
@@ -381,6 +398,25 @@ appId: com.mettleup.app
     env:
       FIND: 'Fix it'
 - takeScreenshot: 47d-weight-typo-question
+# R-1159: "Fix it" stops the save. The button is not "busy" any more and saves again.
+# in-view: a pop-up over the form, just photographed
+- tapOn: "Fix it"
+- extendedWaitUntil:
+    notVisible: '765 kg — that.s .*'
+    timeout: 10000
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Save$"
+    centerElement: true
+    timeout: 15000
+- assertNotVisible: "^busy$"
+- takeScreenshot: 47i-save-after-fix-it
+# in-view: Save was just centred
+- tapOn: "^Save$"
+# in-view: the typo question is a pop-up over the form
+- extendedWaitUntil:
+    visible: '765 kg — that.s .*× your last\. Keep it\?'
+    timeout: 10000
 - runFlow:
     file: sub-see.yaml
     env:

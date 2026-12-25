@@ -235,7 +235,7 @@ export function badgeName(id: BadgeId, units: UnitSystem = 'metric'): string {
     case 'record_1':
       return 'First record';
     case 'records_25':
-      return '25 records';
+      return '25 lifts up';
     case 'bar_100':
       return `${fmtVol(100, units)} on the bar`;
     case 'bench_bodyweight':
@@ -266,7 +266,7 @@ export function badgeHowTo(id: BadgeId, units: UnitSystem = 'metric'): string {
     case 'record_1':
       return 'Beat your own best on any exercise.';
     case 'records_25':
-      return 'Beat your own best 25 times.';
+      return 'Beat your own best on 25 lifts. Each lift counts once in a workout.';
     case 'bar_100':
       return `Lift ${fmtVol(100, units)} or more on a barbell, for at least 1 rep.`;
     case 'bench_bodyweight':
@@ -289,7 +289,7 @@ export function badgeProgressText(b: BadgeState, units: UnitSystem = 'metric'): 
     case 'weeks':
       return `Your longest run so far: ${have} ${have === 1 ? 'week' : 'weeks'}`;
     case 'records':
-      return `${fmtInt(have)} of ${fmtInt(goal)} records`;
+      return `${fmtInt(have)} of ${fmtInt(goal)} lifts`;
     case 'early':
       return `${have} of ${goal} early starts`;
     case 'day':

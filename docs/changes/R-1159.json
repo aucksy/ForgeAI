@@ -1,0 +1,144 @@
+{
+ "id": "R-1159",
+ "title": "The Gym tab opens on My gym, the Records number says what it counts, one set is one row, and a button says its name after it was busy",
+ "lane": "standard",
+ "family": "Four small truths of the member app: the first part of the Gym tab, a number without its noun, one set shown twice, and a spoken state that is never cleared",
+ "findings": [
+  "openspec/changes/small-rows-gym-first-records",
+  "OWNER-INBOX F435",
+  "OWNER-INBOX F363",
+  "OWNER-INBOX F364",
+  "run 51687092379"
+ ],
+ "approved_by": "\"If most of the data issues and privacy issues and security issues, the serious ones are done, let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (owner, 24 Dec 2026, 20:10 IST)",
+ "status": "active",
+ "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/src/shop/gymTab.ts",
+  "apps/mobile/src/shop/gymSectionRequest.ts",
+  "apps/mobile/src/shop/ShopScreen.tsx",
+  "apps/mobile/src/shop/ShopParts.tsx",
+  "apps/mobile/src/shop/OrdersScreen.tsx",
+  "apps/mobile/src/shop/BagScreen.tsx",
+  "apps/mobile/src/shop/ProductScreen.tsx",
+  "apps/mobile/src/shop/gymStore.ts",
+  "apps/mobile/src/shop/PlanEndsCard.tsx",
+  "apps/mobile/src/components/WhatsNewList.tsx",
+  "apps/mobile/src/lib/layoutHints.ts",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/app/records.tsx",
+  "apps/mobile/src/app/stats.tsx",
+  "apps/mobile/src/app/report/[period].tsx",
+  "apps/mobile/src/components/stats/parts.tsx",
+  "apps/mobile/src/app/(tabs)/profile.tsx",
+  "apps/mobile/src/tracker/engine/headline.ts",
+  "apps/mobile/src/tracker/engine/badges.ts",
+  "apps/mobile/src/tracker/components/RecordRow.tsx",
+  "apps/mobile/src/tracker/engine/recordGroups.ts",
+  "apps/mobile/src/tracker/services/recordText.ts",
+  "apps/mobile/src/components/ui/busyName.ts",
+  "apps/mobile/src/components/ui/PrimaryButton.tsx",
+  "apps/mobile/src/components/ui/GhostButton.tsx",
+  "apps/mobile/src/onboarding/components/WelcomeParts.tsx",
+  "apps/mobile/src/onboarding/components/SignFirst.tsx",
+  "apps/mobile/src/components/WatchOfferCard.tsx",
+  "apps/mobile/test/shop/gymSections.test.ts",
+  "apps/mobile/test/shop/shopWays.test.ts",
+  "apps/mobile/test/tracker/d05CountsRecords.test.ts",
+  "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
+  "apps/mobile/test/tracker/recordGroups.test.ts",
+  "apps/mobile/test/tracker/engine/badges.test.ts",
+  "apps/mobile/test/components/ui/busyName.test.ts",
+  "apps/mobile/test/shop/gymMessages.test.ts",
+  "apps/mobile/qa/xj-sub-my-orders.yaml",
+  "apps/mobile/qa/xj-1-alert-closed.yaml",
+  "apps/mobile/qa/xj-1-alert-workout.yaml",
+  "apps/mobile/qa/run-journeys.sh",
+  "apps/mobile/qa/xj-2-order.yaml",
+  "apps/mobile/qa/xj-2-order-cancel.yaml",
+  "apps/mobile/qa/xc-sub-to-bag.yaml",
+  "apps/mobile/qa/xc-2c-orders-closed.yaml",
+  "apps/mobile/qa/uat-1a-more.yaml",
+  "apps/mobile/qa/phase3-d.yaml",
+  "apps/mobile/qa/uat-rel-f199-profile-progress.yaml",
+  "apps/mobile/qa/ios-first-screens.yaml",
+  "apps/mobile/qa/uat-gym-tab-join.yaml",
+  "apps/mobile/qa/ios-gym-tab-join.yaml",
+  ".github/workflows/ios.yml",
+  "scripts/ci/whole-run-allowlist.json",
+  "docs/system-map/features.json",
+  "docs/system-map/journeys/F-phone-103.json",
+  "docs/system-map/journeys/F-phone-105.json",
+  "docs/system-map/journeys/F-phone-107.json",
+  "docs/system-map/journeys/F-phone-300.json",
+  "docs/system-map/journeys/F-phone-403.json",
+  "PROGRESS.md",
+  "openspec/changes/small-rows-gym-first-records/design.md",
+  "openspec/changes/small-rows-gym-first-records/tasks.md",
+  "docs/changes/R-1159.json"
+ ],
+ "screens": [
+  "Gym tab",
+  "Records",
+  "Charts",
+  "Profile",
+  "Monthly report",
+  "Badges"
+ ],
+ "neighbour_screens": [
+  "My orders",
+  "Bag",
+  "Product page",
+  "Add measures",
+  "Welcome",
+  "Workout",
+  "What's new",
+  "Watch offer card",
+  "Finish screen"
+ ],
+ "case": "A member of a gym with a shop opens the Gym tab and sees products, not the membership. On Records, Cable Crunch 35 kg x 14 shows twice, and '490 kg in one ...' is cut.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "shared",
+  "why": "the same shared code; the 'busy' name fault is Android only",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "proposal.md, Root cause: 4 fault types. The 'busy' family is whole: 5 files use one helper, GhostButton too; 6 others were read and clear their state themselves"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/small-rows-gym-first-records/design.md D1 to D4"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/small-rows-gym-first-records/review.md (12 finds, all taken in)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "tasks.md: each test was red on the old code, then green: gymSections 3 of 12 red, shopWays, d05CountsRecords, f199ProgressInProfile, badges, recordGroups 10 of 10 red, busyName 8 of 8 red and GhostButton 1 of 9 red"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "design.md D1 to D4 are built on build/small-rows; groups 1 to 4 of tasks.md, the flows of group 5 written, the quick lints green on 25 Dec 2026"
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

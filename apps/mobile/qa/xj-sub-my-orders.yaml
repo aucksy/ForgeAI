@@ -6,6 +6,15 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^${GYM}$"
     timeout: 45000
+# R-1159: a gym with a shop opens on "My gym"; the shop is one tap away.
+# in-view: the tab just opened, so its My gym / Shop / Ranking row is at the top
+- extendedWaitUntil:
+    visible: "^Shop$"
+    timeout: 45000
+# in-view: the row was just seen at the top of the tab, nothing scrolled since
+- tapOn:
+    text: "^Shop$"
+    index: 0
 - runFlow:
     file: xj-sub-find.yaml
     env:

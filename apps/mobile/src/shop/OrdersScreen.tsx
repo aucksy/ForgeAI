@@ -19,9 +19,11 @@ import { canCancelOrder, gymStatusText, orderPayLine, orderPayState, orderPill, 
 import { cancelGymOrder, refreshOrders } from './gymActions';
 import { cancelOrderTap } from './orderTap';
 import { GymOnly } from './GymOnly';
+import { requestGymSection } from './gymSectionRequest';
 import { useGymShop } from './gymStore';
 import { displayName, itemsText, orderTimeText, rupees } from './money';
-import { QuietLine, leave } from './ShopParts';
+import { QuietLine, browseShop, leaveToShop, useShopPartOn } from './ShopParts';
+import { useGymHydrated } from './shopSource';
 import { apiPayCheck, apiPayMine } from './memberPayApi';
 import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type MemberPayRequest, type PayKnown } from './memberPay';
 import { OrderPay } from './PayPanel';
@@ -56,6 +58,17 @@ function GymOrders() {
   const router = useRouter();
   const navigation = useNavigation();
   const orders = useGymShop((s) => s.orders);
+  // R-1159: My orders belongs to "Shop", so the Gym tab shows that part next. GymOnly draws this page before the saved
+  // gym is read (an alert from a closed app), so it waits for the read, and asks one time for each visit.
+  const hydrated = useGymHydrated();
+  const link = useGymShop((s) => s.link);
+  const shopOn = useShopPartOn();
+  const askedShop = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !link || askedShop.current) return;
+    askedShop.current = true;
+    if (shopOn) requestGymSection('shop', link.memberId);
+  }, [hydrated, link, shopOn]);
   // F79 (R-328): "Pay for this order" only when the gym's server has online payments on.
   // R-669 (F234): the same answers say whether each order is paid ("Collected · Paid"). A failed call keeps the last
   // answer and a Paid never goes back within a visit (memberPay.ts mergePayAnswer).
@@ -177,7 +190,7 @@ function GymOrders() {
     });
 
   return (
-    <Screen title="My orders" onBack={() => leave(router, '/shop')} scroll={false} noPad>
+    <Screen title="My orders" onBack={() => leaveToShop(router)} scroll={false} noPad>
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -197,7 +210,7 @@ function GymOrders() {
         {orders.length === 0 ? (
           <View>
             <EmptyState icon="list" title="No orders yet" body="Orders you place in your gym's shop show here." />
-            <GhostButton label="Browse the shop" onPress={() => leave(router, '/shop')} />
+            <GhostButton label="Browse the shop" onPress={() => browseShop(router)} testID="orders-browse-shop" />
           </View>
         ) : (
           orders.map((o) => {

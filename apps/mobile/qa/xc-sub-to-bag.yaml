@@ -1,7 +1,16 @@
-# Phone conditions (UAT WP7), sub-flow: in the gym's shop (the Shop tab open), one PRODUCT into the
+# Phone conditions (UAT WP7), sub-flow: in the gym's shop (the Gym tab open), one PRODUCT into the
 # bag, then the bag with "Place order" centred.
 appId: com.mettleup.app
 ---
+# R-1159: a gym with a shop opens on "My gym"; the shop is one tap away.
+# in-view: the tab just opened, so its My gym / Shop / Ranking row is at the top
+- extendedWaitUntil:
+    visible: "^Shop$"
+    timeout: 45000
+# in-view: the row was just seen at the top of the tab, nothing scrolled since
+- tapOn:
+    text: "^Shop$"
+    index: 0
 - runFlow:
     file: xc-sub-find.yaml
     env:

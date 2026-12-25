@@ -3,7 +3,7 @@
  *
  *  - Slice 2, records: Profile's header said "Records 40" (lifts that beat their best, added workout by workout),
  *    the Records page said "87 records" and Charts said "87 in all". Every number labelled "Records" now counts
- *    records, one per row of the Records list (`recordsTotal`, `recordsByWorkout`): Profile, Charts, the Records
+ *    records, one per badge of the Records list (`recordsTotal`, `recordsByWorkout`): Profile, Charts, the Records
  *    page, each workout card and each workout's page, so the cards add up to the header.
  *  - Slice 3, "the last 3 months": Profile's chart counts whole Monday weeks (owner rule R-500/C2-2), so it covers
  *    91 to 97 days, while Statistics' "Last 3 months" is exactly 91 days. The Profile line now names the day it
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { recordsByWorkout, recordsTotal } from '@/tracker/engine/headline';
+import { liftsBeatingBest, recordsByWorkout, recordsFromText, recordsTotal } from '@/tracker/engine/headline';
 import { chartBars, chartTotalCaptionText, type ChartSession } from '@/tracker/engine/historyChart';
 import { detailStats } from '@/tracker/services/workoutDetail';
 
@@ -35,14 +35,22 @@ describe('slice 2: one records total on Profile, Charts and the Records page', (
     expect(recordsTotal([])).toBe(0);
   });
 
-  it('Profile header, Charts "N in all" and the Records page all read recordsTotal', () => {
+  it('R-1159: the line says what the number counts: records, and the lifts they are from', () => {
+    expect(recordsFromText(711, 32)).toBe('711 records from 32 lifts');
+    expect(recordsFromText(1, 1)).toBe('1 record from 1 lift');
+    expect(recordsFromText(2, 1)).toBe('2 records from 1 lift');
+    expect(recordsFromText(1234, 40)).toBe('1,234 records from 40 lifts');
+    expect(recordsFromText(recordsTotal(events), liftsBeatingBest(events))).toBe('6 records from 2 lifts');
+  });
+
+  it('Profile header, Charts and the Records page all read recordsTotal', () => {
     expect(read('src/tracker/services/profileService.ts')).toMatch(/records: recordsTotal\(events\)/);
     const stats = read('src/app/stats.tsx');
-    expect(stats).toMatch(/fmtInt\(recordsTotal\(d\.events\)\)\} in all/);
+    expect(stats).toMatch(/recordsFromText\(recordsTotal\(d\.events\), liftsBeatingBest\(d\.events\)\)/);
     expect(stats).not.toMatch(/fmtInt\(d\.events\.length\)/);
     const records = read('src/app/records.tsx');
     expect(records).toMatch(/recordsTotal\(rows\)/);
-    expect(records).toMatch(/\$\{shown\} \$\{shown === 1 \? 'record' : 'records'\}/);
+    expect(records).toMatch(/recordsFromText\(shown, liftsBeatingBest\(rows\)\)/);
     expect(records).not.toMatch(/\$\{rows\.length\} \$\{rows\.length === 1/);
   });
 

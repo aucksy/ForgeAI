@@ -2,6 +2,7 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { useBusyName } from './busyName';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PressScale } from './PressScale';
@@ -27,12 +28,12 @@ export interface GhostButtonProps {
  * Phase 7: at least 50 dp tall, and grows (never clips) when the label wraps at large text.
  */
 export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, disabled, loading, oneLine = false }: GhostButtonProps) {
+  const name = useBusyName(label, loading, accessibilityLabel);
   return (
     <PressScale
+      {...name}
       onPress={onPress}
       disabled={disabled || loading}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={loading ? { busy: true } : undefined}
       testID={testID}
       style={{
         minHeight: 50,

@@ -134,19 +134,32 @@ function ProgressRow({ id, title, sub, icon, onPress }: { id: string; title: str
  * One of the three numbers beside the photo (Hevy's Workouts · Followers · Following row). The
  * three always share ONE row in equal columns: at a large phone font size the label and number
  * shrink to fit instead of wrapping, so "Records" can never drop alone onto a second row
- * (owner's phone, 12 Oct 2026).
+ * (owner's phone, 12 Oct 2026). R-1159: with `onPress` the number is a button and its label is in the accent colour.
  */
-function Stat({ label, value, unit, spoken }: { label: string; value: string; unit?: string; spoken?: string }) {
-  return (
-    <View accessible accessibilityLabel={spoken ?? `${label}: ${value}`} style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
+function Stat({ label, value, unit, spoken, onPress, testID }: { label: string; value: string; unit?: string; spoken?: string; onPress?: () => void; testID?: string }) {
+  const name = spoken ?? `${label}: ${value}`;
+  const inside = (
+    <>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: onPress ? color.accent : color.inkMuted }}>
         {label}
       </Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>
         {value}
         {unit ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{` ${unit}`}</Text> : null}
       </Text>
-    </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={name} style={{ flex: 1, minWidth: 0 }}>
+        {inside}
+      </View>
+    );
+  }
+  return (
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={name} testID={testID} style={({ pressed }) => ({ flex: 1, minWidth: 0, opacity: pressed ? 0.6 : 1 })}>
+      {inside}
+    </Pressable>
   );
 }
 
@@ -434,7 +447,7 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Stat label="Workouts" value={fmtInt(header.workouts)} />
                 <Stat label="Streak" value={fmtInt(header.weeksInARow)} unit={header.weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(header.weeksInARow)}`} />
-                <Stat label="Records" value={fmtInt(header.records)} />
+                <Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} testID="profile-records-number" />
               </View>
             </View>
           </View>

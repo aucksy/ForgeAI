@@ -10,7 +10,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import { BarChart, HBarList } from '@/components/charts';
 import { Card, EmptyState, GlassCard, HeroCard, Icon, IconButton, LoadError, Screen, SectionHeader, Skeleton, StatTile } from '@/components/ui';
-import { Badge } from '@/components/LookBadge';
 import { deltaDirection, statLabel } from '@/components/ui/a11y';
 import { todayISO } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
@@ -21,10 +20,11 @@ import { onEmberTint } from '@/theme/tint';
 import { color, gradients, radius, space, type } from '@/theme/tokens';
 import { MUSCLE_LABEL } from '@/tracker/catalog/muscles';
 import { MonthGrid } from '@/tracker/components/MonthGrid';
+import { RecordRow } from '@/tracker/components/RecordRow';
 import { ShareSheet } from '@/tracker/components/ShareSheet';
 import { ShareTextRow } from '@/tracker/components/ShareTextRow';
 import { liftsBeatingBest, liftsUpText, weightChangeShown } from '@/tracker/engine/headline';
-import { RECORD_LABEL } from '@/tracker/engine/records';
+import { groupRecordsBySet } from '@/tracker/engine/recordGroups';
 import { changeText, emptyReportText, heroLine, type MonthReport, type YearReview } from '@/tracker/engine/reports';
 import { setsText } from '@/tracker/engine/volume';
 import { countWord } from '@/lib/words';
@@ -32,7 +32,7 @@ import { compareValueSize } from '@/tracker/lib/compareTiles';
 import { useOpenPeriod } from '@/tracker/components/useOpenPeriod';
 import { barRange, historyRangeText } from '@/tracker/lib/historyRange';
 import { isMonthKey, monthDays, monthName, monthOf, monthTitle, shiftMonth, yearDays } from '@/tracker/lib/months';
-import { recordValueText } from '@/tracker/services/recordText';
+import { recordRowSpoken } from '@/tracker/services/recordText';
 import { getMonthReport, getTrainedMonths, getYearReview, type MonthReportData } from '@/tracker/services/reportsService';
 import { getPeriodTextInput, periodText } from '@/tracker/services/shareText';
 import { monthShareScene, yearShareScene } from '@/tracker/share/reportCard';
@@ -242,24 +242,16 @@ function MonthBody({
           {data.records.length === 0 ? (
             <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>No new records this month.</Text>
           ) : (
-            data.records.slice(0, 5).map((rec, i) => (
+            groupRecordsBySet(data.records).slice(0, 5).map((rec, i) => (
               <Pressable
                 key={`${rec.exerciseId}-${rec.kind}-${i}`}
                 onPress={() => onOpenExercise(rec.exerciseId)}
                 accessibilityRole="button"
-                accessibilityLabel={`${rec.exerciseName}, ${RECORD_LABEL[rec.kind]}, ${recordValueText(rec, rec.info)}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}
+                accessibilityLabel={recordRowSpoken(rec)}
+                style={{ minHeight: 48, justifyContent: 'center' }}
                 testID="report-open-exercise"
               >
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-                    {rec.exerciseName}
-                  </Text>
-                  <View style={{ flexDirection: 'row' }}>
-                    <Badge label={RECORD_LABEL[rec.kind]} tone="accent" />
-                  </View>
-                </View>
-                <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }}>{recordValueText(rec, rec.info)}</Text>
+                <RecordRow group={rec} />
               </Pressable>
             ))
           )}

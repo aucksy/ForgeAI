@@ -108,6 +108,17 @@ describe('F199 review fixes (8 Nov 2026)', () => {
   });
 });
 
+describe('R-1159 the Records number at the top of Profile opens the Records page', () => {
+  it('only Records can be tapped; Workouts and Streak stay plain numbers', () => {
+    const stats = read('app', '(tabs)', 'profile.tsx').match(/<Stat label=.*\/>/g) ?? [];
+    expect(stats).toHaveLength(3);
+    expect(stats[2]).toContain('label="Records"');
+    expect(stats[2]).toContain("onPress={() => open('/records')}");
+    expect(stats[2]).toContain('testID="profile-records-number"');
+    for (const s of stats.slice(0, 2)) expect(s).not.toContain('onPress');
+  });
+});
+
 describe('F199 What is new buttons and new feature dots', () => {
   it('an older Open Progress button opens Profile with the right words', () => {
     const olds = WHATS_NEW_LOG.flatMap((e) => e.lines).filter((l) => l.go?.href === '/progress');

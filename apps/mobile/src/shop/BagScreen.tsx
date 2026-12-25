@@ -16,7 +16,7 @@ import { placeGymOrder, refreshProducts } from './gymActions';
 import { placeOrderTap } from './orderTap';
 import { displayName, itemsText, priceBag, rupees, type PricedLine } from './money';
 import { ProductPicture } from './ProductPicture';
-import { DEMO_ORDER_LINE, DemoNote, PAY_AT_DESK_LINE, QtyStepper, QuietLine, leave } from './ShopParts';
+import { DEMO_ORDER_LINE, DemoNote, PAY_AT_DESK_LINE, QtyStepper, QuietLine, browseShop, leaveToShop } from './ShopParts';
 import { GymOnly } from './GymOnly';
 import { useShopSource } from './shopSource';
 import { useShop } from './shopStore';
@@ -87,7 +87,7 @@ function BagPage() {
   };
 
   return (
-    <Screen title="Bag" subtitle={bag.length > 0 ? itemsText(priced.count) : undefined} onBack={() => leave(router, '/shop')}>
+    <Screen title="Bag" subtitle={bag.length > 0 ? itemsText(priced.count) : undefined} onBack={() => leaveToShop(router)}>
       {bag.length === 0 ? (
         <View>
           {problem ? (
@@ -96,7 +96,7 @@ function BagPage() {
             </View>
           ) : null}
           <EmptyState icon="list" title="Your bag is empty" body="Add something from the shop and it shows here." />
-          <GhostButton label="Browse the shop" onPress={() => leave(router, '/shop')} />
+          <GhostButton label="Browse the shop" onPress={() => browseShop(router)} testID="bag-browse-shop" />
         </View>
       ) : (
         <View style={{ gap: space.md }}>

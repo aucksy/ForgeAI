@@ -10,6 +10,10 @@ import { Icon } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { requestGymSection } from './gymSectionRequest';
+import { useGymShop } from './gymStore';
+import { shopPartOn } from './gymTab';
+
 /** The words at the top of the sample shop (the S1 demo catalog, opened from the join card). */
 export const DEMO_SHOP_LINE = "Sample shop — these are example products, not your gym's. Orders here are demos: nothing is sent or charged.";
 /** Under the gym's own shop and its bag: money never moves in the app. */
@@ -27,6 +31,35 @@ interface Nav {
 export function leave(router: Nav, fallback: Href): void {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
+}
+
+/** R-1159: this gym's page has a "Shop" part now. */
+export function useShopPartOn(): boolean {
+  const link = useGymShop((s) => s.link);
+  const count = useGymShop((s) => s.products.length);
+  return shopPartOn(link, count);
+}
+
+/** The Gym tab shows "Shop" the next time it is in front. With the shop off nothing is asked. */
+function askShopPart(): void {
+  const { link, products } = useGymShop.getState();
+  if (link && shopPartOn(link, products.length)) requestGymSection('shop', link.memberId);
+}
+
+/** Back from the bag, a product or My orders: the page behind, else the Gym tab on "Shop". */
+export function leaveToShop(router: Nav): void {
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+  askShopPart();
+  router.replace('/shop');
+}
+
+/** "Browse the shop": the page behind, with the Gym tab on "Shop". */
+export function browseShop(router: Nav): void {
+  askShopPart();
+  leave(router, '/shop');
 }
 
 /** Gym messages: the bell beside the bag, with the unread count. Opens the inbox. */
@@ -178,9 +211,10 @@ export function QtyStepper({ qty, max, onChange, what }: { qty: number; max: num
 }
 
 /** The "My orders" row under the shop's title. */
-export function MyOrdersRow({ count, onPress }: { count: number; onPress: () => void }) {
+export function MyOrdersRow({ count, onPress, testID }: { count: number; onPress: () => void; /** Hidden name for phone tests. */ testID?: string }) {
   return (
     <PressScale
+      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `My orders, ${count}` : 'My orders'}

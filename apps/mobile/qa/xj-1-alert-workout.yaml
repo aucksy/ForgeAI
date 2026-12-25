@@ -1,0 +1,50 @@
+# Cross-role journey 1, member step 5 (R-1159): the order alert's page from the Workout tab. The Gym tab was on
+# "My gym". The link opens the same page as the alert (not the alert's own tap). Back gives the Workout tab; the next
+# time the Gym tab opens, it shows "Shop".
+appId: com.mettleup.app
+---
+- stopApp
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the Gym tab's header (the gym's name) is fixed at its top
+- extendedWaitUntil:
+    visible: "^${GYM}$"
+    timeout: 45000
+# It opens on "My gym": this row is there with or without a plan.
+- runFlow:
+    file: xj-sub-find.yaml
+    env:
+      FIND: "Check in, Scan.*"
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- openLink: "mettleup://shop/orders"
+# in-view: the title of the page that just opened
+- extendedWaitUntil:
+    visible: "^My orders$"
+    timeout: 30000
+# in-view: the page's own Back button, in its header
+- tapOn: "Go back"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Start empty workout"
+- takeScreenshot: xj1-10-back-on-workout
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: xj-sub-find.yaml
+    env:
+      FIND: "^My orders.*"
+- assertNotVisible: "Check in, Scan.*"
+- takeScreenshot: xj1-11-gym-tab-shop

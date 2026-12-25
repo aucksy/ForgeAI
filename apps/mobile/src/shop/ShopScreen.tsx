@@ -8,8 +8,8 @@
  *    lists something (category chips, a 2-column grid, the bag top right). The bell (gym messages)
  *    stays top right. The last good product list is kept, so the tab opens at once and reads offline.
  *    Leaving the gym lives in Settings → Your gym only (A4).
- *  - R-225 (30 Oct 2026): the joined page has its own tabs: Shop (first and opened first when the gym's
- *    shop is on: My orders and the products), My gym (the rest above), Leaderboard.
+ *  - R-225 (30 Oct 2026), R-1159 (F435): the joined page has its own tabs: My gym (first and opened first), Shop
+ *    (when the gym's shop is on: My orders and the products), Ranking.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,7 +43,7 @@ import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
 import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
-import { useGymSectionRequest } from './gymSectionRequest';
+import { takeGymSection, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
 import { GymHeaderMark } from './GymHeaderMark';
@@ -212,15 +212,15 @@ function GymShop({ link }: { link: GymLink }) {
   const orderCount = useGymShop((s) => s.orders.length);
   const unread = useGymInbox((s) => unreadCount(inboxFor(s, link.memberId)));
   const [filter, setFilter] = useState<Filter>('all');
-  // R-225: Shop (first when on) · My gym · Leaderboard. The member's pick holds while the tab is open.
+  // R-225, R-1159: My gym (first) · Shop (when on) · Ranking. The member's pick holds while the tab is open.
   const [picked, setPicked] = useState<GymSection | null>(null);
   const section = gymSectionShown(picked, shopOn);
-  // A reminder tap or a What's new button asked for one part (also when the tab is already open).
+  // A reminder tap, a What's new button or My orders asked for one part (also when the tab is already open). Used once.
   const asked = useGymSectionRequest((s) => s.n);
   useEffect(() => {
-    const want = useGymSectionRequest.getState().want;
+    const want = takeGymSection(link.memberId);
     if (want) setPicked(want);
-  }, [asked]);
+  }, [asked, link.memberId]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
   const typing = useTypingRoom(scrollRef);
@@ -355,83 +355,88 @@ function GymShop({ link }: { link: GymLink }) {
 
         <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
         {section === 'gym' ? (
-          // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
-          // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
-          <GymReadyGate key={link.joinCode} gymCode={link.joinCode}>
-            {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
-            {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
-            <MembershipCard link={link} refreshKey={pulls} />
-            {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
-            <GymHoursRow hours={hours} />
-            <ReportReady part="hours" ready={hours != null || hoursRead} />
-            {/* R-163: how busy the gym is now and its quiet hours (hidden until 0039 is live and the gym has enough check-ins). */}
-            <GymBusyCard link={link} hours={hours} refreshKey={pulls} />
-            {/* F137: "Leg day is quieter on Tuesday" (hidden until 0049 is live, switched on, and its guesses proven). */}
-            <MachineTipCard link={link} hours={hours} />
-            {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. */}
-            <View style={{ marginTop: space.md }}>
-              <LinkRow
-                title="Check in"
-                sub="Scan the gym's check-in QR at the desk to mark today's visit"
-                leading={
-                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="camera" size={16} color={color.accent} />
-                  </View>
-                }
-                onPress={() => router.push('/scan')}
-              />
-            </View>
-            {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
-            <GymTalkRow link={link} refreshKey={pulls} />
-            {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}
-            <ReportReady part="diet" ready={!plansOn || (diets != null && diets.length > 0) || dietRead} />
-            {plansOn && diets && diets.length > 0 ? (
+          <>
+            {/* R-1159: the note about the shop, right under the "Shop" tab it speaks of. */}
+            {shopOn && shopHint ? (
+              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
+                <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{HINT_TEXT.shopInGym}</Text>
+                <Pressable
+                  onPress={() => {
+                    setShopHint(false);
+                    dismissHint('shopInGym').catch((e: unknown) => console.warn('[gym] could not save the hint', e));
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Got it. Hide this note"
+                  style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+                  testID="shop-screen-got-it-hide-this-note"
+                >
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Got it</Text>
+                </Pressable>
+              </Card>
+            ) : null}
+            {/* D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
+                all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again. */}
+            <GymReadyGate key={link.joinCode} gymCode={link.joinCode}>
+              {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
+              {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
+              <MembershipCard link={link} refreshKey={pulls} />
+              {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
+              <GymHoursRow hours={hours} />
+              <ReportReady part="hours" ready={hours != null || hoursRead} />
+              {/* R-163: how busy the gym is now and its quiet hours (hidden until 0039 is live and the gym has enough check-ins). */}
+              <GymBusyCard link={link} hours={hours} refreshKey={pulls} />
+              {/* F137: "Leg day is quieter on Tuesday" (hidden until 0049 is live, switched on, and its guesses proven). */}
+              <MachineTipCard link={link} hours={hours} />
+              {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. */}
               <View style={{ marginTop: space.md }}>
                 <LinkRow
-                  title="Diet plan"
-                  sub={dietRowWords(diets)}
+                  title="Check in"
+                  sub="Scan the gym's check-in QR at the desk to mark today's visit"
                   leading={
                     <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name="meal" size={16} color={color.accent} />
+                      <Icon name="camera" size={16} color={color.accent} />
                     </View>
                   }
-                  onPress={() => router.push('/shop/diet')}
+                  onPress={() => router.push('/scan')}
+                  testID="gym-check-in"
                 />
               </View>
-            ) : null}
-            {/* #49 step 2: the gym's workout offer (hidden when there is none, or the server has none yet). */}
-            <OfferCard link={link} />
-            {/* F147: invite a friend to the gym (hidden until the gym's server has 0056). */}
-            <BringFriendCard link={link} refreshKey={pulls} />
-            {/* Review: with the shop off there is no Shop part, so past orders show here. */}
-            {!shopOn && orderCount > 0 ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
-          </GymReadyGate>
+              {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
+              <GymTalkRow link={link} refreshKey={pulls} />
+              {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}
+              <ReportReady part="diet" ready={!plansOn || (diets != null && diets.length > 0) || dietRead} />
+              {plansOn && diets && diets.length > 0 ? (
+                <View style={{ marginTop: space.md }}>
+                  <LinkRow
+                    title="Diet plan"
+                    sub={dietRowWords(diets)}
+                    leading={
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                        <Icon name="meal" size={16} color={color.accent} />
+                      </View>
+                    }
+                    onPress={() => router.push('/shop/diet')}
+                    testID="gym-diet-plan"
+                  />
+                </View>
+              ) : null}
+              {/* #49 step 2: the gym's workout offer (hidden when there is none, or the server has none yet). */}
+              <OfferCard link={link} />
+              {/* F147: invite a friend to the gym (hidden until the gym's server has 0056). */}
+              <BringFriendCard link={link} refreshKey={pulls} />
+              {/* Review: with the shop off there is no Shop part, so past orders show here. */}
+              {!shopOn && orderCount > 0 ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} testID="gym-my-orders" /> : null}
+            </GymReadyGate>
+          </>
         ) : null}
         {/* R-133: the gym's leaderboard and challenge. */}
         {section === 'board' ? <LeaderboardCard link={link} emptyText="Your gym's leaderboard shows here when your gym turns it on and your phone is online." /> : null}
         {section === 'shop' ? (
           <>
             {/* R-77: the home-screen icon is offered in a pop-up right after joining (GymIconOffer.tsx). */}
-            {shopOn ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
+            {shopOn ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} testID="gym-my-orders" /> : null}
             {shopOn ? (
               <>
-                {shopHint ? (
-                  <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
-                    <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{HINT_TEXT.shopInGym}</Text>
-                    <Pressable
-                      onPress={() => {
-                        setShopHint(false);
-                        dismissHint('shopInGym').catch((e: unknown) => console.warn('[gym] could not save the hint', e));
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel="Got it. Hide this note"
-                      style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
-                      testID="shop-screen-got-it-hide-this-note"
-                    >
-                      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Got it</Text>
-                    </Pressable>
-                  </Card>
-                ) : null}
                 <ProductGrid products={products} filter={filter} onFilter={setFilter} onOpen={(id) => router.push({ pathname: '/shop/[id]', params: { id } })} emptyText="Your gym has nothing in its shop yet." />
               </>
             ) : null}

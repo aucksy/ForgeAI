@@ -22,6 +22,7 @@ import { color, space, type } from '@/theme/tokens';
 import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { beginGymJob } from './gymJob';
+import { requestGymSection } from './gymSectionRequest';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { membershipShown } from './membershipShown';
@@ -79,7 +80,16 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
   useReportWant(shows, onWant);
   if (!shows || hidden) return null;
   return (
-    <Pressable onPress={() => router.push('/shop')} accessibilityRole="button" accessibilityHint="Opens your gym's page with your plan" testID="plan-ends-card-button">
+    <Pressable
+      onPress={() => {
+        // R-1159: "My gym", where the plan is, also when she used "Shop" before.
+        requestGymSection('gym');
+        router.push('/shop');
+      }}
+      accessibilityRole="button"
+      accessibilityHint="Opens your gym's page with your plan"
+      testID="plan-ends-card-button"
+    >
       <Card style={{ gap: space.xs, borderLeftWidth: 3, borderLeftColor: color.warning }}>
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>{words.text}</Text>
       </Card>

@@ -3553,7 +3553,7 @@ jobs:
         run: |
           missing=0
           for p in launch-light launch-dark ios-01-first-screen ios-02-welcome ios-03-workout-tab ios-04-progress-tab \
-                   ios-05-gym-tab ios-06-profile-tab ios-07-settings ios-08-settings-not-on-iphone \
+                   ios-05-gym-tab ios-06-profile-tab ios-06a-records ios-07-settings ios-08-settings-not-on-iphone \
                    ios-10-workout-started ios-11-set-1-rest ios-12-set-2-rest ios-13-after-edge-swipe \
                    ios-14-finish-sheet ios-15-finish-summary ios-16-history \
                    ios-20-photo-picker ios-22-photo-viewer ios-23-share-menu ios-24-add-to-photos-ask \

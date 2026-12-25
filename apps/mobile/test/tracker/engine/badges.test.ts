@@ -93,11 +93,19 @@ describe('weeks in a row', () => {
 });
 
 describe('records', () => {
-  it('the first workout that beats a best earns "First record"; 25 lifts earn "25 records"', () => {
+  it('the first workout that beats a best earns "First record"; 25 lifts earn "25 lifts up"', () => {
     const ws = [w('2026-01-01'), w('2026-01-03', { recordLifts: 2 }), w('2026-01-05', { recordLifts: 23 })];
     const b = computeBadges(input(ws));
     expect(get(b, 'record_1').earned?.sessionId).toBe(ws[1].id);
     expect(get(b, 'records_25').earned?.sessionId).toBe(ws[2].id);
+  });
+
+  it('R-1159: this badge counts lifts, so its words say lifts', () => {
+    const b = computeBadges(input([w('2026-01-01'), w('2026-01-03', { recordLifts: 2 })]));
+    expect(badgeProgressText(get(b, 'records_25'))).toBe('2 of 25 lifts');
+    expect(badgeName('records_25')).toBe('25 lifts up');
+    expect(badgeHowTo('records_25')).toBe('Beat your own best on 25 lifts. Each lift counts once in a workout.');
+    expect(badgeName('record_1')).toBe('First record');
   });
 });
 

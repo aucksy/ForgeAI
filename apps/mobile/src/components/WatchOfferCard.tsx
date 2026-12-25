@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
+import { useBusyName } from '@/components/ui/busyName';
 import { motionMode, useReduceMotion } from '@/components/ui/useReduceMotion';
 import { WatchPicture } from '@/components/WatchPicture';
 import { tokenScheme } from '@/theme/brandTokens';
@@ -42,6 +43,7 @@ export interface WatchOfferCardProps {
 export function WatchOfferCard({ busy, note, onInstall, onClose }: WatchOfferCardProps) {
   const reduced = useReduceMotion();
   const view = watchOfferView(busy, note);
+  const name = useBusyName(view.install ?? WATCH_WORDS.installFull, busy);
   return (
     <View
       style={{
@@ -80,7 +82,7 @@ export function WatchOfferCard({ busy, note, onInstall, onClose }: WatchOfferCar
             onPress={onInstall}
             disabled={busy}
             accessibilityRole="button"
-            accessibilityState={{ busy }}
+            {...name}
             testID="watch-offer-install"
             style={{ minHeight: 48, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}
           >

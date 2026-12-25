@@ -16,7 +16,7 @@ import { refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
 import { bagBadgeCount, clampQty, defaultOptionId, displayName, lineKey, maxQty, picturesOf, rupees, stockFor, stockText, unitPriceP } from './money';
 import { ProductPicture } from './ProductPicture';
-import { BagButton, QtyStepper, leave } from './ShopParts';
+import { BagButton, QtyStepper, leaveToShop } from './ShopParts';
 import { GymOnly } from './GymOnly';
 import { useShopSource } from './shopSource';
 import type { Product } from './types';
@@ -39,7 +39,7 @@ function ProductPage() {
   const source = useShopSource();
   const product = findProduct(source.products, id);
   const bag = source.bag;
-  const back = () => leave(router, '/shop');
+  const back = () => leaveToShop(router);
   const bagButton = <BagButton count={bagBadgeCount(bag, source.products)} onPress={() => router.push('/shop/bag')} />;
 
   if (!product) {
