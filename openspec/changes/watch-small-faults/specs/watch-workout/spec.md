@@ -45,7 +45,7 @@ A set with the effort question SHALL be kept on the watch's storage from Done un
 ### Requirement: A new workout has its own card on the phone
 When a workout starts on the phone, a watch set of an older workout that still waits there SHALL be let go at once, with its note.
 #### Scenario: X7 a new workout after a set that came too late
-- **WHEN** a watch set reached the phone after its workout was closed, its note "Open MettleUp to save ..." is up, and he starts a new workout within 10 minutes
+- **WHEN** a watch set reached the phone after its workout was closed, its note "Set 2 is not saved yet" is up, and he starts a new workout within 10 minutes
 - **THEN** the note goes at once, the card of the new workout shows when he leaves the app, and no set is saved into the new workout
 #### Scenario: still works: a waiting set of the open workout
 - **WHEN** a watch set waits while the saved workout is read back, or while he edits an old workout or logs a past one

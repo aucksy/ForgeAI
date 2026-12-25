@@ -73,11 +73,14 @@ export function GymReadyGate({ gymCode, children }: { gymCode: string; children:
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>{GYM_READY_WORDS.loading}</Text>
         </View>
       ) : null}
-      {/* Same View in both branches (no remount): hidden parts keep reading, and are hidden from screen readers too. */}
+      {/* Same View in both branches (no remount): hidden parts keep reading, and are hidden from screen readers too.
+          collapsable={false}: a plain View is only layout, so React Native takes it off the screen and hangs its cards one
+          level higher. A card that still fades in at that moment keeps its old place: "Bring a friend" lay on "Verify
+          with WhatsApp" (iPhone run 51547634224). This View stays, so no card changes its parent. */}
       {ready ? (
-        <View>{children}</View>
+        <View collapsable={false}>{children}</View>
       ) : (
-        <View style={{ opacity: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View collapsable={false} style={{ opacity: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {children}
         </View>
       )}

@@ -5,7 +5,7 @@
 # Called with TGYM, STAGE and SHOT. STAGE:
 #   declined  - from the home screen, the link opens the app: "<gym> could not accept your request", the desk's kind
 #               line, "You can still log your workouts in the app.", "Call the front desk". NEGATIVE: no reason, no
-#               "different number", no "Verify your membership", no "Become a member".
+#               "Your number is not on the list", no "Verify your membership", no "Become a member".
 #   reopened  - the desk reopened it: "Waiting for <gym> to confirm" again; NEGATIVE: no declined title.
 #   offline   - (the part turned the phone's internet off) the kept declined card with "No internet. As of ...".
 #   noplan    - "No plan yet" with "Become a member" and "Call the front desk"; "Become a member" opens "Choose a plan"
@@ -70,7 +70,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: "^Call the front desk$"
-      - assertNotVisible: ".*different number.*"
+      - assertNotVisible: "^Your number is not on the list$"
       - assertNotVisible: "^Verify your membership$"
       - assertNotVisible:
           id: membership-verify
@@ -107,7 +107,7 @@ appId: com.mettleup.app
           env:
             FIND: "^Waiting for ${TGYM} to confirm$"
       - assertNotVisible: "^${TGYM} could not accept your request$"
-      - assertNotVisible: ".*different number.*"
+      - assertNotVisible: "^Your number is not on the list$"
       - assertNotVisible:
           id: membership-verify
       - takeScreenshot: ${SHOT}-reopened-waiting

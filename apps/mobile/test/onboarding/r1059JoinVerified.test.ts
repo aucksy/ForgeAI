@@ -175,7 +175,7 @@ describe('the join screen wiring (source checks; both phones share this code)', 
   });
   it('iPhone number pad gets a Done bar; Android closes the keyboard on done (I22)', () => {
     const q = src('onboarding/components/JoinQuiet.tsx');
-    expect(q).toContain('<InputAccessoryView nativeID={DONE_BAR}>');
+    expect(q).toContain('<WithPadDone screen="join-quiet" testID="join-quiet-done">');
     expect(q).toContain('returnKeyType="done"');
   });
   it('the welcome and the app pass their own "Verify later" (pending gym for the door, no join)', () => {
@@ -221,11 +221,9 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
   it('Switch asks about open orders first, then holds the switch for the verify screen (no join there)', () => {
     const i = src('shop/InviteScreen.tsx');
-    // Only the switch block itself (it ends at its own closing brace); the first join below it shares the sharing
-    // choice before its own join, which is not the switch.
-    const at = i.indexOf("if (standing === 'other') {");
-    const sw = i.slice(at, i.indexOf('\n    }\n', at));
-    expect(sw).toContain('return null;');
+    // The whole tap (join-one-journey: a first join never goes through it): only a switch that she agreed to is held.
+    const sw = i.slice(i.indexOf('const onJoin = async'), i.indexOf('const standing = code && hydrated'));
+    expect(sw).toContain("if (stayed || standing !== 'other') return;");
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeGreaterThan(-1);
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeLessThan(sw.indexOf('holdSwitch('));
     expect(sw).not.toMatch(/joinFromInvite|askAndSwitchGym|applyJoinSharing/);
@@ -248,7 +246,7 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
   });
   it('D2: the switch screen shows no 18+ box and never asks for it; the SPEC joinSwitch line shows instead', () => {
     const i = src('shop/InviteScreen.tsx');
-    expect(i).toContain("const notAgreed = quiet || standing === 'other' ? null : agreementWords(agreed);");
+    expect(i).toContain("const notAgreed = standing === 'other' ? null : agreementWords(agreed);");
     expect(i).toContain("tickLine={standing === 'other' ? GYM_FIRST_WORDS.switchTickLine : undefined}");
     const c = src('onboarding/components/GymFirstJoin.tsx');
     // The line replaces the box (one or the other, never both).
@@ -261,6 +259,14 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     const i = src('shop/InviteScreen.tsx');
     expect(i).not.toMatch(/const notAgreed = null/);
     expect(i).toMatch(/: agreementWords\(agreed\);/);
+    // join-one-journey B3: and the Quiet list asks its own question before every join, also on the verified look.
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    const join = q.slice(q.indexOf('const join = async'), q.indexOf("if (face === 'loading')"));
+    expect(join.indexOf('await tapQuestions(() => closed.current, [() => terms.check(), ')).toBeGreaterThan(-1);
+    const words = join.indexOf("if (asked.kind === 'words') return setError(asked.words);");
+    expect(words).toBeGreaterThan(join.indexOf('terms.check()'));
+    expect(words).toBeLessThan(join.indexOf('await verified.onJoin('));
+    expect(join.indexOf('await verified.onJoin(')).toBeLessThan(join.indexOf('await startJoinVerify('));
   });
 });
 
@@ -276,7 +282,8 @@ describe('the names the phone runs use on the join and taken screens (R-874; sou
   it('the privacy line shows only before the proof; the iPhone Done bar closes the keyboard', () => {
     const q = src('onboarding/components/JoinQuiet.tsx');
     expect(q).toMatch(/\{verified \? null : \(\s*<Text style=\{small\} testID="join-quiet-privacy">/);
-    expect(q).toMatch(/onPress=\{\(\) => Keyboard\.dismiss\(\)\}[^>]*testID="join-quiet-done"/);
+    // The bar is the shared part's (components/NumberPadDone.tsx); numberPadDone.test.ts presses it.
+    expect(q).toContain('<WithPadDone screen="join-quiet" testID="join-quiet-done">');
   });
   it('number on another account: body, move line, sign in, another number (one at a time), Verify later', () => {
     const t = src('onboarding/components/NumberTaken.tsx');

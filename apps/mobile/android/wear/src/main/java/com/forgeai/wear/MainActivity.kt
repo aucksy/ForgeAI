@@ -545,10 +545,9 @@ class MainActivity : ComponentActivity() {
         }
       }
       // The phone took the set: it names the next row (or the workout closed). A late answer after "Not saved"
-      // (no answer in time) still counts, so the member is not told to log a set that was saved.
+      // (no answer in time) still counts, also after OK on it, so the member does not log a set that was saved.
       LaunchedEffect(snap.row, snap.workoutActive, ui.sentKey) {
-        val waiting = logUi.phase == LogPhase.SENDING || logUi.phase == LogPhase.NOT_SAVED
-        if (waiting && LogMath.confirmed(logUi.sentKey, snap.row, snap.workoutActive)) {
+        if (LogFlow.awaits(logUi) && LogMath.confirmed(logUi.sentKey, snap.row, snap.workoutActive)) {
           LogBus.waiting = false
           logUi = LogFlow.confirmed(logUi, System.currentTimeMillis())
           now = System.currentTimeMillis()
@@ -983,10 +982,10 @@ class MainActivity : ComponentActivity() {
    * screen is held. The diary gets only the word, never the heart rate.
    */
   private fun onHeartStatus(status: HeartRate.Status) {
+    if (SelfDim.forgetsHeart(hrStatus, status)) forgetHeart()
     hrStatus = status
     // G5 round 6: the first "off the wrist" of a run of them starts the grace minute; anything else ends it.
     if (status != HeartRate.Status.OFF_WRIST) offWristAt = 0L else if (offWristAt == 0L) offWristAt = SystemClock.elapsedRealtime()
-    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) forgetHeart()
     if (status != HeartRate.Status.OFF_WRIST) {
       offWristNoted = false
     } else if (selfDimOn && !offWristNoted) {

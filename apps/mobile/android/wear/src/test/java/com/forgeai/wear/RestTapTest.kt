@@ -210,7 +210,7 @@ class RestTapTest {
     }
     assertEquals("other buttons", 0, minus + plus + others)
     assertEquals(
-      listOf("Next: set 3 of 4, 20 kg × 16. End the rest and open the next set"),
+      listOf("Next: 20 kg × 16. End the rest and open the next set"),
       area()!!.config.getOrNull(SemanticsProperties.ContentDescription),
     )
   }
@@ -231,12 +231,12 @@ class RestTapTest {
   @Test
   fun aScreenReaderHearsTheNextSetOneTime() {
     at(start + 300L)
-    assertEquals("the first second: the line alone", listOf("Next: set 3 of 4, 20 kg × 16 ›"), saidAboutTheLine())
+    assertEquals("the first second: the line alone", listOf("Next: 20 kg × 16 ›"), saidAboutTheLine())
     at(start + 1_100L)
-    assertEquals(listOf("Next: set 3 of 4, 20 kg × 16. End the rest and open the next set"), saidAboutTheLine())
+    assertEquals(listOf("Next: 20 kg × 16. End the rest and open the next set"), saidAboutTheLine())
     // No tap area on the dim screen: the line speaks for itself again.
     dim = true
-    assertEquals("dim", listOf("Next: set 3 of 4, 20 kg × 16"), saidAboutTheLine())
+    assertEquals("dim", listOf("Next: 20 kg × 16"), saidAboutTheLine())
     dim = false
     snap = resting.copy(title = "", text = "All sets done · Finish", next = NextSet.NONE, entry = null, row = "")
     assertEquals("no set is left", listOf("End the rest and open the next set"), saidAboutTheLine())

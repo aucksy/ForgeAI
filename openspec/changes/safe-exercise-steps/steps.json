@@ -1,0 +1,1552 @@
+{
+ "single_leg_press": {
+  "name": "Single-Leg Leg Press",
+  "kind": "P1",
+  "src": "S3 (safety, back, knee); two feet first = our pick",
+  "old": [
+   "Sit in the leg press with one foot in the middle of the plate.",
+   "Release the safety handles and lower the plate under control.",
+   "Press back up through your heel; switch legs after your set."
+  ],
+  "new": [
+   "Start light. Sit with your lower back on the pad and both feet on the plate.",
+   "Push it up and release the safety handles. Put one foot in the middle and take the other off.",
+   "Lower slowly, back on the pad. Push up through your heel, but do not lock your knee.",
+   "Finish the reps, put both feet back and lock the safety handles. Then change legs."
+  ]
+ },
+ "smith_machine_split_squat": {
+  "name": "Smith Machine Split Squat",
+  "kind": "P1",
+  "src": "S2 (stops, hooks); change after hooking = our pick",
+  "old": [
+   "Unhook the bar on your upper back with one foot forward and one back.",
+   "Drop your back knee straight down, stopping just above the floor.",
+   "Push through your front foot to rise; switch legs after your set."
+  ],
+  "new": [
+   "Set the safety stops just below the bar's lowest point. Put the bar on your upper back, not your neck.",
+   "Stand with one foot forward and one back, then turn the bar to unhook it.",
+   "Drop your back knee straight down to just above the floor. Push through your front foot to rise.",
+   "Finish the reps and hook the bar back. Then change legs."
+  ]
+ },
+ "barbell_bulgarian_split_squat": {
+  "name": "Barbell Bulgarian Split Squat",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "With the bar on your back, rest one foot on a bench behind you.",
+   "Lower your back knee towards the floor, keeping your chest up.",
+   "Push through your front heel to stand back up.",
+   "Finish your reps, then switch legs."
+  ],
+  "new": [
+   "In a rack, put a steady bench behind you. Set the safety bars just below the bar's lowest point. Start light.",
+   "Rest the bar on your upper back, not your neck. Step back, then put one foot on the bench, front heel flat.",
+   "Lower your back knee towards the floor, then push through your front foot to stand up.",
+   "Take your foot off the bench, then put the bar back on the rack. Now change legs."
+  ]
+ },
+ "jm_press": {
+  "name": "JM Press",
+  "kind": "P1",
+  "src": "https://www.onnit.com/academy/jm-press",
+  "old": [
+   "Lie on a flat bench, bar over your chest, hands just inside shoulder-width.",
+   "Bend your elbows and let the bar travel down towards your chin.",
+   "Press it back up along the same path, elbows tucked in."
+  ],
+  "new": [
+   "Learn the bench press first. Use an empty bar and set the safety bars so it cannot reach your neck.",
+   "Lie flat, hands just inside shoulder-width, thumbs around the bar. Lift it off and hold it over your chest.",
+   "Bend your elbows to lower it slowly over your upper chest. Stop when your forearms meet your upper arms.",
+   "Press it back up with your elbows tucked in. Put the bar back on the rack."
+  ]
+ },
+ "leg_press": {
+  "name": "Leg Press",
+  "kind": "P1",
+  "src": "S3",
+  "old": [
+   "Sit back in the seat and set your feet shoulder-width on the plate.",
+   "Push the plate up slightly and release the safety handles.",
+   "Lower the plate until your knees are bent to about 90 degrees.",
+   "Press back up through your heels without locking your knees."
+  ],
+  "new": [
+   "Sit with your lower back flat on the pad and set your feet shoulder-width on the plate.",
+   "Push the plate up slightly and release the safety handles.",
+   "Lower slowly until your knees bend to about 90 degrees. Stop sooner if your lower back lifts off the pad.",
+   "Press up through your heels without locking your knees. Lock the safety handles before you get out."
+  ]
+ },
+ "leg_press_calf_raise": {
+  "name": "Leg Press Calf Raise",
+  "kind": "P1",
+  "src": "https://www.ritfitsports.com/blogs/article/leg-press-calf-raise-setup-form-and-growth-plan (stops, foot support); order = coach judgement",
+  "old": [
+   "Sit in the leg press, toes on the bottom edge of the plate.",
+   "Push the plate up and keep your legs almost straight.",
+   "Point your toes to push the plate further, then let it come back slowly.",
+   "Use a weight you control so your feet never slip off the edge."
+  ],
+  "new": [
+   "Pick a light weight. Sit with your back on the pad and your whole feet on the plate.",
+   "Push the plate up. Leave the safety locked if you can still move; if not, release it now.",
+   "Move your feet down one at a time until only the front half is on the plate. Keep your knees slightly bent.",
+   "Push with your toes, then let your heels come back slowly. Put your whole feet back and lock the safety."
+  ]
+ },
+ "hack_squat": {
+  "name": "Hack Squat",
+  "kind": "P1",
+  "src": "S4",
+  "old": [
+   "Stand on the platform with your back on the pad, shoulders under the pads.",
+   "With feet shoulder-width apart, release the safety handles.",
+   "Lower yourself until your thighs are level with the foot platform.",
+   "Push through your feet to rise, without snapping your knees straight."
+  ],
+  "new": [
+   "Stand with your back and hips on the pad, shoulders under the pads, feet shoulder-width apart.",
+   "Stand up to take the weight, then release the safety handles.",
+   "Lower yourself slowly until your thighs are level with the foot platform.",
+   "Push up through your feet without snapping your knees straight. Lock the safety handles before you step off."
+  ]
+ },
+ "reverse_hack_squat": {
+  "name": "Reverse Hack Squat",
+  "kind": "P1",
+  "src": "S4 (same machine)",
+  "old": [
+   "Stand facing the pad of a hack squat machine, shoulders under the pads.",
+   "Release the safety handles and push your hips back as you bend your knees.",
+   "Lower until your thighs are level with the platform.",
+   "Push through your heels and squeeze your glutes to stand back up."
+  ],
+  "new": [
+   "Stand facing the pad of a hack squat machine, shoulders under the pads.",
+   "Stand up to take the weight, then release the safety handles.",
+   "Push your hips back and bend your knees, back flat, until your thighs are level with the platform.",
+   "Push through your heels and squeeze your glutes to stand up. Lock the safety handles before you step off."
+  ]
+ },
+ "belt_squat": {
+  "name": "Belt Squat",
+  "kind": "P1",
+  "src": "https://bellsofsteel.us/blogs/content/how-to-use-a-belt-squat-machine",
+  "old": [
+   "Clip the belt around your hips and stand on the platform, feet shoulder-width.",
+   "Hold the handles lightly and release the safety lever.",
+   "Lower until your thighs are level with the floor, then stand back up."
+  ],
+  "new": [
+   "Stand on the platform, feet shoulder-width apart. Put the belt around your hips, bend down and clip it on.",
+   "Stand up tall to take the weight, then release the safety lever. Hold the handles.",
+   "Lower until your thighs are level with the floor, then stand back up.",
+   "Stand tall and put the safety lever back. Lower until it holds the weight, then unclip the belt."
+  ]
+ },
+ "smith_machine_decline_press": {
+  "name": "Smith Machine Decline Press",
+  "kind": "P1",
+  "src": "S2",
+  "old": [
+   "Set a decline bench so the bar comes down to your lower chest.",
+   "Hook your legs, grip slightly wider than your shoulders, and unhook the bar.",
+   "Lower the bar to your lower chest, then press it back up."
+  ],
+  "new": [
+   "Set a decline bench so the bar comes down to your lower chest. Set the safety stops just below that height.",
+   "Hook your legs, grip slightly wider than your shoulders and turn the bar to unhook it.",
+   "Lower the bar to your lower chest, then press it back up.",
+   "Hook the bar back before you sit up."
+  ]
+ },
+ "decline_barbell_bench_press": {
+  "name": "Decline Barbell Bench Press",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Lie on a decline bench and hook your legs under the pads.",
+   "Grip slightly wider than your shoulders and lift the bar off the rack.",
+   "Lower the bar to your lower chest.",
+   "Press it back up until your arms are straight."
+  ],
+  "new": [
+   "Set the safety bars just below chest height, or ask a spotter. Hook your legs first, then lie back.",
+   "Grip slightly wider than your shoulders, thumbs around the bar, and lift it off the rack.",
+   "Lower the bar slowly to your lower chest, then press it up until your arms are straight.",
+   "Put the bar back on the rack before you sit up."
+  ]
+ },
+ "smith_machine_bench_press": {
+  "name": "Smith Machine Bench Press",
+  "kind": "P1",
+  "src": "S2",
+  "old": [
+   "Set a flat bench so the bar comes down to your mid-chest.",
+   "Grip slightly wider than your shoulders and twist the bar off the hooks.",
+   "Lower the bar to your chest, then press it back up.",
+   "Twist the bar back onto the hooks when you finish."
+  ],
+  "new": [
+   "Set a flat bench so the bar comes down to your mid-chest. Set the safety stops just below that height.",
+   "Grip slightly wider than your shoulders and turn the bar to unhook it.",
+   "Lower the bar to your chest, then press it back up.",
+   "Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_incline_press": {
+  "name": "Smith Machine Incline Press",
+  "kind": "P1",
+  "src": "S2",
+  "old": [
+   "Set an incline bench so the bar comes down to your upper chest.",
+   "Grip slightly wider than your shoulders and twist the bar off the hooks.",
+   "Lower the bar to your upper chest, then press it back up."
+  ],
+  "new": [
+   "Set an incline bench so the bar comes down to your upper chest. Set the safety stops just below that height.",
+   "Grip slightly wider than your shoulders and turn the bar to unhook it.",
+   "Lower the bar to your upper chest, not your neck, then press it back up.",
+   "Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_shoulder_press": {
+  "name": "Smith Machine Shoulder Press",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Set an upright bench so the bar lowers just in front of your face.",
+   "Grip just outside your shoulders and twist the bar off the hooks.",
+   "Lower the bar to chin height, then press it back up."
+  ],
+  "new": [
+   "Set the safety stops just below chin height. Set an upright bench so the bar lowers in front of your face.",
+   "Grip just outside your shoulders and turn the bar to unhook it.",
+   "Lower the bar to chin height, then press it back up.",
+   "Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_squat": {
+  "name": "Smith Machine Squat",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Set the bar on your upper back and unhook it by turning your wrists.",
+   "Walk your feet a little in front of the bar, shoulder-width apart.",
+   "Lower until your thighs are level with the floor.",
+   "Push up through your feet, and hook the bar back when you finish."
+  ],
+  "new": [
+   "Set the safety stops just below the bar's lowest point. Put the bar on your upper back, not your neck.",
+   "Place your feet a little in front of the bar, shoulder-width apart, then turn the bar to unhook it.",
+   "Lower until your thighs are level with the floor.",
+   "Push up through your feet, and hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_good_morning": {
+  "name": "Smith Machine Good Morning",
+  "kind": "P1",
+  "src": "S2, S7",
+  "old": [
+   "Set the Smith bar at shoulder height and rest it on your upper back.",
+   "Unhook it, then push your hips back and lean forward, back flat.",
+   "Stop when your upper body is nearly level, then stand back up."
+  ],
+  "new": [
+   "Start light. Set the bar at shoulder height and the safety stops just below the bar's lowest point.",
+   "Rest the bar on your upper back, not your neck. Bend your knees a little and turn the bar to unhook it.",
+   "Push your hips back and lean forward with a flat back. Stop before your lower back starts to round.",
+   "Stand back up. Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_calf_raise": {
+  "name": "Smith Machine Calf Raise",
+  "kind": "P1",
+  "src": "S2 (stops, hooks)",
+  "old": [
+   "Stand on a step under the Smith bar, resting it on your upper back.",
+   "Unhook the bar and let your heels drop for a stretch.",
+   "Rise up onto your toes as high as you can, then lower slowly."
+  ],
+  "new": [
+   "Set the safety stops just below the bar's lowest point. Put a steady step under the bar.",
+   "Stand with the balls of your feet on the step, bar on your upper back, not your neck. Unhook the bar.",
+   "Let your heels drop for a stretch. Rise up onto your toes as high as you can, then lower slowly.",
+   "Hook the bar back before you step off."
+  ]
+ },
+ "smith_machine_hip_thrust": {
+  "name": "Smith Machine Hip Thrust",
+  "kind": "P1",
+  "src": "S2",
+  "old": [
+   "Sit against a bench under the Smith bar, with a pad over your hips.",
+   "Plant your feet flat and unhook the bar.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly."
+  ],
+  "new": [
+   "Put a bench next to the bar so that it cannot slide. Set the safety stops just above your seated thighs.",
+   "Sit against the bench under the bar, pad over your hips, feet flat. Turn the bar to unhook it.",
+   "Drive your hips up until your body is level from knees to shoulders. Squeeze your glutes, then lower slowly.",
+   "Hook the bar back when you finish."
+  ]
+ },
+ "barbell_back_squat": {
+  "name": "Barbell Squat",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Rest the bar on your upper back and step out of the rack.",
+   "Stand with feet shoulder-width apart, toes turned out slightly.",
+   "Lower yourself until your thighs are at least level with the floor.",
+   "Push up through your whole foot, keeping your chest up and back flat."
+  ],
+  "new": [
+   "Set the rack's safety bars just below the bar's lowest point. Rest the bar on your upper back, not your neck.",
+   "Step back and stand with feet shoulder-width apart, toes turned out slightly.",
+   "Keep your chest up and back flat. Lower yourself until your thighs are at least level with the floor.",
+   "Push up through your whole foot. After the final rep, step forward and put the bar back on the rack."
+  ]
+ },
+ "pause_squat": {
+  "name": "Pause Squat",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Rest the bar on your upper back and step out of the rack.",
+   "Squat until your hips sit level with your knees or lower.",
+   "Hold still at the bottom for two seconds, staying tight.",
+   "Push up through your whole foot to stand tall."
+  ],
+  "new": [
+   "Set the rack's safety bars just below the bar's lowest point. Rest the bar on your upper back, not your neck.",
+   "Step back, then squat until your hips are level with your knees or lower.",
+   "Hold still at the bottom for two seconds, staying tight.",
+   "Push up through your whole foot. After the final rep, step forward and put the bar back on the rack."
+  ]
+ },
+ "front_squat": {
+  "name": "Front Squat",
+  "kind": "P1",
+  "src": "S1",
+  "old": [
+   "Rest the bar on the front of your shoulders with your elbows high.",
+   "Step back from the rack and stand with feet shoulder-width apart.",
+   "Squat down, keeping your chest up and elbows pointing forward.",
+   "Push through your feet to stand back up."
+  ],
+  "new": [
+   "In a rack, set the safety bars just below the bar's lowest point.",
+   "Rest the bar on the front of your shoulders, elbows high. Step back, feet shoulder-width apart.",
+   "Squat down, keeping your chest up and elbows pointing forward.",
+   "Push up through your whole foot. After the final rep, step forward and put the bar back on the rack."
+  ]
+ },
+ "box_squat": {
+  "name": "Box Squat",
+  "kind": "P1",
+  "src": "S1",
+  "old": [
+   "Set a box behind you and rest the bar on your upper back.",
+   "Sit your hips back and squat down until you lightly touch the box.",
+   "Stay tight without relaxing on the box, then push up to standing."
+  ],
+  "new": [
+   "In a rack, put a box behind you. Set the safety bars just below the bar's lowest point.",
+   "Rest the bar on your upper back, not your neck, and step back to the box.",
+   "Sit your hips back and down until you lightly touch the box. Stay tight, do not relax on it.",
+   "Push up through your whole foot. After the final rep, step forward and put the bar back on the rack."
+  ]
+ },
+ "barbell_sumo_squat": {
+  "name": "Barbell Sumo Squat",
+  "kind": "P1",
+  "src": "S1",
+  "old": [
+   "Rest the bar on your upper back and stand with feet wide, toes out.",
+   "Squat straight down, pushing your knees out in line with your toes.",
+   "Stop when your thighs are level with the floor, then stand back up."
+  ],
+  "new": [
+   "Set the rack's safety bars just below the bar's lowest point. Rest the bar on your upper back, not your neck.",
+   "Step back and stand with feet wide, toes out.",
+   "Squat straight down, knees in line with your toes, until your thighs are level with the floor.",
+   "Push up through your whole foot. After the final rep, step forward and put the bar back on the rack."
+  ]
+ },
+ "overhead_squat": {
+  "name": "Overhead Squat",
+  "kind": "P1",
+  "src": "https://barbend.com/how-to-safely-miss-lifts",
+  "old": [
+   "Hold the bar overhead with a wide grip and your arms locked straight.",
+   "Stand with feet shoulder-width apart, toes turned out slightly.",
+   "Squat down, keeping the bar over the middle of your feet.",
+   "Stand back up with arms straight; learn it with an empty bar first."
+  ],
+  "new": [
+   "Learn this with a stick, then an empty bar. Ask a trainer to watch you before you add weight.",
+   "Stand in clear space, feet shoulder-width apart. Hold the bar overhead, wide grip, arms straight.",
+   "Squat only as low as the bar stays over the middle of your feet. Stand up, then lower the bar to your chest.",
+   "If the bar falls forward, push it away and step back. If it falls behind you, let go and step forward."
+  ]
+ },
+ "good_morning": {
+  "name": "Good Morning",
+  "kind": "P1",
+  "src": "S7",
+  "old": [
+   "Rest a barbell on your upper back, as for a squat.",
+   "With knees slightly bent and back flat, push your hips back and lean forward.",
+   "Stop when your upper body is nearly level, then stand back up."
+  ],
+  "new": [
+   "In a rack, set the safety bars just below the bar's lowest point. Start with an empty bar.",
+   "Rest the bar on your upper back, not your neck, and step back. Bend your knees a little.",
+   "Push your hips back and lean forward with a flat back. Stop before your lower back starts to round.",
+   "Push your hips forward to stand up. Put the bar back on the rack when you finish."
+  ]
+ },
+ "barbell_bench_press": {
+  "name": "Barbell Bench Press",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Lie on a flat bench, eyes under the bar, feet flat on the floor.",
+   "Grip the bar slightly wider than your shoulders and lift it off the rack.",
+   "Lower the bar slowly to your mid-chest, then press it back up.",
+   "Use a spotter or safety bars when you go heavy."
+  ],
+  "new": [
+   "Set the safety bars just below chest height when you lie down, or ask a spotter to stand behind you.",
+   "Lie with your eyes under the bar, feet flat. Grip a bit wider than your shoulders, thumbs around the bar.",
+   "Lift the bar off the rack and lower it slowly to your mid-chest.",
+   "Press it up until your arms are straight. Put the bar back on the rack after the final rep."
+  ]
+ },
+ "wide_grip_bench_press": {
+  "name": "Wide-Grip Bench Press",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Lie on a flat bench, eyes under the bar, feet flat on the floor.",
+   "Grip the bar wider than usual, but never so wide it hurts your shoulders.",
+   "Lower the bar to your mid-chest, then press it back up."
+  ],
+  "new": [
+   "Set the safety bars just below chest height when you lie down, or ask a spotter to stand behind you.",
+   "Lie with your eyes under the bar, feet flat. Grip wider than usual, but not so wide it hurts your shoulders.",
+   "With your thumbs around the bar, lift it off the rack and lower it slowly to your mid-chest.",
+   "Press it up until your arms are straight. Put the bar back on the rack after the final rep."
+  ]
+ },
+ "close_grip_bench_press": {
+  "name": "Close-Grip Bench Press",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Lie on a flat bench and grip the bar about shoulder-width apart.",
+   "Lower the bar to your lower chest, elbows close to your sides.",
+   "Press it back up until your arms are straight."
+  ],
+  "new": [
+   "Set the safety bars just below chest height when you lie down, or ask a spotter to stand behind you.",
+   "Lie with your eyes under the bar. Grip about shoulder-width apart, thumbs around the bar.",
+   "Lift the bar off the rack and lower it to your lower chest, elbows close to your sides.",
+   "Press it up until your arms are straight. Put the bar back on the rack after the final rep."
+  ]
+ },
+ "incline_barbell_press": {
+  "name": "Incline Barbell Press",
+  "kind": "P1",
+  "src": "S1, S11",
+  "old": [
+   "Set the bench to a low incline and lie back under the bar.",
+   "Grip slightly wider than your shoulders and lift the bar off the rack.",
+   "Lower the bar to your upper chest.",
+   "Press it back up until your arms are straight."
+  ],
+  "new": [
+   "Set the bench to a low incline. Set the safety bars just below chest height, or ask a spotter.",
+   "Lie back, grip slightly wider than your shoulders, thumbs around the bar, and lift it off the rack.",
+   "Lower the bar slowly to your upper chest, not your neck.",
+   "Press it up until your arms are straight. Put the bar back on the rack after the final rep."
+  ]
+ },
+ "reverse_grip_bench_press": {
+  "name": "Reverse-Grip Bench Press",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a flat bench and grip the bar palms facing you, shoulder-width.",
+   "Lower the bar slowly to your lower chest, elbows tucked in.",
+   "Press it back up; use a spotter, as this grip can slip."
+  ],
+  "new": [
+   "Start light. Ask a spotter to stand behind you. If the rack has safety bars, set them just below chest height.",
+   "Lie down and grip the bar shoulder-width, palms facing you, thumbs around the bar.",
+   "With the spotter's help, lift it off and lower it slowly to your lower chest, elbows tucked in.",
+   "Press it back up. Let the spotter help you put the bar back on the rack."
+  ]
+ },
+ "seated_barbell_shoulder_press": {
+  "name": "Seated Barbell Shoulder Press",
+  "kind": "P1",
+  "src": "S1",
+  "old": [
+   "Sit on an upright bench and take the bar off the rack.",
+   "Lower it to your upper chest, then press it straight up.",
+   "Keep your back against the pad the whole time."
+  ],
+  "new": [
+   "Set the safety bars just below shoulder height when you sit, or ask a spotter to stand behind you.",
+   "Sit with your back on the pad, take the bar off the rack and hold it at your upper chest.",
+   "Press it straight up, then lower it slowly to your upper chest. Keep your back on the pad.",
+   "Put the bar back on the rack when you finish."
+  ]
+ },
+ "barbell_skull_crusher": {
+  "name": "Barbell Skull Crusher",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a bench holding the bar above your chest, palms facing your feet.",
+   "Bend only your elbows to lower the bar to your forehead.",
+   "Straighten your arms to raise it, keeping full control near your face."
+  ],
+  "new": [
+   "Start light. Lie on a bench, bar above your chest, palms facing your feet, thumbs around the bar.",
+   "Bend only your elbows to lower the bar to just above your forehead.",
+   "Straighten your arms to raise it, keeping full control near your face.",
+   "Stop with two reps left. Lower the bar to your chest, then sit up. If it is heavy, ask a spotter to take it."
+  ]
+ },
+ "ez_bar_skull_crusher": {
+  "name": "EZ Bar Skull Crusher",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a flat bench holding the EZ bar's inner bends above your chest.",
+   "Keep your upper arms still and lower the bar towards your forehead.",
+   "Straighten your arms to press it back up."
+  ],
+  "new": [
+   "Start light. Lie on a flat bench, hands on the EZ bar's inner bends, thumbs around it, bar above your chest.",
+   "Keep your upper arms still and lower the bar towards your forehead.",
+   "Straighten your arms to press it back up.",
+   "Stop with two reps left. Lower the bar to your chest, then sit up. If it is heavy, ask a spotter to take it."
+  ]
+ },
+ "decline_ez_bar_skull_crusher": {
+  "name": "Decline EZ Bar Skull Crusher",
+  "kind": "P1",
+  "src": "S1; hand-over = our pick",
+  "old": [
+   "Lie on a decline bench with your feet hooked, EZ bar above your chest.",
+   "Bend your elbows to lower the bar towards your forehead.",
+   "Straighten your arms again, keeping your upper arms still."
+  ],
+  "new": [
+   "Start light. Hook your feet on a decline bench, then lie back. Ask a spotter to hand you the EZ bar.",
+   "Hold it above your chest. Bend your elbows to lower it slowly towards your forehead.",
+   "Straighten your arms again, keeping your upper arms still.",
+   "Let the spotter take the bar before you sit up."
+  ]
+ },
+ "behind_the_head_skull_crusher": {
+  "name": "Behind-the-Head Skull Crusher",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a flat bench holding a bar or EZ bar above your chest.",
+   "Let your upper arms tilt back and lower the bar behind your head.",
+   "Straighten your arms to bring the bar back over your chest."
+  ],
+  "new": [
+   "Start light. Lie on a flat bench, bar or EZ bar above your chest, thumbs around the bar.",
+   "Let your upper arms tilt back and lower the bar behind your head.",
+   "Straighten your arms to bring the bar back over your chest.",
+   "Stop with two reps left. Lower the bar to your chest, then sit up. If it is heavy, ask a spotter to take it."
+  ]
+ },
+ "incline_barbell_skull_crusher": {
+  "name": "Incline Barbell Skull Crusher",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie back on an incline bench holding a bar overhead with a close grip.",
+   "Bend your elbows to lower the bar behind your head.",
+   "Straighten your arms back up without moving your elbows."
+  ],
+  "new": [
+   "Start light. Lie back on an incline bench, bar held straight up, hands close, thumbs around the bar.",
+   "Bend your elbows to lower the bar behind your head.",
+   "Straighten your arms back up without moving your elbows.",
+   "Stop with two reps left. Lower the bar to your chest, then sit up. If it is heavy, ask a spotter to take it."
+  ]
+ },
+ "barbell_pullover": {
+  "name": "Barbell Pullover",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a flat bench holding a barbell over your chest, hands close.",
+   "Bend your elbows a little and lower the bar back behind your head.",
+   "Stop at a stretch, then pull the bar back over your chest."
+  ],
+  "new": [
+   "Start light. Lie on a flat bench, bar over your chest, hands close, thumbs around the bar.",
+   "Bend your elbows a little and lower the bar back behind your head.",
+   "Stop at a stretch, then pull the bar back over your chest.",
+   "Stop with two reps left. Lower the bar to your chest, then sit up. If it is heavy, ask a spotter to take it."
+  ]
+ },
+ "seated_barbell_overhead_extension": {
+  "name": "Seated Barbell Overhead Extension",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Sit on a bench with back support, bar or EZ bar held overhead.",
+   "Lower it behind your head, elbows pointing up and close together.",
+   "Straighten your arms to press it back up."
+  ],
+  "new": [
+   "Start light. Sit with your back on the pad. Press the bar or EZ bar overhead, hands close, thumbs around it.",
+   "Lower it behind your head, elbows pointing up and close together.",
+   "Straighten your arms to press it back up.",
+   "Stop while you can still do two more reps. Ask a spotter to take the bar from you if it is heavy."
+  ]
+ },
+ "standing_barbell_overhead_extension": {
+  "name": "Standing Barbell Overhead Extension",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Stand tall holding a bar or EZ bar straight overhead, hands close.",
+   "Keep your elbows by your head and lower the bar behind it.",
+   "Straighten your arms to lift it back overhead."
+  ],
+  "new": [
+   "Start light. Stand tall, stomach tight, bar or EZ bar straight overhead, hands close, thumbs around it.",
+   "Keep your elbows by your head and lower the bar behind it.",
+   "Straighten your arms to lift it back overhead.",
+   "Stop while you can still do two more reps. Ask a spotter to stand behind you if the bar is heavy."
+  ]
+ },
+ "handstand_push_up": {
+  "name": "Handstand Push-Up",
+  "kind": "P1",
+  "src": "S5; the way down = our pick",
+  "old": [
+   "Kick up into a handstand with your heels resting against a wall.",
+   "Lower slowly until your head lightly touches a folded mat.",
+   "Push back up until your arms are straight."
+  ],
+  "new": [
+   "Only try this if you can hold a wall handstand for one minute. Have someone next to you.",
+   "Put a thick mat by the wall for your head. Kick up into a handstand, heels resting against the wall.",
+   "Lower slowly until your head lightly touches the mat, then push up. Never drop or rest on your head.",
+   "To finish, straighten your arms and bring one foot down at a time."
+  ]
+ },
+ "barbell_calf_raise": {
+  "name": "Barbell Calf Raise",
+  "kind": "P1",
+  "src": "S1 (rack); no plate = our pick",
+  "old": [
+   "Rest the bar on your upper back and stand with feet hip-width apart.",
+   "Rise up onto your toes as high as you can.",
+   "Pause, then lower your heels slowly; stand on a plate for more stretch."
+  ],
+  "new": [
+   "In a rack, set the safety bars a little below the bar. Rest the bar on your upper back, not your neck.",
+   "Step back and stand with both feet flat on the floor, hip-width apart.",
+   "Rise up onto your toes as high as you can, pause, then lower your heels slowly.",
+   "Put the bar back on the rack when you finish."
+  ]
+ },
+ "barbell_step_up": {
+  "name": "Barbell Step-Up",
+  "kind": "P1",
+  "src": "S8 (height, foot order); rack = our pick",
+  "old": [
+   "Rest the bar on your upper back and face a sturdy box or bench.",
+   "Place one foot fully on the box and push through it to stand up.",
+   "Step down slowly with the same leg; switch legs after your set."
+  ],
+  "new": [
+   "Start light. Take the bar from a rack onto your upper back, not your neck. Face a steady, knee-high box.",
+   "Place one foot fully on the box and push through it to stand up.",
+   "Keep that foot on the box and lower your other foot slowly to the floor.",
+   "Finish the reps, then change legs. Put the bar back on the rack."
+  ]
+ },
+ "barbell_lunge": {
+  "name": "Barbell Lunge",
+  "kind": "P1",
+  "src": "https://www.acefitness.org/resources/everyone/exercise-library/94/forward-lunge/ (balance first); https://barbend.com/reverse-lunge/ (light, rack)",
+  "old": [
+   "Rest the bar on your upper back and stand with feet hip-width apart.",
+   "Step forward and lower until your back knee nearly touches the floor.",
+   "Push off your front foot to step back, then switch legs."
+  ],
+  "new": [
+   "Learn lunges with no weight first. Take a light bar from a rack onto your upper back, not your neck.",
+   "Walk into clear space. Step forward and lower until your back knee nearly touches the floor.",
+   "Push off your front foot to step back, then change legs.",
+   "Put the bar back on the rack when you finish."
+  ]
+ },
+ "barbell_reverse_lunge": {
+  "name": "Barbell Reverse Lunge",
+  "kind": "P1",
+  "src": "https://barbend.com/reverse-lunge/ ; https://www.acefitness.org/resources/everyone/exercise-library/319/reverse-lunge/",
+  "old": [
+   "Rest the bar on your upper back and stand with feet hip-width apart.",
+   "Step one foot back and lower until your back knee nearly touches the floor.",
+   "Drive off your front heel to return, then switch legs."
+  ],
+  "new": [
+   "Learn lunges with no weight first. Take a light bar from a rack onto your upper back, not your neck.",
+   "Walk into clear space. Step one foot back and lower until your back knee nearly touches the floor.",
+   "Push through your whole front foot to return, then change legs.",
+   "Put the bar back on the rack when you finish."
+  ]
+ },
+ "assisted_pull_up": {
+  "name": "Assisted Pull-Up",
+  "kind": "P1",
+  "src": "S6",
+  "old": [
+   "Pick the help weight; more weight makes it easier.",
+   "Kneel on the pad and grip the top handles, palms facing away.",
+   "Pull up until your chin clears the handles, then lower slowly."
+  ],
+  "new": [
+   "Pick the help weight; more weight makes it easier.",
+   "Stand on the footrests, hold the top handles, palms away, and kneel on the pad one leg at a time.",
+   "Pull up until your chin clears the handles, then lower slowly.",
+   "To finish, go up until the pad is at the top. Then step onto the footrests, one leg at a time."
+  ]
+ },
+ "assisted_chin_up": {
+  "name": "Assisted Chin-Up",
+  "kind": "P1",
+  "src": "S6",
+  "old": [
+   "Pick the help weight; more weight makes it easier.",
+   "Kneel on the pad and grip the bar, palms facing you, shoulder-width.",
+   "Pull up until your chin clears your hands, then lower slowly."
+  ],
+  "new": [
+   "Pick the help weight; more weight makes it easier.",
+   "Stand on the footrests, hold the bar, palms facing you, and kneel on the pad one leg at a time.",
+   "Pull up until your chin clears your hands, then lower slowly.",
+   "To finish, go up until the pad is at the top. Then step onto the footrests, one leg at a time."
+  ]
+ },
+ "assisted_dip": {
+  "name": "Assisted Dip",
+  "kind": "P1",
+  "src": "S6 (same machine)",
+  "old": [
+   "Pick the help weight on the stack; more weight makes it easier.",
+   "Kneel on the pad and grip the dip handles with straight arms.",
+   "Lower until your upper arms are level with the floor.",
+   "Push back up until your arms are straight."
+  ],
+  "new": [
+   "Pick the help weight; more weight makes it easier. Stand on the footrests and hold the dip handles.",
+   "Kneel on the pad one leg at a time and straighten your arms.",
+   "Lower until your upper arms are level with the floor, then push back up.",
+   "To finish, go up until the pad is at the top. Then step onto the footrests, one leg at a time."
+  ]
+ },
+ "band_assisted_pull_up": {
+  "name": "Band-Assisted Pull-Up",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Loop a band over the bar; a thicker band gives more help.",
+   "Put one knee or foot in the band and grip the bar, palms away.",
+   "Pull until your chin clears the bar, then lower slowly."
+  ],
+  "new": [
+   "Check the band for cracks. Loop it over the bar and through itself, then pull it tight. Thicker helps more.",
+   "Stand on a box, hold the bar, palms away, and put one knee or foot firmly in the band.",
+   "Pull until your chin clears the bar, then lower slowly.",
+   "To finish, stand on the box. Hold the band with one hand while you take your leg out."
+  ]
+ },
+ "seated_calf_raise": {
+  "name": "Seated Calf Raise",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Sit with the knee pad snug on your thighs, toes on the step's edge.",
+   "Release the lock and let your heels drop for a stretch.",
+   "Push up onto your toes as high as you can, then lower slowly."
+  ],
+  "new": [
+   "Put the balls of your feet on the step. Set the pad snug on your thighs, just above your knees.",
+   "Raise your heels a little, release the lock, then let your heels drop for a stretch.",
+   "Push up onto your toes as high as you can, then lower slowly.",
+   "Finish with your heels up and put the lock back before you move your legs."
+  ]
+ },
+ "turkish_get_up": {
+  "name": "Turkish Get-Up",
+  "kind": "P1",
+  "src": "coach judgement",
+  "old": [
+   "Lie face up holding a kettlebell straight up over one shoulder.",
+   "Keep your eyes on it and press up onto your elbow, then your hand.",
+   "Lift your hips, sweep one leg under you, then stand up from the kneel.",
+   "Reverse each step slowly to lie back down, then switch sides."
+  ],
+  "new": [
+   "Learn it with no weight, then a light kettlebell. Lie face up, one arm straight up, knee bent on that side.",
+   "Keep your eyes on that hand. Press up onto your other elbow, then onto your hand.",
+   "Lift your hips, sweep your straight leg under you to a kneel, then stand up.",
+   "Reverse each step slowly to lie back down, then change sides."
+  ]
+ },
+ "donkey_calf_raise": {
+  "name": "Donkey Calf Raise",
+  "kind": "P1",
+  "src": "https://training.fit/exercise/donkey-calf-raise/",
+  "old": [
+   "Bend forward, hold a rail, and stand with your toes on a block.",
+   "Load your hips with the machine pad or a partner sitting on them.",
+   "Rise up onto your toes as high as you can.",
+   "Lower your heels slowly below the block for a full stretch."
+  ],
+  "new": [
+   "Put the balls of your feet on a steady step. Bend forward, back flat, and hold the handles or a rail.",
+   "Set the machine pad on your hips, not your lower back, or use no weight. Keep your knees slightly bent.",
+   "Rise up onto your toes as high as you can.",
+   "Lower your heels slowly below the step for a full stretch."
+  ]
+ },
+ "dumbbell_step_up": {
+  "name": "Dumbbell Step-Up",
+  "kind": "P2",
+  "src": "S8",
+  "old": [
+   "Face a sturdy bench or box, holding a dumbbell at each side.",
+   "Place one foot fully on the box and push through it to stand up.",
+   "Step down slowly with the same leg; switch legs after your set."
+  ],
+  "new": [
+   "Face a sturdy box or bench, no higher than your knee, holding a dumbbell at each side.",
+   "Place one foot fully on the box and push through it to stand up.",
+   "Keep that foot on the box and lower your other foot slowly to the floor. Change legs after your set."
+  ]
+ },
+ "smith_machine_deadlift": {
+  "name": "Smith Machine Deadlift",
+  "kind": "P2",
+  "src": "S2 (hooks)",
+  "old": [
+   "Set the bar at its lowest height and stand close, feet hip-width.",
+   "Push your hips back and grip the bar just outside your legs, back flat.",
+   "Stand up tall, then lower the bar the same way, hips back first."
+  ],
+  "new": [
+   "Set the bar at its lowest height and stand close, feet hip-width.",
+   "Push your hips back and grip the bar just outside your legs, back flat. Turn the bar to unhook it.",
+   "Stand up tall, then lower the bar the same way, hips back first. Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_row": {
+  "name": "Smith Machine Row",
+  "kind": "P2",
+  "src": "S2 (hooks); order = our pick",
+  "old": [
+   "Set the bar at knee height and grip it palms down, a bit wide.",
+   "Unhook it, push your hips back and lean forward, back flat.",
+   "Pull the bar to your lower ribs, then lower it to straight arms."
+  ],
+  "new": [
+   "Set the bar at knee height. Push your hips back and lean forward, back flat, knees slightly bent.",
+   "Grip the bar palms down, a bit wider than your shoulders, and turn it to unhook it.",
+   "Pull the bar to your lower ribs, then lower it to straight arms.",
+   "Keep your back flat for the whole set. Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_shrug": {
+  "name": "Smith Machine Shrug",
+  "kind": "P2",
+  "src": "S2",
+  "old": [
+   "Set the bar at mid-thigh height and grip it just wider than shoulders.",
+   "Unhook the bar and stand tall with straight arms.",
+   "Lift your shoulders toward your ears, pause, then lower slowly."
+  ],
+  "new": [
+   "Set the bar at mid-thigh height and grip it just wider than shoulders.",
+   "Turn the bar to unhook it and stand tall with straight arms.",
+   "Lift your shoulders toward your ears, pause, then lower slowly. Hook the bar back when you finish."
+  ]
+ },
+ "smith_machine_upright_row": {
+  "name": "Smith Machine Upright Row",
+  "kind": "P2",
+  "src": "S2",
+  "old": [
+   "Set the bar at thigh height and grip it about shoulder-width apart.",
+   "Twist it off the hooks and pull it up, elbows leading the way.",
+   "Stop at chest height, then lower it slowly."
+  ],
+  "new": [
+   "Set the bar at thigh height and grip it about shoulder-width apart.",
+   "Turn the bar to unhook it, then pull it up. Keep your elbows higher than your hands.",
+   "Stop at chest height, then lower it slowly. Hook the bar back when you finish."
+  ]
+ },
+ "pistol_squat": {
+  "name": "Pistol Squat",
+  "kind": "P2",
+  "src": "our pick",
+  "old": [
+   "Stand on one leg with the other leg held straight out in front.",
+   "Reach your arms forward and slowly squat down on the standing leg.",
+   "Go as low as you can control, then push back up to standing.",
+   "Hold a post for balance until you are strong enough to go without."
+  ],
+  "new": [
+   "Hold a post for balance until you are strong enough to go without.",
+   "Stand on one leg with the other leg held straight out in front.",
+   "Slowly squat down on the standing leg, only as low as you can control.",
+   "Push back up to standing. Finish the reps, then change legs."
+  ]
+ },
+ "kettlebell_clean_and_press": {
+  "name": "Kettlebell Clean and Press",
+  "kind": "P2",
+  "src": "our pick",
+  "old": [
+   "Stand with a kettlebell between your feet and grip it with one hand.",
+   "Snap your hips forward to bring it up to rest on your forearm.",
+   "Press it straight overhead, then lower it to your shoulder and the floor.",
+   "Finish your reps, then switch hands."
+  ],
+  "new": [
+   "Stand over a kettlebell. Push your hips back, back flat, and grip it with one hand.",
+   "Snap your hips forward to bring it up to rest on your forearm.",
+   "Press it straight overhead, then lower it to your shoulder and the floor.",
+   "Finish the reps, then change hands."
+  ]
+ },
+ "dumbbell_leg_curl": {
+  "name": "Dumbbell Leg Curl",
+  "kind": "P2",
+  "src": "our pick",
+  "old": [
+   "Lie on your front along a bench, knees just past the end.",
+   "Grip a light dumbbell firmly between your feet.",
+   "Curl your heels towards your hips, then lower slowly."
+  ],
+  "new": [
+   "Lie on your front along a bench, knees just past the end.",
+   "Ask a spotter to put a light dumbbell upright between your feet. Grip it firmly.",
+   "Curl your heels towards your hips, then lower slowly. Let the spotter take the dumbbell before you get up."
+  ]
+ },
+ "treadmill_run": {
+  "name": "Treadmill Run",
+  "kind": "P2",
+  "src": "our pick",
+  "old": [
+   "Step on, clip the safety key to your clothes and start at a walk.",
+   "Raise the speed to a pace where you can talk in short sentences.",
+   "Slow to a walk for the last few minutes before you stop."
+  ],
+  "new": [
+   "Step on while the belt is still, clip the safety key to your clothes and start at a walk.",
+   "Raise the speed to a pace where you can talk in short sentences.",
+   "Slow to a walk for the final few minutes. Wait for the belt to stop before you step off."
+  ]
+ },
+ "barbell_hip_thrust": {
+  "name": "Barbell Hip Thrust",
+  "kind": "P3",
+  "src": "S2 (bench must not slide)",
+  "old": [
+   "Sit with your upper back on a bench, a padded bar across your hips.",
+   "Plant your feet flat, about hip-width apart, knees bent.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly."
+  ],
+  "new": [
+   "Sit with your upper back on a bench that cannot slide, a padded bar across your hips.",
+   "Plant your feet flat, about hip-width apart, knees bent. Hold the bar so it cannot roll.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly. Roll the bar off your legs before you get up."
+  ]
+ },
+ "dumbbell_hip_thrust": {
+  "name": "Dumbbell Hip Thrust",
+  "kind": "P3",
+  "src": "S2",
+  "old": [
+   "Sit with your upper back against a bench, a dumbbell resting on your hips.",
+   "Hold the dumbbell in place and plant your feet flat.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly."
+  ],
+  "new": [
+   "Sit with your upper back on a bench that cannot slide, a dumbbell resting on your hips.",
+   "Hold the dumbbell in place and plant your feet flat.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly."
+  ]
+ },
+ "single_leg_hip_thrust": {
+  "name": "Single-Leg Hip Thrust",
+  "kind": "P3",
+  "src": "S2",
+  "old": [
+   "Sit with your upper back against a bench, one foot flat, other leg raised.",
+   "Push through the planted heel until your body is straight from knee to shoulder.",
+   "Lower slowly, then switch legs after your set."
+  ],
+  "new": [
+   "Sit with your upper back on a bench that cannot slide, one foot flat, other leg raised.",
+   "Push through the planted heel until your body is straight from knee to shoulder.",
+   "Lower slowly, then change legs after your set."
+  ]
+ },
+ "bench_dip": {
+  "name": "Bench Dip",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Sit on a bench edge with hands beside your hips and legs out.",
+   "Slide off and bend your elbows to lower your hips toward the floor.",
+   "Stop when your elbows reach about a right angle, then push back up."
+  ],
+  "new": [
+   "Sit on the edge of a steady bench with hands beside your hips and legs out.",
+   "Slide off and bend your elbows to lower your hips. Keep your back close to the bench.",
+   "Stop when your elbows bend to about 90 degrees, then push back up."
+  ]
+ },
+ "overhead_press": {
+  "name": "Overhead Press",
+  "kind": "P3",
+  "src": "coach judgement",
+  "old": [
+   "Stand with the bar resting on your upper chest, hands just outside your shoulders.",
+   "Tighten your stomach and press the bar straight up overhead.",
+   "Lower it slowly back to your upper chest."
+  ],
+  "new": [
+   "Take the bar from a rack at chest height. Rest it on your upper chest, hands just outside your shoulders.",
+   "Tighten your stomach, move your head back a little and press the bar straight up overhead.",
+   "Lower it slowly back to your upper chest. Put the bar back on the rack when you finish."
+  ]
+ },
+ "stiff_leg_deadlift": {
+  "name": "Stiff-Leg Deadlift",
+  "kind": "P3",
+  "src": "our pick, same rule as S7",
+  "old": [
+   "Stand holding the bar at your thighs, knees only slightly bent.",
+   "With your back flat, lower the bar down your legs to a deep stretch.",
+   "Push your hips forward to stand back up."
+  ],
+  "new": [
+   "Stand holding the bar at your thighs, knees only slightly bent.",
+   "With your back flat, lower the bar down your legs. Stop when your back would start to round.",
+   "Push your hips forward to stand back up."
+  ]
+ },
+ "inverted_row": {
+  "name": "Inverted Row",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Lie under a bar set at waist height and grip it, palms facing away.",
+   "Keep your body straight from head to heels, heels on the floor.",
+   "Pull your chest up to the bar, then lower until your arms are straight."
+  ],
+  "new": [
+   "Use a bar at waist height and check that it cannot move. Lie under it and grip it, palms facing away.",
+   "Keep your body straight from head to heels, heels on the floor.",
+   "Pull your chest up to the bar, then lower until your arms are straight."
+  ]
+ },
+ "standing_calf_raise": {
+  "name": "Standing Calf Raise",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Stand under the shoulder pads with your heels hanging off the step.",
+   "Let your heels drop below the step for a full stretch.",
+   "Rise up onto your toes as high as you can.",
+   "Pause at the top, then lower slowly."
+  ],
+  "new": [
+   "Bend your knees to get under the shoulder pads. Stand tall, heels hanging off the step.",
+   "Let your heels drop below the step for a full stretch.",
+   "Rise up onto your toes as high as you can.",
+   "Pause at the top, then lower slowly. Bend your knees to get out from under the pads."
+  ]
+ },
+ "chest_supported_t_bar_row": {
+  "name": "Chest-Supported T-Bar Row",
+  "kind": "P3",
+  "src": "our pick; machines differ",
+  "old": [
+   "Lie face down on the angled pad with your feet on the platform.",
+   "Grip the handles with your arms hanging straight.",
+   "Pull the handles toward your chest, then lower them slowly."
+  ],
+  "new": [
+   "Lie face down on the angled pad with your feet on the platform.",
+   "Grip the handles and lift the weight off its holder, arms straight.",
+   "Pull the handles toward your chest, then lower slowly. Put the weight back on its holder to finish."
+  ]
+ },
+ "hip_thrust_machine": {
+  "name": "Hip Thrust Machine",
+  "kind": "P3",
+  "src": "our pick; machines differ",
+  "old": [
+   "Sit with your upper back on the pad and the belt across your hips.",
+   "Plant your feet flat, about hip-width apart.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly."
+  ],
+  "new": [
+   "Sit with your upper back on the pad and the belt across your hips.",
+   "Plant your feet flat, hip-width apart. Release the safety handles, if there are any.",
+   "Drive your hips up until your body is level from knees to shoulders.",
+   "Squeeze your glutes at the top, then lower slowly. Lock the safety handles, if any, before you get out."
+  ]
+ },
+ "dumbbell_calf_raise": {
+  "name": "Dumbbell Calf Raise",
+  "kind": "P3",
+  "src": "coach judgement",
+  "old": [
+   "Hold a dumbbell at each side, heels hanging off a step.",
+   "Let your heels drop below the step for a stretch.",
+   "Rise up onto your toes as high as you can, then lower slowly."
+  ],
+  "new": [
+   "Stand on a low, steady step next to a wall, a dumbbell at each side, heels hanging off the step.",
+   "Let your heels drop below the step for a stretch.",
+   "Rise up onto your toes as high as you can, then lower slowly."
+  ]
+ },
+ "decline_dumbbell_press": {
+  "name": "Decline Dumbbell Press",
+  "kind": "P3",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a decline bench, legs hooked, dumbbells held at your chest.",
+   "Press the dumbbells up until your arms are straight.",
+   "Lower them slowly to the sides of your lower chest."
+  ],
+  "new": [
+   "Start light. Hook your legs, rest the dumbbells on your thighs, then lie back with them at your chest.",
+   "Press the dumbbells up until your arms are straight.",
+   "Lower them slowly to the sides of your lower chest.",
+   "To finish, hold them at your chest and sit up. If they feel heavy, ask someone to take them."
+  ]
+ },
+ "decline_dumbbell_fly": {
+  "name": "Decline Dumbbell Fly",
+  "kind": "P3",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a decline bench, legs hooked, dumbbells above your chest.",
+   "Keep your elbows slightly bent and open your arms out wide.",
+   "Lower until you feel a stretch, then bring them back together."
+  ],
+  "new": [
+   "Start light. Hook your legs, hold the dumbbells at your chest, lie back, then press them straight up.",
+   "Keep your elbows slightly bent and open your arms out wide.",
+   "Lower until you feel a stretch, then bring them back together.",
+   "To finish, hold them at your chest and sit up. If they feel heavy, ask someone to take them."
+  ]
+ },
+ "decline_dumbbell_skull_crusher": {
+  "name": "Decline Dumbbell Skull Crusher",
+  "kind": "P3",
+  "src": "coach judgement",
+  "old": [
+   "Lie on a decline bench with a dumbbell in each hand, arms straight up.",
+   "Bend your elbows to lower the dumbbells beside your head.",
+   "Straighten your arms again, keeping your elbows pointing up."
+  ],
+  "new": [
+   "Start light. Hook your legs, hold the dumbbells at your chest, lie back, then press them straight up.",
+   "Bend your elbows to lower the dumbbells beside your head.",
+   "Straighten your arms again, keeping your elbows pointing up.",
+   "To finish, hold them at your chest and sit up. If they feel heavy, ask someone to take them."
+  ]
+ },
+ "single_dumbbell_skull_crusher": {
+  "name": "Single-Dumbbell Skull Crusher",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Lie on a flat bench holding one dumbbell above your chest with both hands.",
+   "Bend your elbows to lower it behind your head, upper arms still.",
+   "Straighten your arms to bring it back above your chest."
+  ],
+  "new": [
+   "Lie on a flat bench. Hold one dumbbell upright above your chest, both palms under its top end.",
+   "Bend your elbows to lower it behind your head, upper arms still.",
+   "Straighten your arms to bring it back above your chest."
+  ]
+ },
+ "dumbbell_pullover": {
+  "name": "Dumbbell Pullover",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Lie on a flat bench, holding one dumbbell over your chest with both hands.",
+   "Keep your arms almost straight and lower the dumbbell back behind your head.",
+   "Stop when you feel a stretch, then pull it back over your chest."
+  ],
+  "new": [
+   "Lie on a flat bench. Hold one dumbbell upright over your chest, both palms under its top end.",
+   "Keep your arms almost straight and lower the dumbbell back behind your head.",
+   "Stop when you feel a stretch, then pull it back over your chest."
+  ]
+ },
+ "seated_dumbbell_calf_raise": {
+  "name": "Seated Dumbbell Calf Raise",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Sit on a bench and set the front of one foot on a block.",
+   "Rest a dumbbell on that knee and hold it in place.",
+   "Raise your heel as high as you can, then lower slowly.",
+   "Finish your reps, then switch legs."
+  ],
+  "new": [
+   "Sit on a bench and set the front of one foot on a block.",
+   "Rest a dumbbell on that thigh, just above the knee, and hold it in place.",
+   "Raise your heel as high as you can, then lower slowly.",
+   "Finish the reps, then change legs."
+  ]
+ },
+ "farmers_walk": {
+  "name": "Farmer's Walk",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Pick up a heavy dumbbell in each hand and stand tall.",
+   "Walk with short, quick steps, shoulders back and arms straight.",
+   "Bend your knees to set the weights down at the end."
+  ],
+  "new": [
+   "Bend your knees, back flat, pick up a heavy dumbbell in each hand and stand tall.",
+   "Walk with short, quick steps, shoulders back and arms straight.",
+   "Bend your knees to set the weights down at the end."
+  ]
+ },
+ "suitcase_carry": {
+  "name": "Suitcase Carry",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Hold one heavy dumbbell at your side, other arm free.",
+   "Walk tall without leaning toward the weight.",
+   "Set it down, then carry it the same distance in the other hand."
+  ],
+  "new": [
+   "Bend your knees, back flat, and pick up one heavy dumbbell. Hold it at your side, other arm free.",
+   "Walk tall without leaning toward the weight.",
+   "Set it down, then carry it the same distance in the other hand."
+  ]
+ },
+ "sissy_squat": {
+  "name": "Sissy Squat",
+  "kind": "P3",
+  "src": "our pick; a coach should look",
+  "old": [
+   "Hold a post with one hand and rise onto the balls of your feet.",
+   "Lean back as your knees travel forward, hips and shoulders in line.",
+   "Lower as far as is comfortable, then push back up using your thighs."
+  ],
+  "new": [
+   "Hold a post with one hand and rise up onto your toes.",
+   "Lean back as your knees travel forward, hips and shoulders in line.",
+   "Lower only as far as is comfortable, then push back up. Stop if your knees hurt."
+  ]
+ },
+ "weighted_sissy_squat": {
+  "name": "Weighted Sissy Squat",
+  "kind": "P3",
+  "src": "https://weighttraining.guide/exercises/weighted-sissy-squat",
+  "old": [
+   "Hug a plate to your chest and hold a post with your free hand.",
+   "Rise onto the balls of your feet and lean back slightly.",
+   "Push your knees forward to lower, keeping knees, hips and shoulders in line.",
+   "Push back up using your thighs."
+  ],
+  "new": [
+   "Learn it with no weight first. Hug a light plate to your chest and hold a post with your free hand.",
+   "Rise onto the balls of your feet and lean back slightly.",
+   "Push your knees forward to lower, body in one line. Stop if your knees hurt.",
+   "Push back up using your thighs."
+  ]
+ },
+ "muscle_up": {
+  "name": "Muscle-Up",
+  "kind": "P3",
+  "src": "our pick",
+  "old": [
+   "Hang from the bar, palms facing away, hands about shoulder-width.",
+   "Pull hard and fast, bringing the bar toward your lower chest.",
+   "Lean your chest over the bar and push down until your arms are straight.",
+   "Lower yourself back to a hang with control."
+  ],
+  "new": [
+   "Learn pull-ups and dips first. Hang from a fixed bar, palms away, hands about shoulder-width.",
+   "Pull hard and fast, bringing the bar toward your lower chest.",
+   "Lean your chest over the bar and push down until your arms are straight.",
+   "Lower yourself back to a hang with control."
+  ]
+ },
+ "bicycle_crunch": {
+  "name": "Bicycle Crunch",
+  "kind": "P3",
+  "src": "our pick, as our own Crunch says",
+  "old": [
+   "Lie face up, hands behind your head, knees lifted above your hips.",
+   "Bring one elbow toward the opposite knee as you straighten the other leg.",
+   "Switch sides in a slow pedalling motion, lower back pressed down."
+  ],
+  "new": [
+   "Lie face up, knees lifted above your hips, fingertips behind your ears. Never pull on your neck.",
+   "Bring one elbow toward the opposite knee as you straighten the other leg.",
+   "Switch sides in a slow pedalling motion, lower back pressed down."
+  ]
+ },
+ "leg_extension": {
+  "name": "Leg Extension",
+  "kind": "P3",
+  "src": "our new-row cards (single-leg curls)",
+  "old": [
+   "Sit with your back on the pad and the roller just above your ankles.",
+   "Hold the handles and straighten your legs to lift the pad.",
+   "Squeeze your thighs at the top, then lower slowly."
+  ],
+  "new": [
+   "Sit with your back on the pad, knees in line with the machine's joint, roller just above your ankles.",
+   "Hold the handles and straighten your legs to lift the pad.",
+   "Squeeze your thighs at the top, then lower slowly."
+  ]
+ },
+ "single_leg_extension": {
+  "name": "Single-Leg Leg Extension",
+  "kind": "P3",
+  "src": "our new-row cards",
+  "old": [
+   "Sit on the leg extension machine with the roller above one ankle.",
+   "Straighten that leg to lift the pad, squeezing your thigh at the top.",
+   "Lower slowly, then switch legs after your set."
+  ],
+  "new": [
+   "Sit back with your knee in line with the machine's joint and the roller above one ankle.",
+   "Straighten that leg to lift the pad, squeezing your thigh at the top.",
+   "Lower slowly, then change legs after your set."
+  ]
+ },
+ "lying_leg_curl": {
+  "name": "Lying Leg Curl",
+  "kind": "P3",
+  "src": "our new-row cards",
+  "old": [
+   "Lie on your front on the machine, roller resting just above your heels.",
+   "Keep your hips on the pad and curl your heels towards your hips.",
+   "Squeeze at the top, then lower slowly without letting the weights touch."
+  ],
+  "new": [
+   "Lie on your front, knees in line with the machine's joint, roller just above your heels.",
+   "Keep your hips on the pad and curl your heels towards your hips.",
+   "Squeeze at the top, then lower slowly without letting the weights touch."
+  ]
+ },
+ "seated_leg_curl": {
+  "name": "Seated Leg Curl",
+  "kind": "P3",
+  "src": "our new-row cards",
+  "old": [
+   "Sit with the roller under your lower calves and the thigh pad locked down.",
+   "Curl your heels down and back under the seat as far as you can.",
+   "Return slowly until your legs are almost straight."
+  ],
+  "new": [
+   "Sit with your knees in line with the machine's joint, roller under your lower calves. Lock the thigh pad.",
+   "Curl your heels down and back under the seat as far as you can.",
+   "Return slowly until your legs are almost straight."
+  ]
+ },
+ "standing_leg_curl": {
+  "name": "Standing Leg Curl",
+  "kind": "P3",
+  "src": "our new-row cards",
+  "old": [
+   "Stand at the machine with the roller behind one ankle, holding the handles.",
+   "Curl your heel up towards your hip, keeping your thigh still.",
+   "Lower slowly, then switch legs after your set."
+  ],
+  "new": [
+   "Stand with your knee in line with the machine's joint, roller behind one ankle. Hold the handles.",
+   "Curl your heel up towards your hip, keeping your thigh still.",
+   "Lower slowly, then change legs after your set."
+  ]
+ },
+ "incline_treadmill_walk": {
+  "name": "Incline Treadmill Walk",
+  "kind": "P2",
+  "src": "critic, 24 Dec 2026: same fault as its sister exercise",
+  "old": [
+   "Clip on the safety key and start walking with the belt flat.",
+   "Raise the incline step by step, then hold a steady brisk pace.",
+   "Keep your hands off the rails and lower the incline before stopping."
+  ],
+  "new": [
+   "Step on while the belt is still, clip the safety key to your clothes and start walking with the belt flat.",
+   "Raise the incline step by step, then hold a steady brisk pace.",
+   "Keep your hands off the rails. Lower the incline and wait for the belt to stop before you step off."
+  ]
+ },
+ "push_press": {
+  "name": "Push Press",
+  "kind": "P2",
+  "src": "critic, 24 Dec 2026: same fault as its sister exercise",
+  "old": [
+   "Stand with the bar on your upper chest, hands just outside your shoulders.",
+   "Bend your knees slightly, then drive up hard through your legs.",
+   "Use that push to press the bar straight overhead.",
+   "Lower the bar back to your upper chest with control."
+  ],
+  "new": [
+   "Take the bar from a rack at chest height. Rest it on your upper chest, hands just outside your shoulders.",
+   "Bend your knees slightly, then drive up hard through your legs.",
+   "Use that push to press the bar straight overhead.",
+   "Lower the bar back to your upper chest with control. Put the bar back on the rack when you finish."
+  ]
+ },
+ "seated_overhead_dumbbell_extension": {
+  "name": "Seated Overhead Dumbbell Extension",
+  "kind": "P2",
+  "src": "critic, 24 Dec 2026: same fault as its sister exercise",
+  "old": [
+   "Sit on a bench with back support, holding one dumbbell overhead in both hands.",
+   "Lower it behind your head, keeping your elbows pointing up.",
+   "Straighten your arms to press it back overhead."
+  ],
+  "new": [
+   "Sit with your back on the pad. Hold one dumbbell upright overhead, both palms under its top end.",
+   "Lower it behind your head, keeping your elbows pointing up.",
+   "Straighten your arms to press it back overhead."
+  ]
+ },
+ "weighted_pull_up": {
+  "name": "Weighted Pull-Up",
+  "kind": "P2",
+  "src": "critic, 24 Dec 2026: same fault as its sister exercise",
+  "old": [
+   "Hang a plate from a dip belt, or hold a dumbbell between your feet.",
+   "Grip the bar palms away, hands a bit wider than your shoulders.",
+   "Pull until your chin clears the bar, then lower slowly to straight arms."
+  ],
+  "new": [
+   "Hang a plate from a dip belt and check that the clip is closed.",
+   "Stand on a box and grip the bar, palms away, hands a bit wider than your shoulders.",
+   "Pull until your chin clears the bar, then lower slowly to straight arms.",
+   "Finish the reps and step back onto the box. Never drop down with the weight on."
+  ]
+ },
+ "weighted_chin_up": {
+  "name": "Weighted Chin-Up",
+  "kind": "P2",
+  "src": "critic, 24 Dec 2026: same fault as its sister exercise",
+  "old": [
+   "Hang a plate from a dip belt, or hold a dumbbell between your feet.",
+   "Grip the bar palms facing you, hands shoulder-width apart.",
+   "Pull until your chin clears the bar, then lower slowly to straight arms."
+  ],
+  "new": [
+   "Hang a plate from a dip belt and check that the clip is closed.",
+   "Stand on a box and grip the bar, palms facing you, hands shoulder-width apart.",
+   "Pull until your chin clears the bar, then lower slowly to straight arms.",
+   "Finish the reps and step back onto the box. Never drop down with the weight on."
+  ]
+ },
+ "weighted_dip": {
+  "name": "Weighted Dip",
+  "kind": "P3",
+  "src": "coach judgement (fresh review, 24 Dec)",
+  "old": [
+   "Hang a plate or dumbbell from a dip belt around your hips.",
+   "Grip the bars and lower until your upper arms are level with the floor.",
+   "Push back up until your arms are straight."
+  ],
+  "new": [
+   "Hang a plate or dumbbell from a dip belt around your hips.",
+   "Grip the bars and lower until your upper arms are level with the floor.",
+   "Push back up until your arms are straight. Finish with your feet on the steps, never drop down."
+  ]
+ },
+ "elliptical": {
+  "name": "Elliptical",
+  "kind": "P3",
+  "src": "coach judgement (fresh review, 24 Dec)",
+  "old": [
+   "Step onto the pedals, hold the moving handles and start striding.",
+   "Keep a steady pace where you breathe harder but can still talk.",
+   "Lower the resistance for the last few minutes before you stop."
+  ],
+  "new": [
+   "Step onto the pedals, hold the moving handles and start striding.",
+   "Keep a steady pace where you breathe harder but can still talk.",
+   "Lower the resistance for the final few minutes. Wait for the pedals to stop before you step off."
+  ]
+ },
+ "seated_barbell_calf_raise": {
+  "name": "Seated Barbell Calf Raise",
+  "kind": "P3",
+  "src": "coach judgement (fresh review, 24 Dec)",
+  "old": [
+   "Sit on a bench and set the front of both feet on a block.",
+   "Rest a padded barbell across your lower thighs and hold it steady.",
+   "Raise your heels as high as you can, then lower slowly for a stretch."
+  ],
+  "new": [
+   "Sit on a bench and set the front of both feet on a block.",
+   "Rest a padded barbell across your lower thighs and hold it steady.",
+   "Raise your heels high, then lower slowly. If the bar is heavy, ask someone to lift it off before you stand up."
+  ]
+ },
+ "weighted_push_up": {
+  "name": "Weighted Push-Up",
+  "kind": "P3",
+  "src": "coach judgement (fresh review, 24 Dec)",
+  "old": [
+   "Wear a weight vest, or have someone place a plate on your upper back.",
+   "Keep your body straight and lower your chest near the floor.",
+   "Push back up until your arms are straight."
+  ],
+  "new": [
+   "Wear a weight vest, or have someone place a plate on your upper back.",
+   "Keep your body straight and lower your chest near the floor.",
+   "Push back up until your arms are straight. If you use a plate, have it taken off before you get up."
+  ]
+ }
+}

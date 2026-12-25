@@ -1,0 +1,44 @@
+# iPhone sub-flow (called with runFlow; not a part of its own): R-1132 (D7b), the iPhone twin of
+# sub-saved-workout-restart.yaml. With a workout open on its own page: the next 3 reads of the running workout fail (all
+# the reads of one start), the app is closed fully and opened again, and the Workout tab must show the card "Your earlier
+# workout is saved". No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-draft?reads=fail"
+# TF-251: iOS asks "Open in MettleUp?" for the first link of a kind, some seconds after openLink. The link has no page of
+# its own (it goes straight back to the workout), so no words can end the look: three looks, each a few seconds.
+- repeat:
+    times: 3
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 2000
+          optional: true
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 20000
+- stopApp
+- launchApp
+# R-1060: the sign-in ask shows once after a restart on a phone with no account.
+- runFlow: ios-sub-not-now.yaml
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "saved-workout-card"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your earlier workout is saved$"
+# No workout is open: it could not be read.
+- assertNotVisible: "Resume workout"

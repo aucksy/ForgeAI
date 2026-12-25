@@ -11,6 +11,27 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
+  iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
+  What's new draft: "On the Gym tab, every card and button now stays in its place."
+- R-1144 (F599), Android: the welcome of a gym comes one time on a phone, also after a leave and a new join; none for a
+  member who is on the gym's list for 7 days or more.
+  What's new draft: "Your gym now welcomes you only once, also when you leave and join again."
+- R-1141 part 0: the menu of a workout on Profile works again after Repeat or Edit.
+  What's new draft: "On Profile, Repeat, Edit and Save as routine now work each time you use them."
+- R-1136 alerts-and-changes-in-time, part 1 (openspec/changes/alerts-and-changes-in-time; Android and iPhone): a changed
+  workout plan, diet plan or measurement shows at once after the gym's alert, a deleted plan comes back only after a tap
+  on the alert of its change, and an alert goes once its message was read in the app. Phone runs not done yet.
+  What's new draft: "When your gym changes your workout plan, tap the alert and you see the new plan at once."
+- R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
+- R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
+  routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number
+  that is saved; body fat takes 1 to 75. Android and iPhone.
+  What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
+  start a routine" names "Save routine"; until then its words are true for the app that members have.
+- R-1146 (F613) safe-exercise-steps (openspec/changes/safe-exercise-steps; Android and iPhone, same text file): safer steps
+  on 97 exercises (safety stops, locks, racks, a spotter, how to get off), and a test that reads every exercise.
+  What's new draft: "Safer steps for 97 exercises. They now say how to set the safety stops, lock the machine and put the bar back."
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
@@ -21,8 +42,16 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
   rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
-  (task 2.6). In the release: copy the 8 files of
-  openspec/changes/f378-watch-rest-screen/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+  (task 2.6). In the release: copy the 14 files of
+  openspec/changes/watch-no-set-number/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+- R-1178 watch-heart-rate-is-now (openspec/changes/watch-heart-rate-is-now, audit rows C-80 and D-88; Wear OS watch only, NOT on
+  main yet): a heart rate that the sensor itself marks as bad no longer shows as a good one. No What's new line: the member has nothing
+  to do.
+- R-1179 watch-small-faults-2 (openspec/changes/watch-small-faults-2; Android phone and Wear OS watch, NOT on main yet):
+  "In pounds, a planned set logged on the watch keeps its exact weight."
+- R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
+  "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
+  No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.
 - R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
   "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.

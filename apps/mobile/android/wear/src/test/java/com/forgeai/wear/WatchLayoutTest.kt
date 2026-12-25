@@ -153,7 +153,7 @@ class WatchLayoutTest {
   @Test
   fun theOrangeLineNamesTheNextSetWithItsNumbers() {
     val goal = "62.5 kg × 8"
-    assertEquals("Next: set 3 of 4, 62.5 kg × 8", WatchCopy.restLine(nextCard("Set 3 of 4", goal), warm = false, nextKnown = true, waitedMs = 0L))
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restLine(nextCard("Set 3 of 4", goal), warm = false, nextKnown = true, waitedMs = 0L))
     // Every form is the line of the older screen, word for word.
     for (set in listOf("Set 3 of 4", "Set 4 of 4", "Warm-up 1 of 2", "")) for (warm in listOf(false, true)) {
       val c = nextCard(set, goal)
@@ -165,13 +165,16 @@ class WatchLayoutTest {
   fun theOrangeLineNamesTheNextSetWithoutNumbers() {
     fun line(set: String, warm: Boolean = false) = WatchCopy.restLine(nextCard(set), warm, nextKnown = true, waitedMs = 0L)
     assertEquals("Next: warm-up", line("Warm-up 1 of 2", warm = true))
-    assertEquals("Next: final set", line("Set 3 of 3"))
-    assertEquals("Next: set 1 of 3", line("Set 1 of 3"))
-    // The warm-up first, then the final set, then "set x of y".
+    // R-1177: never which set it is, also not "final set".
+    assertEquals("Next set", line("Set 3 of 3"))
+    assertEquals("Next set", line("Set 1 of 3"))
+    // The kind of the set: a warm-up first, then a drop set.
     assertEquals("Next: warm-up", line("Set 3 of 3", warm = true))
     assertEquals("Next: warm-up", line("Set 1 of 3", warm = true))
-    // The next set is known, but the phone's words have no "Set x of y".
-    assertEquals("End rest", line("Drop set"))
+    assertEquals("Next: drop set", line("Set 2 of 2 · drop"))
+    assertEquals("Next: drop set", line("Drop set"))
+    // The phone named no set.
+    assertEquals("End rest", line(""))
   }
 
   @Test
@@ -324,6 +327,24 @@ class WatchLayoutTest {
   fun theNextSetStackIsNotTightAtNormalText() {
     assertFalse(LogLayout.tight(1f))
     assertTrue(LogLayout.nextSetTop(1f) >= LogLayout.topBarBottom(1f))
+  }
+
+  /** R-1177 (F604): the kind of a set, never which set it is. */
+  @Test
+  fun theKindOfASet() {
+    assertEquals("Drop set", WatchCopy.kindOfSet("Set 4 of 4 · drop", false))
+    assertEquals("Warm-up", WatchCopy.kindOfSet("Warm-up 1 of 2", false))
+    assertEquals("Warm-up", WatchCopy.kindOfSet("Set 1 of 4", true))
+    assertEquals("", WatchCopy.kindOfSet("Set 4 of 4", false))
+    assertEquals("", WatchCopy.kindOfSet("", false))
+  }
+
+  /** R-1177: more space with only the name and one line over the boxes. */
+  @Test
+  fun theSpaceOverTheBoxes() {
+    assertEquals(12f, LogLayout.nextSetGap(1f, 1), 0f)
+    assertEquals(4f, LogLayout.nextSetGap(1f, 2), 0f)
+    assertEquals(2f, LogLayout.nextSetGap(1.2f, 2), 0f)
   }
 
   // R-368 (owner, 5 Nov 2026): bigger -15 / +15 he can hit mid-workout, mirrored, on the glass, clear of the digits.
@@ -595,7 +616,8 @@ class WatchLayoutTest {
    */
   @Test
   fun aSensorThatIsOffDrawsNoDimHeartLine() {
-    for (s in HeartRate.Status.values()) assertEquals(s, WatchCopy.shownStatus(true, s))
+    for (s in HeartRate.Status.values()) if (s != HeartRate.Status.READING) assertEquals(s, WatchCopy.shownStatus(true, s))
+    assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.READING))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.WAITING))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.OFF_WRIST))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.READING))
@@ -771,7 +793,7 @@ class WatchLayoutTest {
    * reads while it sends only 0 (a slipped strap). Round 5 kept the number, but in the live colour for 10 s: the
    * member read "♥ 140" as live while no pulse came. Now the number after a 0 is drawn grey (held), as in a search,
    * and turns to "Reading…" 10 s after the last good reading; a good reading makes it live again. With no number
-   * before the 0s, nothing changes. A sensor that is off is unchanged.
+   * before the 0s: "Reading…" too (C-80). A sensor that is off is unchanged.
    */
   @Test
   fun aNumberFollowedByZerosIsGreyNotLive() {
@@ -786,13 +808,27 @@ class WatchLayoutTest {
       val back = h.reading(138.0, 7_000L)
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 138", false), line(back, WatchCopy.shownStatus(true, r, back), 7_500L, dim))
     }
-    // No number before the 0s: as before.
-    assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(0.0, 1_000L)))
+    // No number before the 0s: "Reading…" too (C-80).
+    assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, r, HeartHold().reading(0.0, 1_000L)))
     // A live number: as before.
     assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(140.0, 1_000L)))
     // The sensor off: as before.
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, r, h))
     assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.WAITING, h))
+  }
+
+  /** C-80: the sensor reads, but no good number came yet: "Reading…", never a dash and never an empty place. */
+  @Test
+  fun noGoodNumberYetSaysReading() {
+    for (dim in listOf(false, true)) {
+      // Negative: a sensor that does not work stays a dash, and dimmed no line.
+      val off = WatchCopy.heartLine(true, WatchCopy.shownStatus(true, HeartRate.Status.UNAVAILABLE), null, dim)
+      assertEquals("dim=$dim", if (dim) null else WatchCopy.HeartLine("♥ —", true), off)
+      for (h in listOf(HeartHold(), HeartHold().reading(0.0, 1_000L))) {
+        val s = WatchCopy.shownStatus(true, HeartRate.Status.READING, h)
+        assertEquals("dim=$dim $h", WatchCopy.HeartLine("♥ Reading…", true), line(h, s, 1_500L, dim))
+      }
+    }
   }
 
   /**

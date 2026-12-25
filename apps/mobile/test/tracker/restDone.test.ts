@@ -96,8 +96,9 @@ vi.mock('react-native', () => {
   return stub as Record<string, unknown>;
 });
 
+import { liveCardContent } from '@/tracker/services/liveCard';
 import { parsePendingDone, peekPendingDone } from '@/tracker/services/restCard';
-import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, parseWatchLog, restTarget, WATCH_AT_MAX_MS, watchRestStart } from '@/tracker/services/restDone';
+import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, noteParts, parseWatchLog, restTarget, WATCH_AT_MAX_MS, watchRestStart } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
 import { fillForSet, setBeforeActivity, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
@@ -460,7 +461,8 @@ describe('the request kept for the app', () => {
     doneListener?.({ kind: 'done' });
     expect(sets()[0].done).toBe(false);
     expect(opens).toEqual([]);
-    expect(notes).toEqual([['Open MettleUp to log Bench Press, set 1', 'Add reps first — nothing was saved.']]);
+    // R-1179, Z10: the set first, then the exercise and what is missing.
+    expect(notes).toEqual([['Set 1 is not saved yet', 'Bench Press. Open MettleUp. Add reps first.']]);
   });
 
   it('the "open" Done (it launched the app) opens the set with what is missing', () => {
@@ -497,7 +499,42 @@ describe('the request kept for the app', () => {
     useActiveWorkout.setState({ hydrated: true });
     expect(sets()[0].done).toBe(false);
     expect(ticks).toEqual([]);
-    expect(notes).toEqual([['Open MettleUp to log Bench Press, set 1', 'Nothing was saved yet.']]);
+    // R-1179: nothing waits for the app here, so the words never say that opening it saves the set.
+    expect(notes).toEqual([['Set 1 is not saved yet', 'Bench Press. Open MettleUp and tick it.']]);
+  });
+
+  it('R-1179, Z10: a note names the set first, then the exercise (the same labels as in RestWordsTest.kt)', () => {
+    expect(noteParts('Bench Press, set 4')).toEqual({ set: 'Set 4', name: 'Bench Press' });
+    expect(noteParts('Bench Press, drop set 1')).toEqual({ set: 'Drop set 1', name: 'Bench Press' });
+    expect(noteParts('Squat, warm-up 1')).toEqual({ set: 'Warm-up 1', name: 'Squat' });
+    expect(noteParts('Row, Cable, set 12')).toEqual({ set: 'Set 12', name: 'Row, Cable' });
+    expect(noteParts(null)).toEqual({ set: 'Your set', name: '' });
+    expect(noteParts('  ')).toEqual({ set: 'Your set', name: '' });
+    expect(noteParts('Bench Press')).toEqual({ set: 'Your set', name: 'Bench Press' });
+  });
+
+  it('R-1179, Z1: 22.5 kg planned and 49.6 lb on the watch: the row keeps 22.5 kg', () => {
+    useActiveWorkout.setState({
+      hydrated: true,
+      exercises: [card('a', 'Bench Press', [row('s1', { done: true, weightKg: 22.5, reps: 8 }), row('s2'), row('s3')])],
+    });
+    const box = liveCardContent(useActiveWorkout.getState(), noTarget, 'imperial').watch?.entry?.w;
+    expect(box).toBe(49.6);
+    start();
+    pending = {
+      workout: 1_000_000,
+      exKey: 'a',
+      setKey: 's2',
+      endsAt: 0,
+      at: 4_999_000,
+      open: false,
+      label: 'Bench Press, set 2',
+      values: '22.5|8||',
+      log: JSON.stringify({ w: box, r: 8, unit: 'lb' }),
+    };
+    doneListener?.({ kind: 'done' });
+    expect(sets()[1]).toMatchObject({ done: true, weightKg: 22.5, reps: 8 });
+    expect(notes).toEqual([]);
   });
 
   it('R-764: a late Done (20 min) with the app on screen opens that set with the "late" note; nothing is ticked', () => {

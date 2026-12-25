@@ -16,6 +16,7 @@ import { getDb } from '@/db';
 import { todayISO } from '@/lib/date';
 
 import { apiJoinOffer, apiLeaveOffer, apiOfferDays, apiOffers, type OfferResult } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import {
   OFFER_CONSENT_KEY,
   OFFER_KEPT_KEY,
@@ -114,9 +115,13 @@ export async function rereadKeptOffer(link: GymLink): Promise<void> {
   try {
     if (!hasFeature(link, 'workoutOffer')) return;
     const epoch = offerEpoch;
+    const stillMine = beginGymJob(link.memberKey);
     const load = loadFrom(await apiOffers(link.memberKey));
-    if (load.kind === 'answer' && epoch === offerEpoch) await keepOffer(link.memberId, load.answer, false);
+    if (load.kind !== 'answer') return;
+    await stillMine();
+    if (epoch === offerEpoch) await keepOffer(link.memberId, load.answer, false);
   } catch (e) {
+    if (e instanceof GymJobStopped) return; // R-1132: the phone, the account or the gym changed meanwhile
     console.warn('[ForgeErr] offer: the background read', e);
   }
 }
@@ -170,11 +175,14 @@ async function readCountRows(from: string, to: string): Promise<CountRow[]> {
  */
 let syncing: Promise<OfferLoad> | null = null;
 let syncingEpoch = -1;
+let syncingKey: string | null = null;
 
 export function syncOfferDates(link: GymLink, known?: OffersAnswer): Promise<OfferLoad> {
-  // A sync from before a Leave is not shared with a call made after it.
-  if (syncing && syncingEpoch === offerEpoch) return syncing;
+  // A sync from before a Leave, or of another gym, is not shared with a call made after it.
+  if (syncing && syncingEpoch === offerEpoch && syncingKey === link.memberKey) return syncing;
   const epoch = offerEpoch;
+  // R-1132: nor may it send or write when the phone was erased, or the account or the gym changed.
+  const stillMine = beginGymJob(link.memberKey);
   const p = (async (): Promise<OfferLoad> => {
     await retryPendingOfferLeave(link).catch((e: unknown) => console.warn('[ForgeErr] offer: resending a leave', e));
     // T66: workout offers are Pro; a Starter gym's card stays hidden (always allowed while PLAN_GATE_ON is off).
@@ -194,20 +202,27 @@ export function syncOfferDates(link: GymLink, known?: OffersAnswer): Promise<Off
       const news = days.some((d) => !answer.me!.days.includes(d));
       const last = sentFromRaw(await readJson(OFFER_SENT_KEY));
       if (news && shouldSendDates(last, offer.id, days, today) && epoch === offerEpoch) {
+        await stillMine();
         const after = loadFrom(await apiOfferDays(link.memberKey, offer.id, days));
         // Remember it once the gym heard it (an answer or a refusal such as TOO_MANY, not no signal).
         if (after.kind === 'answer' || (after.kind === 'failed' && !after.offline)) {
+          await stillMine();
           if (epoch === offerEpoch) await writeJson(OFFER_SENT_KEY, { offerId: offer.id, days: days.join(','), on: today });
         }
         if (after.kind === 'answer') load = after;
       }
     }
+    await stillMine();
     if (epoch !== offerEpoch) return { kind: 'stale' };
     if (load.kind === 'answer') await keepOffer(link.memberId, load.answer);
     return load;
-  })();
+  })().catch((e: unknown): OfferLoad => {
+    if (e instanceof GymJobStopped) return { kind: 'stale' };
+    throw e;
+  });
   syncing = p;
   syncingEpoch = epoch;
+  syncingKey = link.memberKey;
   const done = (): void => {
     if (syncing === p) syncing = null;
   };

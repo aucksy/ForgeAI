@@ -37,7 +37,7 @@ describe('last trained', () => {
     expect(last.has('calves')).toBe(false);
   });
   it('says the age in plain words', () => {
-    expect(agoText('2026-11-02', '2026-11-02')).toBe('today');
+    expect(agoText('2026-11-02', '2026-11-02')).toBe('less than a day ago');
     expect(agoText('2026-11-01', '2026-11-02')).toBe('yesterday');
     expect(agoText('2026-10-26', '2026-11-02')).toBe('7 days ago');
     expect(agoText('2026-10-01', '2026-11-02')).toBe('4 weeks ago');

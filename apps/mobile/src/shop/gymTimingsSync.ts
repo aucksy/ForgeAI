@@ -9,6 +9,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { apiGymTimings } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { parseGymHoursCopy, type GymHoursCopy } from './gymTimings';
 import type { GymLink } from './types';
 
@@ -34,7 +35,9 @@ export async function syncGymHours(link: GymLink | null, opts: { force?: boolean
   if (!link) return null;
   const now = opts.now ?? Date.now();
   if (!opts.force && lastAsked?.key === link.memberKey && now - lastAsked.at < GYM_HOURS_EVERY_MS) return null;
-  lastAsked = { key: link.memberKey, at: now };
+  const asked = { key: link.memberKey, at: now };
+  lastAsked = asked;
+  const stillMine = beginGymJob(link.memberKey);
   try {
     const r = await apiGymTimings(link.memberKey);
     if (!r.ok) {
@@ -42,9 +45,15 @@ export async function syncGymHours(link: GymLink | null, opts: { force?: boolean
       return null;
     }
     const copy: GymHoursCopy = { gymId: r.data.gymId, gymName: r.data.gymName, hours: r.data.hours, at: now };
+    await stillMine(); // R-1132: the phone, the account or the gym changed while the gym answered
     await AsyncStorage.setItem(GYM_HOURS_KEY, JSON.stringify(copy));
     return copy;
   } catch (e) {
+    if (e instanceof GymJobStopped) {
+      // The next look asks again (a newer ask keeps its own time).
+      if (lastAsked === asked) lastAsked = null;
+      return null;
+    }
     console.warn('[ForgeErr] gym hours: saving', e);
     return null;
   }

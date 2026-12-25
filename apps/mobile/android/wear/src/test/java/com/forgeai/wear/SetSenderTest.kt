@@ -484,6 +484,39 @@ class SetSenderTest {
     assertEquals("a late answer can still turn it into Saved", "bench-2", ui.sentKey)
   }
 
+  /**
+   * R-1179, Z7: Done with no rest and a phone that never answers: the page of the boxes is on its way for the whole 10
+   * seconds, then "Not saved". The clock that calls [SetSender.timeUp] is MainActivity's own; here the test calls it.
+   */
+  @Test
+  fun aSilentPhoneWithNoRestEndsInNotSaved() {
+    assertEquals("the longest wait", 10_000L, LogMath.CONFIRM_MS)
+    for (taken in listOf(false, true)) {
+      startOver()
+      phone.sets = twoExercisesWithNoRest()
+      phone.name()
+      silent = true
+      sender.doneTapped()
+      val sentAt = ui.sentAt
+      assertEquals("the wait begins at Done", t0, sentAt)
+      for (ms in listOf(0L, 1_000L, 5_000L, 9_999L)) {
+        after(ms)
+        assertEquals("after $ms ms", LogPhase.SENDING, ui.phase)
+        assertEquals("after $ms ms", LogScreen.NEXT_SET, screenNow())
+        assertFalse("no \"Saved\" after $ms ms", LogFlow.showSaved(ui, clock))
+      }
+      assertEquals("one message on the way", listOf("bench-4"), lost.map { keyOf(it) })
+      // Negative: the phone takes the set just before the end, so "Not saved" never comes.
+      if (taken) phone.receive(lost.single())
+      after(LogMath.CONFIRM_MS)
+      sender.timeUp(sentAt)
+      assertEquals("taken: $taken", if (taken) LogPhase.IDLE else LogPhase.NOT_SAVED, ui.phase)
+      assertEquals("taken: $taken", if (taken) LogScreen.NEXT_SET else LogScreen.NOT_SAVED, screenNow())
+      assertEquals("taken: $taken", if (taken) emptyList<String>() else listOf("no answer from the phone"), whyNot)
+      assertEquals("taken: $taken", taken, LogFlow.showSaved(ui, clock))
+    }
+  }
+
   /** D8 */
   @Test
   fun theKeptSetSurvivesARebuild() {
@@ -961,8 +994,7 @@ class SetSenderTest {
   private fun phoneSpoke() {
     val s = snap()
     s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
-    val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
-    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
+    if (LogFlow.awaits(ui) && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
   }
 
   private fun assertBoxes(key: String, w: Double, r: Int) {
@@ -1017,11 +1049,40 @@ class SetSenderTest {
       setTwoComes(62.5, 6)
       assertBoxes("new-2", 62.5, 6)
       assertNull(ui.sentSet)
-      if (!okFirst) {
-        assertEquals("\"Not saved\" turns into \"Saved\"", clock, ui.savedAt)
-        assertFalse("set 1's numbers are gone", ui.edited)
-      }
+      assertEquals("\"Saved\" comes, also after OK (okFirst = $okFirst)", clock, ui.savedAt)
+      assertFalse("set 1's numbers are gone", ui.edited)
+      // R-1177: his finger comes to Done again, because he read "Not saved": set 2 is not logged.
+      clock += LogMath.DONE_WAKE_MS - 1L
+      sender.doneTapped()
+      assertEquals("a late tap opens nothing (okFirst = $okFirst)", LogPhase.IDLE, ui.phase)
     }
+  }
+
+  /** R-1177, negative: a set that can never arrive (the phone refused it) gets no "Saved" when he logs it on the phone. */
+  @Test
+  fun aRefusedSetNeverSaysSaved() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    ui = LogFlow.notSaved(ui, clock)
+    ok()
+    setTwoComes(62.5, 6)
+    assertBoxes("new-2", 62.5, 6)
+    assertEquals("no \"Saved\"", 0L, ui.savedAt)
+  }
+
+  /** R-1177: a late answer for set 1 does not close the effort question of the next Done. */
+  @Test
+  fun aLateAnswerLeavesTheNextQuestionOpen() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+    setTwoComes(62.5, 6)
+    assertEquals("the question stays", LogPhase.EFFORT, ui.phase)
   }
 
   /** F9: a number typed on the phone after "Not saved" wins for that box; the other box keeps his. */

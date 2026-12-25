@@ -232,7 +232,7 @@ load() {
     <boolean name="eWNeed" value="${WNEED:-false}" />
     <long name="startedAt" value="$started" />
     <long name="endsAt" value="$ends" />
-    <string name="next">$(xml_text "$SETL · $TITLE")</string>
+    <string name="next">$(xml_text "$TITLE, set $(grep -oE '[0-9]+' <<< "$SETL" | head -1)")</string>
     <boolean name="ringThroughDnd" value="false" />
     <string name="restDone"></string>
     <boolean name="phoneAppSeen" value="true" />
@@ -599,7 +599,7 @@ d_is() { # tree file: question | rest | set | logged | calm (no workout open) | 
     *"Shows how hard your heart works"*|*"Your watch buzzes when rest is over"*|*"Turn on Alarms"*) echo other ;;
     *"New on your watch"*|*"MettleUp Plus"*) echo other ;;
     *"How hard"*|*"Not saved"*) echo logged ;;
-    *"End the rest"*|*"15s"*|*"Next: set"*|*"Next: warm"*|*"Next: final"*) echo rest ;;
+    *"End the rest"*|*"15s"*|*"Next: "*|*"Next set"*) echo rest ;;
     *"Start a workout"*|*"Phone not connected"*|*"Get MettleUp"*) echo calm ;;
     *Done*) echo set ;;
     *) echo "?" ;;
@@ -729,6 +729,25 @@ d_begin() { # the watch as parts D and E need it; d_restore takes it back
 # The line "End rest" in a screen's words. Its tap area lies over it, so the tree then has only the words of the tap area
 # (they are there only while a line shows and takes a tap); the picture shows the line itself.
 D_END='End rest|End the rest and open the next set'
+d_heart_now() { # words over "bpm". C-80, K-heart-now: a watch that calls every number bad still shows its numbers
+  local h="$1"
+  if ! d_line 'heart: mark (no contact|unreliable)' || d_line 'heart: mark good'; then
+    result K-heart-now INFO "not decided (\"$h\"): this image did not send only bad marks. HeartReadingTest proves the rule"
+    return
+  fi
+  if grep -qE '^[0-9]+$' <<< "$h"; then
+    result K-heart-now PASS "only bad marks, and a heart number shows: $h"
+    return
+  fi
+  d_look d-heart-now
+  h="$(d_vital d-heart-now bpm)"; h="${h#*$'\t'}"
+  d_pic d-heart-now
+  if grep -qE '^[0-9]+$' <<< "$h"; then
+    result K-heart-now PASS "only bad marks, and a heart number shows, one look later: $h"
+  else # a 0 or a quiet sensor after one bad number also ends in "Reading…", and the log does not show that: never a FAIL
+    result K-heart-now INFO "look at the picture d-heart-now: only bad marks in the log, and the screen ($D_IS) says \"$h\""
+  fi
+}
 d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app's own dim screen; long name; "End rest"
   local s h sx sy hx hy e ds dh dsx dsy dhx dhy w strap
   d_aod 0
@@ -769,6 +788,7 @@ d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app
     result K-rest-mix FAIL "wrong place: heart ${h#*$'\t'} at $hx,$hy (want x $(d_x 152)), steps at $sx,$sy (want x $(d_x 300)), one row"
   fi
 
+  d_heart_now "${h#*$'\t'}"
   d_arm "$D_DOWN"
   if ! d_wait 8 d_line 'diag .* self-dim-enter'; then # once more, up and down again
     d_arm "$D_UP"; sleep 3; d_arm "$D_DOWN"
@@ -925,10 +945,10 @@ d_new_exercise() { # R-873. K-new-exercise: the next exercise opens at its boxes
   w="$(words "$F/d-new-exercise.xml")"
   if [ "$D_IS" != "set" ]; then
     result K-new-exercise INFO "not decided: the set screen could not be read ($D_IS, words: $w)"
-  elif [[ "$w" == *"Incline Press"* && "$w" == *"New exercise"* && "$w" == *"Set 1 of 3"* ]]; then
-    result K-new-exercise PASS "the next exercise is at its boxes with no tap, with \"New exercise\" and \"Set 1 of 3\""
+  elif [[ "$w" == *"Incline Press"* && "$w" == *"New exercise"* && "$w" != *"Set 1 of"* ]]; then
+    result K-new-exercise PASS "the next exercise is at its boxes with no tap, with \"New exercise\" and no set number"
   else
-    result K-new-exercise FAIL "the next exercise does not say \"New exercise\" at its boxes (words: $w)"
+    result K-new-exercise FAIL "the next exercise does not say \"New exercise\" at its boxes, or it says a set number (words: $w)"
   fi
   # Done with no phone near: "Not saved". Then the phone names set 2, as after a tick on the phone.
   d_mark

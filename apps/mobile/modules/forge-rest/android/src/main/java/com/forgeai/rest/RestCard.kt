@@ -894,13 +894,13 @@ object RestCard {
 
   /** Done tapped while the app's JS is not running: the tap waits for the app, and says so. */
   fun noteQueued(ctx: Context, label: String?) {
-    val what = label ?: "your set"
-    postNote(ctx, "Open MettleUp to save $what", "MettleUp was closed. Open it within 10 min to log this set.")
+    val n = RestWords.waitingNote(label)
+    postNote(ctx, n.title, n.text)
   }
 
   /**
    * A quiet note (the card's LOW channel: no sound, no watch buzz) that opens ForgeAI when tapped
-   * and goes by itself after 10 minutes, when a Done tap is no longer acted on.
+   * and goes by itself after 10 minutes; a watch set is still saved for up to 3 hours (R-1164).
    *
    * v0.37.1 (C3), one ForgeAI workout notification at a time: while the note shows, the live
    * workout card is down ([restUp] counts the note); it comes back when the note is tapped (the
@@ -915,6 +915,8 @@ object RestCard {
         .setColor(color(ctx))
         .setContentTitle(title)
         .setContentText(text)
+        // R-1179: opened out, the whole second line can be read, also with a long exercise name.
+        .setStyle(Notification.BigTextStyle().bigText(text))
         .setAutoCancel(true)
         .setOngoing(false)
         .setShowWhen(false)

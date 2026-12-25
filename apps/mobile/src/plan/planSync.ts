@@ -19,6 +19,7 @@ import { AppState } from 'react-native';
 
 import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
+import { startQaDesk } from '@/shop/membershipQa';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { hasQaJoinProofStandIn, hasQaPlanStandIn, watchLockMove } from './memberPlan';
@@ -133,8 +134,31 @@ export async function followPlanDayAfterSignIn(): Promise<void> {
 
 /** R-633: what this account owns, with payments live: at most once an hour unless `now` (a late purchase answer). */
 const OWNED_EVERY_MS = 60 * 60 * 1000;
+/** R-1132 (F462): after "could not tell", the app's next return asks again once this long has passed. */
+const OWNED_RETRY_MS = 60_000;
+/** An app that stays open asks by itself too: one timer at a time, at most this many in a row. */
+const OWNED_RETRY_TIMER_MS = 61_000;
+const OWNED_RETRIES = 5;
 let ownedAt = 0;
+let ownedRetries = 0;
+let ownedTimer: ReturnType<typeof setTimeout> | null = null;
 let lateFollowed = false;
+
+function clearOwnedTimer(): void {
+  if (ownedTimer) clearTimeout(ownedTimer);
+  ownedTimer = null;
+}
+
+function retryOwnedLater(): void {
+  clearOwnedTimer();
+  if (ownedRetries >= OWNED_RETRIES) return;
+  ownedTimer = setTimeout(() => {
+    ownedTimer = null;
+    ownedRetries += 1;
+    void followOwned(false).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
+  }, OWNED_RETRY_TIMER_MS);
+}
+
 async function followOwned(now: boolean): Promise<void> {
   // Android exactly as before: nothing is asked while MEMBER_PAYMENTS_LIVE is off.
   if ((!onIphone() && !MEMBER_PAYMENTS_LIVE) || memberAccessNow().why === 'off') return;
@@ -150,7 +174,29 @@ async function followOwned(now: boolean): Promise<void> {
       void followOwned(true).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
     });
   }
-  await pb.checkOwned(now);
+  const r = await pb.checkOwned(now);
+  if (r === 'unknown') {
+    ownedAt = Date.now() - OWNED_EVERY_MS + OWNED_RETRY_MS;
+    retryOwnedLater();
+    return;
+  }
+  ownedRetries = 0;
+  clearOwnedTimer();
+}
+
+/**
+ * R-1132 (F462): somebody signed in or out: ask at once, not at the next hourly check, so the Plus record of an account
+ * that is no longer signed in goes now. A check that runs already began before the change, so this one asks after it
+ * (`true`). Called by cloud/account.ts adoptSignIn and store/accountStore.ts. Never throws.
+ */
+export async function followOwnedAfterAccountChange(): Promise<void> {
+  ownedAt = 0;
+  ownedRetries = 0;
+  try {
+    await followOwned(true);
+  } catch (e) {
+    console.warn('[plan] Plus check after an account change failed', e);
+  }
 }
 
 /** Once, from the root layout. */
@@ -161,6 +207,7 @@ export function startPlanSync(): void {
   try {
     setQaPlanBuild(hasQaPlanStandIn(Constants.expoConfig?.extra));
     setQaJoinProofBuild(hasQaJoinProofStandIn(Constants.expoConfig?.extra));
+    startQaDesk(isQaPlanBuild());
   } catch {
     setQaPlanBuild(false);
     setQaJoinProofBuild(false);

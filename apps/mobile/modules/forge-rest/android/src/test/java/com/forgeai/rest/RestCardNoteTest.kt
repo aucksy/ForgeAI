@@ -2,8 +2,10 @@ package com.forgeai.rest
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -29,6 +31,8 @@ class RestCardNoteTest {
 
   private fun title(id: Int): String? = shadowOf(nm).getNotification(id)?.extras?.getString(Notification.EXTRA_TITLE)
 
+  private fun words(id: Int, key: String): String? = shadowOf(nm).getNotification(id)?.extras?.getCharSequence(key)?.toString()
+
   @Test
   fun theOldSetIsLetGoItsNoteLeavesAndTheCardOfTheNewWorkoutShows() {
     // A set of an older workout came too late: it waits, and its note is up.
@@ -40,7 +44,10 @@ class RestCardNoteTest {
       .putExtra(RestCard.EXTRA_DONE_LOG, """{"w":82.5,"r":7,"rpe":9.5,"unit":"kg"}""")
     assertNotNull(RestCard.doneTapped(ctx, done))
     RestCard.noteQueued(ctx, "Bench Press, set 2")
-    assertEquals("Open MettleUp to save Bench Press, set 2", title(RestCard.NOTE_ID))
+    // R-1179, Z10: the set first; the exercise begins the second line, which is whole when the note is opened out.
+    assertEquals("Set 2 is not saved yet", title(RestCard.NOTE_ID))
+    assertEquals("Bench Press. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_TEXT))
+    assertEquals("Bench Press. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_BIG_TEXT))
 
     // The new workout's card has its words (the names of WorkoutCard.keep, which would also call Google Play services).
     ctx.getSharedPreferences("forgeai_workout_card", Context.MODE_PRIVATE).edit()
@@ -61,6 +68,79 @@ class RestCardNoteTest {
     assertNull("its note left the phone", title(RestCard.NOTE_ID))
     assertFalse("nothing keeps the card away", RestCard.restUp(ctx))
     assertEquals("the card of the new workout shows", "Squat", title(WorkoutCard.ID))
+  }
+
+  /** The longest name of Z10. */
+  private val longName = "Single-Arm Overhead Dumbbell Extension"
+
+  /** Done for set 4 of [longName] on the watch, with the app closed and no plan on the phone: the real way to the note. */
+  private fun doneWithTheAppClosed(): Notification {
+    RestCard.listener = null
+    val target = RestCard.DoneTarget(1_000_000L, "a", "s4", false, "60|8||")
+    val done = RestCard.doneBroadcast(ctx, target, 0L, "$longName, set 4", """{"w":60,"r":8,"unit":"kg"}""")
+    RestActionReceiver().onReceive(ctx, done)
+    val note: Notification? = shadowOf(nm).getNotification(RestCard.NOTE_ID)
+    assertNotNull("the note is up", note)
+    return note!!
+  }
+
+  /**
+   * R-1179, Z10 and "the note and the live card": what the posted note itself says to Android. A tap opens our app at the
+   * open workout and takes the note away; after 10 minutes it goes by itself. That Android does so, only a phone shows.
+   */
+  @Test
+  fun aTapOnTheNoteOpensTheWorkoutAndItGoesAfterTenMinutes() {
+    // A library has no app of its own: the phone's launcher finds this one.
+    val app = ComponentName(ctx.packageName, "com.mettleup.app.MainActivity")
+    val launcher = IntentFilter(Intent.ACTION_MAIN)
+    launcher.addCategory(Intent.CATEGORY_LAUNCHER)
+    shadowOf(ctx.packageManager).addActivityIfNotPresent(app)
+    shadowOf(ctx.packageManager).addIntentFilterForActivity(app, launcher)
+
+    val note = doneWithTheAppClosed()
+
+    // The set stands whole in the title; the long name begins the second line, and all of it is there opened out.
+    assertEquals("Set 4 is not saved yet", title(RestCard.NOTE_ID))
+    assertEquals("$longName. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_TEXT))
+    assertEquals("$longName. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_BIG_TEXT))
+
+    assertNotNull("a tap opens something", note.contentIntent)
+    val tap = shadowOf(note.contentIntent)
+    assertTrue("a tap opens a screen", tap.isActivityIntent)
+    assertEquals("a tap opens our app", app, tap.savedIntent.component)
+    assertTrue("at the open workout", tap.savedIntent.getBooleanExtra(RestCard.EXTRA_OPEN, false))
+    assertTrue("a tap takes the note away", note.flags and Notification.FLAG_AUTO_CANCEL != 0)
+    // Negative: it is not held in place, so a swipe can take it away too.
+    assertEquals("the note can be swiped away", 0, note.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_NO_CLEAR))
+    assertEquals("10 minutes", 600_000L, note.timeoutAfter)
+  }
+
+  /**
+   * R-1179, "the note and the live card": a swipe (and the end of the 10 minutes) sends the note's delete intent. Then the
+   * card of the open workout is back, and the set still waits for the app.
+   */
+  @Test
+  fun aSwipeBringsTheCardBackAndTheSetStillWaits() {
+    val note = doneWithTheAppClosed()
+    ctx.getSharedPreferences("forgeai_workout_card", Context.MODE_PRIVATE).edit()
+      .putString("title", longName).putString("text", "Set 4 of 4").commit()
+    WorkoutCard.restore(ctx)
+    // Negative: while the note is up, the card stays away.
+    assertNull("the card stays away while the note is up", title(WorkoutCard.ID))
+
+    assertNotNull("a swipe tells the app", note.deleteIntent)
+    val swipe = shadowOf(note.deleteIntent)
+    assertTrue(swipe.isBroadcastIntent)
+    assertEquals(ComponentName(ctx, RestActionReceiver::class.java), swipe.savedIntent.component)
+    assertEquals(RestCard.ACTION_NOTE_GONE, swipe.savedIntent.action)
+    // Android takes the note away and sends that intent.
+    nm.cancel(RestCard.NOTE_ID)
+    RestActionReceiver().onReceive(ctx, swipe.savedIntent)
+
+    assertEquals("the card of the open workout is back", longName, title(WorkoutCard.ID))
+    assertNull("the note does not come back", title(RestCard.NOTE_ID))
+    assertEquals("the set still waits for the app", "s4", RestCard.peekPending(ctx)?.setKey)
+    assertEquals("with its numbers", """{"w":60,"r":8,"unit":"kg"}""", RestCard.peekPending(ctx)?.log)
   }
 
   /** R-1172 (openspec watch-numbers-carry), N11: the numbers of "Complete set" are kept with the rest, and never too long. */

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Muscle } from '@/tracker/catalog/muscles';
+import { workoutDay } from '@/lib/date';
 import { trainedText } from '@/tracker/engine/bodyMap';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
@@ -32,6 +33,21 @@ const SCREENS: [string, RegExp][] = [
   ['src/app/ready.tsx', /is ready\. Trained \$\{agoText\(last, todayISO\(\)\)\}\./],
   ['src/components/chat/cards/WorkoutPlanCard.tsx', /`Previous: \$\{cw\(t\.last\.weightKg, u\)\} × \$\{t\.last\.topReps\}`/],
 ];
+
+describe('R-1112: the exercise page never says "Previous · Today"', () => {
+  it('a workout of this day shows its date; other days read as before', () => {
+    expect(workoutDay('2026-12-24', '2026-12-24')).toBe('Thu, 24 Dec');
+    expect(workoutDay('2026-12-23', '2026-12-24')).toBe('Yesterday');
+    expect(workoutDay('2026-12-21', '2026-12-24')).toBe('3 days ago');
+    expect(workoutDay('2025-12-24', '2026-12-24')).toBe('Wed, 24 Dec 2025');
+  });
+
+  it('the page takes the day of the workout from there, on screen and for the screen reader', () => {
+    const src = read('src/app/exercise/[id].tsx');
+    expect(src.match(/Previous · \$?\{workoutDay\(last\.dateISO\)\}/g)).toHaveLength(2);
+    expect(src).not.toContain('relativeDay(');
+  });
+});
 
 describe('R-1111: member screens say "Previous", never "Last", for a workout', () => {
   it.each(SCREENS)('%s holds the new words and no "Last:" or "Last trained"', (file, want) => {
@@ -144,8 +160,20 @@ describe('R-1112 review: the muscle sheet age line', () => {
   const last = new Map<Muscle, string>([['chest', '2026-12-20']]);
   it('says when, "not trained yet" for a muscle never trained, and nothing when the days are not read', () => {
     expect(trainedText(last, 'chest', '2026-12-23')).toBe('trained 3 days ago');
+    expect(trainedText(last, 'chest', '2026-12-20')).toBe('trained less than a day ago'); // the same day: never "today"
     expect(trainedText(last, 'calves', '2026-12-23')).toBe('not trained yet');
     expect(trainedText(null, 'chest', '2026-12-23')).toBeNull();
+  });
+
+  it('the phone test phase3-d accepts every age the sheet can show (run 51665857278 still waited for "today")', () => {
+    const flow = readFileSync(join(__dirname, '..', '..', 'qa', 'phase3-d.yaml'), 'utf8');
+    const line = /visible: '(\.\* in the last 7 days [^']+)'/.exec(flow);
+    expect(line).not.toBeNull();
+    const wanted = new RegExp(`^(?:${line![1]})$`);
+    for (const day of ['2026-12-20', '2026-12-21', '2026-12-25', '2027-01-20']) {
+      expect(wanted.test(`12 sets in the last 7 days · ${trainedText(last, 'chest', day)}`), day).toBe(true);
+    }
+    expect(wanted.test('12 sets in the last 7 days · trained today')).toBe(false); // old words on purpose
   });
 });
 

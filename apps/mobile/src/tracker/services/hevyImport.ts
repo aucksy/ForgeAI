@@ -28,6 +28,7 @@
 import * as XLSX from 'xlsx';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { createExercise } from '@/db/repos/exerciseRepo';
 import { originalStarts } from '@/tracker/db/importKeys';
@@ -1209,6 +1210,7 @@ export async function runImport(
 ): Promise<ImportResult> {
   const { mode, onProgress } = opts;
   const writer: ImportWriter = opts.writePath === 'legacy' ? legacyImportWriter() : fastImportWriter();
+  const mark = eraseMark();
   // IM-07: the workouts here are on the real-moment footing before any is compared or added.
   await repairImportedClockTimes();
   const result: ImportResult = {
@@ -1231,6 +1233,7 @@ export async function runImport(
   // made while it runs (e.g. after Back) waits its turn instead of nesting a BEGIN on the
   // shared connection, whose ROLLBACK would undo the import half-way.
   await enqueueWrite(async () => {
+  stopIfErased(mark); // R-1132: erased while the import waited for its turn
   await getDb().withTransactionAsync(async () => {
     // 1. Replace mode: clear all existing workouts (their records too; sets cascade). Audit
     //    Phase 8: in chunks of ids (was two statements per workout before the first progress tick).

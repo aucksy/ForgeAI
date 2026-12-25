@@ -515,7 +515,7 @@ The tasks name these lists. "Old code" = the result that the first run must say,
 ## Cloud time
 
 The watch run is the same as in PART 1 (run 49168349819: 1 machine for 21 minutes, then 3 machines for 28 minutes each). New checks there: about 1 minute on 1 leg
-(estimate). The phone part `uf510` is new: about 9 minutes on 1 machine (estimate; its real time comes from the try-out run in task 2.7). It joins shard "5-uat-b" of
+(estimate). The phone part `uf510` is new: about 9 minutes on 1 machine (estimate; its real time comes from the try-out run in task 2.7). It joins shard "7-uat-d" of
 the whole run after 2 clean runs. Planned: 3 watch runs on lab/ (the old code, the fixes of parts 2 and 3, the whole branch), 1 to 2 phone try-outs, then the land/ branch. No new job type and no larger machine.
 
 ## What stays unproven in the cloud

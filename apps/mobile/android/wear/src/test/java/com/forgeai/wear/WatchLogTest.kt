@@ -330,6 +330,17 @@ class WatchLogTest {
     assertFalse(LogFlow.showSaved(ui, 4_000L))
   }
 
+  /** R-1177 N8: the page of the boxes says "Saved" too, so it must never say it for the set after, which was not saved. */
+  @Test fun savedNeverShowsAfterNotSaved() {
+    var ui = LogFlow.confirmed(LogFlow.sent(LogUi(), "set-2", 500L), 1_000L)
+    assertTrue(LogFlow.showSaved(ui, 1_400L))
+    ui = LogFlow.sent(ui, "set-3", 1_500L)
+    ui = LogFlow.notSaved(ui, 1_600L)
+    assertFalse(LogFlow.showSaved(ui, 1_600L))
+    ui = LogFlow.dismiss(ui, 1_700L)
+    assertFalse(LogFlow.showSaved(ui, 1_700L))
+  }
+
   @Test fun notSavedForgetsTheSetAndOkEndsIt() {
     val ns = LogFlow.notSaved(LogFlow.sent(LogUi(), "set-4", 0L), 1L)
     assertEquals(LogPhase.NOT_SAVED, ns.phase)

@@ -24,6 +24,7 @@
  */
 import { hasReps, hasWeight, type LogType } from '../engine/logTypes';
 import type { DraftExercise, DraftSet, SetFill } from '../store/activeWorkoutStore';
+import { boxWeight, shownValues } from './setEntry';
 import { missingText, tickValues, type TickMissing } from './setTick';
 
 const KG_PER_LB = 0.45359237;
@@ -80,17 +81,28 @@ export function watchRestStart(at: number | undefined | null, now: number, restS
   return at;
 }
 
-/** The boxes a watch log fills on a row of this log type (stored kg). PURE. */
-export function watchPatch(log: WatchLog, lt: LogType): { weightKg?: number; reps?: number } {
+/** R-1179: the kilos of this row now (typed, else its grey hint), as the watch's box is made from them; null = empty. PURE. */
+export function rowKg(s: DraftSet, fill: SetFill | null, lt: LogType): number | null {
+  return shownValues(s, fill, lt).weightKg ?? null;
+}
+
+/**
+ * The boxes a watch log fills on a row of this log type (stored kg). R-1179: a weight that is the one the box showed for
+ * the row (`kg`, from `rowKg`) was not changed on the watch: the row keeps its own kilos, as with a tick on the phone. PURE.
+ */
+export function watchPatch(log: WatchLog, lt: LogType, kg: number | null = null): { weightKg?: number; reps?: number } {
   const out: { weightKg?: number; reps?: number } = {};
-  if (hasWeight(lt) && log.w != null) out.weightKg = log.unit === 'lb' ? Math.round(log.w * KG_PER_LB * 1000) / 1000 : log.w;
+  if (hasWeight(lt) && log.w != null) {
+    const same = kg != null && Math.abs(boxWeight(kg, log.unit === 'lb' ? 'imperial' : 'metric') - log.w) < 0.001;
+    out.weightKg = same ? kg : log.unit === 'lb' ? Math.round(log.w * KG_PER_LB * 1000) / 1000 : log.w;
+  }
   if (hasReps(lt) && log.r != null) out.reps = log.r;
   return out;
 }
 
-/** The row's grey hint with the watch's numbers over it: what the tick saves. PURE. */
-function watchFill(log: WatchLog, lt: LogType, fill: SetFill | null): SetFill | null {
-  const p = watchPatch(log, lt);
+/** The row's grey hint with the watch's numbers over it: what the tick saves (`kg`: see `watchPatch`). PURE. */
+function watchFill(log: WatchLog, lt: LogType, fill: SetFill | null, kg: number | null): SetFill | null {
+  const p = watchPatch(log, lt, kg);
   if (p.weightKg == null && p.reps == null) return fill;
   // No weight from the watch: never invent 0 kg. The weight comes from the row or its hint, exactly as a tick on
   // the phone; an empty box with no hint comes back as "weight missing", so the phone opens the row.
@@ -180,6 +192,14 @@ export function rowLabel(ex: DraftExercise, setKey: string): string | null {
     }
   }
   return null;
+}
+
+/** R-1179: "Bench Press, set 2" for a note: the set first, then the name. Twin: RestWords.waitingNote (Kotlin). PURE. */
+export function noteParts(label: string | null): { set: string; name: string } {
+  const full = label?.trim() ?? '';
+  const m = /^(.*), ((?:set|drop set|warm-up) \d+)$/.exec(full);
+  if (!m) return { set: 'Your set', name: full };
+  return { set: m[2][0].toUpperCase() + m[2].slice(1), name: m[1] };
 }
 
 function nextRow(ex: DraftExercise): DraftSet | null {
@@ -298,8 +318,9 @@ export function decideQueuedTick(
   const lt = ex.logType ?? 'weight_reps';
   if (q.log) {
     // Watch logging: the numbers the member chose on the watch, over the card's.
-    const fill = watchFill(q.log, lt, fillFromSignature(q.values));
-    const out = tickValues(lt, { ...s, ...watchPatch(q.log, lt) }, fill);
+    const kg = rowKg(s, fillFromSignature(q.values), lt);
+    const fill = watchFill(q.log, lt, fillFromSignature(q.values), kg);
+    const out = tickValues(lt, { ...s, ...watchPatch(q.log, lt, kg) }, fill);
     if (!out.ok) return { do: 'open', exKey: ex.key, setKey: s.key, missing: out.missing, text: missingText(out.missing) };
     return { do: 'tick', exKey: ex.key, setKey: s.key, fill, log: q.log };
   }
@@ -348,8 +369,10 @@ export function decideRestDone(
     const lt = ex.logType ?? 'weight_reps';
     // Late: only the numbers that the watch showed, as for a queued tick; the hint of now can be another one.
     const hint = late ? fillFromSignature(req.values) : fillFor(ex, s.key);
-    const fill = watchFill(req.log, lt, hint);
-    const out = tickValues(lt, { ...s, ...watchPatch(req.log, lt) }, fill);
+    // R-1179: the box was made from the hint that the card carried; after a cold start the hint of now is last session's.
+    const kg = rowKg(s, req.values != null ? fillFromSignature(req.values) : hint, lt);
+    const fill = watchFill(req.log, lt, hint, kg);
+    const out = tickValues(lt, { ...s, ...watchPatch(req.log, lt, kg) }, fill);
     if (!out.ok) return { do: 'open', exKey: ex.key, setKey: s.key, missing: out.missing, text: missingText(out.missing) };
     return { do: 'tick', exKey: ex.key, setKey: s.key, fill, log: req.log, ...(late ? { late: true as const } : {}) };
   }

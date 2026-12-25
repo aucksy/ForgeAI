@@ -617,8 +617,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Verify with my phone number", "Scan the QR code at your gym" or "Type a gym code". ' +
       '3. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, then come back. Already verified? Tap the join button. ' +
-      'The join screen asks you to verify your gym membership. If Google or Apple shared your name, it is filled in. ' +
-      'If you leave before verifying, the Gym tab keeps your gym\'s card. Tap "Verify with WhatsApp" to carry on. ' +
+      'If the app shows "Which gym do you train at?", tap "Scan the QR code at your gym" or "Type a gym code". ' +
+      'If you leave before verifying, tap "Verify with WhatsApp" on your gym\'s card in the Gym tab. ' +
       'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
@@ -789,11 +789,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Make, edit and start a routine',
     text:
       '1. Open the Workout tab and tap "New routine". ' +
-      '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
+      '2. Type a name, tap "Add exercise" and pick exercises. ' +
       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
-      '4. Tap "Start routine" to begin. ' +
+      '4. Changes save as you go. Tap "Start routine" to begin, or go back and use it later. ' +
       'Tap a routine to see it; "Edit routine" changes it. ' +
-      'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start". ' +
+      'If you follow a plan or start most workouts from a routine, the Up next card shows your next routine. Tap "See exercises" to see them first. ' +
       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',
@@ -1153,6 +1153,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-watch.tsx': 'Redirect: a test-build link that fakes a missing or paired watch for the watch card pictures (R-1099 F446); goes straight back.',
   'apps/mobile/src/app/qa-update.tsx': 'Redirect: a test-build link for the update screen pictures; opens the Workout tab.',
   'apps/mobile/src/app/qa-sleep.tsx': 'Redirect: a test-build link for the sleep line pictures (R-344); goes straight back.',
+  'apps/mobile/src/app/qa-draft.tsx': 'Redirect: a test-build link that makes the next reads of the running workout fail, for the "Your earlier workout is saved" pictures (R-1132); goes straight back.',
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
   'apps/mobile/src/app/qa-dots.tsx': 'Redirect: a test-build link for the new-feature dot pictures (F198); goes straight back.',
   'apps/mobile/src/app/qa-backup.tsx': 'Redirect: a test-build link that marks the sign-in as lost for the Home backup card pictures (R-942); goes straight back.',
@@ -1162,7 +1163,8 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',
   'apps/mobile/src/app/qa-help.tsx': 'Redirect: a test-build link that adds a made-up answered question for the reply pictures (R-452); goes straight back.',
   'apps/mobile/src/app/qa-push.tsx': 'Redirect: a test-build link that makes the gym message channels for the cloud pop-up check (R-501); goes straight back.',
-  'apps/mobile/src/app/qa-fail.tsx': 'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',
+  'apps/mobile/src/app/qa-gym-note.tsx': 'Redirect: a test-build link that gives a phone test a made-up plan change, gym message and trainer reply (R-1136); goes straight back.',
+  'apps/mobile/src/app/qa-fail.tsx':'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',
   'apps/mobile/src/app/analytics.tsx': 'Redirect: an old link that opens Charts.',
   'apps/mobile/src/app/bodyweight.tsx': 'Redirect: an old link that opens Body.',
   'apps/mobile/src/app/library/index.tsx': 'Redirect: an old link that opens Exercises.',

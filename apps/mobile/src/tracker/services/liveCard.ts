@@ -17,7 +17,7 @@
  *    is ("Set 3 of 5"), last time's numbers for that very set (`prevForSet`, the PREVIOUS column's
  *    own source) and what a tick saves (`goal`: the text's numbers, the Target else last time's).
  */
-import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
+import { weightUnitOf, type UnitSystem } from '@/lib/units';
 
 import { hasReps, hasWeight } from '../engine/logTypes';
 import { setInWords } from '../lib/previousSource';
@@ -25,7 +25,7 @@ import { prevForSet, type DraftExercise, type DraftSet, type SetFill } from '../
 import { PAUSED_PREFIX } from './liveClock';
 import { cardDoneTarget, restTarget, rowLabel, type CardDone, type RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
-import { shownValues, weightStepShown } from './setEntry';
+import { boxWeight, shownValues, weightStepShown } from './setEntry';
 import { tickValues } from './setTick';
 
 export interface LiveCard {
@@ -86,12 +86,6 @@ export interface WatchEntry {
 /** Options for the watch lines (the store's "Track RPE"). */
 export interface WatchOpts {
   rpe?: boolean;
-}
-
-/** A weight as the watch's box shows it: in the member's unit, kg to 0.01 and lb to 0.1. PURE. */
-export function boxWeight(kg: number, units: UnitSystem): number {
-  const dp = units === 'imperial' ? 10 : 100;
-  return Math.round(kgToShown(kg, units) * dp) / dp;
 }
 
 /** The row's boxes for the watch (`WatchEntry`); rest 0 until the plan fills it. PURE. */

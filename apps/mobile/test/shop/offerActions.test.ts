@@ -35,6 +35,7 @@ vi.mock('@/shop/gymApi', () => ({
 import { OFFER_CONSENT_KEY, OFFER_KEPT_KEY, OFFER_LEAVE_KEY, offersFromRow, type OffersAnswer } from '@/shop/offer';
 import { forgetOfferData, joinOffer, leaveOffer, readConsent, readKeptOffer, syncOfferDates } from '@/shop/offerActions';
 import { OFFER_NOTICE_VERSION } from '@/shop/offerWords';
+import { GYM_SHOP_STORAGE_KEY, useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
 
 const LINK: GymLink = { memberKey: 'key-1', memberId: 'm-1', gymId: 'g', gymName: 'Iron Temple', joinCode: 'IRON01', name: 'Asha' } as GymLink;
@@ -46,6 +47,7 @@ const workout = (date: string, minutes = 45, sets = 12, source = 'manual') => ({
 
 beforeEach(() => {
   mem.clear();
+  useGymShop.setState({ link: LINK }); // R-1132: an answer counts only while the phone is still in the gym that was asked
   sqlRows.length = 0;
   for (const f of Object.values(api)) f.mockReset();
   api.apiLeaveOffer.mockResolvedValue({ ok: true });
@@ -125,7 +127,7 @@ describe('Leave the offer', () => {
     mem.set(OFFER_LEAVE_KEY, '{}');
     mem.set(OFFER_KEPT_KEY, '{}');
     await forgetOfferData();
-    expect([...mem.keys()]).toEqual([]);
+    expect([...mem.keys()].filter((k) => k !== GYM_SHOP_STORAGE_KEY)).toEqual([]);
   });
 });
 

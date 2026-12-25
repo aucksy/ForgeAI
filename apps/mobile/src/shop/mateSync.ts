@@ -12,6 +12,7 @@ import { todayISO, addDays } from '@/lib/date';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { apiMateBoard, apiMateProfile, apiMateShare, apiMateStop, type MateCall } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { useGymShop } from './gymStore';
 import { MATE_DAYS, MATE_MAX_WORKOUTS, mateShareFrom, type MateBoard, type MateProfile } from './mateProfile';
 import { QA_MATE_ID, hasMateStandIn, qaMateProfile } from './mateQaSample';
@@ -48,6 +49,7 @@ const sharer = createMateSharer({
   shareOn: () => usePhonePrefs.getState().shareWorkoutsWithGym,
   pending: () => usePhonePrefs.getState().mateSharePending,
   clearPending: () => usePhonePrefs.getState().setMateSharePending(false),
+  begin: beginGymJob,
   build: async () => {
     const today = todayISO();
     const [{ getHistoryPage }, { getSessionTotalsBetween }, { getProfileExtras }, { getTrackerExercisesByIds }, { sessionTitle }] = await Promise.all([

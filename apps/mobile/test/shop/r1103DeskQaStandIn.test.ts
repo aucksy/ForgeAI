@@ -76,7 +76,7 @@ describe('R-1103 round 2 (run 50458427235): the link read on the welcome sets th
   const fn = api.slice(api.indexOf('export function applyQaFindLink'), api.indexOf('export function applyQaFindLink') + 1500);
   it('applyQaFindLink passes desk=... on with the QA-build answer of applyQaPlan', () => {
     expect(fn).toContain('const planBuild = applyQaPlan(p);');
-    expect(fn).toContain('if (p.desk) setQaDesk(p, planBuild);');
+    expect(fn).toContain('if (p.desk || p.deskNext) setQaDesk(p, planBuild);');
     // negative: the link reader stops before anything at all in a build that is not a QA build
     expect(fn).toContain('!isQaJoinProofBuild()) return false;');
   });

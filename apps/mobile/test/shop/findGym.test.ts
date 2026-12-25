@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
+import { signInProblemWords } from '@/onboarding/phoneSignIn';
 import {
   checkProblemFrom,
   checkProblemWords,
@@ -45,6 +46,20 @@ describe('the WhatsApp check', () => {
     expect(checkProblemFrom(429, { error: 'TOO_SOON', retryAfter: 40 })).toBe('TOO_SOON');
     expect(checkProblemFrom(500, {})).toBe('TRY_AGAIN');
     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
+  });
+  // F465 (join-one-journey design B4): the 61st start of an hour on one network. The number is fine, so the words
+  // never say "this number", never "tomorrow", and name the fastest way on.
+  it('F465: a busy network (429 BUSY_HERE) has its own words, on every screen that starts a verify', () => {
+    expect(checkProblemFrom(429, { error: 'BUSY_HERE' })).toBe('BUSY_HERE');
+    const words = 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.';
+    expect(checkProblemWords('BUSY_HERE')).toBe(words);
+    expect(signInProblemWords('BUSY_HERE')).toBe(words);
+  });
+  it('F465 negative: too many tries of one number keep their own words, and an unknown refusal is "try again"', () => {
+    expect(checkProblemFrom(429, { error: 'TOO_MANY' })).toBe('TOO_MANY');
+    expect(checkProblemWords('TOO_MANY')).toBe('This number was tried too many times today. Try again tomorrow.');
+    expect(checkProblemFrom(429, { error: 'SOMETHING_NEW' })).toBe('TRY_AGAIN');
+    expect(checkProblemFrom(429, null)).toBe('TRY_AGAIN');
   });
   it('the WhatsApp link and the number', () => {
     expect(whatsAppLink({ waNumber: '919000099999', waText: 'MettleUp code 1 & 2' })).toBe('https://wa.me/919000099999?text=MettleUp%20code%201%20%26%202');
@@ -107,7 +122,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
       FIND_GYM.noneBody('98765 43210'),
-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
+      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });

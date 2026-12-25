@@ -18,6 +18,7 @@ import { sessionTitle } from '@/tracker/services/finishSummary';
 import type { GymHours } from '@forgeai/theme';
 
 import { apiMachineBusy, apiMachinePush } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { termsPaused } from './termsReask';
 import {
   PUSH_DAYS,
@@ -81,6 +82,8 @@ export async function syncMachines(link: GymLink, trigger: MachineTrigger, now =
   const mine = kept?.key === key ? kept : null;
   if (busy) return mine?.answer ?? null;
   busy = true;
+  // R-1132: the starts go only for the phone, the sign-in and the gym that this began with.
+  const stillMine = beginGymJob(key);
   try {
     let answer = mine?.answer ?? null;
     if (machineReadDue(trigger, mine?.at ?? null, now)) {
@@ -100,6 +103,7 @@ export async function syncMachines(link: GymLink, trigger: MachineTrigger, now =
     if (answer?.on && answer.keys.length && usePhonePrefs.getState().shareMachineUse && !termsPaused() && machinePushDue(trigger, pushedAt?.key === key ? pushedAt.at : null, now) && !(await isDemo())) {
       const today = todayISO();
       const workouts = pushPayload(await readWorkoutStarts(addDays(today, -PUSH_DAYS)), answer.keys, today);
+      await stillMine();
       const p = await apiMachinePush(key, workouts);
       if (p.ok) pushedAt = { key, at: now };
       else if ('missing' in p) missing = true;
@@ -107,6 +111,7 @@ export async function syncMachines(link: GymLink, trigger: MachineTrigger, now =
     }
     return answer;
   } catch (e) {
+    if (e instanceof GymJobStopped) return null;
     console.warn('[machines] sync failed', e);
     return kept?.key === key ? kept.answer : null;
   } finally {

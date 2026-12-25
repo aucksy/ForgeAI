@@ -1,0 +1,101 @@
+{
+ "id": "R-1179",
+ "framework": 3,
+ "title": "Small faults of the Android watch, part 2: a planned weight in pounds stays exact; the tip names the crown first; \"Saving…\"; \"Not now\" is a button; the note on the phone says which set waits",
+ "lane": "full",
+ "family": "A number that is rounded for a screen comes back as if the member chose it; and small states of the watch with no word or no button",
+ "findings": [
+  "openspec/changes/watch-small-faults-2",
+  "FN-B-truth-watch-app-a-02",
+  "FN-B-words-watch-app-02",
+  "FN-B-words-watch-app-03",
+  "FN-L9-watch-app-01",
+  "FN-L9-watch-app-04",
+  "FN-L9-watch-app-02 (Allow and Not now only)"
+ ],
+ "touches": [
+  "watch",
+  "notifications",
+  "logging"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The pages are in the Wear OS app. The repair of the pounds is in shared code of the phone app; it works for sets that come from a watch, and the iPhone app has no watch app yet.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member who uses pounds does the planned 32.5 kg dumbbell and taps Done on the watch with no change. Before, the phone saved 32.523 kg and praised a record that is none. With the change it saves 32.5 kg. A weight that they changed on the watch is saved as they chose it.",
+ "screens": [
+  "Watch: next set",
+  "Watch: permission questions",
+  "Phone: note \"Set 4 is not saved yet\""
+ ],
+ "neighbour_screens": [
+  "Watch: rest timer",
+  "Phone: open workout",
+  "Phone: rest card"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/tracker/services/setEntry.ts",
+  "apps/mobile/src/tracker/services/liveCard.ts",
+  "apps/mobile/src/tracker/services/livePlan.ts",
+  "apps/mobile/src/tracker/services/restDone.ts",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestWords.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/",
+  "apps/mobile/test/tracker/",
+  "apps/mobile/qa/watch_done.py",
+  "openspec/changes/watch-small-faults-2/",
+  "openspec/changes/watch-first-sets/specs/watch-workout/spec.md",
+  "openspec/changes/watch-small-faults/specs/watch-workout/spec.md",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "docs/changes/R-1179.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults-2/proposal.md (mentor view, root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults-2/design.md; no new design"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults-2/review.md: goldfish-critic, 25 Dec 2026, 10 finds, all answered"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

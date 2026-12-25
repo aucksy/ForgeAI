@@ -129,7 +129,7 @@ other lanes.** They got the exact lines. The store picture files (S3) need a ren
 
 | # | File | Old | New |
 |---|---|---|---|
-| N1 | apps/mobile/src/components/analytics/MuscleSheet.tsx (words in tracker/engine/bodyMap.ts trainedText) | `· last trained ${ago}`; `· last trained never` | `· trained ${ago}`; `· not trained yet`; nothing when the days could not be read |
+| N1 | apps/mobile/src/components/analytics/MuscleSheet.tsx (words in tracker/engine/bodyMap.ts trainedText) | `· last trained ${ago}`; `· last trained never` | `· trained ${ago}` (same day: `less than a day ago`, never "today", 24 Dec); `· not trained yet`; nothing when the days could not be read |
 | N2 | apps/mobile/src/components/chat/SuggestedPrompts.tsx | `Today's workout`; `What should I lift today?` | `Next workout`; `What should I lift next?` |
 | N3 | apps/mobile/src/components/chat/payload.ts | `Today's workout` | `Next workout` |
 | N4 | apps/mobile/src/tracker/components/GymWodCard.tsx (screen reader) | `today's workout at ${gym}` | `Start this workout: ${name} at ${gym}` |

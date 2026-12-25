@@ -11,7 +11,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,7 +62,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val clear: Boolean = false,
     /** R-368: tagged lines that must show whole (no "…"): a long name shrinks instead of being cut. */
     val whole: List<String> = emptyList(),
-    /** R-455: the one-time "Tap a number, then turn the dial" tip is still on. */
+    /** R-455: the first-times tip ([WatchCopy.dialTip]) is still on. */
     val tip: Boolean = false,
     /** R-455: tagged lines that must NOT be drawn (the tip replaces Previous; the tip is gone after set 1). */
     val absent: List<String> = emptyList(),
@@ -232,7 +235,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     for (tag in whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     for (tag in absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
+    // R-1179: the tip names both boxes in one line, and stays big enough to read.
+    TextFit.size["dialTip"]?.let { assertTrue("${file.name}: the tip at $it px", it >= 17f) }
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
+    noSetNumber(file.name)
+  }
+
+  /** R-1177 (F604, owner: "remove the phrase set x of x"): no line of the page says which set it is. */
+  private fun noSetNumber(name: String) {
+    for ((tag, words) in TextFit.shown) {
+      assertFalse("$name: \"$tag\" says which set it is: $words", Regex("[Ss]et [0-9]|[Ff]inal set|Warm-up [0-9]").containsMatchIn(words))
+    }
   }
 
   /**
@@ -340,10 +353,10 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Shot(
         nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")),
         clear = true,
-        whole = listOf("exercise", "setLabel"),
+        whole = listOf("exercise", "setKind"),
       ),
     )
-    assertEquals("Set 4 of 4 · drop", TextFit.shown["setLabel"])
+    assertEquals("Drop set", TextFit.shown["setKind"])
   }
 
   @Test fun adjustWeight() = both("L03-adjust-weight", Shot(nextSet(), editing.copy(adjust = Adjust.WEIGHT)))
@@ -403,18 +416,22 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun saved() = both("L08-saved", Shot(resting(), LogUi(savedAt = now - 600L), ring = true))
 
-  // R-674 feel review (30 Nov 2026): the rest ends on the same row the rest screen named ("Next: set 3 of 4"), as on a
-  // real watch (both read the phone's next row). The picture used set 2 and looked like it went back a set.
+  // R-674 feel review (30 Nov 2026): the rest ends on the same row whose numbers the rest screen said, as on a real
+  // watch (both read the phone's next row). R-1177: a normal set of the same exercise has no line over its numbers.
   @Test fun restOver() = both(
     "L09-rest-over",
-    Shot(nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L), edgeRing = true),
+    Shot(
+      nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L),
+      edgeRing = true,
+      absent = listOf("newExercise", "setKind"),
+    ),
   )
 
   /** R-873 (F309, F585): the watch's own notes when the phone names [title] at [set] after Bench Press. */
   private fun after(title: String, set: String) =
     LogUi(exercise = ExerciseNow(name = title, first = LogMath.setName(set), seen = setOf("Bench Press", title), isNew = true))
 
-  /** The first set of the next exercise is at its boxes, with "New exercise" in the set line (before: a screen with an arrow). */
+  /** The first set of the next exercise is at its boxes, with "New exercise" under its name (before: a screen with an arrow). */
   @Test fun newExercise() {
     both(
       "L10-new-exercise",
@@ -422,11 +439,11 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
         after("Incline Dumbbell Press", "Set 1 of 3"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel", "previous"),
+        whole = listOf("exercise", "newExercise", "previous"),
       ),
     )
     assertEquals("New exercise", TextFit.shown["newExercise"])
-    assertEquals("Set 1 of 3", TextFit.shown["setLabel"])
+    assertNull(TextFit.shown["setKind"])
   }
 
   /** It starts with a warm-up: the words stand beside the pill, never on it. */
@@ -437,12 +454,118 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet("Squat", entry.copy(w = 40.0, r = 10, warm = true), NextSet("Warm-up 1 of 2", "40 kg × 10", "40 kg × 10")),
         after("Squat", "Warm-up 1 of 2"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel"),
+        whole = listOf("exercise", "newExercise", "setKind"),
       ),
     )
     val words = TextFit.box["newExercise"]!!
-    val pill = TextFit.box["setLabel"]!!
+    val pill = TextFit.box["setKind"]!!
     assertTrue("\"New exercise\" $words touches the warm-up line $pill", words.right < pill.left)
+    assertEquals("Warm-up", TextFit.shown["setKind"])
+  }
+
+  // R-1177 (F604, owner, 24 Dec 2026: "remove the phrase set x of x"): the page of the boxes with no set number.
+
+  /** The boxes stand where they stood, with one line under the name, with two, and with a long name. */
+  @Test fun theBoxesKeepTheirPlace() {
+    val design = RingMath.DESIGN_PX / size.px
+    val shots = listOf(
+      "normal" to Shot(nextSet()),
+      "warm-up" to Shot(nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12"))),
+      "long-name" to Shot(nextSet("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)")),
+      "new-exercise" to Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 3"),
+      ),
+      "drop-set" to Shot(nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10"))),
+    )
+    for ((name, s) in shots) {
+      shot("L68-place-$name", s, ambient = false)
+      assertEquals("${size.name}, $name: the middle of the weight box", 234.4f, TextFit.box.getValue("weightValue").center.y * design, 2.5f)
+      if (name == "normal") {
+        val space = (TextFit.box.getValue("previous").top - TextFit.box.getValue("exercise").bottom) * design
+        assertEquals("${size.name}: the space between the name and the previous line", 12f, space, 2.5f)
+      }
+    }
+  }
+
+  @Test fun newExerciseDropSet() {
+    both(
+      "L69-new-exercise-drop-set",
+      Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 2 · drop", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 2 · drop"),
+        clear = true,
+        whole = listOf("exercise", "newExercise", "setKind", "previous"),
+      ),
+    )
+    assertEquals("New exercise", TextFit.shown["newExercise"])
+    assertEquals("Drop set", TextFit.shown["setKind"])
+    val words = TextFit.box.getValue("newExercise")
+    val kind = TextFit.box.getValue("setKind")
+    assertTrue("\"New exercise\" $words stands left of \"Drop set\" $kind", words.right < kind.left)
+  }
+
+  @Test fun restDropSet() = both(
+    "L70-rest-drop-set",
+    Shot(resting(n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")), ring = true, line = "Next: drop set, 40 kg × 10"),
+  )
+
+  /**
+   * N8: no rest comes (rest "Off", or a drop set is next), so the page of the boxes says "Saved" for 2 seconds in the
+   * place of the previous line. Red when it does not go, or when the name or the boxes move.
+   */
+  @Test fun savedWithNoRest() {
+    val long = "Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"
+    val cases = listOf(
+      Triple("normal", nextSet(), LogUi()),
+      Triple("warm-up", nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12")), LogUi()),
+      Triple("drop-set", nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 5 · drop", "40 kg × 10", "40 kg × 10")), LogUi()),
+      Triple("long-name", nextSet(long, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")), after(long, "Set 1 of 3")),
+      Triple("no-previous", nextSet(n = NextSet("Set 2 of 4", "", "20 kg × 16")), LogUi()),
+      // A first set after a set with no rest: "Saved" stands over "Set weight and reps first" for 2 seconds.
+      Triple("empty-boxes", nextSet(e = empty, n = firstTime).copy(row = openRow), LogUi()),
+    )
+    for ((name, snap, ui) in cases) for (ambient in listOf(false, true)) {
+      val file = "L71-saved-$name"
+      val dim = if (ambient) "-ambient" else ""
+      shot("$file$dim", Shot(snap, ui.copy(savedAt = now - 600L), whole = listOf("exercise", "savedLine")), ambient)
+      assertEquals("${size.name}-$file$dim", "Saved", TextFit.shown["savedLine"])
+      assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of the previous line", TextFit.shown["previous"])
+      assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of what is missing", TextFit.shown["missing"])
+      val nameTop =TextFit.box.getValue("exercise").top
+      val boxTop = TextFit.box.getValue("weightValue").top
+      shot("$file-gone$dim", Shot(snap, ui.copy(savedAt = now - 2_000L)), ambient)
+      assertNull("${size.name}-$file$dim: \"Saved\" goes after 2 seconds", TextFit.shown["savedLine"])
+      assertEquals("${size.name}-$file$dim: the previous line is back", name != "no-previous" && name != "empty-boxes", TextFit.shown["previous"] != null)
+      assertEquals("${size.name}-$file$dim: what is missing is back", if (name == "empty-boxes") "Set weight and reps first" else null, TextFit.shown["missing"])
+      assertEquals("${size.name}-$file$dim: the name moves", nameTop, TextFit.box.getValue("exercise").top, 1f)
+      assertEquals("${size.name}-$file$dim: the boxes move", boxTop, TextFit.box.getValue("weightValue").top, 1f)
+    }
+  }
+
+  /** N8: the tip for a new member gives its line to "Saved" for 2 seconds, then it is back. The tip shows only bright. */
+  @Test fun savedThenTheTip() {
+    val tipSet = nextSet(n = firstSet)
+    shot("L71-saved-tip", Shot(tipSet, LogUi(savedAt = now - 600L), tip = true, whole = listOf("exercise", "savedLine"), absent = listOf("dialTip", "previous")), ambient = false)
+    assertEquals("Saved", TextFit.shown["savedLine"])
+    shot("L71-saved-tip-gone", Shot(tipSet, LogUi(savedAt = now - 2_000L), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("savedLine", "previous")), ambient = false)
+  }
+
+  /** N7: the rest ends at another exercise: "Rest over" says it, by the rule of the page of the boxes. */
+  @Test fun restOverNewExercise() {
+    val incline = nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11"))
+    both(
+      "L72-rest-over-new-exercise",
+      Shot(incline.copy(overAt = now - 1_500L), after("Incline Dumbbell Press", "Set 1 of 3"), edgeRing = true, whole = listOf("newExercise"), absent = listOf("setKind")),
+    )
+    assertEquals("New exercise", TextFit.shown["newExercise"])
+    val squat = nextSet("Squat", entry.copy(w = 40.0, r = 10, warm = true), NextSet("Warm-up 1 of 2", "40 kg × 10", "40 kg × 10"))
+    both(
+      "L72-rest-over-new-exercise-warm-up",
+      Shot(squat.copy(overAt = now - 1_500L), after("Squat", "Warm-up 1 of 2"), edgeRing = true, whole = listOf("newExercise", "setKind")),
+    )
+    assertEquals("Warm-up", TextFit.shown["setKind"])
+    assertTrue("\"Warm-up\" stands right of \"New exercise\"", TextFit.box.getValue("newExercise").right < TextFit.box.getValue("setKind").left)
   }
 
   /** The tip for a new member keeps its line under it. */
@@ -453,7 +576,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       after("Incline Dumbbell Press", "Set 1 of 3"),
       tip = true,
       clear = true,
-      whole = listOf("exercise", "newExercise", "setLabel", "dialTip"),
+      whole = listOf("exercise", "newExercise", "dialTip"),
       absent = listOf("previous"),
     ),
   )
@@ -561,7 +684,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   // F378 (owner, 23 Dec 2026, R-1173): the rest screen of his pick, the top of option B and the bottom of option A:
   // the clock alone, the heart rate and the steps where Skip was. [checkRest] measures every one of these pictures.
 
-  private val nextLine = "Next: set 3 of 4, 20 kg × 16"
+  private val nextLine = "Next: 20 kg × 16"
   private val steps = listOf("steps", "stepsUnit")
   private val heart = listOf("heart", "heartUnit")
 
@@ -636,7 +759,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun restNextSetWithoutNumbers() = both(
     "L60-rest-next-no-numbers",
-    Shot(resting(n = NextSet("Set 1 of 3", "", "")), ring = true, stepsCan = true, steps = 6_420L, line = "Next: set 1 of 3"),
+    Shot(resting(n = NextSet("Set 1 of 3", "", "")), ring = true, stepsCan = true, steps = 6_420L, line = "Next set"),
   )
 
   @Test fun restAllSetsDone() = both(
@@ -671,6 +794,26 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun dialTip() = both("L23-dial-tip", Shot(nextSet(n = firstSet), tip = true, clear = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")))
 
+  /** R-1179, Z6: a set with one box: the tip names that box, in one whole line. */
+  @Test fun dialTipForOneBox() {
+    val cases = listOf(
+      Triple("reps", entry.copy(wOn = false, w = null), "Turn the crown to change the reps"),
+      Triple("weight", entry.copy(rOn = false, r = null), "Turn the crown to change the weight"),
+    )
+    for ((name, e, words) in cases) {
+      shot("L23-dial-tip-$name", Shot(nextSet(e = e, n = firstSet), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")), ambient = false)
+      assertEquals("${size.name}-$name", words, TextFit.shown["dialTip"])
+    }
+  }
+
+  /** R-1179, review: a new member, empty reps: the tip stands highest here, over "Set reps first". Both lines are whole. */
+  @Test fun dialTipOverWhatIsMissing() {
+    val snap = nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow)
+    shot("L23-dial-tip-no-reps", Shot(snap, tip = true, whole = listOf("exercise", "dialTip", "missing"), absent = listOf("previous")), ambient = false)
+    assertEquals(size.name, "Turn the crown for reps, tap for weight", TextFit.shown["dialTip"])
+    assertEquals(size.name, "Set reps first", TextFit.shown["missing"])
+  }
+
   // The tip waits while a number is being changed (the dial's own line shows), and is gone after set 1.
   @Test fun dialTipGivesWayToTheDial() = both("L26-dial-tip-reps-selected", Shot(nextSet(n = firstSet), editing.copy(reps = 16, adjust = Adjust.REPS), tip = true, absent = listOf("dialTip")))
 
@@ -678,14 +821,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   // R-1164 (openspec watch-first-sets, list H): a set with no numbers on the phone, and what the grey Done says.
 
-  /** What stands over Done ("" = no such line), and what a tap on Done does (null = Done is no button now). */
-  private class Seen(val line: String, val tapDone: (() -> Boolean)?)
+  /**
+   * What stands over Done ("" = no such line), and what a tap on Done does (null = Done is no button now). R-1179: and what
+   * a screen reader gets for Done, and where Done stands (px).
+   */
+  private class Seen(val line: String, val tapDone: (() -> Boolean)?, val done: SemanticsConfiguration, val place: Rect)
 
-  private fun seen(name: String, snap: WatchState.Snapshot, ui: LogUi = LogUi(), onDone: () -> Unit = {}): Seen {
+  private fun seen(name: String, snap: WatchState.Snapshot, ui: LogUi = LogUi(), ambient: Boolean = false, onDone: () -> Unit = {}): Seen {
     TextFit.cut.clear()
     TextFit.shown.clear()
+    TextFit.box.clear()
     var drawn = false
     var tap: (() -> Boolean)? = null
+    var spoken = SemanticsConfiguration()
+    var place = Rect.Zero
     captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
       val root = LocalView.current as RootForTest
       Box(
@@ -694,15 +843,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
             .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "done" }
           drawn = done != null
           tap = done?.config?.getOrNull(SemanticsActions.OnClick)?.action
+          if (done != null) {
+            spoken = done.config
+            place = done.boundsInRoot
+          }
         },
       ) {
-        WatchScreen(snap, 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = false, now = now, log = ui, actions = LogActions(onDone = onDone))
+        WatchScreen(snap, 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = ambient, now = now, log = ui, actions = LogActions(onDone = onDone))
       }
     }
     assertTrue("${size.name}-$name: the Done button is on the screen", drawn)
     val line = TextFit.shown["missing"].orEmpty()
     if (line.isNotEmpty()) assertEquals("${size.name}-$name: \"$line\" is whole", false, TextFit.cut["missing"])
-    return Seen(line, tap)
+    noSetNumber("${size.name}-$name")
+    return Seen(line, tap, spoken, place)
   }
 
   private val empty = entry.copy(w = null, r = null, wNeed = true)
@@ -745,6 +899,67 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertNull("Done is grey", seen("L67-sending", nextSet(), waitingFor(300L)).tapDone)
   }
 
+  /**
+   * R-1179, Z7: from Done until the phone answers, with no rest, "Saving…" stands in the place of the previous line or of
+   * the tip, bright and dim. Red when it is missing or cut, when it stays, or when the name, the boxes or Done move.
+   */
+  @Test fun sendingSaysSaving() {
+    val kept = listOf("exercise", "weightValue", "repsValue")
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      // The picture of the page before Done (the same page as L01), then the same page while the set is on its way.
+      val before = seen("L73-before$dim", nextSet(), ambient = ambient)
+      assertNull("${size.name}$dim: no \"Saving…\" before Done", TextFit.shown["saving"])
+      assertNotNull("${size.name}$dim: the previous line before Done", TextFit.shown["previous"])
+      val places = kept.associateWith { TextFit.box.getValue(it) }
+      val sending = seen("L73-place$dim", nextSet(), waitingFor(300L), ambient = ambient)
+      for (tag in kept) {
+        val here = TextFit.box.getValue(tag)
+        assertEquals("${size.name}$dim: \"$tag\" moves sideways", places.getValue(tag).left, here.left, 1.5f)
+        assertEquals("${size.name}$dim: \"$tag\" moves up or down", places.getValue(tag).top, here.top, 1.5f)
+      }
+      assertEquals("${size.name}$dim: Done moves", before.place.top, sending.place.top, 1.5f)
+      shot("L73-saving$dim", Shot(nextSet(), waitingFor(300L), whole = listOf("exercise", "saving")), ambient)
+      assertEquals("${size.name}$dim", "Saving…", TextFit.shown["saving"])
+      assertNull("${size.name}$dim: \"Saving…\" stands in the place of the previous line", TextFit.shown["previous"])
+      assertNull("${size.name}$dim: nothing is missing", TextFit.shown["missing"])
+      // Then "Saved" takes the same line.
+      shot("L73-saving-then-saved$dim", Shot(nextSet(), LogUi(savedAt = now - 600L), whole = listOf("savedLine"), absent = listOf("saving")), ambient)
+    }
+    // A new member: the tip gives way. The tip shows only bright.
+    shot("L73-saving-first-set", Shot(nextSet(n = firstSet), waitingFor(300L), tip = true, whole = listOf("saving"), absent = listOf("dialTip", "previous", "missing")), ambient = false)
+  }
+
+  /** R-1179, Z7: "Saving…" stays until the end of the 10 seconds. Negative: on "Not saved" it is gone. */
+  @Test fun savingStaysUntilNotSaved() {
+    for (ms in listOf(0L, 5_000L, LogMath.CONFIRM_MS - 1L)) {
+      shot("L73-saving-until-the-end", Shot(nextSet(), waitingFor(ms), whole = listOf("exercise", "saving"), absent = listOf("savedLine", "previous", "missing")), ambient = false)
+      assertEquals("${size.name}, after $ms ms", "Saving…", TextFit.shown["saving"])
+    }
+    shot("L73-then-not-saved", Shot(nextSet(), LogUi(phase = LogPhase.NOT_SAVED, phaseAt = now - 300L), absent = listOf("saving", "savedLine")), ambient = false)
+  }
+
+  /** R-1179, Z8: a screen reader says "Done, button", and "off" while it is grey. A grey Done takes no tap; the dim page has no button. */
+  @Test fun greyDoneIsAButtonThatIsOff() {
+    val lit = seen("L74-done-lit", nextSet())
+    assertEquals(Role.Button, lit.done.getOrNull(SemanticsProperties.Role))
+    assertNull("a lit Done is not off", lit.done.getOrNull(SemanticsProperties.Disabled))
+    assertNotNull("a lit Done takes a tap", lit.tapDone)
+    val grey = listOf(
+      "sending" to seen("L74-done-sending", nextSet(), waitingFor(300L)),
+      "no reps" to seen("L74-done-no-reps", nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow)),
+    )
+    for ((why, s) in grey) {
+      assertEquals(why, listOf("Done"), s.done.getOrNull(SemanticsProperties.ContentDescription))
+      assertEquals(why, Role.Button, s.done.getOrNull(SemanticsProperties.Role))
+      assertNotNull("$why: a grey Done is off", s.done.getOrNull(SemanticsProperties.Disabled))
+      assertNull("$why: a grey Done takes no tap", s.tapDone)
+    }
+    val dim = seen("L74-done-dim-ambient", nextSet(), ambient = true)
+    assertNull("the dim page has no button", dim.done.getOrNull(SemanticsProperties.Role))
+    assertNull(dim.tapDone)
+  }
+
   /** F1, F5: with his numbers in the boxes there is no line, and Done is a button. */
   @Test
   fun aFirstTimeSetWithNumbersCanBeLogged() {
@@ -784,7 +999,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet(name, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
         after(name, "Set 1 of 3"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel"),
+        whole = listOf("exercise", "newExercise"),
       ),
     )
   }
