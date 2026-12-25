@@ -520,6 +520,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_previous_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_asc_beta.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_build_number.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_release_watch.py'
           python3 -m unittest discover -s scripts/ci -p 'test_notif_flags.py'
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_mod.py'
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_page.py'
