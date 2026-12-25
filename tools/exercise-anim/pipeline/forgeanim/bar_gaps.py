@@ -183,6 +183,18 @@ def carry_checks(rows, start, end):
 SQUATS = {"goblet": dict(trunk=(-.006, .004), foot=(-.20, -.04), wrist=65, hip=(.01, .07), lean=(12, 34)), "front": dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(.01, .07), lean=(12, 36))}
 
 
+# the same with the bar on the BACK (26 Dec 2026), held as in the approved back squat; back = True. press = arm against the trunk (m): the arms are those of the back squat, which itself measures -.0166 (see the bar lunges)
+# sumo: wide stance, toes far out, trunk more upright. box: he sits back to a box: shin = lower leg off upright at the bottom (deg), seat = shorts against the top of the box at the bottom (m)
+SQUATS["sumo"] = dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(-.02, .06), lean=(10, 34), back=True, press=-.020, turn=(35, 42), wide=.60)
+SQUATS["box"] = dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(-.05, .04), lean=(30, 50), back=True, press=-.020, shin=18, seat=(-.004, .003))
+
+
+def box_seat(P, rest, trunk, leg, M, size, hem):
+    """seat and legs against the box: the shorts stand off the skin (8.5 mm at the waist, more toward the hem at height `hem` of the rest pose). seat = trunk and thighs, calf = lower legs and feet"""
+    z = rest[:, 2]; off = np.where((z > hem - .01) & (z < 1.103), .0085 + .016 * np.clip((1.008 - z) / (1.008 - hem), 0, 1) ** .8, 0); d = box(P, M, size) - off; low = leg & (z < .50)
+    return {"seat": float(d[(trunk | leg) & ~low].min()), "calf_box": float(d[low].min())}
+
+
 def goblet_frame(P, part, fingers, M):
     """One dumbbell that stands upright at the chest, both hands under its top plate. M = its matrix"""
     d = weight(P, np.asarray(M, float)); r = {"bar_" + k: float(d[part[k]].min()) for k in ("trunk", "head", "arm", "leg")}; f = {k: float(d[i].min()) for k, i in fingers.items()}
@@ -193,13 +205,19 @@ def squat_checks(rows, start, end, jump, up, down, move):
     """(name, value, good); numbers from goblet_frame or frame, carry_frame, trunk_lean and the arm sets. start = standing, end = bottom"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); Q = SQUATS[move]; Z = rows[end]
     way = rows[start]["bar"][2] - Z["bar"][2]; bent = [r for r in rows if r["hip_under_knee"] > -.35]; low = max(r["hip_under_knee"] for r in rows) - Z["hip_under_knee"]; y = [r["bar"][1] for r in rows]
-    return [("weight on the chest or shoulders, least / most on any frame (m)", two("bar_trunk"), Q["trunk"][0] < mn("bar_trunk") and mx("bar_trunk") < Q["trunk"][1]), ("weight to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015),
+    more = []
+    if Q.get("back"):
+        more = [("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05)]
+        if "turn" in Q: more += [("toes turned out (deg)", Z["toe"], Q["turn"][0] <= Z["toe"] <= Q["turn"][1]), ("stance, ankle to ankle (m)", Z["stance"], Z["stance"] > Q["wide"])]
+        if "shin" in Q: more += [("shin off upright at the bottom (deg)", Z["shin"], Z["shin"] < Q["shin"])]
+        if "seat" in Q: more += [("seat on the box at the bottom (m)", Z["seat"], Q["seat"][0] < Z["seat"] < Q["seat"][1]), ("seat never deeper in the box (m)", mn("seat"), mn("seat") > Q["seat"][0]), ("lower legs to the box, nearest (m)", mn("calf_box"), mn("calf_box") > .02)]
+    return more + [("weight on the chest or shoulders, least / most on any frame (m)", two("bar_trunk"), Q["trunk"][0] < mn("bar_trunk") and mx("bar_trunk") < Q["trunk"][1]), ("weight to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015),
             ("weight to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("weight to the legs, nearest (m)", mn("bar_leg"), mn("bar_leg") > .01),
             ("weight against the middle of the foot, - = in front, least / most (m)", two("bar_foot"), Q["foot"][0] < mn("bar_foot") and mx("bar_foot") < Q["foot"][1]), ("weight goes straight up and down, forward and back in all (m)", max(y) - min(y), max(y) - min(y) < .005), ("way of the weight (m)", way, way > .4),
             ("hip joint under the knee joint at the bottom (m)", Z["hip_under_knee"], Q["hip"][0] < Z["hip_under_knee"] < Q["hip"][1]), ("deepest point is in the stop at the bottom (m deeper)", low, low < .001),
             ("trunk at the bottom, lean (deg)", Z["lean"], Q["lean"][0] < Z["lean"] < Q["lean"][1]), ("trunk standing, off upright (deg)", rows[start]["lean"], -4 < rows[start]["lean"] < 10), ("knees off the toe line while bent, worst (deg)", max(abs(r["knee_out"]) for r in bent), max(abs(r["knee_out"]) for r in bent) < 8),
             ("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.065),
-            ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
+            ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > Q.get("press", -.012)), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
             ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
             ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
 
@@ -403,6 +421,13 @@ SPLITS["lunge"] = dict(SPLITS["reverse_lunge"], step="L")
 # press = arm against the trunk (m), changed after the first measuring: the arms are those of the approved back squat, which measures -.0166 (its own checks never looked at it)
 for m_ in ("reverse_lunge", "lunge"):
     SPLITS[m_ + "_bar"] = dict(SPLITS[m_], bar=True, lean=(0, 20), foot=(-.04, .04), press=-.020); WRISTS[m_ + "_bar"] = 42
+# EMPTY hands (26 Dec 2026, prop "free"): "waist" = the open hands lie on the sides of the waist the whole time (hand_on: deepest point, and the part of the hand that is farthest off, m);
+# "front" = the arms hang at the start and are level in front of the shoulders at the bottom. Limits set before measuring. Wrist: hands on the hips bend back, a healthy wrist reaches about 70
+FREE = {"lunge_free": "waist", "air_squat": "front"}
+SPLITS["lunge_free"] = dict(SPLITS["lunge"], bar=True, free=True); WRISTS["lunge_free"] = 60
+HANGS["air_squat"] = HANGS["db_squat"]; DBS["air_squat"] = dict(DBS["db_squat"], free=True)
+# Bulgarian split squat with the bar on the back (26 Dec 2026): over = the bar between the front ankle (0) and the back foot (1): nearly all the weight is on the front leg
+SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS)
 
 
@@ -416,6 +441,29 @@ def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe, weight=None):
             "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2])))}
 
 
+def free_hands(P, F, rest, top):
+    """empty hands, both sides: every part of the hand (palm, each finger) against the trunk and thighs with the shorts on them (they stand 8.5 mm off the skin at the waist, more toward the hem at .838 m of the rest pose), and hand to hand.
+    Thighs too: the skin on the front of the hip hangs on both, and the fingers lie there"""
+    top = np.asarray(top).astype(str); on = lambda *p: np.any([np.char.startswith(top, q) for q in p], 0); T = on("spine", "breast", "root", "pelvis", "upperleg") & (rest[:, 2] > .86) & (rest[:, 2] < 1.40); B = F[T[F].all(1)]; N = normals(P, F)
+    Q, M = dense(P + N * np.where(rest[:, 2] < 1.103, .0085 + .016 * np.clip((1.008 - rest[:, 2]) / .17, 0, 1) ** .8, 0.)[:, None], B), dense(N, B); M = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); g = []
+    for s in (1, -1):
+        for p in (("metacarpal",), ("finger1",), ("finger2",), ("finger3",), ("finger4",), ("finger5",)):
+            X = P[on(*p) & (s * rest[:, 0] > 0)]; m = [9.]; u = np.linalg.norm(Q - X.mean(0), axis=1); u = u < u.min() + .16; Q_, M_ = Q[u], M[u]   # only the skin near this finger
+            for i in range(0, len(X), 200):
+                v = X[i:i + 200, None] - Q_[None]; d = np.linalg.norm(v, axis=2); j = d.argmin(1); k = np.arange(len(j)); h = (v[k, j] * M_[j]).sum(1); m.append(np.where((h < 0) & (d[k, j] < .05), h, d[k, j]).min())
+            g.append(float(min(m)))
+    H = on("wrist", "finger", "metacarpal"); return {"hand_near": min(g), "hand_far": max(g), "hands_apart": float(P[H & (rest[:, 0] > 0)][:, 0].min() - P[H & (rest[:, 0] < 0)][:, 0].max())}
+
+
+def free_checks(rows, start, end, move):
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); A, Z = rows[start], rows[end]
+    if FREE[move] == "waist":
+        return [("hands on the waist: no part deeper in trunk or thighs than (m)", mn("hand_near"), mn("hand_near") > -.004), ("hands on the waist: palm and every finger touch, farthest part (m)", mx("hand_far"), mx("hand_far") < .006)]
+    hi = [min(r["bend_L"], r["bend_R"]) for r in rows], [max(r["bend_L"], r["bend_R"]) for r in rows]
+    return [("hands free of the trunk, nearest (m)", mn("hand_near"), mn("hand_near") > .01), ("hands apart from each other, nearest (m)", mn("hands_apart"), mn("hands_apart") > .05), ("arms long, elbow bend least / most (deg)", (min(hi[0]), max(hi[1])), 4 < min(hi[0]) and max(hi[1]) < 25),
+            ("standing: hands beside the legs, under the shoulders, in front by (m)", A["hand_fwd_L"], -.05 < A["hand_fwd_L"] < .16 and A["hand_up_L"] < -.5), ("bottom: hands level with the shoulders, over (+) or under them (m)", Z["hand_up_L"], abs(Z["hand_up_L"]) < .10 and Z["hand_fwd_L"] > .45)]
+
+
 def arm_leg(P, F, arm, leg):
     """left arm and hand against the left leg (the arms hang just outside the knees): + = free, - = one inside the other"""
     N = normals(P, F); own = P[:, 0] > 0; A, B = P[arm & own], np.where(leg & own)[0]; o = 9.
@@ -427,7 +475,7 @@ def arm_leg(P, F, arm, leg):
 def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
     """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or one of ROWS or HANGS; start, end = frames of the two poses"""
     if move in SPLITS:
-        return (lunge_checks if "step" in SPLITS[move] else split_checks)(rows, start, end, jump, down, up, move)   # "end" is the bottom here: the way to it is the lowering
+        return (lunge_checks if "step" in SPLITS[move] else split_bar_checks if SPLITS[move].get("bar") else split_checks)(rows, start, end, jump, down, up, move)   # "end" is the bottom here: the way to it is the lowering
     if move in SHRUGS:
         return shrug_checks(rows, start, end, jump, up, down, move, bar)
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move in ROWS; hang = HANGS.get(move); db = DBS.get(move, {}); FOOT = db.get("foot") or ((-.12, .12) if row else (-.035, .02)); FRONT = db.get("front", (-.02, .16)); SINK = db.get("sink", (-1., .10)); TOUCH = db.get("touch", (-.004, .012))
@@ -463,6 +511,8 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         else:
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
                   ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
+    if db.get("free"):   # empty hands: what is said of a bar or weights says nothing
+        C = [c for c in C if not c[0].startswith(("bar", "plates", "dumbbell", "arms straight", "shoulders over"))] + free_checks(rows, start, end, move)
     return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
                 ("belly and thigh pressed together, deepest (m); the trunk lies on the thighs, less than half a thigh", mn("belly_thigh"), mn("belly_thigh") > -.080),
                 ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
@@ -480,7 +530,7 @@ def split_frame(P, F, part, leg, foot, joints, turn, weights, bench=()):
     lean = float(np.degrees(np.arctan2(k[1] - a[1], k[2] - a[2])))   # the back shin's own lean, toes forward = minus
     more = {}
     if bench:
-        gap = lambda Q: min(float(box(Q, *t).min()) for t in bench); r_ = np.setdiff1d(np.where(part["leg"])[0], foot["R"]); more = {"foot_bench": gap(P[foot["R"]]), "leg_bench": gap(P[r_]), "weight_bench": min(gap(weight_points(M)) for M in weights.values())}
+        gap = lambda Q: min(float(box(Q, *t).min()) for t in bench); r_ = np.setdiff1d(np.where(part["leg"])[0], foot["R"]); more = {"foot_bench": gap(P[foot["R"]]), "leg_bench": gap(P[r_]), "weight_bench": min(gap(weight_points(M)) for M in weights.values()) if weights else 9.}
     f = P[foot["L"]]; more.update(low_L=float(f[:, 2].min()), heel_R=float(q[q[:, 1] > a[1]][:, 2].min(initial=9.)), front_R=float(q[q[:, 1] < a[1] - .08][:, 2].min(initial=9.)), ankle_y_L=float(A[1]), ankle_y_R=float(a[1]))
     return {**more, "hips_level": float(abs(H[2] - h[2])), "hips_square": float(abs(H[1] - h[1])), "knee_L": ang(K - H, A - K), "knee_R": ang(k - h, a - k), "knee_floor": float(low[:, 2].min()), "ball_R": float(q[:, 2].min()), "back_mid": y,
             "knee_toes": float(P[foot["L"]][:, 1].min() - K[1]), "shin_fwd": float(np.degrees(np.arctan2(-w[1], w[2]))), "back_side": float(abs(k[0] - h[0] - (a[0] - h[0]) * np.linalg.norm(k - h) / (np.linalg.norm(k - h) + np.linalg.norm(a - k)))),
@@ -513,6 +563,14 @@ def split_checks(rows, start, end, jump, up, down, move):
             ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
 
 
+def split_bar_checks(rows, start, end, jump, up, down, move):
+    """a split squat with the bar on the back: split_checks without what hangs at the sides, and the bar's own rules"""
+    mn = lambda k: min(r[k] for r in rows); mx = lambda k: max(r[k] for r in rows); O = SPLITS[move]["over"]; v = [(r["bar"][1] - r["ankle_y_L"]) / (r["back_mid"] - r["ankle_y_L"]) for r in rows]
+    return [c for c in split_checks(rows, start, end, jump, up, down, move) if not c[0].startswith(("arms straight", "weights", "plates"))] + [
+        ("bar on the upper back, least / most on any frame (m)", (round(mn("bar_trunk"), 4), round(mx("bar_trunk"), 4)), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .025), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .002),
+        ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05), ("bar between the front ankle (0) and the back foot (1), least / most", (round(min(v), 3), round(max(v), 3)), O[0] < min(v) and max(v) < O[1])]
+
+
 def stands(rows, s, ref):
     """is the foot s ("L" / "R") on the floor where it stands in the frame ref? one answer for each frame. The left foot lands on its heel and rolls down: its lowest point runs from heel to ball, so its ankle tells the place"""
     low, mid = ("low_L", "ankle_y_L") if s == "L" else ("ball_R", "back_mid")
@@ -529,8 +587,8 @@ def lunge_checks(rows, start, end, jump, up, down, move):
         j += 1
     down_ = rows[i:j + 1]; C = split_checks(down_, 0, end - i, jump, up, down, move); every = {n: (n, v, ok) for n, v, ok in split_checks(rows, start, end, jump, up, down, move)}
     if Q.get("bar"):   # nothing hangs at the sides: the bar lies on the back
-        C = [c for c in C if not c[0].startswith(("arms straight", "weights", "plates"))]; mn = lambda k: min(r[k] for r in rows); mx = lambda k: max(r[k] for r in rows); foot = rows[start]["bar_foot"]
-        C += [("bar on the upper back, least / most on any frame (m)", (round(mn("bar_trunk"), 4), round(mx("bar_trunk"), 4)), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .025), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .002),
+        C = [c for c in C if not c[0].startswith(("arms straight", "weights", "plates", *(("arms and hands to the legs",) if Q.get("free") else ())))]; mn = lambda k: min(r[k] for r in rows); mx = lambda k: max(r[k] for r in rows); foot = rows[start]["bar_foot"]
+        C += free_checks(rows, start, end, move) if Q.get("free") else [("bar on the upper back, least / most on any frame (m)", (round(mn("bar_trunk"), 4), round(mx("bar_trunk"), 4)), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .025), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .002),
               ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05), ("standing: bar over the middle of the foot, + = nearer the heel (m)", foot, Q["foot"][0] < foot < Q["foot"][1])]
     ALL = ("hips level", "hips square", "trunk nearly", "arms", "weights", "plates", "lower legs", "arm pressed", "forearm", "calf", "belly", "deepest") + (("front: skin", "front: knee") if s == "R" else ("back: ball", "back: the ball"))
     C = [every[c[0]] if c[0] in every and c[0].startswith(ALL) and "at the bottom" not in c[0] else c for c in C]; two = lambda R_, k: (round(min(r[k] for r in R_), 4), round(max(r[k] for r in R_), 4)); A, Z = rows[start], rows[end]; H = Z["hip_z"] + (down_[0]["hip_z"] - Z["hip_z"]) * .67

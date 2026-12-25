@@ -137,6 +137,8 @@ class Clip:
                     # one dumbbell per hand that LEADS it (25 Dec 2026, curls): "db_L", "db_R" (one alone = the other hand is
                     # empty); its way and the turn of the palm stand in the pose, see arc.py
                     self.lever = p; self.lever_ob = self.props[name]; self.hand_obs = {**getattr(self, "hand_obs", {}), name[-1]: self.props[name]}
+            elif p["type"] == "free":   # "hands": {"type": "free", "lead": true}: EMPTY hands that are led like two dumbbells, nothing is drawn (26 Dec 2026, bodyweight lunge, air squat)
+                self.lever = p; self.lever_ob = self.props[name] = bpy.data.objects.new("FA_" + name, None); bpy.context.scene.collection.objects.link(self.lever_ob); self.hand_obs = {}
             elif p["type"] == "goblet":
                 # one dumbbell that stands upright at the chest, both hands under its top plate (26 Dec 2026, goblet squat); "carry" as a bar on the back,
                 # "tilt" = degrees it leans against the trunk, "hold" = the left palm's place seen from its middle (x out, y back, z up along the handle)
@@ -418,7 +420,7 @@ class Clip:
         if self.spec.get("leg_solver") == "direct":
             self.place_legs()
         if pose.get("lever"):
-            if self.lever["type"] == "dumbbell":
+            if self.lever["type"] in ("dumbbell", "free"):
                 self.place_dumbbells(pose, T)
             elif self.lever["type"] == "rope":
                 self.place_rope(pose, T)
@@ -481,6 +483,8 @@ class Clip:
             pose["hands"][s] = {**pose["hands"][s], "axis": list(T.to_3x3().inverted() @ ax)}
             if s in self.hand_obs:
                 self.hand_obs[s].matrix_world = R.frame_from(at, ax, Vector((0, 0, 1)))
+        if self.lever["type"] == "free":
+            self.lever_ob.matrix_world = Matrix.Translation(Vector((0, *pose["lever"]["at"][1:])))
         R.update()
 
     def place_ez(self, pose, T):

@@ -40,7 +40,7 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; LAT = bar["type"] == "lat_bar" and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
@@ -134,7 +134,9 @@ for f in range(n):
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
         if HINGE:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
-            g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], WM and WM["L"])); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+            g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], (WM or {}).get("L"))); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+        if MOVE in BG.FREE:
+            g_.update(BG.free_hands(P, FACES, rest, top))
         if MOVE in BG.SPLITS:
             LG = {s: part["leg"] & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}; FO = {s: np.where(sw("foot", "toe") & LG[s])[0] for s in R.SIDES}
             e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), (deg(e_.x) + 90) % 360 - 90), WM or {}, [t[1:] for t in solids]))
@@ -145,7 +147,7 @@ for f in range(n):
         before = last if last is not None else None
         if ch.get("shorts") is not None and f % 3 == 0:   # the cloth itself, not the skin under it
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
-            g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
+            g_["cloth"] = 9. if FREE else float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
         g_ = BG.goblet_frame(P, part, fingers, np.array(M)) if GOB else BG.frame(P, part, fingers, c, bar, pads, solids)
         if SQUAT:
@@ -155,6 +157,10 @@ for f in range(n):
             before = last if last is not None else None
         if CARRY:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
+        if SQUAT and BG.SQUATS[MOVE].get("back"):
+            g_.update(toe=foot_turn()[2], stance=(W("foot.L") - W("foot.R")).length, shin=deg((W("lowerleg01.L") - W("foot.L")).angle(Vector((0, 0, 1)))))
+            if "seat" in BG.SQUATS[MOVE]:
+                g_.update(BG.box_seat(P, rest, part["trunk"], part["leg"], *solids[0][1:], .988 - float(spec["env"].get("FA_HEM", .25))))
     r = {"f": f, **g_, "bar": [round(v, 4) for v in c], "level": round(deg(M.to_3x3().col[0].angle(Vector((1, 0, 0)))), 2)}
     for s in R.SIDES:
         real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]; ax = real.to_3x3().col[0]
@@ -200,7 +206,9 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
+    if FREE:   # nothing in the hands: the rules for a handle say nothing
+        CHECKS = [q for q in CHECKS if not q[0].startswith(("hands on the bar", "grip line", "fingers and thumb", "skin inside"))]
     if SEATED:
         CHECKS += BG.seat_checks(rows)
     if posts:

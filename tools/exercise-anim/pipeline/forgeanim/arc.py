@@ -70,7 +70,7 @@ def hinge(h, u):
     front to back, palms facing each other."""
     y, z, lean, by, bz, *w = track(h["knots"], u); o = {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
     if w:
-        o["at"][0] = w[0]; o["handle"] = turned(w[1])
+        o["at"][0] = w[0]; o["handle"] = turned(w[1]) if len(w) < 4 else list(w[1:])   # three numbers = the direction itself (empty hands, 26 Dec 2026)
     if "back" in h:
         o["back"] = back_foot(h["back"], u)
     if "front" in h:   # the left foot steps (lunges)
