@@ -137,9 +137,9 @@ for f in range(n):
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], WM and WM["L"])); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
         if MOVE in BG.SPLITS:
             LG = {s: part["leg"] & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}; FO = {s: np.where(sw("foot", "toe") & LG[s])[0] for s in R.SIDES}
-            e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), deg(e_.x)), WM))
+            e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), deg(e_.x) % 360), WM, [t[1:] for t in solids]))
             if ch.get("shoes") is not None and f % 3 == 0:   # the back shoe on its own
-                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); g_["shoe_R"] = float(H[H[:, 0] < 0][:, 2].min())
+                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); H = H[H[:, 0] < 0]; g_["shoe_R"] = min(float(BG.box(H, *t[1:]).min()) for t in solids) if solids else float(H[:, 2].min())
         if before is not None:   # how much the step of a skin point changes: a pop shows here
             jump = max(jump, float(np.linalg.norm(P - 2 * last + before, axis=1)[code >= 0].max()))
         before = last if last is not None else None
@@ -208,8 +208,8 @@ elif CURL:
     if "other" in at:   # one arm after the other
         CHECKS += BG.alternate_checks(rows)
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))
-    if MOVE in BG.SPLITS and ch.get("shoes") is not None and not BG.SPLITS[MOVE]["hold"]:
-        CHECKS.append(("back shoe on the floor, lowest point least / most (m)", (round(mn("shoe_R"), 4), round(mx("shoe_R"), 4)), -.006 < mn("shoe_R") and mx("shoe_R") < .008))
+    if MOVE in BG.SPLITS and ch.get("shoes") is not None:
+        CHECKS.append(("back shoe on the floor or bench, nearest point least / most (m)", (round(mn("shoe_R"), 4), round(mx("shoe_R"), 4)), (-.012 if solids else -.006) < mn("shoe_R") and mx("shoe_R") < .008))
 else:
     CHECKS += [(f"bar to the chest in pose {t} (m)", touch, -.006 < touch < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006),
           ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),

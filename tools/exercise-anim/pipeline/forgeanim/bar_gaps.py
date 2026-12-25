@@ -392,6 +392,9 @@ SHRUGS = {"shrug_bar": (-.035, .02), "shrug_db": (-.06, .06)}   # standing shrug
 # floor = skin of the back knee over the floor at the bottom (m), thigh = front hip joint under the knee joint at the bottom (m, 0 = level), front / back = knee bend at the bottom (deg), top = both knees standing, at most (deg),
 # lean = trunk, least / most (deg), shin = front shin leans forward at the bottom (deg), pitch = back heel is up (deg), ankle = back foot bent up against its shin, at most (deg), between = hips between front ankle (0) and back foot (1)
 SPLITS = {"split_squat": dict(floor=(.01, .05), thigh=(-.10, .05), front=(80, 115), back=(75, 115), top=35, lean=(-2, 14), shin=(-5, 25), pitch=(25, 75), ankle=38, between=(.25, .55), hold=None)}
+# the same with the back foot on a bench, laces down (its skin to the pad = hold, m; the shoe is thicker than the foot): the back knee stays bent (top_back) and stops higher, the trunk may lean a little more;
+# point = back foot stretched away from its shin, at most (deg); slide = the place where the foot rests moves from the toes to the instep, at most (m)
+SPLITS["bulgarian"] = dict(SPLITS["split_squat"], floor=(.03, .16), front=(80, 118), back=(85, 135), top_back=105, lean=(0, 20), pitch=(120, 182), between=(.25, .60), hold=(-.004, .010), point=55, slide=.13)
 HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS)
 
 
@@ -460,14 +463,17 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
 
 
-def split_frame(P, F, part, leg, foot, joints, turn, weights):
+def split_frame(P, F, part, leg, foot, joints, turn, weights, bench=()):
     """A split stance: the right leg, both hips and what the left half does not show. part = the whole body's points, leg = "L" / "R": leg points, foot = "L" / "R": foot points,
-    joints = {"L" / "R": (hip, knee, ankle)}, turn = (yaw of the left foot, yaw of the right foot, deg the right heel is up), weights = {"L", "R"}: matrices"""
+    joints = {"L" / "R": (hip, knee, ankle)}, turn = (yaw of the left foot, yaw of the right foot, deg the right heel is up), weights = {"L", "R"}: matrices, bench = [(matrix, size)] of the boxes under the back foot"""
     J = {s: [np.asarray(v, float) for v in q] for s, q in joints.items()}; (H, K, A), (h, k, a) = J["L"], J["R"]; ang = lambda u, v: float(np.degrees(np.arccos(np.clip(u @ v / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))))
     o = P * [-1, 1, 1]; own = P[:, 0] < 0; q = P[foot["R"]]; low = np.concatenate([P[leg["R"]][np.linalg.norm(P[leg["R"]] - k, axis=1) < .13]]); y = float(foot_mid(P[foot["R"]]))
     calf = lambda s: P[leg[s]][np.einsum("ij,j->i", P[leg[s]] - J[s][1], J[s][2] - J[s][1]) > .02]; U, V = calf("L")[::3], calf("R")[::3]; w = K - A
     lean = float(np.degrees(np.arctan2(k[1] - a[1], k[2] - a[2])))   # the back shin's own lean, toes forward = minus
-    return {"hips_level": float(abs(H[2] - h[2])), "hips_square": float(abs(H[1] - h[1])), "knee_L": ang(K - H, A - K), "knee_R": ang(k - h, a - k), "knee_floor": float(low[:, 2].min()), "ball_R": float(q[:, 2].min()), "back_mid": y,
+    more = {}
+    if bench:
+        gap = lambda Q: min(float(box(Q, *t).min()) for t in bench); r_ = np.setdiff1d(np.where(part["leg"])[0], foot["R"]); more = {"foot_bench": gap(P[foot["R"]]), "leg_bench": gap(P[r_]), "weight_bench": min(gap(weight_points(M)) for M in weights.values())}
+    return {**more, "hips_level": float(abs(H[2] - h[2])), "hips_square": float(abs(H[1] - h[1])), "knee_L": ang(K - H, A - K), "knee_R": ang(k - h, a - k), "knee_floor": float(low[:, 2].min()), "ball_R": float(q[:, 2].min()), "back_mid": y,
             "knee_toes": float(P[foot["L"]][:, 1].min() - K[1]), "shin_fwd": float(np.degrees(np.arctan2(-w[1], w[2]))), "back_side": float(abs(k[0] - h[0] - (a[0] - h[0]) * np.linalg.norm(k - h) / (np.linalg.norm(k - h) + np.linalg.norm(a - k)))),
             "pitch": float(turn[2]), "back_ankle": float(-lean - turn[2]), "between": float((H[1] - A[1]) / (y - A[1])), "legs_apart": float(min(np.linalg.norm(V[i:i + 300, None] - U[None], axis=2).min() for i in range(0, len(V), 300))),
             "weight_leg": min(float(weight(P[part["leg"]], M).min()) for M in weights.values()), "arm_leg_R": arm_leg(o, F[:, ::-1], (part["arm"] | part["hand"]) & own, part["leg"] & own)}
@@ -486,9 +492,10 @@ def split_checks(rows, start, end, jump, up, down, move):
             ("front: skin of the heel to the floor, least / most (m)", two("heel"), within("heel", (-.004, .002))), ("front: skin of the ball of the foot to the floor, least / most (m)", two("ball"), within("ball", (-.004, .002))),
             ("front: knee joint past the toes, at most (m)", mx("knee_toes"), mx("knee_toes") < .03), ("front: shin leans forward at the bottom (deg)", Z["shin_fwd"], at("shin_fwd", Q["shin"])), ("front: knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), within("knee_side", (-.045, .06))),
             ("front: thigh about level at the bottom, hip joint under the knee joint (m)", Z["hip_under_knee"], at("hip_under_knee", Q["thigh"])), ("front: knee bend at the bottom (deg)", Z["knee_L"], at("knee_L", Q["front"])), ("back: knee bend at the bottom (deg)", Z["knee_R"], at("knee_R", Q["back"])),
-            ("both knees standing, bend at most (deg)", (round(A["knee_L"], 1), round(A["knee_R"], 1)), max(A["knee_L"], A["knee_R"]) < Q["top"] and min(A["knee_L"], A["knee_R"]) > 5), ("back: skin of the knee over the floor at the bottom (m)", Z["knee_floor"], at("knee_floor", Q["floor"]) and mn("knee_floor") > Z["knee_floor"] - .001),
+            ("both knees standing, bend at most (deg)", (round(A["knee_L"], 1), round(A["knee_R"], 1)), A["knee_L"] < Q["top"] and A["knee_R"] < Q.get("top_back", Q["top"]) and min(A["knee_L"], A["knee_R"]) > 5), ("back: skin of the knee over the floor at the bottom (m)", Z["knee_floor"], at("knee_floor", Q["floor"]) and mn("knee_floor") > Z["knee_floor"] - .001),
             ("back: knee straight under its hip, sideways off the line hip - ankle (m)", mx("back_side"), mx("back_side") < .05), ("back: heel is up, least / most (deg)", two("pitch"), within("pitch", Q["pitch"])), ("back: foot bent up against the shin, most (deg)", mx("back_ankle"), mx("back_ankle") < Q["ankle"]),
-            ("back: ball of the foot on its place, least / most (m)", two("ball_R"), within("ball_R", Q["hold"] or (-.004, .002))), ("back: the ball of the foot does not slide, forward and back in all (m)", mx("back_mid") - mn("back_mid"), mx("back_mid") - mn("back_mid") < .03),
+            *([("back: ball of the foot on its place, least / most (m)", two("ball_R"), within("ball_R", (-.004, .002)))] if not Q["hold"] else [("back: foot on the bench, skin to the pad, least / most (m)", two("foot_bench"), within("foot_bench", Q["hold"])), ("back: foot stretched away from the shin, most (deg)", -mn("back_ankle"), -mn("back_ankle") < Q["point"]),
+               ("legs to the bench, nearest (m)", mn("leg_bench"), mn("leg_bench") > .005), ("weights to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .03)]), ("back: the ball of the foot does not slide, forward and back in all (m)", mx("back_mid") - mn("back_mid"), mx("back_mid") - mn("back_mid") < Q.get("slide", .03)),
             ("hips between the feet, 0 = front ankle, 1 = back foot, least / most", two("between"), within("between", Q["between"])), ("hips go straight down, forward and back in all (m)", mx("hip_y") - mn("hip_y"), mx("hip_y") - mn("hip_y") < .10), ("hips go down (m)", A["hip_z"] - Z["hip_z"], A["hip_z"] - Z["hip_z"] > .22), ("deepest point is in the stop at the bottom (m deeper)", Z["hip_z"] - low, Z["hip_z"] - low < .001),
             ("way of the weights (m)", way, way > .22), ("arms straight all the way, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 17), ("weights hang straight under the shoulders, forward and back of them (m)", two("sh_front"), within("sh_front", (-.04, .04))), ("weights to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005),
             ("weights to both legs, skin, nearest (m)", mn("weight_leg"), mn("weight_leg") > .003), ("weights to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("plates to the forearms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > 0), ("plates never reach the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02),
