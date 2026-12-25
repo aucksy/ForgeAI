@@ -35,6 +35,7 @@ import type {
   Member,
   MemberDraft,
   Membership,
+  Paise,
   Payment,
   Plan,
   PlanDraft,
