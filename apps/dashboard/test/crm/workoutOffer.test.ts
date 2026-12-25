@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  byLocationLine,
   canGive,
   checkDraft,
   countsLine,
@@ -14,6 +15,7 @@ import {
   giveFromAnswer,
   isNoSuchFunction,
   memberState,
+  modeWords,
   offerErrorWords,
   offerFromRow,
   offersFromAnswer,
@@ -147,6 +149,26 @@ describe("each member's state", () => {
       ],
     });
     expect(rewardsToGive(a)).toBe(1);
+  });
+
+  it('F221: how many days are by location only: read from the server, 0 when an older server leaves it out', () => {
+    expect(parsed({ byLocation: 5 }).byLocation).toBe(5);
+    expect(parsed().byLocation).toBe(0);
+    expect(parsed({ byLocation: 'x' }).byLocation).toBe(0);
+  });
+
+  it('F221: the line beside "Give" counts out of all days, also when they are more than the goal', () => {
+    const m = parsed({ counted: 12, byLocation: 5, earnedAt: '2026-11-01T10:00:00Z' });
+    expect(byLocationLine(m.byLocation, m.counted)).toBe('5 of 12 days are by location only.');
+    expect(byLocationLine(1, 12)).toBe('1 of 12 days is by location only.');
+    expect(byLocationLine(0, 12)).toBeNull();
+    // What the member reads as progress stays "10 of 10".
+    expect(progressLine(m, { workouts: 10 })).toMatch(/^10 of 10 workouts/);
+  });
+
+  it('F221: an offer that gives by itself says when the owner has to tap', () => {
+    expect(modeWords(true)).toBe('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.');
+    expect(modeWords(false)).toBe('The desk gives the days with one tap.');
   });
 
   it('the lines the list shows', () => {

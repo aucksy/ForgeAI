@@ -6,6 +6,7 @@
 
 import { decodeClaim } from './claimCode';
 import { diffDays } from './dates';
+import { t } from '../lang/lang';
 import type { Visit } from '../types';
 
 /** A code made more than this many days ago misses the newest workouts: ask for a new one. */
@@ -27,6 +28,8 @@ export type ClaimCheck =
       matched: number;
       atDesk: number;
       inApp: number;
+      /** F221: of the matched days, those with only a visit by location (they are in `inApp` too, like a QR visit). */
+      byLocation: number;
       /** The code is older than CODE_OLD_DAYS: the words say so. */
       old: boolean;
     }
@@ -42,13 +45,14 @@ const PROBLEM: Record<'length' | 'letter' | 'check', string> = {
 export function checkClaim(code: string, visits: readonly Visit[], today: string): ClaimCheck {
   const read = decodeClaim(code, today);
   if (!read.ok) return { ok: false, problem: PROBLEM[read.problem] };
-  // One check-in a day is enough; a desk check-in wins over an app one (the stronger proof).
-  const byDay = new Map<string, Visit['source']>();
+  // One check-in a day is enough; a desk check-in wins over an app one (the stronger proof), and any other one over a
+  // visit by location (F221).
+  const byDay = new Map<string, Visit>();
   for (const v of visits) {
     const had = byDay.get(v.visitedOn);
-    if (!had || (had !== 'desk' && v.source === 'desk')) byDay.set(v.visitedOn, v.source);
+    if (!had || (had.source !== 'desk' && v.source === 'desk') || (had.how === 'near' && v.how !== 'near')) byDay.set(v.visitedOn, v);
   }
-  const days = read.days.map((day) => ({ day, checkIn: byDay.get(day) ?? null }));
+  const days = read.days.map((day) => ({ day, checkIn: byDay.get(day)?.source ?? null }));
   const hit = days.filter((d) => d.checkIn !== null);
   return {
     ok: true,
@@ -57,6 +61,7 @@ export function checkClaim(code: string, visits: readonly Visit[], today: string
     matched: hit.length,
     atDesk: hit.filter((d) => d.checkIn === 'desk').length,
     inApp: hit.filter((d) => d.checkIn === 'app').length,
+    byLocation: read.days.filter((day) => byDay.get(day)?.how === 'near').length,
     old: diffDays(read.madeOn, today) > CODE_OLD_DAYS,
   };
 }
@@ -69,4 +74,10 @@ export function claimSummary(c: Extract<ClaimCheck, { ok: true }>): string {
     .filter(Boolean)
     .join(', ');
   return `${c.matched} of ${n} ${n === 1 ? 'workout matches' : 'workouts match'} a check-in${how && c.matched > 0 ? ` (${how})` : ''}.`;
+}
+
+/** F221: how many of the matched days are by location only, for the desk to read; null at 0. PURE. */
+export function claimLocationLine(n: number): string | null {
+  if (n <= 0) return null;
+  return n === 1 ? t('1 of these days is by location only.') : t('{n} of these days are by location only.', { n });
 }

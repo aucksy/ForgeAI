@@ -2499,4 +2499,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'We could not load this. Check your internet.': 'Yeh load nahi hua. Internet dekhein.',
   'In by location': 'Location se aaye',
   'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
+  // Workout code and workout offer: how many of the days are by location only.
+  '1 of these days is by location only.': 'Inmein se 1 din sirf location se hai.',
+  '{n} of these days are by location only.': 'Inmein se {n} din sirf location se hain.',
+  '1 of {total} days is by location only.': '{total} mein se 1 din sirf location se hai.',
+  '{n} of {total} days are by location only.': '{total} mein se {n} din sirf location se hain.',
+  'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
+  'When some of the days are by location only, the member waits under “Ready for reward” for your tap.':
+    'Agar kuch din sirf location se hain, to member “Ready for reward” mein aapke tap ka intezaar karega.',
+  'The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.':
+    'Member ka target poora hone par din apne aap mil jaate hain. Agar kuch din sirf location se hain, to aap ek tap se din dete hain.',
+  'Desk, QR poster and location': 'Desk, QR poster aur location',
+  'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
 };

@@ -94,7 +94,7 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
     },
     {
       name: 'Check-ins',
-      rows: [['Member', 'Member id', 'Date', 'Time', 'How'], ...s.visits.map((v) => [name(v.memberId), v.memberId, v.visitedOn, when(v.checkedInAt), v.source])],
+      rows: [['Member', 'Member id', 'Date', 'Time', 'How'], ...s.visits.map((v) => [name(v.memberId), v.memberId, v.visitedOn, when(v.checkedInAt), v.how === 'near' ? 'location' : v.source])],
     },
     {
       name: 'Enquiries',

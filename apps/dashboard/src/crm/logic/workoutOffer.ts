@@ -14,6 +14,7 @@
 import { countOf } from './plural';
 import { addDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { letterCount } from './messageWords';
+import { t } from '../lang/lang';
 
 export const OFFER_LIMITS = {
   workouts: { min: 4, max: 30, start: 10 },
@@ -65,6 +66,8 @@ export interface OfferMember {
   counted: number;
   deskDays: number;
   appDays: number;
+  /** F221: of the counted days, those with only a visit by location, undone ones too (0208). 0 from an older server. */
+  byLocation: number;
   left: boolean;
   earnedAt: number | null;
   givenAt: number | null;
@@ -146,6 +149,7 @@ export function offerMemberFromRow(raw: unknown): OfferMember | null {
     counted: int(raw.counted, 0),
     deskDays: int(raw.deskDays, 0),
     appDays: int(raw.appDays, 0),
+    byLocation: int(raw.byLocation, 0),
     left: raw.left === true,
     earnedAt: time(raw.earnedAt),
     givenAt: time(raw.givenAt),
@@ -234,6 +238,15 @@ export function progressLine(m: OfferMember, o: Pick<WorkoutOffer, 'workouts'>):
   return parts.join(' · ');
 }
 
+/**
+ * F221: "5 of 12 days are by location only.", beside "Give"; null at 0. `total` = the member's `counted`, also when it is
+ * more than the offer asks for. PURE.
+ */
+export function byLocationLine(n: number, total: number): string | null {
+  if (n <= 0) return null;
+  return n === 1 ? t('1 of {total} days is by location only.', { total }) : t('{n} of {total} days are by location only.', { n, total });
+}
+
 /** "Extended free by 3 days (reward) · automatic · new last day 3 Dec 2026". PURE. */
 export function givenLine(m: OfferMember): string {
   const days = m.givenDays ?? 0;
@@ -249,7 +262,10 @@ export function countsLine(o: Pick<WorkoutOffer, 'joined' | 'ready' | 'given'>):
 }
 
 export function modeWords(autoGive: boolean): string {
-  return autoGive ? 'The days are given by themselves when a member qualifies.' : 'The desk gives the days with one tap.';
+  // F221: the server never gives days by itself when one of them is by location only (0208, BY_LOCATION).
+  return autoGive
+    ? t('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.')
+    : 'The desk gives the days with one tap.';
 }
 
 /** How many rewards wait for the desk across the offers. PURE. */

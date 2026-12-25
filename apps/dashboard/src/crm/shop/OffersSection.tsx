@@ -15,10 +15,12 @@ import { countOf } from '../logic/plural';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth, useCan } from '../auth/AuthProvider';
+import { t } from '../lang/lang';
 import { addDays, formatDay } from '../logic/dates';
 import {
   OFFER_LIMITS,
   STATE_WORDS,
+  byLocationLine,
   canGive,
   checkDraft,
   countsLine,
@@ -284,7 +286,7 @@ function StartOfferForm({
         value={draft.countAppCheckins ? 'both' : 'desk'}
         onChange={(v) => set({ countAppCheckins: v === 'both' })}
         options={[
-          { value: 'both', label: 'Desk and QR poster' },
+          { value: 'both', label: t('Desk, QR poster and location') },
           { value: 'desk', label: 'Desk only' },
         ]}
       />
@@ -295,8 +297,9 @@ function StartOfferForm({
       </div>
       <p style={{ ...quiet, marginTop: space.sm }}>
         {draft.autoGive
-          ? 'When a member reaches the target, the days are added to their plan at once. You see it in the list and on their page, and you can take it back.'
-          : 'When a member reaches the target, they show as “Ready for reward”. The owner or the front desk gives the days with one tap.'}{' '}
+          ? 'When a member reaches the target, the days are added to their plan at once. You see it in the list and on their page, and you can take it back. '
+          : 'When a member reaches the target, they show as “Ready for reward”. The owner or the front desk gives the days with one tap. '}
+        {draft.autoGive && `${t('When some of the days are by location only, the member waits under “Ready for reward” for your tap.')} `}
         No receipt and no GST: free days are not a sale.
       </p>
 
@@ -396,7 +399,7 @@ function OfferCard({
       <div style={{ fontFamily: font.display, fontSize: 17, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{offer.title}</div>
       <p style={{ ...quiet, marginTop: 4, fontSize: 14, color: color.ink }}>{countsLine(offer)}</p>
       <p style={{ ...quiet, marginTop: 4 }}>
-        {modeWords(offer.autoGive)} {offer.countAppCheckins ? 'Desk and QR poster check-ins count.' : 'Only desk check-ins count.'}
+        {modeWords(offer.autoGive)} {offer.countAppCheckins ? t('Desk, QR poster and location check-ins count.') : 'Only desk check-ins count.'}
       </p>
       {owner && runningNow && (
         <div style={{ marginTop: space.md }}>
@@ -443,6 +446,13 @@ function OfferCard({
                 {m.givenAt !== null && <div style={{ ...quiet, marginTop: 4, fontSize: 12, color: color.goodText }}>{givenLine(m)}</div>}
                 {state === 'takenBack' && m.undoneByName && (
                   <div style={{ ...quiet, marginTop: 4, fontSize: 12 }}>{`Taken back by ${m.undoneByName}.`}</div>
+                )}
+                {/* F221: before free days are given, the owner and the desk read how many days are by location only. */}
+                {canGive(m, owner) && m.byLocation > 0 && (
+                  <div data-testid="offer-by-location" style={{ ...quiet, marginTop: space.sm, color: color.ink }}>
+                    {byLocationLine(m.byLocation, m.counted)}
+                    {offer.autoGive && <div>{t('Please look, then tap Give.')}</div>}
+                  </div>
                 )}
                 {(canGive(m, owner) || (owner && m.givenAt !== null)) && (
                   <div style={{ marginTop: space.sm, display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
