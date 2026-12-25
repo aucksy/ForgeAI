@@ -5,12 +5,12 @@ Member states (new, unverified, paused, signed out) do not apply: no member gets
 ## ADDED Requirements
 
 ### Requirement: A normal iPhone upload stays as it is
-An upload with `watch` off, or with no input at all, SHALL build, sign and send the same iPhone app with the same steps as before this change. New SHALL be only three things: the build number is the run number, a re-run of the job `upload` stops, and a warning.
+An upload with `watch` off, or with no input at all, SHALL build, sign and send the same iPhone app with the same steps as before this change. New SHALL be only four things: the build number is the run number, a re-run of the job `upload` stops, a warning, and a stop when the watch app is inside before its public release.
 
 #### Scenario: still works: the normal iPhone upload
 - **WHEN** `ios-release.yml` starts with no input, as `release.py` does, or with `watch` = `off`
 - **THEN** the steps of before run in the same order with the same conditions, the export options are the same byte for byte, and the app has no watch app, no `MettleUpWatchLink` and no mark "internal only"
-- **AND** the only new steps stop a re-run, write the build number, read it back, and warn
+- **AND** the only new steps stop a re-run, write the build number, read it back, warn, and look that no watch app is inside
 - **AND** a refusal of the iPhone release check stops the run as before
 
 #### Scenario: still works: a waiting normal upload
@@ -23,7 +23,8 @@ An upload with `watch` off, or with no input at all, SHALL build, sign and send 
 
 #### Scenario: still works: the beta review for "Friends test"
 - **WHEN** Apple has 0.87.0 (1) and the newer watch build 0.87.0 (57), and the beta review of 0.87.0 starts
-- **THEN** it takes 0.87.0 (1)
+- **THEN** it takes 0.87.0 (1), also when Apple did not set the mark on 57
+- **AND** when GitHub does not give the list of watch runs, it ends red and sends nothing
 - **AND** reading only and the change of the public link limit work as before
 
 #### Scenario: still works: the other script tests
@@ -72,6 +73,10 @@ With `watch` = `try` the workflow SHALL build the iPhone app with the watch app 
 #### Scenario: a check cannot be read in a try
 - **WHEN** `watch` = `try` runs and Apple or GitHub gives an error for a check before the app name
 - **THEN** the run warns and goes on; with `watch` = `upload` it stops
+
+#### Scenario: the export could change the live iPhone app
+- **WHEN** `watch` = `try` or `upload` runs, and the app id `com.mettleup.app` lacks a right that `app.json` asks for, or Apple does not say which rights it has
+- **THEN** the run stops before the Mac and before the app name is made, and names what is missing
 
 #### Scenario: Apple refuses the app name
 - **WHEN** the key may not make the name `com.mettleup.app.watchkitapp`
@@ -140,8 +145,21 @@ A test build with the watch app SHALL reach one tester, Aakash, and SHALL NOT be
 - **THEN** the beta review ends with "no processed build" and gives nothing to anybody
 
 #### Scenario: the beta review while a watch build is not checked
-- **WHEN** a watch build was sent and its last job is not green
-- **THEN** the beta review stops before it sends anything, and names the job to start again
+- **WHEN** a watch build was sent and the step `mark` of its last job is not green
+- **THEN** the beta review stops before it sends anything, and gives the command that starts only that job again
+- **AND** when `mark` is green and only the group or the tester failed, the beta review goes on
+
+#### Scenario: Apple refuses the watch build
+- **WHEN** Apple calls the build failed or invalid
+- **THEN** the last job warns and ends green, nobody can install the build, and the beta review of the normal app goes on
+
+#### Scenario: the last job ends red
+- **WHEN** the check of the mark, the group or the tester ends red and the build is not switched off
+- **THEN** the log says that build N may be at Apple and is not checked, with the command that starts only this job again
+
+#### Scenario: an older watch build is still on without the mark
+- **WHEN** `watch` = `upload` starts and Apple has such a build
+- **THEN** the run stops before the Mac and names its number
 
 ### Requirement: He is told before the watch app goes
 A normal upload SHALL warn when a watch test build was sent before.

@@ -5,7 +5,7 @@
 
 **I need two yeses and two short facts from you. Each one can be read alone. Nothing of this plan goes to Apple before them.**
 
-**Question 1, a second app name in your Apple account.** An Apple Watch app needs its own name in your Apple developer account, beside the name of the iPhone app. Apple signs no watch app without it. The name is `com.mettleup.app.watchkitapp`, and it shows there as "MettleUp Watch". Why now: the signing can then be tried one time, with nothing sent to anybody.
+**Question 1, a second app name in your Apple account.** An Apple Watch app needs its own name in your Apple developer account, beside the name of the iPhone app. Apple signs no watch app without it. The name is `com.mettleup.app.watchkitapp`, and it shows there as "MettleUp Watch". Why now: the signing can then be tried one time, with nothing sent to anybody. The try also lets Apple make the signing papers (profiles, and a certificate if one is missing) for both apps, the watch app and the iPhone app.
 - A: Yes, make it. It costs no money, and no member sees it. Take it as a name that stays in the account.
 - B: No. Then there is no Apple Watch app.
 - My pick: A.
