@@ -321,7 +321,7 @@ list picture. No row, name, step or search word changes, so the library version 
 - Older, had steps only (6): `cable_woodchop`, `curtsy_lunge`, `incline_y_raise`, `kneeling_cable_pulldown`, `kneeling_cable_triceps_extension`, `single_arm_cable_preacher_curl`
 - New in this change (4): `cable_side_bend`, `neutral_grip_lat_pulldown`, `single_arm_machine_row`, `single_arm_rope_pushdown`
 
-**The picture numbers. This table wins over the numbers of D5, D8, D9 and "Who sees what", which were written before these 21.**
+**The picture numbers with these 21. This table wins over the numbers of D5, D8, D9 and "Who sees what". The table of D11 (19 more) is newer and wins over this one.**
 | | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
 |---|---|---|---|---|
 | Exercises in the library | 422 | 421 | 422 | 421 |
@@ -337,6 +337,33 @@ list picture. No row, name, step or search word changes, so the library version 
 **A phone test that this breaks.** `qa/phase2-c.yaml` proves the drawing credit on Zottman Curl, which now has our picture and no credit. It moves to Stomach Vacuum,
 one of the 14 that keep the line drawing (the tool cannot draw a belly that pulls in, so it stays longest). A unit test reads the name from that flow and is red
 as soon as the exercise gets a picture, so the next batch finds it before a cloud run does.
+
+## D11. 19 more own pictures (added 25 Dec 2026)
+Made the same way as the 21 of D10 (look D, cloud Blender, Rs 0, no outside source; start, end and list picture). No row, name, step or search word changes, so the
+library version stays 3. Source folders: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready-4/` (4, Smith machine), `ready-5/` (8, free weights), `ready-6/` (7, plate-loaded).
+
+- Older, had the old grey line drawing (8): `behind_the_head_skull_crusher`, `jm_press`, `reverse_grip_bench_press`, `seated_dumbbell_calf_raise`, `smith_machine_deadlift`,
+  `smith_machine_good_morning`, `smith_machine_incline_press`, `standing_barbell_overhead_extension`
+- Older, had steps only (5): `iso_lateral_chest_press`, `iso_lateral_high_row`, `meadows_row`, `reverse_preacher_curl`, `trap_bar_shrug`
+- New in this change (6): `pendulum_squat`, `plate_loaded_decline_chest_press`, `plate_loaded_incline_chest_press`, `plate_loaded_shoulder_press`, `smith_machine_close_grip_bench_press`,
+  `v_squat_machine`
+
+**The picture numbers. This table wins over every older one (D5, D8, D9, D10, "Who sees what").** Counted from the library, `repdb-match.json` (276), our own pictures (102 + 19 = 121) and `media.ts`.
+| | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
+|---|---|---|---|---|
+| Exercises in the library | 422 | 421 | 422 | 421 |
+| New pictures (29 to 31 of D9, 21 of D10, and 19) | 71 | 70 | 70 | 69 |
+| Of these start and end / single | 58 / 13 | 57 / 13 | 57 / 13 | 56 / 13 |
+| With the current pictures | 399 | 398 | 398 | 397 |
+| Without | 23 | 23 | 24 | 24 |
+| Old grey line drawing / steps only | 6 / 17 | 6 / 17 | 6 / 18 | 6 / 18 |
+| Still to draw: part 2 / part 3 | 7 / 16 | 7 / 16 | 8 / 16 | 8 / 16 |
+
+10 of the 19 were on the list of part 2 and 9 on the list of part 3. Of the 19 new exercises, 18 now have a picture; only Single-Leg Seated Leg Curl shows steps only.
+
+**The phone tests that this breaks.** Two flows prove "no picture frame" on an exercise that now has our picture. `qa/uat-rel-pics-own.yaml`: Iso-Lateral Chest Press -> Swimming (the tracker
+says it stays with steps only, so it stays longest). `qa/uat-rel-new-exercises.yaml`, step 5: V-Squat Machine -> Single-Leg Seated Leg Curl, the last new exercise with steps only. A unit test
+reads the names from both flows and is red as soon as one of them gets a picture. The drawing credit stays on Stomach Vacuum, one of the 6 that keep the line drawing.
 
 ## Impact map
 

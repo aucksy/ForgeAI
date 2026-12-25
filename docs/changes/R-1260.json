@@ -70,6 +70,7 @@
     "openspec/changes/exercises-and-pictures/proposal.md",
     "openspec/changes/exercises-and-pictures/specs/exercise-library/spec.md",
     "openspec/changes/exercises-and-pictures/tasks.md",
+    "scripts/ci/ci_scope.py",
     "scripts/ci/qa_shards.py",
     "scripts/ci/test_release_checks.py",
     "scripts/ci/update_proof.py",

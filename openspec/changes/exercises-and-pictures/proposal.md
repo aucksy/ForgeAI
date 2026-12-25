@@ -16,7 +16,8 @@ image that is there for all".
   name because your own machine is plate-loaded too. On this one you stand, and it has no chest pad.
 - 29 exercises get pictures: 21 that are in the app today without them, and 8 of the new ones. 16 of the 29 show a start and
   an end picture. The other 13 show one picture.
-- 21 more exercises, like Zottman Curl and Cable Shrug, get start and end pictures that we drew ourselves (25 Dec 2026, Rs 0). So 50 get pictures in all, and the numbers below count them.
+- 21 more exercises, like Zottman Curl and Cable Shrug, get start and end pictures that we drew ourselves (25 Dec 2026, Rs 0).
+- 19 more, like Pendulum Squat, V-Squat Machine and Smith Machine Deadlift, get our own start and end pictures too (25 Dec 2026, Rs 0). So 69 get pictures in all, and the numbers below count them.
 - The steps of the 19 were compared with trainer guides. They now also say when to set the safety stops, when to lock the machine and
   when to fasten the belt.
 - Under that one picture, ten exercises that you do while moving (running, rope, bike and so on) say "During the exercise".
@@ -25,18 +26,18 @@ image that is there for all".
 - A member who updates keeps every workout, routine and own exercise. They also keep their rest times, their hidden
   exercises and their "never give me" list.
 
-**What this part does not finish.** You asked for a picture on every exercise. After this part, 43 of the 421 still have no
-start and end picture. 14 of those 43 show the old grey line drawing, and the other 29 show written steps only. Part 2 draws
-18 of the 43, and Standing T-Bar Row Machine. Part 3 covers the other 25, which are older exercises. Swimming is one of the 25, and the tracker says it stays
+**What this part does not finish.** You asked for a picture on every exercise. After this part, 24 of the 421 still have no
+start and end picture. 6 of those 24 show the old grey line drawing, and the other 18 show written steps only. Part 2 draws
+8 of the 24, and Standing T-Bar Row Machine. Part 3 covers the other 16, which are older exercises. Swimming is one of the 16, and the tracker says it stays
 with steps only.
 
 | | Today | After part 1 |
 |---|---|---|
 | Exercises | 402 | 421 |
-| With the current pictures (start and end, or one picture) | 328 | 378 |
-| Without the current pictures | 74 | 43 |
-| Of these: old grey line drawing and steps | 26 | 14 |
-| Of these: written steps only | 48 | 29 |
+| With the current pictures (start and end, or one picture) | 328 | 397 |
+| Without the current pictures | 74 | 24 |
+| Of these: old grey line drawing and steps | 26 | 6 |
+| Of these: written steps only | 48 | 18 |
 
 **If a T-bar picture is not ready in time,** the other exercises do not wait for it. Your machine stays in the app in every case, first
 in the search. Without its picture it shows written steps only, as today, until the next part. Standing T-Bar Row Machine is new, so
@@ -47,10 +48,10 @@ still come before the change lands. The table shows every case.
 
 | Pictures that are ready | Exercises | New pictures | With the current pictures | Without |
 |---|---|---|---|---|
-| Both | 422 | 52 | 380 | 42 |
-| Only your machine (chest-supported) | 421 | 51 | 379 | 42 |
-| Only the standing machine | 422 | 51 | 379 | 43 |
-| None of the two | 421 | 50 | 378 | 43 |
+| Both | 422 | 71 | 399 | 23 |
+| Only your machine (chest-supported) | 421 | 70 | 398 | 23 |
+| Only the standing machine | 422 | 70 | 398 | 24 |
+| None of the two | 421 | 69 | 397 | 24 |
 
 **The 20 exercises of the list, in the order you saw** (19 come now, Standing T-Bar Row Machine comes with its picture; Standing T-Bar Row Machine stood first, as
 "Plate-Loaded T-Bar Row", because we thought it was your machine; its place means nothing now)**:** Standing T-Bar Row Machine, Plate-Loaded Shoulder Press, Plate-Loaded Incline
@@ -62,7 +63,7 @@ Shoulder Press, Pendulum Squat, EZ Bar Upright Row, Neutral-Grip Lat Pulldown, P
 **One change to the list you saw:** High-to-Low Cable Fly is out because the app already has it as Cable Fly, so Smith Machine
 Front Squat takes place 12: it is missing, most gyms have the machine, and its pictures are ready.
 
-**Cost.** No money. The app grows by about 0.8 MB (an estimate; the 21 own pictures are 0.36 MB of it, measured). You try one test app before it goes further.
+**Cost.** No money. The app grows by about 1.2 MB (an estimate; the 40 own pictures are 0.75 MB of it, measured). You try one test app before it goes further.
 
 **What can go wrong**
 - The update changes the exercise list that is saved on the phone. If that step fails, the phone keeps the old list and tries
@@ -80,7 +81,7 @@ Front Squat takes place 12: it is missing, most gyms have the machine, and its p
   suggests it, and the chat coach picks it only when the words say neck or behind.
 
 **One question for you: how should the picture of the Chest-Supported T-Bar Row look?** This is the machine at your gym. It has no picture yet,
-so we draw one. The 378 exercises with a current picture all have the same dark style.
+so we draw one. The 397 exercises with a current picture all have the same dark style.
 - **A: the same dark style.** It fits the other pictures in the list. It costs no money.
 - **B: the new colour style, on this one picture only.** The working muscles are in colour on a white background, so they are easy to see. But it
   looks different from all the others, and it needs extra work first, so the picture can come later. It costs no money.
@@ -96,7 +97,7 @@ loaded" does not find it. The 19 are useful even before every picture is drawn.
 
 | Who | What they see |
 |---|---|
-| Member, new or updated | 421 exercises, 50 more with pictures, better search. 43 have no current picture: 14 show the old grey line drawing, 29 show steps only |
+| Member, new or updated | 421 exercises, 69 more with pictures, better search. 24 have no current picture: 6 show the old grey line drawing, 18 show steps only |
 | Member on an older version | The same app as before, until they update |
 | Trainer, owner, staff | The same exercise list in the gym panel as today. They can type a new name as the member's own exercise, as today |
 | Website visitor | "421" in place of "402", once the new version is public on Play and out on iPhone |
@@ -147,8 +148,8 @@ words "t bar machine" and "plate loaded t bar row" for the chest-supported machi
 
 ## Out of scope
 
-- Part 2: 18 own drawings (11 older exercises and 7 of the new ones), and Standing T-Bar Row Machine with its picture.
-- Part 3: the 25 older exercises that still have no current picture.
+- Part 2: 8 own drawings (7 older exercises and 1 of the new ones), and Standing T-Bar Row Machine with its picture.
+- Part 3: the 16 older exercises that still have no current picture.
 - The other 66 exercises of F597.
 - The trainers' list and the "busy machines" count for the 19. One small later change, when at least 80% of active phones
   have the new version. The main manager decides from the version count.

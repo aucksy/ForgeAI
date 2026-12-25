@@ -156,16 +156,16 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
   without our picture
 
 ### Requirement: Exercises show how to do them with start and end pictures
-50 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the 17 older and 4 new ones with our own
-pictures listed in design D10. The pictures of the Chest-Supported T-Bar Row and the Standing T-Bar Row Machine are late. 378 of 421
-exercises then have a picture. Of the other 43, the 14 older ones with the old grey line drawing SHALL keep it, and 29 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
+69 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the 30 older and 10 new ones with our own
+pictures listed in design D10 and D11. The pictures of the Chest-Supported T-Bar Row and the Standing T-Bar Row Machine are late. 397 of 421
+exercises then have a picture. Of the other 24, the 6 older ones with the old grey line drawing SHALL keep it, and 18 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
 
 #### Scenario: a new picture pair
 - **WHEN** a member opens Smith Machine Romanian Deadlift
 - **THEN** the first picture shows the man standing tall with the label "Start", and the second shows him bent with "End"
 
 #### Scenario: an exercise that had no picture shows its own start and end picture
-- **WHEN** a member opens Zottman Curl, or any of the 21 exercises in design D10, online or offline
+- **WHEN** a member opens Zottman Curl or Iso-Lateral Chest Press, or any other of the 40 exercises in design D10 and D11, online or offline
 - **THEN** the page shows our own picture of the start with the label "Start" and our own picture of the end with the label "End"
 - **AND** the exercise list shows the small picture of the same man, not the old grey line drawing
 - **AND** the exercise pop-up shows both pictures in turn, a screen reader says "Moving demo of the exercise", and there is no drawing credit
@@ -183,7 +183,7 @@ exercises then have a picture. Of the other 43, the 14 older ones with the old g
 - **THEN** that exercise is not in the library yet, and the other 19 new exercises are
 
 #### Scenario: negative: an exercise without pictures
-- **WHEN** a member opens Iso-Lateral Chest Press or V-Squat Machine
+- **WHEN** a member opens Swimming or Single-Leg Seated Leg Curl
 - **THEN** the page shows the written steps and no picture frame
 
 #### Scenario: the weight in the picture is in the steps
