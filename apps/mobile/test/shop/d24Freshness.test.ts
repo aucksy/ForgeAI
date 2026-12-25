@@ -146,7 +146,7 @@ describe('R-763 gym reminders follow the age of what the gym said', () => {
     const out = planGymReminders(input({ plan: t - 72 * H, dates: t - H, offer: t - H }));
     expect(out.reminders.map((r) => `${r.day} ${r.kase}`)).toEqual(['2026-11-10 birthday']);
     // Not written as sent: a fresh read can still set it.
-    expect(out.sent['away:2026-10-05']).toBeUndefined();
+    expect(out.sent['away:2026-10-05:m1']).toBeUndefined();
   });
 
   it('the last visit read 3 days ago: "we miss you" waits for a fresh read; the plan reminders stand', () => {
@@ -341,6 +341,8 @@ const ALLOWED: Record<string, string> = {
   'tracker/phone/widgets.ts': 'the "Gym right now" widget labels the age of what it shows',
   'onboarding/eraseDevice.ts': 'deletes the copies',
   'shop/deskAskFront.ts': 'R-1082: the kept copy only says a desk request waits; the answer it acts on is a fresh server read',
+  'shop/InviteScreen.tsx': 'R-1131 F477: the kept copy only says a desk request waits; the answer it acts on is a fresh server read',
+  'onboarding/gymFirstApi.ts': 'R-1131 F477: replaces a kept "your request waits" with a fresh server read; nothing is shown from it',
 };
 
 describe('R-763 family guard: every reader of a kept gym copy uses the one rule', () => {

@@ -157,7 +157,7 @@ J-F-server-505-01 | type 1 | system | Night: the HQ Worker runs its nightly clea
   s1 see: The three QA gyms and all their rows are gone
   s1 see: One HQ log line lists their codes and names and the count 3
   s1 not: A QA gym made less than 1 day ago deleted
-  s1 not: The client gym DAB8DE touched
+  s1 not: The client gym touched
 J-F-server-505-02 | type 3 | system | Gyms named "Qa Fitness", "QAFit", "QA Fitness Studio" (a real paying gym, 3 months old) and a QA gym made 2 hours ago
   s1 see: "Qa Fitness", "QAFit" and the 2-hour-old QA gym stay
   s1 not: A real gym whose owner named it "QA ..." deleted with its members and money records

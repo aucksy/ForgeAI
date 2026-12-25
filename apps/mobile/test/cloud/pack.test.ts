@@ -30,6 +30,7 @@ import {
   packWorkout,
   parseRef,
   ROUTINE_FROM_ID,
+  SET_DETAIL_VERSION,
   splitMeasurementId,
   trimEnd,
   unpackBodyWeight,
@@ -106,6 +107,13 @@ describe('workouts', () => {
     // A heavy day (60 sets) still fits a row many times over.
     const heavy = Array.from({ length: 60 }, (_, i) => set('bench', i + 1, 100, 5, { note: 'felt strong today' }));
     expect(packWorkout(SESSION, heavy, refOf).length).toBeLessThan(MAX_PACKED_CHARS / 8);
+  });
+
+  // R-1132 D3: a new place in a set needs a new SET_DETAIL_VERSION, else phones that update keep the poorer workout.
+  it('a set has 13 places at set detail version 1', () => {
+    const full = set('bench', 1, 100, 5, { machine_level: 3 });
+    const packed = JSON.parse(packWorkout(SESSION, [full], refOf)) as [[string, unknown[][]][]];
+    expect([SET_DETAIL_VERSION, packed[0][0][1][0].length]).toEqual([1, 13]);
   });
 
   it('comes back exactly: every set field, the order, the cards and supersets', () => {

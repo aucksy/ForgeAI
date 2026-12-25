@@ -45,8 +45,8 @@
       "evidence": "server tests through the real handlers and a real SQLite: run 51499164454 and, on top of the newest sign-in code, run 51561997896 (HQ 446 of 446, panel 694 of 695; the one left reads a file that the test place does not hold). The live look at the pages follows after the deploy"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Gym panel version 551671e4 (24 Dec 2026, 23:30 IST), his yes \"1A 2A 3A\" (24 Dec 2026, 16:37 IST). The pages open; a script with hundreds of forms was tried in the cloud only."
     }
   },
   "escapes": [],

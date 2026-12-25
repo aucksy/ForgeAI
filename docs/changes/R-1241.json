@@ -92,8 +92,8 @@
       "evidence": "openspec/changes/id-numbers-stay-out/verify.md: 18 of 18 scenarios PASS, each with its test by name (aiImport, importMembers, importFixtures, legalPages, whatsNew, aiMatch). This card reaches main only through land/id-numbers-2, and the robot moves main only when its CI run is green."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Gym panel and websites version eb702ab1 (24 Dec 2026, 22:45 IST); his yes \"1A 2A\" (24 Dec 2026, 20:44 IST). Read live at 23:16 IST in the test gym with a made-up file: the ID column is not taken, and each of 3 rows says that an ID number was left out (Hindi digits, a PAN with spaces, plain). Nothing was saved, so task 2.1 (the saved note) stays open."
     }
   },
   "escapes": []

@@ -21,22 +21,24 @@ interface Box {
   props: string;
 }
 
-/** Every `<TextInput ... />` in every .tsx under src/, with the text of its props. */
+/** Every `<TextInput ... />` in one file's text, with the text of its props. */
+function textInputsIn(file: string, text: string): Box[] {
+  const out: Box[] = [];
+  const re = /<TextInput\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const end = text.indexOf('/>', m.index);
+    out.push({ file, line: text.slice(0, m.index).split('\n').length, props: text.slice(m.index, end) });
+  }
+  return out;
+}
+
+/** Every `<TextInput ... />` in every .tsx under src/. */
 function allTextInputs(): Box[] {
   const files = (readdirSync(SRC, { recursive: true }) as string[])
     .map((f) => f.split('\\').join('/'))
     .filter((f) => f.endsWith('.tsx'));
-  const out: Box[] = [];
-  for (const file of files) {
-    const text = readFileSync(path.join(SRC, file), 'utf8');
-    const re = /<TextInput\b/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text))) {
-      const end = text.indexOf('/>', m.index);
-      out.push({ file, line: text.slice(0, m.index).split('\n').length, props: text.slice(m.index, end) });
-    }
-  }
-  return out;
+  return files.flatMap((file) => textInputsIn(file, readFileSync(path.join(SRC, file), 'utf8')));
 }
 
 /** The values of the props a reader or a test sees: placeholder, accessibilityLabel, label, testID. */
@@ -98,6 +100,64 @@ describe('R-1081 F427: every phone box in the app uses phoneBoxProps()', () => {
     const call = text.slice(start, text.indexOf('})', start));
     expect(call).toContain('...phoneBoxProps()');
     expect(call).not.toMatch(/\b(keyboardType|autoComplete|textContentType):/);
+  });
+});
+
+/**
+ * What is wrong with a phone box's "Done" bar, or null. `before` = the file's text up to the box. The box must be the
+ * child of <WithPadDone> and take its `barId`: a name of its own, or a bar of its own, loses the bar the second time the
+ * page opens (iPhone run 51547634224).
+ */
+function doneBarFault(before: string, props: string): string | null {
+  if (!/<WithPadDone screen="[a-z-]+"(?: testID="[a-z-]+")?>\s*\{\(barId\) =>\s*\(?\s*$/.test(before)) return 'the box is not in <WithPadDone>';
+  if (!/\binputAccessoryViewID(?:=\{barId\}|: barId,)/.test(props)) return 'the box does not take barId';
+  return null;
+}
+
+describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has no key that closes it)', () => {
+  const read = (file: string): string => readFileSync(path.join(SRC, file), 'utf8');
+  /** One file's phone boxes with what is wrong with each. */
+  const faultsIn = (file: string, text: string): string[] =>
+    [...text.matchAll(/<TextInput\b/g)].flatMap((m) => {
+      const [box] = textInputsIn(file, text.slice(m.index));
+      if (!isPhoneBox(box)) return [];
+      const fault = doneBarFault(text.slice(0, m.index), box.props);
+      return fault ? [`${file}:${text.slice(0, m.index).split('\n').length}: ${fault}`] : [];
+    });
+  const files = [...new Set(allTextInputs().filter(isPhoneBox).map((b) => b.file))];
+
+  it('each phone TextInput stands in <WithPadDone> and takes its barId', () => {
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    expect(files.flatMap((f) => faultsIn(f, read(f)))).toEqual([]);
+  });
+
+  it("Profile's mobile number box (drawn by its box() helper) too", () => {
+    const text = read('components/settings/ProfileCard.tsx');
+    const at = text.indexOf("box('phone'");
+    expect(at).toBeGreaterThan(0);
+    const props = text.slice(at, text.indexOf('})', at));
+    expect(props).toContain('...phoneBoxProps()');
+    expect(doneBarFault(text.slice(0, at), props)).toBeNull();
+  });
+
+  it('no screen draws a bar of its own, and each names itself', () => {
+    const all = (readdirSync(SRC, { recursive: true }) as string[])
+      .map((f) => f.split('\\').join('/'))
+      .filter((f) => f.endsWith('.tsx') && f !== 'components/NumberPadDone.tsx');
+    expect(all.filter((f) => /<InputAccessoryView\b/.test(read(f)))).toEqual([]);
+    const screens = all.flatMap((f) => [...read(f).matchAll(/<WithPadDone screen="([a-z-]+)"/g)].map((m) => m[1]));
+    expect(screens.length).toBe(files.length + 1);
+    expect(new Set(screens).size).toBe(screens.length);
+  });
+
+  it('negative: a phone box without the shared part, or with a fixed name as before, is caught', () => {
+    const open = '<WithPadDone screen="new">{(barId) => (';
+    expect(faultsIn('new.tsx', '<TextInput {...phoneBoxProps()} />')).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    expect(faultsIn('new.tsx', '<TextInput keyboardType="phone-pad" />')).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    const old = "<TextInput {...phoneBoxProps()} inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('new') : undefined} />";
+    expect(faultsIn('new.tsx', `${old}<NumberPadDone id={doneBarId('new')} />`)).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    expect(faultsIn('new.tsx', `${open}${old})}</WithPadDone>`)).toEqual(['new.tsx:1: the box does not take barId']);
+    expect(faultsIn('new.tsx', `${open}<TextInput {...phoneBoxProps()} inputAccessoryViewID={barId} />)}</WithPadDone>`)).toEqual([]);
   });
 });
 

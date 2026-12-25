@@ -134,6 +134,19 @@ export function takePendingInvite(): string | null {
   return c;
 }
 
+/**
+ * join-one-journey F477 (cause b): this gym's join is made, or its page is open: the waiting code of the same gym goes,
+ * also when only the phone's storage still holds it (after a restart), so the old link never opens the page again. The
+ * code of another gym and a waiting check-in stay. Returns the code it dropped, else null. Never throws.
+ */
+export async function finishInvite(code: string): Promise<string | null> {
+  await restorePendingLinks();
+  if (pending?.toUpperCase() !== code.trim().toUpperCase()) return null;
+  const dropped = takePendingInvite();
+  await saving;
+  return dropped;
+}
+
 // QR self check-in (15 Oct 2026): a check-in poster (/c/CODE) scanned on a phone not set up yet is
 // kept the same way, and its "Check in at <gym>" screen opens once the welcome flow is done.
 let pendingCheckIn: string | null = null;

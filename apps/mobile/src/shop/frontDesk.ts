@@ -115,7 +115,8 @@ export function notOnListButtons(a: NotOnListAnswer | null, under18: boolean): N
  */
 export type AskDeskAnswer =
   | { ok: true; linked: boolean; joinWaiting?: boolean }
-  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
+  /** join-one-journey F475: OFFLINE = never reached a server; NO_ANSWER = too slow; GONE = the gym removed this join. */
+  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'NO_ANSWER' | 'GONE' | 'OTHER' };
 
 const ASK_ERRORS = ['NO_PROOF', 'GYM_CLOSED', 'TOO_MANY', 'DECLINED'] as const;
 
@@ -221,9 +222,9 @@ export const FRONT_DESK_WORDS = {
   askFailed: 'We could not send your request. Please try again.',
   askGymClosed: (gym: string) => `${gym.trim() || 'Your gym'} cannot take requests in the app right now. Please talk to the front desk.`,
   askTooMany: 'You have sent this request many times today. Please talk to the front desk.',
-  askedLines: (gym: string) => [`We sent your name and number to the ${gym.trim() || 'gym'} desk.`, 'You will see it here as soon as they reply.'],
+  askedLines: (gym: string) => [`We sent your name and number to the ${gym.trim() || 'gym'} desk.`, 'Their reply will show here.'],
   deskAskTitle: (gym: string) => `Your request is with the ${gym.trim() || 'gym'} desk`,
-  deskAskLine: 'We sent your name and number to the desk. You will see it here as soon as they reply.',
+  deskAskLine: 'We sent your name and number to the desk. Their reply will show here.',
   useAnother: 'Use a different number',
   askDeclinedTitle: (gym: string) => `${gym.trim() || 'Your gym'} could not find your membership`,
   // When "Become a member" is not shown (the gym takes no members online, or the Gym tab): only the first sentence.
