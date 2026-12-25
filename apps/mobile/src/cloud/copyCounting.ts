@@ -9,6 +9,7 @@
  *   here  how this phone counted and logged each exercise at the last look, null where it equals the library of this app
  *         version. Only a difference to it is a change of the member. A setting taken from the account is written here at
  *         once, so a phone that only received it never counts as the one that changed it.
+ *   unsent  the refs of `list` whose change on this phone has not reached the account yet (joinWithAccount).
  *
  * Two lists are joined per exercise, the newest change wins (joinLists). A bring-back uses the list only for exercises
  * without sets on this phone (takeCounting). Every function runs inside the caller's job in the app's write queue.
@@ -32,6 +33,7 @@ export interface CountingBook {
   list: CountingRow[];
   /** By library key. */
   here: Record<string, Setting>;
+  unsent: string[];
 }
 
 interface LibraryRow {
@@ -72,7 +74,7 @@ export async function keysWithSets(tx: Tx): Promise<Set<string>> {
 function parseBook(raw: string | null | undefined): CountingBook | null {
   if (!raw) return null;
   try {
-    const v = JSON.parse(raw) as { list?: unknown; here?: unknown } | null;
+    const v = JSON.parse(raw) as { list?: unknown; here?: unknown; unsent?: unknown } | null;
     const list = unpackCounting(JSON.stringify(v?.list ?? null));
     if (!v || !list || typeof v.here !== 'object' || v.here === null || Array.isArray(v.here)) return null;
     const here: Record<string, Setting> = {};
@@ -80,14 +82,15 @@ function parseBook(raw: string | null | undefined): CountingBook | null {
       if (!Array.isArray(s)) return null;
       here[key] = [typeof s[0] === 'string' ? s[0] : null, typeof s[1] === 'string' ? s[1] : null];
     }
-    return { list, here };
+    return { list, here, unsent: Array.isArray(v.unsent) ? v.unsent.filter((r): r is string => typeof r === 'string') : [] };
   } catch (e) {
     console.warn('[cloud copy] the list of how library exercises count could not be read on this phone; it is made again', e);
     return null;
   }
 }
 
-const bookText = (book: CountingBook): string => `{"list":${packCounting(book.list)},"here":${JSON.stringify(book.here)}}`;
+const bookText = (book: CountingBook): string =>
+  `{"list":${packCounting(book.list)},"here":${JSON.stringify(book.here)}${book.unsent.length > 0 ? `,"unsent":${JSON.stringify(book.unsent)}` : ''}}`;
 
 async function storedBook(tx: Tx): Promise<string | null> {
   return (await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [COPY_COUNTING_KEY]))?.value ?? null;
@@ -114,7 +117,7 @@ export async function saveBook(tx: Tx, book: CountingBook): Promise<void> {
 export async function noteChanges(tx: Tx, at: number): Promise<CountingBook> {
   const known = await readBook(tx);
   if (!known) await tx.runAsync("DELETE FROM cloud_copy_state WHERE kind = 'p' AND item_id = ?", [COUNTING_ID]);
-  const book: CountingBook = known ?? { list: [], here: {} };
+  const book: CountingBook = known ?? { list: [], here: {}, unsent: [] };
   const held = await keysWithSets(tx);
   const list = new Map(book.list.map((r) => [r[1], r]));
   for (const row of await libraryRows(tx)) {
@@ -133,6 +136,7 @@ export async function noteChanges(tx: Tx, at: number): Promise<CountingBook> {
     }
     const changedAt = known ? Math.max(at, old ? old[0] + 1 : 1) : 1;
     list.set(ref, [changedAt, ref, now[0], now[1], ...(old ? old.slice(4) : [])]);
+    if (!book.unsent.includes(ref)) book.unsent.push(ref);
     book.here[key] = now;
   }
   book.list = [...list.values()];
@@ -150,10 +154,32 @@ export function joinLists(mine: readonly CountingRow[], theirs: readonly Countin
   return [...out.values()];
 }
 
-/** Join the account's rows into this phone's book, and give the book. */
-export async function joinRows(tx: Tx, rows: readonly CountingRow[]): Promise<CountingBook> {
+/**
+ * This phone's list joined with the account's item (its `rows`, last changed at `editedAt`). A phone whose date runs ahead
+ * writes rows of a far later time, and those would win for ever (design D9.12). The server keeps the ITEM's time at most a
+ * day ahead, and no row is newer than the item it came in. So the account's rows are read with the item's time at most;
+ * and a row of this phone that is later than the item, but was sent before (not in `unsent`), gives way to the account's.
+ * PURE.
+ */
+export function joinWithAccount(mine: readonly CountingRow[], unsent: readonly string[], rows: readonly CountingRow[], editedAt: number): CountingRow[] {
+  const theirs = rows.map((r): CountingRow => (r[0] > editedAt ? [editedAt, r[1], ...r.slice(2)] : r));
+  const listed = new Set(theirs.map((r) => r[1]));
+  return joinLists(mine.filter((r) => r[0] <= editedAt || !listed.has(r[1]) || unsent.includes(r[1])), theirs);
+}
+
+/** The account has this list now (`data`, as sent): its rows are no longer unsent, unless one changed here meanwhile. */
+export async function markListSent(tx: Tx, data: string | null): Promise<void> {
+  const book = await readBook(tx);
+  if (!book || book.unsent.length === 0) return;
+  const sent = new Set(((data && unpackCounting(data)) || []).map((r) => JSON.stringify(r)));
+  const waits = new Set(book.list.filter((r) => !sent.has(JSON.stringify(r))).map((r) => r[1]));
+  await saveBook(tx, { ...book, unsent: book.unsent.filter((ref) => waits.has(ref)) });
+}
+
+/** Join the account's item into this phone's book, and give the book. */
+export async function joinRows(tx: Tx, rows: readonly CountingRow[], editedAt: number): Promise<CountingBook> {
   const book = (await readBook(tx)) ?? (await noteChanges(tx, 1));
-  book.list = joinLists(book.list, rows);
+  book.list = joinWithAccount(book.list, book.unsent, rows, editedAt);
   await saveBook(tx, book);
   return book;
 }

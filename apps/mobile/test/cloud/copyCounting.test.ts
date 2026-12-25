@@ -1003,3 +1003,74 @@ describe('D9.11: a restore that replaces everything counts as a change made now'
     expect(listOf(server)).toEqual(told);
   });
 });
+
+describe('D9.12: a phone whose date runs ahead', () => {
+  /** 0183: the server keeps an item's own time at most one day ahead of its own clock. */
+  class ClockServer extends FakeServer {
+    now = T;
+    constructor() {
+      super();
+      const { put } = this.api;
+      this.api.put = (ops, userId) => put(ops.map((o) => ({ ...o, editedAt: Math.min(o.editedAt, this.now + DAY) })), userId);
+    }
+  }
+  const AHEAD = Date.UTC(2030, 0, 1);
+
+  for (const later of ['is right again', 'still runs ahead'] as const) {
+    it(`never locks a setting: a newer choice of another phone stays, also when the first phone's date ${later}; both end with the same list and stop sending`, async () => {
+      const server = new ClockServer();
+      const a = await phone();
+      await workout(T, [[CUR, 24, 10], [RAISE, 10, 10]]);
+      await send(server, T);
+      server.now = T + 2 * DAY;
+      await counts(CUR, 'one');
+      await send(server, AHEAD);
+
+      const b = await phone();
+      await workout(T + DAY, [[CUR, 20, 10]]);
+      await send(server, server.now);
+      await counts(CUR, 'side');
+      server.now = T + 5 * DAY;
+      await send(server, server.now);
+      const newest = [T + 5 * DAY, CUR_REF, 'side'];
+      expect(listOf(server)).toEqual([newest]);
+      await newPhone(server, T + 6 * DAY);
+      expect(loadMode(CUR)).toBe('side');
+
+      // The first phone sends its list again, for another exercise.
+      const dateOfA = (): number => (later === 'is right again' ? server.now : AHEAD + (server.now - T));
+      await phone({ db: a });
+      server.now = T + 7 * DAY;
+      await counts(RAISE, 'one');
+      await send(server, dateOfA());
+      expect(listOf(server)?.[0]).toEqual(newest);
+      expect(listOf(server)?.[1].slice(1)).toEqual([RAISE_REF, 'one']);
+
+      // Both bring the account back, three times each: the lists become the same, and then nothing is sent any more.
+      const lists: unknown[] = [];
+      let puts = 0;
+      for (let round = 0; round < 3; round++) {
+        lists.length = 0;
+        puts = server.puts;
+        for (const [on, date] of [[b, () => server.now], [a, dateOfA]] as const) {
+          server.now += DAY;
+          await phone({ db: on });
+          const sync = await signIn(server);
+          expect((await sync.bringBackCopy(date, undefined, { settles: true })).ok).toBe(true);
+          await send(server, date());
+          lists.push((JSON.parse(meta(BOOK)!) as { list: unknown }).list);
+        }
+      }
+      expect(server.puts).toBe(puts);
+      expect(lists[0]).toEqual(lists[1]);
+      expect((lists[0] as unknown[]).slice(1)).toEqual(listOf(server));
+
+      // A choice made on the first phone still wins over all of it.
+      await counts(CUR, 'both');
+      server.now += DAY;
+      await send(server, dateOfA());
+      await newPhone(server, server.now + DAY);
+      expect(loadMode(CUR)).toBeNull();
+    });
+  }
+});
