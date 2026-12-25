@@ -160,6 +160,8 @@ class Clip:
                 if p.get("lead"):
                     # the BAR leads and the hands follow it (25 Dec 2026): "lead": true, "grip_x": hand centre off the
                     # middle; the pose says where the bar is: "lever": {"at": [x, y, z], "pole": [...]}
+                    # or the body CARRIES it (squat): bar "carry": {"at": bar centre in the root's own frame, "y": the line it
+                    # goes up and down on}, pose "carry": {"depth": 0..1, "knee": deg}; see carry()
                     self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "lat_bar":
                 # "bar": {"type": "lat_bar", "lead": true, "grip_x": 0.35}: leads the hands like a leading barbell; its
@@ -267,23 +269,29 @@ class Clip:
     @staticmethod
     def blend(a, b, u):
         """Interpolate two resolved poses."""
-        out = {}
+        out = {}; ur = u
+        if "carry" in a and "carry" in b and a["carry"]["depth"] != b["carry"]["depth"]:
+            # squat: lean, neck and knee direction run ahead of the depth on the way down and stay behind it on the way up
+            d0, d1 = a["carry"]["depth"], b["carry"]["depth"]; p = lambda d: 1 - (1 - d) ** 2
+            ur = (p(d0 + (d1 - d0) * u) - p(d0)) / (p(d1) - p(d0))
         for k in set(a) | set(b):
             va, vb = a.get(k), b.get(k)
             if va is None or vb is None:
                 out[k] = va if vb is None else vb
             elif k == "root":
                 out[k] = {"loc": lerp(va.get("loc", vb.get("loc")), vb.get("loc", va.get("loc")), u),
-                          "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), u)}
+                          "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), ur)}
+            elif k == "carry":
+                out[k] = {"depth": va["depth"] + (vb["depth"] - va["depth"]) * u, "knee": va["knee"] + (vb["knee"] - va["knee"]) * ur}
             elif k == "lever":
                 out[k] = {"pole": lerp(va["pole"], vb["pole"], u)}
                 if "at" in va:
                     out[k]["at"] = lerp(va["at"], vb["at"], u)   # a leading bar moves on a straight line
-                else:
+                elif "deg" in va:
                     out[k]["deg"] = va["deg"] + (vb["deg"] - va["deg"]) * u
             elif k == "bones":
                 names = set(va) | set(vb)
-                out[k] = {n: lerp(va.get(n, [0, 0, 0]), vb.get(n, [0, 0, 0]), u) for n in names}
+                out[k] = {n: lerp(va.get(n, [0, 0, 0]), vb.get(n, [0, 0, 0]), ur) for n in names}
             elif k in ("hands", "feet"):
                 out[k] = {}
                 for s in set(va) | set(vb):
@@ -319,8 +327,23 @@ class Clip:
         return out
 
     # ---------------- apply ----------------
+    def carry(self, pose):
+        """A bar that lies on the back (25 Dec 2026, squat): it is a fixed point of the trunk, and the body moves forward or back so
+        that this point stays on its upright line (over the middle of the foot). Returns the pose with the root's place, the
+        bar and the knee points filled in: each knee points `knee` degrees outward from straight ahead, level with its hip joint."""
+        c = self.lever["carry"]; root = pose["root"]; loc = Vector(root["loc"])
+        rot = Euler([math.radians(a) for a in root["rot"]], "XYZ").to_matrix(); at = rot @ Vector(c["at"])
+        loc.y = c["y"] - at.y
+        a = math.radians(pose["carry"]["knee"]); knees = {}
+        for s in R.SIDES:
+            hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
+            knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
+        return {**pose, "root": {**root, "loc": list(loc)}, "lever": {**pose["lever"], "at": list(loc + at)}, "knees": knees}
+
     def apply(self, pose):
         rig = self.rig; pb = rig.pose.bones
+        if pose.get("carry"):
+            pose = self.carry(pose)
         root = pose.get("root")
         for b in pb:
             if b.name in ("root",):
