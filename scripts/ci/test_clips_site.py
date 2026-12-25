@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""R-1296 (F598): the exercise clips site (scripts/clips_site.py). Seconds, no network, no ffmpeg needed.
+"""R-1296 (F598): the exercise clips site (scripts/clips_site.py). Seconds, no network, ffmpeg only for the tests on
+real films (skipped without it: the cloud has none, `add` runs on the laptop).
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_clips_site.py'
 """
@@ -25,6 +26,18 @@ LIBRARY = ('export const CATALOG = [\n'
            '];\n')
 # What ffprobe says of a real ready film (deadlift.v1.mp4), the fields that count.
 GOOD = {"streams": [{"codec_type": "video", "codec_name": "h264", "pix_fmt": "yuv420p", "width": 960, "height": 960}]}
+
+
+# By hand, not from the script: the list must never get the one-year rule.
+HEADERS = """/*
+  X-Content-Type-Options: nosniff
+/*.mp4
+  Cache-Control: public, max-age=31536000, immutable
+/*.still.webp
+  Cache-Control: public, max-age=31536000, immutable
+/list-1.json
+  Cache-Control: public, max-age=3600
+"""
 
 
 def film(**change):
@@ -92,7 +105,8 @@ class Add(Folder):
         cases = {
             "not H.264": dict(probe=film(codec_name="hevc")),
             "not yuv420p": dict(probe=film(pix_fmt="yuv444p")),
-            "not 960": dict(probe=film(width=720)),
+            "720 px wide, not 960": dict(probe=film(width=720)),
+            "720 px high, not 960": dict(probe=film(height=720)),
             "sound track": dict(probe=sound),
             "more than 1 MB": dict(body=b"x" * (1024 * 1024 + 1)),
             "0 video tracks": dict(probe={"streams": []}),
@@ -120,6 +134,41 @@ class Add(Folder):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=white:s=960x960:r=30:d=0.1",
                         "-pix_fmt", "yuv420p", white], check=True)
         self.assertGreaterEqual(C.darkest_corner(white), 250)
+
+    def make_film(self, name, picture, *more):
+        path = self.path(name)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", picture, *more, "-pix_fmt", "yuv420p",
+                        "-movflags", "+faststart", path], check=True)
+        return path
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_a_film_that_was_cut_off_is_refused(self):
+        whole = self.make_film("whole.mp4", "testsrc2=s=960x960:r=30:d=1", "-vf", "drawbox=color=white:t=30")
+        self.assertGreaterEqual(C.darkest_corner(whole), C.CORNER_WHITE)
+        with open(whole, "rb") as f:
+            body = f.read()
+        for part in (0.5, 0.9, 0.99):
+            cut = self.put(f"cut-{part}.mp4", body[:int(len(body) * part)])
+            with self.subTest(part), self.assertRaisesRegex(C.Refused, "cannot be read"):
+                C.add(self.root, cut, "deadlift", 1, history=lambda _r: [])
+        self.assertFalse(os.path.exists(self.path(C.LIST_PATH)))
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_a_real_film_is_read_and_its_still_is_the_first_frame(self):
+        # Red in the first frame, blue after it.
+        path = self.make_film("red-then-blue.mp4", "color=red:s=960x960:r=30:d=0.2", "-vf",
+                              "drawbox=color=blue:t=fill:enable='gte(n,1)'")
+        self.assertEqual(C.film_problems(C.probe_film(path), os.path.getsize(path)), [])
+        still = self.path("a.still.webp")
+        C.make_still(path, still)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", still, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             check=True, capture_output=True).stdout
+        self.assertEqual(len(raw), 960 * 960 * 3)
+        middle = (480 * 960 + 480) * 3
+        red, green, blue = raw[middle:middle + 3]
+        self.assertTrue(red > 200 and green < 60 and blue < 60, (red, green, blue))
+        with self.assertRaisesRegex(C.Refused, "no still picture"):
+            C.make_still(self.put("no-film.mp4", b"no film"), self.path("b.still.webp"))
 
     def test_exactly_1_mb_is_allowed(self):
         self.assertEqual(self.add(body=b"x" * (1024 * 1024))["clips"]["deadlift"]["mp4"], 1024 * 1024)
@@ -186,7 +235,20 @@ class Build(Folder):
         with open(self.path(C.PUBLIC_DIR, "list-1.json"), "rb") as f:
             self.assertEqual(json.loads(f.read()), C.read_list(self.root))
         with open(self.path(C.PUBLIC_DIR, "_headers"), encoding="utf-8") as f:
-            self.assertEqual(f.read(), C.HEADERS)
+            self.assertEqual(f.read(), HEADERS)
+
+    def test_every_older_number_stays_not_only_the_newest_one(self):
+        self.save_list(a_list(3, deadlift=row(3, b"three")))
+        release = {C.film_name("deadlift", n): b for n, b in ((1, b"film"), (2, b"two"), (3, b"three"))}
+        release.update({C.still_name("deadlift", n): b"still" for n in (1, 2, 3)})
+        self.build(release, [a_list(2, deadlift=row(2, b"two")), a_list(1, deadlift=row(1))])
+        self.assertEqual(sorted(os.listdir(self.path(C.PUBLIC_DIR))), sorted(["_headers", "list-1.json", *release]))
+
+    def test_the_rules_against_the_earlier_lists_hold_in_the_build_too(self):
+        self.history = [a_list(3, deadlift=row(1))]
+        self.refused({**self.NOW, **self.OLD}, "rev must go up")
+        self.history = [a_list(2, deadlift=row(5))]
+        self.refused({**self.NOW, **self.OLD}, "lower than the earlier number 5")
 
     def refused(self, release, reason):
         with self.assertRaisesRegex(C.Refused, reason):
@@ -208,22 +270,39 @@ class Build(Folder):
         self.assertNotIn("lateral_raise.v7.mp4", os.listdir(self.path(C.PUBLIC_DIR)))
 
 
-class History(Folder):
-    def git(self, *args):
+class WithGit(Folder):
+    def git(self, *args, day=None):
+        env = {**os.environ, **({"GIT_COMMITTER_DATE": day + "T12:00:00Z"} if day else {})}
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", *args],
-                       cwd=self.root, check=True, capture_output=True)
+                       cwd=self.root, check=True, capture_output=True, env=env)
+
+    def commit_list(self, data):
+        self.save_list(data)
+        self.git("add", C.LIST_PATH)
+        self.git("commit", "-q", "-m", "list")
+
+
+class History(WithGit):
+    def test_a_copy_that_is_cut_before_the_first_list_has_the_whole_history_of_the_list(self):
+        self.git("init", "-q")
+        for day in ("2026-12-01", "2026-12-02"):
+            self.git("commit", "-q", "--allow-empty", "-m", "old", day=day)
+        lists = [a_list(1, deadlift=row(1)), a_list(2, deadlift=row(2))]
+        for one in lists:
+            self.commit_list(one)
+        cut = self.path("cut")
+        self.git("clone", "-q", "--depth", "3", "file://" + self.root.replace("\\", "/"), cut)
+        self.assertEqual(C.earlier_lists(cut), lists[::-1])
 
     def test_every_earlier_list_comes_from_git_and_a_shallow_copy_is_refused(self):
         self.git("init", "-q")
         lists = [a_list(1, deadlift=row(1)), a_list(2, deadlift=row(2)), a_list(3)]
         for one in lists:
-            self.save_list(one)
-            self.git("add", C.LIST_PATH)
-            self.git("commit", "-q", "-m", "list")
+            self.commit_list(one)
         self.assertEqual(C.earlier_lists(self.root), lists[::-1])
         shallow = self.path("shallow")
         self.git("clone", "-q", "--depth", "1", "file://" + self.root.replace("\\", "/"), shallow)
-        with self.assertRaisesRegex(C.Refused, "no full history"):
+        with self.assertRaisesRegex(C.Refused, "git fetch --unshallow"):
             C.earlier_lists(shallow)
         self.assertEqual(C.earlier_lists(shallow, whole=False), lists[-1:])  # `add` on the laptop
 
@@ -234,9 +313,14 @@ class Upload(Folder):
         self.add()
         self.calls = []
 
-    def gh(self, assets):
+    def upload(self, assets, history=()):
+        return C.upload(self.root, gh=self.gh(assets), history=lambda _r: list(history))
+
+    def gh(self, assets, error=None):
         def run(*args):
             self.calls.append(args)
+            if error:
+                return types.SimpleNamespace(returncode=1, stdout="", stderr=error)
             if args[1] == "view" and assets is None:
                 return types.SimpleNamespace(returncode=1, stdout="", stderr="release not found")
             return types.SimpleNamespace(returncode=0, stdout=json.dumps({"assets": assets or []}), stderr="")
@@ -247,7 +331,7 @@ class Upload(Folder):
         return {"name": name, "size": len(body), "digest": "sha256:" + hashlib.sha256(body).hexdigest()}
 
     def test_the_first_upload_makes_the_new_release_and_never_overwrites(self):
-        self.assertEqual(C.upload(self.root, gh=self.gh(None)), ["deadlift.v1.mp4", "deadlift.v1.still.webp"])
+        self.assertEqual(self.upload(None), ["deadlift.v1.mp4", "deadlift.v1.still.webp"])
         self.assertEqual([c[1] for c in self.calls], ["view", "create", "upload"])
         for c in self.calls:
             self.assertEqual(c[2], "exercise-films")
@@ -256,12 +340,116 @@ class Upload(Folder):
 
     def test_only_what_is_not_there_goes_up(self):
         there = [self.asset("deadlift.v1.mp4", b"film")]
-        self.assertEqual(C.upload(self.root, gh=self.gh(there)), ["deadlift.v1.still.webp"])
+        self.assertEqual(self.upload(there), ["deadlift.v1.still.webp"])
 
     def test_the_same_name_with_other_content_is_refused(self):
         with self.assertRaisesRegex(C.Refused, "another file with this name"):
-            C.upload(self.root, gh=self.gh([self.asset("deadlift.v1.mp4", b"filM")]))
+            self.upload([self.asset("deadlift.v1.mp4", b"filM")])
         self.assertEqual([c[1] for c in self.calls], ["view"])
+
+    def test_an_error_of_github_is_not_a_missing_release(self):
+        for error in ("HTTP 502: Bad Gateway", "HTTP 401: Bad credentials", "could not resolve to a Repository: not found"):
+            with self.subTest(error), self.assertRaisesRegex(C.Refused, "cannot be read"):
+                C.upload(self.root, gh=self.gh([], error), history=lambda _r: [])
+        self.assertEqual({c[1] for c in self.calls}, {"view"})
+
+    def test_a_ready_file_that_is_not_the_one_of_the_list_never_goes_up(self):
+        self.put(C.READY_DIR + "/deadlift.v1.mp4", b"filM")
+        with self.assertRaisesRegex(C.Refused, "deadlift.v1.mp4: other content"):
+            self.upload([])
+        self.assertEqual([c[1] for c in self.calls], ["view"])
+
+    def test_an_older_number_that_never_went_up_goes_up_too(self):
+        self.add(n=2, body=b"two")
+        self.assertEqual(self.upload([], [a_list(1, deadlift=row(1))]),
+                         ["deadlift.v1.mp4", "deadlift.v1.still.webp", "deadlift.v2.mp4", "deadlift.v2.still.webp"])
+
+    def test_an_older_number_that_is_nowhere_stops_the_upload(self):
+        self.save_list(a_list(2, deadlift=row(1), lateral_raise=row(8)))
+        self.add("lateral_raise", 9, b"nine")
+        with self.assertRaisesRegex(C.Refused, "lateral_raise.v8.mp4: not on the release and not in deploy/clips/ready"):
+            self.upload([], [a_list(2, deadlift=row(1), lateral_raise=row(8))])
+        self.assertEqual([c[1] for c in self.calls], ["view"])
+
+    def test_the_rules_against_the_earlier_lists_hold_before_a_name_is_used_up(self):
+        with self.assertRaisesRegex(C.Refused, "needs a new number"):
+            self.upload([], [a_list(1, deadlift=row(1, b"other"))])
+        self.assertEqual([c for c in self.calls if c[1] != "view"], [])
+
+    def test_an_empty_file_of_a_broken_upload_is_named_and_never_deleted(self):
+        for change in ({"state": "starter"}, {"size": 0, "state": "uploaded"}):
+            broken = {**self.asset("deadlift.v1.mp4", b"film"), **change}
+            with self.subTest(change), self.assertRaisesRegex(
+                    C.Refused, "deadlift.v1.mp4: .*empty.*broken upload.*deleted by hand"):
+                self.upload([broken])
+        self.assertEqual({c[1] for c in self.calls}, {"view"})
+
+
+class Verify(WithGit):
+    FILES = {"deadlift.v1.mp4": b"film", "deadlift.v2.mp4": b"new",
+             "deadlift.v1.still.webp": b"still", "deadlift.v2.still.webp": b"still"}
+
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q")
+        self.commit_list(a_list(1, deadlift=row(1)))
+        self.commit_list(a_list(2, deadlift=row(2, b"new")))
+        for name, body in self.FILES.items():
+            self.put(f"{C.PUBLIC_DIR}/{name}", body)
+        self.put(C.PUBLIC_DIR + "/_headers", HEADERS.encode())
+        self.put(C.PUBLIC_DIR + "/list-1.json", C.list_text(a_list(2, deadlift=row(2, b"new"))).encode())
+
+    def test_the_folder_of_build_is_good(self):
+        self.assertEqual(len(C.verify(self.root)), 4)
+        shutil.rmtree(self.path(C.PUBLIC_DIR))
+        C.build(self.root, fetch=lambda names, folder: [self.put(f"{C.PUBLIC_DIR}/{n}", self.FILES[n]) for n in names])
+        self.assertEqual(len(C.verify(self.root)), 4)
+
+    def refused(self, reason):
+        with self.assertRaisesRegex(C.Refused, reason):
+            C.verify(self.root)
+
+    def test_a_missing_file(self):
+        for name in ("deadlift.v1.mp4", "deadlift.v2.still.webp", "_headers", "list-1.json"):
+            with self.subTest(name):
+                kept = self.path(C.PUBLIC_DIR, name)
+                os.rename(kept, self.path("aside"))
+                self.refused(name + ": missing")
+                os.rename(self.path("aside"), kept)
+
+    def test_no_folder_at_all(self):
+        shutil.rmtree(self.path(C.PUBLIC_DIR))
+        self.refused("list-1.json: missing")
+
+    def test_other_content(self):
+        self.put(C.PUBLIC_DIR + "/deadlift.v1.mp4", b"filM")
+        self.refused("deadlift.v1.mp4: other content")
+
+    def test_other_headers(self):
+        self.put(C.PUBLIC_DIR + "/_headers", b"/*\n")
+        self.refused("_headers: not the file that `build` writes")
+
+    def test_a_file_too_many_also_in_a_folder(self):
+        for name in ("squat.v1.mp4", "more/deadlift.v1.mp4"):
+            with self.subTest(name):
+                extra = self.put(f"{C.PUBLIC_DIR}/{name}", b"film")
+                self.refused(name + ": too much")
+                os.remove(extra)
+
+    def test_the_folder_of_an_older_list(self):
+        self.commit_list(a_list(3))
+        self.refused("list-1.json: not the list of this commit")
+
+    def test_a_changed_list_that_is_not_committed_does_not_count(self):
+        self.save_list(a_list(3))
+        self.assertEqual(len(C.verify(self.root)), 4)
+
+
+class Workflow(unittest.TestCase):
+    def test_the_folder_is_built_from_main_only(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "clips-site.yml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("  build:\n    if: github.ref == 'refs/heads/main'\n", text)
 
 
 class AppCopy(Folder):
@@ -286,6 +474,7 @@ class Committed(unittest.TestCase):
         data = C.read_list(ROOT)
         self.assertEqual(C.list_problems(data, C.read_library(ROOT)), [])
         self.assertTrue(data["clips"])
+        self.assertEqual(C._read(ROOT, C.LIST_PATH), C.list_text(data), "the site serves this form: write it with add")
         # v6 was the old look, on phones of today: the new one starts at 7 (design decision 4)
         self.assertGreaterEqual(data["clips"].get("lateral_raise", {"n": 7})["n"], 7)
 
@@ -298,6 +487,8 @@ class Committed(unittest.TestCase):
         with open(os.path.join(ROOT, "deploy", "clips", "wrangler.jsonc"), encoding="utf-8") as f:
             cfg = json.loads("\n".join(ln for ln in f if not ln.strip().startswith("//")))
         self.assertNotIn("main", cfg)
+        self.assertEqual(cfg["build"], {"command": "python ../../scripts/clips_site.py verify && "
+                                                   "python ../../scripts/ci/deploy_gate.py clips"})
         self.assertEqual(cfg["assets"], {"directory": "./public"})
         self.assertEqual(cfg["routes"], [{"pattern": "clips.mettleup.fit", "custom_domain": True}])
         self.assertIs(cfg["workers_dev"], False)

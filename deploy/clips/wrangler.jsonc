@@ -3,8 +3,9 @@
 {
   "name": "mettleup-clips",
   "compatibility_date": "2026-10-01",
-  // R-931: `wrangler deploy` runs this first and stops when it fails. No skip switch. See scripts/ci/deploy_gate.py.
-  "build": { "command": "python ../../scripts/ci/deploy_gate.py clips" },
+  // `wrangler deploy` runs this first and stops when it fails. No skip switch. `verify`: public/ is the site of this
+  // commit. Then the deploy gate (R-931, scripts/ci/deploy_gate.py). `&&` works in cmd and in sh.
+  "build": { "command": "python ../../scripts/clips_site.py verify && python ../../scripts/ci/deploy_gate.py clips" },
   "assets": { "directory": "./public" },
   "routes": [{ "pattern": "clips.mettleup.fit", "custom_domain": true }],
   "workers_dev": false,

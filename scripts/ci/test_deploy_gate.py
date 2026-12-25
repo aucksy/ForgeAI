@@ -44,7 +44,7 @@ class DeployGate(unittest.TestCase):
         for name in G.NAMES:
             with open(os.path.join(ROOT, "deploy", name, "wrangler.jsonc"), encoding="utf-8") as f:
                 raw = f.read()
-            self.assertRegex(raw, r'"build":\s*\{\s*"command":\s*"python \.\./\.\./scripts/ci/deploy_gate\.py '
+            self.assertRegex(raw, r'"build":\s*\{\s*"command":\s*"(?:python \.\./\.\./scripts/clips_site\.py verify && )?python \.\./\.\./scripts/ci/deploy_gate\.py '
                              + name + '"', name)
         workers = {d for d in os.listdir(os.path.join(ROOT, "deploy"))
                    if os.path.isfile(os.path.join(ROOT, "deploy", d, "wrangler.jsonc"))}

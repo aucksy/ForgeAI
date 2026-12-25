@@ -6,16 +6,18 @@ GitHub release "exercise-films". Plan: openspec/changes/clips-from-our-own-site.
 
   add <file.mp4> <key> <n>   laptop: checks the film, makes its still picture, writes the row, rev + 1. Copies wait in
                              deploy/clips/ready/ (not in git) for `upload`.
-  upload                     laptop: puts each listed file that the release does not have yet on the release. A file
-                             that is there is never replaced: a name never changes its content.
+  upload                     laptop: puts each file that `build` will ask for and the release does not have yet on the
+                             release. A file that is there is never replaced: a name never changes its content.
   build                      GitHub Actions (clips-site.yml): makes deploy/clips/public/ from the release: each clip of
                              the list and each older number of a key that is still listed. Refuses a missing or
                              different file.
+  verify                     before each deploy (wrangler.jsonc runs it): deploy/clips/public/ is exactly what `build`
+                             makes from the list of this commit, nothing missing and nothing more.
   app                        writes the app's own copy, apps/mobile/src/tracker/clips/clipList.generated.ts.
   check                      the list is good, and the app's copy is the same list.
 
-The older numbers come from the git history of the list, so nobody keeps a second list by hand. `build` needs the
-full history; `add` looks at the history that the laptop's copy has, and `build` checks the same rules again.
+The older numbers come from the git history of the list, so nobody keeps a second list by hand. `upload`,
+`build` and `verify` need the whole history of the list; `add` looks at what is there, and they check the rules again.
 
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_clips_site.py'
 """
@@ -38,7 +40,7 @@ LIBRARY_PATH = "apps/mobile/src/tracker/catalog/catalogData.ts"
 REPO = "aucksy/ForgeAI"
 RELEASE = "exercise-films"  # never "exercise-clips": old app versions still load their two clips from that one
 
-LIST_BORN = "--since=2026-12-24"  # no list is older; without it git walks every commit (minutes on a slow disk)
+LIST_BORN = "--since=2026-12-24T00:00:00Z"  # no list is older; without it git walks every commit (minutes on a slow disk)
 LIST_VERSION = 1
 FILM_WIDTH = 960
 FILM_MAX_BYTES = 1024 * 1024
@@ -99,6 +101,8 @@ def film_problems(probe: dict, size: int) -> list[str]:
             out.append(f"its colours are {s.get('pix_fmt')}, not yuv420p")
         if s.get("width") != FILM_WIDTH:
             out.append(f"it is {s.get('width')} px wide, not {FILM_WIDTH}")
+        if s.get("height") != FILM_WIDTH:
+            out.append(f"it is {s.get('height')} px high, not {FILM_WIDTH}")
     if any(s.get("codec_type") == "audio" for s in streams):
         out.append("it has a sound track")
     if size > FILM_MAX_BYTES:
@@ -208,7 +212,8 @@ def read_library(root: str) -> set[str]:
 
 
 def earlier_lists(root: str, whole: bool = True) -> list[dict]:
-    """Every list that git has for this commit, newest first. whole: refuse a copy with a cut history."""
+    """Every list that git has for this commit, newest first. whole: refuse a copy whose history is cut
+    after the first list was made (a copy that is cut before that day has every list)."""
     def git(*args: str) -> str:
         r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
@@ -216,7 +221,12 @@ def earlier_lists(root: str, whole: bool = True) -> list[dict]:
         return r.stdout
 
     if whole and git("rev-parse", "--is-shallow-repository").strip() != "false":
-        raise Refused("this copy of the code has no full history, so older clips cannot be found (fetch-depth: 0)")
+        with open(os.path.join(root, git("rev-parse", "--git-path", "shallow").strip()), encoding="utf-8") as f:
+            cuts = set(f.read().split())
+        if cuts & set(git("log", LIST_BORN, "--format=%H").split()):
+            raise Refused("this copy of the code has not the whole history of the list, so older clips cannot be found. "
+                          "Get it with `git fetch --deepen=500 origin main` (again, until this step goes on) or, all of "
+                          "it, `git fetch --unshallow origin`; in GitHub Actions: fetch-depth: 0")
     out = []
     for sha in git("log", "--full-history", LIST_BORN, "--diff-filter=AM", "--format=%H", "--", LIST_PATH).split():
         out.append(json.loads(git("show", f"{sha}:{LIST_PATH}")))
@@ -235,11 +245,11 @@ def darkest_corner(path: str) -> int:
     """The darkest point (0 to 255) in the four corners, over every frame of the film."""
     c, e = CORNER_PX, FILM_WIDTH - CORNER_PX
     crops = "".join(f"[{i}]crop={c}:{c}:{x}:{y}[p{i}];" for i, (x, y) in enumerate(((0, 0), (e, 0), (0, e), (e, e))))
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-filter_complex",
+    r = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", path, "-filter_complex",
                         "[0:v]format=rgb24,split=4[0][1][2][3];" + crops + "[p0][p1][p2][p3]hstack=4",
                         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
-    if r.returncode or not r.stdout:
-        raise Refused(f"the corners cannot be read: {r.stderr.decode('utf-8', 'replace').strip()}")
+    if r.returncode or r.stderr.strip() or not r.stdout:  # ffmpeg answers 0 for a film that was cut off
+        raise Refused(f"the film cannot be read to its end: {r.stderr.decode('utf-8', 'replace').strip()}")
     return min(r.stdout)
 
 
@@ -255,7 +265,7 @@ def _refuse_if(problems: list[str], what: str) -> None:
         raise Refused(what + "\n  " + "\n  ".join(problems))
 
 
-# ---------- the five steps ----------
+# ---------- the steps ----------
 
 def add(root: str, film: str, key: str, n: int, probe=probe_film, still_maker=make_still,
         history=lambda root: earlier_lists(root, whole=False), corner=darkest_corner) -> dict:
@@ -297,23 +307,31 @@ def _gh(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["gh", *args, "-R", REPO], capture_output=True, text=True, encoding="utf-8")
 
 
-def upload(root: str, gh=_gh) -> list[str]:
+def upload(root: str, gh=_gh, history=earlier_lists) -> list[str]:
     """The names it uploaded."""
     data = read_list(root)
     _refuse_if(list_problems(data, read_library(root)), "the list is refused:")
+    earlier = history(root)
+    _refuse_if(history_problems(data, earlier), "the list is refused:")
     seen = gh("release", "view", RELEASE, "--json", "assets")
     if seen.returncode and "release not found" not in seen.stderr:
         raise Refused(f"the release {RELEASE} cannot be read: {seen.stderr.strip()}")
     there = {} if seen.returncode else {a["name"]: a for a in json.loads(seen.stdout)["assets"]}
     todo, problems = [], []
-    for name, (size, sha) in sorted(wanted_files(data, []).items()):
+    for name, (size, sha) in sorted(wanted_files(data, earlier).items()):
         if name in there:
             digest = there[name].get("digest") or ""
-            if there[name]["size"] != size or (digest and not digest.startswith("sha256:" + sha)):
+            if there[name].get("state") == "starter" or not there[name]["size"]:
+                problems.append(f"{name}: the file on the release is empty, from a broken upload; it may be deleted by "
+                                "hand, then run `upload` again")
+            elif there[name]["size"] != size or (digest and not digest.startswith("sha256:" + sha)):
                 problems.append(f"{name}: the release has another file with this name; give the clip a new number")
             continue
         path = os.path.join(root, READY_DIR, name)
-        problems += file_problems(path, name, size, sha)
+        if os.path.isfile(path):
+            problems += file_problems(path, name, size, sha)
+        else:
+            problems.append(f"{name}: not on the release and not in {READY_DIR}")
         todo.append(path)
     _refuse_if(problems, "nothing is uploaded:")
     if not todo:
@@ -372,6 +390,34 @@ def build(root: str, fetch=fetch_from_release, history=earlier_lists) -> dict[st
     return files
 
 
+def verify(root: str, history=earlier_lists) -> dict[str, tuple[int, str]]:
+    """Reads the list of the commit, not the file on the disk: the commit is what the deploy gate judges."""
+    r = subprocess.run(["git", "show", f"HEAD:{LIST_PATH}"], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    if r.returncode:
+        raise Refused(f"this commit has no {LIST_PATH}: {r.stderr.strip()}")
+    data = json.loads(r.stdout)
+    files = wanted_files(data, history(root))
+    public = os.path.join(root, PUBLIC_DIR)
+    problems = []
+    for name, text, what in (("list-1.json", list_text(data), "the list of this commit"),
+                             ("_headers", HEADERS, "the file that `build` writes")):
+        if not os.path.isfile(os.path.join(public, name)):
+            problems.append(f"{name}: missing")
+            continue
+        with open(os.path.join(public, name), "rb") as f:
+            if f.read() != text.encode():
+                problems.append(f"{name}: not {what}")
+    for name, (size, sha) in sorted(files.items()):
+        problems += file_problems(os.path.join(public, name), name, size, sha)
+    for folder, _, names in os.walk(public):
+        for name in names:
+            path = os.path.relpath(os.path.join(folder, name), public).replace(os.sep, "/")
+            if path not in files and path not in ("list-1.json", "_headers"):
+                problems.append(f"{path}: too much")
+    _refuse_if(problems, f"{PUBLIC_DIR} is not the site of this commit (README.md: Publish):")
+    return files
+
+
 def write_app(root: str) -> None:
     data = read_list(root)
     _refuse_if(list_problems(data, read_library(root)), "the list is refused:")
@@ -402,6 +448,8 @@ def main(argv: list[str], root: str = ROOT) -> int:
         elif step == "build" and not rest:
             files = build(root)
             print(f"built {PUBLIC_DIR}: {len(files)} files, {sum(s for s, _ in files.values()) / 1e6:.1f} MB")
+        elif step == "verify" and not rest:
+            print(f"{PUBLIC_DIR} is the site of this commit: {len(verify(root))} files")
         elif step == "app" and not rest:
             write_app(root)
             print(f"wrote {APP_LIST_PATH}")
@@ -409,7 +457,7 @@ def main(argv: list[str], root: str = ROOT) -> int:
             _refuse_if(check(root), "check:")
             print("the two lists agree")
         else:
-            print("usage: clips_site.py add <file.mp4> <key> <n> | upload | build | app | check")
+            print("usage: clips_site.py add <file.mp4> <key> <n> | upload | build | verify | app | check")
             return 2
     except Refused as e:
         print(f"FAIL: {e}")
