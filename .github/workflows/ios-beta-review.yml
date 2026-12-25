@@ -57,6 +57,12 @@ jobs:
           git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --tags origin
           git fetch --quiet origin main
           python3 scripts/ci/ios_gate.py --head "v$VERSION" --cards-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
+      # R-1275: not while it is open whether the newest Apple Watch test build is marked "internal only".
+      - name: No Apple Watch test build is in the way (R-1275)
+        if: inputs.read_only != 'true' && inputs.link_limit == ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/watch_app_stays.py --settled
       - name: Install the token library
         run: python3 -m pip install --quiet "pyjwt[crypto]==2.9.0"
       - name: Notes, group and Beta App Review

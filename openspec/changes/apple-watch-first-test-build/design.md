@@ -96,6 +96,7 @@ Two patches in this folder, in this order: `1-build-number.patch` (every upload,
 | after 1, 20, at 23 | title of the run, the input, the group | 2 | none |
 | after 26, 27 | job `watch-first`; `needs` and `if` of `upload` | 2 | none |
 | after 36 | `METTLEUP_WATCH`, `APPLE_WATCH_MODE` for the whole job: prebuild, pods, archive and export all read them | 2 | none |
+| after 40 | a re-run sends no build (section 2a). Patch 2 adds `-f watch=<the same>` to the command that the step prints; without it the command of a watch build would start a normal upload | 1, 2 | none |
 | 64, after 64 | the release check only reads for a watch build; the warning of section 6 | 2 | none |
 | after 75 | the package | 2 | none |
 | after 84 | the build number is written | 1 | 104 to 115, 20 lines lower: the push entitlement |

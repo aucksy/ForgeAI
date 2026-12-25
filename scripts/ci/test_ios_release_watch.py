@@ -9,6 +9,7 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILE = os.path.join(ROOT, ".github", "workflows", "ios-release.yml")
+BETA = os.path.join(ROOT, ".github", "workflows", "ios-beta-review.yml")
 KEY = "env.HAS_KEY == 'true'"
 STOP = "Stop here until the Apple key exists"
 AGAIN = "A re-run sends no build (R-1275)"
@@ -114,6 +115,22 @@ class BuildNumber(unittest.TestCase):
                 self.assertEqual(self.step(there[0])["if"], condition)
                 self.assertGreater(self.names.index(there[0]), last)
                 last = self.names.index(there[0])
+
+
+class BetaReview(unittest.TestCase):
+    """Task 2.6: ios-beta-review.yml waits until the newest watch build is checked."""
+
+    def test_an_unchecked_watch_build_stops_the_beta_review_before_it_sends(self):
+        steps = load(BETA)["jobs"]["beta"]["steps"]
+        names = [s.get("name") for s in steps]
+        at = names.index("No Apple Watch test build is in the way (R-1275)")
+        self.assertEqual(steps[at]["run"], "python3 scripts/ci/watch_app_stays.py --settled")
+        self.assertNotIn("continue-on-error", steps[at])
+        self.assertLess(at, names.index("Notes, group and Beta App Review"))
+        # Reading only and the link limit go on without it, as they go on without the iPhone release check.
+        check = next(s for s in steps if (s.get("name") or "").startswith("iPhone release check"))
+        self.assertEqual(steps[at]["if"], check["if"])
+        self.assertEqual(steps[at]["if"], "inputs.read_only != 'true' && inputs.link_limit == ''")
 
 
 if __name__ == "__main__":
