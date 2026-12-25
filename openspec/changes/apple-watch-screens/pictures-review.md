@@ -134,6 +134,6 @@ Decision, 25 Dec 05:45: "How hard was it?" keeps its lines of 4 and 5, as on the
 
 Changed, 25 Dec 05:55, after a fresh reader of all pictures (25 finds): the two lines change places, **5 on top (6 to 8), 4 under them (8.5 to 10)**. A hard set is the usual one, so the numbers he taps most get the wide buttons. On 40 mm the buttons are 34 high in place of 38, and Skip 28 in place of 24: 2 points more air over and under the page.
 
-What else was taken from that reader (tasks.md B.26): "Set not added" for a set whose row he deleted on the phone; "These were your sets:" over the list, and no symbol there; plainer words for "MettleUp stops other workout apps"; one sentence in place of two over the button "Turn on heart rate and steps"; shorter news lines.
+What else was taken from that reader (tasks.md B.26): "Set not added" for a set whose row he deleted on the phone; "These were your sets:" over the list, and no symbol there; plainer words for "MettleUp stops other workout apps"; one sentence in place of two over the button "Turn on heart rate and steps"; shorter news lines. "Saved" over the numbers of the next set becomes "Saved · Next set" in the next small change, on both watches (R-1273, R-1274).
 
-Not taken, and why: "Saved · Next set" stays (the same short mark as on the Android watch, for 2 seconds); no line leaves a page that Aakash said yes to; the lock text comes from the phone; "Check strap" is the word of the Android watch.
+Not taken, and why: no line leaves a page that Aakash said yes to; the lock text comes from the phone; "Check strap" is the word of the Android watch.

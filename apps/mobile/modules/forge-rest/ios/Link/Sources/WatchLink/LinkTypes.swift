@@ -180,7 +180,8 @@ struct LinkRow: Codable, Equatable, Sendable {
   var askEffort: Bool
   /// Seconds of rest after this set; 0 = none.
   var rest: Int
-  /// Only for an empty row: the set above, whose numbers it takes. An older phone app sends none.
+  /// The set above that gives this row its numbers (an empty row) or changes them (`from.carry`). An older phone app
+  /// sends it only for an empty row, or never.
   var from: LinkFrom?
 
   enum CodingKeys: String, CodingKey {
@@ -196,6 +197,30 @@ struct LinkFrom: Codable, Equatable, Sendable {
   var w: String?
   /// "{reps}": without a weight.
   var bare: String?
+  /// Only for a row with numbers: when and how the set above changes them. nil = an empty row, which copies them.
+  var carry: LinkCarry?
+}
+
+/// `PlanCarry` of livePlan.ts (R-1172): what the app's own rule answered for this row. `LogRules.carried` does the sum.
+struct LinkCarry: Codable, Equatable, Sendable {
+  /// The planned numbers of the set above, as its boxes show them; nil = no box, or an empty one.
+  var w: Double?
+  var r: Int?
+  /// The reps this row asks for at the Target's weight; nil = the reps of the set above.
+  var goal: Int?
+  /// The Target's weight: a lighter weight asks for more reps. nil = no such sum.
+  var target: Double?
+  /// At the weight of this row's own previous set; nil = no previous set.
+  var own: LinkOwn?
+  /// So many reps the row may ask for above what was just done, up to its plan.
+  var extra: Int
+}
+
+struct LinkOwn: Codable, Equatable, Sendable {
+  var w: Double?
+  var goal: Int
+  /// Never fewer reps than this.
+  var least: Int
 }
 
 extension LinkRow {

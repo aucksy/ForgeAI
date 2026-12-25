@@ -137,6 +137,21 @@ final class LogRulesTests: XCTestCase {
     XCTAssertEqual(LogRules.fromPhone(edit, place: place(Make.row("s2", w: 70, r: 8))).w, 70)
   }
 
+  // Scenario: his own number for the next set stays. Red when: the phone's rule replaces the reps that he turned, the
+  // weight that he left alone stays the watch's, or a later change on the phone does not count.
+  func testHisOwnNumberStaysWhenThePhonesRuleSaysAnother() throws {
+    let next = Make.row("s2", w: 60, r: 8)
+    var taken = place(next, taken: true)
+    taken.w = 57.5
+    var edit = try XCTUnwrap(LogRules.crown(nil, row: next, place: taken, steps: 2))
+    XCTAssertEqual(edit.r, 10)
+    edit = LogRules.fromPhone(edit, place: place(next.with { $0.w = 55; $0.r = 9 }))
+    XCTAssertEqual(edit.w, 55)
+    XCTAssertEqual(edit.r, 10)
+    edit = LogRules.fromPhone(edit, place: place(next.with { $0.w = 55; $0.r = 6 }))
+    XCTAssertEqual(edit.r, 6)
+  }
+
   // MARK: The numbers of the set above
 
   private let kilos = LinkFrom(setKey: "s1", w: "{w} kg × {r}", bare: nil)
@@ -170,9 +185,11 @@ final class LogRulesTests: XCTestCase {
     XCTAssertNil(take(empty(kilos), unit: "lb"))
   }
 
-  func testADropSetAndAWarmUpTakeNothing() {
+  // The phone names a set above for a drop set only when that is a drop set right above it (`aboveOf` in livePlan.ts).
+  func testAWarmUpTakesNothingAndADropSetTakesWhatThePhoneNames() {
     XCTAssertNil(take(empty(kilos).with { $0.warm = true }))
-    XCTAssertNil(take(empty(kilos).with { $0.set = "Set 3 of 3 · drop" }))
+    XCTAssertNil(take(empty(nil).with { $0.set = "Set 3 of 3 · drop" }))
+    XCTAssertEqual(take(empty(kilos).with { $0.set = "Set 3 of 3 · drop" })?.goal, "60 kg × 8")
   }
 
   func testAnOldPhoneAppSendsNoFrom() throws {

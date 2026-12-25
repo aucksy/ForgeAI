@@ -30,7 +30,15 @@ Members with a Wear OS watch log sets on their watch. Members with an iPhone hav
 
 #### Scenario: still works: the rows of a member with earlier numbers
 - WHEN a member has numbers from earlier workouts for every set
-- THEN each row shows the same numbers as before, and nothing is taken from the set above
+- THEN each row shows the same numbers as before, and nothing is taken from the set above as long as each set is done as planned
+
+#### Scenario: still works: a set as planned
+- WHEN set 1 is planned with 60 kg × 8, he does 60 kg × 8 on the watch, and the phone is away
+- THEN set 2 shows its own planned numbers and words, and Done saves them
+
+#### Scenario: still works: an older app on one side
+- WHEN only the iPhone app or only the watch app knows how a set follows the set above
+- THEN each message is read, no set is lost, and the next set shows its planned numbers as before
 
 #### Scenario: still works: the paired test of the link
 - WHEN the watch app starts with the test argument of the link
@@ -81,7 +89,26 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 #### Scenario: an empty set takes the numbers of the set above
 - GIVEN a new member has logged set 1 with 60 kg × 8 on the watch, and the phone is away
 - WHEN set 2 of the same exercise opens and has no numbers of its own
-- THEN the orange line of the rest says "Next: 60 kg × 8 ›", the boxes show 60 kg and 8, he can change both, and Done works; a warm-up or a drop set takes nothing, and nothing is taken when he changed between kg and lb
+- THEN the orange line of the rest says "Next: 60 kg × 8 ›", the boxes show 60 kg and 8, he can change both, and Done works; a warm-up takes nothing, a drop set takes only from a drop set right above it, and nothing is taken when he changed between kg and lb
+
+#### Scenario: the next set follows the weight that was used
+- GIVEN sets 1 and 2 are planned with 60 kg × 8, and the phone is away
+- WHEN he does set 1 with 62.5 kg × 8 on the watch
+- THEN the orange line of the rest says "Next: 62.5 kg × 8 ›", set 2 opens with 62.5 kg and 8, and Done saves 62.5 kg × 8
+- AND the same counts for a lighter weight, more or fewer reps, a superset, reps only, pounds, two dumbbells and a second drop set, with the same numbers as on the Android watch
+
+#### Scenario: a set with numbers of its own keeps them
+- WHEN the set after it is a warm-up, a back-off set, a lighter step of a pyramid, a hold, a drop set with its own previous numbers, or has a number typed on the phone
+- THEN it keeps its planned numbers, whatever was done before it
+
+#### Scenario: a set that never counted changes nothing
+- WHEN Done could not be written on the watch, or the phone answers that the set was not saved
+- THEN the next set shows the numbers that the phone sent, not the ones of that set
+
+#### Scenario: his own number for the next set stays
+- GIVEN the phone is away, set 2 took 57.5 kg × 8 from set 1, and he turned the reps to 10
+- WHEN the phone comes back and its own rule says 57.5 kg × 9 for set 2
+- THEN the reps stay at 10, and a box that he did not change shows the phone's number
 
 #### Scenario: his number stays when the phone comes back
 - GIVEN the phone is away, set 2 took 60 kg × 8 from set 1, and he turned the weight to 62.5 kg
