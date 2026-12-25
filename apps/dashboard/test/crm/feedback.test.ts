@@ -457,6 +457,40 @@ describe('R-1320: my questions on every device', () => {
     });
   });
 
+  it('R-1323: the question moved a moment before the tap: the number is asked for, and the tap goes out once more', async () => {
+    await signedIn(async (st) => {
+      const old = senderId(st);
+      saveHistory([{ ...q('k1', 'Mine')[0], key: secretOf(1), waiting: false, id: 5 }], st);
+      const sent: string[] = [];
+      const box = (async (url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as { sender: string };
+        sent.push(`${url} ${body.sender}`);
+        if (url === '/api/help/mine') return Response.json({ sender: ME, items: [item(5, { key: secretOf(1), text: 'Mine' })] });
+        return Response.json({}, { status: body.sender === ME ? 200 : 404 });
+      }) as unknown as typeof fetch;
+      expect(await rateHelp(5, 'yes', box)).toBe(true);
+      expect(sent).toEqual([`/api/help/rate ${old}`, `/api/help/mine ${old}`, `/api/help/rate ${ME}`]);
+      // Refused under the person's own number too: no third try.
+      sent.length = 0;
+      const no = (async (url: string) => (sent.push(url), url === '/api/help/mine' ? Response.json({ sender: ME, items: [] }) : Response.json({}, { status: 404 }))) as unknown as typeof fetch;
+      expect(await rateHelp(5, 'yes', no)).toBe(false);
+      expect(sent).toEqual(['/api/help/rate', '/api/help/mine']);
+    });
+  });
+
+  it('R-1323: signed out while the replies are on their way: nothing is written', async () => {
+    await signedIn(async (st, scope) => {
+      senderId(st);
+      saveHistory([{ ...q('k1', 'Mine')[0], key: secretOf(1), waiting: false, id: 5 }], st);
+      const late = (async () => {
+        signOut(st);
+        return Response.json({ items: [{ key: secretOf(1), id: 5, answer: '', ...replied(1000, 'Late.') }] });
+      }) as unknown as typeof fetch;
+      await refreshHistory(late, st);
+      expect([...st.m].filter(([k, v]) => k.includes(scope) || v.includes('Late.'))).toEqual([]);
+    });
+  });
+
   it('the server does not answer: the list and the numbers stay, and the log holds the status only', async () => {
     await signedIn(async (st) => {
       senderId(st);

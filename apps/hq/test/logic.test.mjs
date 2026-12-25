@@ -829,4 +829,5 @@ test('R-1320: HQ says where the person reads the reply: the bell of the gym pane
   assert.match(page, /r\.source === 'admin' \? 'says it is ' : ''/);
   // R-1323: after a gym is deleted its button is gone: a second press said "already closed" over the result.
   assert.match(page, /row\.replaceChildren\(h\('strong', \{\}, 'Deleted /);
+  assert.match(page, /cancelRow\.remove\(\)/);
 });

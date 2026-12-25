@@ -1524,6 +1524,7 @@ function requestCard(r) {
   const typed = h('input', { maxlength: '6', placeholder: 'Type the gym code', autocomplete: 'off' });
   const cancelWhy = h('input', { maxlength: '300', placeholder: 'Why it is cancelled' });
   const row = h('div', { class: 'row' });
+  const cancelRow = h('div', { class: 'row' });
   return h('div', { class: `card ${left <= 5 ? 'bad' : ''}` },
     h('p', {}, h('strong', {}, `${r.gymName} (${r.joinCode})`), ` · ${r.kind === 'gym' ? 'delete the whole gym' : `erase a member: ${r.memberRef || ''}`}`),
     h('p', {}, `Asked ${when(r.requestedAt)} · day ${r.day} of 30 · ${left > 0 ? `${left} days left` : left === 0 ? 'last day' : `${-left} days late`}`),
@@ -1538,13 +1539,14 @@ function requestCard(r) {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
             const said = deletedWords(res);
             out.replaceChildren(note(said.words, said.tone));
-            row.replaceChildren(h('strong', {}, 'Deleted \u2713')); // R-1323: a second press would wipe what is said below
+            row.replaceChildren(h('strong', {}, 'Deleted \u2713')); // R-1323: a second press, or "Cancel the request", would wipe what is said below
+            cancelRow.remove();
           }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })), row))
         : null),
-    h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {
+    (cancelRow.append(cancelWhy, action('Cancel the request', async () => {
       await api('/api/delete-requests/step', { requestId: r.requestId, step: 'cancel', note: cancelWhy.value });
       await deletesPage();
-    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })),
+    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })), cancelRow),
     out);
 }
 
