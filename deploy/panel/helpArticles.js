@@ -427,7 +427,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Type the "Plan name". Tap "+ Add a meal" for each meal: its time and the food, one per line. Calories, protein and notes are optional. ' +
       '4. Tap "Save plan". ' +
       '5. Tap "Send" and choose who gets it. ' +
-      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back.',
+      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back. Changes within 30 minutes go in one pop-up.',
     screens: ['apps/dashboard/src/crm/ui/screens/DietPlans.tsx'],
   },
   {
@@ -528,7 +528,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Handle shop orders and products',
     text:
       'Shop shows what members order in the MettleUp app, and what you sell. ' +
-      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
+      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. If you put an order back and mark it ready again later, the member gets a new pop-up. ' +
       'Products: 1. Tap "+ Add product". 2. Type the "Name", "Category", "Price" and "Stock". 3. Tap "Add product". ' +
       '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock quickly. Members pay at the desk.',
     screens: ['apps/dashboard/src/crm/shop/ShopScreen.tsx'],

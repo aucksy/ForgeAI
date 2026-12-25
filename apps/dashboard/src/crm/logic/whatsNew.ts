@@ -1099,8 +1099,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-choices-reach-each-device (R-1211), part 2: waits for 0205 and its own panel deploy. Words: the plan's.
+    id: 'pending-pop-ups-when-it-counts',
+    lines: [
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+    ],
+  },
+  {
     // desk-small-3 (R-1210): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
-    id: 'pending-desk-small-3-repairs',
+    id: 'pending-members-list-first',
     lines: [
       {
         text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
