@@ -44,11 +44,13 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
     // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
     // R-1139 (24 Dec 2026): a crash report can wait on the phone; notice dated 24 Dec, members tick once.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-24');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 24 दिसंबर 2026।');
+    // F444 (25 Dec 2026): a gym's pop-ups on iPhones; a date of its own, so a member who ticked 24 Dec is asked too.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-25');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 25 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
+    expect(agreementKept(agreementRecord(NOW, '2026-12-24'))).toBe(false); // the third batch's notice
     expect(agreementKept(agreementRecord(NOW, '2026-11-10'))).toBe(false);
     expect(agreementKept(agreementRecord(NOW))).toBe(true);
   });
@@ -158,7 +160,10 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
     expect(REASK_WORDS.changedTitle).toBe('What changed in December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
-    expect(REASK_WORDS.changed.length).toBe(9);
+    // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
+    expect(REASK_WORDS.changed.length).toBe(10);
+    expect(REASK_WORDS.changed[9]).toMatch(/^After 6 January 2027, gym pop-ups can reach iPhones/);
+    expect(REASK_WORDS.changed[9]).toMatch(/Apple's push service/);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
     expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);
@@ -168,7 +173,9 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     // R-893: the fee line stays: the day only, never the amount.
     expect(REASK_WORDS.changed[0]).toMatch(/day a gym fee is due, and never the amount/);
     expect(REASK_WORDS.changed[1]).toMatch(/MettleUp Plus/);
-    expect(REASK_WORDS.changed[2]).toMatch(/iPhone app/);
+    // F444: "Nothing has changed in what we collect or share" is out: the last line says that Apple makes a code.
+    expect(REASK_WORDS.changed[2]).toBe('The notice now also covers the iPhone app.');
+    expect(REASK_WORDS.changed.join(' ')).not.toContain('Nothing has changed'); // old words on purpose
     expect(REASK_WORDS.changed.join(' ')).not.toMatch(/You choose what the app shares|every company/);
     // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
     expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.');

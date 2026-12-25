@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: vi.fn(), setItem: vi.fn() } }));
 vi.mock('@/tracker/phone/phonePrefs', () => ({ usePhonePrefs: { getState: () => ({ gymMessagesOn: true }) } }));
-vi.mock('@/tracker/services/workoutAlerts', () => ({ ensureAlertPermission: vi.fn() }));
+vi.mock('@/tracker/services/workoutAlerts', () => ({ ensureAlertPermission: vi.fn(), ensureGymNoticePermission: vi.fn() }));
 vi.mock('../../src/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: null }) } }));
 vi.mock('../../src/shop/pushToken', () => ({ syncPushToken: vi.fn() }));
 
@@ -46,7 +46,12 @@ describe('F450: when the phone asks for notifications', () => {
   });
 
   it('the Settings switch still asks when she turns "Messages from my gym" on (her own choice; negative)', () => {
-    expect(src('components/settings/GymSettings.tsx')).toContain('void ensureAlertPermission()');
+    // F444 (D6, R5): the messages switch asks through ensureGymNoticePermission (Apple's pop-up on iPhone, Android's
+    // as before); the reminders switch keeps ensureAlertPermission.
+    const settings = src('components/settings/GymSettings.tsx');
+    const sw = settings.slice(settings.indexOf('export function GymMessagesSwitch('), settings.indexOf('export function GymRemindersSwitch('));
+    expect(sw).toContain('void ensureGymNoticePermission()');
+    expect(settings.slice(settings.indexOf('export function GymRemindersSwitch('))).toContain('void ensureAlertPermission()');
   });
 });
 
@@ -63,7 +68,7 @@ describe('F450 gaps (design P9)', () => {
   it('a member who never asks the desk and never works out: the "Notifications are off" row asks while Android can still ask', () => {
     const settings = src('components/settings/GymSettings.tsx');
     const sw = settings.slice(settings.indexOf('export function GymMessagesSwitch('), settings.indexOf('export function GymRemindersSwitch('));
-    expect(sw).toMatch(/if \(\(await canAskForAlerts\(\)\) && \(await askGymMessages\('request'\)\)\) \{/);
+    expect(sw).toMatch(/if \(\(await canAskForGymNotices\(\)\) && \(await askGymMessages\('request'\)\)\) \{/);
     // Android can no longer ask (or she is not in a gym): the phone's settings open, as before.
     expect(sw).toMatch(/return;\s*\}\s*await Linking\.openSettings\(\);/);
     expect(sw).toContain('testID="gym-messages-blocked"');

@@ -34,6 +34,14 @@ nothing.
 - WHEN the member turns "Messages from my gym" on in Gym settings
 - THEN Apple's pop-up shows if Apple can still ask, and the address is saved after "Allow"
 
+#### Scenario: never asked, switch already on
+- WHEN an iPhone member with "Messages from my gym" on was never asked, and opens Settings, then Reminders
+- THEN a row says that messages do not pop up yet, and a tap on it shows Apple's pop-up
+
+#### Scenario: agreed on the terms sheet
+- WHEN an iPhone member taps "Continue" on the terms sheet with "Get news from your gym" on, and Apple can still ask
+- THEN the sheet closes and Apple's pop-up shows once
+
 #### Scenario: still works: Android asks once
 - WHEN an Android member sends a desk request with "Messages from my gym" on
 - THEN Android's own pop-up shows once, as 1b F450 says, and the address is saved as 'android'
@@ -52,7 +60,11 @@ same title and line.
 
 #### Scenario: Apple's token has run out
 - WHEN Apple answers 403 ExpiredProviderToken or InvalidProviderToken
-- THEN the server makes a new token and tries once more
+- THEN the server makes a new token and tries once more, and only a refusal of the new token stops Apple sends for that run
+
+#### Scenario: Google refuses our key
+- WHEN the Google key is missing or refused, and the Apple key works
+- THEN iPhones still get their messages and member notes, only the Google addresses are skipped, and the owner's alarm still starts
 
 #### Scenario: the Apple key is missing on the server
 - WHEN the server has no Apple key, or Apple answers 429 or 5xx
@@ -74,6 +86,10 @@ Android.
 - WHEN a gym pop-up arrives while the iPhone app is open
 - THEN it shows as a banner with sound (no sound during a live workout, as Android), and no app badge
 
+#### Scenario: app open, switch off or another gym
+- WHEN a gym pop-up arrives while the iPhone app is open, and "Messages from my gym" is off or the member is not in that gym
+- THEN no banner shows
+
 #### Scenario: tap opens the right screen
 - WHEN the member taps a gym reply pop-up
 - THEN the app opens that conversation with the gym
@@ -89,6 +105,14 @@ notifications and has accepted the terms.
 #### Scenario: switch off or leave the gym
 - WHEN the member turns "Messages from my gym" off or leaves the gym
 - THEN the address is removed, as on Android
+
+#### Scenario: switch off without internet
+- WHEN an iPhone member turns "Messages from my gym" off with no internet
+- THEN the iPhone stops taking pop-ups at once, and the server forgets the address when the app reaches it
+
+#### Scenario: leaves the gym without internet
+- WHEN an iPhone member leaves the gym with no internet
+- THEN the iPhone stops taking pop-ups at once, and starts again when the member joins a gym
 
 #### Scenario: terms not ticked yet
 - WHEN the member has not ticked the new terms

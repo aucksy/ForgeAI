@@ -40,7 +40,7 @@
 - D1 Sender: the HQ Worker sends to Apple directly (question 1, A): `POST https://api.push.apple.com/3/device/<address>`
   over Apple's HTTP/2 service, with a signed token. Task 1.1 proves first that a Cloudflare Worker reaches Apple; if it
   does not, the build stops and asks him about Expo's service (question 1, B). No new app module, no new company.
-- D2 Which sender: push.js picks by the address's shape. `/^[0-9a-f]{64}$/i` is an Apple address; anything else is
+- D2 Which sender: push.js picks by the address's shape. `/^(?:[0-9a-f]{2}){32,100}$/i` (64 to 200 hex, R18) is an Apple address; anything else is
   Google's (Google addresses are long and contain ':'). No database change: the sender functions stay as they are.
 - D3 Same words (L2): a new `toApns(message)` in `deploy/hq/apns.js` turns the Google message push.js already builds
   into Apple's: `aps.alert.title` = `data.title`, `aps.alert.body` = `data.message`, `aps.sound` = 'default',
@@ -75,8 +75,8 @@
   gym: a code lets these reach this phone if you join a gym with "Messages from my gym" on and allow notifications.
   Google Firebase makes this code on Android, and Apple's push service makes it on iPhone."; the processors row for
   Apple adds "Apple's push service carries pop-ups from your gym to iPhones, showing the gym's name and the message.";
-  "What changed" adds "Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow
-  notifications. Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as
+  "What changed" adds "After 6 January 2027, gym pop-ups can reach iPhones, if you allow notifications and
+  "Messages from my gym". Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as
   Google Firebase does on Android." (the app's terms sheet, REASK_WORDS.changed, carries a 40-word copy under its
   per-line cap: "...carries the gym's name and message, as Google does on Android."; build, 21 Dec 2026); the Hindi
   notice gets the same lines in its own style; data-flows.json "member-push-token": platform "Android and iPhone",
@@ -93,9 +93,12 @@
   gets the 2 entries, and its HQ folder moves from the stale Codebase folder to a fresh worktree path rule the box
   already uses for the panel (or the repo's deploy/hq in the newest worktree). A change to his tool: built only with
   his yes on question 2.
-- D13 Order of going live (L5), all after his "release": (1) the HQ Worker with the Apple sender and its 2 secrets
-  (harmless: no iPhone addresses yet); (2) the TestFlight build; (3) live reads; (4) the App Store build with his
-  usual release. The owner "What's new" line rides the next panel deploy after step 3.
+- D13 Order of going live (L5), all after his "release" (changed 24 Dec 2026, review find 1): (1) the panel deploy, on or
+  before 30 Dec 2026, with the advance news line, the data agreement, the notice and the help pages: all four say "after
+  6 January 2027"; (2) the HQ Worker with the Apple sender and its 2 secrets (harmless: no iPhone addresses yet);
+  (3) an internal TestFlight build, only for him and his test gym, and the live reads; (4) after 6 January 2027, never
+  before: the public TestFlight build and the App Store build; (5) the next panel deploy after step 4: the owner line that
+  says "now", and the date comes out of the help pages.
 
 ## Words (member-words; final)
 
@@ -104,8 +107,9 @@
 | Member | Apple's pop-up | Apple's own words ("MettleUp Would Like to Send You Notifications"); no app text |
 | Member | a gym pop-up | the same title and line Android shows (push.js builders, unchanged) |
 | Member | What's new (app release) | Messages from your gym now pop up on iPhones too, as they do on Android. To get them, keep "Messages from my gym" on when you join a gym, and allow notifications if the app asks. |
-| Owner | What's new (ADMIN_NEWS) | Your replies, offers and other messages now pop up on members' iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications. |
-| Owner | help article on replies | Your reply pops up on the member's Android phone or iPhone with your gym's name and message, if they turned on "Messages from my gym" and allowed notifications. You do not need to do anything extra. |
+| Owner | What's new, beforehand (ADMIN_NEWS, D13 step 1) | After 6 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything. |
+| Owner | What's new, once it is out (ADMIN_NEWS, D13 step 5) | Your replies, offers and other messages now pop up on members' iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications. |
+| Owner | help article on replies | Your reply pops up on the member's Android phone, and on iPhones after 6 January 2027, with your gym's name, if they turned on "Messages from my gym" and allowed notifications. |
 
 Styled by Gemini (member-words, 18 Dec 2026); every line changed from the draft; facts checked against the code.
 | Notice | see D10 | see D10 |
@@ -208,6 +212,9 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   ADMIN_NEWS line and a dated line in the agreement's carrier list at least 7 days before the App Store build with
   this change; no re-accept, no database change). My pick: B, because it keeps the promise as written with no owner
   friction. DECIDED 18 Dec 2026 (his words "F444: all my picks"): B. No re-accept, no migration.
+  Changed 24 Dec 2026 (review find 1): real members also install from the public TestFlight link, so the 7 days count
+  for the public TestFlight build too, not only for the App Store build. The date is "after 6 January 2027": the panel
+  deploy goes out on or before 30 Dec 2026. A later deploy moves the date in every place named in tasks.md 5.7.
 - R14 Notice and promises (promises A1-A6, B1-B4): data-flows.json row `gym-popups-fcm` (668-687) adds
   api.push.apple.com and api.sandbox.push.apple.com, `deploy/hq/apns.js` in `in`, platform "server, Android, iPhone",
   Apple's hold (up to 6 hours if the phone is off) and the `APNS_*` secrets; row `member-push-token` "what" becomes
@@ -223,3 +230,25 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   and the gym's replies to you pop up on your phone."; termsReask.ts:125 becomes "When "Messages" is on and your phone
   allows notifications, your gym's news and offers, like new opening hours, a holiday or a discount, and its replies
   to you pop up on your phone." Same words on Android and iPhone. The off switch is R1.
+
+## Decisions after the code review (24 Dec 2026; these win over D1-D13 and R1-R15 where they differ)
+
+- R16 Never asked (changes R6): on an iPhone that was never asked, the row under "Messages from my gym" shows, with the
+  words 'Messages from your gym do not pop up yet' and 'Tap here, then tap "Allow". Your iPhone then shows them.'; the
+  tap asks Apple's question. After "Continue" on the terms sheet with "Get news from your gym" on, the iPhone asks too
+  (`askAfterTerms`, termsTickRun.ts), at most once in an app run. Android keeps its moments (L3, F450).
+- R17 One token (changes R11 and D5): the signing promise is kept, so phones sent to at the same time share one token;
+  another Worker copy can still sign its own. After a token 403 the new token carries the time now. The run stops for
+  Apple only when the NEW token is refused; phones refused together with the first one lose that pop-up, with no stop.
+- R18 The address shape is 64 to 200 hex characters, whole bytes (Apple says that the length can change).
+- R19 Google refuses (changes the "nothing is claimed" rule, only when Apple's key is on the server): a missing or
+  refused Google key (400, 401, 403) skips only the Google addresses; messages and member notes go on to iPhones. An old
+  kept pass is asked for again once in the run. When Google only does not answer (time limit, 429, 5xx), nothing is
+  claimed and the next minute tries again: a claimed Android pop-up would be lost, and a member note has no second way.
+- R20 Switch off (changes R2): the iPhone stops taking pop-ups at once (`unregisterForNotificationsAsync`), also without
+  internet; the server forgets the address when it is reached. The open-app banner shows a gym pop-up only from the
+  member's gym and with the switch on; the MettleUp team's reply always shows. With the switch off a help question sends
+  no address, so its reply does not pop up; with it on, the iPhone registers again when a question is sent. The same when
+  the member leaves the gym and the gym cannot be told yet (`leaveGym`): the iPhone stops at once, the next join starts it.
+- R21 After one failed read of Apple's address, the app asks the iPhone's own module: the library repeats the failure
+  until the app restarts.

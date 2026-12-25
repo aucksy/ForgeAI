@@ -1,8 +1,7 @@
 // 1b R-1097 (design E24, task 6.4): once the member ticks the new terms, the pause on gym sharing opens and the phone
 // saves its push address for gym notes ("Messages from my gym") straight away, not at the next app open. Built before
 // this change (src/shop/termsTickRun.ts resumeSharing(): the start-up check when no tick is needed, and the sheet's
-// Agree); this test holds it. Android only: the iPhone app has no gym notes yet (pushToken.ts loads no notifications
-// module there), so it never saves.
+// Agree); this test holds it. F444 (iphone-gym-alerts, R7): the iPhone saves too, once, as 'ios' (was: never).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -127,20 +126,26 @@ describe('6.4 E24: the push save right after the terms tick', () => {
     expect(planPushToken({ ...base, switchOn: false, allowed: true }).kind).not.toBe('save');
   });
 
-  it('iPhone: the real push save saves nothing after a tick', async () => {
+  it("F444 R7: iPhone: the real push save saves Apple's address once after a tick, as 'ios'", async () => {
     const real = await vi.importActual<typeof import('@/shop/pushToken')>('@/shop/pushToken');
+    const apple = 'ab'.repeat(32);
+    real.setPushNotificationsForTests({
+      getPermissionsAsync: async () => ({ granted: true, status: 'granted', canAskAgain: true }),
+      getDevicePushTokenAsync: async () => ({ type: 'ios', data: apple }),
+    });
     expect(await run.agreeFromReask({ trainers: true, machines: false, messages: true })).toBe(true);
     await real.syncPushToken();
-    expect(h.saved).not.toHaveBeenCalled();
+    expect(h.saved).toHaveBeenCalledTimes(1);
+    expect(h.saved).toHaveBeenCalledWith('k1', apple, 'ios');
   });
 
-  it('source: both unpause paths call resumeSharing; the push save loads notifications on Android only', () => {
+  it('source: both unpause paths call resumeSharing; the push save loads notifications on Android and iPhone', () => {
     const t = src('shop/termsTickRun.ts');
     expect(t).toMatch(/setTermsPaused\(ask && link != null\);\s*\n\s*if \(!\(ask && link != null\)\) resumeSharing\(\);/);
     expect(t).toMatch(/saveTermsAgreed\(true, 'reask'\)\)\) return false;\s*\n\s*resumeSharing\(\);/);
     expect(t).toMatch(/function resumeSharing\(\): void \{[\s\S]{0,120}syncPushToken\(\)/);
     const p = src('shop/pushToken.ts');
-    expect(p).toMatch(/if \(Platform\.OS !== 'android'\) return mod;/);
+    expect(p).toMatch(/if \(Platform\.OS !== 'android' && Platform\.OS !== 'ios'\) return mod;/);
     expect(p).toMatch(/if \(link && switchOn && termsPaused\(\)\) return;/);
   });
 });

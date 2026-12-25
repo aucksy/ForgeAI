@@ -4,13 +4,14 @@
  * sharing pause, and open the "terms changed" sheet when needed. Nothing here throws.
  */
 import { getMeta, setMeta } from '@/db';
+import { onIphone } from '@/lib/onIphone';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { useGymShop } from './gymStore';
 import { AGREED_KEY, agreementKept, agreementRecord, TERMS_AGREED_VERSION } from './joinTerms';
 import { applyJoinSharing, type SharingChoice } from './joinSharing';
 import { termsPageCount, termsPageOpening } from './termsFirst';
-import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
+import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, termsPaused, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
 import type { GymLink } from './types';
 
 async function gymLinkNow(): Promise<GymLink | null> {
@@ -238,5 +239,19 @@ export async function agreeFromReask(choice: SharingChoice | null): Promise<bool
   } catch (e) {
     console.warn('[terms] saving the tick from the sheet failed', e);
     return false;
+  }
+}
+
+/**
+ * F444 (review 24 Dec 2026): the sheet closed after "Continue" and "Get news from your gym" is on: the iPhone member is
+ * asked now ("Allow notifications"), once; before, nothing asked her. Android keeps its own moments (F450). Never throws.
+ */
+export async function askAfterTerms(choice: SharingChoice | null): Promise<void> {
+  if (!choice?.messages || !onIphone() || termsPaused()) return;
+  try {
+    const { askGymMessages } = await import('./gymMessagesAsk');
+    await askGymMessages('request');
+  } catch (e) {
+    console.warn('[terms] asking for notifications after the sheet', e);
   }
 }

@@ -1,4 +1,7 @@
 // R-148: "What's new" in the admin app (logic/whatsNew.ts, ui/WhatsNew.tsx).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { canOpen } from '../../src/crm/auth/permissions';
@@ -164,6 +167,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
+      'pending-iphone-gym-alerts',
       // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
       'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
@@ -260,11 +265,31 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
+describe('F444: owners hear beforehand that Apple will carry their messages', () => {
+  it('is on top, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
+    const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-25');
+    expect(entry.lines).toHaveLength(1);
+    const date = /after (\d{1,2} [A-Z][a-z]+ \d{4})/i.exec(entry.lines[0].text)![1];
+    for (const fact of ['Apple will carry', 'data agreement', 'do not need to do anything']) expect(entry.lines[0].text, fact).toContain(fact);
+    for (const p of ['docs/legal/data-agreement.body.html', 'docs/legal/privacy.body.html', 'deploy/panel/helpArticles.js', 'apps/mobile/src/shop/termsReask.ts']) {
+      expect(readFileSync(resolve(__dirname, '../../../..', p), 'utf8').toLowerCase(), p).toContain(`after ${date}`.toLowerCase());
+    }
+    // The agreement's own "Last updated" line says that Apple came in; its Version stays (no new "I agree", design R13).
+    const agreement = readFileSync(resolve(__dirname, '../../../..', 'docs/legal/data-agreement.body.html'), 'utf8');
+    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: section 3 now names Apple/);
+    // At least 7 days between the news and the date.
+    expect(Date.parse(`${date} UTC`) - Date.parse(entry.id)).toBeGreaterThanOrEqual(7 * 86_400_000);
+  });
+});
+
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[0].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[0].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[1];
+    // By id, not by place: F444's 2026-12-25 stands on top now.
+    const ids = ADMIN_NEWS.map((e) => e.id);
+    expect(ids.indexOf('2026-12-24c')).toBe(ids.indexOf('2026-12-24d') + 1);
+    expect(newsOf('2026-12-24d').lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = newsOf('2026-12-24c');
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -291,8 +316,9 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c', '2026-12-24b']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c']);
+    // Four came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
   });
 });
 

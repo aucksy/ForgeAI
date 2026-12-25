@@ -178,6 +178,9 @@
     "uat-lab-1b-desk.yaml": "R-1103 lab try-out round only (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b proof pictures (desk ask, notification question, gym icon pop-up, exercise list) with QA stand-ins; the release run proves these screens in its own parts.",
     "uat-lab-1b-icon.yaml": "R-1103 lab try-out round only (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b proof pictures (desk ask, notification question, gym icon pop-up, exercise list) with QA stand-ins; the release run proves these screens in its own parts.",
     "uat-lab-1b-tick.yaml": "R-1103 lab only (branch lab/r1103-proof, part ulab1bt): checks the phone sign-in 18+ box ticks at text 1.0 and on his settings after u203 went red; a diagnostic, not a release check.",
-    "uat-lab-1b-phone.yaml": "R-1103 lab try-out round 2b only (branch lab/r1103-proof, part ulab1b): phone sign-in straight in after a join link lands on the Workout tab, with the QA phone sign-in stand-in; it moves to a fence part after 2 clean runs."
+    "uat-lab-1b-phone.yaml": "R-1103 lab try-out round 2b only (branch lab/r1103-proof, part ulab1b): phone sign-in straight in after a join link lands on the Workout tab, with the QA phone sign-in stand-in; it moves to a fence part after 2 clean runs.",
+    "ios-f444-gym-push.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-f444-gym-push-home.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-f444-gym-push-page.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator."
   }
 }

@@ -24,6 +24,7 @@ import {
   runPush,
   signedJwt,
 } from './push.js';
+import { forgetApnsToken } from './apns.js';
 import { BILLING_CRON, cronJob, NIGHTLY_CRON } from './worker.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -35,13 +36,14 @@ const PAGE = { jobId: 'j1', kind: 'message', refId: '11111111-1111-1111-1111-111
 
 beforeEach(() => {
   forgetAccessToken();
+  forgetApnsToken();
   resetPushWarnings();
   resetKick();
 });
 
 /** A stand-in for fetch: Google's token, the gym server's two functions, and FCM. */
-function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x"}' }), google = { status: 200, body: { access_token: 'at-1', expires_in: 3599 } }, next = null, notes = [], direct = null } = {}) {
-  const calls = { google: 0, next: [], drop: [], fcm: [], direct: [] };
+function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x"}' }), google = { status: 200, body: { access_token: 'at-1', expires_in: 3599 } }, next = null, notes = [], direct = null, apple = () => ({ status: 200 }) } = {}) {
+  const calls = { google: 0, next: [], drop: [], fcm: [], direct: [], apple: [] };
   const queue = pages.map((p) => ({ ...p }));
   const noteQueue = notes.map((p) => ({ ...p }));
   const fetchImpl = async (url, init = {}) => {
@@ -72,6 +74,12 @@ function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x
       calls.fcm.push(msg);
       const r = fcm(msg.message.token);
       return new Response(typeof r.body === 'string' ? r.body : JSON.stringify(r.body), { status: r.status });
+    }
+    if (u.startsWith('https://api.push.apple.com/3/device/')) {
+      const address = u.slice('https://api.push.apple.com/3/device/'.length);
+      calls.apple.push({ address, payload: JSON.parse(init.body), headers: init.headers });
+      const r = apple(address);
+      return new Response(r.reason ? JSON.stringify({ reason: r.reason }) : '', { status: r.status });
     }
     throw new Error(`unexpected call ${u}`);
   };
@@ -388,4 +396,160 @@ test('R-533: a run that never finished does not stop every later minute', async 
     console.warn = warn;
   }
   assert.ok(lines.some((l) => l.includes('the last run never finished')));
+});
+
+// ------------------------------------------------------------------ F444: iPhone addresses go to Apple (apns.js)
+
+const { privateKey: ecKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const APPLE = { APNS_KEY_P8: ecKey.export({ type: 'pkcs8', format: 'pem' }), APNS_KEY_ID: 'ABCDE12345' };
+const IPHONE = 'b'.repeat(64);
+const IPHONE_DEAD = 'c'.repeat(64);
+
+test('F444: one run sends Android addresses to Google and iPhone addresses to Apple, with the same words', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }] });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.sent, 2);
+  assert.deepEqual(calls.fcm.map((m) => m.message.token), ['tok-a']);
+  assert.deepEqual(calls.apple.map((c) => c.address), [IPHONE]);
+  const fcmData = calls.fcm[0].message.data;
+  assert.equal(calls.apple[0].payload.aps.alert.title, fcmData.title);
+  assert.equal(calls.apple[0].payload.aps.alert.body, fcmData.message);
+  assert.equal(calls.apple[0].payload.body.route, JSON.parse(fcmData.body).route);
+});
+
+test('F444: a dead iPhone address joins the same drop list as a dead Android one', async () => {
+  const { fetchImpl, calls } = fakeNet({
+    pages: [{ ...PAGE, tokens: ['tok-dead', IPHONE_DEAD, IPHONE] }],
+    fcm: (t) => (t === 'tok-dead' ? { status: 404, body: '{"error":{"status":"NOT_FOUND"}}' } : { status: 200, body: '{}' }),
+    apple: (a) => (a === IPHONE_DEAD ? { status: 410, reason: 'Unregistered' } : { status: 200 }),
+  });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.dead, 2);
+  assert.equal(out.sent, 1);
+  assert.deepEqual(calls.drop, [['tok-dead', IPHONE_DEAD]]);
+});
+
+test('F444: no Apple key: iPhone addresses are skipped (never sent to Google, never dropped), Android goes as before', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }] });
+  const warn = console.warn;
+  const lines = [];
+  console.warn = (...a) => lines.push(a.join(' '));
+  let out;
+  try {
+    out = await runPush(ENV, { fetchImpl });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(out.sent, 1);
+  assert.equal(out.failed, 1);
+  assert.deepEqual(calls.fcm.map((m) => m.message.token), ['tok-a']);
+  assert.equal(calls.apple.length, 0);
+  assert.deepEqual(calls.drop, []);
+  assert.ok(lines.some((l) => l.includes('APNS_KEY')));
+});
+
+test("F444 R8: Apple's retry counts in the run's call budget", async () => {
+  let n = 0;
+  const { fetchImpl, calls } = fakeNet({
+    pages: [{ ...PAGE, tokens: [IPHONE] }],
+    apple: () => (n++ === 0 ? { status: 403, reason: 'ExpiredProviderToken' } : { status: 200 }),
+  });
+  const out = await runPush({ ...ENV, ...APPLE, PUSH_SUBREQUESTS: '6' }, { fetchImpl });
+  assert.equal(out.sent, 1);
+  assert.equal(calls.apple.length, 2);
+  // 6 calls: Google token 1, ask 1, Apple 2 (one retry) -> 2 left, below the 3 a further ask needs.
+  assert.equal(calls.next.length, 1);
+});
+
+test('F444: a member note to an iPhone goes to Apple and opens its own page', async () => {
+  const note = { noteId: 'n9', gymId: 'g1', gymName: 'Iron Den', kind: 'gym_reply', route: '/shop/talk', line: 'Iron Den replied: see you', tokens: [IPHONE] };
+  const { fetchImpl, calls } = fakeNet({ pages: [], notes: [{ notes: [note] }] });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.sent, 1);
+  assert.equal(out.apple, 1); // no proof that Google takes our key (pushHealth.js)
+  assert.equal(calls.fcm.length, 0);
+  assert.equal(calls.apple[0].payload.body.route, '/shop/talk');
+  assert.equal(calls.apple[0].payload.body.push, 'gym_reply');
+});
+
+test('F444 R4: a help reply to an iPhone goes to Apple, never to Google', async () => {
+  const { fetchImpl, calls } = fakeNet();
+  assert.equal(await sendOne({ ...ENV, ...APPLE }, fcmHelpReplyMessage(7, IPHONE), { fetchImpl }), 'sent');
+  assert.equal(calls.fcm.length, 0);
+  assert.equal(calls.google, 0);
+  assert.equal(calls.apple[0].address, IPHONE);
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    assert.equal(await sendOne(ENV, fcmHelpReplyMessage(7, IPHONE), { fetchImpl }), 'no-secret');
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(calls.fcm.length, 0);
+});
+
+// ------------------------------------------------------------------ review 24 Dec 2026: Google refuses, Apple goes on
+
+const IPHONE_NOTE = { ...NOTE, noteId: '44444444-4444-4444-4444-444444444444', tokens: ['tok-n', IPHONE] };
+async function silently(fn) {
+  const was = [console.warn, console.error, console.log];
+  console.warn = console.error = console.log = () => undefined;
+  try {
+    return await fn();
+  } finally {
+    [console.warn, console.error, console.log] = was;
+  }
+}
+
+test('F444: Google refuses our key, or the key is gone: iPhones get the message and the member note; the alarm still hears it', async () => {
+  for (const [env, google, why] of [
+    [ENV, { status: 400, body: { error: 'invalid_grant' } }, 'google'],
+    [{ ...ENV, FCM_SERVICE_ACCOUNT: '' }, undefined, 'no-secret'],
+    [{ ...ENV, FCM_SERVICE_ACCOUNT: 'x' }, undefined, 'bad-secret'],
+  ]) {
+    const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }], notes: [{ notes: [IPHONE_NOTE] }], ...(google ? { google } : {}) });
+    const out = await silently(() => runPush({ ...env, ...APPLE }, { fetchImpl }));
+    assert.equal(out.skipped, why);
+    assert.equal(out.sent, 2);
+    assert.equal(out.apple, 2);
+    assert.equal(calls.fcm.length, 0);
+    assert.equal(calls.apple.length, 2);
+    assert.deepEqual(calls.drop, [], 'no Android address is deleted');
+  }
+});
+
+test('F444 NEGATIVE: Google only does not answer (503): nothing is claimed, so no Android pop-up is lost', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }], google: { status: 503, body: {} } });
+  assert.deepEqual(await silently(() => runPush({ ...ENV, ...APPLE }, { fetchImpl })), { skipped: 'google' });
+  assert.equal(calls.next.length, 0);
+});
+
+test('F444: Firebase refuses a new pass in the middle of a page: the later iPhones, pages and member notes still go', async () => {
+  const androids = ['t1', 't2', 't3', 't4', 't5', 't6', 't7'];
+  const { fetchImpl, calls } = fakeNet({
+    pages: [{ ...PAGE, tokens: [...androids, IPHONE] }, { ...PAGE, tokens: [IPHONE] }],
+    notes: [{ notes: [IPHONE_NOTE] }],
+    fcm: () => ({ status: 403, body: '{}' }),
+  });
+  const out = await silently(() => runPush({ ...ENV, ...APPLE }, { fetchImpl }));
+  assert.equal(out.refused, true);
+  assert.equal(calls.apple.length, 3);
+  assert.equal(calls.fcm.length, 6, 'Google is not asked again after the first group');
+  assert.equal(calls.google, 1);
+});
+
+test('F444: Firebase refuses an OLD kept pass: a new one is asked for once, and Android goes on in the same run', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [] });
+  await silently(() => runPush({ ...ENV, ...APPLE }, { fetchImpl })); // the pass is kept
+  let n = 0;
+  const next = fakeNet({
+    pages: [{ ...PAGE, tokens: ['old', 'b', 'c', 'd', 'e', 'f', 'g'] }],
+    fcm: () => (n++ === 0 ? { status: 401, body: '{}' } : { status: 200, body: '{}' }),
+  });
+  const out = await silently(() => runPush({ ...ENV, ...APPLE }, { fetchImpl: next.fetchImpl }));
+  assert.equal(calls.google, 1);
+  assert.equal(next.calls.google, 1);
+  assert.equal(out.sent, 6);
+  assert.equal(out.failed, 1);
+  assert.equal(out.refused, undefined, 'the new pass works: no alarm');
 });

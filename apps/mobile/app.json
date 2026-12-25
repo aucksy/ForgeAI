@@ -149,6 +149,7 @@
       [
         "expo-notifications",
         {
+          "mode": "production",
           "icon": "./assets/images/notification-icon.png",
           "color": "#F0662A",
           "sounds": [

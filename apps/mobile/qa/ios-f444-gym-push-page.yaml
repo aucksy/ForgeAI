@@ -1,0 +1,43 @@
+# iPhone F444 (task 4.3; spec "The iPhone shows and opens the pop-up like Android"). Part 3 of 3, run by
+# .github/workflows/ios.yml after ios-f444-gym-push-home.yaml, with MettleUp in the background. It opens the page
+# that the pop-up names, by the same route as a link; it does NOT tap the pop-up (try-out 4 below; review 24 Dec 2026: the
+# name said "tap"). ios.yml fails the step when the push command itself fails. The real tap: his iPhone (tasks.md 5.4 L3).
+# Try-out 1 (run 50726288575): the push went out before this flow started (Maestro's driver takes minutes), Apple's
+# banner had gone, and a swipe from the top did not open Notification Centre. Try-out 2 (run 50738668931): the banner
+# showed (picture ios-f444-big-07b-home-push) but Maestro cannot see it: Apple's banner is not in the screen tree, so
+# a text wait can never pass. Now this flow's first step prints "F444 push now"; ios.yml sees that line in this flow's
+# log and sends the push ("QA Push Gym", "The gym is closed on Sunday for a holiday.", route /shop/inbox in the push's
+# `body` dictionary, D3/D9) at once; the flow taps the banner's place (top centre, "50%, 8%": empty home-screen space
+# above the icons when no banner is there) about every 2 s (at most ~40 s) until the gym's Messages page opens.
+# Try-out 3 (run 50749557122): the loop waited for "^Messages$", but Apple's own Messages app sits in the home screen's
+# dock, so the loop never tapped; every wait now reads "From QA Push Gym" (only the gym's page shows it).
+# Then the gym's "Messages" page must open (src/shop/InboxScreen.tsx: title "Messages", "From <gym>").
+# The banner's text joins the app name, the title and the message on one line: hence .* on both sides.
+# Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# The signal for ios.yml (a check that passes at once): send the push now.
+- assertNotVisible: "F444 push now"
+# Try-out 4 (run 50759430391): 20 taps at the banner's place met only the home screen: Apple's banner lasts a few
+# seconds and Maestro's iOS steps are slower. As agreed with the testing chat (TF-200), the banner is proven by the
+# picture ios-f444-big-07b-home-push and the run-3 video, and the page the tap opens is reached by the push's own
+# route as a link (the same route alertRouteOf reads from the push, unit-tested). The real banner tap is checked on
+# a real iPhone at release (tasks.md 4.3).
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "mettleup://shop/inbox"
+# in-view: Apple's "Open in MettleUp?" question, if it shows (a system pop-up; it never scrolls)
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
+- extendedWaitUntil:
+    visible: "^From QA Push Gym$"
+    timeout: 30000
+# in-view: the page title above that line
+- assertVisible: "^Messages$"
+# in-view: the line under the page title, at the top of the page just opened
+- assertVisible: "^From QA Push Gym$"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-f444-${TAG}-09-gym-messages-open

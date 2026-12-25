@@ -16,6 +16,7 @@ import { ToggleRow } from '@/components/settings/SettingRow';
 import { LinkRow } from '@/components/stats/parts';
 import { GlassCard } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { onIphone } from '@/lib/onIphone';
 import { gymRemindersCaption } from '@/shop/autoReminders';
 import { BOARD_WORDS } from '@/shop/boardWords';
 import { cancelGymReminders, refreshGymReminders } from '@/shop/gymReminders';
@@ -23,11 +24,11 @@ import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { addGymShortcut, canAddGymShortcut, confirmPinAsked, gymShortcutWords, markShortcutOffered } from '@/shop/gymShortcut';
 import { askAndLeaveGym } from '@/shop/leaveFlow';
 import type { GymLink } from '@/shop/types';
-import { NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
+import { NOTICE_ASK_SUB, NOTICE_ASK_TITLE, NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
 import { useBoardLive } from '@/shop/useBoardLive';
 import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { canAskForAlerts, ensureAlertPermission, notificationsGranted } from '@/tracker/services/workoutAlerts';
+import { canAskForGymNotices, ensureAlertPermission, ensureGymNoticePermission, gymNoticesBlocked, notificationsGranted } from '@/tracker/services/workoutAlerts';
 import { askGymMessages } from '@/shop/gymMessagesAsk';
 import { isBranded } from '@forgeai/theme';
 import { color } from '@/theme/tokens';
@@ -103,16 +104,23 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
   );
 }
 
+/** The row under "Messages from my gym": null = none, 'ask' = an iPhone that was never asked, 'off' = notifications are off. */
+async function noticesRow(): Promise<'ask' | 'off' | null> {
+  if ((await gymNoticesBlocked()) !== true) return null;
+  return onIphone() && (await canAskForGymNotices()) ? 'ask' : 'off';
+}
+
 /**
  * R-86: "Reminders from my gym" — plan ending, birthday and the other automatic reminders the
  * owner switched on (shop/gymReminders.ts). On by default; off cancels every one at once.
  */
 export function GymMessagesSwitch({ gymName }: { gymName: string }) {
   const on = usePhonePrefs((s) => s.gymMessagesOn);
-  const [blocked, setBlocked] = useState(false);
+  const [row, setRow] = useState<'ask' | 'off' | null>(null);
   useEffect(() => {
+    // F444 R6: on iPhone the row reads Apple's answer; never asked yet shows the row that asks.
     const check = (): void => {
-      void notificationsGranted().then((g) => setBlocked(g === false));
+      void noticesRow().then(setRow);
     };
     check();
     const sub = AppState.addEventListener('change', (st) => {
@@ -123,16 +131,17 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
   const flip = (v: boolean): void => {
     usePhonePrefs.getState().setGymMessagesOn(v);
     if (!v) return;
-    // Switched on by the member: the one moment the app may ask for notifications for these.
-    void ensureAlertPermission()
+    // Switched on by the member: the one moment the app may ask for notifications for these (F444: Apple's pop-up on
+    // iPhone, then the push address is saved).
+    void ensureGymNoticePermission()
       .catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e))
-      .then(async () => setBlocked((await notificationsGranted()) === false));
+      .then(async () => setRow(await noticesRow()));
   };
   // F450 (R-1103, design P9): a member who never asks the desk and never works out was never asked. While Android
   // can still ask, this row asks (and saves the push address); once it cannot, the phone's settings open, as before.
   const turnOn = async (): Promise<void> => {
-    if ((await canAskForAlerts()) && (await askGymMessages('request'))) {
-      setBlocked((await notificationsGranted()) === false);
+    if ((await canAskForGymNotices()) && (await askGymMessages('request'))) {
+      setRow(await noticesRow());
       return;
     }
     await Linking.openSettings();
@@ -142,10 +151,10 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
       <GlassCard style={{ backgroundColor: color.surface }}>
         <ToggleRow icon="chat" title={NOTICE_SWITCH_TITLE} caption={noticeSwitchCaption(gymName)} value={on} onChange={flip} />
       </GlassCard>
-      {on && blocked ? (
+      {on && row ? (
         <LinkRow
-          title={NOTICE_BLOCKED_TITLE}
-          sub={NOTICE_BLOCKED_SUB}
+          title={row === 'ask' ? NOTICE_ASK_TITLE : NOTICE_BLOCKED_TITLE}
+          sub={row === 'ask' ? NOTICE_ASK_SUB : NOTICE_BLOCKED_SUB}
           testID="gym-messages-blocked"
           onPress={() => void turnOn().catch((e: unknown) => console.warn('[ForgeErr] gym notices: turning notifications on', e))}
         />

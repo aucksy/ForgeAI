@@ -1,7 +1,7 @@
 /**
  * R-1136 (D1): "the gym said that this changed". The gym's pop-up says that a workout plan, a diet plan or a
  * measurement changed; the page behind it then reads the gym at once, not after its 10 minutes. One number per kind goes
- * up with each such pop-up (tapped, or arrived on Android with the app alive); the reads (gymPlansSync.ts,
+ * up with each such pop-up (tapped, arrived on Android with the app alive, or on iPhone with the app in front); the reads (gymPlansSync.ts,
  * gymBodySync.ts) say which number their good answer covered.
  * A TAP on a workout plan's pop-up also keeps the gym that it named: only a tap brings a deleted plan back (gymPlanSteps.ts).
  * Memory only: after the app was closed, each page asks the gym anyway.

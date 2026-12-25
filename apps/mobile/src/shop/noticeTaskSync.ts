@@ -49,11 +49,15 @@ function whenRead(p: { hasHydrated: () => boolean; onFinishHydration: (fn: () =>
 
 /** Root layout, once. */
 export function startNoticeTaskSync(): void {
-  if (Platform.OS !== 'android') return;
+  const android = Platform.OS === 'android';
+  // F444 R2: the iPhone keeps its push address in step with the link and the switch too (saved, and removed when the
+  // switch goes off or the member leaves); the 15-minute background check stays Android-only.
+  if (!android && Platform.OS !== 'ios') return;
   void Promise.all([whenRead(useGymShop.persist), whenRead(usePhonePrefs.persist)]).then(() => {
-    void syncNoticeTask();
     // R-153 step 2: the push address follows the same link and switch (pushToken.ts); step 1 stays the fallback.
     void import('./pushToken').then((m) => m.startPushTokenSync()).catch((e: unknown) => console.warn('[ForgeErr] gym push: start', e));
+    if (!android) return;
+    void syncNoticeTask();
     useGymShop.subscribe((s, prev) => {
       if (s.link?.memberKey === prev.link?.memberKey) return;
       void syncNoticeTask();

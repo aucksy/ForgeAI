@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the
+    // data agreement promises. This deploy goes out on or before 30 Dec 2026; later: move the date in every place named in
+    // tasks.md 5.7. This id becomes the deploy day. It tells of a new company, not of something that works now, so it needs no phone proof.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'After 6 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
+      },
+    ],
+  },
+  {
     // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
     id: '2026-12-24d',
     lines: [
@@ -1060,6 +1071,19 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
+  {
+    // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
+    // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone app is out for members (design D13 step 5).
+    // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
+    id: 'pending-iphone-gym-alerts',
+    lines: [
+      {
+        text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
+        deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
   {
     // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
     // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).

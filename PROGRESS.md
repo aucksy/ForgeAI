@@ -69,6 +69,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
+- F444 iphone-gym-alerts (openspec/changes/iphone-gym-alerts, tasks 3.2, 3.3): gym pop-ups reach iPhones through
+  Apple's push service (Android unchanged); notice lines ride 1b's notice update (no second date move).
+  What's new draft (member-words): 'Messages from your gym now pop up on iPhones too, as they do on Android. To get them, keep "Messages from my gym" on when you join a gym, and allow notifications if the app asks.'
 - R-1160/R-1161/R-1162 watch-and-phone-agree (openspec/changes/watch-and-phone-agree; Android phone app and Wear OS watch):
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."

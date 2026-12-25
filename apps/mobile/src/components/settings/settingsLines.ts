@@ -98,7 +98,8 @@ export function settingsGroups(ctx: SettingsContext): SettingsGroup[] {
     // Light mode (owner, 9 Nov 2026): follows the phone unless the member picks Light or Dark.
     { key: 'look', title: 'Light or dark', href: '/settings/look' }, // member-words
   ];
-  if (!ctx.iphone) you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
+  // F444 (R1): on iPhone too, for "Messages from my gym" (gym pop-ups now reach iPhones).
+  you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
   if (ctx.coach) you.push({ key: 'coach', title: 'AI coach', href: '/settings/coach' });
 
   // R-284: the four a member changes; the rarely changed three sit behind "More workout choices".
@@ -183,6 +184,14 @@ export function unitsLine(u: UnitSystem): string {
 export function notificationsLine(on: boolean, time: string, blocked = false): string {
   if (!on) return 'Reminders off';
   return blocked ? 'Reminders on, but your phone blocks them' : `Reminders on, ${time}`;
+}
+
+/**
+ * F444 (iPhone try-out 1, 21 Dec 2026): the Reminders row's line on iPhone, where the page holds only "Messages from
+ * my gym" (reminders are not on iPhone yet), so "Reminders off" would be wrong.
+ */
+export function gymMessagesLine(on: boolean): string {
+  return on ? 'Gym messages on' : 'Gym messages off';
 }
 
 /**
