@@ -23,7 +23,7 @@ import {
   type NearAsk,
   type NearSpot,
 } from '@/shop/nearCheckIn';
-import { noteQaNear, qaNearAnswer, qaNearLine, qaNearSpot, qaNearWaitMs, setQaNear } from '@/shop/nearCheckInQa';
+import { noteQaNear, qaNearAnswer, qaNearLine, qaNearPhone, qaNearSpot, qaNearWaitMs, setQaNear, takeQaNearNewDay } from '@/shop/nearCheckInQa';
 
 const SPOT: NearSpot = { code: 'AB23CD', gymName: 'Iron Temple', lat: 19.076, lng: 72.8777 };
 /** Metres to the north of the spot, as degrees. */
@@ -417,12 +417,36 @@ describe('the switches of a test build (3.11, D10)', () => {
     ['a word', { near: 'gym' }],
     ['not on the earth', { near: '119.0760,72.8777' }],
     ['an unknown answer', { nearanswer: 'yes' }],
+    ['an unknown phone', { nearphone: 'maybe' }],
+    ['a word that every object has', { nearphone: 'toString' }],
+    ['another day', { nearday: 'old' }],
     ['no wait', { nearwait: '0' }],
     ['a wait that is no number', { nearwait: 'soon' }],
   ])('a word that it does not know changes nothing: %s', async (_name, p) => {
     await setQaNear({}, false);
     expect(await setQaNear(p, true)).toBe(false);
     expect(all()).toEqual([null, null, null, null]);
+  });
+
+  it('near=lost: every look ends with "cannot tell", also right at the gym, and the row names no metres', async () => {
+    await setQaNear({ near: 'lost' }, true);
+    const lost = qaNearSpot('AB23CD', 'Iron Temple');
+    expect(nearAnswer(fix(0, 5), lost ? [lost] : [], true).answer).toBe('unsure');
+    noteQaNear(fix(0, 5), lost ? [lost] : [], 'unsure', true);
+    expect(qaNearLine()).toBe('Test build: no position, cannot tell');
+    await setQaNear({}, false);
+  });
+
+  it('nearphone and nearday: a made-up phone until "real"; the new day counts once; any other build has none', async () => {
+    await setQaNear({ nearphone: 'off', nearday: 'new' }, true);
+    expect(qaNearPhone()).toEqual({ phone: 'exact', locationOn: false });
+    expect([takeQaNearNewDay(), takeQaNearNewDay()]).toEqual([true, false]);
+    await setQaNear({ nearphone: 'real' }, true);
+    expect(qaNearPhone()).toBeNull();
+    await setQaNear({ nearphone: 'no', nearday: 'new' }, true);
+    await setQaNear({}, false);
+    expect(qaNearPhone()).toBeNull();
+    expect(takeQaNearNewDay()).toBe(false);
   });
 
   it('the line of the row: the nearest spot, no error, no position', async () => {

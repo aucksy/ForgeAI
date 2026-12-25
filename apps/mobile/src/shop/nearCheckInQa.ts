@@ -7,21 +7,39 @@
  *   mettleup://qa-plan?near=19.0760,72.8777      the gym's spot is there (latitude, longitude)
  *   &nearanswer=ok|already|planended|offline|off the server's answer to the visit is made up; `off` = SPOT_OFF, the owner
  *                                                turned check-in by location off
+ *   &nearanswer=slow                             the answer "ok" comes after 13 seconds, so "Saving your gym visit…" stays
  *   &nearwait=5                                  the second look comes after 5 seconds, not 10 minutes
+ *   near=lost                                    every look ends with "cannot tell"
+ *   &nearphone=no|rough|off|real                 what the phone allows is made up: nothing, a rough place, location is off
+ *   &nearday=new                                 today has no visit, no look and no waiting visit yet (kept, unlike the rest)
  *
  * The app must have a gym link and a signed-in member. Everything is in the memory only: a new start of the app ends it.
  * The spot can be the phone's own place, so it is never kept and never in a log. Any other build never sets a value.
  */
-import { distanceM, type NearFix, type NearResult, type NearSent, type NearSpot } from './nearCheckIn';
+import { distanceM, type PhoneSays, type NearFix, type NearResult, type NearSent, type NearSpot } from './nearCheckIn';
 
 type Point = Pick<NearSpot, 'lat' | 'lng'>;
 
-const ANSWERS = ['ok', 'already', 'planended', 'offline', 'off'] as const;
+const ANSWERS = ['ok', 'already', 'planended', 'offline', 'off', 'slow'] as const;
 type QaAnswer = (typeof ANSWERS)[number];
+
+/** What the phone allows, made up. */
+export interface QaPhone {
+  phone: PhoneSays;
+  locationOn: boolean;
+}
+const PHONES: Readonly<Record<string, QaPhone | null>> = {
+  no: { phone: 'no', locationOn: true },
+  rough: { phone: 'rough', locationOn: true },
+  off: { phone: 'exact', locationOn: false },
+  real: null,
+};
 
 let point: Point | null = null;
 let answer: QaAnswer | null = null;
 let waitMs: number | null = null;
+let phone: QaPhone | null = null;
+let newDay = false;
 let line: string | null = null;
 
 /**
@@ -30,7 +48,8 @@ let line: string | null = null;
  */
 export async function setQaNear(p: Record<string, string | undefined>, isQaBuild: boolean): Promise<boolean> {
   if (!isQaBuild) {
-    point = answer = waitMs = line = null;
+    point = answer = waitMs = line = phone = null;
+    newDay = false;
     return false;
   }
   let set = false;
@@ -46,8 +65,18 @@ export async function setQaNear(p: Record<string, string | undefined>, isQaBuild
     set = true;
     console.log(`[QA] near: the second look comes after ${seconds} s`);
   }
+  if (p.nearphone && Object.prototype.hasOwnProperty.call(PHONES, p.nearphone)) {
+    phone = PHONES[p.nearphone];
+    set = true;
+    console.log(`[QA] near: the phone says ${p.nearphone}`);
+  }
+  if (p.nearday === 'new') {
+    newDay = set = true;
+    console.log('[QA] near: the day starts again');
+  }
   if (p.near) {
-    const to = p.near === 'here' ? await whereNow() : typed(p.near);
+    // No distance to such a spot = "cannot tell", whatever the phone says.
+    const to = p.near === 'here' ? await whereNow() : p.near === 'lost' ? { lat: NaN, lng: NaN } : typed(p.near);
     if (to) {
       point = to;
       set = true;
@@ -95,12 +124,28 @@ export function qaNearSpot(code: string, gymName: string): NearSpot | null {
   return point && { code, gymName, ...point };
 }
 
-/** The made-up answer to a visit; null = the server is asked. */
-export function qaNearAnswer(gymName: string, day: string): NearSent | null {
+/** Below the 15 seconds after which the page says "when the internet is back". */
+const SLOW_MS = 13_000;
+
+/** The made-up answer to a visit, for "slow" a late one; null = the server is asked. */
+export function qaNearAnswer(gymName: string, day: string): NearSent | Promise<NearSent> | null {
   if (!answer) return null;
   if (answer === 'offline') return { ok: false, error: { kind: 'offline' } };
   if (answer === 'off') return { ok: true, data: { ok: false, problem: 'SPOT_OFF' } };
-  return { ok: true, data: { ok: true, alreadyIn: answer === 'already', gymName, day, planOk: answer !== 'planended' } };
+  const sent: NearSent = { ok: true, data: { ok: true, alreadyIn: answer === 'already', gymName, day, planOk: answer !== 'planended' } };
+  return answer === 'slow' ? new Promise((done) => setTimeout(() => done(sent), SLOW_MS)) : sent;
+}
+
+/** What the phone allows, made up; null = the phone is asked. */
+export function qaNearPhone(): QaPhone | null {
+  return phone;
+}
+
+/** True once after nearday=new. */
+export function takeQaNearNewDay(): boolean {
+  const was = newDay;
+  newDay = false;
+  return was;
 }
 
 /** The wait before the second look; null = the real one. */
@@ -113,7 +158,8 @@ const WORDS: Record<NearResult['answer'], string> = { near: 'near', far: 'far', 
 /** Notes a look for the line in the row: metres to the nearest spot, never the place. */
 export function noteQaNear(fix: NearFix | null, spots: readonly NearSpot[], result: NearResult['answer'], isQaBuild: boolean): void {
   if (!isQaBuild) return;
-  const metres = fix && spots.length > 0 ? `${Math.round(Math.min(...spots.map((s) => distanceM(fix, s))))} m away` : null;
+  const near = fix && spots.length > 0 ? Math.round(Math.min(...spots.map((s) => distanceM(fix, s)))) : NaN;
+  const metres = Number.isFinite(near) ? `${near} m away` : null;
   const error = fix?.error == null ? 'error unknown' : `error ${Math.round(fix.error)} m`;
   line = `Test build: ${metres ? `${metres}, ${error}` : 'no position'}, ${WORDS[result]}`;
 }

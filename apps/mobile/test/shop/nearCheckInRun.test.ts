@@ -929,6 +929,95 @@ describe('what is kept (3.10)', () => {
   });
 });
 
+describe('what the screens tell it (3.6 to 3.8)', () => {
+  const state = () => near.useNearCheckIn.getState();
+  /** Nobody was asked yet. */
+  async function neverAsked(): Promise<void> {
+    h.p.meta.set('near_ask', '');
+    await appStarts();
+  }
+
+  it('nearSheetAnswered: "Continue" is kept with what the phone says, and the workout that runs gets its look', async () => {
+    await neverAsked();
+    const s = await start();
+    expect(h.p.asked).toHaveLength(0);
+    await near.nearSheetAnswered({ go: true, fromRow: false });
+    await pass(100);
+    expect(kept('near_ask')).toEqual({ answer: 'yes', day: '2026-12-28', yesDay: '2026-12-28', again: false });
+    expect(state()).toMatchObject({ phone: 'exact', locationOn: true, phoneRead: true });
+    expect(kept('near_try')).toMatchObject({ startedAt: s, looks: 1 });
+    // The sheet's own part asks the phone, never this file.
+    expect(h.p.prompts).toBe(0);
+  });
+  it('nearSheetAnswered: "Not now" is kept, reads no phone and looks nowhere', async () => {
+    await neverAsked();
+    await start();
+    await near.nearSheetAnswered({ go: false, fromRow: false });
+    await pass(HOUR);
+    expect(kept('near_ask')).toEqual({ answer: 'no', day: '2026-12-28', yesDay: null, again: false });
+    expect(state().phoneRead).toBe(false);
+    expect(h.p.asked).toHaveLength(0);
+  });
+  it('nearSheetAnswered: "Continue" and the phone says no: a no after the sheet that came by itself, a yes from the row', async () => {
+    h.p.permission = { granted: false };
+    await neverAsked();
+    await near.nearSheetAnswered({ go: true, fromRow: false });
+    expect(kept('near_ask')).toMatchObject({ answer: 'no', yesDay: null });
+    await near.nearSheetAnswered({ go: true, fromRow: true });
+    await pass(0);
+    expect(kept('near_ask')).toMatchObject({ answer: 'yes', yesDay: null });
+    expect(state().phone).toBe('no');
+  });
+  it('nearSheetAnswered: another person signed in meanwhile = nothing is kept', async () => {
+    await neverAsked();
+    signIn('acc-2');
+    await pass(0);
+    await near.nearSheetAnswered({ go: true, fromRow: false });
+    await pass(0);
+    expect(kept('near_ask')).toBeNull();
+  });
+  it('setNearOn: off is kept over an app start and stops the look; on again looks at once in the workout that runs', async () => {
+    near.setNearOn(false);
+    await pass(0);
+    expect(kept('near_on')).toBe(false);
+    await appStarts();
+    expect(state().on).toBe(false);
+    await start();
+    expect(h.p.asked).toHaveLength(0);
+    near.setNearOn(true);
+    await pass(100);
+    expect(kept('near_on')).toBe(true);
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('noteNearSaid: the India day is kept, and the rest of the day stays', async () => {
+    await save(await start());
+    const before = kept('near_day');
+    near.noteNearSaid();
+    await pass(0);
+    expect(kept('near_day')).toEqual({ ...before, said: '2026-12-28' });
+    await appStarts();
+    expect(state().saidDay).toBe('2026-12-28');
+  });
+  it('readNearPhone: a changed setting is seen with no workout, and nothing is asked', async () => {
+    h.p.permission = { granted: true, android: { accuracy: 'coarse' } };
+    await near.readNearPhone();
+    expect(state()).toMatchObject({ phone: 'rough', locationOn: true, phoneRead: true });
+    h.p.permission = { granted: false };
+    h.p.services = false;
+    await near.readNearPhone();
+    expect(state()).toMatchObject({ phone: 'no', locationOn: false });
+    expect(h.p.prompts).toBe(0);
+  });
+  it('readNearPhone: a yes on a later day is noted; never asked = the phone is not read', async () => {
+    await near.readNearPhone();
+    await pass(0);
+    expect(kept('near_ask').yesDay).toBe('2026-12-28');
+    await neverAsked();
+    await near.readNearPhone();
+    expect(state().phoneRead).toBe(false);
+  });
+});
+
 describe('the switches of a test build (3.11)', () => {
   const HERE = { near: '19.0760,72.8777' };
   const said: string[] = [];
@@ -965,6 +1054,42 @@ describe('the switches of a test build (3.11)', () => {
     expect(near.useNearCheckIn.getState().spots).toEqual([]);
     expect(await testLine()).toBeNull();
   });
+  it('nearanswer=slow: "saving" stays for 13 seconds, then the visit is saved', async () => {
+    await appStarts();
+    await link({ ...HERE, nearanswer: 'slow' });
+    await save(await start());
+    await pass(12_000);
+    expect(line()).toBe('saving');
+    await pass(2_000);
+    expect(line()).toBe('saved');
+    expect(h.p.sends).toEqual([]);
+  });
+
+  it('nearday=new: a second visit on the same day, and an older one that waits is gone', async () => {
+    await appStarts();
+    await link({ ...HERE, nearanswer: 'planended' });
+    await save(await start());
+    expect(kept('near_day')).toMatchObject({ done: '2026-12-28', planEnded: true });
+    await link({ nearday: 'new', nearanswer: 'offline' });
+    expect(kept('near_day')).toEqual({ done: null, said: null, newest: null, planEnded: false });
+    await save(await start());
+    expect(line()).toBe('waiting');
+    expect(kept('near_wait')).toHaveLength(1);
+    await link({ nearday: 'new', nearanswer: 'ok' });
+    expect(kept('near_wait')).toEqual([]);
+    expect(kept('near_day').done).toBeNull();
+  });
+
+  it('nearphone: the made-up phone is read, then the real one again', async () => {
+    await appStarts();
+    await link({ ...HERE, nearphone: 'rough' });
+    await near.readNearPhone();
+    expect(near.useNearCheckIn.getState()).toMatchObject({ phone: 'rough', locationOn: true });
+    await link({ nearphone: 'real' });
+    await near.readNearPhone();
+    expect(near.useNearCheckIn.getState()).toMatchObject({ phone: 'exact', locationOn: true });
+  });
+
   it('a real answer that comes late does not take the typed spot away', async () => {
     let answer = (_: object): void => undefined;
     h.p.spots = new Promise<object>((done) => {
