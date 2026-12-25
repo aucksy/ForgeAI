@@ -37,7 +37,6 @@ import {
   type AudienceData,
   type AudienceType,
 } from '../logic/audience';
-import { t } from '../lang/lang';
 import { activeBatches } from '../logic/batches';
 import { familyDiscountOf, familyRateWords, familySlots } from '../logic/familyDiscount';
 import { lengthState, lengthWords, letterCount } from '../logic/messageWords';
