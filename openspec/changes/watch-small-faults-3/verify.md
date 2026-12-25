@@ -15,6 +15,23 @@ No old test changed outside impact-scan.txt
 
 The 12 old files stand in impact-scan.txt with "changes". Not in it: BootReceiverTest.kt, because it is a new file; it stands in task 1.3 and T12.
 
+## Red first (task 1.3)
+Branch red/watch-small-faults-3 = 3f0f70e54: the landing code c095b8d58 with the newest main, plus only the tests of 8cf0c640f. It never lands.
+
+**Watch part: wear-build 51761989460, red on purpose, 25 Dec 2026.** 1,341 tests, 55 red, and each one stands in the table "Red first" of design.md:
+- WatchLayoutTest `everyWordIsTheHandOffsCopy`
+- WatchScreensRenderTest, on 7 sizes: `permissionAlarmsOnly`, `theThirdQuestionHasItsOwnPicture`, `fingerAreasDoNotOverlap`
+- WatchLogRenderTest, on 7 sizes: `longNameRest`, `savedWithNoRest`, `savedThenTheTip`, `newExerciseIsAsBrightAsDropSet`
+- RestCardActionsTest `completeSetIsOnTheRestCardOnlyWithARow`, `plusFifteenOnTheRestCardTellsThePhone`, `eachButtonOfTheRestCardHasItsOwnPicture`
+- WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother`; SetSenderTest `aTurnedNumberIsSentAfterTheAppOpened`
+
+Green, as planned: BootReceiverTest (T12). Task 1.3 stays open: the phone app part (T11, four cases) needs one run of ci.yml on the same branch.
+
+## The watch build (task 6.1, watch part)
+**wear-build 51759464592 GREEN on d06b7cbaf, 25 Dec 2026:** the watch tests, 4,377 pictures, and the checks on 3 cloud watches (Wear OS 5 large and small, Wear OS 5.1 large). Compared with the pictures of 51744329593 (02f85889d), whose changed pages were read before (code-review.md): but for the clock, only two things differ. L71 with a long name says "Saved · New exercise" now (V11), whole on 384 and 456 px. Four pages L73 are new; they came in with the landing batch. Read on 384 and 456 px: right.
+
+The build before it, 51756768823, was red for an old test (TF-401), no app fault.
+
 ## The 30 scenarios
 "Read in the code only" names a part of a scenario that no test holds.
 
