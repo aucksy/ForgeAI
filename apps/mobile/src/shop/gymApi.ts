@@ -27,6 +27,7 @@ import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type 
 import type { GymHours } from '@forgeai/theme';
 import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer, type RelinkRead } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
+import { nearVisitFromRow, spotsFromRow, type NearSent, type NearSpot } from './nearCheckIn';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
 import { askAnswerFromRow, planRequestsFromRow, type PlanRequest, type PlanRequestsAnswer } from './planRequest';
 import { reportAnswerFromRow, reportRequestsFromRow, type ReportRequest, type ReportRequestsAnswer } from './gymReport';
@@ -244,6 +245,29 @@ export async function apiCheckIn(key: string, code: string, phone: string | null
   const r = await call('member_check_in', { p_key: key, p_code: code, p_phone: phone }, WRITE_MS);
   if (!r.ok) return r;
   const answer = checkInFromRow(r.data);
+  return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
+}
+
+/**
+ * R-1208 check-in by location (member_checkin_spots): the spot of the member's own gym, or an empty list when there is
+ * nothing for this member. `missing`: the server has not had the function yet, so the app has no such feature.
+ */
+export async function apiCheckinSpots(key: string): Promise<GymResult<NearSpot[]> | { ok: false; missing: true }> {
+  const r = await call('member_checkin_spots', { p_key: key }, READ_MS);
+  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
+  const spots = spotsFromRow(r.data);
+  return spots ? { ok: true, data: spots } : { ok: false, error: { kind: 'other' } };
+}
+
+/**
+ * R-1208: the visit of a member whose phone was at the gym `minutesAgo`, sent after the workout is saved
+ * (member_check_in_near). These three values are all that leaves the phone: never a place, never a distance.
+ */
+export async function apiCheckInNear(key: string, code: string, minutesAgo: number): Promise<NearSent> {
+  // The server takes whole minutes.
+  const r = await call('member_check_in_near', { p_key: key, p_code: code, p_minutes_ago: Math.round(minutesAgo) }, WRITE_MS);
+  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
+  const answer = nearVisitFromRow(r.data);
   return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
 }
 
