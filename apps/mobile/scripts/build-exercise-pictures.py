@@ -103,6 +103,38 @@ def thumb(im: Image.Image) -> Image.Image:
     return im.crop((left, top, left + int(side), top + int(side))).resize((THUMB, THUMB), Image.LANCZOS)
 
 
+def floor_shadow(h, s, v):
+    """The round shadow on the floor (25 Dec 2026). RepDB draws it in the same pale blue as its metal, but with no dark
+    line around it: from there one reaches the ground without crossing a line. Mats, benches and plates have that line.
+    Before this rule 75 of 520 pictures (63 exercises) kept a light blue disc, or bits of one, on the dark card."""
+    blue = (h > 180 / 360) & (h < 225 / 360)
+    pale = blue & (s < 0.3) & (v > 0.8)
+    free = v >= 0.6  # not a dark line
+    lab, n = ndi.label(ndi.binary_opening(blue & (s >= 0.15) & (s < 0.37) & (v > 0.62) & (v <= 0.82)))
+    out = np.zeros(v.shape, bool)
+    if not n:
+        return out
+    sizes = ndi.sum(np.ones_like(v), lab, np.arange(1, n + 1))
+    boxes = ndi.find_objects(lab)
+    H = v.shape[0]
+    for i in np.flatnonzero(sizes >= 60):
+        y, x = boxes[i]
+        middle = (y.start + y.stop) / 2 / H
+        cut = (slice(max(y.start - 7, 0), y.stop + 7), slice(max(x.start - 7, 0), x.stop + 7))
+        part = lab[cut] == i + 1
+        mh, ms, mv = (float(np.median(c[cut][part])) for c in (h, s, v))
+        if not (mv >= 0.7 and ms >= 0.175 and mh <= 0.575 and middle > 0.55):
+            continue
+        if sizes[i] < 250 and (mv < 0.75 or middle < 0.7):
+            continue
+        edge = ndi.binary_dilation(part) & ~part
+        ground = ndi.binary_dilation(part, iterations=6, mask=free[cut]) & ~part & pale[cut]
+        if (ndi.binary_dilation(ground, iterations=6, mask=free[cut]) & edge).sum() >= 0.5 * edge.sum():
+            out[cut] |= part
+    # its soft rim, never a dark line
+    return out | (ndi.binary_dilation(out, iterations=3) & blue & (v > 0.7))
+
+
 def recolour(im: Image.Image) -> Image.Image:
     """RepDB's light blue drawing -> the app's dark theme (R-280). Pixel rules only."""
     a = np.asarray(im.convert('RGB'), float) / 255
@@ -133,6 +165,7 @@ def recolour(im: Image.Image) -> Image.Image:
     ring = ~ground & _grow(ground, 7) & ~cloth
     w = np.where(ring, np.clip(1 - np.linalg.norm(a - old, axis=-1) / 0.55, 0, 1) ** 0.8, 0)[..., None]
     out = w * SURFACE + (1 - w) * out
+    out[floor_shadow(h, s, v)] = FLOOR
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
