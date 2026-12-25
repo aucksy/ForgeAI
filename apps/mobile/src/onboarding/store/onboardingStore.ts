@@ -356,7 +356,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       // `resetInMemoryState` hides a workout that could not be closed: close it once more. Still open: no "forget" now
       // (its next change would go to the watch again); the step counts as failed, as each other one.
       const open = (): boolean => useActiveWorkout.getState().active;
-      if (open()) await useActiveWorkout.getState().discard().catch(() => undefined);
+      if (open()) await useActiveWorkout.getState().discard().catch((e: unknown) => console.warn('[ForgeErr] erase: the workout did not close', e));
       failed.push(...(open() ? ['watch'] : await eraseWatchCopy()));
       await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone

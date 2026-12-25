@@ -17,7 +17,7 @@ Short names: WEAR = `apps/mobile/android/wear/src/main/java/com/forgeai/wear`, W
       // `resetInMemoryState` hides a workout that could not be closed: close it once more. Still open: no "forget" now
       // (its next change would go to the watch again); the step counts as failed, as each other one.
       const open = (): boolean => useActiveWorkout.getState().active;
-      if (open()) await useActiveWorkout.getState().discard().catch(() => undefined);
+      if (open()) await useActiveWorkout.getState().discard().catch((e: unknown) => console.warn('[ForgeErr] erase: the workout did not close', e));
       failed.push(...(open() ? ['watch'] : await eraseWatchCopy()));
 ```
    src/onboarding/eraseDevice.ts, under `deviceSteps()`:
