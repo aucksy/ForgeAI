@@ -268,6 +268,7 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   // R-1267: the message of a booking that was made before, from its own sheet.
   await detail.getByRole('button', { name: 'Message on WhatsApp' }).tap();
   tell = sheet(page, 'Message Bilal Khan');
+  await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/^Hi Bilal, your personal training session with Rohit Sharma is booked for Saturday 17 Oct, 11 am to 12 noon\./);
   await expect(tell.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /919829033333/);
   await tell.getByRole('button', { name: 'Close', exact: true }).last().tap();
   await expect(tell).toBeHidden();
@@ -390,6 +391,98 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
   await see(page.getByText('Booked: Bilal Khan with Rohit Sharma, Sat 17 Oct, 8:00 pm to 9:00 pm.'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+// R-1267: the message always goes to the person and in the language it is about, also in the rare cases.
+test('R-1267: another member after a lost answer, a session cancelled before, the language of the gym, an archived member', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '1500' });
+  await addMember(page, { name: 'Bilal Khan', phone: '98290 33333' });
+  ptPack(server, 'Asha Verma', { classes: 10, used: 0, trainer: 'Rohit' });
+  ptPack(server, 'Bilal Khan', { classes: 10, used: 0, trainer: 'Rohit' });
+  const asha = rosterIdOf(server, 'Asha Verma');
+  const bilal = rosterIdOf(server, 'Bilal Khan');
+  server.scheduleServer = true;
+  server.ptTrainers = [{ id: 'st-rohit', name: 'Rohit Sharma' }];
+  const seed = (id, memberId, start) => server.ptBookings.push({ id, trainerId: 'st-rohit', memberId, day: '2026-10-17', start, length: 60, byName: 'Owner', requestId: null, cancelled: false });
+  seed('pt-evening', asha, 1140);
+  seed('pt-bilal', bilal, 1200);
+  const main = page.getByRole('main');
+  const words = (box) => box.getByLabel('Message (you can change it)');
+  const hiddenPart = (box) => words(box).evaluate((el) => el.scrollHeight - el.clientHeight);
+
+  // The language that the desk picked in the box of a member's page is the language of the next message too.
+  await page.reload();
+  await go(page, `/members/${asha}`);
+  await page.getByRole('button', { name: 'WhatsApp', exact: true }).tap();
+  const hers = sheet(page, 'WhatsApp Asha Verma');
+  await hers.getByRole('button', { name: 'Both', exact: true }).tap();
+  await expect(words(hers)).toHaveValue(/^Hi Asha[\s\S]*नमस्ते Asha जी/);
+  await hers.getByRole('button', { name: 'Close' }).first().tap();
+  await expect(hers).toBeHidden();
+  await go(page, '/trainers/st-rohit');
+  await see(page.getByRole('heading', { name: 'Rohit Sharma', exact: true }));
+
+  // The answer of "Book" for Asha is lost; the desk picks Bilal and taps again: the server has Asha, so the message is for Asha.
+  const answer = server.answer.bind(server);
+  let lose = true;
+  server.answer = (fn, args) => {
+    const out = answer(fn, args);
+    if (fn === 'owner_book_pt' && lose) {
+      lose = false;
+      throw new Error('answer lost');
+    }
+    return out;
+  };
+  await main.getByRole('button', { name: 'Book with Rohit Sharma' }).tap();
+  const book = sheet(page, 'Book personal training');
+  await book.getByRole('button', { name: /^Asha Verma/ }).tap();
+  await book.getByLabel('Start time').selectOption({ label: '5:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await see(book.getByTestId('book-problem'));
+  await book.getByRole('button', { name: 'Change member' }).tap();
+  await book.getByRole('button', { name: /^Bilal Khan/ }).tap();
+  await book.getByLabel('Start time').selectOption({ label: '6:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  let tell = sheet(page, 'Session booked');
+  await expect(tell).toContainText('Your first try was saved: Asha Verma with Rohit Sharma, Sat 17 Oct, 5:00 pm to 6:00 pm.');
+  await expect(words(tell)).toHaveValue(/^Hi Asha, [\s\S]*5 pm to 6 pm[\s\S]*नमस्ते Asha जी/);
+  await expect(words(tell)).not.toHaveValue(/Bilal/);
+  const link = tell.getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(link).toHaveAttribute('href', /919829011111/);
+  // "Both" is the longest message: every line shows, and the green button can still be reached.
+  expect(await hiddenPart(tell)).toBeLessThanOrEqual(1);
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeInViewport({ ratio: 1 }); // in-view
+  await expectFitsPhone(page, 'in Session booked, both languages');
+  await shot(page, 'r1267-phone-other-member-both', false);
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
+  expect(server.ptBookings.filter((b) => b.memberId === bilal)).toHaveLength(1);
+
+  // Another desk cancelled the evening session before: "Cancel booking" here ends the same way, not in an error.
+  await main.getByRole('button', { name: /7:00 pm to 8:00 pm/ }).tap();
+  server.ptBookings.find((b) => b.id === 'pt-evening').cancelled = true;
+  await sheet(page, 'Asha Verma with Rohit Sharma').getByTestId('pt-cancel-booking').tap();
+  tell = sheet(page, 'Session cancelled');
+  await expect(words(tell)).toHaveValue(/^Hi Asha, [\s\S]*on Saturday 17 Oct, 7 pm to 8 pm, is cancelled\. Message us to pick another time\./);
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
+
+  // Bilal left the gym (archived): his session can be cancelled, and the message does not ask him to pick another time.
+  const his = server.records.get(`member:${bilal}`);
+  server.version += 1;
+  server.records.set(`member:${bilal}`, { ...his, ver: server.version, d: { ...his.d, archived: true } });
+  await page.reload();
+  await main.getByRole('button', { name: /8:00 pm to 9:00 pm/ }).tap();
+  await sheet(page, 'Bilal Khan with Rohit Sharma').getByTestId('pt-cancel-booking').tap();
+  tell = sheet(page, 'Session cancelled');
+  await expect(words(tell)).toHaveValue(/^Hi Bilal, [\s\S]*8 pm to 9 pm, is cancelled\./);
+  await expect(words(tell)).not.toHaveValue(/Message us to pick another time|दूसरा समय/);
+  await shot(page, 'r1267-phone-archived-member', false);
 });
 
 // R-845 (C-85): the Book sheet offers days that can really be booked, whatever week the page shows. Today is

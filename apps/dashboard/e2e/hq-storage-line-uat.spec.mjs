@@ -1,6 +1,7 @@
 // R-1187 (openspec/changes/hq-storage-line): what Aakash sees when our storage fills up. The HQ page is the real one
 // (apps/hq/public, served as files); only its Worker (/api/*) is pretend. How the level is judged is proven in
 // deploy/hq/room.test.mjs. Pictures: e2e/.results/uat/hq-storage-*.png.
+// R-1263 (openspec/changes/ai-stop-is-told): the red line when the AI service stops, on the same pretend HQ.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
@@ -21,7 +22,7 @@ const SIZES = { phone: { width: 360, height: 800 }, computer: { width: 1280, hei
 
 test.use({ serviceWorkers: 'block' });
 
-async function serve(page, { room, last = null }) {
+async function serve(page, { room, last = null, ai }) {
   const mb = 1024 * 1024;
   const system = { dbBytes: (room?.[0]?.mb ?? 19) * mb, dbLimitBytes: 500 * mb, gyms: 6, gymsNew7: 1, membersRegister: 412, membersApp: 37, liveDevices: 9 };
   const rows = [
@@ -30,7 +31,7 @@ async function serve(page, { room, last = null }) {
   ];
   const answers = {
     '/api/me': { email: 'hq@test.example' },
-    '/api/needs': room ? { ...NEEDS, room } : NEEDS,
+    '/api/needs': { ...NEEDS, ...(room ? { room } : {}), ...(ai ? { ai } : {}) },
     '/api/system': { system, web: null, releases: [], usage: null, aiCost: {}, room: last },
     '/api/gyms': { gyms: [], groups: [] },
     '/api/audit': { rows },
@@ -110,4 +111,29 @@ test('R-1187 HQ: the System page says when the last good check was, and the Log 
   await page.reload();
   await see(card);
   await expect(card).not.toContainText('Checked every hour');
+});
+
+test('R-1263 HQ: the AI service stopped: one red line on top of every page and under "Needs you", and none on a normal day', async ({ page }) => {
+  await fixClock(page, NOW);
+  const main = page.locator('#main');
+  const banner = page.locator('.banner');
+  const words = 'The AI does not answer in the AI Assistant and in Help since 10 Dec 2026, 09:35: its credit is used up, or a spending limit is reached. Gym owners cannot use the AI Assistant. In Help, people get no AI answer. Only you can repair the credit: add credit or raise the limit on platform.claude.com.';
+  await serve(page, { room: null, ai: { why: 'assist:credit+help:credit', since: AT } });
+  await page.goto(`${HQ}/#needs`);
+  await see(page.getByRole('heading', { name: 'Needs you', exact: true }));
+  await expect(banner).toHaveText(words);
+  // On top, and again in the list of this page.
+  await expect.poll(async () => (await main.innerText()).split('The AI does not answer in the AI Assistant').length - 1).toBe(2);
+  await expect(main).toContainText('2 new leads to call'); // the line of today is there as before
+  await shot(page, 'ai-stop-needs');
+  await page.goto(`${HQ}/#system`);
+  await see(page.getByRole('heading', { name: 'Gym server storage' }));
+  await expect(banner).toHaveText(words);
+  await shot(page, 'ai-stop-system');
+  // It works again: no line.
+  await serve(page, { room: null });
+  await page.goto(`${HQ}/#needs`);
+  await page.reload();
+  await expect(main).toContainText('2 new leads to call');
+  await expect(main).not.toContainText('The AI does not answer');
 });

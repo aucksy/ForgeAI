@@ -583,3 +583,54 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
   expect(spent).toEqual([]);
   expect(server.rows('payment')).toHaveLength(paid);
 });
+
+// R-1261 (openspec import-never-sends-itself-later): a panel of before 26 Dec kept an import that got no answer on the device.
+test('R-1261 an import that an older panel kept here is not sent: one line says what to do, and OK takes it away', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '1500' });
+  const of = (k) => [...server.records.values()].find((x) => x.k === k && !x.x);
+  const [plan, money] = [of('membership'), of('payment')];
+  const at = NOW.getTime() - 3_600_000;
+  const more = { importId: 'imp-old', createdAt: at, updatedAt: at };
+  const records = [
+    { k: 'membership', id: 'ms-old-import', d: { ...plan.d, ...more, id: 'ms-old-import' } },
+    { k: 'payment', id: 'pay-old-import', d: { ...money.d, ...more, id: 'pay-old-import', membershipId: 'ms-old-import', receiptNo: 'OLD-1' } },
+  ];
+  const kept = { id: 'old-import', kind: 'push', at, memberId: plan.d.memberId, records, base: server.version - 1 };
+  await page.evaluate(
+    ([gymId, item]) =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open('forgeai-outbox', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('gyms');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const t = req.result.transaction('gyms', 'readwrite');
+          const store = t.objectStore('gyms');
+          const now = store.get(gymId);
+          now.onsuccess = () => {
+            const doc = now.result ?? { v: 1, gymId, items: [], desk: null, notes: [], seq: {} };
+            store.put({ ...doc, items: [...doc.items, item] }, gymId);
+          };
+          t.oncomplete = () => resolve(true);
+          t.onerror = () => reject(t.error);
+        };
+      }),
+    [server.gym.gymId, kept],
+  );
+  await page.reload();
+  const words = 'An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done.';
+  const line = page.getByText(words, { exact: true });
+  await see(line, { timeout: 15_000 });
+  await expectFitsPhone(page, 'with the line of an old import');
+  await page.screenshot({ path: `${DIR}/r1261-phone-old-import.png`, animations: 'disabled' });
+  // Nothing of it reached the gym.
+  expect([...server.records.keys()].filter((k) => k.includes('old-import'))).toEqual([]);
+  await page.getByRole('button', { name: `OK, hide: ${words}` }).tap();
+  await expect(line).toHaveCount(0);
+  await page.reload();
+  await see(page.getByRole('main').getByText('Asha Verma').first(), { timeout: 15_000 });
+  await expect(line).toHaveCount(0);
+});

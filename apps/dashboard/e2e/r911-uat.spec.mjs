@@ -802,6 +802,11 @@ test('R1334-1 the Hindi video row on the gym link: under the button, both page l
   const boxes = await cp.evaluate(() => ['#computer .stores', '#video'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)]; }));
   expect(boxes[1]).toEqual(boxes[0]);
   await picture(cp, 'computer');
+  // A tap opens the video in a new tab; the page of the gym link stays.
+  await pc.route(/^https:\/\/youtu\.be\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>YouTube</p>' }));
+  const [videoTab] = await Promise.all([pc.waitForEvent('page'), cp.locator('#video').click()]);
+  await videoTab.waitForURL(VIDEO);
+  expect(cp.url()).toBe(LINK);
   await pc.close();
 
   // No row: no link yet, a wrong gym code, an iPhone while its app is not out.

@@ -9,6 +9,7 @@
   "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/offline-money-said.spec.mjs",
     "apps/dashboard/src/crm/data/cloud.ts",
     "apps/dashboard/src/crm/data/outbox.ts",
     "apps/dashboard/src/crm/ui/offline.tsx",
