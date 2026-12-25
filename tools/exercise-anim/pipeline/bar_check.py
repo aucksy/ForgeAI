@@ -211,7 +211,7 @@ if pads:
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and not HANGING:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
-           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else 25)), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
+           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
            ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
 for nm, val, good in CHECKS:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)

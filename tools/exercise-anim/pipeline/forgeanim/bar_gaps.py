@@ -322,6 +322,9 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
+WRISTS = {"upright": 35}   # wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+
+
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
     """like curl_checks; move = "lateral", "front" or "press" (recipe field "check": {"move": ...})"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]
@@ -336,6 +339,11 @@ def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR
               ("weight over the shoulders at the top, forward (m)", at("hand_fwd_", end), within(at("hand_fwd_", end), -.05, .05)), ("elbows never behind the shoulder joint (m)", rnd(every("el_fwd_")), min(every("el_fwd_")) > -.03)]
         if bar: C += [("bar close in front of the neck at the start, forward of the shoulder joint (m)", at("hand_fwd_", start), within(at("hand_fwd_", start), .12, .16)),   # this body's forearms are long: with the bar on the chest they cannot stand upright, so it starts at chin height
                       ("bar goes up past the face, further forward than at the start by at most (m)", max(mx("hand_fwd_" + x) - y for x, y in zip(s, at("hand_fwd_", start))), max(mx("hand_fwd_" + x) - y for x, y in zip(s, at("hand_fwd_", start))) < .05)]
+    elif move == "upright":   # upright row (26 Dec 2026): the elbows lead, the weight goes up close to the body to the chest. Limits set before measuring
+        close = max(min(r["bar_trunk"], r["bar_leg"]) for r in rows); lead = min(r["el_up_" + x] - r["hand_up_" + x] for r in rows for x in s)
+        C += [("arms long at the start, elbow bend (deg)", at("bend_", start), within(at("bend_", start), 4, 25)), ("hand against the shoulder joint at the start, up (m)", at("hand_up_", start), within(at("hand_up_", start), -.70, -.52)),
+              ("weight at chest height at the top, hand against the shoulder joint, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.17, -.04)), ("elbows about shoulder height at the top, up (m)", at("el_up_", end), within(at("el_up_", end), -.09, .05)),
+              ("elbows out to the side at the top (m)", at("el_out_", end), min(at("el_out_", end)) > .17), ("elbows stay over the hands on every frame, least (m)", lead, lead > .04), ("weight stays close to the body, farthest (m)", close, close < .07)]
     else:
         far = "hand_out_" if move == "lateral" else "hand_fwd_"
         C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_")), within(every("bend_"), 5, 28) and max(mx("bend_" + x) - mn("bend_" + x) for x in s) < 10), ("hand against the shoulder joint at the top, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.07, .05)),
