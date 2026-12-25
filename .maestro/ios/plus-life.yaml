@@ -20,6 +20,8 @@ appId: com.mettleup.app
     env:
       TAG: "life"
 
+# Every way back carries forgeStoreKitTest too. An app that still runs does not read it. When iOS closed the app, this is
+# a new start: without it Plus is off, and the Plan page closes itself (run 51839777598: "MettleUp Plus is off here").
 # 1. Home, then back after 90 seconds.
 - pressKey: Home
 - extendedWaitUntil:
@@ -28,6 +30,8 @@ appId: com.mettleup.app
     optional: true
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
 # Run 51804353429 (TF-417; before it TF-202 and TF-315): the cloud iPhone gave the app no time in the background, so
 # iOS closed it and the app started again on the Workout tab. That is iOS, not the app: open the Plan page again, as a
@@ -70,6 +74,8 @@ appId: com.mettleup.app
     duration: 400
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
 - extendedWaitUntil:
     visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
@@ -90,6 +96,8 @@ appId: com.mettleup.app
     optional: true
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
 - tapOn:
     text: "^(Cancel|Not Now)$"
