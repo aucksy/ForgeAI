@@ -13,6 +13,7 @@
     "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
     "apps/dashboard/src/crm/ui/WhatsNew.tsx",
     "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/hq-delete-uat.spec.mjs",
     "apps/dashboard/test/crm/feedback.test.ts",
     "apps/hq/public/app.js",
     "apps/hq/test/logic.test.mjs",
