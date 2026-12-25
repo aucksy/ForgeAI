@@ -378,18 +378,21 @@ Added 25 Dec 2026 after the fresh code review (find F1, a counting fault in the 
 
 Added 25 Dec 2026. Read design D13 first; the keys are there in groups (a) to (e). 30 exercises, 89 files. New numbers: 404 of 421 with a current picture, 17 without (5 old grey line drawing, 12 steps only).
 
-- [ ] P5.1 (red before P5.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 397 -> 404, `WITHOUT_PICTURE` 24 -> 17, 6 and 18 -> 5 and 12; `zottman_curl` out of `PART_2` (20 keys) and a test that it
+- [x] P5.1 (red before P5.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 397 -> 404, `WITHOUT_PICTURE` 24 -> 17, 6 and 18 -> 5 and 12; `zottman_curl` out of `PART_2` (20 keys) and a test that it
   shows the line drawing; `PART_5` = the 17 keys of (a) and (b) in `EXPECTED`, with the size test and the two-frames test; (b) not in `matches`, with a reason in `dropped`, and no library file name
   in `pictures.ts`; the 13 of (c) are not the old files (SHA-256 of the old start picture) and have the right size; both keys of (d) have `swap`. The last group has one list for each letter, so a
   picture can come or go with one line.
-- [ ] P5.2 (red before the pictures) `qa/uat-rel-pics-own.yaml`: the Zottman Curl block becomes Decline Oblique Crunch (picture `rel-pics-03f-oblique-crunch`); a new block for Arnold Press (picture
+- [x] P5.2 (red before the pictures) `qa/uat-rel-pics-own.yaml`: the Zottman Curl block becomes Decline Oblique Crunch (picture `rel-pics-03f-oblique-crunch`); a new block for Arnold Press (picture
   `rel-pics-03h-arnold`). `qa/phase2-c.yaml` and `onePictureLook.test.ts`: only the comments ("one of the 5"; Zottman Curl). A unit test reads the names of the own-picture blocks from the flow.
-- [ ] P5.3 Copy the 89 files, delete the 3 of `zottman_curl`, change `repdb-match.json` ((b), (d)), write `pictures.ts` with `write_ts` and `ownPictures.ts` with `export_pictures.py --index`: it prints
+- [x] P5.3 Copy the 89 files, delete the 3 of `zottman_curl`, change `repdb-match.json` ((b), (d)), write `pictures.ts` with `write_ts` and `ownPictures.ts` with `export_pictures.py --index`: it prints
   "137 exercises". `tools/exercise-anim/qa.json`: the 30 keys with date, cloud run and tries, `zottman_curl` "fail" with the reason. One entry in `DAILY-LOG.md`. Proof: P5.1 and P5.2 green.
-- [ ] P5.4 (proof: `git diff`) `LICENSES.md`, `picture-sources.csv`, `new-rows.json` (the `picture` notes of the new exercises), `PROGRESS.md` (76 new pictures; the draft line says "58 more exercises now have new
+- [x] P5.4 (proof: `git diff`) `LICENSES.md`, `picture-sources.csv`, `new-rows.json` (the `picture` notes of the new exercises), `PROGRESS.md` (76 new pictures; the draft line says "58 more exercises now have new
   pictures" (21 of D5, 16 of D10, 13 of D11, 8 of D13) and "16 others are corrected"), the tracker texts of 5.5 and the numbers of 9.4. No help article or store text has a picture number.
-- [ ] P5.5 (`apps/mobile/assets/exercise-pictures-own/`; proof: the byte sum of the folder before and after) App size: own pictures 358 files, 1,951,596 bytes -> 406 files, 2,195,096 bytes (238 KB more). The 27 library files that go out are
+- [x] P5.5 (`apps/mobile/assets/exercise-pictures-own/`; proof: the byte sum of the folder before and after) App size: own pictures 358 files, 1,951,596 bytes -> 406 files, 2,195,096 bytes (238 KB more). The 27 library files that go out are
   about 124 KB, so the app grows by about 114 KB.
+  **P5.1 to P5.5 built 25 Dec 2026. Counted from the data: 404 with and 17 without (5 and 12), 267 library matches, 137 own, 76 new, 58 of them older exercises, 16 corrected, 406 files. Laptop,
+  `exercisePictures.test.ts`: 67 red of 167 before the pictures, 2 red after; those 2 look for the RepDB files, which only the cloud fetches. `onePictureLook.test.ts` 6 of 6, `newExercises.test.ts` 25 of 25.
+  49 of the 76 are our own drawings. The phone flows have not run yet (P5.6).**
 - [ ] P5.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P5.3. Then `upic` on the phone in the next try-out round: Decline Oblique Crunch, Arnold Press and Weighted Chin-Up show the
   new Start and End. Read the built library pictures of Barbell Hip Thrust (hips low first) and Seated Knee Tuck (legs straight first). The owner sees them in the preview of 7.2.
 

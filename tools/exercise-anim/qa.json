@@ -21,6 +21,13 @@
     "qa": "pass",
     "tries": 2
   },
+  "arnold_press": {
+    "rendered": "2026-12-25",
+    "run": "51710611540",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
   "barbell_21s": {
     "rendered": "2026-11-13",
     "run": "43473054345",
@@ -43,6 +50,13 @@
     "qa": "pass",
     "tries": 1
   },
+  "barbell_sumo_squat": {
+    "rendered": "2026-12-25",
+    "run": "51707589144",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
+  },
   "behind_the_back_cable_curl": {
     "rendered": "2026-11-13",
     "run": "43473054345",
@@ -51,8 +65,8 @@
     "tries": 3
   },
   "behind_the_back_wrist_curl": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51703264477",
     "look": "D",
     "qa": "pass",
     "tries": 1
@@ -79,11 +93,11 @@
     "tries": 2
   },
   "burpee": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "end plank on closed fists (knuckles), not flat hands: the rig has only fists, so a floor hand cannot be shown correctly",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51701745590",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "cable_concentration_curl": {
     "rendered": "2026-11-13",
@@ -192,10 +206,10 @@
   },
   "curtsy_lunge": {
     "rendered": "2026-12-25",
-    "run": "51675613210",
+    "run": "51703895155",
     "look": "D",
     "qa": "pass",
-    "tries": 5
+    "tries": 8
   },
   "dead_hang": {
     "rendered": "2026-11-13",
@@ -206,12 +220,11 @@
     "reason": "upper arm cuts into the face; torn shoulder outlines"
   },
   "decline_dumbbell_skull_crusher": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
+    "rendered": "2026-12-25",
+    "run": "51695980384",
     "look": "D",
-    "qa": "fail",
-    "tries": 4,
-    "reason": "end: the near dumbbell and upper arm cover the face"
+    "qa": "pass",
+    "tries": 1
   },
   "decline_ez_bar_skull_crusher": {
     "rendered": "2026-11-13",
@@ -235,12 +248,11 @@
     "tries": 2
   },
   "decline_oblique_crunch": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51706037575",
     "look": "D",
-    "qa": "fail",
-    "tries": 4,
-    "reason": "start face hidden; end is a full sit-up, not a twist"
+    "qa": "pass",
+    "tries": 4
   },
   "decline_sit_up": {
     "rendered": "2026-11-13",
@@ -250,15 +262,22 @@
     "tries": 4
   },
   "dumbbell_leg_curl": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "hands hang open in the air beside the bench legs instead of holding the bench",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51702007863",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "dumbbell_step_up": {
     "rendered": "2026-11-13",
     "run": "43473054345",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
+  "dumbbell_triceps_kickback": {
+    "rendered": "2026-12-25",
+    "run": "51708786505",
     "look": "D",
     "qa": "pass",
     "tries": 2
@@ -278,9 +297,23 @@
     "qa": "pass",
     "tries": 2
   },
+  "fire_hydrant": {
+    "rendered": "2026-12-25",
+    "run": "51711846530",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
+  },
   "flat_bench_cable_fly": {
     "rendered": "2026-11-13",
     "run": "43473054345",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
+  },
+  "handstand_push_up": {
+    "rendered": "2026-12-25",
+    "run": "51705086471",
     "look": "D",
     "qa": "pass",
     "tries": 2
@@ -404,11 +437,11 @@
     "tries": 1
   },
   "iso_lateral_low_row": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
+    "rendered": "2026-12-25",
+    "run": "51703867429",
     "look": "D",
     "qa": "pass",
-    "tries": 3
+    "tries": 1
   },
   "iso_lateral_row": {
     "rendered": "2026-11-13",
@@ -425,15 +458,15 @@
     "tries": 2
   },
   "kettlebell_clean_and_press": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51704511679",
     "look": "D",
     "qa": "pass",
-    "tries": 2
+    "tries": 3
   },
   "knee_plank": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51705709604",
     "look": "D",
     "qa": "pass",
     "tries": 3
@@ -483,10 +516,10 @@
   },
   "lying_cable_curl": {
     "rendered": "2026-12-25",
-    "run": "51676794277",
+    "run": "51705582545",
     "look": "D",
     "qa": "pass",
-    "tries": 1
+    "tries": 4
   },
   "lying_rope_triceps_extension": {
     "rendered": "2026-11-13",
@@ -504,10 +537,10 @@
   },
   "meadows_row": {
     "rendered": "2026-12-25",
-    "run": "51692765317",
+    "run": "51708625990",
     "look": "D",
     "qa": "pass",
-    "tries": 3
+    "tries": 6
   },
   "neutral_grip_dumbbell_press": {
     "rendered": "2026-11-11",
@@ -545,11 +578,11 @@
     "tries": 2
   },
   "plank_shoulder_tap": {
-    "rendered": "2026-11-11",
-    "run": "43082982264",
-    "qa": "fail",
-    "reason": "hands sink 5 cm into the floor; moving the body did not help (the hands follow the arm angles)",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51695941119",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "plate_curl": {
     "rendered": "2026-11-13",
@@ -592,6 +625,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 2
+  },
+  "rear_delt_fly": {
+    "rendered": "2026-12-25",
+    "run": "51711798065",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "reverse_barbell_wrist_curl": {
     "rendered": "2026-11-13",
@@ -665,11 +705,11 @@
     "reason": "skin tears through the tank top at the neck and shoulders"
   },
   "seated_cable_rear_delt_fly": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51702617879",
     "look": "D",
     "qa": "pass",
-    "tries": 3
+    "tries": 1
   },
   "seated_dumbbell_calf_raise": {
     "rendered": "2026-12-25",
@@ -691,6 +731,13 @@
     "qa": "fail",
     "reason": "body 2.8 cm into the floor (lowest_body_z -0.028) in start and end",
     "tries": 3
+  },
+  "seated_leg_press": {
+    "rendered": "2026-12-25",
+    "run": "51709489669",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
   },
   "seated_rear_delt_fly": {
     "rendered": "2026-11-13",
@@ -733,6 +780,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 3
+  },
+  "single_arm_cable_pushdown": {
+    "rendered": "2026-12-25",
+    "run": "51707028834",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "single_arm_cable_reverse_fly": {
     "rendered": "2026-11-13",
@@ -785,10 +839,10 @@
   },
   "single_arm_machine_row": {
     "rendered": "2026-12-25",
-    "run": "51677330310",
+    "run": "51702948764",
     "look": "D",
     "qa": "pass",
-    "tries": 2
+    "tries": 3
   },
   "single_arm_overhead_cable_extension": {
     "rendered": "2026-12-25",
@@ -883,10 +937,10 @@
   },
   "standing_barbell_overhead_extension": {
     "rendered": "2026-12-25",
-    "run": "51689160174",
+    "run": "51702447589",
     "look": "D",
     "qa": "pass",
-    "tries": 2
+    "tries": 3
   },
   "standing_leg_curl": {
     "rendered": "2026-11-13",
@@ -935,6 +989,13 @@
     "qa": "pass",
     "tries": 3
   },
+  "toes_to_bar": {
+    "rendered": "2026-12-25",
+    "run": "51702028891",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
+  },
   "trap_bar_shrug": {
     "rendered": "2026-12-25",
     "run": "51687629466",
@@ -964,11 +1025,11 @@
     "tries": 1
   },
   "waiter_curl": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "both fists wrap the handle instead of palms cupped under the top plate (the rig has only fists)",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51700236449",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "walking": {
     "rendered": "2026-11-13",
@@ -985,19 +1046,18 @@
     "tries": 2
   },
   "weighted_back_extension": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
-    "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "start: no plate at the chest, the clasped hands go into the pad"
-  },
-  "weighted_chin_up": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51707625191",
     "look": "D",
     "qa": "pass",
-    "tries": 2
+    "tries": 1
+  },
+  "weighted_chin_up": {
+    "rendered": "2026-12-25",
+    "run": "51706267721",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
   },
   "weighted_crunch": {
     "rendered": "2026-11-13",
@@ -1013,6 +1073,13 @@
     "qa": "pass",
     "tries": 3
   },
+  "weighted_push_up": {
+    "rendered": "2026-12-25",
+    "run": "51708186603",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
+  },
   "weighted_russian_twist": {
     "rendered": "2026-11-12",
     "run": "43161740739",
@@ -1021,11 +1088,11 @@
     "tries": 2
   },
   "weighted_sissy_squat": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51702641605",
     "look": "D",
     "qa": "pass",
-    "tries": 2
+    "tries": 1
   },
   "wide_grip_barbell_curl": {
     "rendered": "2026-11-13",
@@ -1035,17 +1102,18 @@
     "tries": 2
   },
   "wide_grip_ez_bar_curl": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51703239154",
     "look": "D",
     "qa": "pass",
     "tries": 1
   },
   "zottman_curl": {
     "rendered": "2026-12-25",
-    "run": "51672409101",
+    "run": "51705139196",
     "look": "D",
-    "qa": "pass",
-    "tries": 2
+    "qa": "fail",
+    "tries": 5,
+    "reason": "the turn of the hands does not show: a closed fist hides the palm at the start, so the pair reads as a reverse curl"
   }
 }

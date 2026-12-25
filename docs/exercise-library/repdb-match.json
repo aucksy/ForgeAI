@@ -7,7 +7,16 @@
     "zottman_curl": "Both RepDB pictures show the arms down; the curl itself is not shown.",
     "standing_barbell_overhead_extension": "RepDB picture is seated; ours is standing.",
     "hanging_leg_raise": "RepDB end picture shows bent knees (a knee raise).",
-    "toes_to_bar": "RepDB end picture shows bent knees, not toes to the bar."
+    "toes_to_bar": "RepDB end picture shows bent knees, not toes to the bar.",
+    "weighted_push_up": "The RepDB picture is a plain push-up: the plate on the back is not drawn.",
+    "weighted_back_extension": "The RepDB picture is a plain back extension: the plate is not drawn.",
+    "seated_leg_press": "RepDB draws a lying-back sled with plates; ours is the upright machine with a weight stack.",
+    "barbell_sumo_squat": "RepDB holds the bar in the hands (a sumo deadlift); ours has the bar on the back.",
+    "dumbbell_triceps_kickback": "RepDB swings the whole arm back from the shoulder; in ours the upper arm stays still beside the body.",
+    "single_arm_cable_pushdown": "RepDB draws the rope with both hands on it at the start; ours is one hand on a handle.",
+    "arnold_press": "RepDB starts with the dumbbells beside the shoulders and the palms forward: the turn of the Arnold press is not shown.",
+    "rear_delt_fly": "RepDB pulls bent elbows back like a row; ours opens nearly straight arms to the sides.",
+    "fire_hydrant": "RepDB lifts the leg to the back (a donkey kick); ours opens the bent knee to the side."
   },
   "matches": {
     "ab_crunch_machine": {
@@ -26,9 +35,6 @@
     },
     "archer_push_up": {
       "repdb": "archer-push-ups"
-    },
-    "arnold_press": {
-      "repdb": "arnold-press"
     },
     "assisted_dip": {
       "repdb": "assisted-dips"
@@ -74,6 +80,7 @@
     },
     "barbell_hip_thrust": {
       "repdb": "hip-thrust",
+      "swap": true,
       "doubt": "The start and end pictures look very alike."
     },
     "barbell_lunge": {
@@ -99,9 +106,6 @@
     },
     "barbell_skull_crusher": {
       "repdb": "skull-crusher"
-    },
-    "barbell_sumo_squat": {
-      "repdb": "sumo-squat"
     },
     "barbell_upright_row": {
       "repdb": "upright-row"
@@ -338,9 +342,6 @@
       "repdb": "close-grip-db-bench-press",
       "doubt": "RepDB \"close-grip dumbbell bench press\"; the dumbbells touch, as in a squeeze press."
     },
-    "dumbbell_triceps_kickback": {
-      "repdb": "tricep-kickback"
-    },
     "dumbbell_upright_row": {
       "repdb": "dumbbell-upright-row"
     },
@@ -373,9 +374,6 @@
     "face_pull": {
       "repdb": "face-pull",
       "doubt": "RepDB sets the pulley a little higher than our face height."
-    },
-    "fire_hydrant": {
-      "repdb": "fire-hydrant"
     },
     "flutter_kicks": {
       "repdb": "flutter-kicks"
@@ -603,9 +601,6 @@
     "rack_pull": {
       "repdb": "rack-pull"
     },
-    "rear_delt_fly": {
-      "repdb": "rear-delt-fly"
-    },
     "reverse_barbell_curl": {
       "repdb": "reverse-curl"
     },
@@ -659,16 +654,14 @@
       "repdb": "seated-dumbbell-curl"
     },
     "seated_knee_tuck": {
-      "repdb": "bench-leg-pull-in"
+      "repdb": "bench-leg-pull-in",
+      "swap": true
     },
     "seated_lateral_raise": {
       "repdb": "seated-dumbbell-lateral-raise"
     },
     "seated_leg_curl": {
       "repdb": "seated-leg-curl"
-    },
-    "seated_leg_press": {
-      "repdb": "horizontal-leg-press"
     },
     "seated_machine_row": {
       "repdb": "chest-supported-machine-row",
@@ -685,9 +678,6 @@
     },
     "single_arm_cable_lateral_raise": {
       "repdb": "cable-lateral-raise"
-    },
-    "single_arm_cable_pushdown": {
-      "repdb": "single-arm-tricep-pushdown"
     },
     "single_arm_cable_row": {
       "repdb": "one-arm-seated-cable-row"
@@ -849,17 +839,11 @@
     "walking_lunge": {
       "repdb": "walking-lunge"
     },
-    "weighted_back_extension": {
-      "repdb": "back-extension"
-    },
     "weighted_dip": {
       "repdb": "weighted-dips"
     },
     "weighted_pull_up": {
       "repdb": "weighted-pull-up"
-    },
-    "weighted_push_up": {
-      "repdb": "push-up"
     },
     "weighted_russian_twist": {
       "repdb": "kettlebell-russian-twist"

@@ -11,16 +11,16 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,in library,outdoor_cycling,Outdoor Cycling,other,steps only,a RepDB,cycling,
 1,in library,outdoor_run,Outdoor Run,bodyweight,steps only,a RepDB,running,
 1,in library,seated_barbell_overhead_extension,Seated Barbell Overhead Extension,barbell,steps + old line drawing,a RepDB,barbell-overhead-extension,
-1,in library,seated_knee_tuck,Seated Knee Tuck,bodyweight,steps only,a RepDB,bench-leg-pull-in,
+1,in library,seated_knee_tuck,Seated Knee Tuck,bodyweight,steps only,a RepDB,bench-leg-pull-in,swap
 1,in library,treadmill_run,Treadmill Run,machine,steps only,a RepDB,treadmill-running,
 1,in library,walking,Walking,bodyweight,steps only,a RepDB,walking,
 1,in library,weighted_russian_twist,Weighted Russian Twist,dumbbell,steps only,a RepDB,kettlebell-russian-twist,"picture holds a kettlebell: add ""kettlebell"" to the first weight step"
 1,in library,barbell_21s,Barbell 21s,barbell,steps only,b share,barbell_curl (barbell-curl),full curl shown; the half reps are in the steps
 1,in library,hiking,Hiking,bodyweight,steps only,b share,walking (walking),same movement; no hill drawn
 1,in library,rkc_plank,RKC Plank,bodyweight,steps only,b share,plank (plank),same position; the hard squeeze cannot be drawn
-1,in library,weighted_back_extension,Weighted Back Extension,other,steps only,b share,back_extension (back-extension),"same movement, arms crossed on the chest; the plate is not drawn"
-1,in library,weighted_push_up,Weighted Push-Up,bodyweight,steps only,b share,push_up (push-up),same movement; the vest or plate is not drawn
-1,in library,burpee,Burpee,bodyweight,steps only,c own render,,RepDB draws only the push-up part: reads as a push-up
+1,in library,weighted_back_extension,Weighted Back Extension,other,steps only,c own render,,"RepDB back-extension has no plate. READY 25 Dec 2026: own picture in the app build (look D; run 51707625191)"
+1,in library,weighted_push_up,Weighted Push-Up,bodyweight,steps only,c own render,,RepDB push-up has no plate. READY 25 Dec 2026: own picture in the app build (look D; run 51708186603)
+1,in library,burpee,Burpee,bodyweight,steps only,c own render,,RepDB draws only the push-up part: reads as a push-up. READY 25 Dec 2026: own picture in the app build (look D; run 51701745590)
 1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,the machine at the owner's gym. another helper draws it for part 1 (design D9)
 1,in library,decline_machine_chest_press,Decline Machine Chest Press,machine,steps + old line drawing,c own render,,
 1,in library,glute_kickback_machine,Glute Kickback Machine,machine,steps only,c own render,,
@@ -30,7 +30,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,in library,leg_press_calf_raise,Leg Press Calf Raise,machine,steps + old line drawing,c own render,,
 1,in library,single_arm_overhead_cable_extension,Single-Arm Overhead Cable Extension,cable,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51676771117)
 1,in library,smith_machine_incline_press,Smith Machine Incline Press,machine,steps + old line drawing,c own render,,RepDB seat is upright: a shoulder press. READY 25 Dec 2026: own picture in the app build (look D; run 51688606995)
-1,in library,standing_barbell_overhead_extension,Standing Barbell Overhead Extension,barbell,steps + old line drawing,c own render,,RepDB is seated. READY 25 Dec 2026: own picture in the app build (look D; run 51689160174)
+1,in library,standing_barbell_overhead_extension,Standing Barbell Overhead Extension,barbell,steps + old line drawing,c own render,,RepDB is seated. READY 25 Dec 2026: own picture in the app build (look D; run 51702447589)
 1,in library,standing_leg_curl,Standing Leg Curl,machine,steps + old line drawing,c own render,,
 1,in library,straight_bar_cable_row,Straight-Bar Cable Row,cable,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51671089146)
 1,missing,behind_the_neck_lat_pulldown,Behind-the-Neck Lat Pulldown,cable,nothing (not in the app),a RepDB,behind-the-neck-lat-pulldown,rank 11. 
@@ -49,7 +49,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,missing,plate_loaded_incline_chest_press,Plate-Loaded Incline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 3. READY 25 Dec 2026: own picture in the app build (look D; run 51703038217)
 1,missing,plate_loaded_shoulder_press,Plate-Loaded Shoulder Press,plate-loaded machine,nothing (not in the app),c own render,,rank 2. nearest picture is a weight-stack machine. READY 25 Dec 2026: own picture in the app build (look D; run 51695801426)
 1,missing,plate_loaded_t_bar_row,Standing T-Bar Row Machine,plate-loaded machine,nothing (not in the app),c own render,,standing machine without a chest pad. the other helper makes it (wt-tbar-clip); part 1 (design D9)
-1,missing,single_arm_machine_row,Single-Arm Machine Row,machine,nothing (not in the app),c own render,,rank 5. nearest picture pulls both arms; start from the iso_lateral_row recipe. READY 25 Dec 2026: own picture in the app build (look D; run 51677330310)
+1,missing,single_arm_machine_row,Single-Arm Machine Row,machine,nothing (not in the app),c own render,,rank 5. nearest picture pulls both arms; start from the iso_lateral_row recipe. READY 25 Dec 2026: own picture in the app build (look D; run 51702948764)
 1,missing,single_arm_rope_pushdown,Single-Arm Rope Pushdown,cable,nothing (not in the app),c own render,,"rank 13. nearest picture has a handle, not a rope; start from the rope_triceps_pushdown recipe. READY 25 Dec 2026: own picture in the app build (look D; run 51670894588)"
 1,missing,single_leg_seated_leg_curl,Single-Leg Seated Leg Curl,machine,nothing (not in the app),c own render,,rank 10. nearest picture moves both legs
 1,missing,smith_machine_close_grip_bench_press,Smith Machine Close-Grip Bench Press,Smith machine,nothing (not in the app),c own render,,rank 14. nearest picture has a wide grip. READY 25 Dec 2026: own picture in the app build (look D; run 51689545214)
@@ -64,21 +64,21 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 2,in library,cable_skull_crusher,Cable Skull Crusher,cable,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51676816292)
 2,in library,cable_woodchop,Cable Woodchop,cable,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51680922758)
 2,in library,chest_supported_reverse_fly,Chest-Supported Reverse Fly,dumbbell,steps + old line drawing,c own render,,"RepDB stands bent over, no bench. READY 25 Dec 2026: own picture in the app build (look D; run 51680274478)"
-2,in library,curtsy_lunge,Curtsy Lunge,dumbbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51675613210)
-2,in library,decline_dumbbell_skull_crusher,Decline Dumbbell Skull Crusher,dumbbell,steps + old line drawing,c own render,,
-2,in library,decline_oblique_crunch,Decline Oblique Crunch,bodyweight,steps + old line drawing,c own render,,
-2,in library,dumbbell_leg_curl,Dumbbell Leg Curl,dumbbell,steps only,c own render,,
+2,in library,curtsy_lunge,Curtsy Lunge,dumbbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51703895155)
+2,in library,decline_dumbbell_skull_crusher,Decline Dumbbell Skull Crusher,dumbbell,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51695980384)
+2,in library,decline_oblique_crunch,Decline Oblique Crunch,bodyweight,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51706037575)
+2,in library,dumbbell_leg_curl,Dumbbell Leg Curl,dumbbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51702007863)
 2,in library,hand_gripper,Hand Gripper,other,steps only,c own render,,
-2,in library,handstand_push_up,Handstand Push-Up,bodyweight,steps only,c own render,,"RepDB uses parallettes, no wall"
+2,in library,handstand_push_up,Handstand Push-Up,bodyweight,steps only,c own render,,"RepDB uses parallettes, no wall. READY 25 Dec 2026: own picture in the app build (look D; run 51705086471)"
 2,in library,incline_bench_preacher_curl,Incline Bench Preacher Curl,dumbbell,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51683317191)
 2,in library,incline_y_raise,Incline Y-Raise,dumbbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51680941251)
 2,in library,jm_press,JM Press,barbell,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51689711075)
 2,in library,kneeling_cable_pulldown,Kneeling Cable Pulldown,cable,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51675685800)
 2,in library,kneeling_cable_triceps_extension,Kneeling Cable Triceps Extension,cable,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51676748676)
-2,in library,lying_cable_curl,Lying Cable Curl,cable,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51676794277)
+2,in library,lying_cable_curl,Lying Cable Curl,cable,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51705582545)
 2,in library,machine_pullover,Machine Pullover,machine,steps only,c own render,,
-2,in library,meadows_row,Meadows Row,barbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51692765317)
-2,in library,plank_shoulder_tap,Plank Shoulder Tap,bodyweight,steps only,c own render,,
+2,in library,meadows_row,Meadows Row,barbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51708625990)
+2,in library,plank_shoulder_tap,Plank Shoulder Tap,bodyweight,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51695941119)
 2,in library,reverse_grip_bench_press,Reverse-Grip Bench Press,barbell,steps + old line drawing,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51689140807)
 2,in library,reverse_hack_squat,Reverse Hack Squat,machine,steps only,c own render,,
 2,in library,reverse_preacher_curl,Reverse Preacher Curl,barbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51689691493)
@@ -90,10 +90,10 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 2,in library,smith_machine_good_morning,Smith Machine Good Morning,machine,steps + old line drawing,c own render,,RepDB end is a squat. READY 25 Dec 2026: own picture in the app build (look D; run 51688587040)
 2,in library,stomach_vacuum,Stomach Vacuum,bodyweight,steps + old line drawing,c own render,,
 2,in library,swimming,Swimming,bodyweight,steps only,c own render,,no honest picture possible (no water): keep steps only
-2,in library,toes_to_bar,Toes to Bar,bodyweight,steps only,c own render,,RepDB end has bent knees
+2,in library,toes_to_bar,Toes to Bar,bodyweight,steps only,c own render,,RepDB end has bent knees. READY 25 Dec 2026: own picture in the app build (look D; run 51702028891)
 2,in library,trap_bar_shrug,Trap Bar Shrug,barbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51687629466)
-2,in library,waiter_curl,Waiter Curl,dumbbell,steps only,c own render,,
-2,in library,zottman_curl,Zottman Curl,dumbbell,steps + old line drawing,c own render,,RepDB never shows the curl. READY 25 Dec 2026: own picture in the app build (look D; run 51672409101)
+2,in library,waiter_curl,Waiter Curl,dumbbell,steps only,c own render,,READY 25 Dec 2026: own picture in the app build (look D; run 51700236449)
+2,in library,zottman_curl,Zottman Curl,dumbbell,steps + old line drawing,c own render,,RepDB never shows the curl. OUT 25 Dec 2026: five tries do not show the turn of the hands; keeps the old line drawing
 3,missing,b_stance_romanian_deadlift,B-Stance Romanian Deadlift,dumbbell,nothing (not in the app),a RepDB,double-db-kickstand-deadlift,swap
 3,missing,band_row,Band Row,band,nothing (not in the app),a RepDB,banded-standing-row,
 3,missing,bodyweight_reverse_lunge,Bodyweight Reverse Lunge,bodyweight,nothing (not in the app),a RepDB,bodyweight-reverse-lunge,

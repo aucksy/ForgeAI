@@ -28,7 +28,6 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   air_bike: 'air-bike',
   air_squat: 'bodyweight-squat',
   archer_push_up: 'archer-push-ups',
-  arnold_press: 'arnold-press',
   assisted_dip: 'assisted-dips',
   assisted_pull_up: 'assisted-pull-ups',
   back_extension: 'back-extension',
@@ -52,7 +51,6 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   barbell_row: 'barbell-row',
   barbell_shrug: 'shrug',
   barbell_skull_crusher: 'skull-crusher',
-  barbell_sumo_squat: 'sumo-squat',
   barbell_upright_row: 'upright-row',
   barbell_wrist_curl: 'barbell-wrist-curl',
   battle_ropes: 'battle-ropes',
@@ -128,7 +126,6 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   dumbbell_split_squat: 'dumbbell-split-squat',
   dumbbell_squat: 'db-squat',
   dumbbell_squeeze_press: 'close-grip-db-bench-press',
-  dumbbell_triceps_kickback: 'tricep-kickback',
   dumbbell_upright_row: 'dumbbell-upright-row',
   dumbbell_wrist_curl: 'wrist-curl',
   elliptical: 'elliptical-trainer',
@@ -139,7 +136,6 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   ez_bar_spider_curl: 'ez-bar-spider-curl',
   ez_bar_upright_row: 'ez-bar-upright-row',
   face_pull: 'face-pull',
-  fire_hydrant: 'fire-hydrant',
   flutter_kicks: 'flutter-kicks',
   front_squat: 'front-squat',
   glute_bridge: 'glute-bridge',
@@ -210,7 +206,6 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   push_press: 'push-press',
   push_up: 'push-up',
   rack_pull: 'rack-pull',
-  rear_delt_fly: 'rear-delt-fly',
   reverse_barbell_curl: 'reverse-curl',
   reverse_crunch: 'reverse-crunches',
   reverse_dumbbell_wrist_curl: 'db-reverse-wrist-curl',
@@ -231,13 +226,11 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   seated_knee_tuck: 'bench-leg-pull-in',
   seated_lateral_raise: 'seated-dumbbell-lateral-raise',
   seated_leg_curl: 'seated-leg-curl',
-  seated_leg_press: 'horizontal-leg-press',
   seated_machine_row: 'chest-supported-machine-row',
   seated_overhead_dumbbell_extension: 'seated-dumbbell-tricep-extension',
   side_lying_leg_raise: 'side-lying-hip-abduction',
   single_arm_cable_front_raise: 'cable-front-raise',
   single_arm_cable_lateral_raise: 'cable-lateral-raise',
-  single_arm_cable_pushdown: 'single-arm-tricep-pushdown',
   single_arm_cable_row: 'one-arm-seated-cable-row',
   single_arm_dumbbell_bench_press: 'single-arm-dumbbell-bench-press',
   single_arm_dumbbell_preacher_curl: 'one-arm-dumbbell-preacher-curl',
@@ -289,10 +282,8 @@ export const PICTURE_SOURCE_IDS: Readonly<Record<string, string>> = {
   v_up: 'v-ups',
   walking: 'walking',
   walking_lunge: 'walking-lunge',
-  weighted_back_extension: 'back-extension',
   weighted_dip: 'weighted-dips',
   weighted_pull_up: 'weighted-pull-up',
-  weighted_push_up: 'push-up',
   weighted_russian_twist: 'kettlebell-russian-twist',
   wide_grip_bench_press: 'wide-grip-bench-press',
   wide_grip_cable_row: 'wide-grip-seated-cable-row',
@@ -328,11 +319,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures/archer_push_up__start.webp'),
     thumb: require('../../../assets/exercise-pictures/archer_push_up__thumb.webp'),
     end: require('../../../assets/exercise-pictures/archer_push_up__end.webp'),
-  },
-  arnold_press: {
-    start: require('../../../assets/exercise-pictures/arnold_press__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/arnold_press__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/arnold_press__end.webp'),
   },
   assisted_dip: {
     start: require('../../../assets/exercise-pictures/assisted_dip__start.webp'),
@@ -448,11 +434,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures/barbell_skull_crusher__start.webp'),
     thumb: require('../../../assets/exercise-pictures/barbell_skull_crusher__thumb.webp'),
     end: require('../../../assets/exercise-pictures/barbell_skull_crusher__end.webp'),
-  },
-  barbell_sumo_squat: {
-    start: require('../../../assets/exercise-pictures/barbell_sumo_squat__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/barbell_sumo_squat__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/barbell_sumo_squat__end.webp'),
   },
   barbell_upright_row: {
     start: require('../../../assets/exercise-pictures/barbell_upright_row__start.webp'),
@@ -830,11 +811,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures/dumbbell_squeeze_press__thumb.webp'),
     end: require('../../../assets/exercise-pictures/dumbbell_squeeze_press__end.webp'),
   },
-  dumbbell_triceps_kickback: {
-    start: require('../../../assets/exercise-pictures/dumbbell_triceps_kickback__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/dumbbell_triceps_kickback__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/dumbbell_triceps_kickback__end.webp'),
-  },
   dumbbell_upright_row: {
     start: require('../../../assets/exercise-pictures/dumbbell_upright_row__start.webp'),
     thumb: require('../../../assets/exercise-pictures/dumbbell_upright_row__thumb.webp'),
@@ -885,11 +861,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures/face_pull__start.webp'),
     thumb: require('../../../assets/exercise-pictures/face_pull__thumb.webp'),
     end: require('../../../assets/exercise-pictures/face_pull__end.webp'),
-  },
-  fire_hydrant: {
-    start: require('../../../assets/exercise-pictures/fire_hydrant__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/fire_hydrant__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/fire_hydrant__end.webp'),
   },
   flutter_kicks: {
     start: require('../../../assets/exercise-pictures/flutter_kicks__start.webp'),
@@ -1246,11 +1217,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures/rack_pull__thumb.webp'),
     end: require('../../../assets/exercise-pictures/rack_pull__end.webp'),
   },
-  rear_delt_fly: {
-    start: require('../../../assets/exercise-pictures/rear_delt_fly__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/rear_delt_fly__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/rear_delt_fly__end.webp'),
-  },
   reverse_barbell_curl: {
     start: require('../../../assets/exercise-pictures/reverse_barbell_curl__start.webp'),
     thumb: require('../../../assets/exercise-pictures/reverse_barbell_curl__thumb.webp'),
@@ -1351,11 +1317,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures/seated_leg_curl__thumb.webp'),
     end: require('../../../assets/exercise-pictures/seated_leg_curl__end.webp'),
   },
-  seated_leg_press: {
-    start: require('../../../assets/exercise-pictures/seated_leg_press__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/seated_leg_press__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/seated_leg_press__end.webp'),
-  },
   seated_machine_row: {
     start: require('../../../assets/exercise-pictures/seated_machine_row__start.webp'),
     thumb: require('../../../assets/exercise-pictures/seated_machine_row__thumb.webp'),
@@ -1380,11 +1341,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures/single_arm_cable_lateral_raise__start.webp'),
     thumb: require('../../../assets/exercise-pictures/single_arm_cable_lateral_raise__thumb.webp'),
     end: require('../../../assets/exercise-pictures/single_arm_cable_lateral_raise__end.webp'),
-  },
-  single_arm_cable_pushdown: {
-    start: require('../../../assets/exercise-pictures/single_arm_cable_pushdown__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/single_arm_cable_pushdown__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/single_arm_cable_pushdown__end.webp'),
   },
   single_arm_cable_row: {
     start: require('../../../assets/exercise-pictures/single_arm_cable_row__start.webp'),
@@ -1643,11 +1599,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures/walking_lunge__thumb.webp'),
     end: require('../../../assets/exercise-pictures/walking_lunge__end.webp'),
   },
-  weighted_back_extension: {
-    start: require('../../../assets/exercise-pictures/weighted_back_extension__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/weighted_back_extension__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/weighted_back_extension__end.webp'),
-  },
   weighted_dip: {
     start: require('../../../assets/exercise-pictures/weighted_dip__start.webp'),
     thumb: require('../../../assets/exercise-pictures/weighted_dip__thumb.webp'),
@@ -1657,11 +1608,6 @@ export const EXERCISE_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures/weighted_pull_up__start.webp'),
     thumb: require('../../../assets/exercise-pictures/weighted_pull_up__thumb.webp'),
     end: require('../../../assets/exercise-pictures/weighted_pull_up__end.webp'),
-  },
-  weighted_push_up: {
-    start: require('../../../assets/exercise-pictures/weighted_push_up__start.webp'),
-    thumb: require('../../../assets/exercise-pictures/weighted_push_up__thumb.webp'),
-    end: require('../../../assets/exercise-pictures/weighted_push_up__end.webp'),
   },
   weighted_russian_twist: {
     start: require('../../../assets/exercise-pictures/weighted_russian_twist__start.webp'),

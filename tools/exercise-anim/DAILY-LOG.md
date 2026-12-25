@@ -39,7 +39,8 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
   (suitcase carry: forearm on the loaded side, obliques on the other side).
 - The rig has only CLOSED FISTS. A move whose correct form needs flat palms on the floor (burpee, hindu push-up,
   push-up family) or cupped palms (waiter curl) cannot pass until the rig gets an open-hand pose. Do not retry them
-  before that; build the open hand first.
+  before that; build the open hand first. (25 Dec 2026: burpee, plank shoulder tap, handstand push-up and waiter curl passed
+  with an open hand made in their own recipe.)
 - A free hand must rest on something real (hip, belly, pad, wall, bench). A raised or open floating hand fails.
 - Floor holds seen from straight above (side plank, Copenhagen plank) read as lying down: camera from the front-side,
   low, with the forearm under the shoulder.
@@ -47,22 +48,21 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
   12 Nov).
 
 ## Needs review (failed QA twice)
-- burpee, hindu_push_up, waiter_curl: need an open-hand pose in the rig (see Rules). 
+- hindu_push_up: needs an open-hand pose in the rig (see Rules). 
 - chest_supported_reverse_fly, incline_y_raise: the "kneel on a flat bench" set-up reads wrong; needs an incline bench
   prop (chest on the pad, feet on the floor) and both arms keyed the same.
 - copenhagen_plank: camera from above, straight support arm; re-pose with forearm under the shoulder, camera low.
 - curtsy_lunge: back leg must cross BEHIND the front leg (to the other side), not step back to its own side.
-- dumbbell_leg_curl: hands must hold the bench legs/edge (they hang open).
 - seated_dumbbell_calf_raise: both feet on the block in both pictures, the hand ON the dumbbell.
 - seated_knee_tuck (3 tries): seat 2.8 cm into the floor; lift the root before anything else.
 - weighted_russian_twist: second hand floats open; both fists on the handle or plates.
-- zottman_curl: both arms the same at the end (palms down, forearms level), dumbbells clear of the stomach.
+- zottman_curl (5 tries): the palms-up lift does not show with a closed fist. Needs an open-hand drawing or a third picture.
 - neutral_grip_dumbbell_press: lying on a FLAT bench the head hangs off the pad and the back arches. Fit the body with
   probe_bench.py (RECIPES.md "Getting a body onto equipment") before the next try. tate_press and
   single_arm_lying_dumbbell_extension passed with rot -90 + spine -1, so copy their root and bones.
 - knee_plank (taken out of the app 12 Nov): no muscle shows red; the abs sit under the body from this camera. Same fix
   as the other floor holds: camera from the front-side, low, so the abs show. Then the usual three-way review.
-- plank_shoulder_tap, rkc_plank: 5 cm into the floor. 12 Nov finding: it is the TOES, not the hands (feet fixed at ankle
+- rkc_plank: 5 cm into the floor. 12 Nov finding: it is the TOES, not the hands (feet fixed at ankle
   height 0.165 with the foot tipped 70 deg). Put the body back and set the ankle to 0.218.
 
 - side_plank (13 Nov, 2 tries): forearm and top hand now right, but the floor-side obliques show only a small faint red
@@ -93,6 +93,16 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
   camera), lying_cable_curl (side camera; the post hid the legs).
 
 ## Run log (newest first)
+
+### 25 Dec 2026 (8 more, 22 drawn again, look D; openspec exercises-and-pictures, design D13)
+- 30 exercises (runs and tries in qa.json): 137 own pictures now, 404 of 421 exercises have a picture, 17 have none (5 line drawing, 12 steps only).
+  8 had no picture: burpee, handstand push-up, plank shoulder tap, toes to bar, waiter curl, dumbbell leg curl, decline dumbbell skull crusher, decline oblique crunch.
+- 9 replace a library picture that shows another movement or leaves the weight out (reasons under "dropped" in repdb-match.json). 13 own pictures are drawn
+  again, because a hand, a face or the movement was not clear. Two library pairs change places: Barbell Hip Thrust and Seated Knee Tuck.
+- Out again: zottman_curl. Five tries do not show the turn of the hands (a closed fist hides the palm). It keeps the old line drawing.
+- Learned: set an arm by its elbow angle, not by a guessed hand place; a raised arm looks cut off at the shoulder in every camera and needs a local retouch,
+  so a new cloud run needs the retouch again. A bent leg that opens to the side is clear only from behind, on the side of the lifted leg.
+- For a coach's look: in Arnold Press the turn of the hand is small.
 
 ### 25 Dec 2026 (19 more pictures, look D; openspec exercises-and-pictures, design D11)
 - 19 exercises (4 Smith machine, 8 free weights, 7 plate-loaded; runs and tries in qa.json) are in the app: 121 own pictures now, 397 of 421 exercises
