@@ -465,9 +465,9 @@ def shrug_checks(rows, start, end, jump, up, down, move, bar=True):
 # ---- a handle on a cable that is not a wide pulldown: pushdowns and seated rows (25 Dec 2026); arms and feet from curl_frame, trunk from hinge_frame ----
 
 # limits per move, set from coaching knowledge before any measuring. out = elbow outside the shoulder joint, least / most on any frame (m); along = handle at the end, 0 = hips,
-# 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); palm = palms up at the start: the bar lies on the hand, at least so far over the forearm's line (m); apart = the rope's ends off each other at the start / end (m)
+# 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); palm = palms up at the start: the bar lies on the hand, at least so far over the forearm's line (m); long = elbow bend of arms that stay long (deg); apart = the rope's ends off each other at the start / end (m)
 CABLES = {"pushdown": dict(out=(-.03, .10)), "cable_row": dict(out=(-.03, .10), along=(.10, .34), back=.06),
-          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015),
+          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015), "straight_pulldown": dict(out=(-.03, .16), long=(8, 22)),
           "cable_row_bar": dict(out=(-.03, .19), along=(.10, .34), back=.06), "cable_row_wide": dict(out=(-.02, .28), along=(.34, .62), back=.03, flare=.13)}
 
 
@@ -542,6 +542,12 @@ def cable_checks(rows, start, end, jump, up, down, move):
               ("place of the handle along the trunk at the end, 0 = hips, 1 = neck", Z["bar_along"], lim["along"][0] < Z["bar_along"] < lim["along"][1]), ("elbows go back past the trunk's middle line (m)", Z["elbow_back"], Z["elbow_back"] > lim["back"]), ("handle to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .02),
               ("hips and thighs to the seat, least / most (m)", two("seat"), -.008 < mn("seat") and mx("seat") < .002), ("knees soft, bend least / most (deg)", two("knee_bend"), 18 < mn("knee_bend") and mx("knee_bend") < 32 and mx("knee_bend") - mn("knee_bend") < 4)]
         if "flare" in lim: C += [("elbows wide at the end, outside the shoulder joint (m)", at("el_out_", Z), within(at("el_out_", Z), lim["flare"], 9))]
+    elif "long" in lim:   # straight-arm pulldown (26 Dec 2026): long arms sweep from eye height to the thighs, only the shoulder joints move
+        bends = [r["bend_" + x] for r in rows for x in s]; way = [float(np.degrees(np.arctan2(r["hand_up_" + x], r["hand_fwd_" + x]))) for r in (A, Z) for x in s]; n = len(s)
+        C += [("arms stay long, elbow bend least / most (deg)", (round(min(bends), 1), round(max(bends), 1)), lim["long"][0] < min(bends) and max(bends) < lim["long"][1] and max(bends) - min(bends) < 6), ("sweep of the arms round the shoulder joints (deg)", min(way[:n]) - max(way[n:]), 80 < min(way[:n]) - max(way[n:]) < 115),
+              ("hands at eye height at the start, over the shoulder joints (m)", at("hand_up_", A), within(at("hand_up_", A), .08, .28)), ("trunk leans a little and is still, lean least / most, + = forward (deg)", two("lean"), 10 < mn("lean") and mx("lean") < 26 and lean < 1),
+              ("the cable pulls from the front and above, off upright, worst (deg)", mx("cable_up"), mx("cable_up") < 36), ("bar in front of the thighs at the end, skin (m); the shorts stand off up to 0.02", Z["bar_leg"], .022 < Z["bar_leg"] < .09), ("bar to the legs, skin, nearest on any frame (m)", mn("bar_leg"), mn("bar_leg") > .022),
+              ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .02), ("knees soft, bend least / most (deg)", two("knee_bend"), 3 < mn("knee_bend") and mx("knee_bend") < 28)]
     else:
         turn = max(float(np.degrees(np.arccos(np.clip(arm(a, x) @ arm(b, x), -1, 1)))) for x in s for a in rows[::6] + [Z] for b in rows)
         C += [("cable off upright, worst (deg)", mx("cable_up"), mx("cable_up") < 12), ("trunk held still, lean least / most, + = forward (deg)", two("lean"), 4 < mn("lean") and mx("lean") < 11 and lean < 1),
