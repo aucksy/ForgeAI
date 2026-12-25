@@ -1033,15 +1033,16 @@ export const ALL_HELP_ARTICLES = [
     text:
       // F378: true with the old and the new rest screen (the old one has "Skip"), so it can go live before the release.
       'Open Profile, Settings, then "Phone and watch". ' +
-      '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens with your workout. ' +
+      '"Your watch": tap "Install on watch", and "Open MettleUp on my watch" for each workout. ' +
       'On the watch, tap a number, turn the crown, then tap "Done". ' +
-      'While you rest, it can show your heart rate, and in newer versions your steps. ' +
-      'If there is no "Skip" button, tap the bottom line to end the rest. ' +
+      'While you rest, it can show your heart rate. ' +
+      'No "Skip" button? Tap the bottom line instead. ' +
+      'Newer versions show steps too, and with no workout open, one button turns rest alerts, heart rate or steps on. ' +
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
-      'Gym members: "Add Gym right now" shows how busy your gym is. ' +
+      'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" tells you if you slept under 6 hours. ' +
-      'Your phone may not have every row.',
+      '"Sleep and workouts" says if you slept under 6 hours. ' +
+      'Not every phone has every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
       'apps/mobile/src/app/settings/widgets.tsx',

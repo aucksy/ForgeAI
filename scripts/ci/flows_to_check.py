@@ -26,10 +26,8 @@ Usage:
        --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys", "flows", "specs"} (R-1067; flows, specs: 12a)
        --files a b c                                  use these changed files instead of git (tests)
        --gate                                         R-895: FAIL when a flow, spec or unit test checks words or
-                                                      lines this push changed and was not updated; a journey that
-                                                      checks what changed FAILS too (update it or name it as
-                                                      checked), except where the landing robot runs it before the
-                                                      push lands: then it is only listed (R-1068, robot_runs_journeys);
+                                                      lines this push changed and was not updated (a journey that
+                                                      checks what changed is only listed: R-1294);
                                                       and a push that moves where the app lands off a tab FAILS while a
                                                       flow still waits for that tab's words right after sign-in
                                                       without tapping the tab (R-1099, landing_flows.py)
@@ -74,8 +72,10 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
-def part_map(subs: bool = True) -> dict[str, set[str]]:
-    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only)."""
+def part_map(subs: bool = True, outside: set | None = None, stems=()) -> dict[str, set[str]]:
+    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only).
+    R-1293: outside (a set) gets the flows the runners use outside every part; stems = flow names without .yaml that
+    also count when a line names them."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
     lines = text.splitlines()
     funcs: dict[str, list[str]] = {}
@@ -90,8 +90,11 @@ def part_map(subs: bool = True) -> dict[str, set[str]]:
                 cur_fn = None
             continue
         if cur_fn is not None:
+            one = outside is not None and re.match(r"^\s+if qa_runs (\w+); then .*\bfi$", ln)
             if re.match(r"^\}", ln):
                 cur_fn = None
+            elif one:  # R-1293: a function that starts parts itself (uat_wp4b: ua ub uf ug uk uv), one part on a line
+                top.append((one.group(1), ln))
             else:
                 funcs[cur_fn].append(ln)
             continue
@@ -113,12 +116,16 @@ def part_map(subs: bool = True) -> dict[str, set[str]]:
             if ln.lstrip().startswith("#"):
                 continue
             out |= set(yaml_ref.findall(ln))
+            if stems:
+                out |= {w + ".yaml" for w in re.findall(r"[A-Za-z0-9_.-]+", ln) if w in stems}
             for name in re.findall(r"\b(\w+)\b", ln):
                 if name in funcs and name not in seen:
                     seen.add(name)
                     out |= flows_of(funcs[name], seen)
         return out
 
+    if outside is not None:
+        outside |= flows_of([ln for part, ln in top if not part], set())
     by_flow: dict[str, set[str]] = {}
     for part, ln in top:
         if not part:
@@ -137,7 +144,8 @@ def part_map(subs: bool = True) -> dict[str, set[str]]:
     for f in list(by_flow) if subs else ():
         for sub in sub_flows(f):
             by_flow.setdefault(sub, set()).update(by_flow[f])
-    return {f: p for f, p in by_flow.items() if (QA / f).is_file()}
+    # R-1293: a flow that is gone but that the runner still names breaks its part, so part_flows() must see its name
+    return {f: p for f, p in by_flow.items() if outside is not None or (QA / f).is_file()}
 
 
 _subs: dict[str, set[str]] = {}
@@ -154,6 +162,61 @@ def sub_flows(flow: str, depth: int = 0) -> set[str]:
             out |= sub_flows(m.group(1), depth + 1)
     _subs[flow] = out
     return out
+
+
+FLOW_NAME = re.compile(r"[A-Za-z0-9_.-]+\.ya?ml")
+
+
+def named_flows(text: str) -> set[str]:
+    """PURE. Every flow file a text names, comment lines left out."""
+    return {n for ln in text.splitlines() if not ln.lstrip().startswith("#") for n in FLOW_NAME.findall(ln)}
+
+
+def flow_files(flow: str) -> set[str]:
+    """R-1293: a flow and every flow file it names, followed to the end (wider than sub_flows: paths, .yml, env)."""
+    seen: set[str] = set()
+    todo = [flow]
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        for p in (QA / f, MAESTRO_IOS / f):
+            if p.is_file():
+                todo += named_flows(p.read_text(encoding="utf-8", errors="replace")) - seen
+    return seen
+
+
+def part_flows() -> dict:
+    """R-1293 (only_red.touched): the flow files of every phone part, iPhone trial and the journeys at ROOT, and the
+    flows used outside the parts. A part whose flows the runner names in a way this reader cannot see has none. A
+    part of the A..R chain that leans on the parts before it has their flows too: what they leave behind is its start."""
+    import qa_shards
+    outside: set[str] = set()
+    stems = {p.stem for p in QA.glob("*.yaml")}
+    android: dict[str, set[str]] = {p: set() for p in qa_shards.whole_round_parts()}
+    for f, parts in part_map(subs=False, outside=outside, stems=stems).items():
+        for p in parts:
+            android.setdefault(p, set()).update(flow_files(f))
+    own = {p: set(android.get(p, ())) for p in CHAIN}
+    for i, p in enumerate(CHAIN):
+        if own[p] and p not in ALONE:
+            android[p].update(*(own[q] for q in CHAIN[:i]))
+    plus = {p.name for p in MAESTRO_IOS.glob("*.yaml")}  # one step of ios.yml runs this folder: the name ios-r899-plus
+    ios = {n: {x for f in (*files, *(plus if n == "ios-r899-plus" else ())) for x in flow_files(f)}
+           for n, files in IOS_TRIAL.items()}
+    wf = ROOT / ".github" / "workflows" / "ios.yml"
+    tops = plus | {f for files in IOS_TRIAL.values() for f in files}
+    used = named_flows(wf.read_text(encoding="utf-8", errors="replace")) if wf.is_file() else set()
+    journeys = {p.name for p in QA.glob("xj-*.yaml")}
+    journeys |= named_flows(JOURNEYS.read_text(encoding="utf-8", errors="replace")) if JOURNEYS.is_file() else set()
+
+    def reach(names):
+        return sorted({x for f in names for x in flow_files(f)})
+
+    return {"android": {p: sorted(fs) for p, fs in sorted(android.items())}, "outside_android": reach(outside),
+            "ios": {n: sorted(fs) for n, fs in ios.items()}, "outside_ios": reach(used - tops),
+            "journeys": reach(journeys)}
 
 
 def callers_of(sub: str) -> set[str]:
@@ -663,15 +726,13 @@ def expected_order() -> list[str]:
 # Owner rule (a-red-test-must-mean-a-real-bug.md): a test fault gets a machine gate. 0.81.0: R-687 (112cd5bea, 30 Nov)
 # made the desk's Yes in "Numbers to confirm" check the member in, with no new words; journeys J4/J5 drive that card
 # (admin steps XJ4c / XJ5c) and then expect the member's words, and nobody updated or ran them: red 30 Nov - 4 Dec.
-# Two checks, both naming the flows:
-#   1. journeys: a push that changes app or admin-app code a journey step uses (its words, testIDs) must also change
-#      that journey's files, or say in a commit message "Journeys-checked: J4 J5 <run id | unaffected: why>";
+#   1. journeys: those that use app or admin-app code a push changes (its words, testIDs) are listed. The landing robot
+#      runs them on the land branch, the nightly round runs them on main; no push is stopped (R-1294, owner 25 Dec 2026);
 #   2. words: a push that removes a line of words from the app or admin app (gone from every file) fails while a
 #      phone flow or spec still checks it.
 
 STEP_LINE = re.compile(r"^step (J\d+) \d+ \w+ \"[^\"]*\" -- (.*)$")
 FLOW_TOKEN = re.compile(r"\b(xj-[A-Za-z0-9-]+)\b")
-CHECKED_LINE = re.compile(r"^Journeys-checked:\s*(.+)$", re.M | re.I)
 
 
 def journey_map(text: str | None = None) -> dict[str, dict[str, set[str]]]:
@@ -783,27 +844,6 @@ def journeys_reached(files: list[str], hits: dict[str, list[str]], jmap=None, st
                     out.setdefault(j, []).append(f"admin step {sid} ({spec}) uses " +
                                                  (f"'{w}'" if w else f"testID '{i}'") + f" from {short}")
                     break
-    return out
-
-
-def journey_files(j: str, jmap, steps) -> set[str]:
-    """The phone-test files a journey is made of: its member flows, its admin steps' specs, the runner."""
-    out = {f"apps/mobile/qa/{f}" for f in jmap.get(j, {}).get("flows", set())}
-    out |= {steps[s][0] for s in jmap.get(j, {}).get("admin", set()) if s in steps}
-    out.add(L.rel(JOURNEYS))
-    return out
-
-
-def checked_journeys(messages: list[str]) -> set[str]:
-    """Journeys a commit message says were checked: 'Journeys-checked: J4 J5 run 47246558967' or
-    'Journeys-checked: J4 unaffected: <why, 20+ characters>'. A bare list says nothing and counts for nothing."""
-    out = set()
-    for msg in messages:
-        for m in CHECKED_LINE.finditer(msg or ""):
-            line = m.group(1)
-            why = re.split(r"(?i)unaffected:", line, maxsplit=1)
-            if re.search(r"\b\d{8,}\b", line) or (len(why) == 2 and len(why[1].strip()) >= 20):
-                out |= set(re.findall(r"\bJ\d+\b", line))
     return out
 
 
@@ -965,21 +1005,11 @@ def landing_problems(sides: dict[str, tuple[str, str]], dirs=None, routes=None, 
             landing_flows.check(ROOT, dirs or [QA, MAESTRO_IOS], sides, load_docs, routes, titles)]
 
 
-def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
-         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True, landing=None) -> list[str]:
-    """Problems that fail the push (empty = pass). journeys=False (the build check since F406 part 3, R-1068): a
-    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands.
+def gate(base: str, head: str, all_files: list[str], gone=None, fstr=None, spec_texts=None, unit_texts=None,
+         landing=None) -> list[str]:
+    """Problems that fail the push (empty = pass). A journey the push reaches is never one (R-1294).
     landing = the R-1099 landing-screen problems (landing_problems; read from git when None and there is a base)."""
-    jmap = journey_map() if jmap is None else jmap
-    steps = admin_steps() if steps is None else steps
     problems = []
-    reached = journeys_reached(rep["files"], rep["flows"], jmap, steps) if journeys else {}
-    said = checked_journeys(messages)
-    touched = set(all_files)
-    for j, why in sorted(reached.items()):
-        if j in said or touched & (journey_files(j, jmap, steps) - {L.rel(JOURNEYS)}):
-            continue
-        problems.append(f"journey {j} checks what you changed: {'; '.join(why[:3])}")
     current = None
     if gone is None:
         current = app_words() if base else set()
@@ -1010,30 +1040,13 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
     return problems
 
 
-def robot_runs_journeys(ref: str, event: str, tip: str) -> bool:
-    """PURE. F406 part 3 (faster-check, R-1068; plan review A1): True only where the landing robot runs the journeys
-    a push reaches before that push lands, so this check lists them and does not fail on them: a land/ branch that is
-    not a release branch and whose tip has no "Phones-skip:" or "Fixes red:" line (the robot's own rules, land.py
-    phones_state), and the robot's own re-check of a landed commit on main (workflow_dispatch; that commit passed this
-    check on its land branch). Everywhere else (a release branch, a skip line, a direct push to main, any other branch)
-    the R-895 rule stays: update the journey or name it in "Journeys-checked:"."""
-    import land  # here, not at the top: only the --gate mode needs the robot's rules
-    if ref == "refs/heads/main":
-        return event == "workflow_dispatch"
-    if not ref.startswith("refs/heads/" + land.LAND_PREFIX):
-        return False
-    tip = tip or ""
-    return not (land.is_release_branch(ref[len("refs/heads/"):]) or land.FIXES_RED_RE.search(tip)
-                or land.PHONES_SKIP_RE.search(tip))
-
-
 def gate_text(problems: list[str], journeys=()) -> str:
-    """journeys = the journeys the landing robot runs for this push (listed, never a problem; R-1068)."""
+    """journeys = the journeys this push reaches (listed, never a problem; R-1294)."""
     out = ["## Flows and journeys that check what you changed (R-895)", ""]
     if journeys:
         out += ["Journeys that check what you changed: " + ", ".join(journeys) + ". The landing robot runs them on "
-                "this land branch before it lands (R-1067); update their steps in this push when their words or story "
-                "change. No \"Journeys-checked:\" line is needed here (F406 part 3, R-1068).", ""]
+                "a land branch before it lands (R-1067), and each night runs them on main; update their steps in this "
+                "push when their words or story change.", ""]
     if not problems:
         out.append("Pass: no journey, flow, spec or unit test checks what this push changed without being updated "
                    "or named.")
@@ -1043,13 +1056,6 @@ def gate_text(problems: list[str], journeys=()) -> str:
     if any("(R-1099)" in p for p in problems):
         fix += (" A flow that waits for the old landing screen: tap that tab first, or, when the flow still lands there "
                 "for a reason this check cannot see, add the line `# still right because: <reason>` to the flow.")
-    js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
-    if js:
-        fix += (" For a journey whose words did not change but whose story might (the desk's Yes now checks the member "
-                "in), run qa-journeys.yml on this commit and add to the commit message: `Journeys-checked: "
-                + " ".join(js) + " run <run id>`, or, when it truly cannot change what the journey sees: "
-                "`Journeys-checked: " + js[0] + " unaffected: <why>`. A land/ branch with no \"Phones-skip:\" or "
-                "\"Fixes red:\" line needs neither: the landing robot runs its journeys (R-1068).")
     out += ["", fix]
     return "\n".join(out) + "\n"
 
@@ -1134,6 +1140,9 @@ def main(argv):
             return args[i + 1] if i + 1 < len(args) else default
         return default
 
+    if "--part-flows" in args:  # R-1293: the landing robot asks which flow files each part runs
+        print(json.dumps(part_flows()))
+        return 0
     head = opt("--head", "HEAD")
     head = git("rev-parse", head).strip() or head
     base = opt("--base")
@@ -1152,11 +1161,8 @@ def main(argv):
     rep = report(base, head, files)
     if "--gate" in args:
         all_files = files if files is not None else changed_files(base, head)
-        msgs = git("log", "--format=%B%x00", f"{base}..{head}").split("\x00") if base else []
-        robot = robot_runs_journeys(os.environ.get("GITHUB_REF", ""), os.environ.get("GITHUB_EVENT_NAME", ""),
-                                    git("log", "-1", "--format=%B", head))
-        problems = gate(base, head, rep, msgs, all_files, journeys=not robot)
-        txt = gate_text(problems, sorted(journeys_reached(rep["files"], rep["flows"])) if robot else ())
+        problems = gate(base, head, all_files)
+        txt = gate_text(problems, sorted(journeys_reached(rep["files"], rep["flows"])))
         print(txt)
         summ = opt("--summary")
         if summ:

@@ -246,7 +246,7 @@ class FirstSetPathTest {
   /** As MainActivity: a new item reaches the boxes, and another set (or none) is the phone's yes to the set sent. */
   private fun phoneSpoke() {
     val s = snap()
-    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
+    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row), LogMath.typedOnPhone(s.row, it)) }
     val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
     if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
   }

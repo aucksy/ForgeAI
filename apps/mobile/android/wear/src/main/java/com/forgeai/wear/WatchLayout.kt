@@ -141,6 +141,9 @@ object PhoneApp {
   /** R-1161 (P2): empty answers in a row after one more answer; an answer that names the app starts over. PURE. */
   fun emptyInARow(before: Int, has: Boolean): Int = if (has) 0 else before + 1
 
+  /** R-1274: is the phone there after one more answer? One empty answer changes nothing. PURE. */
+  fun connected(before: Boolean, empty: Int): Boolean = empty == 0 || (before && empty < 2)
+
   /** R-1161 (P2): the same as [missing] on a connected phone, but only after two empty answers in a row. PURE. */
   fun missingAfter(empty: Int, seenBefore: Boolean, declared: Boolean): Boolean =
     empty >= 2 && missing(connected = true, hasCapability = false, seenBefore = seenBefore, declared = declared)
@@ -276,6 +279,10 @@ object WatchCopy {
   const val TICK_IT_ON_YOUR_PHONE = "Log this set on your phone"
   const val OK = "OK"
   const val SAVED = "Saved"
+  /** R-1274: over the boxes when no rest comes: they already belong to the next set. */
+  const val SAVED_NEXT = "Saved · Next set"
+  /** R-1274: the same line under a long name of another exercise: "Next set" there reads as one more set of it. */
+  const val SAVED_NEW = "Saved · New exercise"
   /** R-1179: over the boxes from Done until the phone answers, when no rest runs. */
   const val SAVING = "Saving…"
   const val SKIP = "Skip"
@@ -328,10 +335,19 @@ object WatchCopy {
   /**
    * UAT 1 Nov 2026: the "Rest alerts" screen's second step. After notifications were allowed, the same
    * screen came back unchanged (Alarms & reminders still off) and a second "Allow" jumped into the
-   * watch's settings unannounced. Now that step says what it opens.
+   * watch's settings unannounced. Now that step says what it opens. R-1274: it has its own title and picture.
    */
-  const val REASON_ALARMS = "Turn on Alarms & reminders so your watch buzzes on time."
+  const val TITLE_ALARMS = "Alerts on time"
+  const val REASON_ALARMS = "Turn on Alarms & reminders so the buzz is not late."
   const val OPEN_SETTINGS = "Open settings"
+
+  /** R-1274: the button on the calm page. */
+  fun offer(what: WatchAsks.Offer): String = when (what) {
+    WatchAsks.Offer.ALERTS -> "Turn on rest alerts"
+    WatchAsks.Offer.HEART_RATE -> "Turn on heart rate"
+    WatchAsks.Offer.ALARMS -> "Get alerts on time"
+    WatchAsks.Offer.STEPS -> "Turn on steps"
+  }
 
   /**
    * UAT 1 Nov 2026: the phone's live-card words when no set is named. The watch showed only the
