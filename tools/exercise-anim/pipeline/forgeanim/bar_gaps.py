@@ -290,6 +290,14 @@ def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe):
             "plate_low": float(c[2] - max(bar.get("plates", (.225,)))), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a))}
 
 
+def arm_leg(P, F, arm, leg):
+    """left arm and hand against the left leg (the arms hang just outside the knees): + = free, - = one inside the other"""
+    N = normals(P, F); own = P[:, 0] > 0; A, B = P[arm & own], np.where(leg & own)[0]; o = 9.
+    for i in range(0, len(A), 400):
+        v = A[i:i + 400, None] - P[B][None]; d = np.linalg.norm(v, axis=2); j = d.argmin(1); k = np.arange(len(j)); h = (v[k, j] * N[B[j]]).sum(1); o = min(o, float(np.where((h < 0) & (d[k, j] < .05), h, d[k, j]).min()))
+    return o
+
+
 def hinge_checks(rows, start, end, jump, up, down, move):
     """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or "row"; start, end = frames of the two poses"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move == "row"
@@ -308,8 +316,9 @@ def hinge_checks(rows, start, end, jump, up, down, move):
               ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 4), ("knees at the top, bend (deg)", top["knee_bend"], top["knee_bend"] < 14), ("shoulders over or a little in front of the bar at the bottom (m)", st["sh_front"], -.02 < st["sh_front"] < .16),
               ("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
               ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
-    return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.065),
+    return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
+                ("belly and thigh pressed together, deepest (m); the trunk lies on the thighs, less than half a thigh", mn("belly_thigh"), mn("belly_thigh") > -.080),
                 ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
-                ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06),
+                ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
