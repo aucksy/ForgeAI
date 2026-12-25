@@ -84,10 +84,15 @@ describe('R-166: the next set for the watch', () => {
     const root = path.join(__dirname, '..', '..', 'modules', 'forge-rest', 'android', 'src', 'main', 'java', 'com', 'forgeai', 'rest');
     const card = fs.readFileSync(path.join(root, 'WorkoutCard.kt'), 'utf8');
     const tick = fs.readFileSync(path.join(root, 'OfflineTick.kt'), 'utf8');
+    const plan = fs.readFileSync(path.join(root, 'OfflinePlan.kt'), 'utf8');
     const sync = fs.readFileSync(path.join(root, 'WearSync.kt'), 'utf8');
+    const wire = fs.readFileSync(path.join(root, 'WearWire.kt'), 'utf8');
     expect(card).toContain('WearWire.watchLines(doneJson)');
-    expect(tick).toContain('s.next.optJSONObject("watch")');
-    for (const k of ['"set" to', '"last" to', '"goal" to']) expect(sync).toContain(k);
+    // R-1164: the row after a Done with the app closed is written by OfflinePlan.nextRow, the item by WearWire.workoutItem.
+    expect(tick).toContain('OfflinePlan.nextRow(s, ');
+    expect(plan).toMatch(/fun nextRow\([\s\S]*?\.optJSONObject\("watch"\)/);
+    expect(sync).toContain('WearWire.workoutItem(true, title, text, done, l, accent, false)');
+    for (const k of ['"set" to lines.set', '"last" to lines.last', '"goal" to lines.goal']) expect(wire).toContain(k);
     const wear = fs.readFileSync(path.join(__dirname, '..', '..', 'android', 'wear', 'src', 'main', 'java', 'com', 'forgeai', 'wear', 'WatchSync.kt'), 'utf8');
     for (const k of ['m.getString("set"', 'm.getString("last"', 'm.getString("goal"']) expect(wear).toContain(k);
   });

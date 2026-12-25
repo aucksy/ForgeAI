@@ -13,6 +13,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { RPE_CHOICES } from '@/tracker/lib/rpe';
+
 type Kind = 'text' | 'number' | 'yes/no';
 /** File name -> its Kotlin. */
 type Sources = Record<string, string>;
@@ -162,7 +164,7 @@ const writesIn = (file: string, code: string): Found[] => {
 const PHONE_WRITERS: Record<string, string[]> = {
   'WearSync.rest': [REST_ITEM],
   'WearSync.restGone': [REST_ITEM],
-  'WearSync.workout': [WORKOUT_ITEM],
+  'WearWire.workoutItem': [WORKOUT_ITEM],
   'WearSync.settings': [WORKOUT_ITEM],
   'WearWire.lockedItem': [WORKOUT_ITEM],
   'WearSync.flush': [REST_ITEM, WORKOUT_ITEM],
@@ -209,11 +211,12 @@ const unlistedReads = (watchSync: string): string[] =>
     });
   });
 
-/** The one line of WearSync.workout that says what now[0] to now[8] are. */
-const NOW_LINE =
-  'val now = if (active) listOf<Any>(true, title, text, done, l.set, l.last, l.goal, accent, false) else listOf<Any>(false, "", "", "", "", "", "", accent, closedSaved)';
-const WORKOUT_ARGS =
-  'internal fun workout(\n    ctx: Context,\n    active: Boolean,\n    title: String,\n    text: String = "",\n    done: String = "",';
+/** R-1164: the item of the workout is built in WearWire.workoutItem; its first line gives the types. */
+const ITEM_ARGS =
+  'fun workoutItem(\n    active: Boolean,\n    title: String,\n    text: String,\n    done: String,\n    lines: WatchLines,\n    accent: String,\n    saved: Boolean,\n  ): Map<String, Any> {';
+/** WearSync.workout gives each value its own place, and a closed workout names no set. */
+const ITEM_CALL =
+  'if (active) WearWire.workoutItem(true, title, text, done, l, accent, false)\n      else WearWire.workoutItem(false, "", "", "", l, accent, closedSaved)';
 
 /** A value in the code -> its type, and the lines of code that prove the type: [file, text]. */
 const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
@@ -225,19 +228,16 @@ const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
     proof: [
       ['WearSync.kt', 'val done = restDone(ctx, r)'],
       ['WearSync.kt', 'private fun restDone(ctx: Context, r: RestCard.Rest): String {'],
+      ['WearWire.kt', ITEM_ARGS],
     ],
   },
   ended: { type: 'yes/no', proof: [['WearSync.kt', 'fun restGone(ctx: Context, ended: Boolean)']] },
   'RestCard.ringThroughDnd(ctx)': { type: 'yes/no', proof: [['RestCard.kt', 'fun ringThroughDnd(ctx: Context): Boolean']] },
-  active: { type: 'yes/no', proof: [['WearSync.kt', WORKOUT_ARGS]] },
-  'now[1]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[2]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[3]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[4]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'class WatchLines(val set: String,']] },
-  'now[5]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val last: String,']] },
-  'now[6]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val goal: String,']] },
-  'now[7]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'private fun accent(ctx: Context): String']] },
-  'now[8]': { type: 'yes/no', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'val closedSaved = !active && saved']] },
+  active: { type: 'yes/no', proof: [['WearWire.kt', ITEM_ARGS]] },
+  'lines.set': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'class WatchLines(val set: String,']] },
+  'lines.last': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'val last: String,']] },
+  'lines.goal': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'val goal: String,']] },
+  saved: { type: 'yes/no', proof: [['WearWire.kt', ITEM_ARGS]] },
   '(entry != null)': { type: 'yes/no', proof: [] },
   'entry.wOn': { type: 'yes/no', proof: [['WearWire.kt', 'val wOn: Boolean,']] },
   'entry.rOn': { type: 'yes/no', proof: [['WearWire.kt', 'val rOn: Boolean,']] },
@@ -249,9 +249,9 @@ const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
   'entry.rpe': { type: 'yes/no', proof: [['WearWire.kt', 'val rpe: Boolean,']] },
   'entry.rest': { type: 'number', proof: [['WearWire.kt', 'val rest: Long,']] },
   'entry.wNeed': { type: 'yes/no', proof: [['WearWire.kt', 'val wNeed: Boolean = false,']] },
-  title: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
-  text: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
-  accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
+  title: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
+  text: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
+  accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
   'p.getBoolean(KEY_OPEN_ON_WATCH, true)': { type: 'yes/no', proof: [] },
   start: { type: 'number', proof: [['WearSync.kt', 'val start = p.getLong(KEY_WORKOUT_START, 0L)']] },
 };
@@ -472,6 +472,8 @@ describe('(b) a key of the list is still written, with its name and type (L4, L2
 
   it('the parts are put together: the settings in both workout items, the types in fill, the counter and the link in flush', () => {
     const sync = phone['WearSync.kt'];
+    expect(fnBody(sync, 'workout')).toContain(ITEM_CALL);
+    expect(fnBody(sync, 'workout')).toContain('val closedSaved = !active && saved');
     expect(fnBody(sync, 'workout')).toContain('values.putAll(settings)');
     expect(fnBody(sync, 'workoutLocked')).toContain('WearWire.lockedItem(title, text, accent) + settings');
     const fill = fnBody(sync, 'fill');
@@ -489,16 +491,16 @@ describe('(b) a key of the list is still written, with its name and type (L4, L2
   });
 
   it('finds a key that is gone, one with a new name and one with another type', () => {
-    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', '\n'))).toEqual([
-      expect.stringContaining('/forge/workout: WearSync.workout no longer writes the key "eR"'),
+    expect(lostWrites(phoneWith('WearWire.kt', 'values["eR"] = entry.r\n', '\n'))).toEqual([
+      expect.stringContaining('/forge/workout: WearWire.workoutItem no longer writes the key "eR"'),
     ]);
     expect(lostWrites(phoneWith('WearSync.kt', '"endsAt" to r.endsAt,', '"endAt" to r.endsAt,'))).toEqual([
       expect.stringContaining('/forge/rest: WearSync.rest no longer writes the key "endsAt"'),
     ]);
-    expect(lostWrites(phoneWith('WearSync.kt', '"logFlow" to true', '"logFlow" to "yes"'))).toEqual([
+    expect(lostWrites(phoneWith('WearWire.kt', '"logFlow" to true', '"logFlow" to "yes"'))).toEqual([
       expect.stringContaining('writes "logFlow" as text, and the list says yes/no'),
     ]);
-    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
+    expect(lostWrites(phoneWith('WearWire.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
     expect(lostWrites(phoneWith('WearWire.kt', 'val r: Long,', 'val r: String,'))).toHaveLength(1);
     expect(lostWrites(phoneWith('WearSync.kt', 'dataMap.putLong("seq"', 'dataMap.putString("seq"'))).toHaveLength(2);
   });
@@ -515,7 +517,9 @@ describe('the messages (L22)', () => {
     const wire = phone['WearWire.kt'];
     const names = (body: string, re: RegExp): string[] => [...new Set([...body.matchAll(re)].map((m) => m[1]))].sort();
     const opt = /\bo\.opt\w+\("(\w+)"/g;
-    expect(names(fnBody(phone['WearSync.kt'], 'restDone'), /\.put\("(\w+)"/g)).toEqual(done?.row);
+    // R-1172: the row is written in WearWire.restRow, and it may already carry the numbers used with the app closed.
+    expect(fnBody(phone['WearSync.kt'], 'restDone')).toContain('WearWire.restRow(');
+    expect(names(fnBody(wire, 'restRow'), /\.put\("(\w+)"/g)).toEqual([...(done?.row ?? []), 'log'].sort());
     expect(names(fnBody(wire, 'parseDone'), opt)).toEqual([...(done?.row ?? []), 'log'].sort());
     expect(names(fnBody(watch['WatchLog.kt'], 'withLog'), /\\"(\w+)\\":/g)).toEqual([...(done?.log ?? []), 'log'].sort());
     expect(names(fnBody(wire, 'watchLog'), opt)).toEqual(done?.log);
@@ -586,5 +590,234 @@ describe('(f) the screen goes away during the effort question (D11, D12)', () =>
     expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire()'))).toHaveLength(1);
     expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire(60_000L)'))).toHaveLength(1);
     expect(screenFaults(sample([keep, send, end].join('\n'), ''))).toHaveLength(1);
+  });
+});
+
+/** (f), R-1170: a set kept on the storage goes only after the phone's stored items were read (or did not come in 2 seconds). */
+const resumeFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const count = (code: string, text: string): number => code.split(text).length - 1;
+  if (count(main, 'sender.resume(') !== 1 || count(fnBody(main, 'resumeHeld'), 'sender.resume(') !== 1) {
+    out.push('sender.resume( has to stand one time, in resumeHeld. What to do: call resumeHeld, or a set goes before the watch knows that its workout is closed.');
+  }
+  const start = fnBody(main, 'onStart');
+  const afterItems = 'WatchSync.refresh(this) { main.post { resumeHeld() } }';
+  const noAnswer = 'main.postDelayed({ resumeHeld() }, 2_000L)';
+  if (!start.includes(afterItems) || !start.includes(noAnswer)) {
+    out.push(`MainActivity.onStart needs \`${afterItems}\` and \`${noAnswer}\`. What to do: put them back, or a kept set is lost or goes too early.`);
+  }
+  if (count(main, 'resumeHeld()') !== 3) out.push('resumeHeld() is called in another place than these two of onStart.');
+  return out;
+};
+
+describe('(f) a set that outlives the app waits for the phone\'s items (R-1170, X6)', () => {
+  it('only resumeHeld sends it, and onStart calls that after the refresh or after 2 seconds', () => {
+    expect(resumeFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('each new screen looks again: heldRead belongs to the screen, not to the app (swiped away, the app lives on)', () => {
+    const main = watch['MainActivity.kt'];
+    const at = main.indexOf('private var heldRead by mutableStateOf(false)');
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(main.indexOf('companion object'));
+    expect(main.split('var heldRead')).toHaveLength(2);
+  });
+
+  it('finds a set that goes at once, and a refresh that tells nobody', () => {
+    const main = (start: string): string =>
+      `  private fun resumeHeld() {\n    sender.resume(held)\n  }\n  override fun onStart() {\n${start}\n  }\n  override fun onStop() {\n  }\n`;
+    const good = '    WatchSync.refresh(this) { main.post { resumeHeld() } }\n    if (!heldRead) main.postDelayed({ resumeHeld() }, 2_000L)';
+    expect(resumeFaults(main(good))).toEqual([]);
+    expect(resumeFaults(main(`    sender.resume(held)\n${good}`))).toHaveLength(1);
+    expect(resumeFaults(main(`    resumeHeld()\n${good}`))).toHaveLength(1);
+    expect(resumeFaults(main('    WatchSync.refresh(this)\n    main.postDelayed({ resumeHeld() }, 2_000L)')).length).toBeGreaterThan(0);
+  });
+});
+
+/** (f), R-1171: a first question shows only at `askNow`, which turns true only after the phone's stored items were read. */
+const askFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const count = (code: string, text: string): number => code.split(text).length - 1;
+  const from = main.indexOf('LaunchedEffect(calm, heldRead, linkAt, frontAt) {');
+  const yes = main.indexOf('askNow = true');
+  const guard = main.indexOf('if (!calm || !heldRead) return@LaunchedEffect', from);
+  if (from < 0 || guard < from || yes < guard || count(main, 'askNow = true') !== 1) {
+    out.push('`askNow = true` has to stand one time, in LaunchedEffect(calm, heldRead, linkAt, frontAt), after `if (!calm || !heldRead) return@LaunchedEffect`. What to do: put it back, or a question shows before the open workout is on the watch.');
+  }
+  for (const line of ['val hrAsk = askHeartRate && askNow', 'val alertsAsk = askAlerts && askNow']) {
+    if (!main.includes(line)) out.push(`\`${line}\` is gone. What to do: put it back, or this question does not wait for the phone's items.`);
+  }
+  if (count(main, 'heldRead = true') !== 1 || !fnBody(main, 'resumeHeld').includes('heldRead = true')) {
+    out.push('`heldRead = true` has to stand one time, in resumeHeld, which comes after the phone\'s items.');
+  }
+  return out;
+};
+
+// Scenario "The watch app is installed or opened in the middle of a workout" (openspec watch-questions-wait).
+describe('(f) no question before the phone\'s data is read (R-1171)', () => {
+  it('the two question pages wait for askNow, and askNow waits for heldRead', () => {
+    expect(askFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a question that does not wait', () => {
+    const guard = '      if (!calm || !heldRead) return@LaunchedEffect\n';
+    const good = `  override fun onCreate() {\n    LaunchedEffect(calm, heldRead, linkAt, frontAt) {\n      askNow = false\n${guard}      askNow = true\n    }\n    val hrAsk = askHeartRate && askNow\n    val alertsAsk = askAlerts && askNow\n  }\n  private fun resumeHeld() {\n    heldRead = true\n  }\n`;
+    expect(askFaults(good)).toEqual([]);
+    expect(askFaults(good.replace(guard, ''))).toHaveLength(1);
+    expect(askFaults(good.replace(' || !heldRead', ''))).toHaveLength(1);
+    expect(askFaults(good.replace('      askNow = false\n', '      askNow = true\n'))).toHaveLength(1);
+    expect(askFaults(good.replace('askHeartRate && askNow', 'askHeartRate'))).toHaveLength(1);
+    expect(askFaults(`${good}  override fun onStart() {\n    heldRead = true\n  }\n`)).toHaveLength(1);
+  });
+});
+
+/** (f), R-1175: what is wrong in the way of a second opening: the questions have to wait 3 seconds for a workout ([WatchAsks.wait]). */
+const againFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const start = fnBody(main, 'onStart');
+  const set = start.indexOf('again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))');
+  const mark = start.indexOf('opened = true');
+  const front = start.indexOf('frontAt = SystemClock.elapsedRealtime()');
+  if (set < 0 || mark < set || front < mark) {
+    out.push('onStart has to set `again` from `opened`, `boxOpen` and `sentKey`, then `opened = true`, both before `frontAt`. What to do: put it back, or a question shows before a new workout has reached the watch, or waits after the watch\'s own Allow box.');
+  }
+  const from = main.indexOf('LaunchedEffect(calm, heldRead, linkAt, frontAt) {');
+  const effect = from < 0 ? '' : main.slice(from, main.indexOf('askNow = true', from));
+  if (!/val wait = WatchAsks\.wait\([^\n]*, again\)/.test(effect) || !effect.includes('delay(wait)')) {
+    out.push('The effect of askNow has to hand `again` on to WatchAsks.wait, and to wait that long. What to do: put it back, or a second opening asks at once.');
+  }
+  // K-ask-settings (24 Dec 2026): the saved workout counts before the screen draws it.
+  const calm = effect.indexOf('if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect');
+  if (calm < effect.indexOf('delay(wait)') || effect.indexOf('WatchAsks.settle(') < calm) {
+    out.push('`WatchAsks.stillCalm` has to stand after `delay(wait)` and before `WatchAsks.settle`. What to do: put it back, or a workout that opens MettleUp from the settings counts as an answer.');
+  }
+  return out;
+};
+
+// Scenario "Q1 a workout is on its way" (openspec watch-kept-sets).
+describe('(f) a question waits for the workout at a second opening (R-1175, Q1)', () => {
+  it('onStart knows a second opening before the questions start to wait, and the wait gets it', () => {
+    expect(againFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a wait that does not know the second opening, and one that is asked too late', () => {
+    const set = '    again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))\n';
+    const mark = '    opened = true\n';
+    const front = '    frontAt = SystemClock.elapsedRealtime()\n';
+    const sample = (start: string, wait: string): string =>
+      `  override fun onCreate() {\n    LaunchedEffect(calm, heldRead, linkAt, frontAt) {\n      ${wait}\n      askNow = true\n    }\n  }\n  override fun onStart() {\n${start}  }\n  override fun onStop() {\n  }\n`;
+    const waits = 'val wait = WatchAsks.wait(if (linkAt > 0L) now - linkAt else null, again)\n      delay(wait)\n';
+    const calm = '      if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect\n';
+    const good = `${waits}${calm}      if (WatchAsks.settle(prefs())) refreshAsks()`;
+    expect(againFaults(sample(set + mark + front, good))).toEqual([]);
+    expect(againFaults(sample(set + mark + front, good.replace(', again)', ')')))).toHaveLength(1);
+    expect(againFaults(sample(set + mark + front, good.replace(calm, '')))).toHaveLength(1);
+    expect(againFaults(sample(set + mark + front, `${calm}      ${waits}      if (WatchAsks.settle(prefs())) refreshAsks()`))).toHaveLength(1);
+    expect(againFaults(sample(mark + set + front, good))).toHaveLength(1); // then the first opening counts as the second one
+    expect(againFaults(sample(front + set + mark, good))).toHaveLength(1);
+    expect(againFaults(sample(set.replace(' boxOpen,', ' false,') + mark + front, good))).toHaveLength(1);
+    expect(againFaults(sample(front, good))).toHaveLength(1);
+  });
+});
+
+/** (f), R-1175: each line that gives the screen another heart reading. The same number again must not draw the screen. */
+const heartFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const code = withoutComments(main);
+  const writes = code.split('\n').map((l) => l.trim()).filter((l) => /\bheartHold = /.test(l));
+  const drawn = writes.filter((l) => l === 'if (draw) heartHold = next');
+  if (drawn.length !== 1 || !/\bval draw = heartNow\.draws\(next, \w+\)/.test(code)) {
+    out.push('A reading reaches the screen one time, as `if (draw) heartHold = next`, with `draw` from HeartHold.draws. What to do: put it back, or the watch draws its screen for each reading, about once a second.');
+  }
+  const other = writes.filter((l) => l !== 'if (draw) heartHold = next');
+  if (other.length !== 1 || !code.includes('fun forgetHeart(') || !fnBody(code, 'forgetHeart').includes('heartHold = heartNow')) {
+    out.push(`Only forgetHeart may clear the heart number (\`heartHold = heartNow\`); found: ${other.join(' / ') || 'nothing'}. What to do: call forgetHeart, or the newest reading and the screen say two things.`);
+  }
+  if (!code.includes('bpmAgeMs = heartNow.ageMs(') || !code.includes('delay(heartNow.wakeInMs(')) {
+    out.push('The age of the number and its wake come from the newest reading (`heartNow`), not from the drawn one. What to do: put it back, or a steady pulse turns to "Reading…" after 10 seconds.');
+  }
+  return out;
+};
+
+// Scenario "H1 the same number again" (openspec watch-kept-sets).
+describe('(f) the watch draws the heart line only for a new number (R-1175, H1)', () => {
+  it('a reading is written to the screen only when it changes something, and cleared in one place', () => {
+    expect(heartFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a reading that is always written, and a second place that clears the number', () => {
+    const line = '      if (draw) heartHold = next\n';
+    const forget = '    heartNow = HeartHold()\n    heartHold = heartNow\n';
+    const good = `  private var heartHold by mutableStateOf(HeartHold())\n  override fun onCreate() {\n      val draw = heartNow.draws(next, t)\n      heartNow = next\n${line}      delay(heartNow.wakeInMs(t) ?: break)\n        bpmAgeMs = heartNow.ageMs(t),\n  }\n  private fun forgetHeart() {\n${forget}  }\n`;
+    expect(heartFaults(good)).toEqual([]);
+    expect(heartFaults(good.replace('bpmAgeMs = heartNow', 'bpmAgeMs = heartHold'))).toHaveLength(1);
+    expect(heartFaults(good.replace('delay(heartNow', 'delay(heartHold'))).toHaveLength(1);
+    expect(heartFaults(good.replace(line, '      heartHold = next\n')).length).toBeGreaterThan(0);
+    expect(heartFaults(good.replace('heartNow.draws(next, t)', 'true'))).toHaveLength(1);
+    expect(heartFaults(`${good}  private fun onHeartStatus() {\n    heartHold = HeartHold()\n  }\n`)).toHaveLength(1);
+    expect(heartFaults(good.replace(forget, '    heartNow = HeartHold()\n'))).toHaveLength(1);
+  });
+});
+
+/** (f), R-1171: each function that opens the watch's own Allow box, and what it opens it with. */
+const ALLOW_BOXES = [
+  ['requestAll', 'ask.launch('],
+  ['allowNotifications', 'askNotif.launch('],
+  ['allowSteps', 'askStepsPermission.launch('],
+] as const;
+const boxFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const gate = 'if (!mayOpenBox()) return';
+  for (const [fn, open] of ALLOW_BOXES) {
+    const body = fnBody(main, fn);
+    const at = body.indexOf(gate);
+    if (at < 0 || body.indexOf(open) < at) {
+      out.push(`${fn} needs \`${gate}\` before \`${open}\`. What to do: put it back, or two quick taps on Allow ask two times.`);
+    }
+  }
+  const all = main.match(/\.launch\(/g)?.length ?? 0;
+  if (all !== ALLOW_BOXES.length) out.push(`MainActivity opens a box in ${all} places, and this test knows ${ALLOW_BOXES.length}. What to do: add the new one to ALLOW_BOXES.`);
+  if (!/\{\s*if \(boxOpen\) return false\s+boxOpen = true\s/.test(fnBody(main, 'mayOpenBox'))) {
+    out.push('mayOpenBox has to begin with `if (boxOpen) return false` and then `boxOpen = true`. What to do: put it back, or the second tap opens a second box.');
+  }
+  return out;
+};
+
+// Scenario "Two taps on Allow" (openspec watch-questions-wait): one box opens.
+describe('(f) two taps on Allow open one box (R-1171)', () => {
+  it('all three Allow paths ask mayOpenBox first, and it says no while a box is open', () => {
+    expect(boxFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a path that does not ask, one more path, and a gate that is always open', () => {
+    const gate = '    if (!mayOpenBox()) return\n';
+    const no = '    if (boxOpen) return false\n';
+    const path3 = (fn: string, open: string): string => `  private fun ${fn}() {\n${gate}    ${open}x)\n  }\n`;
+    const good = `  private fun mayOpenBox(): Boolean {\n${no}    boxOpen = true\n    return true\n  }\n${ALLOW_BOXES.map(([fn, open]) => path3(fn, open)).join('')}`;
+    expect(boxFaults(good)).toEqual([]);
+    for (const [fn, open] of ALLOW_BOXES) {
+      expect(boxFaults(good.replace(path3(fn, open), path3(fn, open).replace(gate, '')))).toEqual([expect.stringContaining(fn)]);
+      expect(boxFaults(good.replace(path3(fn, open), `  private fun ${fn}() {\n    ${open}x)\n${gate}  }\n`))).toHaveLength(1);
+    }
+    expect(boxFaults(good.replace(no, ''))).toHaveLength(1);
+    expect(boxFaults(`${good}  private fun other() {\n    ask.launch(x)\n  }\n`)).toHaveLength(1);
+  });
+});
+
+/** (g) The numbers in the watch's `val RPE = listOf(...)`; null = there is no such line. */
+const watchEfforts = (code: string): number[] | null => {
+  const m = /\bval RPE = listOf\(([^)]*)\)/.exec(code);
+  return m ? m[1].split(',').map((n) => Number(n.trim())) : null;
+};
+
+describe('(g) "How hard was it?" has the same choices on both sides (R-1170, X1)', () => {
+  it('the watch has the list of the phone (rpe.ts RPE_CHOICES), in its order', () => {
+    expect(watchEfforts(watch['WatchLog.kt'])).toEqual([...RPE_CHOICES]);
+  });
+
+  it('finds a list without 9.5, and a list that is gone', () => {
+    expect(watchEfforts('  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 10.0)\n')).not.toEqual([...RPE_CHOICES]);
+    expect(watchEfforts('  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)\n')).toEqual([...RPE_CHOICES]);
+    expect(watchEfforts('  val EFFORTS = 9\n')).toBeNull();
   });
 });

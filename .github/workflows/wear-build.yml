@@ -32,6 +32,7 @@ on:
       # R-1139: the crashes our screen code cannot see (:forge-crash).
       - 'apps/mobile/modules/forge-crash/**'
       - '.github/workflows/wear-build.yml'
+      - 'scripts/ci/watch_first_open_uat.sh'
       - 'scripts/ci/watch_keep_screen_uat.sh'
       - 'scripts/ci/watch_dim_uat.sh'
       - 'scripts/ci/watch_dim_aod_off_uat.sh'
@@ -94,6 +95,17 @@ jobs:
             apps/mobile/android/wear/src/main/res/values/watch_news.xml
           cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
 
+      # TF-253: ci.yml on main keeps the fetched libraries; this build reads them too (24 Dec 2026, run 51413564713: the
+      # library server answered 429 and no watch test ran). It never writes them: one writer.
+      - name: Libraries of the last main run
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: watch-libs-${{ hashFiles('apps/mobile/android/**/*.gradle', 'apps/mobile/android/gradle/wrapper/*.properties', 'apps/mobile/modules/**/*.gradle') }}
+          restore-keys: watch-libs-
+
       # R-166: :wear:testDebugUnitTest also RENDERS every watch screen on a small and a large round
       # watch (WatchScreensRenderTest) and fails on anything a round screen would clip. The PNGs are
       # uploaded below as "watch-screens" even when a check fails, so the failure can be seen.
@@ -101,14 +113,14 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest :forge-crash:testDebugUnitTest --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest :forge-crash:testDebugUnitTest --no-daemon --stacktrace
 
       # R-897 (4 Dec 2026): release-apk.yml runs the RELEASE unit tests (:wear / :forge-rest testReleaseUnitTest). A
       # test that only the debug build can compile (it read a src/debug resource) was green here for 4 days and stopped
       # the v0.81.0 release after hours of other checks. Compile the release unit tests here too, so it fails on main.
       - name: Release unit tests compile (what the release runs)
         working-directory: apps/mobile/android
-        run: ./gradlew -PwithWear=true :wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources --no-daemon --stacktrace
+        run: bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources --no-daemon --stacktrace
 
       # T74 (R-356): the gym's home-screen shortcut icon drawn through circle / squircle / rounded
       # square / teardrop masks, before (top row) and after (bottom row) the fix.
@@ -138,7 +150,7 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.code }}
           WEAR_CODE: ${{ steps.version.outputs.wear_code }}
         run: |
-          ./gradlew -PwithWear=true \
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true \
             :wear:assembleRelease :wear:bundleRelease :app:assembleDebug \
             -PappVersionName="$VERSION_NAME" \
             -PappVersionCode="$VERSION_CODE" \
@@ -276,7 +288,7 @@ jobs:
   uat:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 78
     # R-577 (15 Nov 2026): also the SMALL round watch (wearos_small_round, 384 px) on API 34, so every
     # UAT below also runs on the smallest screen (R-1050: no largest-text leg any more). Legs run side by side:
     # wall time stays that of one leg.
@@ -304,6 +316,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # R-1171: before it, on the same emulator, the first workout on a new install (scripts/ci/watch_first_open_uat.sh).
       - name: Workout keeps MettleUp in front (Always-on screen off)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -312,7 +325,7 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_keep_screen_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat"
+          script: bash scripts/ci/watch_first_open_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat/first-open"; F=$?; bash scripts/ci/watch_keep_screen_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat" && exit $F
 
       # R-353 / R-364: Always-on screen ON: the workout dims, and still dims after a call, leaving the
       # app, another app on top, a notification and the phone link dropping; the black-screen self-heal,

@@ -69,6 +69,9 @@ CAUSES = {
                                     "fallback); lock: the exact allow line and its test",
     "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
                             "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
+    "test-guesses-the-app": "a new phone test was written on a guess about the app (how many rows, which process runs), not "
+                            "read in the app's code; lock: the flow makes its own start state and checks it (row 4 is there, "
+                            "row 5 is not) before the first step that needs it",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "wrong-run-input": "a run was started by hand with a wrong input (a trial or part name that does not exist); lock: the "
                        "name check at the start of the workflow stops it before the build",

@@ -1,0 +1,87 @@
+{
+ "id": "R-1178",
+ "framework": 3,
+ "title": "The heart rate on the Android watch is the one of now: a number that the sensor marks as bad is no longer shown as good",
+ "lane": "full",
+ "family": "A number from a sensor is shown without the mark that the sensor puts on it (good, bad, unknown), so a state between good and none is missing",
+ "findings": [
+  "openspec/changes/watch-heart-rate-is-now",
+  "C-80",
+  "D-88"
+ ],
+ "touches": [
+  "watch"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The change is only in the Wear OS app. The Apple Watch app has three heart states already; the step that fills them takes over H1 to H5 (R-1168).",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member trains with a loose strap. The sensor sends 190 and marks it itself as \"no contact\". Before, the watch shows 190 in white, like a good number. With the change the previous good number stays grey for 10 seconds, then \"Reading…\" stands there.",
+ "screens": [
+  "Watch: next set",
+  "Watch: rest timer"
+ ],
+ "neighbour_screens": [
+  "Watch: How hard was it?",
+  "Watch: Not saved",
+  "Watch: dimmed rest"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/HeartRate.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/HeartReadingTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/HeartRedrawTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SelfDimTest.kt",
+  "scripts/ci/watch_feel.sh",
+  "openspec/changes/watch-heart-rate-is-now/",
+  "docs/changes/R-1178.json",
+  "docs/system-map/features.json",
+  "PROGRESS.md"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-heart-rate-is-now/proposal.md (mentor view, root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-heart-rate-is-now/design.md; no new design: the same words at the same places"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-heart-rate-is-now/review.md: fresh critic, 24 Dec 2026, C1 to C7, all answered in the plan"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "code review done: openspec/changes/watch-heart-rate-is-now/code-review.md, R1 to R8 answered; no picture yet"
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

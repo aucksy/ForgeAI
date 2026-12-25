@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -183,8 +184,11 @@ object WorkoutStarted {
     }, CHECK_MS)
   }
 
+  /** R-1171: with the address of the phone's link, so a question waits for the workout (MainActivity.noteLinkStart). */
   private fun openIntent(ctx: Context): Intent =
-    Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    Intent(ctx, MainActivity::class.java)
+      .setData(Uri.parse("${MainActivity.LINK_SCHEME}://workout"))
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
   private fun nm(ctx: Context) = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
