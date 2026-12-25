@@ -1,0 +1,50 @@
+{
+  "id": "R-1294",
+  "title": "Three small rule changes: sister places in a plan, two push questions become remarks, a run in two fault rows is refused",
+  "lane": "full",
+  "family": "a check asked a question that the robot answers itself; a fault of the log was seen only on main",
+  "findings": [],
+  "approved_by": "\"So yes to all three for number 5.\" (25 Dec 2026, 21:26 IST, chat Needs you)",
+  "status": "active",
+  "session_id": "",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/only-red-again/proposal.md; places of the two questions: flows_to_check.py --gate, changed_words_guard.py, ci.yml, docs/LANDING.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/only-red-again/tasks.md part 2"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

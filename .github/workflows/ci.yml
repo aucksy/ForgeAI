@@ -336,10 +336,7 @@ jobs:
       # R-895 (owner rule 4 Dec 2026: a test fault gets a gate). R-687 changed what the desk's Yes does in the admin
       # app; journeys J4/J5 drive that card and stayed red 30 Nov - 4 Dec because nobody updated or ran them. This
       # FAILS a push that removes words a phone flow, spec or unit test still expects, or changes a line a unit test
-      # pins, and a push that changes app or admin-app code a journey step uses without touching that journey (or
-      # naming it in "Journeys-checked: J4 run <id>"). Where the landing robot runs those journeys before the push
-      # lands (a land/ branch with no "Phones-skip:" or "Fixes red:" line, not a release branch), they are listed
-      # only (R-1067; F406 part 3, R-1068).
+      # pins. The journeys that use code the push changes are listed only (R-1294): the landing robot runs them.
       # R-1099 (TF-155, TF-168): a push that moves where the app lands off a tab FAILS while a flow still waits for that
       # tab's words right after sign-in without tapping it (scripts/ci/landing_flows.py; escape "# still right because:").
       - name: Flows and journeys that check what you changed (R-895)
