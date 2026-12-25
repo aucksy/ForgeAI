@@ -20,6 +20,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   **Result, 25 Dec 2026, 01:00. Chest-supported picture: late. Standing picture: late.** Both `README.md` files have no line "Approved pictures:" (grep: no output) and
   neither folder has a file `<key>__start.webp`. So design D9 tables (a) AND (b) hold: 421 exercises, 19 new, 29 new pictures, 357 with and 64 without (25 / 39).
   `proposal.md` and `specs/exercise-library/spec.md` are changed as D9 says. The texts of the tasks below still name the "both ready" numbers; D9 changes them.
+  **25 Dec 2026, later: both pictures ready (design D14). Chest-supported: ready (run 51657782440). Standing: ready (run 51554884869).** Both `README.md` files have the line "Approved pictures:", and the six files have the right
+  names and sizes. The End picture shows no muscles in colour: the owner picked look D. Now 422 exercises, 20 new, 78 new pictures, 406 with and 16 without (5 / 11).
 - [x] 1.2 New file `test/tracker/catalogUpdateV3.test.ts`, real SQLite. Each test starts with these steps:
   (1) `const db = await bootRealApp()` (`test/helpers/realDb.ts`), then `completeOnboarding(MEMBER)` from `@/onboarding/db/dataActions` (copy `MEMBER` from
      `test/cloud/cloudCopy.test.ts`). Without a profile the sync is skipped.
@@ -177,6 +179,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   comment in `write_index()` of `export_pictures.py`, before " */": " * chest_supported_t_bar_row has its own look (openspec exercises-and-pictures, design D9)."
   Commit 2.1 to 2.6 and 2.8 as ONE commit: the test needs the library rows and the files together. Proof: 4.3.
   **Both pictures late (D9): nothing to bring in.**
+  **25 Dec 2026, later: both pictures ready (design D14). The six files, the row, `SORE`, `EXPECTED`, `ownPictures.ts` (139) and `qa.json` are in one commit.**
 - [x] 2.9 (proof: the chat tests of 1.6) `src/ai/tools.ts`: `findForChat` as in D3, in place of the three calls. Same commit: in `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, end of
   section 5: "- <date>, F597: the chat coach takes "lat pull" as Lat Pulldown; it takes Behind-the-Neck Lat Pulldown only when the words say neck or behind. No new data
   goes to any AI."
@@ -218,6 +221,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [x] 4.3 At least one T-bar picture ready: check 2.8 with `git show --stat <commit>`. Proof: one commit has `docs/exercise-library/part_B.json`, `catalogData.ts`, the three `.webp` files of
   each ready picture (six for both), `ownPictures.ts`, `qa.json` and `test/tracker/exercisePictures.test.ts`.
   **Both pictures late (D9): nothing to bring in.**
+  **25 Dec 2026, later: both pictures ready (design D14). One commit has all the files named here. Laptop, 25 Dec 2026: `exercisePictures` 171 of 173 green (the 2 red need the library files that only the cloud
+  fetches), `newExercises` 26 of 26, `catalogUpdateV3` 22 of 22.**
 - [x] 4.4 (proof: tests of 1.4) `src/tracker/components/ExercisePictures.tsx`: the two captions and spoken texts of D6. `ExerciseDemoSheet.tsx`: the two spoken texts of `FrameLoop`. Fix the head
   comments that say every single picture is a hold.
   **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3.**
@@ -243,6 +248,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   17 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine ones. T-bar row: Standing T-Bar Row Machine. Shoulder press machine: Plate-Loaded and Single-Arm Machine Shoulder Press. Chest press machine:
   Plate-Loaded Incline and Decline Chest Press. Row machine: Single-Arm Machine Row. Lying and seated leg curl: the two Single-Leg ones. Lat pulldown: Behind-the-Neck and Neutral-Grip. Cable station: Single-Arm Rope Pushdown, Cable Side Bend. In the trainers' list also give Chest-Supported T-Bar Row its new search words: plate loaded, chest supported, t bar machine, plate loaded t bar row, t-bar row machine."
   **Texts for the main manager, 25 Dec 2026 (both pictures late, D9). The tracker file is not edited here:**
+  **25 Dec 2026, later: both pictures ready (design D14). The rows are now in `docs/OWNER-INBOX.md`: F597, F619 (the picture row; F603 is another subject there) and the new F625 (trainers' list and busy machines). The texts
+  below are the older state.**
   - Add to F597: "Part 1 built (25 Dec 2026, not on main yet): 19 new exercises, 421 in all; 76 exercises get a picture, so 404 exercises have a current picture and 17 have none (5 with the
     old grey line drawing, 12 with steps only). Part 2 draws 7 of the 17 and the standing T-bar row, part 3 the other 10. 22 wrong pictures are drawn again. The T-bar machine that the owner uses is the chest-supported
     one (24 Dec 2026, about 15:30, through the main manager). The standing one is one of the 20, not number 1 for his gym."
@@ -273,7 +280,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   (9) Profile, the workout in history: both names, sets and weights. Tap share: the share picture names Pendulum Squat.
   (10) Swap list of Close-Grip Lat Pulldown: "Behind-the-Neck Lat Pulldown" not visible.
   **Written 25 Dec 2026, not run; with both pictures late (D9 a and b): step 1 checks the step "Lie face down on the angled pad with your feet on the platform." and no picture frame,
-  step 1b is out. "First" is proven by a tap on the top-most "View ..." row. The typing is in the small helper flow `qa/sub-newex-search.yaml`. The share picture (step 9) is a drawing:
+  step 1b is out. Since design D14 (25 Dec 2026) both pictures are in: step 1 sees Start and End, and step 1b is in. "First" is proven by a tap on the top-most "View ..." row. The typing is in the small helper flow `qa/sub-newex-search.yaml`. The share picture (step 9) is a drawing:
   its picture is the proof. The app waits only 300 ms for the "Save as routine" choice, so the flow opens the Finish sheet a second time when the choice is missing; twice = red.**
 - [x] 6.2 `qa/run-device-qa.sh`, `part_upic`: a second line `uat_flow uatnewex uat-rel-new-exercises.yaml || rc=1`, a third line
   `uat_flow uatnewexlib update-proof-library.yaml || rc=1` (so the flow of 6.4 is tried out before a release needs it), and `rel-newex-*.png` in its picture copy.
@@ -281,7 +288,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   **Written 25 Dec 2026. The copy line also takes `update-05-*.png`, the picture of the third flow.**
 - [x] 6.3 iPhone, `qa/ios-r985-whole-words.yaml`: after its present steps, search "plate loaded", open Chest-Supported T-Bar Row, see Start and End, picture
   `ios-r985-newex-tbar`; open Treadmill Run, see "During the exercise", picture `ios-r985-newex-moving`.
-  **Written 25 Dec 2026, not run; T-bar picture late (D9 a): its step and no picture frame. The flow runs on more than one phone, so the pictures are named
+  **Written 25 Dec 2026, not run; since design D14 it sees Start and End of the T-bar row, then its step. The flow runs on more than one phone, so the pictures are named
   `ios-r985-<phone>-10-newex-tbar` and `ios-r985-<phone>-11-newex-moving` (one name would be overwritten).**
 - [x] 6.4 (`scripts/ci/update_proof.py`; proof: four tests) Update over the previous version, Android. This check is for ONE release: the first one with library version 3.
   - New flow `qa/update-proof-library.yaml`: `launchApp` without clearing the app, then Profile, "Exercises", search "pendulum squat", see "View Pendulum Squat". Its head comment
@@ -427,7 +434,7 @@ Added 25 Dec 2026. Read design D13 first; the keys are there in groups (a) to (e
   the words "422 exercises" in English and Hindi. Quote it in `verify.md`.
 - [ ] 9.3 Remove the check of 6.4 in one small commit: `qa/update-proof-library.yaml`, its line in `part_upic`, `judge_library` and `library_version` with their four tests, the extra
   file in `action.yml`, and `upic` 9.5 -> 9.0. From the next release on both versions hold the new exercises, so it proves nothing. Proof: ci.yml green; run id.
-- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: the numbers of design D13 for the T-bar pictures that are ready; with none of the two: 421 exercises; 404 with the current pictures; 17 without (5 show the old grey line drawing, 12 show steps only); part 2 next.
+- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: the numbers of design D14 ; 422 exercises; 406 with the current pictures; 16 without (5 show the old grey line drawing, 11 show steps only); part 2 next.
 
 ## Open from build
 

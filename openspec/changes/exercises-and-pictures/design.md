@@ -413,7 +413,7 @@ search word changes, so the library version stays 3. Source: `ready-7/`, `ready-
 
 (b) and (c) are 22 pictures drawn again. 15 of the 22 are in the live app (8 own, 7 library), and so is the Barbell Hip Thrust of (d): 16 exercises of the live app get a corrected picture.
 
-**The picture numbers. This table wins over every older one (D5, D8, D9, D10, D11, "Who sees what").** Counted from the library, `repdb-match.json` (276 - 9 = 267), our own pictures (121 + 8 + 9 - 1 = 137) and `media.ts`.
+**The picture numbers. This table wins over every older one (D5, D8, D9, D10, D11).** Since D14 its first column holds. Counted from the library, `repdb-match.json` (276 - 9 = 267), our own pictures (121 + 8 + 9 - 1 = 137) and `media.ts`.
 | | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
 |---|---|---|---|---|
 | Exercises in the library | 422 | 421 | 422 | 421 |
@@ -429,6 +429,24 @@ Press, our picture in place of the library one. The drawing credit stays on Stom
 
 **A picture that must stay out later.** (a) or (c): take its files and its key out again. (b): also move the key back from `dropped` to `matches`; then the library picture shows as before.
 
+## D14. The two T-bar pictures came in (25 Dec 2026)
+The owner saw both machines on one sheet and said: "And number 6, that is the T-bar picture, that also looks great." (main chat, 25 Dec 2026, about 09:47). That is answer 6A: the dark
+style, look D. Both are "ready" (D9), so nothing of tables (a) and (b) of D9 holds any more. The row, its search words, its sore area and its tests are in. The library version stays 3: it
+is not released yet.
+- Runs: `chest_supported_t_bar_row` 51657782440, `plate_loaded_t_bar_row` 51554884869.
+- One point of D9 goes out: "the End picture shows the muscles". Look D shows no muscles in colour in any picture, and the owner picked look D. The muscles stand in words on the page.
+
+**The newest numbers. This table wins over every older one.** Counted from the part files, `repdb-match.json` (267), our own pictures (137 + 2 = 139, 412 files) and the `ek` field.
+| | After part 1 |
+|---|---|
+| Exercises in the library / new | 422 / 20 |
+| Exercises with a new picture (older / new) | 78 (59 / 19) |
+| Of these start and end / single | 65 / 13 |
+| With the current pictures | 406 |
+| Without | 16 |
+| Old grey line drawing / steps only | 5 / 11 |
+| Still to draw: part 2 / part 3 | 6 / 10 |
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
@@ -437,11 +455,11 @@ Press, our picture in place of the library one. The drawing credit stays on Stom
 | Exercise names | workout, history, share | still works: workout; still works: workout history; still works: workout share | `uat-rel-new-exercises.yaml` |
 | Exercise names | routines, Android watch | still works: routines; still works: Android watch | `uat-rel-new-exercises.yaml`; `wear-build.yml` run |
 | Search words | exercise search, body area search | still works: search | `test/tracker/newExercises.test.ts`, `exerciseSearchEveryday.test.ts`, `exerciseSearchBodyAreas.test.ts`, `uat-rel-r788-search.yaml` |
-| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts), search on an updated phone | an updated phone finds the right machine first; the chat coach knows the new words on an updated phone; update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 421 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
+| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts), search on an updated phone | an updated phone finds the right machine first; the chat coach knows the new words on an updated phone; update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 422 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
 | catalogSync.ts after a restore (copySync.ts, backupStore.ts) | cloud copy restore, backup file restore, folder backup | restore from an old cloud copy on a new phone; restore from the cloud copy or a new backup file joins an own exercise; restore from an old-style backup file keeps an own exercise; folder restore tests | `test/cloud/cloudCopy.test.ts`, `test/tracker/catalogUpdateV3.test.ts`, `test/cloud/backupSafety.test.ts` |
 | copyLocal.ts `applyOne`, `resolve` (D12) | cloud copy restore, backup file restore (replace and add), two phones with one account, history totals, records, routines, last empty workout | an own exercise that counts the total keeps its weight; an own exercise that counts per side keeps its weight; a second restore gives the same numbers; negative: same counting, nothing is written; a new workout of the other phone keeps its counting; still works: records after a restore; still works: routines after a restore | `test/cloud/cloudCopy.test.ts` |
 | exerciseInfo.ts `countingOf` (D12) | every screen that reads an exercise through `resolveExercise` | still works: exercise detail page; still works: workout history | `test/cloud/cloudCopy.test.ts`, `setCounting.test.ts`, `phase2Types.test.ts` |
-| Picture and search words of `chest_supported_t_bar_row` | plan builder (back rows, middle and advanced level), ready programs, swap lists, "busy machines" (it is on that list already) | still works: plan builder, quick workout and focus block; still works: swap lists; the owner's case; the picture of the chest-supported machine is late. Its key, name and muscles do not change | `test/tracker/newExercises.test.ts`, `exercisePictures.test.ts`, the present tests of programs and plans |
+| Picture and search words of `chest_supported_t_bar_row` | plan builder (back rows, middle and advanced level), ready programs, swap lists, "busy machines" (it is on that list already) | still works: plan builder, quick workout and focus block; still works: swap lists; the owner's case; the two T-bar machines show their own pictures. Its key, name and muscles do not change | `test/tracker/newExercises.test.ts`, `exercisePictures.test.ts`, the present tests of programs and plans |
 | Main and helping muscles of the 20 rows, read by `volume.ts` (`muscleSets`) and `bodyMap.ts` (F-phone-906, 1103, 1314, 604) | body map, muscle totals | still works: body map; still works: muscle totals | `test/tracker/newExercises.test.ts`, `bodyMapRanges.test.ts`, `phase2Types.test.ts` |
 | fit.ts, builder.ts (F-phone-924, 925, 929, 903) | plan builder, quick workout, swaps | still works: plan builder, quick workout and focus block; negative: five swap lists without it | `test/tracker/newExercises.test.ts` and the present plan tests |
 | folderRepo.ts `exerciseIdsForKeys` | swap in a workout, swap in a routine, plan builder, ready programs, quick workout, gym plans | swap to a name the member already has (workout, routine, plan builder); still works: plan builder, quick workout and focus block; an older app gets a gym plan with a new exercise | `test/tracker/catalogUpdateV3.test.ts` and the present tests of programs and plans |
@@ -466,7 +484,7 @@ Press, our picture in place of the library one. The drawing credit stays on Stom
 
 | Who | What they see | What they can do |
 |---|---|---|
-| New member | 422 exercises: 359 with the current pictures, 25 with the old grey line drawing, 38 with steps only | Log and plan any of them |
+| New member | 422 exercises: 406 with the current pictures, 5 with the old grey line drawing, 11 with steps only | Log and plan any of them |
 | Member who updates | The same, with all their own data | The same |
 | Member with an own exercise of the same name | Their own exercise as before, without our picture, also after a swap to that name | Keep using it |
 | Member on an older version | The app as before; a new exercise from a plan shows by name | Update from the store |
