@@ -357,6 +357,20 @@ Source: `ready-4/`, `ready-5/`, `ready-6/` and, for the flat, incline and declin
 - [ ] P3.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P3.3. Then `upic` on the phone in the next try-out round: Iso-Lateral Chest Press shows Start and End; Swimming and Single-Leg
   Seated Leg Curl show no picture frame. The owner sees the 19 in the preview of 7.2.
 
+## Part 4: own exercise keeps its counting after a restore (apps/mobile)
+
+Added 25 Dec 2026 after the fresh code review (find F1, a counting fault in the restore). Read design D12 first. Lane Full. No schema change, no change in `src/engine/*`.
+
+- [x] P4.1 (red before P4.2) `test/cloud/cloudCopy.test.ts`, new group "a restore keeps the counting of an own exercise": own total on library per side; own per side on
+  library as typed; a set with its own counting; the workout in a later run; a second restore on the same and on a third phone; records and record log; two own exercises of one name;
+  a library exercise that lands on an own one; the backup file (replace); routine target and last empty workout; same counting writes nothing.
+- [x] P4.2 `src/tracker/db/exerciseInfo.ts`: new `countingOf`, used by `resolveExercise`. `src/cloud/copyLocal.ts`: the map of D12, filled in case `x` and in `resolve`, read in case `w`.
+- [x] P4.3 (proof: numbers red and green) The new group is green, and the rest of `cloudCopy.test.ts` too. Update without a restore: the present test
+  `an own "Pendulum Squat" with 12 sets stays own and no second one is added` in `catalogUpdateV3.test.ts` stays green.
+  **P4.1 to P4.3 built 25 Dec 2026. Laptop, new group: 8 red of 10 before the repair (1,000 kg showed 2,000; 960 showed 480), 10 of 10 green after. `cloudCopy.test.ts`: 60 of 61 green in one run; the
+  other one ("longer than the new limit", a very long workout) ran out of its 30 seconds on the laptop and is green alone. `catalogUpdateV3.test.ts` 22 of 22 green.**
+- [ ] P4.4 (cloud; proof: run id) ci.yml green on this commit.
+
 ## 7. Preview for the owner (then his try)
 
 - [ ] 7.1 Fresh-eyes review of the pictures of 6.6 (fresh-eyes-screens helper): right man, right machine, nothing cut off, caption true. Fix every real finding.

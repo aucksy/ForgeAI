@@ -77,6 +77,10 @@ Front Squat takes place 12: it is missing, most gyms have the machine, and its p
   the new version.
 - 8 of the 19 exercises count the weight for both sides. If a member used one account on two phones, an old version can have
   saved such an exercise under a code name. The total weight of those sets then doubles after the update, to the right number.
+- A member may have made their own exercise with the name of a new one, for example "Single-Arm Machine Row". When they move to a new phone and bring their
+  workouts back, the old sets now keep the weight they were logged with. Without this repair their total weight would double.
+- A phone with an older app version that gets a workout made on a newer version shows a code name, such as "pendulum_squat", for a new exercise until the
+  member updates the app. No set is lost.
 - Behind-the-neck pulldowns are hard on the shoulder. The steps start with a warning. Members find it by search, but the app never
   suggests it, and the chat coach picks it only when the words say neck or behind.
 
@@ -160,6 +164,10 @@ words "t bar machine" and "plate loaded t bar row" for the chest-supported machi
 - An own exercise with the same name stays separate on an update. On a new phone, a restore from the cloud copy or a new
   backup file joins it to the library exercise and keeps its history. A restore from an old-style backup file keeps it as the
   member's own, and the library one of that name is not added. All three are how the app works today.
+- Not repaired here, and in the live app too: the counting that a phone keeps on a LIBRARY exercise is not in the cloud copy. Two ways to get there: the member changes
+  "Counting" on a library exercise, or a library update links an imported exercise and keeps "weight as typed" on it. After a restore from the account those sets are read with the
+  library's counting. Proven on the laptop with a throwaway test: Dumbbell Curl as typed, 24 kg x 10, shows 480 kg in place of 240 kg; an imported "Single-Arm Machine Row", 100 kg x 10,
+  shows 2,000 kg in place of 1,000 kg. The main manager decides about the repair.
 - An old app that opens a plan or routine file with a new exercise makes an own exercise with that name. After the update it
   stays the member's own, without our picture. Old versions cannot be repaired.
 - A trainer can cause this today: the gym panel offers "+ Add “Pendulum Squat” as your own exercise" for a typed name.

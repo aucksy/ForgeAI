@@ -39,7 +39,7 @@ Frozen and untouched: `src/engine/*`, `src/db/schema.ts`. No schema change, no m
 - A failure is logged: in `src/onboarding/store/onboardingStore.ts` the empty `catch` of `syncExerciseCatalog()` becomes
   `console.warn('[ForgeErr] library update failed (tries again next launch)', e)`, like the exercise list fill beside it.
 - Rejected: change `resolve` to write "Plate Loaded T Bar Row" and repair that form too. A Hevy import can hold exactly such a
-  name ("Pull Up"), and the repair would then overwrite a name the member knows. `copyLocal.ts` is not changed.
+  name ("Pull Up"), and the repair would then overwrite a name the member knows. How `resolve` names a row is not changed (D12 changes the counting only).
 
 ## D2b. A swap to a name the member already has
 - Cause: when the member has an own "Pendulum Squat", the update adds no library row. The swap lists still offer the library one.
@@ -366,6 +366,32 @@ library version stays 3. Source folders: `D:/Brain/Projects/mettleup-exercise-cl
 says it stays with steps only, so it stays longest). `qa/uat-rel-new-exercises.yaml`, step 5: V-Squat Machine -> Single-Leg Seated Leg Curl, the last new exercise with steps only. A unit test
 reads the names from both flows and is red as soon as one of them gets a picture. The drawing credit stays on Stomach Vacuum, one of the 6 that keep the line drawing.
 
+## D12. An own exercise keeps its counting after a restore (added 25 Dec 2026, review find F1)
+**The fault.** A restore puts the sets of an own exercise on the exercise of the same name that the phone already has (`applyOne` case `x`, `sameAs`, in
+`src/cloud/copyLocal.ts`). It dropped how the own exercise counts its weight. A normal set has no counting of its own (`load_mode` NULL) and is read with the
+counting of its exercise (`setVolumeKg`, `setCounting`). So a set logged as total became "per side" and its total weight doubled. The other way round it halved.
+
+**The decision.** The same rule as the merge screen (`mergeExercise`, "Sets keep the counting they were logged with"):
+- The counting of an exercise is read in one place, `countingOf(stored, entry)` in `src/tracker/db/exerciseInfo.ts`: the stored `load_mode`, else the library's, else `one`. `resolveExercise` uses it too.
+- On `mapped`, the restore compares the copy's exercise with this phone's row. When they count differently, it remembers the copy's counting for that exercise, for this run.
+- Case `w` writes that counting on a set that has none. A set with its own counting keeps it. Same counting: nothing is written.
+- The same in `resolve` for a library exercise of the copy that lands on the member's OWN exercise of that name (a phone where the own exercise took the name,
+  so the library one was never added): the library's counting goes on the set.
+- The exercise row of this phone is not changed. No schema change.
+
+**Why one run is enough.** The server's own exercise is never on this phone under its id, so every bring-back applies it again (`planMerge`), before the workouts (`ORDER`).
+The map is made again each time. `pullCopy` always reads the whole copy.
+
+**What needs no change.**
+- Routines: `sets_json` can hold a target weight. All 8 new per-side exercises use `side`: the member types the same number as before, so the target stays right.
+  For "each dumbbell" against "as typed" the target is not converted; the merge screen and the Counting menu do not convert it either.
+- The last empty workout holds exercises and a number of sets; "routine from a workout" holds a day. No weight in either.
+- Records: `rebuildRecordLog` and the exercise page read the sets again after the restore, so they follow the counting on the set. Records compare only sets
+  of one counting (R-358): the page shows no best for the new counting until the member logs the first set in it, as after a merge.
+- An app update without a restore: the own exercise stays the member's (`planCatalogSync` skips it). Present test in `catalogUpdateV3.test.ts`.
+
+Rejected: write the counting on the library row of this phone. That row's counting is not in the cloud copy, so the next phone would double the sets again.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
@@ -376,6 +402,8 @@ reads the names from both flows and is red as soon as one of them gets a picture
 | Search words | exercise search, body area search | still works: search | `test/tracker/newExercises.test.ts`, `exerciseSearchEveryday.test.ts`, `exerciseSearchBodyAreas.test.ts`, `uat-rel-r788-search.yaml` |
 | catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts), search on an updated phone | an updated phone finds the right machine first; the chat coach knows the new words on an updated phone; update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 421 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
 | catalogSync.ts after a restore (copySync.ts, backupStore.ts) | cloud copy restore, backup file restore, folder backup | restore from an old cloud copy on a new phone; restore from the cloud copy or a new backup file joins an own exercise; restore from an old-style backup file keeps an own exercise; folder restore tests | `test/cloud/cloudCopy.test.ts`, `test/tracker/catalogUpdateV3.test.ts`, `test/cloud/backupSafety.test.ts` |
+| copyLocal.ts `applyOne`, `resolve` (D12) | cloud copy restore, backup file restore (replace and add), two phones with one account, history totals, records, routines, last empty workout | an own exercise that counts the total keeps its weight; an own exercise that counts per side keeps its weight; a second restore gives the same numbers; negative: same counting, nothing is written; a new workout of the other phone keeps its counting; still works: records after a restore; still works: routines after a restore | `test/cloud/cloudCopy.test.ts` |
+| exerciseInfo.ts `countingOf` (D12) | every screen that reads an exercise through `resolveExercise` | still works: exercise detail page; still works: workout history | `test/cloud/cloudCopy.test.ts`, `setCounting.test.ts`, `phase2Types.test.ts` |
 | Picture and search words of `chest_supported_t_bar_row` | plan builder (back rows, middle and advanced level), ready programs, swap lists, "busy machines" (it is on that list already) | still works: plan builder, quick workout and focus block; still works: swap lists; the owner's case; the picture of the chest-supported machine is late. Its key, name and muscles do not change | `test/tracker/newExercises.test.ts`, `exercisePictures.test.ts`, the present tests of programs and plans |
 | Main and helping muscles of the 20 rows, read by `volume.ts` (`muscleSets`) and `bodyMap.ts` (F-phone-906, 1103, 1314, 604) | body map, muscle totals | still works: body map; still works: muscle totals | `test/tracker/newExercises.test.ts`, `bodyMapRanges.test.ts`, `phase2Types.test.ts` |
 | fit.ts, builder.ts (F-phone-924, 925, 929, 903) | plan builder, quick workout, swaps | still works: plan builder, quick workout and focus block; negative: five swap lists without it | `test/tracker/newExercises.test.ts` and the present plan tests |

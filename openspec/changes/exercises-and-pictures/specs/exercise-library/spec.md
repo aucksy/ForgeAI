@@ -141,6 +141,35 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
 - **WHEN** that cloud copy, or a new backup file, holds an own "Pendulum Squat" with 12 sets
 - **THEN** the 12 sets are in the history of the library "Pendulum Squat" and no second one is made
 
+#### Scenario: an own exercise that counts the total keeps its weight after a restore
+- **WHEN** the copy or the backup file holds an own "Single-Arm Machine Row" that counts the weight as typed, with one set of 100 kg x 10, and the member
+  restores it on a phone whose library "Single-Arm Machine Row" counts per side
+- **THEN** that set still counts 1,000 kg in history, totals and records, not 2,000 kg, and a set that had its own counting keeps that one
+
+#### Scenario: an own exercise that counts per side keeps its weight after a restore
+- **WHEN** the copy holds an own "Pendulum Squat" that counts per side, with one set of 60 kg x 8, and the library one counts the weight as typed
+- **THEN** that set still counts 960 kg after the restore, not 480 kg
+
+#### Scenario: a second restore gives the same numbers
+- **WHEN** the phone saves its new copy after such a restore, and the member restores again, on this phone or on a third one
+- **THEN** every set counts the same weight as before, and no set is there twice
+
+#### Scenario: a new workout of the other phone keeps its counting
+- **WHEN** one phone logs the library "Single-Arm Machine Row" per side, and another phone of the same account has the member's own exercise of that name
+- **THEN** the workout counts the same weight on both phones
+
+#### Scenario: still works: records after a restore
+- **WHEN** such an own "Single-Arm Machine Row" had a best weight of 100 kg, and the member logs 50 kg x 10 per side after the restore
+- **THEN** the record log still says 100 kg, and the best of the new counting is 50 kg, not a doubled old set
+
+#### Scenario: still works: routines after a restore
+- **WHEN** a routine holds the own exercise with a target of 100 kg x 10, and the last empty workout held it with 3 sets
+- **THEN** both open with the library exercise, the target is still 100 kg x 10, and the 3 sets are there
+
+#### Scenario: negative: same counting, nothing is written
+- **WHEN** the own exercise and the library exercise count the same way, or the copy holds no own exercise with a library name
+- **THEN** the restore writes no counting on any set
+
 #### Scenario: restore from an old-style backup file keeps an own exercise
 - **WHEN** a member restores an old-style backup file that holds an own "Pendulum Squat" with 12 sets
 - **THEN** it stays their own exercise with 12 sets, no second "Pendulum Squat" is made, and the other 420 library exercises are

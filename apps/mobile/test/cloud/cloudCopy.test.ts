@@ -1214,3 +1214,249 @@ describe('library version 3', () => {
     expect(db.count('set_entries', `exercise_id = '${rows[0].id}'`)).toBe(12);
   });
 });
+
+// F597, review find F1 (design D12): a normal set has no counting of its own; it is read with its exercise's. A restore puts
+// the sets of an own exercise on the library exercise of the same name, so the copy's counting must go with them.
+describe('a restore keeps the counting of an own exercise', () => {
+  const ROW = 'Single-Arm Machine Row';
+
+  async function own(name: string, counting: 'one' | 'both' | 'side' = 'one'): Promise<string> {
+    const { createCustomExercise } = await import('@/tracker/db/customExercise');
+    const id = await createCustomExercise(
+      { name, logType: 'weight_reps', muscles: { primary: ['upper_back'], secondary: [] }, equipment: 'machine', isCompound: true, incrementKg: 5, countsBodyweight: false },
+      { uri: null, type: null },
+    );
+    if (counting !== 'one') await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(id, counting);
+    return id;
+  }
+
+  /** What the exercise page shows: the total of each workout (newest first), the bests and the record log. */
+  async function shown(name: string): Promise<{ totals: number[]; bests: Record<string, number>; log: string[] }> {
+    const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
+    const id = exerciseId(name);
+    const ov = (await getExerciseOverview(id))!;
+    return {
+      totals: ov.history.map((x) => x.volumeKg),
+      bests: Object.fromEntries(ov.records.bests.map((b) => [b.kind, b.value])),
+      log: db
+        .all<{ kind: string; value: number }>('SELECT kind, value FROM personal_records WHERE exercise_id = ? ORDER BY date_iso, kind', [id])
+        .map((r) => `${r.kind} ${r.value}`),
+    };
+  }
+  const countings = (name: string): (string | null)[] =>
+    db
+      .all<{ m: string | null }>('SELECT s.load_mode AS m FROM set_entries s JOIN workout_sessions w ON w.id = s.session_id WHERE s.exercise_id = ? ORDER BY w.started_at, s.set_number', [exerciseId(name)])
+      .map((r) => r.m);
+
+  /** The first phone sends its copy. */
+  async function send(server: FakeServer, at: number): Promise<void> {
+    const sync = await signIn(server);
+    await sync.scanCopy(() => at);
+    expect((await sync.drainCopy(() => at)).left).toBe(0);
+  }
+  async function newPhone(server: FakeServer, at: number): Promise<typeof import('@/cloud/copySync')> {
+    await phone({ member: { ...MEMBER, name: 'New Phone' } });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => at)).ok).toBe(true);
+    return sync;
+  }
+
+  it('own as typed, library per side: 100 kg x 10 stays 1,000 kg (not 2,000) in history and records', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own(ROW);
+    await workout(T, [[ROW, 80, 10]]);
+    await workout(T + DAY, [[ROW, 100, 10]]);
+    const before = await shown(ROW);
+    expect(before.totals).toEqual([1000, 800]);
+    const server = new FakeServer();
+    await send(server, T + 2 * DAY);
+
+    await newPhone(server, T + 3 * DAY);
+    expect(db.all<{ k: string | null }>('SELECT catalog_key AS k FROM exercises WHERE name = ?', [ROW])).toEqual([{ k: 'single_arm_machine_row' }]);
+    const after = await shown(ROW);
+    expect(after.totals).toEqual([1000, 800]);
+    expect(countings(ROW)).toEqual(['one', 'one']);
+    // The record log holds the typed 100 kg; the bests of the new counting are empty until its first set (R-358), never doubled.
+    expect(after.log).toEqual(['e1rm 133.3', 'weight 100']);
+    expect(after.bests).toEqual({});
+    // The next workout is per side: 50 kg x 10 on each side is 1,000 kg, and its best is its own.
+    await workout(T + 4 * DAY, [[ROW, 50, 10]]);
+    const next = await shown(ROW);
+    expect(next.totals).toEqual([1000, 1000, 800]);
+    expect(next.bests).toMatchObject({ weight: 50, best_set: 1000 });
+  });
+
+  it('the other way round, own per side, library as typed: 60 kg x 8 stays 960 kg (not 480)', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own('Pendulum Squat', 'side');
+    await workout(T, [['Pendulum Squat', 60, 8]]);
+    expect((await shown('Pendulum Squat')).totals).toEqual([960]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    await newPhone(server, T + 2 * DAY);
+    expect((await shown('Pendulum Squat')).totals).toEqual([960]);
+    expect(countings('Pendulum Squat')).toEqual(['side']);
+  });
+
+  it('a set with its own counting keeps it; the others get the counting of the copy', async () => {
+    await phone();
+    phoneAtV2(db);
+    const id = await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    // The member switches the counting and back: 'one' on the first set, 'side' on the second, none on the third.
+    const { setExerciseLoadMode } = await import('@/tracker/db/exerciseInfo');
+    await setExerciseLoadMode(id, 'side');
+    await workout(T + DAY, [[ROW, 40, 10]]);
+    await setExerciseLoadMode(id, 'one');
+    await workout(T + 2 * DAY, [[ROW, 90, 10]]);
+    expect(countings(ROW)).toEqual(['one', 'side', null]);
+    const server = new FakeServer();
+    await send(server, T + 3 * DAY);
+
+    await newPhone(server, T + 4 * DAY);
+    expect(countings(ROW)).toEqual(['one', 'side', 'one']);
+    expect((await shown(ROW)).totals).toEqual([900, 800, 1000]);
+  });
+
+  it('a workout that comes in a later run, the own exercise not changed since: its counting too', async () => {
+    const a = await phone();
+    phoneAtV2(db);
+    await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await newPhone(server, T + 2 * DAY);
+    const b = db;
+    const sentOnce = server.live('x').map((x) => x.editedAt);
+
+    // The first phone logs one more workout. Its own exercise did not change, so it is not sent again.
+    await phone({ db: a });
+    await workout(T + 3 * DAY, [[ROW, 110, 10]]);
+    await send(server, T + 4 * DAY);
+    expect(server.live('x').map((x) => x.editedAt)).toEqual(sentOnce);
+
+    await phone({ db: b });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 5 * DAY)).ok).toBe(true);
+    expect((await shown(ROW)).totals).toEqual([1100, 1000]);
+    expect(countings(ROW)).toEqual(['one', 'one']);
+  });
+
+  it('a second restore gives the same numbers, on this phone and on a third one; nothing goes back to the account', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    const sync = await newPhone(server, T + 2 * DAY);
+    const puts = server.puts;
+    await sync.scanCopy(() => T + 3 * DAY);
+    expect(queued().filter((q) => q.kind === 'w' || q.kind === 'x')).toEqual([]);
+    expect((await sync.bringBackCopy(() => T + 4 * DAY)).ok).toBe(true);
+    expect((await shown(ROW)).totals).toEqual([1000]);
+    expect(server.puts).toBe(puts);
+
+    // The member edits the workout here, so the new copy holds the library exercise; then a third phone.
+    db.raw.run("UPDATE workout_sessions SET notes = 'edited here'");
+    await sync.scanCopy(() => T + 5 * DAY);
+    expect((await sync.drainCopy(() => T + 5 * DAY)).left).toBe(0);
+    expect(server.live('w')[0].data).toContain('c:single_arm_machine_row');
+    await newPhone(server, T + 6 * DAY);
+    expect((await shown(ROW)).totals).toEqual([1000]);
+    expect(workouts().map((w) => [w.notes, w.sets])).toEqual([['edited here', 1]]);
+  });
+
+  it('a library exercise of the copy that lands on an own one of the same name: 50 kg x 10 per side stays 1,000 kg', async () => {
+    await phone();
+    await workout(T, [[ROW, 50, 10]]);
+    expect((await shown(ROW)).totals).toEqual([1000]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    // The other phone: its own exercise took the name before the update, so the library one was never added.
+    await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+    phoneAtV2(db);
+    const mine = await own(ROW);
+    await (await import('@/tracker/catalog/catalogSync')).syncExerciseCatalog();
+    await workout(T - DAY, [[ROW, 100, 10]]);
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect(exerciseId(ROW)).toBe(mine);
+    expect((await shown(ROW)).totals).toEqual([1000, 1000]);
+    expect(countings(ROW)).toEqual([null, 'side']);
+  });
+
+  it('two own exercises of one name on two phones, each with its own counting: 20 kg each x 10 stays 400 kg', async () => {
+    await phone();
+    await own('Garage Curl', 'both');
+    await workout(T, [['Garage Curl', 20, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+    await own('Garage Curl');
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect((await shown('Garage Curl')).totals).toEqual([400]);
+  });
+
+  it('a backup file: the same, with "Replace" and with "Add"', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    const { collectBackup } = await import('@/backup/backupCollect');
+    const { file } = await collectBackup({ app: 'MettleUp', appVersion: '0.87.0', units: 'metric', settings: {}, exists: () => false });
+    for (const mode of ['replace', 'add'] as const) {
+      await phone({ member: { ...MEMBER, name: 'New Phone' } });
+      const { restoreInTransaction } = await import('@/backup/backupRestore');
+      const { getDb } = await import('@/db');
+      await getDb().withExclusiveTransactionAsync(async (tx) => {
+        await restoreInTransaction(tx, file, mode, []);
+      });
+      expect((await shown(ROW)).totals, mode).toEqual([1000]);
+    }
+  });
+
+  it('a routine keeps its target weight, and the last empty workout its exercise and sets', async () => {
+    await phone();
+    phoneAtV2(db);
+    const id = await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    const { createFolderWithRoutines } = await import('@/tracker/db/folderRepo');
+    await createFolderWithRoutines('Mine', [
+      { name: 'Pull A', dayType: 'pull', exercises: [{ exerciseId: id, sets: 1, repMin: 10, repMax: 10 }] },
+    ]);
+    const target = '[{"type":"normal","reps":10,"weightKg":100}]';
+    db.raw.run('UPDATE plan_exercises SET sets_json = ? WHERE exercise_id = ?', [target, id]);
+    const { LAST_EMPTY_KEY, parseRemembered, serializeRemembered } = await import('@/tracker/services/emptyWorkoutMemory');
+    db.raw.run('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [LAST_EMPTY_KEY, serializeRemembered({ items: [{ id, sets: 3 }], at: T })]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    await newPhone(server, T + 2 * DAY);
+    const lib = exerciseId(ROW);
+    expect(db.all('SELECT exercise_id AS e, sets_json AS s FROM plan_exercises WHERE exercise_id = ?', [lib])).toEqual([{ e: lib, s: target }]);
+    expect(parseRemembered(db.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', [LAST_EMPTY_KEY])[0].value)?.items).toEqual([{ id: lib, sets: 3 }]);
+  });
+
+  it('negative: the same counting on both, a library exercise, an own exercise with a free name: no counting is written', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own('Pendulum Squat');
+    await own('Garage Curl', 'both');
+    await workout(T, [['Pendulum Squat', 60, 8], ['Dumbbell Curl', 12, 10], ['Garage Curl', 20, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await newPhone(server, T + 2 * DAY);
+    expect(db.count('set_entries', 'load_mode IS NOT NULL')).toBe(0);
+    expect((await shown('Pendulum Squat')).totals).toEqual([480]);
+    expect((await shown('Dumbbell Curl')).totals).toEqual([240]);
+    expect((await shown('Garage Curl')).totals).toEqual([400]);
+  });
+});
