@@ -175,21 +175,47 @@ function answered(q: TargetQuery, plus: boolean): boolean {
 }
 
 let inflight: string | null = null;
+/** R-1287: the reading that `inflight` names, so whoever asks the same again can wait for it. */
+let running: Promise<void> | null = null;
 /** The live workout's last query, read again when the plan opens or closes (R-633). */
 let lastQuery: TargetQuery | null = null;
 
-/** Compute the Targets for `q` unless they are already there (or on their way). Never throws. */
-export async function loadTargets(q: TargetQuery): Promise<void> {
+/** R-1287: the store holds the answer to `q`, as the plan and the settings are now. */
+export function targetsReady(q: TargetQuery): boolean {
+  return answered(q, suggestionsOn());
+}
+
+/**
+ * R-1287: `q` had no answer for too long: the running read is dropped and an empty answer stands, as after a failed
+ * read. A later answer changes nothing, so no number changes under the member's finger; the next change of a card asks again.
+ */
+export function giveUpTargets(q: TargetQuery): void {
+  inflight = null;
+  running = null;
+  lastQuery = q;
+  useTargets.setState({ sig: querySignature(q), plus: suggestionsOn(), targets: new Map() });
+}
+
+/**
+ * Compute the Targets for `q` unless they are already there; a reading of the same `q` that is on its way is
+ * waited for. Never throws.
+ */
+export function loadTargets(q: TargetQuery): Promise<void> {
   const plus = suggestionsOn();
   const sig = targetSignature(q, plus);
   lastQuery = q;
   if (answered(q, plus)) {
     // R-1154: the kept answer is right again (the switch on and off at once): a reading still on its way is an old one.
     inflight = null;
-    return;
+    return Promise.resolve();
   }
-  if (inflight === sig) return;
+  if (inflight === sig && running) return running;
   inflight = sig;
+  running = readTargets(q, plus, sig);
+  return running;
+}
+
+async function readTargets(q: TargetQuery, plus: boolean, sig: string): Promise<void> {
   let map: Map<string, ProgressionTarget>;
   const prefs = {
     previousFrom: q.previousFrom ?? ('any' as const),
