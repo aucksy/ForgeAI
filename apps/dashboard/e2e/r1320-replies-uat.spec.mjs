@@ -325,7 +325,6 @@ test('R-1320 the reply is not on the screen: the bell keeps its dot until the pe
   await bellSays(page, `Notifications${SAID}`);
   await expect(newsDot(page)).toHaveCount(1);
   // Seen now: the dot goes, and "New" stays while the page is open.
-  await reply.scrollIntoViewIfNeeded();
   await see(reply);
   await bellIsQuiet(page);
   await expect(newTags(page)).toHaveCount(1);
