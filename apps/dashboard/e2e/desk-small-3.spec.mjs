@@ -252,6 +252,11 @@ for (const look of LOOKS) {
     const wayOut = (scope) => scope.getByTestId('assist-open-member');
     const cards = (scope) => scope.getByRole('article', { name: 'Record a payment' });
 
+    // The panel asked for the credits before this test gave the gym any, so its address /assistant leads to Today until a
+    // new load has the credits.
+    await fresh(page, look, '/');
+    await see(page.getByRole('button', { name: COMPOSER.en.open }), { timeout: 15_000 });
+
     // Another problem: the owner repairs it on the card, so there is no such button.
     let scope = await ask(page, look, 'asha paid 900 for silver');
     await see(cards(scope).last().getByText('They owe ₹800 for this plan. Type that or less.', { exact: true }), { timeout: 15_000 });

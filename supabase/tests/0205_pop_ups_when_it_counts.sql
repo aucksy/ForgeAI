@@ -135,6 +135,8 @@ begin
   fails := fails || pg_temp.t205_is('3note', pg_temp.t205_line(dp, ma), changed_line); -- "a changed note"
 
   -- 4. "a changed meal later": 30 minutes, and longer, after the last pop-up.
+  -- (The ones before it get older first, so that this one is the last.)
+  perform pg_temp.t205_older(dp, interval '1 hour');
   perform pg_temp.t205_sent(dp, interval '30 minutes');
   update public.gym_diet_plans set meals = '[{"name":"Lunch","items":["Rice"]}]' where plan_id = dp;
   checks := checks + 2;
