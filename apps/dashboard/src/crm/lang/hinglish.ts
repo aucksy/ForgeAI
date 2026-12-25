@@ -650,8 +650,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh emergency number galat lag raha hai. 10 digit ka mobile number daalein, ya area code ke saath landline number, jaise 011 2345 6789.',
   '{name} is back on your Members list. What you typed is still here.':
     '{name} ab aapki Members list mein wapas hai. Aapne jo type kiya hai, woh abhi bhi yahin hai.',
-  '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.':
-    '{name} save ho gaya hai, lekin aapki type ki hui kuch details save nahi hui. {name} ka page kholein, Edit dabayein aur jo details baaki hain, woh wahan type karein.',
+  '{name} is saved, but these details are not: {details}. Open {name}’s page, tap Edit, and add them there.':
+    '{name} save ho gaya hai, lekin yeh details save nahi hui: {details}. {name} ka page kholein, Edit dabayein aur inhe wahan add karein.',
   'Their details stay as they are. New plans and payments in this file are still added.':
     'Unki details waisi hi rahengi. Is file ke naye plan aur payments phir bhi add honge.',
   'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
@@ -2460,4 +2460,20 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nothing due now': 'Abhi kuch baaki nahi',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+
+  // R-1210
+  'Their plan was cancelled. They have no plan now.': 'Inka plan cancel ho gaya hai. Abhi inka koi plan nahi hai.',
+  'Your MettleUp plan and your payments': 'Aapka MettleUp plan aur aapke payments',
+  'See your MettleUp plan and how to pay for it.': 'Apna MettleUp plan dekhein, aur yeh bhi ki payment kaise karein.',
+  'This sheet looks like another list, not your members. Everybody you add from it becomes a member.':
+    'Yeh sheet aapke members ki nahi, kisi aur list ki lagti hai. Isse aap jise bhi add karenge, woh member ban jayega.',
+  // The names of the details that were not saved: the words of their boxes in the form.
+  Email: 'Email',
+  Gender: 'Gender',
+  'Date of birth': 'Janam taarikh',
+  Address: 'Pata',
+  'Emergency contact': 'Emergency mein kisko call karein',
+  'Emergency number': 'Emergency number',
+  Notes: 'Notes',
+  'Can train at every branch': 'Can train at every branch',
 };

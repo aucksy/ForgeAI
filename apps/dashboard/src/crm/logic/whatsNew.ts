@@ -1099,6 +1099,17 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-small-3 (R-1210): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-desk-small-3-repairs',
+    lines: [
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+    ],
+  },
+  {
     // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
     // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
     id: 'pending-receipt-link',

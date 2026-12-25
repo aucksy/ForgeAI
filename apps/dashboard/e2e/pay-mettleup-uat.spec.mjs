@@ -71,7 +71,7 @@ test('T79: Pay MettleUp, not ready, not available, pay by UPI or bank, waiting, 
   // 1. No 0060 on the server: the card is there; the screen says so; no QR code.
   await openSettings(page);
   const card = main.locator('div').filter({ has: page.getByText('Your MettleUp plan', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Pay MettleUp' }) }).last();
-  await expect(card).toContainText('Pay for MettleUp by UPI or bank transfer');
+  await expect(card).toContainText('See your MettleUp plan and how to pay for it.');
   await card.scrollIntoViewIfNeeded();
   await shot(page, 'phone-pay-0-settings-card', false);
   await card.getByRole('button', { name: 'Pay MettleUp' }).tap();
