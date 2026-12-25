@@ -54,6 +54,11 @@ describe('PG-03: a body-weight typo gets one gentle question, never a refusal', 
     expect(bodyWeightTypo(70, history, { dateISO: '2026-10-06' })).toBeNull();
   });
 
+  it('body weight has 1 decimal in the question: a last weight of 80.25 kg reads 80.3 kg', () => {
+    const low = bodyWeightTypo(7.6, [{ id: 'a', dateISO: '2026-10-01', weightKg: 80.25 }], { dateISO: '2026-10-06' });
+    expect(bodyWeightTypoText(low!, 7.6, 'metric')).toBe('7.6 kg — that\'s far below your last (80.3 kg). Keep it?');
+  });
+
   it('speaks pounds to a member who uses pounds', () => {
     const hit = bodyWeightTypo(765, history, { dateISO: '2026-10-06' });
     expect(bodyWeightTypoText(hit!, 765, 'imperial')).toMatch(/^1,?686\.5 lb — that's 10× your last\. Keep it\?$/);
