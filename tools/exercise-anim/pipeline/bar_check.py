@@ -6,7 +6,7 @@ pad, feet, elbow, wrist, forearm, twist, loop seam. Ends with one CHECK line per
 Recipe field "check": {"touch": "end"} = the pose in which the bar must touch the chest.
 A bar the body carries (bar field "carry", squat) has its own rules: on the back, over the foot, soles, depth, body against itself.
 Raises and presses (recipe "check": {"move": "lateral" | "front" | "press"}) are measured like a curl and judged by shoulder_checks.
-The hip hinge ("move": "deadlift" | "row") is measured like a curl plus trunk, knees and bar line, and judged by hinge_checks.
+The hip hinge ("move": one of HINGES in bar_gaps.py) is measured like a curl plus trunk, knees and bar line, and judged by hinge_checks.
 A curl (pose "lever" has a "pivot"; a bar or one dumbbell per hand) has its own rules too: curl_frame, curl_checks in bar_gaps.py."""
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,7 +37,7 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 LAT = bar["type"] == "lat_bar"; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in ("deadlift", "row"); CURL = HINGE or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; CURL = HINGE or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
         ob = next(objs)

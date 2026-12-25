@@ -282,13 +282,21 @@ def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR
 
 # ---- the hip hinge: deadlifts and bent-over rows with a free bar (25 Dec 2026); numbers from curl_frame, carry_frame and hinge_frame ----
 
+# what differs per move: row = trunk lean (deg), place of the bar along the trunk at the top (0 hips, 1 neck), elbow outside the shoulder at most (m);
+# hang (starts standing, never touches the floor) = trunk lean at the bottom (deg), knee bend at most and its change (deg), bar against the knee joint at the bottom (m), bar to the skin at most (m), hips back at least (m)
+ROWS = {"row": ((40, 75), (.32, .58), 9.), "row_floor": ((75, 92), (.45, .70), 9.), "row_belly": ((40, 52), (.14, .34), .10)}
+HANGS = {"romanian": ((65, 82), 32, 18, (-.16, -.02), .055, .12), "stiff": ((78, 95), 14, 5, (-.30, -.16), .10, .08)}
+HINGES = ("deadlift", *ROWS, *HANGS)
+
+
 def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe):
     """trunk and bar in one frame: low, neck = both ends of the spine, c = the bar's middle, joints = {"L": (shoulder, elbow, wrist, hand)}, toe = degrees the foot is turned out"""
     S, E = (np.asarray(v, float) for v in joints["L"][:2]); low, neck, c = (np.asarray(v, float) for v in (low, neck, c)); d = neck - low; n = np.linalg.norm(d); d = d / n
     a = np.radians(toe); w = np.asarray(knee, float) - np.asarray(ankle, float)   # knee_side: metres, because over an upright shin the angle says nothing
     back = np.array([0, d[2], -d[1]])   # square to the trunk, toward the back
     return {"lean": float(np.degrees(np.arctan2(-d[1], d[2]))), "sh_z": float(S[2]), "hip_z": float(hip[2]), "sh_front": float(c[1] - S[1]),
-            "plate_low": float(c[2] - max(bar.get("plates", (.225,)))), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a))}
+            "plate_low": float(c[2] - max(bar.get("plates", (.225,)))), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a)),
+            "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2])))}
 
 
 def arm_leg(P, F, arm, leg):
@@ -300,23 +308,35 @@ def arm_leg(P, F, arm, leg):
 
 
 def hinge_checks(rows, start, end, jump, up, down, move):
-    """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or "row"; start, end = frames of the two poses"""
-    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move == "row"
+    """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or one of ROWS or HANGS; start, end = frames of the two poses"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move in ROWS; hang = HANGS.get(move)
     arms = [k for k in ("bend_L", "bend_R") if k in A]; lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); st, top = (A, Z) if row or A["sh_z"] < Z["sh_z"] else (Z, A)
+    if st is Z:   # the clip starts standing: the way to "end" is the lowering
+        up, down = down, up
     C = [("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > (-.004 if row else .005)), ("bar to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > (.02 if row else .003)),
          ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .005), ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05),
          ("bar against the middle of the foot, + = nearer the heel, least / most (m)", two("bar_foot"), -(.12 if row else .035) < mn("bar_foot") and mx("bar_foot") < (.12 if row else .02))]
     if row:
-        C += [("trunk held still, lean least / most (deg)", two("lean"), mx("lean") - mn("lean") < 1 and 40 < mn("lean") and mx("lean") < 75), ("arms nearly straight at the bottom, elbow bend (deg)", lo, 5 < lo < 22),
-              ("bar at the lower ribs at the top (m)", Z["bar_trunk"], -.004 < Z["bar_trunk"] < .012), ("place of the bar along the trunk at the top, 0 = hips, 1 = neck", Z["bar_along"], .32 < Z["bar_along"] < .58),
+        LEAN, ALONG, OUT = ROWS[move]
+        C += [("trunk held still, lean least / most (deg)", two("lean"), mx("lean") - mn("lean") < 1 and LEAN[0] < mn("lean") and mx("lean") < LEAN[1]), ("arms nearly straight at the bottom, elbow bend (deg)", lo, 5 < lo < 22),
+              ("bar touches the trunk at the top (m)", Z["bar_trunk"], -.004 < Z["bar_trunk"] < .012), ("place of the bar along the trunk at the top, 0 = hips, 1 = neck", Z["bar_along"], ALONG[0] < Z["bar_along"] < ALONG[1]),
               ("elbows go back past the trunk's middle line (m)", Z["elbow_back"], Z["elbow_back"] > .06), ("way of the bar (m)", Z["bar"][2] - A["bar"][2] if "bar" in A else 9., "bar" not in A or Z["bar"][2] - A["bar"][2] > .25)]
+        if OUT < 9:
+            C += [("elbows close to the body, outside the shoulder at most (m)", mx("elbow_out"), mx("elbow_out") < OUT)]
+        if move == "row_floor":
+            C += [("plates on the floor at the bottom, never under it (m)", (round(A["plate_low"], 4), round(mn("plate_low"), 4)), abs(A["plate_low"]) < .002 and mn("plate_low") > -.002)]
     else:
         near = max(r["bar_leg"] for r in rows); g = (st, top); third = [r for r in rows if r["sh_z"] - st["sh_z"] < .3 * (top["sh_z"] - st["sh_z"])]; q = max(third, key=lambda r: r["sh_z"])
         rise = (q["hip_z"] - st["hip_z"]) / max(1e-6, q["sh_z"] - st["sh_z"])
-        C += [("bar stays close to the legs, farthest from the skin (m)", near, near < .055), ("arms straight all the way, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 17),
-              ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 4), ("knees at the top, bend (deg)", top["knee_bend"], top["knee_bend"] < 14), ("shoulders over or a little in front of the bar at the bottom (m)", st["sh_front"], -.02 < st["sh_front"] < .16),
-              ("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
-              ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
+        C += [("bar stays close to the legs, farthest from the skin (m)", near, near < (hang[4] if hang else .055)), ("arms straight all the way, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 17),
+              ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 4), ("knees at the top, bend (deg)", top["knee_bend"], top["knee_bend"] < 14), ("shoulders over or a little in front of the bar at the bottom (m)", st["sh_front"], -.02 < st["sh_front"] < .16)]
+        if hang:
+            C += [("trunk at the bottom, lean (deg)", st["lean"], hang[0][0] < st["lean"] < hang[0][1]), ("knees stay soft, bend least / most (deg)", two("knee_bend"), mx("knee_bend") < hang[1] and mx("knee_bend") - mn("knee_bend") < hang[2]),
+                  ("bar at the bottom against the knee joint, - = below (m)", st["bar_knee"], hang[3][0] < st["bar_knee"] < hang[3][1]), ("hips go back (m)", st["hip_y"] - top["hip_y"], st["hip_y"] - top["hip_y"] > hang[5]),
+                  ("hips hardly sink (m)", top["hip_z"] - st["hip_z"], top["hip_z"] - st["hip_z"] < .10), ("plates never reach the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02)]
+        else:
+            C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
+                  ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
     return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
                 ("belly and thigh pressed together, deepest (m); the trunk lies on the thighs, less than half a thigh", mn("belly_thigh"), mn("belly_thigh") > -.080),
                 ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
