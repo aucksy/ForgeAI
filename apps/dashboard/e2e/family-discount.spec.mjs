@@ -286,7 +286,7 @@ const family = (page) => ready(page).getByRole('button', { name: 'Couple and fam
 const title = (page) => page.getByLabel('Title', { exact: true });
 const words = (page) => page.getByLabel('Message', { exact: true });
 const queue = (page) => sheet(page, 'WhatsApp one by one');
-const bodyFor = (rate) => `When someone from your family trains here, you get ${rate} off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it.`;
+const bodyFor = (rate) => `Does someone from your family train here? You get ${rate} off your gym plan, but not off the joining fee or PT. Ask at the front desk.`;
 const NEW_NUMBER = (rate) => `The family discount is now ${rate}. Check the message before you send it.`;
 const NOW_OFF = 'The family discount is off now, so this message is not in the list any more.';
 

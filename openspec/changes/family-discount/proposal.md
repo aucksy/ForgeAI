@@ -26,7 +26,7 @@
 | The desk gives the discount | Owner | On the member's page, with the staff member who sold it | About 15 seconds, with internet |
 
 **Message before:** "Join together and save: 10% off each for 2 or more family members, any plan. Till 31 Jan."
-**Message after:** "When someone from your family trains here, you get 10% off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it. Offer till 31 Jan."
+**Message after:** "Does someone from your family train here? You get 10% off your gym plan, but not off the joining fee or PT. Ask at the front desk. Offer till 31 Jan."
 The old words promise money off for both people. The first person pays before the second one is on the list, so it is not always true.
 
 **My view:** useful, but not urgent. The desk can do it by hand today. Do one thing now: hide the ready message (see "Found on the way"). Build the rest after the launch work, or when a gym asks.

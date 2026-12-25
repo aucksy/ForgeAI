@@ -60,3 +60,5 @@ Not changed, with the reason:
 - "Named in 1 family discount" has no names: the other person's page has them.
 - "Plans" and "Messages & offers" in two lines are not links, and the line about a message set for later shows without a look for one: P3, for later.
 - The row "Discount" of the total keeps its old word; "= ₹150" stands under the box.
+
+Length: English and Hindi together may have 300 letters, so the message is short: 289 with ₹1,500, 297 with ₹10,00,000 (the first longer words failed the length test in run 51830648257).
