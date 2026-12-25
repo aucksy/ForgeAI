@@ -121,7 +121,7 @@ describe('the phone ticks the watch\'s numbers', () => {
   });
 
   it('review fix: reps only from the watch and no weight anywhere is never saved as 0 kg', () => {
-    const repsOnly = { ...req, log: { w: null, r: 9, rpe: null, unit: 'kg' as const } };
+    const repsOnly = { ...req, values: 'none', log: { w: null, r: 9, rpe: null, unit: 'kg' as const } };
     const d = decideRestDone(repsOnly, w([set('a1')]), hints({ a1: null }), START + 1_000);
     expect(d).toMatchObject({ do: 'open', missing: 'weight' });
     const q = decideQueuedTick(
