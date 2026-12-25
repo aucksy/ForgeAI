@@ -138,6 +138,9 @@ async function fillPhone(io: MemIo): Promise<void> {
   const p = useTrackerPrefs.getState();
   p.setWeightJump('large');
   p.setRepRange('strength');
+  // R-1154: suggestions off, and one closed tip.
+  p.setSuggestNext(false);
+  p.closeTips('ex-bench', ['heavier:52.5']);
   p.setWeeklyGoal(4);
   p.setRestSound('whistle');
   p.setSounds(false);
@@ -306,7 +309,7 @@ describe('save, then restore on an empty phone', () => {
     expect(settingsAfter).toEqual({ ...settingsBefore, 'forgeai-phone-prefs': { ...phoneBefore, healthConnect: false } });
     expect(result.healthConnectWasOn).toBe(true);
     const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
-    expect(useTrackerPrefs.getState()).toMatchObject({ weightJump: 'large', repRange: 'strength', weeklyGoal: 4, restSound: 'whistle', advancedSets: true, inUseAfterSet: true, inUseByExercise: { 'ex-lateral': true } });
+    expect(useTrackerPrefs.getState()).toMatchObject({ weightJump: 'large', repRange: 'strength', suggestNext: false, closedTips: { 'ex-bench': ['heavier:52.5'] }, weeklyGoal: 4, restSound: 'whistle', advancedSets: true, inUseAfterSet: true, inUseByExercise: { 'ex-lateral': true } });
 
     // Never the phone number; records worked out again from the sets.
     expect(db.all('SELECT phone FROM user_profile')).toEqual([{ phone: null }]);

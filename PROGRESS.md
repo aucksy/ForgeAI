@@ -110,6 +110,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   back. "Switch to ..." stands under its open tip. No number changes. Cloud and phone runs not done yet. The same help
   article says it too (panel deploy after the app release).
   What's new draft: "Every tip on an exercise now has an X. Tap the "i" to read it again."
+- R-1154 part 3 (D4; Android and iPhone), on the same branch, not on main yet: Settings, "How the app picks your next weight",
+  has the switch "Suggest my next weight and reps" (Plus, on by default). Off: the rows, the box, See exercises, Profile
+  "Next", the widget and the watch show only previous numbers. With the switch on no number changes. Cloud and phone runs not
+  done yet. The help article "Next weight and previous numbers" says it too (panel deploy after the app release).
+  What's new draft, with a button to the page: "You can now turn off suggested weight and reps in Settings. You then see only
+  your previous numbers."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,

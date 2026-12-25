@@ -160,6 +160,8 @@ export interface BeatTarget {
   logType?: string;
   bodyweightOnly?: boolean;
   free?: boolean;
+  /** R-1154 (S11): suggestions are off in Settings: the previous numbers alone. */
+  off?: boolean;
   easy?: boolean;
   version?: unknown;
   each?: boolean;
@@ -169,18 +171,21 @@ export interface BeatTarget {
  * R-320: "Bench Press 60 kg × 8 last time · try 62.5 × 8", from the Target the workout screen shows:
  * last time's best set (the top weight and its reps) and the Target's weight and rep goal. null when
  * there is nothing honest to say (no last time, not a weight-and-reps lift, a bodyweight move, an easy
- * week, a switch to another version). `kg` writes a weight with its unit ("62.5 kg"). PURE.
+ * week, a switch to another version). R-1154 (T25): with suggestions off, "Bench Press: previous 60 kg × 10". `kg` writes a weight with its unit ("62.5 kg"). PURE.
  */
 export function beatLine(t: BeatTarget, kg: (kg: number) => string): string | null {
-  if (t.free || t.easy || t.bodyweightOnly || t.version != null) return null;
+  if ((t.free && !t.off) || t.easy || t.bodyweightOnly || t.version != null) return null;
   if ((t.logType ?? 'weight_reps') !== 'weight_reps') return null;
   const last = t.last;
-  if (!last || !(last.weightKg > 0) || !(last.topReps > 0) || !(t.targetWeightKg > 0)) return null;
+  if (!last || !(last.weightKg > 0) || !(last.topReps > 0)) return null;
+  const each = t.each ? ' each' : '';
+  const previous = `${t.exerciseName}: previous ${kg(last.weightKg)}${each} × ${last.topReps}`;
+  if (t.off) return previous;
+  if (!(t.targetWeightKg > 0)) return null;
   const goal = t.repGoal ?? t.targetRepsMin;
   if (!(goal > 0)) return null;
   const bare = (w: number): string => kg(w).replace(/\s*(kg|lb)$/, '');
-  const each = t.each ? ' each' : '';
-  return `${t.exerciseName}: previous ${kg(last.weightKg)}${each} × ${last.topReps} · next ${bare(t.targetWeightKg)} × ${goal}`;
+  return `${previous} · next ${bare(t.targetWeightKg)} × ${goal}`;
 }
 
 /** Gym level → the widget's one word. The server knows quiet / as usual / busier / closed; nothing more. PURE. */

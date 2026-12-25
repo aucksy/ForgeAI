@@ -583,7 +583,7 @@ export const COACH_TOOLS: CoachTool[] = [
           headline: tw.headline,
           exercises: tw.targets.map((t) => ({
             name: t.exerciseName,
-            last: t.free
+            last: t.free && !t.off
               ? 'not summarised here (see the exercise history)'
               : t.last
               ? `${
@@ -596,12 +596,14 @@ export const COACH_TOOLS: CoachTool[] = [
                         : fmtSet(t.last.weightKg, t.last.topReps)
                 } on ${t.last.dateISO}`
               : 'never performed',
-            target: t.free
+            target: t.off
+              ? `suggestions are off in Settings: ${targetLine(t)}`
+              : t.free
               ? `no target rule for this one: log the ${targetLine(t).toLowerCase()} done`
               : t.logType === 'time'
                 ? `${targetLine(t)}, ${t.targetSets} sets`
                 : `${targetLine(t)}, ${t.targetSets} sets (range ${t.targetRepsMin}-${t.targetRepsMax})`,
-            action: t.action,
+            action: t.off ? 'none' : t.action,
             reason: t.reason,
           })),
         },

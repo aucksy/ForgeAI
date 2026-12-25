@@ -66,18 +66,32 @@
     "apps/mobile/test/tracker/r660PackRows.ts",
     "docs/changes/R-1154.json",
     "apps/mobile/src/backup/backupFormat.ts",
-  "apps/mobile/test/tracker/r1154TipClose.test.ts",
-  "apps/mobile/test/tracker/batch2Screens.test.ts",
-  "apps/mobile/test/tracker/r1052NoSetMarks.test.ts",
-  "apps/mobile/test/tracker/r498GreenLine.test.ts",
-  "apps/mobile/test/tracker/r454OneGreenRule.test.ts",
-  "apps/mobile/qa/uat-rel-r1154-a.yaml",
-  "apps/mobile/qa/uat-rel-r576-c-break.yaml",
-  "apps/mobile/qa/uat-rel-3-goals.yaml",
-  "apps/mobile/qa/uat-rel-f194-b-steps.yaml",
-  "apps/mobile/qa/phase1-a.yaml",
-  "scripts/ci/qa_shards.py",
-  "openspec/changes/simpler-exercise-card/"
+    "apps/mobile/test/tracker/r1154TipClose.test.ts",
+    "apps/mobile/test/tracker/batch2Screens.test.ts",
+    "apps/mobile/test/tracker/r1052NoSetMarks.test.ts",
+    "apps/mobile/test/tracker/r498GreenLine.test.ts",
+    "apps/mobile/test/tracker/r454OneGreenRule.test.ts",
+    "apps/mobile/qa/uat-rel-r1154-a.yaml",
+    "apps/mobile/qa/uat-rel-r576-c-break.yaml",
+    "apps/mobile/qa/uat-rel-3-goals.yaml",
+    "apps/mobile/qa/uat-rel-f194-b-steps.yaml",
+    "apps/mobile/qa/phase1-a.yaml",
+    "scripts/ci/qa_shards.py",
+    "openspec/changes/simpler-exercise-card/",
+    "apps/mobile/src/ai/localCoach.ts",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/app/today.tsx",
+    "apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx",
+    "apps/mobile/src/components/chat/payload.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/test/ai/auditC3Coach.test.ts",
+    "apps/mobile/test/backup/backupRoundTrip.test.ts",
+    "apps/mobile/test/tracker/progression.test.ts",
+    "apps/mobile/test/tracker/r320Widgets.test.ts",
+    "apps/mobile/test/tracker/r1154Switch.test.ts",
+    "apps/mobile/qa/uat-rel-r1154-b.yaml",
+    "apps/mobile/qa/uat-rel-r1154-c-before.yaml",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
   ],
   "screens": [
     "Workout in progress",
@@ -112,12 +126,12 @@
       "evidence": "openspec/changes/simpler-exercise-card/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "r1154WeightHead, r1154TipClose and r1154Switch in apps/mobile/test/tracker: each red before its code and green after it on 25 Dec 2026; one case of r1154Switch (an old saved blob) and the real-database cases run in CI only"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "three commits on build/r1154-card: 1e668926d (part 1), 21eb0af87 (part 2) and the part 3 commit that holds this line; no number of the R-660 pack changed (fixtures/r1154PackAnswers.json)"
     },
     "G5_review": {
       "done": false,

@@ -41,7 +41,7 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlanView }) {
     <CardShell
       icon="dumbbell"
       title={plan.dayName}
-      subtitle={`${plan.targets.length} exercises · overload targets`}
+      subtitle={`${plan.targets.length} exercises${plan.targets.some((t) => !t.off) ? ' · overload targets' : ''}`}
     >
       <Divider mt={space.lg} mb={0} />
       {plan.targets.map((t, i) => {
@@ -101,7 +101,8 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlanView }) {
                 color: color.accentBright,
               }}
             >
-              {`Target: ${targetLine(line)} · ${t.targetSets} sets`}
+              {/* R-1154 (S8): suggestions off: "3 sets · 8–12 reps", no Target. */}
+              {t.off ? targetLine(line) : `Target: ${targetLine(line)} · ${t.targetSets} sets`}
             </Text>
             {showReason ? (
               <Text

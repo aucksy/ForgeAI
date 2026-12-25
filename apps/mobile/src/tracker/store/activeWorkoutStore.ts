@@ -1770,13 +1770,18 @@ const present = (v: number | null | undefined): number | null => (v != null && N
  * R-512 (owner, 14 Nov 2026: "remove this functionality completely"): how hard a set felt (its RPE) no
  * longer moves the rows after it. The F74 suggestion ("Set 2 was very hard, so do not try for more reps",
  * "Set 1 felt easy, so try 1 more rep") and its reason line are gone; the hint follows the rules above.
+ *
+ * R-1154 (S3, owner D4): with "Suggest my next weight and reps" off, a working row with a previous set of its own shows
+ * that set and reads no other row: no Target, no scaling by today's form, no top-up.
  */
 export function fillForSet(
   ex: DraftExercise,
   setKey: string,
   target?: TargetFillLike | null,
 ): SetFill | null {
-  const base = baseFillForSet(ex, setKey, target);
+  const previousOnly = useTrackerPrefs.getState().suggestNext === false;
+  const base = baseFillForSet(ex, setKey, target, previousOnly);
+  if (previousOnly) return base;
   // R-576 (owner, 15 Nov 2026): an open row topped up to still reach today's target shows those reps too.
   const add = base && base.reps > 0 ? (beatRows(ex, target)?.extra.get(setKey) ?? 0) : 0;
   return add > 0 && base ? { ...base, reps: base.reps + add } : base;
@@ -2037,14 +2042,17 @@ function baseFillForSet(
   setKey: string,
   /** The card's Target fill (`targetFill` / `rowTargetFill`), or null off-plan / before it is known. */
   target?: TargetFillLike | null,
+  previousOnly = false,
 ): SetFill | null {
-  return onLbRack(ex, rawFillForSet(ex, setKey, target), target);
+  return onLbRack(ex, rawFillForSet(ex, setKey, target, previousOnly), target);
 }
 
 function rawFillForSet(
   ex: DraftExercise,
   setKey: string,
   target?: TargetFillLike | null,
+  /** R-1154 (S3): suggestions are off: a working row shows its own previous set and nothing else. */
+  previousOnly = false,
 ): SetFill | null {
   const lt: LogType = ex.logType ?? 'weight_reps';
   const idx = ex.sets.findIndex((s) => s.key === setKey);
@@ -2076,6 +2084,21 @@ function rawFillForSet(
   const planOff =
     plan?.weightKg != null && lt === 'weight_reps' && mainRef != null && mainRef > 0 && Math.abs(plan.weightKg - mainRef) >= mainRef * OFF_MAIN_SHARE - 1e-9;
   if (plan && planOff && plan.reps != null) return { weightKg: plan.weightKg as number, reps: plan.reps };
+  // R-1154 (S3): a machine of another routine still asks for its weight (below), and a row with no previous set copies
+  // the row above, as with suggestions on.
+  const otherMachine = ex.prevElsewhere === true && (ex.equipment === 'machine' || ex.equipment === 'cable');
+  const before = previousOnly && !row.isWarmup && row.setType !== 'drop' && !otherMachine ? prevForSet(ex, setKey) ?? carriedForSet(ex, setKey) : null;
+  if (before) {
+    if (lt === 'time' || lt === 'distance' || lt === 'time_distance') {
+      const durationSec = lt === 'distance' ? null : positive(before.durationSec);
+      const distanceM = lt === 'time' ? null : positive(before.distanceM);
+      if (durationSec != null || distanceM != null) {
+        return { weightKg: 0, reps: 0, ...(durationSec != null ? { durationSec } : {}), ...(distanceM != null ? { distanceM } : {}) };
+      }
+    } else if (before.reps > 0) {
+      return { weightKg: lt === 'reps' ? 0 : before.weightKg, reps: before.reps };
+    }
+  }
   // R-698 (H3 = a): a pyramid card. Before the 10 % off-main rule, so a close step (75 under 80) is still a lighter row.
   if (target?.topSet && lt === 'weight_reps' && !row.isWarmup && row.setType !== 'drop') {
     const top = pyramidFill(ex, idx, target);

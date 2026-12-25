@@ -134,6 +134,8 @@ export const SETTINGS_KEYS: Readonly<Record<string, readonly string[]>> = {
     'machineStep',
     // R-1154 (F352): the tips closed with the X, per exercise.
     'closedTips',
+    // R-1154 (D4): "Suggest my next weight and reps".
+    'suggestNext',
   ],
   'forgeai-plate-setup': ['metric', 'imperial'],
   'forgeai-rest-alert-prefs': ['ringThroughDnd', 'watchOpen'],

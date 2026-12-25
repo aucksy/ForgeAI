@@ -27,7 +27,7 @@ import { fmtVol, type UnitSystem } from '@/lib/units';
 import type { ChartMetric } from '../engine/historyChart';
 import { isBodyweightFamily } from '../engine/logTypes';
 import type { ProgressionTarget } from '../engine/progression';
-import { keepUnitsTogether, kgPlan, type KgSet } from './kgTarget';
+import { keepUnitsTogether, kgPlan, previousOnCard, type KgSet } from './kgTarget';
 
 export type ProgressMode = Extract<ChartMetric, 'volume' | 'sets' | 'duration'>;
 export const PROGRESS_MODES: readonly ProgressMode[] = ['volume', 'sets', 'duration'];
@@ -48,7 +48,7 @@ type TargetIn = Pick<
   ProgressionTarget,
   'targetWeightKg' | 'targetRepsMin' | 'targetSets' | 'repGoal' | 'setGoals' | 'last' | 'bodyweightOnly' | 'logType' | 'free'
 > &
-  Partial<Pick<ProgressionTarget, 'topSetOnly' | 'version' | 'tipNumbers'>>;
+  Partial<Pick<ProgressionTarget, 'topSetOnly' | 'version' | 'tipNumbers' | 'off'>>;
 
 /**
  * One exercise's planned working sets, and whether its kilos can be counted. PURE.
@@ -96,6 +96,8 @@ export interface GoalPart {
   weightDay?: 'up' | 'down';
   /** D-38: back after a long break (`breakWeeks`), so its lighter plan counts as it is. */
   back?: boolean;
+  /** R-1154 (S7): suggestions are off: the goal IS the previous total, so both sides are counted on the previous day. */
+  off?: true;
 }
 
 /** Each exercise's planned and previous sets, like for like (R-499). PURE. */
@@ -104,6 +106,13 @@ export function goalParts(targets: readonly GoalTarget[]): GoalPart[] {
     const base = plannedSets(t);
     const last = (t.lastSets ?? []).filter((s) => Number.isFinite(s.reps) && s.reps > 0 && Number.isFinite(s.weightKg));
     const lastISO = t.last?.dateISO ?? null;
+    // R-1154 (S7): suggestions off: the previous sets on both sides (in an easy week, as many as it has). Nothing before:
+    // not counted, like a first time.
+    if (t.off) {
+      const easy = t.easy === true;
+      const planned = last.length === 0 ? base.sets : easy ? previousOnCard(last, t.targetSets) : last;
+      return { exerciseId: t.exerciseId, planned, last, lastISO, counted: last.length > 0 && lastISO != null, free: false, easy, off: true };
+    }
     if (t.free) return { exerciseId: t.exerciseId, planned: base.sets, last: [], lastISO: null, counted: false, free: true, easy: false };
     // The exercise card's own plan where it has one (a lighter back-off or a heavy top set last time
     // stays as it was, as the set rows hint it), else the Target's sets at its weight.
@@ -147,7 +156,7 @@ export function todayGoalFrom(
   for (const p of parts) {
     if (!p.counted || p.lastISO == null) continue;
     const before = kgOf(p.exerciseId, p.last, p.lastISO);
-    const next = kgOf(p.exerciseId, p.planned, today);
+    const next = kgOf(p.exerciseId, p.planned, p.off ? p.lastISO : today);
     // R-660 (A): a heavier-weight day counts its own lower target (the card's box shows the same number).
     volumeKg += p.easy || p.lower || p.back ? next : Math.max(next, before);
     if (p.back && next < before) backLower = true;

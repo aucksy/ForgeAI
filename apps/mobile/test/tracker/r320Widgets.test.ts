@@ -38,6 +38,13 @@ describe('Today: what to beat', () => {
     expect(beatLine({ ...bench, version: { kind: 'harder', id: null, name: 'Dips' } }, kg)).toBeNull();
     expect(beatLine({ ...bench, targetWeightKg: 0 }, kg)).toBeNull();
   });
+  it('R-1154 (T25): with suggestions off, the previous numbers alone, for the same lifts', () => {
+    const off = { ...bench, free: true, off: true, repGoal: null };
+    expect(beatLine(off, kg)).toBe('Bench Press: previous 60 kg × 8');
+    expect(beatLine({ ...off, last: null }, kg)).toBeNull();
+    expect(beatLine({ ...off, easy: true }, kg)).toBeNull();
+    expect(beatLine({ ...off, bodyweightOnly: true }, kg)).toBeNull();
+  });
   it('the widget keeps Start, names the count, and carries at most two lines', () => {
     const d = widgetData({
       todayISO: '2026-11-04',

@@ -367,6 +367,8 @@ export function startWorkoutPresence(): () => void {
     if (p.advancedSets !== prev.advancedSets) update();
     // R-1143: a new machine step counts on the watch at once.
     if (p.machineStep !== prev.machineStep) update();
+    // R-1154 (S3): suggestions turned off or on: the watch and the card show the numbers of the rows.
+    if (p.suggestNext !== prev.suggestNext) update();
   });
   const u4 = useRestAlertPrefs.subscribe((p, prev) => {
     if (p.ringThroughDnd !== prev.ringThroughDnd) setRestRingThroughDnd(p.ringThroughDnd);

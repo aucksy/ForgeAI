@@ -57,6 +57,32 @@ describe('C3-10: the coach sees every routine the Routines screen shows', () => 
   });
 });
 
+describe('R-1154 (S8): suggestions off in Settings', () => {
+  it('get_todays_workout lists every exercise with its sets and range, the action "none", and no weight to aim for', async () => {
+    const { createFolderWithRoutines } = await import('@/tracker/db/folderRepo');
+    const bench = db.all<{ id: string }>("SELECT id FROM exercises WHERE name = 'Barbell Bench Press'")[0].id;
+    await createFolderWithRoutines('Mine', [{ name: 'Push', dayType: 'push', exercises: [{ exerciseId: bench, sets: 3, repMin: 8, repMax: 12 }] }]);
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    const { getTodaysWorkoutWithTargets } = await import('@/tracker/services/coachTargets');
+    const names = async (): Promise<string[]> => (await getTodaysWorkoutWithTargets()).targets.map((t) => t.exerciseName);
+    const on = await names();
+    expect(on.length).toBeGreaterThan(0);
+    useTrackerPrefs.getState().setSuggestNext(false);
+    try {
+      expect(await names()).toEqual(on);
+      const res = await (await tool('get_todays_workout'))({});
+      const list = res.resultForModel.exercises as { target: string; action: string; reason: string }[];
+      expect(list).toHaveLength(on.length);
+      for (const x of list) {
+        expect(x.target).toMatch(/^suggestions are off in Settings: \d+ sets?/);
+        expect([x.action, x.reason]).toEqual(['none', '']);
+      }
+    } finally {
+      useTrackerPrefs.getState().setSuggestNext(true);
+    }
+  });
+});
+
 describe('C3-18: the coach never sees a rep range on a timed hold', () => {
   it('Plank with Higher reps reads "3 sets" with no 12-20', async () => {
     const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');

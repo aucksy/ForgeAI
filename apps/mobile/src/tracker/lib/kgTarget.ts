@@ -94,6 +94,10 @@ export interface KgPlan {
   lower?: 'up' | 'down';
   /** R-1154 (W1): the weight changes in this workout, and to what: the head names it. Absent on every other day. */
   weightDay?: { dir: 'up' | 'down'; kg: number };
+  /** R-1154 (S4): suggestions are off, so `total` IS the previous total: the words say "Previous" and "to match". */
+  previousOnly?: true;
+  /** R-1154 (T17): the previous workout had more sets, so `total` and `last` are its first N ("Previous 800 kg for 2 sets"). */
+  lastFor?: number;
 }
 
 type TargetIn = Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSets' | 'repGoal' | 'setGoals' | 'topSetOnly' | 'logType' | 'bodyweightOnly'> &
@@ -144,6 +148,47 @@ export function reasonPlanOnce(reason: string, goals: readonly number[] | null |
     .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()) && !(heavierInBox && s.trim().startsWith('The weight is heavier')))
     .join(' ')
     .trim();
+}
+
+/**
+ * R-1154 (S5): whether the previous numbers stand alone (the box with only Previous, the words of the page before a
+ * workout): the switch "Suggest my next weight and reps" is off. For members with Plus: without it the switch cannot be
+ * turned. The owner's question 1 changes this one line. PURE.
+ */
+export function previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean {
+  return hasPlus && !suggestNext;
+}
+
+/** R-1154 (S12, T26): the line of the page before a workout. `exercises`: "6 exercises". PURE. */
+export function startPageLine(exercises: string, previousOnly: boolean): string {
+  return previousOnly ? `${exercises}. Your previous numbers show when you start.` : `${exercises}, pre-filled with your previous numbers.`;
+}
+
+/** R-1154 (S4): the first `workingSets` working sets of the previous workout, drops left out. PURE. */
+export function previousOnCard<T extends KgSet & { setType?: string | null }>(previousSets: readonly T[], workingSets: number): T[] {
+  return previousSets.filter((s) => s.setType !== 'drop').slice(0, Math.max(0, workingSets));
+}
+
+/**
+ * R-1154 (S4): the box while suggestions are off: the previous total of the sets on the card, to match. In reps for a
+ * move with no kilos. null for a hold, distance, an assisted move, added weight on a body-weight move and a first time. PURE.
+ */
+export function previousPlan(previousSets: readonly (KgSet & { setType?: string | null })[], workingSets: number, logType: string): KgPlan | null {
+  if (logType !== 'weight_reps' && logType !== 'reps') return null;
+  const all = previousSets.filter((s) => s.setType !== 'drop');
+  const reps = logType === 'reps' || !all.some((s) => s.weightKg > 0);
+  const sets = previousOnCard(all, workingSets).map((s) => ({ weightKg: reps ? 1 : s.weightKg, reps: s.reps, asLast: true }));
+  const total = sets.reduce((a, s) => a + setValue(s, reps), 0);
+  if (!(total > 0)) return null;
+  return {
+    ...(reps ? { reps: true as const } : {}),
+    sets,
+    total,
+    last: total,
+    pct: 0,
+    previousOnly: true,
+    ...(all.length > sets.length ? { lastFor: sets.length } : {}),
+  };
 }
 
 /**
@@ -571,6 +616,9 @@ export type WeightFmt = (kg: number) => string;
 /** "45 reps" / "1 rep". */
 const repsText = (n: number): string => `${Math.round(n)} ${Math.round(n) === 1 ? 'rep' : 'reps'}`;
 
+/** R-1154 (T17): " for 2 sets" when the previous workout had more sets than the card, else "". PURE. */
+const forSets = (p: KgPlan): string => (p.lastFor ? ` for ${p.lastFor} ${p.lastFor === 1 ? 'set' : 'sets'}` : '');
+
 /** "+1 set" / "2 sets fewer", or null with the same number of sets as the previous workout. PURE. */
 function setDiffWords(p: KgPlan): string | null {
   if (!p.setDiff) return null;
@@ -709,7 +757,8 @@ const REPS_MATCHED = 'Previous reps matched';
  * header already says "Previous: <date>"): the GREEN finished line, with a previous workout to compare. Line 1
  * shouts, line 2 names both totals ("Previous set volume beaten! +200 kg" / "Done 1,650 kg · Previous 1,450
  * kg"; "Previous reps beaten! +3" / "Done 46 reps · Previous 43 reps"; "... matched" when equal). A different
- * number of sets keeps its note on line 2 ("+1 set"). Joined by GREEN_LINE_BREAK. PURE.
+ * number of sets keeps its note on line 2 ("+1 set"). R-1154 (T18): against the first sets of a longer previous workout it
+ * never says "total" ("Previous beaten for 2 sets! +80 kg"). Joined by GREEN_LINE_BREAK. PURE.
  */
 function greenLines(p: KgPlan, today: number, fmt: TotalFmt, totalFmt: TotalFmt, cmp: 'more' | 'same' | 'less' | null): string {
   const last = p.last ?? today;
@@ -718,8 +767,9 @@ function greenLines(p: KgPlan, today: number, fmt: TotalFmt, totalFmt: TotalFmt,
   const shown = fmt === totalFmt ? text : fmt(Math.abs(d));
   // T76: within the unit-switch allowance it is the same total, never "+3 kg" by a hair.
   const beaten = cmp === 'more' && d > 0;
-  const head = beaten ? `${p.reps ? REPS_BEATEN : KG_BEATEN} +${keepUnitsTogether(shown)}` : p.reps ? REPS_MATCHED : KG_MATCHED;
-  const sub = [`Done ${totalFmt(today)}`, `Previous ${totalFmt(last)}`, setDiffWords(p)].filter((x): x is string => x != null);
+  const [won, level] = p.lastFor ? [`Previous beaten${forSets(p)}!`, `Previous matched${forSets(p)}`] : p.reps ? [REPS_BEATEN, REPS_MATCHED] : [KG_BEATEN, KG_MATCHED];
+  const head = beaten ? `${won} +${keepUnitsTogether(shown)}` : level;
+  const sub = [`Done ${totalFmt(today)}`, `Previous ${totalFmt(last)}${forSets(p)}`, setDiffWords(p)].filter((x): x is string => x != null);
   return `${head}${GREEN_LINE_BREAK}${sub.join(' · ')}`;
 }
 
@@ -751,6 +801,11 @@ function doneLine(p: KgPlan, done: number, fmt: TotalFmt, doneFmt: TotalFmt = fm
   return parts.join(' · ');
 }
 
+/** R-1154 (T14): suggestions off, every set done, under the previous total: "Done 1,500 kg · Previous 1,620 kg". PURE. */
+function underPrevious(p: KgPlan, done: number, fmt: TotalFmt): string {
+  return `Done ${fmt(done)} · Previous ${fmt(p.total)}${forSets(p)}`;
+}
+
 /**
  * The line once no working set is open (while one is, the card shows the box, `liveBox`): green "Previous set
  * volume beaten! +80 kg" / "Done 1,800 kg · Previous 1,720 kg" (R-498), else "Done: 1,640 of 1,800 kg · 160 kg
@@ -758,6 +813,7 @@ function doneLine(p: KgPlan, done: number, fmt: TotalFmt, doneFmt: TotalFmt = fm
  * 42.5 kg × 7 · Done: 410 of 765 kg". PURE.
  */
 export function kgLiveLine(p: KgPlan, g: KgProgress, total: TotalFmt, weight: WeightFmt): string {
+  if (p.previousOnly && g.next.length === 0 && !lineGreen(p, g)) return underPrevious(p, g.done, total);
   if (kgBeaten(g) || lineGreen(p, g)) return doneLine(p, g.done, total, total, g.noise ?? 0, lineGreen(p, g));
   // Release review: only the number before "of" ("410 of 765 kg", never "410 kg of 765 kg").
   const doneN = total(g.done).trim().split(/\s+/)[0];
@@ -770,6 +826,7 @@ export function kgLiveLine(p: KgPlan, g: KgProgress, total: TotalFmt, weight: We
 export function repLiveLine(p: KgPlan, g: KgProgress): string {
   const done = Math.round(g.done);
   const plain = (n: number): string => `${Math.round(n)}`;
+  if (p.previousOnly && g.next.length === 0 && !lineGreen(p, g)) return underPrevious(p, done, repsText);
   if (kgBeaten(g) || lineGreen(p, g)) return doneLine(p, done, plain, repsText, 0, lineGreen(p, g));
   if (g.next.length === 0) return `Done: ${done} of ${repsText(p.total)} · ${repsText(g.left)} less, fine for this workout`;
   return `Next set${g.next.length === 1 ? '' : 's'}: ${g.next.map((s) => s.reps).join(', ')} reps · Done: ${done} of ${repsText(p.total)}${g.short ? ' (a little less is fine)' : ''}`;
@@ -799,7 +856,8 @@ export interface LiveBox {
 /**
  * R-516 (owner, 14 Nov 2026): the box while a working set is open. Previous (rule 1) · Today's target (rule
  * 2: the rows added up, `p.total`), a bar, and what is done / to go. Numbers keep their units on one line. R-1154
- * (W2): on a weight-change day the head names the weight, not Previous (`weight`: how the card writes it). PURE.
+ * (W2): on a weight-change day the head names the weight, not Previous (`weight`: how the card writes it). R-1154 (T13):
+ * with suggestions off it names Previous alone, and the done line says "to match" and "on previous". PURE.
  */
 export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt, weight?: WeightFmt): LiveBox {
   const reps = p.reps === true;
@@ -809,7 +867,8 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt, weight?: Weig
   const target = p.total;
   const noise = reps ? 0 : g.noise ?? 0;
   const newWeight = weight ? weightDayLine(p, weight) : null;
-  const head = [
+  const [toGo, past] = p.previousOnly ? ['to match', 'on previous'] : ['to go', 'over target'];
+  const head = p.previousOnly ? `${PREVIOUS_WORD} ${fmt(target)}${forSets(p)}` : [
     ...(newWeight != null ? [newWeight] : p.last != null ? [`${PREVIOUS_WORD} ${fmt(p.last)}`] : []),
     `${TARGET_WORD} ${fmt(target)}`,
   ].join(' · ');
@@ -820,10 +879,10 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt, weight?: Weig
   const gap = shownGap(amount, g.done, target);
   const over = !within && diff > 0 && gap.d > 0;
   const done = over
-    ? `${fmt(g.done)} done · +${gap.text} over target`
+    ? `${fmt(g.done)} done · +${gap.text} ${past}`
     : within
-      ? `${fmt(target)} done · ${amount(0)} to go`
-      : `${fmt(g.done)} done · ${gap.d < 0 ? gap.text : amount(0)} to go`;
+      ? `${fmt(target)} done · ${amount(0)} ${toGo}`
+      : `${fmt(g.done)} done · ${gap.d < 0 ? gap.text : amount(0)} ${toGo}`;
   const share = over || target <= 0 ? (over ? 1 : 0) : Math.max(0, Math.min(1, g.done / target));
   return { head: keepUnitsTogether(head), done: keepUnitsTogether(done), share, over, titleOn: newWeight != null ? 'done' : 'head' };
 }

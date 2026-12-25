@@ -324,7 +324,8 @@ function isLogMealHint(t: string): boolean {
 async function todaysWorkoutReply(f: Flavour): Promise<LocalReply> {
   const tw = await getTodaysWorkoutWithTargets();
   const top = tw.targets
-    .filter((t) => !t.free)
+    // R-1154 (S8): suggestions off: the line names the sets and the range only.
+    .filter((t) => !t.free || t.off)
     .slice(0, 3)
     .map((t) => `${t.exerciseName} ${targetLine(t)}`)
     .join(' · ');

@@ -932,9 +932,9 @@ export const ALL_HELP_ARTICLES = [
     title: 'Next weight and previous numbers',
     text:
       'Open Profile, tap Settings, then "More workout choices". ' +
-      '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
+      '"How the app picks your next weight": "Weight step" (Small, Standard or Large) and "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). Turn off "Suggest my next weight and reps" to see only your previous numbers and your previous total. ' +
       '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise that is new to a routine gets its numbers from your newest other workout with it. The same happens when you have not done it in this routine for 8 weeks but did it in another workout since then. ' +
-      '"Muscle tips": now and then, when Up next shows a routine, it suggests a few sets for a muscle group you left out.',
+      '"Muscle tips": sometimes Up next suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
       'apps/mobile/src/app/settings/next-weight.tsx',

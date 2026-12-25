@@ -1,0 +1,66 @@
+# Part UAT, R-1154 (25 Dec 2026), flow c, run first in part u1154, on the demo routine (the import of flow a replaces it):
+# with "Suggest my next weight and reps" off, See exercises says that the previous numbers show when you start, and each
+# exercise says its sets and range, with no target (S12, T15, T26). Then the switch goes on again.
+# Types (R-364): happy path, negative (no target on the page). Unit tests: test/tracker/r1154Switch.test.ts.
+# Picture rel-r1154-10-see-exercises-off.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows only your previous numbers and your previous total[.].*"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^See exercises$"
+- tapOn: "^See exercises$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*[0-9]+ exercises?[.] Your previous numbers show when you start[.]$"
+# below: the exercises stand under the sentence just seen, near the top of a page that is not scrolled
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^[0-9]+ sets? · [0-9]+(–[0-9]+)? reps$"
+- assertNotVisible: ".*[0-9].(kg|lb|reps) target.*"
+- takeScreenshot: rel-r1154-10-see-exercises-off
+- scrollUntilVisible:
+    element:
+      id: "today-start"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows the weight and the reps to aim for[.]$"
+- runFlow: sub-back-to-tabs.yaml

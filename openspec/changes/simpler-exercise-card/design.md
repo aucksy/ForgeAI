@@ -103,17 +103,17 @@ The 14 pictures of run 51767855143 showed four small faults. Each repair belongs
 
 **S2. One gate.** `targetStore.ts` gets `export function suggestionsOn(): boolean { return canUseNow('weightSuggestions') && useTrackerPrefs.getState().suggestNext !== false; }`. It replaces `canUseNow('weightSuggestions')` in `loadTargets`, `preloadTargets`, `seedTargets` and the plan subscription. The same reload runs from `useTrackerPrefs.subscribe` when `suggestNext` changed, so an open workout follows at once.
 
-**S3. The rows show the previous numbers, and nothing else.** With no Target, `fillForSet` still suggests today: after a tick, `sameSetOf` (`lib/sameSetHint.ts`) scales the next set ("11 done after 10" turns 9 into 10), and without it the row copies the row above. Both are wrong when the switch is off. So `fillForSet` reads `useTrackerPrefs.getState().suggestNext === false` and gives it to `baseFillForSet` as a 4th argument `previousOnly`. With `previousOnly`, a working row that has its own previous set returns that set: weight and reps, or seconds, or metres. It reads no other row. This stands after the rule of the plan's own numbers (a trainer's plan stays) and before `mineOff`. A row with no previous set copies the row above, as today. A machine of another routine still asks for its weight, as today. Warm-up and drop rows: no change. The card adds `suggestNext` to the inputs of its `rows`, and `workoutPresence.ts` sends again when `suggestNext` changes (beside the settings it watches already). So the watch, the notification card and the "Done" of a rest show the same numbers.
+**S3. The rows show the previous numbers, and nothing else.** With no Target, `fillForSet` still suggests today: after a tick, `sameSetOf` (`lib/sameSetHint.ts`) scales the next set ("11 done after 10" turns 9 into 10), and without it the row copies the row above. Both are wrong when the switch is off. So `fillForSet` reads `useTrackerPrefs.getState().suggestNext === false` and gives it to `baseFillForSet` as a 4th argument `previousOnly`. With `previousOnly`, a working row that has its own previous set returns that set: weight and reps, or seconds, or metres. It reads no other row. This stands after the rule of the plan's own numbers (a trainer's plan stays) and before `mineOff`. A row with no previous set copies the row above, as today. A machine of another routine still asks for its weight, as today. Warm-up and drop rows: no change. A card that was swapped in with "Use my <old move> numbers" (R-750) has no previous set; its carried numbers count as its own here, so they are not scaled either. The card adds `suggestNext` to the inputs of its `rows`, and `workoutPresence.ts` sends again when `suggestNext` changes (beside the settings it watches already). So the watch, the notification card and the "Done" of a rest show the same numbers.
 
 **S4. The box with only Previous.** `previousPlan(previousSets, workingSets, logType)` in `kgTarget.ts` returns a `KgPlan` with `previousOnly: true`; `sets` are `previousOnCard(previousSets, workingSets)`: new and pure in `kgTarget.ts`, the first N working sets of the previous workout, drops left out, N = the working rows on the card. It serves this box only; with the switch on, Previous is the whole previous workout, as today. `total` and `last` are their sum, and `lastFor` (the number of rows) is set when the previous workout had more sets (T17, T18). Beside `lastFor`, `setDiffWords` says no "1 set fewer". It is in reps for a move with no kilos, and null for holds, distance, assisted moves, added weight on a body-weight move, a first time, an easy week and a corrected past workout. `liveBox`, `kgLiveLine` and `repLiveLine` read `previousOnly` for the words in "Every word".
 
-**S5. When the card shows it.** `target == null`, and the workout is live, and `suggestNext` is false with Plus. He has not answered question 1 (25 December 2026), so B is built: Plus only. The condition stands in ONE small pure function, `previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean` in `kgTarget.ts`, so that his answer A changes one line there. While a Target is still being read with the switch on, nothing shows: no flicker.
+**S5. When the card shows it.** `target == null`, and the workout is live, and `suggestNext` is false with Plus. He has not answered question 1 (25 December 2026), so B is built: Plus only. The condition stands in ONE small pure function, `previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean` in `kgTarget.ts`, so that his answer A changes one line there. The sentence T26 of S12 reads the same function. While a Target is still being read with the switch on, nothing shows: no flicker.
 
-**S6. Before the workout.** `getTodaysWorkoutWithTargets` and `getTargetsForPlanDay` do not read the store of S2. With `suggestNext` false they return each Target through `offTarget(t)` (new, `progression.ts`): `{ ...t, free: true, off: true, action: t.action === 'start' ? 'start' : 'hold', version: null, tipNumbers: undefined, change: null, dropNote: undefined, setGoals: [], repGoal: null, reason: '' }`. The action must change too: with only `change: null`, the AI coach would still read "increase". The list must stay, because "See exercises" draws its rows and its Start from it. `targetLine` reads `off` before `free`: "3 sets · 8–12 reps", "3 sets" for a hold.
+**S6. Before the workout.** `getTodaysWorkoutWithTargets` and `getTargetsForPlanDay` do not read the store of S2. With `suggestNext` false they return each Target through `offTarget(t)` (new, `progression.ts`): `{ ...t, free: true, off: true, action: t.action === 'start' ? 'start' : 'hold', version: null, tipNumbers: undefined, change: null, dropNote: undefined, setGoals: [], repGoal: null, reason: '' }`. The action must change too: with only `change: null`, the AI coach would still read "increase". The list must stay, because "See exercises" draws its rows and its Start from it. Distance work and timed cardio (`t.free` already) never had a Target: `offTarget` gives them back unchanged, so they still say "Time and distance". `targetLine` reads `off` before `free`: "3 sets · 8–12 reps", "3 sets" for a hold.
 
-**S7. Profile "Next".** `goalParts` in `todayGoal.ts`: for `t.off` with previous sets, `planned` and `last` are both the previous sets, `counted` is true. The goal is then the previous total. Its line is the one that exists for an equal goal.
+**S7. Profile "Next".** `goalParts` in `todayGoal.ts`: for `t.off` with previous sets, `planned` and `last` are both the previous sets, `counted` is true. The goal is then the previous total, counted with the body weight of the previous day on both sides. Its line is the one that exists for an equal goal. In an easy week `planned` is `previousOnCard(last, targetSets)`, the sets that the workout has, so the note "This is an easy week, so the goal is lower." stays true. An exercise with no previous sets stays "not counted", as with the switch on.
 
-**S8. The AI coach.** `src/ai/tools.ts`, before the `t.free` branch: `t.off ? \`suggestions are off in Settings: ${targetLine(t)}\``, and `last` is given as on other days (its `t.free` test becomes `t.free && !t.off`); `action: t.off ? 'none' : t.action`. `src/ai/localCoach.ts`: the filter becomes `!t.free || t.off`. The coach's card reads a saved copy of the Target, so `off` must travel with it: `src/components/chat/payload.ts` (`PlanTargetView` gets `off?: true`; the parser copies it beside `free`), and `src/components/chat/cards/WorkoutPlanCard.tsx` writes `targetLine(line)` alone for `off`: "3 sets · 8–12 reps", never "Target: 3 sets · 8–12 reps · 3 sets", with no badge. `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md` gets one line in the same commit.
+**S8. The AI coach.** `src/ai/tools.ts`, before the `t.free` branch: `t.off ? \`suggestions are off in Settings: ${targetLine(t)}\``, and `last` is given as on other days (its `t.free` test becomes `t.free && !t.off`); `action: t.off ? 'none' : t.action`. `src/ai/localCoach.ts`: the filter becomes `!t.free || t.off`. The coach's card reads a saved copy of the Target, so `off` must travel with it: `src/components/chat/payload.ts` (`PlanTargetView` gets `off?: true`; the parser copies it beside `free`), and `src/components/chat/cards/WorkoutPlanCard.tsx` writes `targetLine(line)` alone for `off`: "3 sets · 8–12 reps", never "Target: 3 sets · 8–12 reps · 3 sets", with no badge. The line under the card's title loses " · overload targets" when no exercise has a Target. `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md` gets one line in the same commit.
 
 **S9. Settings.** `NextWeightCard` in `WorkoutPrefsCard.tsx`: a `ToggleRow` is the first row of the card that holds "Weight step" and "Reps to aim for", `testID="workout-prefs-suggest-next"`. **Both rows stay visible when the switch is off** (D28: "Reps to aim for" stays as it is; the switch only stands above the two rows). "Reps to aim for" still sets the range that shows before a workout. "Weight step" waits, and the caption says so (T12). "Easy weeks" stays. A member without Plus sees the row off, with the Plus line as its caption; a tap calls `explainLocked('weightSuggestions', ...)` as on the card, and nothing is saved.
 
@@ -302,32 +302,79 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
 - runFlow: sub-uat-r576-discard.yaml
 ```
 
-**Flow `qa/uat-rel-r1154-b.yaml`** (part 3, after flow a on the same phone):
+**Between flow a and flow b** part `u1154` closes the app for real and opens it again, as part `u951` does: the home key, `am kill`, the app's icon. The sub flow `xc-sub-reopened.yaml` of `u951` needs an open workout, and flow a discarded its workout, so flow b starts with the same wait for an app without one.
+
+**Flow `qa/uat-rel-r1154-b.yaml`** (after flow a on the same phone). It first proves "The next workout" of the spec, also after the app was closed: flow a closed the tip of Pull Up, and it is still closed (picture `rel-r1154-09-tip-stays-closed`). Then part 3. Picture 08 is taken before set 2 is ticked, so that it shows one set done.
 
 ```yaml
-- runFlow: sub-back-to-tabs.yaml
-- runFlow:
-    file: sub-settings-page.yaml
-    env:
-      PAGE: "How the app picks your next weight"
+# As in xc-sub-reopened.yaml, for an app with no workout open.
 - tapOn:
-    id: "workout-prefs-suggest-next"
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
-    visible: "^Each exercise shows only your previous numbers and your previous total[.].*"
-    timeout: 5000
-# D28: the two rows stay when the switch is off.
-- assertVisible:
-    id: "workout-prefs-card-weight-step-change"
-- assertVisible:
-    id: "workout-prefs-card-reps-to-aim-for-change"
-- takeScreenshot: rel-r1154-07-settings-off
+    visible: "^Profile$"
+    timeout: 120000
+    optional: true
 - runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the next workout: the closed tip stays closed
 - tapOn:
     text: "^Workout$"
     index: 0
 - runFlow: sub-open-body-row.yaml
 - scrollUntilVisible:
     element: "Start empty workout"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Start empty workout"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "pull up"
+      EX: "Pull Up"
+- scrollUntilVisible:
+    element:
+      id: "target-tip-open-Pull Up"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: "^Under 12 reps for 4 workouts.*"
+- takeScreenshot: rel-r1154-09-tip-stays-closed
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the switch off; both rows under it stay (D28)
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows only your previous numbers and your previous total[.].*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-card-weight-step-change"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-card-reps-to-aim-for-change"
+- takeScreenshot: rel-r1154-07-settings-off
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- a workout with the previous numbers alone
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    direction: DOWN
     timeout: 20000
 - tapOn: "Start empty workout"
 - runFlow:
@@ -339,6 +386,10 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
     file: sub-find.yaml
     env:
       FIND: "^TOTAL OF ALL SETS: Previous.1,520.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^0.kg.done.· 1,520.kg.to.match$"
 - assertNotVisible: ".*Target.*"
 - runFlow:
     file: sub-uat-tick.yaml
@@ -348,6 +399,7 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
     file: sub-find.yaml
     env:
       FIND: "^520.kg.done.· 1,000.kg.to.match$"
+- takeScreenshot: rel-r1154-08-off-one-set
 # Set 2 keeps its own previous number after the tick: no suggestion.
 - runFlow:
     file: sub-uat-r454-hint.yaml
@@ -356,19 +408,28 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
       N: "2"
       KG: "40"
       REPS: "13"
-- takeScreenshot: rel-r1154-08-off-one-set
 - runFlow: sub-uat-r576-discard.yaml
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the switch on again
 - runFlow:
     file: sub-settings-page.yaml
     env:
       PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
-- extendedWaitUntil:
-    visible: "^Each exercise shows the weight and the reps to aim for[.]$"
-    timeout: 5000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows the weight and the reps to aim for[.]$"
 - runFlow: sub-back-to-tabs.yaml
 ```
+
+**Flow `qa/uat-rel-r1154-c-before.yaml`** (part 3, runs before flow a, on the demo routine, because the import of flow a replaces the demo). Switch off, Workout, "See exercises": the sentence T26, a row "3 sets · 8–12 reps", no "target", the picture `rel-r1154-10-see-exercises-off`, the Start button is there. Then the switch goes on again. This is the picture of task 3.8.
 
 **iPhone, in `qa/ios-r951-active.yaml`,** after the picture `ios-r951-01-box-and-doing-now-${TAG}`. The demo history of this flow has an exercise whose weight goes up (its own comment, run 48480412647), so a tip is there. This is read from a comment, not seen: the try-out round of task 2.5 proves it. The new weight-day words also change line 100 of this flow: `'.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*|.*(New|Lighter) weight .* target [0-9,]+.(kg|lb)[.] Total of all sets: .*'`.
 

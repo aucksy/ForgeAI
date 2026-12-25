@@ -82,6 +82,8 @@ import {
   spokenBox,
   liveBoxShows,
   liveWhy,
+  previousBoxFor,
+  previousPlan,
   repLiveLine,
   seenAfterOpen,
   targetWhy,
@@ -321,9 +323,18 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // OWNER-INBOX #9: the kg to beat and what the open sets need (decision 2 A: at most 2 extra reps a
   // set; it never blocks anything). Last time = this card's own PREVIOUS sets, drops left out.
   // R-60: a move with no kilos gets the same line in reps.
+  // R-1154 (S5): with "Suggest my next weight and reps" off there is no Target; the box shows the previous total alone.
+  const suggestNext = useTrackerPrefs((s) => s.suggestNext);
+  const previousOnly = !target && !editing && !easyWeek && previousBoxFor(!plusLocked, suggestNext);
+  const workingSets = exercise.sets.filter((s) => !s.isWarmup && s.setType !== 'drop').length;
   const kgPlanned = useMemo(
-    () => (target ? beatPlan(target, exercise.previousSets.filter((p) => p.setType !== 'drop')) : null),
-    [target, exercise.previousSets],
+    () =>
+      target
+        ? beatPlan(target, exercise.previousSets.filter((p) => p.setType !== 'drop'))
+        : previousOnly
+          ? previousPlan(exercise.previousSets, workingSets, logType)
+          : null,
+    [target, exercise.previousSets, previousOnly, workingSets, logType],
   );
 
   // Working weight = first entered working set, else today's Target, else last session's first working set.
@@ -378,7 +389,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       // and how hard a set felt no longer moves the rows after it (fillForSet).
       return { set: s, label, spoken, planNo, previous, fill: fillForSet(exercise, s.key, fillTarget), record: flags.get(s.key) ?? null };
     });
-  }, [exercise, fillTarget, earlier, easyWeek]);
+    // R-1154 (S3): fillForSet reads suggestNext from the store, so the rows are worked out again when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise, fillTarget, earlier, easyWeek, suggestNext]);
   const exerciseRef = useRef(exercise);
   exerciseRef.current = exercise;
 
@@ -827,7 +840,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           live line instead — done so far and what the open sets need — and turns green once every set is
           done at last time's total or more (owner, 12 Nov 2026, `lineGreen`). R-1154: each tip has an X, and a
           closed one stays one tap away (ⓘ). */}
-      {target && line && (kgLine || plainTop) ? (
+      {(target && line && (kgLine || plainTop)) || (previousOnly && kgLine) ? (
         // R-1154 (X8): the box is a plain View with no press and no label. On an iPhone a control inside an accessible
         // block cannot be reached or found, so the words are two accessible blocks (the totals, the tips) and the X, the
         // "i" and Switch stand beside them, never inside.
@@ -852,7 +865,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 accessible block; it reads the block by this name (its spoken label). */}
             <View
               accessible
-              accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true, kgLine.box?.titleOn)}.` : plainTop && plainTop !== line ? ` ${plainTop}` : ''}`}
+              accessibilityLabel={`${target && line ? `Target ${line}.` : ''}${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true, kgLine.box?.titleOn)}.` : plainTop && plainTop !== line ? ` ${plainTop}` : ''}`.trim()}
               style={{ gap: 4, ...(doneLine ? {} : { flex: 1 }) }}
               testID={`target-box-${exercise.name}`}
             >
@@ -917,7 +930,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                     plainTop
                   )}
                 </Text>
-                {!kgLine && targetBadge(target) ? (
+                {target && !kgLine && targetBadge(target) ? (
                   <Badge label={targetBadge(target)!} tone={BADGE_TONE[targetBadge(target)!]} />
                 ) : null}
               </View>
@@ -1067,7 +1080,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       ) : null}
       {/* R-65 / R-73: the live kg line now sits in the Target box above (green by `lineGreen`). A plan with
           no Target line to hold it (never today) shows it here. */}
-      {kgLine && !(target && line) ? (
+      {kgLine && !(target && line) && !previousOnly ? (
         <Text numberOfLines={2} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: kgLine.beaten ? color.goodText : color.inkSecondary, paddingHorizontal: space.xs }}>
           {kgLine.text}
         </Text>

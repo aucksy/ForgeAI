@@ -4803,18 +4803,30 @@ part_u951() {
   return $rc
 }
 # Part UAT, R-1154 (25 Dec 2026): the simpler exercise card. Flow a: the new weight leads the box (F376), and every tip has
-# an X and comes back with the "i" (F352). Imports qa-r1154.csv (Hevy, moved to the phone's day: gaps as on 15 Nov 2026).
+# an X and comes back with the "i" (F352). Flow b, after the app was closed and opened again: the closed tip stays closed,
+# and the switch "Suggest my next weight and reps" off (D4). Flow c runs first, on the demo routine: See exercises with the
+# switch off. Imports qa-r1154.csv (Hevy, moved to the phone's day: gaps as on 15 Nov 2026).
 # A copy of part u951 without its life events and its routine file. Pictures rel-r1154-*.png. Runs alone with only=u1154.
 part_u1154() {
   local rc=0
   gate_flow u1154_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr1154c uat-rel-r1154-c-before.yaml || rc=1
   adb shell rm -f /sdcard/Download/qa-r1154.csv >/dev/null 2>&1 || true
   dated_hevy qa-r1154.csv 2026-11-15
   push_fixture "$OUT/qa-r1154.csv" /sdcard/Download/qa-r1154.csv
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R1154: downloads: $(wait_media qa-r1154 1 20 downloads) history file"
-  mkdir -p "$OUT/uat-release"
-  uat_flow uatr1154a uat-rel-r1154-a.yaml || rc=1
+  if uat_flow uatr1154a uat-rel-r1154-a.yaml; then
+    # The app is closed for real (as in part u951): the closed tip must be saved, not only remembered.
+    adb shell input keyevent KEYCODE_HOME; sleep 3
+    adb shell am kill "$PKG" >/dev/null 2>&1 || true
+    sleep 2
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+    uat_flow uatr1154b uat-rel-r1154-b.yaml || rc=1
+  else
+    rc=1
+  fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1154-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1154-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

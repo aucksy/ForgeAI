@@ -139,6 +139,8 @@ export interface ProgressionTarget extends OverloadTarget {
    * today's workout still lists it, the workout card shows no Target line.
    */
   free?: boolean;
+  /** R-1154 (S6): suggestions are off in Settings (`offTarget`): the line says the sets and the range only. */
+  off?: true;
   /** Phase 4: an easy week of the followed plan (`toEasyTarget`). */
   easy?: boolean;
   /**
@@ -1263,6 +1265,27 @@ export function freeTarget(input: Pick<ProgressionInput, 'exercise' | 'target'> 
   };
 }
 
+/**
+ * R-1154 (S6): a Target while "Suggest my next weight and reps" is off: the exercise stays in the list with its sets and
+ * its range, and nothing else is advised. Distance work and timed cardio never had a Target, so they stay as they are. PURE.
+ */
+export function offTarget(t: ProgressionTarget): ProgressionTarget {
+  if (t.free) return t;
+  return {
+    ...t,
+    free: true,
+    off: true,
+    action: t.action === 'start' ? 'start' : 'hold',
+    version: null,
+    tipNumbers: undefined,
+    change: null,
+    dropNote: undefined,
+    setGoals: [],
+    repGoal: null,
+    reason: '',
+  };
+}
+
 // ---------------------------------------------------------------- timed holds (§4.5)
 
 /**
@@ -1420,6 +1443,8 @@ type LineInput = Pick<OverloadTarget, 'targetWeightKg' | 'targetRepsMin' | 'targ
   perSide?: boolean;
   /** No Target rule: the line says what to log. */
   free?: boolean;
+  /** R-1154 (S6): suggestions are off (`offTarget`): "3 sets · 8–12 reps". */
+  off?: boolean;
   /** Phase 4: an easy week ("Easy week · 40 kg · 2 sets"). */
   easy?: boolean;
   targetSets?: number;
@@ -1445,6 +1470,11 @@ export function targetKgText(kg: number): string {
 export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetKgText): string {
   const range = t.targetRepsMin === t.targetRepsMax ? `${t.targetRepsMin}` : `${t.targetRepsMin}–${t.targetRepsMax}`;
   const lt = t.logType ?? 'weight_reps';
+  if (t.off) {
+    const n = t.targetSets ?? 1;
+    const sets = `${n} ${n === 1 ? 'set' : 'sets'}`;
+    return lt === 'time' ? sets : `${sets} · ${range} ${range === '1' ? 'rep' : 'reps'}`;
+  }
   if (t.free) return lt === 'time_distance' ? 'Time and distance' : lt === 'distance' ? 'Distance' : 'Time';
   const easySets = t.easy && t.targetSets ? ` · ${t.targetSets} ${t.targetSets === 1 ? 'set' : 'sets'}` : '';
   // R-698: a version tip with numbers names the numbers first, then the tip once.

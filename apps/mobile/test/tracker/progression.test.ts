@@ -11,6 +11,7 @@ import { groupRows } from '@/tracker/db/progressionHistory';
 import {
   computeProgressionTarget,
   learnStep,
+  offTarget,
   summarise,
   targetBadge,
   targetFill,
@@ -503,6 +504,12 @@ describe('first time everywhere (Option A, third review)', () => {
     const v = planRowView(parseWorkoutPlan({ targets: [t] })!.targets[0]);
     expect(v.showReason).toBe(true);
     expect(targetLine(v.line)).toBe('First time · find a weight for 8–12 reps');
+  });
+
+  it('R-1154: a card made with suggestions off says the sets and the range, with no badge and no reason', () => {
+    const t = offTarget(run(ex(), range(8, 12), [sess('2026-10-03', [[50, 12], [50, 12], [50, 12]])]));
+    const v = planRowView(parseWorkoutPlan({ targets: [t] })!.targets[0]);
+    expect([v.line.off, targetLine(v.line), targetBadge(v.line), v.showReason]).toEqual([true, '3 sets · 8–12 reps', null, false]);
   });
 
   it('the Home card can show pounds through the same line', () => {

@@ -16,6 +16,7 @@ import { goBack } from '@/lib/goBack';
 import { START_FAILED, runGuarded } from '@/lib/guardedAction';
 import { useLoad } from '@/lib/useLoad';
 import { countWord } from '@/lib/words';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { useSettings } from '@/store/settingsStore';
 import { color, space, type } from '@/theme/tokens';
 
@@ -24,10 +25,12 @@ import { ExerciseKgRow } from '@/tracker/components/ExerciseKgRow';
 import type { ProgressionTarget } from '@/tracker/engine/progression';
 import { getTodaysWorkoutWithTargets } from '@/tracker/services/coachTargets';
 import { getPlanNow, planLine, type PlanNow } from '@/tracker/services/planState';
+import { previousBoxFor, startPageLine } from '@/tracker/lib/kgTarget';
 import { doneToday } from '@/tracker/lib/todayLink';
 import { startMode, startShownWorkout } from '@/tracker/services/todayStart';
 import { showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import type { TodaySummary } from '@/types/models';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -44,6 +47,8 @@ interface Today {
 export default function TodayScreen() {
   const router = useRouter();
   const unitSystem = useSettings((s) => s.unitSystem);
+  const hasPlus = useMemberAccess().all;
+  const suggestNext = useTrackerPrefs((s) => s.suggestNext);
   // "Resume workout" only for a live workout — an edit of a past one is not "open" (as on Home).
   const resumes = useActiveWorkout(
     (s) => startMode({ active: s.active, editingSessionId: s.editingSessionId, pastLog: s.pastLog }) === 'resume',
@@ -108,6 +113,8 @@ export default function TodayScreen() {
   const week = plan && !plan.easy ? planLine(plan) : null;
   const has = today != null && today.planDayId != null && today.targets.length > 0;
   const done = doneToday(today);
+  // R-1154 (S12): with suggestions off the rows below show only sets and range, so the line says where the numbers are.
+  const rowsLine = startPageLine(countWord(today?.targets.length ?? 0, 'exercise'), previousBoxFor(hasPlus, suggestNext));
 
   return (
     <Screen
@@ -148,8 +155,8 @@ export default function TodayScreen() {
             </WholeWordsText>
             <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
               {done
-                ? `${today.today?.title ?? 'Done'}${today.today?.line ? ` · ${today.today.line}` : ''}. ${countWord(today.targets.length, 'exercise')}, pre-filled with your previous numbers.`
-                : `${countWord(today.targets.length, 'exercise')}, pre-filled with your previous numbers.`}
+                ? `${today.today?.title ?? 'Done'}${today.today?.line ? ` · ${today.today.line}` : ''}. ${rowsLine}`
+                : rowsLine}
             </Text>
             {week ? (
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{week}</Text>

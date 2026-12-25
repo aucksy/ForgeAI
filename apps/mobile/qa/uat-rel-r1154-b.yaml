@@ -1,0 +1,132 @@
+# Part UAT, R-1154 (25 Dec 2026), flow b, after flow a on the same phone. Part u1154 closed the app and opened it again
+# between the two (home screen, process killed, the app's icon), as part u951 does.
+#  1. The next workout (F352): flow a closed the tip of Pull Up. In a new workout, after the app was closed, the tip is
+#     still closed and its "i" is there.
+#  2. Part 3 (D4): Settings, "Suggest my next weight and reps" off. The two rows under it stay (D28). A new workout shows
+#     the previous numbers alone: "Previous 1,520 kg" (row 40 kg x 13, 13, 12), "to match", no "Target"; after set 1,
+#     set 2 keeps its own 13. Then the switch goes on again.
+# Types (R-364): happy path (off), negative (no Target on the card), edge (the app was closed), regression (the switch goes
+# back on). Unit tests: test/tracker/r1154TipClose.test.ts and r1154Switch.test.ts. A text drawn with no-break spaces is
+# read with "." for each space. Pictures rel-r1154-07..09-*.png.
+appId: com.mettleup.app
+---
+# As in xc-sub-reopened.yaml, for an app with no workout open.
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 120000
+    optional: true
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the next workout: the closed tip stays closed
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Start empty workout"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "pull up"
+      EX: "Pull Up"
+- scrollUntilVisible:
+    element:
+      id: "target-tip-open-Pull Up"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: "^Under 12 reps for 4 workouts.*"
+- takeScreenshot: rel-r1154-09-tip-stays-closed
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the switch off; both rows under it stay (D28)
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows only your previous numbers and your previous total[.].*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-card-weight-step-change"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-card-reps-to-aim-for-change"
+- takeScreenshot: rel-r1154-07-settings-off
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- a workout with the previous numbers alone
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Start empty workout"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "barbell row"
+      EX: "Barbell Row"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^TOTAL OF ALL SETS: Previous.1,520.kg$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^0.kg.done.· 1,520.kg.to.match$"
+- assertNotVisible: ".*Target.*"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Row set 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^520.kg.done.· 1,000.kg.to.match$"
+- takeScreenshot: rel-r1154-08-off-one-set
+# Set 2 keeps its own previous number after the tick: no suggestion.
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Barbell Row"
+      N: "2"
+      KG: "40"
+      REPS: "13"
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the switch on again
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "How the app picks your next weight"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      ID: "workout-prefs-suggest-next"
+# in-view: the step above brought the switch onto the screen
+- tapOn:
+    id: "workout-prefs-suggest-next"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Each exercise shows the weight and the reps to aim for[.]$"
+- runFlow: sub-back-to-tabs.yaml

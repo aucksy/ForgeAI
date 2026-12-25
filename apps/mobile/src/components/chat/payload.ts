@@ -39,6 +39,8 @@ export interface PlanTargetView {
   perSide?: boolean;
   /** No Target rule (distance work, timed cardio). */
   free?: boolean;
+  /** R-1154 (S8): suggestions were off in Settings: the line says the sets and the range only. */
+  off?: true;
 }
 
 export interface WorkoutPlanView {
@@ -198,6 +200,7 @@ export function parseWorkoutPlan(payload: unknown): WorkoutPlanView | null {
             ...(raw.each === true ? { each: true } : {}),
             ...(raw.perSide === true ? { perSide: true } : {}),
             ...(raw.free === true ? { free: true } : {}),
+            ...(raw.off === true ? { off: true as const } : {}),
           }
         : {}),
     });
