@@ -154,7 +154,8 @@ describe('D: the "Set type" sheet', () => {
     expect(done.indexOf('accessibilityLabel="Done"')).toBeLessThan(done.indexOf('<Icon name="close"'));
     // In step with the frozen shared sheet.
     const sheet = read('src/components/ui/Sheet.tsx');
-    for (const piece of ["maxHeight: '90%'", 'noteSheetClosed()', 'keyboardRoom(windowH, kb)', 'statusBarTranslucent', 'scrollEnabled={overflows}']) {
+    // R-1208: both note their closing through one hook (test/components/ui/sheetClock.test.ts holds what it does).
+    for (const piece of ["maxHeight: '90%'", 'useCountsAsSheet(visible)', 'keyboardRoom(windowH, kb)', 'statusBarTranslucent', 'scrollEnabled={overflows}']) {
       expect(sheet, piece).toContain(piece);
       expect(done, piece).toContain(piece);
     }

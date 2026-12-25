@@ -14,6 +14,7 @@ import type { TextInput as TextInputType } from 'react-native';
 import { TapSelectInput } from '@/components/TapSelectInput';
 import { Icon } from '@/components/ui';
 import { hitSlopFor } from '@/components/ui/a11y';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { shownToKg, weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { accentTint } from '@/theme/tint';
@@ -34,6 +35,7 @@ export function PlateCalcSheet({
   initialKg: number;
   onClose: () => void;
 }) {
+  useCountsAsSheet(visible);
   const units = useUnits();
   const unit = weightUnitOf(units);
   const [text, setText] = useState('');

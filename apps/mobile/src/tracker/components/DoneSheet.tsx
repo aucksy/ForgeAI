@@ -19,7 +19,7 @@ import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui';
-import { noteSheetClosed } from '@/components/ui/sheetClock';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
 import { keyboardRoom } from '@/lib/keyboardRoom';
@@ -50,20 +50,14 @@ export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onC
   const [contentH, setContentH] = useState(0);
   const overflows = contentH > viewH + 1;
 
+  useCountsAsSheet(visible);
   const wasVisible = useRef(visible);
   useLayoutEffect(() => {
     if (wasVisible.current && !visible) {
-      noteSheetClosed();
       Keyboard.dismiss();
     }
     wasVisible.current = visible;
   }, [visible]);
-  useLayoutEffect(
-    () => () => {
-      if (wasVisible.current) noteSheetClosed();
-    },
-    [],
-  );
 
   return (
     <Modal visible={visible} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>

@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { Icon } from '@/components/ui';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -66,6 +67,7 @@ export function MachineInUse({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  useCountsAsSheet(visible);
   return (
     // R-456: Android's Back still closes it (onRequestClose: the member's own phone gesture, never a stranger's tap).
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} onShow={popupBarsFollowLook} statusBarTranslucent>
