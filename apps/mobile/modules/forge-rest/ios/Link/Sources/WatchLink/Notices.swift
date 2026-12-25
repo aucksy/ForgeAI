@@ -121,7 +121,7 @@ struct NoticePage: Equatable, Sendable {
       switch notice.why {
       case .finished: words = (WatchWords.setWaiting, WatchWords.finishedOne(notice.set.label))
       case .weight: words = (WatchWords.weightNeeded, WatchWords.addTheWeight)
-      case .removed, nil: words = (WatchWords.setWaiting, WatchWords.deletedOnPhone)
+      case .removed, nil: words = (WatchWords.setNotAdded, WatchWords.deletedOnPhone)
       }
     case .noWorkout:
       words = (WatchWords.notSaved, WatchWords.workoutGone(numbers(notice)))
@@ -141,10 +141,10 @@ struct NoticePage: Equatable, Sendable {
       switch group[0].why {
       case .finished: words = (WatchWords.setsWaiting(count), WatchWords.finishedMany)
       case .weight: words = (WatchWords.weightNeeded, WatchWords.addTheWeights)
-      case .removed, nil: words = (WatchWords.setsWaiting(count), WatchWords.deletedMany)
+      case .removed, nil: words = (WatchWords.setsNotAdded(count), WatchWords.deletedMany)
       }
     case .noWorkout:
-      words = (WatchWords.setsNotSaved(count), WatchWords.workoutGoneMany)
+      words = (WatchWords.setsNotSaved(count), WatchWords.workoutGoneList)
     default:
       words = (WatchWords.setsNotSaved(count), WatchWords.logTheseSets)
     }

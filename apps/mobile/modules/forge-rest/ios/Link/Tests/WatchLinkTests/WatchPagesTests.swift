@@ -286,9 +286,9 @@ final class WatchPagesTests: XCTestCase {
     // The other answer arrives, and he taps before the page is drawn again.
     desk.tell(answers: [Make.answer(first.id, .unreadable), Make.answer(second.id, .kept)])
     desk.pages.ok()
-    XCTAssertEqual(desk.message?.title, "Set waiting on phone")
+    XCTAssertEqual(desk.message?.title, "Set not added")
     desk.pages.ok()
-    XCTAssertEqual(desk.message?.title, "Set waiting on phone")
+    XCTAssertEqual(desk.message?.title, "Set not added")
     desk.clock.pass(1000)
     desk.pages.ok()
     XCTAssertEqual(desk.engine.notices, [])

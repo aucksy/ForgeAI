@@ -130,7 +130,8 @@ final class WatchWordsTests: XCTestCase {
       WatchWords.nothingOpen, WatchWords.updatePhoneApp, WatchWords.workoutSavedReason, WatchWords.deletedOnPhone,
       WatchWords.addTheWeight, WatchWords.workoutGoneMany, WatchWords.logTheseSets, WatchWords.finishedMany,
       WatchWords.deletedMany, WatchWords.addTheWeights, WatchWords.alreadyLoggedMany, WatchWords.vitalsText,
-      WatchWords.vitalsSmall, WatchWords.tapThenTurn,
+      WatchWords.vitalsSmall, WatchWords.tapThenTurn, WatchWords.setNotAdded, WatchWords.workoutGoneList,
+      WatchWords.timerShowsHere,
     ]
     for text in all {
       let found = text.range(of: "\\b(last|today|volume|pr|prs|session)\\b", options: [.regularExpression, .caseInsensitive])

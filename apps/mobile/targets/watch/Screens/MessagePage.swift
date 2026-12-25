@@ -52,7 +52,8 @@ struct MessagePage: View {
     let needed = screen.c(30) + textHeight + withLink + withOK + 2 * screen.c(Look.bottom)
     let symbolFits = needed <= screen.room - screen.clockEnd / 2 + 0.01
     return VStack(spacing: 0) {
-      if face.symbol != .none && textLines <= 3 && symbolFits {
+      // A page with a list scrolls: without the symbol he sees one more set at once.
+      if face.symbol != .none && textLines <= 3 && symbolFits && face.list.isEmpty {
         Mark(
           tag: "symbol", name: face.symbol.rawValue, size: screen.c(26),
           color: face.symbol == .check ? paint.accent : paint.grey

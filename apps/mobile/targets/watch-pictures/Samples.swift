@@ -126,14 +126,14 @@ enum Samples {
     // The words and symbols of `NoticePage` in Notices.swift, which this small app does not hold.
     case "W34-three-sets-not-saved":
       return message(
-        .phoneOff, WatchWords.setsNotSaved(3), [WatchWords.workoutGoneMany],
+        .phoneOff, WatchWords.setsNotSaved(3), [WatchWords.workoutGoneList],
         list: [
           WatchWords.listLine(label: "Bench Press, set 2", numbers: "62.5 kg × 8"),
           WatchWords.listLine(label: "Bench Press, set 3", numbers: "62.5 kg × 7"),
           WatchWords.listLine(label: "Incline Dumbbell Press, set 1", numbers: "22.5 kg × 11"),
         ], ok: true)
     case "W35-removed-on-phone":
-      return message(.phone, WatchWords.setWaiting, [WatchWords.deletedOnPhone], ok: true)
+      return message(.phone, WatchWords.setNotAdded, [WatchWords.deletedOnPhone], ok: true)
     case "W36-weight-missing":
       return message(.phone, WatchWords.weightNeeded, [WatchWords.addTheWeight], ok: true)
 
@@ -149,7 +149,7 @@ enum Samples {
       return .news(NewsFace(title: WatchWords.newsTitle, lines: newsLines, ok: WatchWords.gotIt))
     case "W44-nothing-open-with-link":
       return message(
-        .phone, WatchWords.startAWorkout, [WatchWords.nothingOpen], link: WatchWords.showVitals)
+        .phone, WatchWords.startAWorkout, [WatchWords.timerShowsHere], link: WatchWords.showVitals)
 
     default:
       return nil
@@ -164,8 +164,8 @@ enum Samples {
   private static let lockText =
     "The watch app is part of Plus. It is free if your gym uses MettleUp. Keep logging on your phone."
   private static let newsLines = [
-    "Your watch can show heart rate and steps while you rest.",
-    "Phone away? The watch keeps your sets and sends them later.",
+    "See your heart rate and steps while you rest.",
+    "Phone away? Your sets are sent later.",
   ]
 
   /// 23 Dec 2025, one fixed moment.

@@ -168,9 +168,9 @@ grey, most 5 lines, one size on all these pages (never under 12 real points, nev
 | W23 | Not saved | This workout is no longer on your phone. Your set was 62.5 kg × 8. | Yes |
 | W24 | Already logged | You logged this set on your phone. It stays at 60 kg × 8. | Yes |
 | W25 | Set waiting on phone | You finished this workout. Open your phone to add Bench Press, set 3. | Yes |
-| (part B) | Set waiting on phone | You deleted this set on your phone. Open your phone to add it back. | Yes |
+| (part B) | Set not added | You deleted this set on your phone. Open your phone to add it back. | Yes |
 | (part B) | Weight needed | This set needs a weight. Add it on your phone. | Yes |
-| (part B) | 3 sets not saved | the page for more sets, section 8 | Yes |
+| (part B) | 3 sets not saved | the page for more sets, section 8, with no symbol | Yes |
 | W26 | the workout's name | All sets done. Tap Finish on your phone. / Add an exercise on your phone. | No |
 | W27 | Start a workout on your phone | Open MettleUp on your phone. Your rest timer shows up here. | No |
 | W28 | Phone not connected | Keep your phone near you with Bluetooth on. | No |
@@ -180,11 +180,11 @@ grey, most 5 lines, one size on all these pages (never under 12 real points, nev
 
 W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). W23, W24, W25, W29, the three pages marked "part B" and section 8: the member-words skill made them plainer than the first plan of `apple-watch-foundation`, design.md section 3 (24 Dec 2026, with Gemini): "Saved" stands only for a set that is in the workout, and each page says what he can do. "Saved on your watch" stays.
 
-**The link on a message page** (W44): under the text, gap 6, a dark button like "OK": "Turn on heart rate and steps" 14 B white, 40 high, corner 20, as wide as its words + 28; one line down to 12, else two lines and 44 high. No arrow.
+**The link on a message page** (W44): under the text, gap 6, a dark button like "OK": "Turn on heart rate and steps" 14 B white, 40 high, corner 20, as wide as its words + 28; one line down to 12, else two lines and 44 high. No arrow. With this button the text over it is only "Your rest timer shows up here.": the title says already to start on the phone.
 
-**The question** (W41): title "Heart rate and steps" 19 XB, down to 15; gap 4; "See both while you rest. Apple will ask you next."; gap 8; "Only one workout app can run on your watch."; gap 10 (shorter words and wider gaps since 25 Dec 2026: the page had 7 lines of text on 40 mm); one button "Continue", 176 × 40, corner 20, 16 B black on the accent. Both texts are M grey and have one size: the largest from 15 down to 12 real points that leaves 8 free under the button. When 12 is still too large (40 mm): the gaps 2, 3, 6; then the button 36 high; then 6 free under the button and the title smaller, down to 15. In the middle of the room; when it is short, the free room goes under the button first.
+**The question** (W41): title "Heart rate and steps" 19 XB, down to 15; gap 4; "See both while you rest. Apple will ask you next."; gap 8; "While you train, MettleUp stops other workout apps."; gap 10 (shorter words and wider gaps since 25 Dec 2026: the page had 7 lines of text on 40 mm); one button "Continue", 176 × 40, corner 20, 16 B black on the accent. Both texts are M grey and have one size: the largest from 15 down to 12 real points that leaves 8 free under the button. When 12 is still too large (40 mm): the gaps 2, 3, 6; then the button 36 high; then 6 free under the button and the title smaller, down to 15. In the middle of the room; when it is short, the free room goes under the button first.
 
-**The news** (W43): title 19 XB, down to 15; gap 5; two texts 14 M grey, 5 between them, both in one size; gap 8; "Got it" 110 × 40, accent. "Your watch can show heart rate and steps while you rest." / "Phone away? The watch keeps your sets and sends them later."
+**The news** (W43): title 19 XB, down to 15; gap 5; two texts 14 M grey, 5 between them, both in one size; gap 8; "Got it" 110 × 40, accent. "See your heart rate and steps while you rest." / "Phone away? Your sets are sent later."
 
 ## 4a. The calm look (24 Dec 2026; counts before section 4 for the 5 key screens)
 
@@ -282,10 +282,10 @@ One look. Look A and look B left the code: `SetFace.moved`, `EffortFace.moved`, 
 | Long name with both | Name two lines 16 / 12.5; gaps 9.5, 7, 16, 16 / 7, 5, 13, 13; boxes 44 / 33, number at most 28 c, Done 42 / 34 |
 | Rest | Name 17 / 14 B (two lines 15 / 12); 13 / 9; −15s and +15s (13, white) in circles of 38 / 34, 14 / 12 from the side, countdown 42 / 28 XB between them (10:00 and more 32 / 22); 24 / 18; "Next: ... ›" 16 / 14 B accent; 10.5 / 8.5; previous 14 / 12 M; 24 / 18; the steps in one line 14 / 12. The heart rate at the top left |
 | Rest over | "Rest over" 24 / 19 XB; 26 / 21; "Next" 15 / 12.5 B, or the name of another exercise 15 / 12 B; 12.2 / 9.8 (13 / 10 under a name); the numbers 32 / 25 XB; 13 / 11; previous 14 / 12 SB. "Warm-up" or "Drop set" stands in the place of "Next", and under the name of another exercise |
-| How hard was it? | "20 kg × 15" 14 / 12 SB; 7 / 5; the question 18 / 14.5 XB; 12 / 7; nine buttons in two equally wide lines, 4 and 5 as on the Android watch, 5.6 between them, all 38 high: 41.2 and 31.8 wide / 30.5 and 23.3 wide, number 17 / 12.5 B in one size; 6 / 4; "6 easy · 10 max" 13 / 12 SB; 12 / 7; Skip 84 × 32 / 66 × 24. The page stands 1.7 / 1.4 over the middle. The sums stand under this table |
+| How hard was it? | "20 kg × 15" 14 / 12 SB; 7 / 5; the question 18 / 14.5 XB; 12 / 7; nine buttons in two equally wide lines, 5 on top (6 to 8) and 4 under them (8.5 to 10: the numbers he taps most get the wide buttons), 5.6 between them, 38 / 34 high: 31.8 and 41.2 wide / 23.3 and 30.5 wide, number 17 / 12.5 B in one size; 6 / 4; "6 easy · 10 max" 13 / 12 SB; 12 / 7; Skip 84 × 32 / 66 × 28. The page stands 1.7 / 1.4 over the middle. The sums stand under this table |
 
 **The sums of "How hard was it?" with nine numbers (25 Dec 2026, B.24), in real points, letters to letters.** Made with our font file and the checks of `scripts/ci/watch_pictures.py` on a drawn page; no find on 40 and 46 mm. The real pictures (W12, W59, D12) are still to come.
-- 40 mm (162 × 197): from the clock digits (20.5) to the middle between the edge line and the glass (194.9) = 174.4. Rows: 10.1 + 4 + 10.4 + 7 + (38 + 5.6 + 38) + 4 + 10.1 + 7 + 24 = 158.2. Free: 6.7 over the page, 6.2 from Skip to the edge line. Width: 162 − 2 × 11.65 = 138.7; five buttons (138.7 − 4 × 5.6) / 5 = 23.3, with half of the gaps 28.9 × 43.6 for the finger. "6.5" and "9.5" are 18.9 and 18.8 wide, room 19.3.
+- 40 mm (162 × 197): from the clock digits (20.5) to the middle between the edge line and the glass (194.9) = 174.4. Rows: 10.1 + 4 + 10.4 + 7 + (34 + 5.6 + 34) + 4 + 10.1 + 7 + 28 = 154.2 (since B.26; before it, buttons 38 and Skip 24: 158.2). Free: 8.7 over the page, 8.2 from Skip to the edge line. Width: 162 − 2 × 11.65 = 138.7; five buttons (138.7 − 4 × 5.6) / 5 = 23.3, with half of the gaps 28.9 × 39.6 for the finger; the four of 8.5 to 10 are 30.5, for the finger 36.1 × 39.6. "6.5" and "9.5" are 18.9 and 18.8 wide, room 19.3.
 - 46 mm (208 × 248): 31.5 to 245.3 = 213.7. Rows: 11.8 + 7 + 13 + 12 + 81.6 + 6 + 10.9 + 12 + 32 = 186.2. Free: 12.1 and 11.2. Width: 208 − 2 × 13.2 = 181.6; five buttons 31.8, for the finger 37.4 × 43.6. "9.5" is 25.6 wide, room 27.8.
 - The other sizes, with an assumed end of the clock digits: free over and under on 41 mm 12.3 / 11.5, 42 mm 15.8 / 14.7, 44 mm 16.3 / 15.3, 45 mm 9.4 / 8.7, 49 mm 16 / 15.1. The tightest number stands on 45 mm: "6.5" 25.7 in 26.
 
@@ -431,10 +431,10 @@ An answer `noWorkout` or `unreadable` takes the set with its numbers out of the 
 
 | Kind | Title | Text over the list |
 |---|---|---|
-| `noWorkout` | 3 sets not saved | This workout is no longer on your phone. |
+| `noWorkout` | 3 sets not saved | This workout is no longer on your phone. These were your sets: |
 | `unreadable` | 3 sets not saved | Log these sets on your phone. |
 | `kept`, finished | 3 sets waiting on phone | You finished this workout. Open your phone to add these sets. |
-| `kept`, removed | 3 sets waiting on phone | You deleted these sets on your phone. Open your phone to add them back. |
+| `kept`, removed | 3 sets not added | You deleted these sets on your phone. Open your phone to add them back. |
 | `kept`, weight | Weight needed | These sets need a weight. Add it on your phone. |
 | `differs` | 3 sets already logged | You logged these sets on your phone. Their numbers stay the same. (the list has the phone's numbers) |
 

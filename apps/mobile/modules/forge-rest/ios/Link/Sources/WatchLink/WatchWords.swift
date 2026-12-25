@@ -79,12 +79,16 @@ enum WatchWords {
 
   static let alreadyLogged = "Already logged"
   static let setWaiting = "Set waiting on phone"
+  /// He deleted the row on the phone: "waiting" and "deleted" on one page cannot both be read as true.
+  static let setNotAdded = "Set not added"
   static let deletedOnPhone = "You deleted this set on your phone. Open your phone to add it back."
   static let weightNeeded = "Weight needed"
   static let addTheWeight = "This set needs a weight. Add it on your phone."
 
   // More sets on one page (section 8).
   static let workoutGoneMany = "This workout is no longer on your phone."
+  /// Over the list of his sets.
+  static let workoutGoneList = "This workout is no longer on your phone. These were your sets:"
   static let logTheseSets = "Log these sets on your phone."
   static let finishedMany = "You finished this workout. Open your phone to add these sets."
   static let deletedMany = "You deleted these sets on your phone. Open your phone to add them back."
@@ -99,9 +103,11 @@ enum WatchWords {
 
   static let vitalsTitle = "Heart rate and steps"
   static let vitalsText = "See both while you rest. Apple will ask you next."
-  static let vitalsSmall = "Only one workout app can run on your watch."
+  static let vitalsSmall = "While you train, MettleUp stops other workout apps."
   static let vitalsGoOn = "Continue"
   static let showVitals = "Turn on heart rate and steps"
+  /// Under "Start a workout on your phone" when that button stands there: the title says already to open the phone.
+  static let timerShowsHere = "Your rest timer shows up here."
   static let tapThenTurn = "Tap a box, turn the crown"
   static let newsTitle = "New on your watch"
   static let gotIt = "Got it"
@@ -134,6 +140,9 @@ extension WatchWords {
 
   /// "3 sets waiting on phone"
   static func setsWaiting(_ count: Int) -> String { "\(count) sets waiting on phone" }
+
+  /// "3 sets not added"
+  static func setsNotAdded(_ count: Int) -> String { "\(count) sets not added" }
 
   /// "3 sets already logged"
   static func setsAlreadyLogged(_ count: Int) -> String { "\(count) sets already logged" }

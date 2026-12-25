@@ -121,7 +121,7 @@ final class NoticesTests: XCTestCase {
     let page = try XCTUnwrap(NoticePage.first(of: wrist.engine.notices))
     XCTAssertEqual(page.ids, sets.map { $0.id })
     XCTAssertEqual(page.face.title, "3 sets not saved")
-    XCTAssertEqual(page.face.blocks, ["This workout is no longer on your phone."])
+    XCTAssertEqual(page.face.blocks, ["This workout is no longer on your phone. These were your sets:"])
     XCTAssertEqual(
       page.face.list,
       ["Bench Press, set 1: 60 kg × 8", "Bench Press, set 2: 62.5 kg × 8", "Bench Press, set 3: 65 kg × 8"])
@@ -158,7 +158,12 @@ final class NoticesTests: XCTestCase {
       page(without, set)?.blocks, ["You deleted this set on your phone. Open your phone to add it back."])
     var heavy = set
     heavy.w = 60
-    XCTAssertEqual(page(without, heavy)?.title, "Set waiting on phone")
+    XCTAssertEqual(page(without, heavy)?.title, "Set not added", "a deleted row does not wait")
+    let two = [set, heavy].enumerated().map { index, one in
+      Notice(set: one, answer: Make.answer("\(index)", .kept), why: .removed)
+    }
+    XCTAssertEqual(NoticePage.first(of: two)?.face.title, "2 sets not added")
+    XCTAssertEqual(page(answers([set], .kept, in: closed), set)?.title, "Set waiting on phone")
     XCTAssertEqual(
       page(answers([set], .kept, in: closed), set)?.blocks,
       ["You finished this workout. Open your phone to add Bench Press, set 1."])
