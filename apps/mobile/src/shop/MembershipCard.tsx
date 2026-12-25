@@ -300,7 +300,11 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const ageWords = shown?.keptAt != null ? keptLine(shown.keptAt, Date.now(), clockTime) : null;
   if (ageWords != null) lineRoom.current = ageRoom(ageWords);
   const age = place.ageLine === 'words' ? ageWords : null;
-  const panels = membershipPanels({ shown: shownKind, member: shown?.answer.ok === true, pass: shown?.answer.ok === true && shown.answer.pass != null });
+  const panels = membershipPanels({
+    shown: shownKind,
+    member: shown != null && shown.answer.ok,
+    pass: shown != null && shown.answer.ok && !!shown.answer.pass,
+  });
 
   // R-1287: nothing kept and no answer yet: a grey card holds the place above "Check in".
   if (place.card === 'grey') {
