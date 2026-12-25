@@ -1,62 +1,36 @@
 {
   "id": "R-1294",
-  "title": "Each refused sign-in on the welcome says what to do there, and shows the erase link",
-  "lane": "standard",
-  "family": "a refused sign-in that names a page the member cannot open",
-  "findings": [
-    "proof check of the finished changes, 25 Dec 2026, find 1 (saved-data-safe: the refusal names what the member can do on that screen)",
-    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx"
-  ],
-  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "title": "Three small rule changes: sister places in a plan, two push questions become remarks, a run in two fault rows is refused",
+  "lane": "full",
+  "family": "a check asked a question that the robot answers itself; a fault of the log was seen only on main",
+  "findings": [],
+  "approved_by": "\"So yes to all three for number 5.\" (25 Dec 2026, 21:26 IST, chat Needs you)",
   "status": "active",
-  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "session_id": "",
   "dark": false,
-  "file_boundary": [
-    "docs/changes/R-1294.json",
-    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
-    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
-    "apps/mobile/src/onboarding/components/EraseForAnother.tsx",
-    "apps/mobile/test/onboarding/r1057SignIn.test.ts",
-    "openspec/changes/saved-data-safe/tasks.md"
-  ],
-  "screens": [
-    "Welcome: phone number form, the Google button under it",
-    "Welcome: old start view, Continue with Google"
-  ],
-  "neighbour_screens": [
-    "Welcome: sign-in screen (Google, Apple)",
-    "Welcome: Sign in to back up, after a join"
-  ],
-  "touches": [
-    "words"
-  ],
-  "iphone": {
-    "machine_tag": "shared",
-    "tag": "shared",
-    "why": "one welcome part in shared TypeScript; where the button shows, both phones get the same words and link",
-    "parity": "",
-    "real_iphone": []
-  },
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Every button that can be refused because the phone holds another person's data. Welcome: 1. Continue with Google on the sign-in screen: right already. 2. Continue with Apple on the sign-in screen (iPhone): right already, same code. 3. The phone number form: right already. 4. Sign in as (the account of this phone): Google and Apple run the code of 1 and 2, a number opens 3: right. 5. Continue with Google under the phone form: showed the Settings words with no link: repaired. 6. Continue with Google on the old start view: the same part as 5: repaired. 7. Sign in to back up, after a join (number and Google): the Settings words stay and no erase link shows, as decided, because the erase would take the new join too. 8. The proof of a gym join signs in by itself: a refusal never stops the join, and one note says that the backup is not on. Settings: Google, Apple and number keep the Settings words, which are right there. Not the welcome, not repaired here: the phone number form of the Welcome back page on a phone restored from Android's backup uses the Settings part; its ways out are Back and Use without an account. Known small case: refused by number and then by Google on one page shows the line two times, until the next sign-in"
+      "evidence": "openspec/changes/only-red-again/proposal.md; places of the two questions: flows_to_check.py --gate, changed_words_guard.py, ci.yml, docs/LANDING.md"
     },
     "G1_design": {
       "done": true,
-      "evidence": "no new screen and no new words: the sentence and the link that the sign-in screen and the phone form have. Old: \"... To use a different account, first erase this phone in Settings ...\". New: \"This phone has another person’s workouts. Sign in with that person’s account, or erase this phone below to use a different account.\" with the erase link under it"
+      "evidence": "openspec/changes/only-red-again/tasks.md part 2"
     },
     "G2_goldfish": {
       "done": false,
       "evidence": ""
     },
     "G3_tests_first": {
-      "done": true,
-      "evidence": "r1057SignIn.test.ts: 1 of 46 red on the old code, 46 of 46 green after. No phone step: the made-up Google answer of a test build is read by the sign-in screen only, and this button asks the real account"
+      "done": false,
+      "evidence": ""
     },
     "G4_build": {
-      "done": true,
-      "evidence": "this commit"
+      "done": false,
+      "evidence": ""
     },
     "G5_review": {
       "done": false,
