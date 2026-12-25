@@ -22,6 +22,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -294,8 +296,88 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun permissionAlarmsOnly() = both(
     "09b-permission-alarms",
-    Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", words = mapOf("step" to "3 of 3")),
+    Shot(
+      idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", whole = listOf("title", "reason"), onGlass = listOf("title", "reason"),
+      words = mapOf("step" to "3 of 3", "title" to "Alerts on time", "reason" to "Turn on Alarms & reminders so the buzz is not late."),
+    ),
   )
+
+  /**
+   * R-1274: what [read] finds in the nodes of a page that is drawn into the picture [name]: [merged] = as a finger and a
+   * screen reader meet them, else each part on its own.
+   */
+  private fun <T : Any> nodesOf(name: String, merged: Boolean, read: (SemanticsNode) -> T?, content: @Composable () -> Unit): List<T> {
+    var found = emptyList<T>()
+    captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
+      val root = LocalView.current as RootForTest
+      Box(Modifier.onGloballyPositioned { found = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged).mapNotNull(read) }) { content() }
+    }
+    return found
+  }
+
+  /** The tags of the parts of a page. */
+  private fun tagsOf(name: String, content: @Composable () -> Unit): List<String> =
+    nodesOf(name, merged = false, read = { it.config.getOrNull(SemanticsProperties.TestTag) }, content = content)
+
+  /** One of the four questions, bright or dim. */
+  @Composable
+  private fun Question(page: String, ambient: Boolean) = WatchScreen(
+    idle,
+    132.0,
+    HeartRate.Status.READING,
+    hrAllowed = page != "heart-rate",
+    ambient = ambient,
+    now = now,
+    askHeartRate = page == "heart-rate",
+    askAlerts = page == "alerts" || page == "alarms",
+    alertsAlarmOnly = page == "alarms",
+    askStep = if (page == "steps") null else "2 of 3",
+    askSteps = page == "steps",
+  )
+
+  /** R-1274, V7: the third question has a clock; the second one keeps its name and its bell. */
+  @Test fun theThirdQuestionHasItsOwnPicture() {
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      TextFit.shown.clear()
+      val alerts = tagsOf("23-picture-alerts$dim") { Question("alerts", ambient) }
+      assertEquals("${size.name}$dim: the title of the second question", "Rest alerts", TextFit.shown["title"])
+      assertTrue("${size.name}$dim: the second question has a bell: $alerts", "bellIcon" in alerts && "clockIcon" !in alerts)
+      val alarms = tagsOf("23-picture-alarms$dim") { Question("alarms", ambient) }
+      assertTrue("${size.name}$dim: the third question has a clock and no bell: $alarms", "clockIcon" in alarms && "bellIcon" !in alarms)
+    }
+  }
+
+  /**
+   * R-1274, V8: a wet finger near the line between the two buttons. Each has its own finger area, 48 dp high, and the two do
+   * not lie over each other. The dim page takes no tap at all.
+   */
+  @Test fun fingerAreasDoNotOverlap() {
+    val dp = size.px / size.dp.toFloat()
+    // The words of each part that takes a tap, and where a finger meets it.
+    val areas = { node: SemanticsNode ->
+      if (node.config.getOrNull(SemanticsActions.OnClick) == null) {
+        null
+      } else {
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } to node.touchBoundsInRoot
+      }
+    }
+    for (page in listOf("heart-rate", "alerts", "alarms", "steps")) {
+      val name = "${size.name}-24-finger-$page"
+      val found = nodesOf("24-finger-$page", merged = true, read = areas) { Question(page, ambient = false) }.toMap()
+      val first = if (page == "alarms") "Open settings" else "Allow"
+      assertEquals("$name: the two buttons", setOf(first, "Not now"), found.keys)
+      val upper = found.getValue(first)
+      val lower = found.getValue("Not now")
+      for ((words, area) in found) {
+        assertTrue("$name: the finger area of \"$words\" is only ${area.height / dp} dp high", area.height / dp >= 47.5f)
+        assertTrue("$name: the finger area of \"$words\" $area leaves the glass", area.top >= 0f && area.bottom <= size.px)
+      }
+      assertTrue("$name: the finger areas lie over each other: $upper and $lower", upper.bottom <= lower.top + 1f)
+      val dim = nodesOf("24-finger-$page-ambient", merged = true, read = areas) { Question(page, ambient = true) }
+      assertTrue("$name: the dim page takes a tap: $dim", dim.isEmpty())
+    }
+  }
 
   @Test fun allSetsDoneResting() = both(
     "x10-all-sets-done-resting",
