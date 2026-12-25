@@ -186,7 +186,7 @@ jobs:
           import json
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof']
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof', 'gymNote']
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
