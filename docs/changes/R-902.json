@@ -57,6 +57,21 @@
       "date": "2026-12-05",
       "run": "https://github.com/aucksy/ForgeAI/actions/runs/47398303573 (macos-15 + Xcode 26, iOS 26.2 iPhone 17 Pro Max; 47394581374 never got a macos-26 Mac)",
       "what": "Try 5, cause not proven. A1 (real onboarding) PASSED: the pinned-button fix worked. The sample was in the app's Documents (63 KB, listed). A2 tapped 'Choose Hevy file' and for 2 minutes NOTHING happened: no file picker (so the sample branch was taken, or the tap was lost), no import preview, no error line (step-005 picture: the plain 'Import from Hevy' page). Everything after needs the import, so B, C, C2, D2 failed; D1 and D3 passed (ios-s8-gym is a usable real picture, no Demo data bar; ios-s5-muscles is empty without history). The flow and the logs cannot tell 'tap lost' from 'branch ran and stopped silently', because the sample branch writes no log line. Loop stopped by the coordinator after 5 runs with no App Store picture; no new run until he decides."
+    },
+    {
+      "date": "2026-12-22",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/51041521618",
+      "what": "GREEN (branch build/ios-keyboard-row, only ios-store-shots, wait 0): the import (A2) works and all 8 pictures came out at 1320x2868. Green but not all usable: the flow ticked 6 of 13 sets, so the finish said 'Lighter than previous' and still passed."
+    },
+    {
+      "date": "2026-12-23",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/51352721241",
+      "what": "NOT green (branch lab/previous-words; the run was cancelled and its job 'ios / checks (launch)' is red: 'ios-store-shots failed (step store_shots)'). The real 48-minute wait ran and A1, A2, B, C and D2 passed, giving pictures 1, 2, 3, 4 and 6 at 1320x2868. The try-out mode skipped C2, D1 and D3, so pictures 5, 7 and 8 were missing and the step went red."
+    },
+    {
+      "date": "2026-12-25",
+      "run": "(state of the 8 pictures of 22-23 Dec, read by the R-902 helper; no new run)",
+      "what": "NOT ready to upload. 1 logging and 2 record: new capture needed (numbers sit too high in ticked boxes, F472, since fixed in the code). 3 chart: good, grey signal dots; new capture so the set matches. 4 finish: good (1h, 13 sets, +287 kg), same. 5 muscles: good, but from the 6-set workout, same. 6 up next: 'From Hevy' (Apple 2.3.7) and the 'not saved in an account' card; repaired in the flow. 7 history: 11 min and 6 sets, needs the 48-minute run. 8 gym: good, same. No Demo data bar and no real gym or person in any. Repairs in this change: ios-store-a2.yaml, ios-store-c.yaml, the ios.yml input store_parts with a clean status bar, 3 new tests; NOT yet run on an iPhone. Cause of try 5: suspected a lost tap, not proven. In plan_next, step 2 is now built and steps 1 and 3 are out of date."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
@@ -84,6 +99,7 @@
     "apps/mobile/test/tracker/storeSample.test.ts",
     "scripts/ci/store_sample_guard.py",
     "scripts/ci/test_r902_store_sample_guard.py",
+    "scripts/ci/test_ios_store_pictures.py",
     ".github/workflows/ci.yml",
     ".github/workflows/ios-release.yml"
   ],

@@ -11,6 +11,21 @@ appId: com.mettleup.app
     visible: "Choose Hevy file"
     timeout: 30000
 - tapOn: "Choose Hevy file"
+# Try 5 (run 47398303573): nothing changed after this tap, and the run could not say why. While the file is read the
+# button says "Reading..." and a bad file shows a red line, so the picture below tells a lost tap (the button still
+# says "Choose Hevy file") from a read that hangs. A lost tap is tapped once more.
+# in-view: the import preview's own line, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-s0-after-pick
+# in-view: the button does not move when a tap is lost.
+- runFlow:
+    when:
+      visible: "Choose Hevy file"
+    commands:
+      - tapOn: "Choose Hevy file"
 # ---------------------------------------------------------------- the import
 # in-view: the import preview's own line, at the top of the page just opened.
 - extendedWaitUntil:
@@ -70,6 +85,9 @@ appId: com.mettleup.app
     optional: true
 - scrollUntilVisible:
     element: "More for From Hevy"
+    # Centred: at the page's end the button counted as visible under the tab bar, so the tap missed the menu and the
+    # folder kept its name (runs 51041521618 and 51352721241).
+    centerElement: true
     timeout: 20000
     optional: true
 - tapOn:
@@ -77,6 +95,11 @@ appId: com.mettleup.app
     optional: true
 - tapOn:
     text: "Rename folder"
+    optional: true
+# in-view: the name box is a sheet over the page.
+- extendedWaitUntil:
+    visible: "Save name"
+    timeout: 10000
     optional: true
 - runFlow:
     when:
@@ -128,6 +151,11 @@ appId: com.mettleup.app
     start: 50%, 30%
     end: 50%, 80%
     duration: 800
+# "Your workouts are not saved in a MettleUp account yet" (SafekeepNudgeCard) has no place in a store picture: hide it
+# with its own button. No other notice comes that day.
+- tapOn:
+    id: "safekeep-nudge-card-hide"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 # Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
@@ -141,4 +169,7 @@ appId: com.mettleup.app
       # in-view: the tab bar's strip would sit right above the tabs, always on screen.
       - assertNotVisible: "Demo data"
       - assertNotVisible: ".*MettleUp Plus.*"
+      # in-view: both sat on this same top part of the tab in the 22 and 23 Dec pictures. Apple 2.3.7: no other app's name.
+      - assertNotVisible: "(?s).*not saved in a MettleUp account.*"
+      - assertNotVisible: "(?s)Up next.*Hevy.*"
       - takeScreenshot: ios-s6-up-next

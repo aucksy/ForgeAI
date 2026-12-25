@@ -44,6 +44,10 @@ on:
         description: "ios-store-shots only (R-902): minutes the open workout waits before it is finished (a real-length workout). 0 = no wait."
         required: false
         default: '48'
+      store_parts:
+        description: "ios-store-shots only (R-902): the picture parts to run, comma separated: b,c,c2,d1,d2,d3 (c and c2 need b). The set-up (a1, a2, picture ios-s6) always runs. Empty = all."
+        required: false
+        default: ''
       mac:
         description: "R-902: the Mac to run on. Empty = macos-26 (as always). macos-15 = when GitHub has no macos-26 free (runs 47381682810, 47394581374 were never picked up); the newest Xcode 26 on it is selected."
         required: false
@@ -1163,6 +1167,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         env:
           STORE_WAIT_MIN: ${{ inputs.store_wait_min || '48' }}
+          STORE_PARTS: ${{ inputs.store_parts }}
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
           . "$RUNNER_TEMP/save_tree.sh"
@@ -1180,6 +1185,21 @@ jobs:
             return $rc
           }
           skipped() { grep -q "^try-out: skipped " "$OUT/maestro-$1.log" 2>/dev/null; }
+          # R-902: a failed part can run again alone on the kept app (input store_parts); the set-up always runs.
+          parts=$(printf '%s' "${STORE_PARTS:-}" | tr -d ' ')
+          [ -n "$parts" ] || parts=b,c,c2,d1,d2,d3
+          for p in $(printf '%s' "$parts" | tr ',' ' '); do
+            case "$p" in b|c|c2|d1|d2|d3) ;; *) echo "::error::store_parts: '$p' is not one of b,c,c2,d1,d2,d3"; exit 1 ;; esac
+          done
+          case ",$parts," in *,c,*|*,c2,*)
+            case ",$parts," in *,b,*) ;; *) echo "::error::store_parts: c and c2 need the workout b starts: name b too"; exit 1 ;; esac ;;
+          esac
+          # c2 shows today's finished workout, so it brings c with it.
+          case ",$parts," in *,c,*) ;; *,c2,*) parts="$parts,c" ;; esac
+          wanted() { case "$1" in ios-store-a*) return 0 ;; esac; case ",$parts," in *",${1#ios-store-},"*) return 0 ;; esac; return 1; }
+          # A store picture's status bar: full signal and a full battery that is not charging.
+          xcrun simctl status_bar "$UDID" override --time "9:41" --wifiBars 3 --cellularMode active --cellularBars 4 \
+            --batteryState discharging --batteryLevel 100 || true
           bad=0
           # Fail-soft (try 4): every picture part runs on its own and keeps its picture, or its failure screen
           # and log, so one bad step never loses the others. Only the finish (C) needs B's open workout.
@@ -1195,18 +1215,21 @@ jobs:
           else
             bad=1
           fi
-          if run ios-store-b; then
+          if ! wanted ios-store-b; then
+            echo "left out: ios-store-b (store_parts $parts)"
+          elif run ios-store-b; then
             # TF-300: a skipped B opened no workout, so there is nothing to wait for.
-            if ! skipped ios-store-b; then
+            if wanted ios-store-c && ! skipped ios-store-b; then
               echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
               sleep $(( STORE_WAIT_MIN * 60 ))
             fi
-            run ios-store-c || bad=1
+            if wanted ios-store-c; then run ios-store-c || bad=1; fi
           else
             bad=1
             echo "::error::ios-store-b failed: the finish picture (ios-store-c) is skipped, it needs B's open workout"
           fi
           for part in ios-store-c2 ios-store-d1 ios-store-d2 ios-store-d3; do
+            wanted "$part" || { echo "left out: $part (store_parts $parts)"; continue; }
             run "$part" || bad=1
           done
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
@@ -1218,6 +1241,7 @@ jobs:
             ios-s7-history:ios-store-c2 ios-s8-gym:ios-store-d3; do
             p=${pair%%:*}; f=${pair#*:}
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"
+            elif ! wanted "$f"; then echo "left out $p: $f is not in store_parts"
             elif skipped "$f"; then echo "skipped $p: $f did not run in this try-out"
             else echo "::error::missing picture $p"; bad=1; fi
           done

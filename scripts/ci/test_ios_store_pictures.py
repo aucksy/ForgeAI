@@ -50,7 +50,7 @@ def script():
     raise AssertionError("no store_shots step in ios.yml")
 
 
-def run(skip=(), lost=()):
+def run(skip=(), lost=(), parts=""):
     """The step with some flows skipped by the try-out and some pictures lost by a flow that ran."""
     cases = "\n".join("    %s) for p in %s; do case \" $LOST \" in *\" $p \"*) ;; *) echo x > \"$OUT/shots/$p.png\" ;; "
                       "esac; done ;;" % (f, " ".join(ps)) for f, ps in TAKES.items() if ps)
@@ -66,6 +66,7 @@ def run(skip=(), lost=()):
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(STAND_INS % cases + script())
         env = dict(os.environ, OUT=out, RUNNER_TEMP=out, GITHUB_WORKSPACE=out, HOME=out, UDID="u", STORE_WAIT_MIN="48",
+                   STORE_PARTS=parts,
                    SKIP=" ".join(skip), LOST=" ".join(lost), TRYOUT_FLOWS="x" if skip else "")
         r = subprocess.run([shutil.which("bash"), "step.sh"], cwd=d, env=env, capture_output=True, text=True,
                            encoding="utf-8", timeout=60)
@@ -104,6 +105,27 @@ class StorePictures(unittest.TestCase):
             self.assertNotIn("none", line)
         with open(IOS_YML, encoding="utf-8") as f:
             self.assertIn('case " ${TRYOUT_KEEP:-} " in', f.read())  # the maestro wrapper reads that list
+
+    def test_a_failed_part_runs_alone_after_the_set_up(self):
+        rc, log = run(parts="d2")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(re.findall(r"^ok      (ios-store-\S+)", log, re.M), ["ios-store-a1", "ios-store-a2", "ios-store-d2"])
+        self.assertNotIn("WAITED", log)
+        rc, log = run(parts="d2", lost=["ios-s3-chart"])
+        self.assertEqual(rc, 1, log)
+        self.assertEqual(re.findall(r"missing picture (\S+)", log), ["ios-s3-chart"])
+
+    def test_c2_brings_the_finish_and_its_wait(self):
+        rc, log = run(parts="b, c2")
+        self.assertEqual(rc, 0, log)
+        self.assertIn("WAITED 2880", log)
+        self.assertIn("ok      ios-store-c\n", log)
+
+    def test_a_wrong_or_lonely_part_is_refused(self):
+        for parts in ("x", "c", "c2,d1"):
+            rc, log = run(parts=parts)
+            self.assertEqual(rc, 1, log)
+            self.assertNotIn("ok      ios-store-a1", log)
 
     def test_the_step_names_the_right_flow(self):
         for flow, pics in TAKES.items():

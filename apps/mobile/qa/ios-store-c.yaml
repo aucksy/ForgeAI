@@ -18,17 +18,65 @@ appId: com.mettleup.app
 - tapOn:
     text: "Add set"
     index: 0
-# Every other set, top to bottom.
+# Every other set (12), top to bottom, then back up for any set the way down passed by.
 - repeat:
-    times: 24
+    times: 20
     commands:
       - scrollUntilVisible:
           element: 'Mark .* complete'
           centerElement: true
           timeout: 8000
           optional: true
+      # Run 51041521618: a tick hidden under the top bar still counts as visible, so 18 rounds tapped the bar and the
+      # finish said "6 sets, lighter than previous". As ios-full-workout.yaml: only a tick below the top bar's line.
+      # in-view: the tick was scrolled to just above.
+      - runFlow:
+          when:
+            notVisible:
+              text: 'Mark .* complete'
+              below: 'This workout so far: .*'
+          commands:
+            - swipe:
+                start: "50%, 40%"
+                end: "50%, 62%"
+                duration: 800
       - tapOn:
           text: 'Mark .* complete'
+          below: 'This workout so far: .*'
+          index: 0
+          optional: true
+          waitToSettleTimeoutMs: 300
+      - runFlow: sub-ios-inuse-close.yaml
+      - tapOn:
+          text: "Skip rest"
+          optional: true
+          waitToSettleTimeoutMs: 300
+- repeat:
+    while:
+      notVisible: "^Barbell Bench Press$"
+    times: 8
+    commands:
+      - scrollUntilVisible:
+          element: 'Mark .* complete'
+          direction: UP
+          timeout: 8000
+          optional: true
+      # Run 51041521618: a tick hidden under the top bar still counts as visible, so 18 rounds tapped the bar and the
+      # finish said "6 sets, lighter than previous". As ios-full-workout.yaml: only a tick below the top bar's line.
+      # in-view: the tick was scrolled to just above.
+      - runFlow:
+          when:
+            notVisible:
+              text: 'Mark .* complete'
+              below: 'This workout so far: .*'
+          commands:
+            - swipe:
+                start: "50%, 40%"
+                end: "50%, 62%"
+                duration: 800
+      - tapOn:
+          text: 'Mark .* complete'
+          below: 'This workout so far: .*'
           index: 0
           optional: true
           waitToSettleTimeoutMs: 300
@@ -78,4 +126,7 @@ appId: com.mettleup.app
     commands:
       # in-view: the same title, nothing scrolled since.
       - assertVisible: "Workout complete"
+      # in-view: the orange card under the title. A workout with sets left out reads "Lighter than previous": not a
+      # store picture (run 51041521618 passed with one).
+      - assertVisible: "(?s).*more than previous.*"
       - takeScreenshot: ios-s4-finish
