@@ -7,15 +7,17 @@
  * touching the members who are on it.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useCan } from '../../auth/AuthProvider';
 import { useCrm } from '../../store';
 import { formatDay } from '../../logic/dates';
 import { computeEndDate } from '../../logic/membership';
 import { formatINR, parseCount, parseRupeeInput } from '../../logic/money';
+import { durationLabel } from '../../logic/planLength';
 import { starterPlans } from '../../data/demo';
 import { t } from '../../lang/lang';
+import { planEditPatch } from '../../logic/ownChanges';
 import { cleanTrainer, isPtPlan, PT_MAX_SESSIONS, ptPlanLine } from '../../logic/pt';
 import type { DurationUnit, Plan, PlanDraft } from '../../types';
 import {
@@ -248,12 +250,6 @@ function PlanRow({
   );
 }
 
-function durationLabel(unit: DurationUnit, count: number): string {
-  if (unit === 'day') return count === 1 ? t('1 day') : t('{n} days', { n: count });
-  if (count === 12) return t('12 months (1 year)');
-  return count === 1 ? t('1 month') : t('{n} months', { n: count });
-}
-
 function PlanSheet({
   editing,
   nextSortOrder,
@@ -278,6 +274,8 @@ function PlanSheet({
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // R-1204: the details an earlier tap on "Save plan" sent from this open form (planEditPatch).
+  const tried = useRef<(keyof PlanDraft)[]>([]);
 
   const submit = async () => {
     const trimmed = name.trim();
@@ -323,8 +321,13 @@ function PlanSheet({
     setSaving(true);
     setError(null);
     try {
-      if (editing) await updatePlan(editing.id, draft);
-      else await createPlan(draft);
+      if (editing) {
+        // owner-forms-own-fields (R-1204): a save sends only what this person changed (`editing` is the plan as it was
+        // when the form opened). Nothing changed: nothing is sent.
+        const patch = planEditPatch(editing, draft, tried.current);
+        tried.current = Object.keys(patch) as (keyof PlanDraft)[];
+        if (Object.keys(patch).length > 0) await updatePlan(editing.id, patch);
+      } else await createPlan(draft);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not save this plan. Please try again.'));

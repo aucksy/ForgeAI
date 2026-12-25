@@ -8,6 +8,7 @@ import { endingSoon } from './audience';
 import { addDays, dateISOFromEpoch, formatDayShort, type DateISO } from './dates';
 import { weekdayOf } from './messageWords';
 import { formatINR, sumPaise } from './money';
+import { newMembers } from './ownerNumbers';
 import type { MemberView } from '../types';
 import type { CrmSnapshot } from '../data/adapter';
 
@@ -52,7 +53,7 @@ export function weekNumbers(
     to,
     collectedP: sumPaise(s.payments.filter((p) => !p.voided && inRange(p.paidOn, from, to)).map((p) => p.amountP)),
     plansSold: s.memberships.filter((m) => !m.cancelled && !m.importId && m.createdAt > 0 && inRange(dateISOFromEpoch(m.createdAt), from, to)).length,
-    newMembers: s.members.filter((m) => m.joinedOn && inRange(m.joinedOn, from, to)).length,
+    newMembers: newMembers(s.members, { from, to }).length, // R-1202: the rule of Today's numbers (archived left out)
     checkIns: s.visits.filter((v) => inRange(v.visitedOn, from, to)).length,
     enquiries: (s.enquiries ?? []).filter((e) => e.createdAt > 0 && inRange(dateISOFromEpoch(e.createdAt), from, to)).length,
     duesP: sumPaise(dues.map((v) => v.dueNowP)),
@@ -67,7 +68,7 @@ export function weekSummaryText(gymName: string, n: WeekNumbers): string {
   const people = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return [
     `${name}: last week (${formatDayShort(n.from)} to ${formatDayShort(n.to)})`,
-    `Money collected: ${formatINR(n.collectedP)}`,
+    `Fees collected: ${formatINR(n.collectedP)}`,
     `Plans sold: ${n.plansSold}`,
     `New members: ${n.newMembers}`,
     `Check-ins: ${n.checkIns}`,

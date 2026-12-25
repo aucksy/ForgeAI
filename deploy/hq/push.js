@@ -322,13 +322,13 @@ export const RUN_STALE_MS = 90_000;
  * Send what is due. Never throws. -> { skipped?: why } or { jobs, sent, dead, failed, left }.
  * `left`: true when the run stopped at its call budget with more perhaps to send.
  */
-export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0 } = {}) {
+export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0, claimMs = CLAIM_MS } = {}) {
   const started = now();
   if (runningSince && started - runningSince < RUN_STALE_MS) return { skipped: 'busy' };
   if (runningSince) console.warn('[push] the last run never finished; starting again');
   runningSince = started;
   try {
-    return await runOnce(env, fetchImpl, now, spent);
+    return await runOnce(env, fetchImpl, now, spent, claimMs);
   } catch (e) {
     console.error('[push] run failed', e instanceof Error ? e.message : 'error');
     return { skipped: 'error' };
@@ -337,7 +337,7 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
   }
 }
 
-async function runOnce(env, fetchImpl, now, spent = 0) {
+async function runOnce(env, fetchImpl, now, spent, claimMs) {
   const started = now();
   let late = false;
   if (!env.FCM_SERVICE_ACCOUNT) {
@@ -370,7 +370,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
   const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false, ...(fresh ? { fresh } : {}) }; // fresh: pushHealth.js
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send`;
   let refused = false;
-  while (budget >= 3 && !(late = now() - started > CLAIM_MS)) {
+  while (budget >= 3 && !(late = now() - started > claimMs)) {
     const max = Math.min(100, budget - 2); // one call to ask, one to drop dead addresses
     let page;
     try {
@@ -520,20 +520,54 @@ async function sendNotes(env, fetchImpl, token, url, budget) {
 
 // ------------------------------------------------------------------ POST /push/run
 
+const KICK_MS = 3000;
 let lastKick = 0;
+let lateDue = 0; // when the run starts that waits for the end of the 3 seconds
 /** Tests only. */
 export function resetKick() {
   lastKick = 0;
+  lateDue = 0;
 }
 
-/** "Something was just sent": run now (at most once every 3 seconds). Answers at once. */
+/**
+ * F402: one run. When another run is still going, that one may have read the notes before this one was written: wait
+ * 3 seconds and try once more. Still busy then: the run of the next minute sends it. The time that was waited since
+ * `asked` goes off the time to claim notes, so a run ends before Cloudflare stops it.
+ */
+async function runSoon(env, deps, now, wait, asked) {
+  const run = (at) => runPush(env, { ...deps, claimMs: CLAIM_MS - (at - asked) });
+  let at = now();
+  let out = await run(at);
+  if (out.skipped === 'busy') {
+    await wait(KICK_MS);
+    at = now();
+    out = await run(at);
+  }
+  await notePushRun(env, out, at);
+}
+
+/**
+ * "Something was just sent": run now (at most once every 3 seconds). Answers at once. A call that comes sooner is not
+ * lost (F402): one more run starts when the 3 seconds are over, for all the calls that came in between.
+ */
 export function handlePushKick(request, env, ctx, deps = {}) {
   if (request.method !== 'POST') return new Response('Not found', { status: 404 });
-  const t = (deps.now || Date.now)();
-  if (t - lastKick >= 3000) {
+  const now = deps.now || Date.now;
+  const wait = deps.wait || ((ms) => new Promise((done) => setTimeout(done, ms)));
+  const canWait = Boolean(ctx && typeof ctx.waitUntil === 'function');
+  const t = now();
+  if (t - lastKick >= KICK_MS) {
     lastKick = t;
-    const run = runPush(env, deps).then((out) => notePushRun(env, out, t));
-    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(run);
+    const run = runSoon(env, deps, now, wait, t);
+    if (canWait) ctx.waitUntil(run);
+  } else if (t >= lateDue && canWait) {
+    lateDue = lastKick + KICK_MS;
+    ctx.waitUntil(
+      wait(lateDue - t).then(() => {
+        lastKick = now();
+        return runSoon(env, deps, now, wait, t);
+      }),
+    );
   }
   return new Response(null, { status: 202, headers: { 'Cache-Control': 'no-store' } });
 }

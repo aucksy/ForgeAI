@@ -22,15 +22,43 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Use the Today page',
     text:
-      'Today shows what needs doing now. ' +
-      'At the top, tap "Change buttons" to pick your "Quick actions". ' +
+      'Today shows what to do. ' +
+      '"Change buttons" on top sets "Quick actions". ' +
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
-      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
+      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards below show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
-      'Tap the X to remove a line of "Latest from your members". ' +
+      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". "See all" opens full lists. ' +
+      'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
+  },
+  {
+    // R-1202: its own article, so that it can wait for its deploy without hiding the settings article.
+    id: 'admin-app-was-updated',
+    who: 'owner',
+    title: 'MettleUp was updated while the admin app was open',
+    text: 'When we update MettleUp while the admin app is open, a line at the top says so. Save your work, then tap the button in that line.',
+  },
+  {
+    // R-1202: the same, for the gym timings article.
+    id: 'gym-timings-not-saved-yet',
+    who: 'owner',
+    title: 'Gym timings that are not saved yet',
+    text: 'Until you save changed gym timings, members still see the old times.',
+  },
+  {
+    // R-1201: its own article, because today-page has 118 of its 120 words.
+    id: 'pause-on-a-day-with-no-plan',
+    who: 'owner',
+    title: 'A pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved.',
+  },
+  {
+    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    id: 'member-on-a-freeze',
+    who: 'owner',
+    title: 'A member on a freeze',
+    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -38,9 +66,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Set up a new gym (Set up your gym)',
     text:
-      'In the admin app, "Set up your gym" lists the first steps for a new gym, like adding your plans, members, logo, phone number, staff and gym timings. ' +
-      'Tap a step to open the page where you do it. Some steps tick themselves; for the others, tap "Mark done". ' +
-      'While steps are left, it sits under Today in the menu with a green ring that fills as you finish (on a phone, the ring is on More). ' +
+      'In the admin app, "Set up your gym" lists the first steps for a new gym, like your plans, members and staff. ' +
+      'Tap a step to open its page. Some steps tick themselves. For the others, tap "Mark done". ' +
+      'While steps are left, it is under Today in the menu, with a green ring that fills (on a phone, on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
     // R-950: the phone step (/setup/phone).
@@ -69,6 +97,13 @@ export const ALL_HELP_ARTICLES = [
       'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
       'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
       'If many people join in one hour, the alerts come together every 10 minutes.',
+  },
+  {
+    // R-1200: the open page is quiet too after this tap.
+    id: 'alerts-on-shared-computer',
+    who: 'owner',
+    title: 'Alerts on a shared computer',
+    text: 'To make a device quiet, open Settings and tap Turn off on this device.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -102,7 +137,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Tap Members, then "+ Add member". ' +
       '2. Type their mobile number, then their name, with an optional photo under it. ' +
       '3. Pick a plan, or tap "No plan now". On "Payment", type what they paid in "Received now". ' +
-      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and other optional boxes are under "More details". ' +
+      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and more are under "More details". ' +
       '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
       'A number already on your list under another name asks "Is this the same person?" first. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
@@ -113,7 +148,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Renew a membership or collect a payment',
     text:
-      'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the amount in "Received now", pick "Paid by", then tap "Confirm". ' +
+      'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the full or part amount in "Received now", pick "Paid by", then tap "Confirm". ' +
       'A member with no plan shows "Sell membership" instead of "Renew". ' +
       'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
       'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
@@ -138,10 +173,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Members and tap a member. On their page you can: ' +
       '1. Tap "Check in" to mark today\'s visit. ' +
-      '2. Tap "Freeze / extra days" to add days for a break or a gift. Pick the reason, then tap "Add days". Only the owner can do this. ' +
-      '3. Tap "Member card" for an ID card with a QR code. ' +
-      '4. Tap "Share app link" to send the app link on WhatsApp. ' +
-      '5. Under "Body measurements", tap "Add measurements" to save their weight and tape measurements. ' +
+      '2. Tap "Freeze / extra days" to add days for a break or a gift. Pick the reason, then tap "Add days" (owner only). ' +
+      '3. "Member card" is an ID card with a QR code. ' +
+      '4. "Share app link" sends the app link on WhatsApp. ' +
+      '5. Under "Body measurements", tap "Add measurements" (weight and tape). ' +
       '6. If they use the app, under "Full workout history" tap "Request workout report", then "Download full history" once their phone sends it. ' +
       '7. Tap "Archive member" when they leave. "Restore member" brings them back.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberDetail.tsx', 'apps/dashboard/src/crm/ui/screens/MemberMeasurements.tsx'],
@@ -152,7 +187,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See payments, dues and receipts (Money)',
     text:
       'Open Money. ' +
-      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
+      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
       '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
       '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',
@@ -178,7 +213,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Check a member in',
     text:
       'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
-      'You can also open the member\'s page and tap "Check in". ' +
+      'Or open the member\'s page and tap "Check in". ' +
       'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
       'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
       'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
@@ -190,12 +225,18 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'FITPASS, cultpass and other pass members',
     text:
-      'A pass member pays FITPASS, cultpass or another pass company, not your gym. The company pays your gym per visit. ' +
+      'A pass member pays FITPASS, cultpass or another pass company, not your gym. It pays your gym per visit. ' +
       'To add one: tap Members, then "+ Add member", tick "Comes with a pass" and tap their company (or "+ Other company"). For someone already listed: their page, "Edit", the same box. ' +
       'They have no plan and no dues, and are never on the renewal list. ' +
       'Each visit counts: tap "Pass visit" on their page, or they scan your check-in QR in the MettleUp app. ' +
       'Each month, open Visits, then "Pass visits": visits and people per company, to match the company’s payment. "Download Excel file" saves one line per visit.',
     screens: ['apps/dashboard/src/crm/ui/screens/PassVisits.tsx'],
+  },
+  {
+    id: 'pass-company-change',
+    who: 'owner',
+    title: 'When a member’s pass company changes',
+    text: 'Earlier visits stay with the old company. If it was picked by mistake, the owner ticks "Move" in "Edit". Older days added later are normal visits.',
   },
   {
     id: 'import-members-from-excel',
@@ -205,7 +246,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. ' +
+      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. This step also shows each new plan with its length. ' +
       '5. Tap the "Add ... members" button. ' +
       'Aadhaar and PAN numbers are never imported, and they are not in the skipped-rows file. A wrong file can be taken back with "Undo this import" on the same page.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
@@ -230,13 +271,24 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Send a message or offer to members',
     text:
-      '1. Open "Messages & offers" (on a phone it is under More). Only the owner can send messages. ' +
-      '2. Under "Pick a message", choose a ready message or a kind of message, and change the words if you want. ' +
+      '1. Open "Messages & offers" (on a phone, under More). Only the owner can send. ' +
+      '2. Under "Pick a message", choose a message and change the words if you want. ' +
       '3. Under "Who gets it", pick the group. ' +
-      '4. To send in the MettleUp app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
-      '5. For members without the app, tap "WhatsApp one by one". It opens your own WhatsApp with the words typed in. ' +
-      'Sent messages show under "Sent in the app". The Reminders tab shows the automatic reminders.',
+      '4. To send in the app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
+      '5. For members without the app, tap "WhatsApp one by one". Your WhatsApp opens with the words typed in. ' +
+      '"Sent in the app" shows sent and planned messages, with a WhatsApp button until 7 days after they go out. Automatic reminders are under Reminders. App limits: 10 messages a day; offers and events 1 a day, 3 a week.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
+  },
+  {
+    // R-1199 (member-told-right): true only with migration 0196 live, which goes before the panel deploy of this text.
+    // An article of its own: the one above is near the limit of 120 words.
+    id: 'who-was-messaged',
+    who: 'owner',
+    title: 'See who already messaged a member on WhatsApp',
+    text:
+      'A line like "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)" shows who did it. ' +
+      'It does not prove that the message was sent. ' +
+      'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
   },
   {
     id: 'workout-offer-admin',
@@ -257,8 +309,8 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Open Enquiries (on a phone, under More). ' +
       '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
-      'The list shows who to call today; "Follow-up date" moves a call. ' +
-      'When they join, tap "Add as member": the person, plan and payment in one form. Not joining? Tap "Not interested". ' +
+      'The list shows who to call today. After you tap Call or WhatsApp, pick a day to call again. ' +
+      'When they join, tap "Add as member". Not joining? Tap "Not interested". ' +
       'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
       '"Where enquiries came from" counts where people heard about your gym. ' +
       '"Number not confirmed" means the number was typed in, so check it when you call.',
@@ -279,8 +331,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'New people join online, on a phone or a computer ("Your gym’s join link")',
     text:
-      'New people can ask to become members from a phone or a computer, with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
-      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay online on the page or at the desk.' +
+      'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
+      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
       'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
   },
   {
@@ -293,7 +345,7 @@ export const ALL_HELP_ARTICLES = [
       'Their name and verified number show on Today under "Members not on your list", and the bell tells you. ' +
       '"Add as member" opens the Add member form, filled in. Pick their plan and save. ' +
       'If someone with the same name has another number, the owner may see "Update number on this record". Tap it, then "Change number". ' +
-      'If the number is on an old record, tap "Open record" and sell a plan there. ' +
+      'If it is on an old record, tap "Open record" and sell a plan there. ' +
       'The member\'s app then shows their membership. ' +
       '"Close as not a member", then "Close request", closes it, and their app says you could not find their membership.',
   },
@@ -305,7 +357,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Let new people pay online when they join',
     text:
       'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
-      'People who join online with your join link can then pay for their plan there, straight to your account. ' +
+      'People who join with your link can then pay there, straight to your account. ' +
       'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
@@ -323,7 +375,7 @@ export const ALL_HELP_ARTICLES = [
       'It can also write a workout plan for a member from your gym\'s exercises. Writing it is free. ' +
       'The plan opens in Workout plans for you to change. Saving it uses 3 credits. ' +
       'It cannot write diet plans yet. ' +
-      'The credits at the top show how many you have.',
+      'Your credits show at the top.',
     screens: ['apps/dashboard/src/crm/ui/screens/Assistant.tsx'],
   },
   {
@@ -331,9 +383,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Free MettleUp Plus for your members, and when it ends',
     text:
-      'Your members get every paid feature of the MettleUp app free while their plan is active: the watch app, older charts, suggested weights, the calculators, and more than 4 routines and 7 exercises of their own. ' +
+      'While their plan is active, your members get every paid feature of the MettleUp app free: the watch app, older charts, suggested weights, calculators, and more than 4 routines and 7 own exercises. ' +
       'To choose what happens when a plan ends: open Settings, then "Member app". Under "Free MettleUp Plus for your members", tick or untick "Lock the paid features when a member’s plan ends" and tap "Save". ' +
-      'Ticked (the start setting): members keep the features for 7 more days, then they lock until the member renews. Unticked: members keep them. ' +
+      'Ticked (the start setting): the features stay 7 more days, then lock until the member renews. Unticked: they stay. ' +
       'Members never lose their workouts or history. On iPhone, every feature stays open. Only the owner sees and changes this.',
     screens: ['apps/dashboard/src/crm/ui/screens/PlusLock.tsx'],
   },
@@ -392,14 +444,14 @@ export const ALL_HELP_ARTICLES = [
   {
     id: 'my-members-trainers',
     who: 'owner',
-    title: 'See your members\' workout progress (My members)',
+    title: 'See your members\' workout progress (Training progress)',
     text:
-      'My members shows the workouts of members who share them, and their trainer. Only trainers and the owner see it. ' +
-      '1. Open "My members" (on a phone, under More). ' +
-      '2. "Your members: who to talk to today" comes first. ' +
-      '3. Each member shows their workouts each week for the last 12 weeks, and their best sets. ' +
-      '4. Tap "WhatsApp: How’s it going?" or "WhatsApp: Well done" to message them. ' +
-      'A member shows here only after they switch on "Share my workouts with my trainers" in their app.',
+      'Training progress shows every member who shares their workouts, and their trainer. ' +
+      '1. Open "Training progress" (on a phone, under More). ' +
+      '2. Members who may need you come first: "Asked for help", then "No workout for" some days. ' +
+      '3. Each card shows their workouts per week for the last 12 weeks. Tap "See full progress" for more. ' +
+      '4. Tap "Send: Well done" or "Send: How’s it going?" to write to that member in their MettleUp app. ' +
+      'Workouts show only while the member has "Share my workouts with my trainers" on in their app.',
     screens: ['apps/dashboard/src/crm/ui/screens/MyMembers.tsx'],
   },
   {
@@ -407,12 +459,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Answer members\' workout questions (Member questions)',
     text:
-      'Members ask a workout question from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
+      'Members ask from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
       'Only the person the member picked sees it; "Any trainer or the owner" questions go to every trainer and the owner. ' +
       '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. "Waiting for your reply" lists them, the longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
-      'The reply shows in the member\'s app, with a notification if they allowed messages from the gym. ' +
+      'The member sees it in their app, with an alert if they allowed messages from the gym. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -424,11 +476,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Read and reply to member messages, feedback and complaints (Member messages)',
     text:
       'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab of the MettleUp app. ' +
-      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many messages wait for a reply. ' +
+      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
       '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
-      'The member reads your reply in the app, with a notification if they turned notifications on, and can write back. ' +
-      'Feedback sent without a name shows as "A member (name hidden)", but you can still reply to it.',
+      'The member reads your reply in the app, with an alert if they turned alerts on, and can write back. ' +
+      'Feedback sent without a name shows as "A member (name hidden)". You can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
   {
@@ -442,7 +494,7 @@ export const ALL_HELP_ARTICLES = [
       'If a member\'s app asks "Who should read it?", a question goes to "Gym owner" or one trainer by name (only that trainer is alerted). ' +
       'Feedback and complaints go to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or complaints. ' +
       'Each such message says who it went to, like "To: Gym owner". ' +
-      'With no "To:" line, the older rule applies. The front desk reads questions and feedback. Trainers read only questions. Only the owner reads complaints. ' +
+      'With no "To:" line: The front desk reads questions and feedback. Trainers read only questions. Only the owner reads complaints. ' +
       'Workout questions sent to "A trainer" go to "Member questions". ' +
       'Messages are deleted 180 days after the last one, or when the member leaves.',
   },
@@ -491,9 +543,9 @@ export const ALL_HELP_ARTICLES = [
       'Members scan the poster, get the MettleUp app, and tap Join. ' +
       'An iPhone gets it from TestFlight, Apple\'s free app; after the install, they scan again. ' +
       'If a member cannot install the app, add them at the desk. ' +
-      'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
+      'Members can also type your gym code (on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
-      'The separate check-in poster is in Visits, under "Check-in QR".',
+      'The check-in poster is in Visits, under "Check-in QR".',
     screens: ['apps/dashboard/src/crm/shop/InviteScreen.tsx'],
   },
   {
@@ -512,11 +564,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Change your gym details and admin settings',
     text:
-      'Open Settings (on a phone, under More). It has three tabs. ' +
-      '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
+      'Open Settings (on a phone, under More). ' +
+      '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
+      '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -536,9 +588,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Make your free gym web page',
     text:
-      'Your gym gets its own free page at join.mettleup.fit. Open "Your web page" (on a phone, under More). ' +
+      'Your gym has a free page at join.mettleup.fit. Open "Your web page" (on a phone, under More). ' +
       'Check the page address, then add your area, a few lines about your gym, what your gym has, up to 6 photos and your Google Maps link. Fees, timings, logo and address come from their own screens. ' +
-      'Tap "See your page" to look at it. To publish, tick "Show my page to visitors" and the box saying the fees, photos and words are your own, then tap "Save and publish". ' +
+      '"See your page" shows it. To publish, tick "Show my page to visitors" and the box saying the fees, photos and words are your own, then tap "Save and publish". ' +
       'Once published, the address stays the same, and "Invite members" shares it as your gym’s one link. Questions from the page show in Enquiries. Only the owner can change the page.',
     screens: ['apps/dashboard/src/crm/ui/screens/WebPage.tsx'],
   },
@@ -547,7 +599,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put your logo and colours in the member app (Branding)',
     text:
-      'Branding puts your logo and colours in the MettleUp app your members use. Only the owner can change it. ' +
+      'Only the owner can change it. Each branch has its own look. ' +
       '1. Open Branding (on a phone, under More). ' +
       '2. Tap "Upload logo" and pick your logo picture. ' +
       'If your logo sits on a plain white or coloured box, Branding offers to take the box off. You see both logos first. Pick one and tap "Upload this logo". ' +
@@ -1119,11 +1171,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'both',
     title: 'Get a reply from the MettleUp team',
     text:
-      'When the answer did not solve your question, or there was no answer, the MettleUp team replies. ' +
+      'When the quick answer did not help, or there was none, the MettleUp team replies. ' +
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
-      'All your questions are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own questions there, and signing out clears them from that browser.',
+      'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
+      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
   },
 ];
 

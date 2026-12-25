@@ -1217,6 +1217,9 @@ async function recorded(env, db, b, f, now) {
  * an old link. -> { paidOnline: the payment made online a moment ago (the desk must not take the money again) | null,
  * closed: how many were closed }. For a fee, one paid online in the last 15 minutes whose receipt is not made yet also
  * counts (its receipt is being made by itself); for a shop order only one found paid right now does.
+ * R-1199: a LATE try (the desk had no internet when it took the money) sends `agoS`, how long ago that was, and `leftP`,
+ * what is left on the plan now. It closes only the requests that were there at that time and each one for more than is
+ * left, so a right request that another desk made after the cash stays. Without `agoS`: every open one, as before.
  */
 async function settleForDesk(env, db, b, f, now) {
   const who = await deskWho(env, b.key, f);
@@ -1233,8 +1236,12 @@ async function settleForDesk(env, db, b, f, now) {
         .bind(who.gymId, kind, ref, nowIso(now - RECENT_PAID_MS))
         .all()
     ).results || [];
+  const ago = Number.isInteger(b.agoS) && b.agoS > 0 ? Math.min(b.agoS, 31 * 86400) : 0;
+  const leftP = Number.isInteger(b.leftP) && b.leftP >= 0 ? b.leftP : null;
+  const before = nowIso(now - ago * 1000);
+  const toClose = (r) => r.status === 'open' && (!ago || r.created_at <= before || (leftP !== null && Number(r.amount_p) > leftP));
   // Review round 4 (R-554): within this request's D1 queries (free plan: 50); the rest are closed here in one write.
-  const settled = await settleOpen(env, db, rows.filter((r) => r.status === 'open'), { f, now });
+  const settled = await settleOpen(env, db, rows.filter(toClose), { f, now });
   const paid = [...(kind === 'fee' ? rows.filter((r) => r.status === 'paid') : []), ...settled.paid];
   // Review round 4 (R-554): the desk taking only what is LEFT of a due part paid online is not a second payment. With
   // the amount it is saving and what is due on that plan now (the online part has no receipt yet, so it is still in

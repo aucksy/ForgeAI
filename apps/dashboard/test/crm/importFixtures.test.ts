@@ -9,10 +9,12 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
 
+import { emptySnapshot } from '../../src/crm/data/local';
 import { AI_WORDS, aiAnswer, applyAiPicks, findIdColumns } from '../../src/crm/logic/aiImport';
+import { gymExportSheets } from '../../src/crm/logic/gymExport';
 import { guessSheet, sheetExtras, sheetWidth } from '../../src/crm/logic/importGuess';
 import {
   applyCellEdits,
@@ -30,9 +32,9 @@ import {
   type Cell,
   type PlanOptions,
 } from '../../src/crm/logic/importMembers';
-import { readSheets } from '../../src/crm/logic/sheets';
+import { bestSheet, readSheets, usableSheets } from '../../src/crm/logic/sheets';
 import type { Member } from '../../src/crm/types';
-import { makeMember } from './fixtures';
+import { makeMember, makePayment } from './fixtures';
 
 const TODAY = '2026-10-24';
 
@@ -50,6 +52,44 @@ function importSheet(rows: readonly (readonly unknown[])[], roster: readonly Mem
   const byName = (name: string) => plan.rows.find((r) => (r.draft?.fullName ?? r.name) === name);
   return { headerRow, map, idCols, extras, plan, byName };
 }
+
+describe('R-1202: the file from "Download all your gym’s data" is imported again', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-24T12:00:00+05:30'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const people = [
+    makeMember({ id: 'm1', fullName: 'Asha Verma', phone: '+919876500101', email: 'asha.test@example.com', gender: 'female', dateOfBirth: '1995-03-12', address: '12 Example Road', emergencyName: 'Ravi Verma', emergencyPhone: '+919876500901', joinedOn: '2025-01-05', batch: 'Morning', notes: 'Knee pain', extra: { 'Locker No.': '12' } }),
+    makeMember({ id: 'm2', fullName: 'Bilal Khan', phone: '+919876500102', gender: 'male', joinedOn: '2026-02-11' }),
+    makeMember({ id: 'm3', fullName: 'Chand Rao', phone: '+919876500103', gender: 'male', joinedOn: '2026-10-01' }),
+  ];
+
+  it('the sheet "Members" opens by itself, and the same members come out; in the same gym nobody is added twice', async () => {
+    const snap = emptySnapshot(0);
+    snap.members.push(...people);
+    // More payments than members: the longest sheet is not the one to open.
+    for (let i = 0; i < 6; i += 1) snap.payments.push(makePayment({ memberId: 'm1', receiptNo: `R-2026-27/${i + 1}`, paidOn: '2026-10-01' }));
+    const book = XLSX.utils.book_new();
+    for (const s of gymExportSheets(snap)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(s.rows), s.name);
+    const read = await readSheets('Shakti Gym data 2026-10-24.xlsx', XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+    if (read === 'unknown') throw new Error('the export was not read as a spreadsheet');
+    const sheets = usableSheets(read);
+    const members = sheets[bestSheet(sheets)]!;
+    expect(members.name).toBe('Members');
+
+    const { plan, byName } = importSheet(members.rows);
+    expect(plan.counts).toEqual({ add: 3, duplicate: 0, problem: 0 });
+    const same = (m: { fullName: string; phone: string; joinedOn: string; gender?: string | null }) => [m.fullName, m.phone, m.joinedOn, m.gender];
+    expect(plan.rows.map((r) => same(r.draft!))).toEqual(people.map(same));
+    const asha = byName('Asha Verma')!.draft!;
+    expect(asha).toMatchObject({ email: 'asha.test@example.com', dateOfBirth: '1995-03-12', address: '12 Example Road', batch: 'Morning', notes: 'Knee pain' });
+    expect(asha.extra).toMatchObject({ 'Locker No.': '12' });
+
+    expect(importSheet(members.rows, people).plan.counts).toEqual({ add: 0, duplicate: 3, problem: 0 });
+  });
+});
 
 describe('a GGMS-style export (Sr. No., Member ID, Package, Amount / Paid / Balance, Trainer, Status)', () => {
   const { headerRow, map, extras, plan, byName } = importSheet(fixture('ggms-export.csv'));

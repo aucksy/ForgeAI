@@ -81,6 +81,70 @@ test('P1 (R-861 G5 A1): a mobile, an Aadhaar or a card next to a short number or
   }
 });
 
+test('P1 (R-1255): ID numbers and mobiles with long dashes, wide gaps, slashes or commas are hidden, and come back', () => {
+  for (const gone of [
+    'ABCPE 1234 F', 'ABCPE 1200 F', 'ABCPE-1234-F', 'ABCPE–1234–F', 'ABCPE / 1234 / F', 'ABCPE१२३४F',
+    '2345–6789–0124', '2345 — 6789 — 0124', '2345 - 6789 - 0124', '2345  6789  0124', '2345/6789/0124', '2345,6789,0124',
+    '2345_6789_0124', '2345\t6789\t0124', '२३४५–६७८९–०१२४', '2345\u200b6789\u200b0124', '2345–6789 0124', '2345 6789–0124',
+    '4111–1111–1111–1111', '4111 - 1111 - 1111 - 1111', '4111–1111–1111–1112',
+    '98765–43210', '98765 - 43210', '98765 — 43210', '98765  43210', '98765\t43210', '98765/43210', '098765–43210',
+    '+91 98765–43210', '987–654–3210', '९८७६५–४३२१०',
+  ]) {
+    for (const s of [`Note: ${gone}`, `${gone}, 3 months`, `Riya (${gone}) paid 4500`]) {
+      const h = hideForAi(s);
+      assert.ok(!h.text.includes(gone), `${s} -> ${h.text}`);
+      assert.equal(Object.keys(h.map).length, 1, `${s} -> ${h.text}`);
+      assert.equal(/[0-9]{3}/.test(h.text.replace('4500', '')), false, `${s} -> ${h.text}`);
+      assert.equal(putBack(h.text, h.map), s);
+    }
+  }
+});
+
+test('P1 (R-1255): two numbers side by side are both hidden, each one whole', () => {
+  for (const [a, b] of [['98765 63210', '98111 72233'], ['2345–6789–0124', '2345-6789-0124'], ['98765–63210', '98111–72233'], ['2345 6789 0124', '98765 63210']]) {
+    for (const between of ['\n', '\n\n', '\r\n\r\n', '  ', ' - ', ' – ', ', ', ' / ', '\t']) {
+      const s = `${a}${between}${b}`;
+      const h = hideForAi(s);
+      assert.match(h.text, /^\[(?:PHONE|ID)_1\]\s*[-–,/]?\s*\[(?:PHONE|ID)_[12]\]$/, `${JSON.stringify(s)} -> ${h.text}`);
+      assert.equal(putBack(h.text, h.map), s);
+    }
+  }
+});
+
+test('P1 (R-1255): a year or a fee beside such a number does not save it', () => {
+  assert.equal(hideForAi('2345–6789–0124 2026').text, '[ID_1] 2026');
+  assert.equal(hideForAi('2345–6789–0124 4500 paid').text, '[ID_1] 4500 paid');
+  assert.equal(hideForAi('98765–43210 500 cash').text, '[PHONE_1] 500 cash');
+  assert.equal(hideForAi('98765–43210-3 months').text, '[PHONE_1]-3 months');
+  assert.equal(hideForAi('98765 63210 - 75250 paid').text, '[PHONE_1] - 75250 paid');
+  assert.equal(hideForAi('987 654 3210, 4999, 2499').text, '[PHONE_1], 4999, 2499');
+});
+
+test('P1 (R-1255): fees, years, prices and names that look like it stay as written', () => {
+  for (const s of [
+    'BATCH 2024 B', 'DEEPA/1500/M', 'DEEPA 1250 F', 'Deepa 1250 F', 'DEEPA 1499 a month', 'STEPS 8000 A DAY', 'steps 7550 a day',
+    'HAPPY 1500 a month', 'Happy 1999 a year', 'KEEPS 7550 A DAY',
+    'fees 2500 - 3000 - 3500', '2500, 3000, 3500', '4500,1500,3000', 'receipt 2025/2026/0124', '2024–2025–2026', '2021–2022–2023–2024',
+    '2499, 4999, 8999', '2499/4999/8999', '2999/5499/7999', '2499\n4999\n8999', 'member ids 3012, 3013, 3014',
+    'income 65000 – 75000', '65000 - 75000', '65230\n\n72450', 'from 15–08–2026 to 15–11–2026', '6–8 pm, 10–12 reps', '1500–2500',
+    '₹10,000–15,000',
+  ]) {
+    assert.equal(hideForAi(s).text, s, s);
+  }
+});
+
+test('P1 (R-1255): a very long text without a space, or a long list of numbers, takes no long time', () => {
+  const t0 = performance.now();
+  hideForAi('a'.repeat(60000));
+  hideForAi('1 - '.repeat(15000));
+  hideForAi(Array.from({ length: 5000 }, (_, i) => 100 + (i % 900)).join(' '));
+  hideForAi('ABCPE  '.repeat(8000));
+  hideForAi('1 1 '.repeat(5000));
+  hideForAi('15-08-2026 '.repeat(3000));
+  hideForAi(Array.from({ length: 5000 }, (_, i) => String(9000000001 + i)).join('\n'));
+  assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
+});
+
 test('P1: numbering goes on after the browser, the same number gets one placeholder, an unknown one stays', () => {
   const h = hideForAi(`[PHONE_1] aur ${PHONE}, phir ${PHONE}`, { '[PHONE_1]': '9000000001' });
   assert.equal(h.text, '[PHONE_1] aur [PHONE_2], phir [PHONE_2]');

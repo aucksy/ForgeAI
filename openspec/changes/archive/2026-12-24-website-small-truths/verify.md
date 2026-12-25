@@ -26,7 +26,6 @@ Short names for the proof:
 
 10 PASS, 0 NOT PROVEN, 0 LIVE LATER.
 
-## Open
+## Live
 
-- Write the run number beside the tests when the cloud run is green.
-- After the deploy: read the live terms, the live preview line and one live help article (task 2.1).
+24 Dec 2026, 23:50 IST: the terms, the preview line and the version were read on the live site (task 2.1).

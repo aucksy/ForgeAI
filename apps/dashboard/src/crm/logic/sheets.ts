@@ -9,6 +9,7 @@
  * hand-made HTML reader froze on pages without closing tags and lost rows in nested tables).
  */
 import { decodeCsvBytes, parseCsv, sniffFile, type Cell } from './importMembers';
+import { loadPart } from './panelUpdate';
 
 export interface SheetRows {
   name: string;
@@ -62,7 +63,7 @@ export function usableSheets(sheets: readonly SheetRows[]): SheetRows[] {
  * Every sheet of a picked file, whatever it is: .xlsx (all sheets), an old .xls, a web page or an
  * "Excel 2003 XML" file saved as .xls (SheetJS), or CSV / tab-separated text. 'unknown' = not a spreadsheet. The readers load
  * only when such a file is picked, so the panel's first load stays small. Throws when a file of a
- * known kind cannot be read. `pause` lets the page draw between slow steps.
+ * known kind cannot be read; PartNotLoadedError when the reader itself did not load. `pause` lets the page draw between slow steps.
  */
 export async function readSheets(name: string, buffer: ArrayBuffer, pause: () => Promise<void> = async () => {}): Promise<SheetRows[] | 'unknown'> {
   const bytes = new Uint8Array(buffer);
@@ -70,7 +71,7 @@ export async function readSheets(name: string, buffer: ArrayBuffer, pause: () =>
   if (kind === 'unknown') return 'unknown';
   if (kind === 'csv') return [{ name, rows: parseCsv(decodeCsvBytes(bytes)) }];
   if (kind === 'xls' || kind === 'html') {
-    const XLSX = await import('xlsx');
+    const XLSX = await loadPart(() => import('xlsx'));
     await pause();
     // Review: no cellDates. SheetJS makes Dates at LOCAL midnight, which read back a day early in
     // India; the raw day numbers go through the same path as an .xlsx file's. `raw` on a web page
@@ -86,7 +87,7 @@ export async function readSheets(name: string, buffer: ArrayBuffer, pause: () =>
       rows: XLSX.utils.sheet_to_json<Cell[]>(wb.Sheets[n]!, { header: 1, raw: true, defval: null, blankrows: true }),
     }));
   }
-  const { default: readXlsxFile } = await import('read-excel-file/universal');
+  const { default: readXlsxFile } = await loadPart(() => import('read-excel-file/universal'));
   await pause();
   return (await readXlsxFile(buffer)).map((sh) => ({ name: sh.sheet, rows: sh.data as unknown as Cell[][] }));
 }

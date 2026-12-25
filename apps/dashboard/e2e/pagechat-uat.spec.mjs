@@ -136,17 +136,17 @@ const PUBLIC_RAW = {
 };
 
 /** The real page with the chat box (deploy/panel/gymPage.js renderGymPage), drawn by plain node (see onelink-uat). */
-function gymPageHtml(nowMs) {
+function gymPageHtml(nowMs, raw = PUBLIC_RAW) {
   const mod = new URL('../../../deploy/panel/gymPage.js', import.meta.url).href;
-  const code = `const m = await import(${JSON.stringify(mod)}); process.stdout.write(m.renderGymPage(m.pageFrom(${JSON.stringify(PUBLIC_RAW)}), { nowMs: ${nowMs}, chat: true }));`;
+  const code = `const m = await import(${JSON.stringify(mod)}); process.stdout.write(m.renderGymPage(m.pageFrom(${JSON.stringify(raw)}), { nowMs: ${nowMs}, chat: true }));`;
   return execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 }
 
 const UNKNOWN = 'This page does not have that answer, so I have saved your question for the gym. To get an answer, write your name and number below. The gym will call you or send you a WhatsApp message on that number.';
 
 /** join.mettleup.fit as the Worker serves it with PAGE_AI live; the chat answers as pageChat.js would. */
-async function serveChatPage(page) {
-  const html = gymPageHtml(Date.parse('2026-11-15T18:00:00+05:30'));
+async function serveChatPage(page, raw = PUBLIC_RAW) {
+  const html = gymPageHtml(Date.parse('2026-11-15T18:00:00+05:30'), raw);
   const sent = { chat: [], contact: [] };
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('https://fonts.gstatic.com/**', (r) => r.fulfill({ status: 404, body: '' }));
@@ -222,6 +222,25 @@ for (const [size, scheme] of [['phone', 'light'], ['phone', 'dark'], ['computer'
     expect(errors).toEqual([]);
   });
 }
+
+test('PAGECHAT-2 visitor, the gym shows its number: after the send the words end with the number to call', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const sent = await serveChatPage(page, { ...PUBLIC_RAW, contact: { phone: '9000000001', whatsapp: false } });
+  await page.goto(`https://join.mettleup.fit/${SLUG}`);
+  const chat = page.locator('#chat');
+  await chat.getByLabel('Your question').fill('Is there a steam room?');
+  await chat.getByRole('button', { name: 'Ask', exact: true }).click();
+  const box = page.locator('#chat-contact');
+  await box.getByLabel('Your name').fill('Pooja Meena');
+  await box.getByLabel('Mobile number').fill('90000 93001');
+  await box.getByRole('checkbox').check();
+  await box.getByRole('button', { name: 'Ask the gym to call me' }).click();
+  const said = page.locator('#chat-contact-msg');
+  await expect(said).toHaveText('Your number is sent to Shakti Gym. They will call you or send you a WhatsApp message on 90XXXXXX01. To talk sooner, call the gym on 90000 00001.');
+  await said.scrollIntoViewIfNeeded();
+  expect(sent.contact).toHaveLength(1);
+  await expectFitsPhone(page, 'on the gym page after the number is sent');
+});
 
 // ------------------------------------------------------------------ the owner's switch on Your web page
 

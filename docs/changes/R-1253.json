@@ -1,0 +1,88 @@
+{
+  "id": "R-1253",
+  "title": "A message planned for a later day keeps its WhatsApp button after a reload",
+  "lane": "standard",
+  "family": "a promise for a later day stands only in the open page",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "skipped",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/assistant-uat.spec.mjs",
+    "apps/dashboard/e2e/messages.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useAssistantData.ts",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/sendQueue.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/messages.ts",
+    "apps/dashboard/src/crm/shop/sendNoted.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+    "apps/dashboard/test/crm/messages.test.ts",
+    "apps/dashboard/test/crm/sendQueue.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1253.json",
+    "docs/system-map/features.json",
+    "openspec/changes/planned-message-keeps-whatsapp"
+  ],
+  "screens": [
+    "Messages",
+    "AI Assistant"
+  ],
+  "neighbour_screens": [
+    "Training progress"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/proposal.md: a message from the assistant and one from the Messages page both lost the way to members without the app; one button in the list repairs both"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/design.md, D1 to D10 and the table of words"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: no serious find, 13 smaller ones, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/messages.test.ts and sendQueue.test.ts, blocks R-1253, and the browser test R-1253 of assistant-uat.spec.mjs; green in run 51793409350; a red run without the change was not made"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the ten pictures assistant-r1253 on 25 Dec 2026: the button keeps the same words when all are done; a cancelled message still says \"Goes out\"; a planned message says \"just now\" under \"Sent in the app\" (the last two were so before this change).",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/verify.md: a fresh reader on c29d09e51, 35 of 35 scenarios PASS"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
+}

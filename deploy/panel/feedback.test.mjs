@@ -127,6 +127,24 @@ test('F553 the day is full: at 1,000 the next message is stopped with the plain 
   assert.equal(countOf(WEB), 1000);
 });
 
+test('R-1196 still works: help and feedback: 250 emails saved in a day change no limit', async () => {
+  const withMails = () => {
+    const WEB = sqliteD1();
+    const mail = WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, screen, ip_hash, status, input) VALUES (?, 'email', 'x', 'mail/contact', ?, ?, 'person')");
+    for (let i = 0; i < 250; i++) mail.run(NOW.toISOString(), `mail:${i}`, i % 2 ? 'mail' : 'done');
+    return WEB;
+  };
+  const WEB = withMails();
+  await fill(WEB, 3, { ip: '9.9.9.9' });
+  await fill(WEB, 796);
+  assert.equal((await send(WEB, {}, '9.9.9.9')).status, 201, 'at 799 messages nobody is stopped');
+  assert.equal((await send(WEB, {}, '9.9.9.9')).status, 429, 'at 800 the busy limit starts, as before');
+  const FULL = withMails();
+  await fill(FULL, 999);
+  assert.equal((await send(FULL)).status, 201, 'message 1,000');
+  assert.equal((await send(FULL, {}, '5.6.7.8')).status, 429);
+});
+
 test('F553 delete our gym: saved when messages are stopped, with its own limit of 3 for each address', async () => {
   const WEB = sqliteD1();
   await fill(WEB, 100, { ip: '1.2.3.4' });

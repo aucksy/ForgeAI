@@ -513,7 +513,7 @@ jobs:
       - name: Release run self-tests (R-1099)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ scripts/owner_inbox_page.py plugins/owner-inbox/ docs/OWNER-INBOX.md docs/release/ .github/workflows/ .github/actions/ apps/mobile/qa/ apps/mobile/src/lib/appUpdate.ts apps/mobile/app.json apps/mobile/android/app/src/main/AndroidManifest.xml apps/mobile/modules/"
+          READS: "scripts/ci/ scripts/feedback.py scripts/feedback_inbox.py deploy/panel/migrations/ scripts/owner_inbox_page.py plugins/owner-inbox/ docs/OWNER-INBOX.md docs/release/ .github/workflows/ .github/actions/ apps/mobile/qa/ apps/mobile/src/lib/appUpdate.ts apps/mobile/app.json apps/mobile/android/app/src/main/AndroidManifest.xml apps/mobile/modules/"
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_release_checks.py'
@@ -524,6 +524,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_mod.py'
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_page.py'
           python3 -m unittest discover -s scripts/ci -p 'test_pairwise.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_contact_mail_scripts.py'
           python3 -m unittest discover -s scripts/ci -p 'test_test_lab_devices.py'
           # These four come with other branches of the same change: on a work branch a missing one is skipped with a
           # line; on land/ and on main (the merged code) a missing one is red.
@@ -750,10 +751,10 @@ jobs:
         # Backup (3 Nov 2026): the restore file maker (scripts/backup); the real round trip is the database job.
         run: node --test deploy/panel/*.test.mjs scripts/watch/*.test.mjs scripts/backup/*.test.mjs
 
-      # ForgeAI HQ (#51): the system owner's panel Worker (sign-in, API, clean-up) and its page logic.
+      # ForgeAI HQ (#51): the system owner's panel Worker (sign-in, API, clean-up) and its page logic. R-1196: and the mail Worker.
       - name: HQ Worker and page tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test deploy/hq/*.test.mjs apps/hq/test/*.test.mjs
+        run: node --test deploy/hq/*.test.mjs deploy/mail/*.test.mjs apps/hq/test/*.test.mjs
 
       # A build failure here is a shipping failure — the CRM is served as static
       # files, so `vite build` succeeding IS the deployability check.

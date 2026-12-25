@@ -12,6 +12,7 @@ import {
   openSettings,
   personSteps,
   see,
+  themeByEvents,
   toCheck,
 } from './support.mjs';
 
@@ -30,12 +31,15 @@ test('J51a the owner lets MettleUp support look for an hour, sees it listed, and
   // R-1224: MettleUp can open the records itself in an emergency, and the owner is told at once.
   await see(page.getByText('You then get an alert in the bell at once', { exact: false }));
   const card = page.getByRole('main');
-  await expect(card.getByText('MettleUp has never opened your records.')).toBeVisible();
+  await expect(card.getByText('MettleUp support has not opened your records in the last 2 years.')).toBeVisible();
 
   await card.getByRole('button', { name: 'Let MettleUp support look (1 hour)' }).tap();
   const ask = sheet(page, 'Let MettleUp support look?');
   await expect(ask).toContainText('They cannot change anything.');
   await expectFitsPhone(page, 'in the support access sheet');
+  await ask.getByTestId('access-cancel').tap();
+  await expect(ask).toBeHidden();
+  await card.getByRole('button', { name: 'Let MettleUp support look (1 hour)' }).tap();
   await ask.getByRole('button', { name: 'Yes, for 1 hour' }).tap();
   await expect(ask).toBeHidden();
   await expect(card.getByText('Support access is open until 11:00 (you opened it). Nothing looked at yet.', { exact: false })).toBeVisible();
@@ -65,4 +69,97 @@ test('J51b a gym MettleUp paused: records still open, a save says why it cannot'
   await expect(page.getByText(PAUSED).first()).toBeVisible();
   // Nothing of the gym's was saved (the device's receipt-series claim, made while the gym was on, is not a member).
   expect([...server.records.keys()].filter((k) => !k.startsWith('enquiry:deskseries-'))).toEqual([]);
+});
+
+// R-1250 (audit A-19): one list, newest first; under it the card names what is not in it; a failed read offers
+// "Try again"; the list says when it is at its limit. Pictures r1250-*, 360 wide, dark and light.
+const NOT_LISTED = 'The person who runs MettleUp’s systems can also read or change records without support access. Those reads and changes are not in this list. Automatic work by our servers, and looks at the nightly backup copy, are not in this list either.';
+const grant = (id, at, extra = {}) => ({
+  grantId: id, openedBy: 'gym', openedByName: 'Owner', reasonKind: 'gym_asked', reason: 'The gym asked MettleUp support to look',
+  startsAt: new Date(at).toISOString(), endsAt: new Date(Date.parse(at) + 60 * 60_000).toISOString(), endedEarly: false, looked: [], ...extra,
+});
+
+test('J51c a failed read can be tried again; one list, newest first, and what is not in it; Hinglish too', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  // The pretend server keeps the oldest first and sends the newest first.
+  server.hqGrants = [
+    grant('g1', '2026-10-14T11:00:00+05:30', { openedBy: 'hq', openedByName: 'MettleUp', reasonKind: 'leak', reason: 'A list was seen online' }),
+    grant('g2', '2026-10-16T15:20:00+05:30', { looked: [{ at: new Date('2026-10-16T15:25:00+05:30').toISOString(), what: 'member', rows: 3 }] }),
+  ];
+  server.hqActions = [{ at: new Date('2026-10-15T09:00:00+05:30').toISOString(), action: 'set_plan', reason: null }];
+  await themeByEvents(page, 'dark');
+  server.offline.add('owner_hq_access');
+  await open(page, 'Help and feedback');
+  const card = page.getByRole('main');
+  const list = page.getByRole('list', { name: 'MettleUp access list' });
+  await see(card.getByRole('button', { name: 'Try again' }));
+  await expect(list).toHaveCount(0);
+  await expect(card.getByText('Loading…')).toHaveCount(0);
+  await expect(card.getByText('MettleUp support has not opened your records in the last 2 years.')).toHaveCount(0);
+  await page.screenshot({ path: 'e2e/.results/uat/r1250-01-failed-dark.png' });
+
+  server.offline.delete('owner_hq_access');
+  await card.getByTestId('access-try-again').tap();
+  await expect(list.getByRole('listitem')).toHaveText([
+    'MettleUp support viewed your members on 16 Oct, 15:25-15:25 (you opened it). Reason: you asked MettleUp support to look.',
+    '15 Oct, 09:00: MettleUp updated your plan.',
+    'Support access was open 14 Oct, 11:00-12:00 (MettleUp opened it in an emergency). Nothing was looked at. Reason: a suspected data leak: A list was seen online.',
+  ]);
+  await expect(card.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await see(card.getByText(NOT_LISTED));
+  await expectFitsPhone(page, 'on the MettleUp access list');
+  await page.screenshot({ path: 'e2e/.results/uat/r1250-02-list-dark.png', fullPage: true });
+  await themeByEvents(page, 'light');
+  await see(card.getByText(NOT_LISTED));
+  await page.screenshot({ path: 'e2e/.results/uat/r1250-03-list-light.png', fullPage: true });
+
+  await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
+  await page.reload();
+  await see(card.getByText('Aisa padhna ya badalna is list mein nahi dikhta.', { exact: false }));
+  await expectFitsPhone(page, 'on the MettleUp access list in Hinglish');
+  await page.screenshot({ path: 'e2e/.results/uat/r1250-04-list-hinglish.png', fullPage: true });
+});
+
+test('J51e the list cannot be read again after the owner let support look: no old list, no second ask; Try again shows the open look', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await open(page, 'Help and feedback');
+  const card = page.getByRole('main');
+  await see(card.getByText('MettleUp support has not opened your records in the last 2 years.'));
+  await card.getByRole('button', { name: 'Let MettleUp support look (1 hour)' }).tap();
+  server.offline.add('owner_hq_access');
+  await sheet(page, 'Let MettleUp support look?').getByRole('button', { name: 'Yes, for 1 hour' }).tap();
+  await see(card.getByTestId('access-try-again'));
+  await expect(page.getByRole('list', { name: 'MettleUp access list' })).toHaveCount(0);
+  await expect(card.getByText(NOT_LISTED)).toHaveCount(0);
+  await expect(card.getByTestId('access-ask')).toHaveText('Let MettleUp support look (1 hour)');
+  await expect(card.getByRole('button', { name: 'Let MettleUp support look (1 hour)' })).toBeDisabled();
+  server.offline.delete('owner_hq_access');
+  await card.getByTestId('access-try-again').tap();
+  await see(card.getByRole('button', { name: 'Close it now' }));
+  await see(card.getByText('Support access is open until 11:00 (you opened it). Nothing looked at yet.', { exact: false }));
+});
+
+test('J51d no support look: the card says so above the other actions; at the limit it says that older ones can exist', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  server.hqActions = [{ at: new Date('2026-10-15T09:00:00+05:30').toISOString(), action: 'set_plan', reason: null }];
+  await open(page, 'Help and feedback');
+  const list = page.getByRole('list', { name: 'MettleUp access list' });
+  await expect(list.getByRole('listitem')).toHaveText([
+    'MettleUp support has not opened your records in the last 2 years.',
+    '15 Oct, 09:00: MettleUp updated your plan.',
+  ]);
+  await see(page.getByText(NOT_LISTED));
+  await page.screenshot({ path: 'e2e/.results/uat/r1250-05-no-look.png', fullPage: true });
+
+  server.hqGrants = Array.from({ length: 100 }, (_, i) => grant(`g${i}`, '2026-10-14T11:00:00+05:30'));
+  await page.reload();
+  await expect(list.getByRole('listitem')).toHaveCount(102);
+  await expect(list.getByRole('listitem').last()).toHaveText('This list shows only the newest entries. There may be older ones.');
+  await see(page.getByText(NOT_LISTED));
 });
