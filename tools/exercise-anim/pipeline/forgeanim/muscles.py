@@ -211,7 +211,10 @@ def write_map(body, rig, pos, normals):
     LM = landmarks(rig); me = body.data; arm = group_sums(body, rig)["arm"]
     ut, ua = MM.loops(P, N, [list(p.vertices) for p in me.polygons], arm, LM["shoulder"], LM["elbow"])
     order = np.concatenate([list(p.loop_indices) for p in me.polygons]).astype(int); act = me.uv_layers.active.name if me.uv_layers.active else None
-    for nm, uv in (("fa_trunk", ut), ("fa_arm", ua)):
+    maps = [("fa_trunk", ut), ("fa_arm", ua)]
+    if MM.LEG:
+        maps.append(("fa_leg", MM.leg_loops(P, [list(p.vertices) for p in me.polygons], group_sums(body, rig)["leg"], LM["hip"], LM["knee"])))
+    for nm, uv in maps:
         a = np.zeros((len(me.loops), 2), np.float32); a[order] = uv
         (me.uv_layers.get(nm) or me.uv_layers.new(name=nm)).data.foreach_set("uv", a.ravel())
     if act:
@@ -223,7 +226,10 @@ def paint(primary, secondary):
     """Draw this exercise's muscles into the two pictures the skin reads."""
     from . import muscle_map as MM, look
     P, N, LM = write_map.rest
-    for nm, a in zip(("FA_MapTrunk", "FA_MapArm"), MM.pictures(primary, secondary, P, N, LM["shoulder"], LM["elbow"])):
+    ims = MM.pictures(primary, secondary, P, N, LM["shoulder"], LM["elbow"])
+    if MM.LEG:
+        ims = list(ims) + [MM.leg_picture(primary, secondary, P, N, LM["hip"], LM["knee"])]
+    for nm, a in zip(("FA_MapTrunk", "FA_MapArm", "FA_MapLeg"), ims):
         im = look.map_image(nm); px = np.ones(a.shape[:2] + (4,), np.float32); px[..., :3] = a
         im.pixels.foreach_set(px.ravel()); im.update()
         print(f"[muscles] {nm} {a.shape[1]}x{a.shape[0]} main {a[..., 0].mean():.3f} helping {a[..., 1].mean():.3f}")

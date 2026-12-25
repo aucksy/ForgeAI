@@ -229,7 +229,25 @@ def flat_material(name, hexcol, roughness=0.5, metallic=0.0, spec=0.4, coat=0.0)
     return mat
 
 
+def leg_muscles():
+    """recipe env FA_LEG "1" in the look "muscle": thigh muscles on the skin, buttocks on the shorts (25 Dec 2026, squat)"""
+    return MUSCLE and os.environ.get("FA_LEG", "0") == "1"
+
+
+def dress_shorts(shorts):
+    """The shorts' colours. With leg muscles the buttocks are drawn on the outside; the inside stays plain (second material)."""
+    m = shorts.data.materials; m.clear(); m.append(shorts_material())
+    if leg_muscles():
+        m.append(toon_material("FA_ShortsPlain", *TOON["shorts"]))
+        shorts.modifiers["Thick"].material_offset = 1; shorts.modifiers["Subdiv"].uv_smooth = "NONE"
+
+
 def shorts_material(name="FA_Shorts"):
+    if leg_muscles():
+        mat = bpy.data.materials.get(name)
+        if not mat:
+            mat = toon_material(name, *TOON["shorts"]); _overlay(mat, (("fa_trunk", "FA_MapTrunk"),))
+        return mat
     if DRAWN:
         return toon_material(name, *TOON["shorts"])
     mat = bpy.data.materials.get(name)
@@ -336,7 +354,7 @@ def map_image(name):
     from . import muscle_map as MM
     im = bpy.data.images.get(name)
     if im is None:
-        h, w = MM.size("trunk" if name == "FA_MapTrunk" else "arm")
+        h, w = MM.size({"FA_MapTrunk": "trunk", "FA_MapLeg": "leg"}.get(name, "arm"))
         im = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True); im.colorspace_settings.name = "Non-Color"
     return im
 
@@ -350,8 +368,10 @@ def _between(a, b, u):
 
 def key_effort(value, frame):
     """The muscles' colour follows the effort: key it on one frame."""
-    ef = bpy.data.materials["FA_Skin"].node_tree.nodes["FA_EFFORT"].outputs[0]
-    ef.default_value = value; ef.keyframe_insert("default_value", frame=frame)
+    for nm in ("FA_Skin", "FA_Shorts"):   # the shorts have it only with leg muscles
+        mat = bpy.data.materials.get(nm); node = mat.node_tree.nodes.get("FA_EFFORT") if mat else None
+        if node:
+            ef = node.outputs[0]; ef.default_value = value; ef.keyframe_insert("default_value", frame=frame)
 
 
 def muscle_skin(name="FA_Skin"):
@@ -360,16 +380,24 @@ def muscle_skin(name="FA_Skin"):
     if mat:
         return mat
     mat = toon_material(name, *TOON["skin"], over=("fa_scalp", float(os.environ.get("FA_SCALP_AT", 0.78)), TOON["hair"]), flat_attr="fa_face")
+    _overlay(mat, (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")) + ((("fa_leg", "FA_MapLeg"),) if leg_muscles() else ()))
+    return mat
+
+
+def _overlay(mat, layers):
+    """Lay the pictures of the muscle shapes over a toon material; layers = (uv map, picture)."""
     N = mat.node_tree.nodes; L = mat.node_tree.links
     g = next(n for n in N if n.type == "GROUP")
     ef = N.new("ShaderNodeValue"); ef.name = "FA_EFFORT"; ef.outputs[0].default_value = 1.0   # 0 = muscle at rest (paler), 1 = full colour; keyed per frame by key_effort()
     ch = []
-    for uv, img in (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")):
+    for uv, img in layers:
         u = N.new("ShaderNodeUVMap"); u.uv_map = uv
         t = N.new("ShaderNodeTexImage"); t.image = map_image(img); t.interpolation = "Linear"; t.extension = "EXTEND"
         sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(sp)
     for sock, i in (("Lit", 0), ("Shade", 1)):
-        cur = [l for l in L if l.to_socket == g.inputs[sock]][0].from_socket
+        cur = next((l.from_socket for l in L if l.to_socket == g.inputs[sock]), None)
+        if cur is None:   # one plain colour (the shorts)
+            rgb = N.new("ShaderNodeRGB"); rgb.outputs[0].default_value = g.inputs[sock].default_value; cur = rgb.outputs[0]
         for sp in ch:
             for k, col in ((0, TINT[0][i]), (1, TINT[1][i])):
                 tone = N.new("ShaderNodeMix"); tone.data_type = "RGBA"; tone.inputs[6].default_value = srgb(_between(TOON["skin"][i], col, REST_TINT)); tone.inputs[7].default_value = srgb(col)
@@ -381,7 +409,6 @@ def muscle_skin(name="FA_Skin"):
             mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = srgb(LINE)
             L.new(pw.outputs[0], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
         L.new(cur, g.inputs[sock])
-    return mat
 
 
 def set_light(cam):

@@ -2,7 +2,7 @@
 
 Each shape is a closed curve on a flat chart of the skin; every face of the body gets its place on that chart from the
 REST pose (a UV map), so the shapes have clean edges, lie on the skin and move with it. Two charts, both for the left
-half and mirrored: TRUNK (x = angle round the trunk from the spine, y = height) and ARM (x = along the upper arm,
+half and mirrored (a third one, LEG, for the thigh: only with env FA_LEG): TRUNK (x = angle round the trunk from the spine, y = height) and ARM (x = along the upper arm,
 y = angle round it). Plain numpy: the same file runs in Blender and in a quick test without Blender.
 Picture channels: R = main muscle, G = helping muscle, B = lines (1 = border of a muscle, about 0.5 = fibre)."""
 import json, os
@@ -16,6 +16,10 @@ AR = (-0.20, 0.32, -0.14, 0.46)   # arm chart: along (m), round (m of arc; angle
 FRONT = os.environ.get("FA_FRONT", "0") == "1"   # recipe env FA_FRONT "1": chest and front shoulder, seen flat from the front (25 Dec 2026)
 FH = (-0.18, -0.80)               # their place on the arm chart: x + FH[0], z + FH[1]; only then the chart is taller
 if FRONT: AR = AR[:3] + (0.78,)
+LEG = os.environ.get("FA_LEG", "0") == "1"       # recipe env FA_LEG "1": a third chart for the thigh, and the trunk chart reaches down over the buttocks (25 Dec 2026)
+if LEG: TR = TR[:2] + (0.80,) + TR[3:]
+RL = 0.08                         # thigh: nominal radius
+LG = (-0.08, 0.50, -0.254, 0.254) # leg chart: along the thigh (m), round it (m of arc; angle 0 = front, + = outward), seam at the back
 SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
 BLANK = (0.002, 0.002)
 
@@ -41,15 +45,25 @@ SHAPES = {
                     [[(.195, 1.508), (.232, 1.470), (.285, 1.408)]]),
     "triceps": ("arm", [("p", .30, 145), ("p", .27, 178), ("p", .32, 204), ("p", .50, 209), ("p", .70, 206), ("p", .86, 194), ("p", .95, 178), ("p", .86, 158), ("p", .74, 126), ("p", .56, 104), ("p", .40, 112)],
                 [[("p", .50, 170), ("p", .70, 172), ("p", .90, 177)], [("p", .42, 134), ("p", .58, 134), ("p", .76, 150)]]),
+    # FA_LEG: ("p", share of the way from the hip joint to the knee joint, degrees round the thigh)
+    "quads": ("leg", [("p", .14, 5), ("p", .16, 45), ("p", .26, 78), ("p", .42, 92), ("p", .60, 92), ("p", .75, 80), ("p", .87, 58), ("p", .905, 30), ("p", .895, 5),
+                      ("p", .915, -22), ("p", .935, -48), ("p", .87, -68), ("p", .76, -72), ("p", .62, -60), ("p", .46, -44), ("p", .30, -30), ("p", .19, -18)],
+              [[("p", .22, 34), ("p", .50, 38), ("p", .72, 34), ("p", .87, 22)], [("p", .40, -18), ("p", .62, -26), ("p", .78, -26), ("p", .88, -14)], [("p", .36, 64), ("p", .56, 66), ("p", .78, 55)], [("p", .68, -50), ("p", .79, -54), ("p", .89, -48)]]),
+    "adductors": ("leg", [("p", .06, -62), ("p", .20, -56), ("p", .36, -64), ("p", .50, -76), ("p", .62, -92), ("p", .68, -106), ("p", .58, -116), ("p", .40, -124), ("p", .20, -130), ("p", .06, -128)],
+                  [[("p", .20, -82), ("p", .38, -88), ("p", .58, -101)], [("p", .20, -106), ("p", .36, -106), ("p", .52, -108)]]),
+    "glutes": ("trunk", [("a", 5, 1.045), ("a", 14, 1.072), ("a", 32, 1.082), ("a", 52, 1.070), ("a", 72, 1.035), ("a", 86, .985), ("a", 88, .940), ("a", 76, .905), ("a", 56, .888), ("a", 34, .882), ("a", 14, .892), ("a", 5, .925), ("a", 4, .985)],
+               [[("a", 14, 1.040), ("a", 40, .995), ("a", 72, .945)], [("a", 28, 1.060), ("a", 52, 1.025), ("a", 78, .975)], [("a", 12, .985), ("a", 34, .945), ("a", 58, .912)]]),
+    "lower_back": ("trunk", [(.006, 1.125), (.030, 1.122), (.052, 1.130), (.060, 1.170), (.058, 1.220), (.050, 1.270), (.036, 1.315), (.020, 1.335), (.008, 1.315), (.006, 1.22)],
+                   [[(.026, 1.145), (.032, 1.215), (.024, 1.300)], [(.045, 1.150), (.046, 1.210), (.038, 1.270)]]),
 }
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts")   # later ones lie on top
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "quads")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
-             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps"}
+             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {})}
 
 
 def size(chart):
-    B = TR if chart == "trunk" else AR
+    B = {"trunk": TR, "leg": LG}.get(chart, AR)
     return len(np.arange(B[2], B[3], MM)), len(np.arange(B[0], B[1], MM))
 
 
@@ -68,6 +82,14 @@ def arm_xy(P, S, E):
     ax, L, f, o = arm_frame(S, E); d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - S; al = d @ ax
     a = np.degrees(np.arctan2(d @ o, d @ f)); a = np.where(a < -145, a + 360, a)          # the seam runs along the armpit side
     return np.column_stack([al, np.radians(a) * RA]), np.linalg.norm(d - np.outer(al, ax), axis=1)
+
+
+def leg_xy(P, H, K):
+    """thigh chart; its middle line starts 3 cm inside the hip joint, because the joint lies far out in the thigh"""
+    H = H + np.array([-.03, 0, 0]); ax = K - H; L = np.linalg.norm(ax); ax = ax / L
+    f = np.array([0., -1., 0.]); f = f - ax * f.dot(ax); f /= np.linalg.norm(f); o = np.array([1., 0., 0.]); o = o - ax * o.dot(ax) - f * o.dot(f); o /= np.linalg.norm(o)
+    d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - H
+    return np.column_stack([d @ ax, np.arctan2(d @ o, d @ f) * RL]), L
 
 
 def _curve(pts, closed, n=14):
@@ -96,6 +118,7 @@ def resolve(pts, chart, P, N, S, E):
     out = []; back = np.where((N[:, 1] > 0) & (P[:, 0] > -.004))[0]
     for q in pts:
         if q[0] == "a": out.append((np.radians(q[1]) * RT, q[2])); continue
+        if chart == "leg": out.append((q[1] * leg_xy(P[:1], S, E)[1], np.radians(q[2]) * RL)); continue   # S, E = hip and knee here
         if q[0] == "p": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RA)); continue
         if chart == "front": out.append((q[0] + FH[0], q[1] + FH[1])); continue
         d = np.hypot(P[back, 0] - q[0], P[back, 2] - q[1]); i = back[np.argsort(d)[:4]]; w = 1 / (np.sort(d)[:4] + 1e-4); y = (P[i, 1] * w).sum() / w.sum()
@@ -108,11 +131,20 @@ def resolve(pts, chart, P, N, S, E):
 
 def pictures(primary, secondary, P, N, S, E, border=float(os.environ.get("FA_BORDER", .0018)), fibre=float(os.environ.get("FA_FIBRE", .0008))):
     """(trunk picture, arm picture), float (h, w, 3), first row = lowest y"""
+    return _draw((("trunk", TR), ("arm", AR)), primary, secondary, P, N, S, E, border, fibre)
+
+
+def leg_picture(primary, secondary, P, N, H, K, border=float(os.environ.get("FA_BORDER", .0018)), fibre=float(os.environ.get("FA_FIBRE", .0008))):
+    """the thigh's picture (FA_LEG); H, K = hip and knee joint"""
+    return _draw((("leg", LG),), primary, secondary, P, N, H, K, border, fibre)[0]
+
+
+def _draw(charts, primary, secondary, P, N, S, E, border, fibre):
     lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []
-    for chart, B in (("trunk", TR), ("arm", AR)):
+    for chart, B in charts:
         X, Y = np.meshgrid(np.arange(B[0], B[1], MM) + MM / 2, np.arange(B[2], B[3], MM) + MM / 2); im = np.zeros(X.shape + (3,))
         for nm in ORDER:
-            if nm not in lit or (SHAPES[nm][0] == 'trunk') != (chart == 'trunk'): continue
+            if nm not in lit or (SHAPES[nm][0] if SHAPES[nm][0] in ('trunk', 'leg') else 'arm') != chart: continue
             c = _curve(resolve(SHAPES[nm][1], SHAPES[nm][0], P, N, S, E), True)
             k = np.s_[max(0, int((c[:, 1].min() - B[2]) / MM) - 9):int((c[:, 1].max() - B[2]) / MM) + 9, max(0, int((c[:, 0].min() - B[0]) / MM) - 9):int((c[:, 0].max() - B[0]) / MM) + 9]
             x, y = X[k], Y[k]; sd = _dist(x, y, c, True); a = np.clip(sd / MM + .5, 0, 1)
@@ -127,6 +159,24 @@ def pictures(primary, secondary, P, N, S, E, border=float(os.environ.get("FA_BOR
     return res
 
 
+def _seat(P, N, f):
+    """a face of the buttocks under the trunk chart's usual end: it looks away from the body's middle line (not the insides of the legs)"""
+    c = P[f].mean(0); d = np.array([c[0], c[1] - YC]); n = N[f].mean(0)
+    return c[2] > TR[2] + .02 and n[:2] @ d > .25 * np.linalg.norm(d)
+
+
+def leg_loops(P, faces, leg_w, H, K):
+    """per face corner: thigh chart uv, 0..1; leg_w = share of the leg bones per point (upper leg faces between hip and knee count)"""
+    q, L = leg_xy(P, H, K); full = np.radians(360) * RL / (LG[3] - LG[2]); out = []
+    uv = np.column_stack([(q[:, 0] - LG[0]) / (LG[1] - LG[0]), (q[:, 1] - LG[2]) / (LG[3] - LG[2])])
+    for f in faces:
+        f = list(f)
+        if leg_w[f].mean() < .3 or q[f][:, 0].min() < LG[0] or q[f][:, 0].max() > LG[1]:
+            out += [BLANK] * len(f); continue
+        v = uv[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); out += [tuple(x) for x in np.clip(v, 0, 1)]
+    return np.array(out)
+
+
 def loops(P, N, faces, arm_w, S, E):
     """per face corner: (trunk uv, arm uv), 0..1, for faces = list of index lists; arm_w = share of arm bones per point"""
     t = trunk_xy(P); a, r = arm_xy(P, S, E); ut = []; ua = []
@@ -134,7 +184,7 @@ def loops(P, N, faces, arm_w, S, E):
     tu, au = np.clip(np.column_stack(n(t, TR)), 0, 1), np.column_stack(n(a, AR)); full = np.radians(360) * RA / (AR[3] - AR[2])
     for f in faces:
         f = list(f); w = arm_w[f].mean()
-        ut += [tuple(tu[i]) for i in f] if w < .5 and P[f][:, 2].mean() > .95 else [BLANK] * len(f)
+        ut += [tuple(tu[i]) for i in f] if w < .5 and (P[f][:, 2].mean() > .95 or LEG and _seat(P, N, f)) else [BLANK] * len(f)
         c = P[f].mean(0)
         if FRONT:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
             if N[f][:, 1].mean() < -.05 and 1.30 < c[2] < 1.56 and abs(c[0]) < (.325 if c[2] > 1.365 else .20):
