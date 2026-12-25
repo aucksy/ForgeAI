@@ -2,6 +2,7 @@
 // Both apps POST here instead of /api/feedback. The message is checked, limited and saved exactly as
 // feedback.js does (same table, same limits), then Claude Haiku writes a short answer from
 // the help articles (helpArticles.js). The answer is saved beside the message and sent back.
+// R-1320: /api/help/mine gives a signed-in person of a gym their own questions and our replies, on every device.
 // /api/help/rate keeps the person's "Did this solve it?" tap (helped = 'yes' | 'no').
 //
 // What Claude sees: the help articles, the message text, which app, the screen name and the app
@@ -50,6 +51,8 @@ import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
+import { whoIsAsking } from './aiMatch.js';
+import { hmacHex } from './phoneCode.js';
 import { aiFault } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (aiMatch.js, owner R-82). */
@@ -491,6 +494,93 @@ export async function handleHelpReplies(request, env) {
     replies: replyListOf(r.replies, r.reply, r.reply_at),
   }));
   return answer(200, { items });
+}
+
+// ------------------------------------------------------------------ R-1320: the questions follow the person
+
+/** At most this many questions in one list (the panel keeps the same number). */
+export const MINE_MAX = 30;
+/** A reply this fresh keeps its question in the list, however old the question is. */
+export const MINE_FRESH_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * The coded number of one person of one gym, kept in feedback.sender. `who` = whoIsAsking's answer. A staff record that
+ * gets another phone number can be another person, so the phone is part of it (not for an owner). Nobody can make the
+ * number without the secret, and it says nothing about the person. If PHONE_CODE_SECRET ever changes, old questions stop
+ * to show on a new device; nothing leaks.
+ */
+export async function personSender(env, who) {
+  const person = !who.staffId ? 'owner' : who.owner ? who.staffId : `${who.staffId}:${who.phone}`;
+  return `p-${(await hmacHex(env.PHONE_CODE_SECRET, `help-person.v1:${who.gymId}:${person}`)).slice(0, 40)}`;
+}
+
+/**
+ * POST /api/help/mine, header X-Forge-Key, body { sender, keys } -> 200 { sender, items } | 400/401/405/503.
+ * `sender`: this browser's old random number ('' when none); `keys`: the secrets of its questions. Questions that this
+ * browser proves with their secret move to the person first, so a sign-out does not lose them. Then the person's own
+ * questions of this gym, newest first, with every reply. No AI is asked and no credit is taken. The list is read before
+ * the move, so an error moves nothing. A demo gym: { sender: '', items: [] }.
+ * No log line holds a key, a person, a number or words.
+ */
+export async function handleHelpMine(request, env, now = new Date(), { fetchImpl = fetch } = {}) {
+  if (request.method !== 'POST') return answer(405, { error: 'Use POST.' });
+  const signIn = keyOf(request.headers.get('X-Forge-Key'));
+  if (!signIn) return answer(401, { error: 'Sign in again.' });
+  const later = () => answer(503, { error: 'Try again in a minute.' });
+  if (!env.WEB || typeof env.PHONE_CODE_SECRET !== 'string' || !env.PHONE_CODE_SECRET) {
+    console.warn('[help] the list of a person needs WEB and PHONE_CODE_SECRET');
+    return later();
+  }
+  let body;
+  try {
+    body = JSON.parse((await request.text()).slice(0, 10_000));
+  } catch {
+    return answer(400, { error: 'Send a JSON object.' }); // quiet: a bad body is the sender's mistake, answered
+  }
+  const who = await whoIsAsking(signIn, fetchImpl);
+  if (who.denied) return answer(401, { error: 'Sign in again.' });
+  if (who.unreachable) return later();
+  if (who.demo) return answer(200, { sender: '', items: [] });
+
+  const person = await personSender(env, who);
+  const old = typeof body?.sender === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.sender) && !body.sender.startsWith('p-') ? body.sender : '';
+  const keys = Array.isArray(body?.keys) ? [...new Set(body.keys.map(replyKeyOf).filter(Boolean))].slice(0, MAX_REPLY_KEYS) : [];
+  const byHash = new Map();
+  for (const k of keys) byHash.set(await sha256Hex(k), k);
+  const hashes = [...byHash.keys()];
+  const move = old && hashes.length > 0;
+  const proven = `sender = ? AND source = 'admin' AND reply_key IN (${hashes.map(() => '?').join(', ')})`;
+  const cols = 'id, at, text, answer, covered, helped, reply, reply_at, reply_key, replies';
+  let rows;
+  try {
+    rows = (
+      await env.WEB.prepare(
+        `SELECT ${cols} FROM feedback WHERE ((sender = ? AND source = 'admin')${move ? ` OR (${proven})` : ''}) AND status <> 'crash'
+          ORDER BY (reply <> '' AND reply_at > ?) DESC, at DESC, id DESC LIMIT ${MINE_MAX}`,
+      )
+        .bind(person, ...(move ? [old, ...hashes] : []), new Date(now.getTime() - MINE_FRESH_MS).toISOString())
+        .all()
+    ).results;
+    if (move) await env.WEB.prepare(`UPDATE feedback SET sender = ? WHERE ${proven}`).bind(person, old, ...hashes).run();
+  } catch (e) {
+    console.error('[help] the list of a person: database error', e instanceof Error ? e.name : 'unknown');
+    return later();
+  }
+  const items = rows
+    .map((r) => ({
+      ...(byHash.has(r.reply_key) ? { key: byHash.get(r.reply_key) } : {}),
+      id: Number(r.id),
+      at: r.at,
+      text: String(r.text || ''),
+      answer: String(r.answer || ''),
+      covered: String(r.covered || ''),
+      helped: String(r.helped || ''),
+      reply: String(r.reply || ''),
+      replyAt: String(r.reply_at || ''),
+      replies: replyListOf(r.replies, r.reply, r.reply_at),
+    }))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id));
+  return answer(200, { sender: person, items });
 }
 
 /**

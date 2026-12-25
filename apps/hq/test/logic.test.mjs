@@ -20,6 +20,8 @@ import {
   codeMessage,
   confirmWords,
   leadFrom,
+  replySeenWords,
+  replyWords,
   underpaidWords,
   daysLeft,
   extendPaidUntil,
@@ -804,4 +806,21 @@ test('R-1248: a demo request says when it came from a pamphlet or a member', () 
   assert.equal(leadFrom('paper-en'), ' · from the English pamphlet');
   assert.equal(leadFrom('paper-hi'), ' · from the Hinglish pamphlet');
   for (const none of ['', undefined, null, 'member-app', 'constructor']) assert.equal(leadFrom(none), '');
+});
+
+test('R-1320: HQ says where the person reads the reply: the bell of the gym panel, the browser of the question, or the phone app', () => {
+  const bell = 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.';
+  const browser = 'They see it when they open Help and feedback in the browser where they asked.';
+  const panel = { source: 'admin', gym: 'IRON42' };
+  assert.equal(replySeenWords(panel), bell);
+  assert.equal(replySeenWords({ source: 'admin', gym: '' }), browser);
+  assert.match(replySeenWords({ source: 'member', gym: 'IRON42' }), /^They see it the next time they open the app: newer apps show a red dot/);
+  assert.deepEqual(replyWords('no-phone', panel), { words: `Reply sent. ${bell}`, tone: 'good' });
+  assert.deepEqual(replyWords('no-phone', { source: 'admin' }), { words: `Reply sent. ${browser}`, tone: 'good' });
+  // Still works: a member's phone, with and without a pop-up.
+  assert.equal(replyWords('no-phone', { source: 'member', gym: 'IRON42' }).words, 'Sent. They see it the next time they open the app.');
+  assert.equal(replyWords('sent', { source: 'member' }).words, 'Sent. We sent a pop-up to their phone.');
+  const page = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /replySeenWords\(r\)/);
+  assert.match(page, /replyWords\(res\.pushed, r\)/);
 });

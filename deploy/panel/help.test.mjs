@@ -7,6 +7,7 @@ import {
   NO_ANSWER,
   costInr,
   handleHelp,
+  handleHelpMine,
   handleHelpRate,
   handleHelpReplies,
   coveredWord,
@@ -16,6 +17,7 @@ import {
   helpPrompt,
   helpSystem,
   indiaMonth,
+  personSender,
   readAnswer,
   replyListOf,
 } from './help.js';
@@ -417,4 +419,199 @@ test('F553 the first try is saved and the AI still answers: the retry of message
   assert.match(retry.error, /Still saving/);
   go();
   assert.deepEqual([(await first).status, rowCount(e)], [201, 100]);
+});
+
+// ------------------------------------------------------------------ R-1320: a person's questions on every device
+
+const MINE_NOW = new Date('2026-12-25T10:00:00.000Z');
+const PEOPLE = {
+  'owner-key-000000000001': { gymId: 'gym-a', person: { staffId: 'st-owner', phone: '+919000000001', role: 'owner' }, hasPeople: true },
+  // The same owner in the second branch.
+  'branch-key-00000000001': { gymId: 'gym-b', person: { staffId: 'st-owner', phone: '+919000000001', role: 'owner' }, hasPeople: true },
+  'staff-key-000000000001': { gymId: 'gym-a', person: { staffId: 'st-desk', phone: '+919000000002', role: 'staff' }, hasPeople: true },
+  // The same staff record after its phone number changed.
+  'staff-key-000000000002': { gymId: 'gym-a', person: { staffId: 'st-desk', phone: '+919000000003', role: 'staff' }, hasPeople: true },
+  'old-owner-key-00000001': { gymId: 'gym-a', person: null, hasPeople: true },
+  'demo-key-0000000000001': { gymId: 'gym-demo', person: null, hasPeople: false },
+};
+/** The gym server's staff_me for the keys above; every other key is an ended sign-in. */
+const staffMe = async (url, init) => {
+  assert.ok(String(url).endsWith('/rest/v1/rpc/staff_me'), `only staff_me is asked, not ${url}`);
+  const me = PEOPLE[JSON.parse(init.body).p_key];
+  return me ? Response.json(me) : new Response('{"code":"P0001","message":"BAD_KEY"}', { status: 400 });
+};
+const mineEnv = (extra = {}) => env({ ...GYM_ENV, ...extra });
+/** POST /api/help/mine with this sign-in key: { status, sender, items, error, log }. */
+async function mine(e, key, body = { sender: '', keys: [] }, { fetchImpl = staffMe, now = MINE_NOW } = {}) {
+  const headers = { 'CF-Connecting-IP': '1.2.3.4', ...(key ? { 'X-Forge-Key': key } : {}) };
+  const log = [];
+  const was = { log: console.log, warn: console.warn, error: console.error };
+  for (const k of Object.keys(was)) console[k] = (...a) => log.push(a.map((x) => (x instanceof Error ? x.message : String(x))).join(' '));
+  try {
+    const res = await handleHelpMine(new Request('https://x/api/help/mine', { method: 'POST', headers, body: JSON.stringify(body) }), e, now, { fetchImpl });
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    return { status: res.status, log: log.join('\n'), ...(await res.json()) };
+  } finally {
+    Object.assign(console, was);
+  }
+}
+const senderOf = (e, key) => {
+  const me = PEOPLE[key];
+  return personSender(e, { gymId: me.gymId, owner: !me.person || me.person.role === 'owner', staffId: me.person?.staffId ?? '', phone: me.person?.phone ?? '' });
+};
+/** One saved question; returns its id. */
+async function asked(e, { sender, secret = '', text = 'How do I add a plan?', at = '2026-12-24T10:00:00.000Z', source = 'admin', status = 'new', reply = '', replyAt = '', replies = '', answer = '', covered = '', helped = '' }) {
+  const r = e.WEB.sqlite
+    .prepare('INSERT INTO feedback (at, source, text, sender, status, reply_key, reply, reply_at, replies, answer, covered, helped) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(at, source, text, sender, status, secret ? await sha256Hex(secret) : '', reply, replyAt, replies, answer, covered, helped);
+  return Number(r.lastInsertRowid);
+}
+const ownerOf = (e, id) => e.WEB.sqlite.prepare('SELECT sender FROM feedback WHERE id = ?').get(id).sender;
+const OLD = 'browser-old-number-1';
+const Q1 = 'question-secret-000000000001';
+const Q2 = 'question-secret-000000000002';
+
+test('R-1320 second device: the question, the quick answer and all replies, with no secret of the first device', async () => {
+  const e = mineEnv();
+  const me = await senderOf(e, 'owner-key-000000000001');
+  assert.match(me, /^p-[0-9a-f]{40}$/);
+  const replies = [{ text: 'Open Plans.', at: '2026-12-24T11:00:00.000Z' }, { text: 'Then tap Add.', at: '2026-12-24T12:00:00.000Z' }];
+  const id = await asked(e, { sender: me, secret: Q1, answer: 'Go to Plans.', covered: 'yes', helped: 'no', reply: 'Then tap Add.', replyAt: replies[1].at, replies: JSON.stringify(replies) });
+  const phone = await mine(e, 'owner-key-000000000001');
+  assert.equal(phone.status, 200);
+  assert.equal(phone.sender, me);
+  assert.deepEqual(phone.items, [{ id, at: '2026-12-24T10:00:00.000Z', text: 'How do I add a plan?', answer: 'Go to Plans.', covered: 'yes', helped: 'no', reply: 'Then tap Add.', replyAt: replies[1].at, replies }]);
+  // The browser that asked gets its own secret back, so it knows the question again.
+  const desk = await mine(e, 'owner-key-000000000001', { sender: me, keys: [Q1, Q2] });
+  assert.equal(desk.items[0].key, Q1);
+});
+
+test('R-1320 another person, another branch, the other app and a crash: not in the list', async () => {
+  const e = mineEnv();
+  const owner = await senderOf(e, 'owner-key-000000000001');
+  const id = await asked(e, { sender: owner });
+  await asked(e, { sender: owner, source: 'member', text: 'from the phone app' });
+  await asked(e, { sender: owner, status: 'crash', text: 'a crash report' });
+  assert.deepEqual((await mine(e, 'owner-key-000000000001')).items.map((i) => i.id), [id]);
+  const senders = new Set([owner]);
+  for (const key of ['staff-key-000000000001', 'branch-key-00000000001', 'old-owner-key-00000001']) {
+    const r = await mine(e, key);
+    assert.deepEqual([r.status, r.items], [200, []], key);
+    senders.add(r.sender);
+  }
+  assert.equal(senders.size, 4, 'each person and each branch has its own number');
+});
+
+test('R-1320 a staff record gets another phone number: the old questions do not show', async () => {
+  const e = mineEnv();
+  await asked(e, { sender: await senderOf(e, 'staff-key-000000000001') });
+  assert.equal((await mine(e, 'staff-key-000000000001')).items.length, 1);
+  assert.deepEqual((await mine(e, 'staff-key-000000000002')).items, []);
+});
+
+test('R-1320 a stranger: no key, a broken key, an ended key, or an old number without the secret: nothing comes back, nothing moves', async () => {
+  const e = mineEnv();
+  const id = await asked(e, { sender: OLD, secret: Q1 });
+  for (const key of ['', 'short', 'ended-key-000000000001']) {
+    const r = await mine(e, key, { sender: OLD, keys: [Q1] });
+    assert.deepEqual([r.status, r.error, r.items], [401, 'Sign in again.', undefined], key);
+  }
+  for (const keys of [[], [Q2], ['x']]) {
+    const r = await mine(e, 'staff-key-000000000001', { sender: OLD, keys });
+    assert.deepEqual([r.status, r.items], [200, []]);
+  }
+  assert.equal(ownerOf(e, id), OLD);
+  // A person's number is never moved from, even with the right secret.
+  const owner = await senderOf(e, 'owner-key-000000000001');
+  const theirs = await asked(e, { sender: owner, secret: Q2 });
+  assert.deepEqual((await mine(e, 'staff-key-000000000001', { sender: owner, keys: [Q2] })).items, []);
+  assert.equal(ownerOf(e, theirs), owner);
+  // A member's question is not moved, and a wrong method or body is refused.
+  const member = await asked(e, { sender: OLD, secret: Q2, source: 'member' });
+  await mine(e, 'staff-key-000000000001', { sender: OLD, keys: [Q2] });
+  assert.equal(ownerOf(e, member), OLD);
+  assert.equal((await handleHelpMine(new Request('https://x/api/help/mine'), e)).status, 405);
+});
+
+test('R-1320 questions from before the update belong to the person after the first look, and show on the second device', async () => {
+  const e = mineEnv();
+  const first = await asked(e, { sender: OLD, secret: Q1, text: 'First' });
+  const second = await asked(e, { sender: OLD, secret: Q2, text: 'Second', at: '2026-12-24T12:00:00.000Z' });
+  const other = await asked(e, { sender: OLD, secret: 'question-secret-of-another-1', text: 'Not proven' });
+  const desk = await mine(e, 'owner-key-000000000001', { sender: OLD, keys: [Q1, Q2] });
+  assert.deepEqual(desk.items.map((i) => [i.id, i.key]), [[second, Q2], [first, Q1]]);
+  assert.deepEqual([ownerOf(e, first), ownerOf(e, second), ownerOf(e, other)], [desk.sender, desk.sender, OLD]);
+  assert.deepEqual((await mine(e, 'owner-key-000000000001')).items.map((i) => i.text), ['Second', 'First']);
+  // The next person on this computer cannot take them with the same old number and secrets.
+  assert.deepEqual((await mine(e, 'staff-key-000000000001', { sender: OLD, keys: [Q1, Q2] })).items, []);
+});
+
+test('R-1320 a list costs nothing: no AI, no credit, and only staff_me is asked', async () => {
+  const e = mineEnv();
+  await asked(e, { sender: OLD, secret: Q1 });
+  const calls = [];
+  await mine(e, 'owner-key-000000000001', { sender: OLD, keys: [Q1] }, { fetchImpl: (url, init) => (calls.push(String(url)), staffMe(url, init)) });
+  assert.equal(calls.length, 1);
+  assert.equal(e.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM help_usage').get().n, 0);
+  assert.equal(freeCount(e), 0);
+});
+
+test('R-1320 a demo gym: an empty number and an empty list, and nothing moves', async () => {
+  const e = mineEnv();
+  const id = await asked(e, { sender: OLD, secret: Q1 });
+  const r = await mine(e, 'demo-key-0000000000001', { sender: OLD, keys: [Q1] });
+  assert.deepEqual([r.status, r.sender, r.items], [200, '', []]);
+  assert.equal(ownerOf(e, id), OLD);
+});
+
+test('R-1320 the gym server does not answer, no secret, no database: 503, and nothing moves', async () => {
+  const down = [async () => new Response('', { status: 502 }), async () => { throw new Error('timeout'); }];
+  for (const fetchImpl of down) {
+    const e = mineEnv();
+    const id = await asked(e, { sender: OLD, secret: Q1 });
+    const r = await mine(e, 'owner-key-000000000001', { sender: OLD, keys: [Q1] }, { fetchImpl });
+    assert.deepEqual([r.status, r.error], [503, 'Try again in a minute.']);
+    assert.equal(ownerOf(e, id), OLD);
+  }
+  assert.equal((await mine(mineEnv({ PHONE_CODE_SECRET: '' }), 'owner-key-000000000001')).status, 503);
+  assert.equal((await mine(mineEnv({ WEB: undefined }), 'owner-key-000000000001')).status, 503);
+});
+
+test('R-1320 any database error is a 503 that moves nothing, and no log line holds a key, a number or words', async () => {
+  for (const broken of [/^SELECT/, /^UPDATE/]) {
+    const e = mineEnv();
+    const id = await asked(e, { sender: OLD, secret: Q1, text: 'Private words' });
+    const real = e.WEB.prepare;
+    e.WEB.prepare = (sql) => {
+      if (broken.test(sql.trim())) throw new Error('D1_ERROR: busy');
+      return real(sql);
+    };
+    const r = await mine(e, 'owner-key-000000000001', { sender: OLD, keys: [Q1] });
+    assert.deepEqual([r.status, r.error, r.items], [503, 'Try again in a minute.', undefined], String(broken));
+    assert.equal(ownerOf(e, id), OLD, String(broken));
+    assert.match(r.log, /\[help\]/);
+    assert.doesNotMatch(r.log, /owner-key|browser-old|question-secret|Private words|90000|p-[0-9a-f]{40}|st-owner/);
+  }
+});
+
+test('R-1320 at most 30 questions: a fresh reply to an old question stays in, sent newest first', async () => {
+  const e = mineEnv();
+  const me = await senderOf(e, 'owner-key-000000000001');
+  const old = await asked(e, { sender: me, text: 'Old, fresh reply', at: '2026-06-01T10:00:00.000Z', reply: 'Done now.', replyAt: '2026-12-20T10:00:00.000Z' });
+  const stale = await asked(e, { sender: me, text: 'Old, old reply', at: '2026-06-02T10:00:00.000Z', reply: 'Done.', replyAt: '2026-06-03T10:00:00.000Z' });
+  for (let i = 0; i < 35; i++) await asked(e, { sender: me, text: `New ${i}`, at: `2026-12-2${Math.floor(i / 10)}T${10 + (i % 10)}:00:00.000Z` });
+  const { items } = await mine(e, 'owner-key-000000000001');
+  assert.equal(items.length, 30);
+  assert.equal(items[0].text, 'New 34');
+  assert.deepEqual([items[29].id, items[29].replies], [old, [{ text: 'Done now.', at: '2026-12-20T10:00:00.000Z' }]]);
+  assert.ok(!items.some((i) => i.id === stale));
+  assert.deepEqual(items.map((i) => i.at), items.map((i) => i.at).sort().reverse());
+});
+
+test('still works: R-1320: a member phone gets its replies and rates its answer beside the new list', async () => {
+  const e = mineEnv();
+  const id = await asked(e, { sender: SENDER, secret: SECRET, source: 'member', answer: 'Tap Gym.', covered: 'yes', reply: 'Yes.', replyAt: '2026-12-24T11:00:00.000Z' });
+  const j = await (await handleHelpReplies(post('/api/help/replies', { sender: SENDER, keys: [SECRET] }), e)).json();
+  assert.deepEqual([j.items[0].id, j.items[0].reply], [id, 'Yes.']);
+  assert.equal((await handleHelpRate(post('/api/help/rate', { id, sender: SENDER, helped: 'yes' }), e)).status, 200);
 });

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   FEEDBACK_WORDS,
   feedbackAnswer,
+  HELP_CHANGED_EVENT,
   forgetHelpCopy,
   helpScope,
   markHistorySeen,
@@ -13,8 +14,9 @@ import {
   saveHistory,
   sendFeedback,
   senderId,
+  syncHelp,
 } from '../../src/crm/logic/feedback';
-import { addQuestion, type HelpQuestion } from '../../src/crm/logic/helpHistory';
+import { addQuestion, unseenReplies, type HelpQuestion } from '../../src/crm/logic/helpHistory';
 
 function memStore() {
   const m = new Map<string, string>();
@@ -31,7 +33,7 @@ function fakeFetch(status: number, body: unknown) {
 }
 
 describe('Send feedback (admin app)', () => {
-  it('sends the trimmed text as the admin app to the same site, nothing about the gym', async () => {
+  it('sends the trimmed text as the admin app to the same site; without a sign-in key nothing about the gym', async () => {
     const f = fakeFetch(201, { ok: true });
     expect(await sendFeedback('  Receipt print is slow  ', 'more/feedback', f.fn)).toEqual({ ok: true });
     expect(f.calls[0].url).toBe('/api/help');
@@ -257,5 +259,247 @@ describe('R-850 slice 1: help questions per gym and person on a shared computer'
     expect([...local.m.keys()]).toEqual(['forgeai.cloudGym.v1']);
     expect([...session.m.keys()]).toEqual([]);
     expect(readHistory(local, 'g1:owner')).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ R-1320: the questions follow the person
+
+const KEY = 'session-key-0123456789abcdef';
+const ME = `p-${'a'.repeat(40)}`;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const iso = (ago: number) => new Date(Date.now() - ago).toISOString();
+const secretOf = (n: number) => `secret-${n}-0123456789abcdefghij`;
+
+/** One question as /api/help/mine sends it. */
+function item(id: number, extra: Record<string, unknown> = {}) {
+  return { id, at: iso(id * 60_000), text: `Question ${id}`, answer: '', covered: 'none', helped: '', reply: '', replyAt: '', replies: [], ...extra };
+}
+/** Our reply, `ago` ms old, in the three fields the server sends. */
+function replied(ago: number, ...texts: string[]) {
+  const replies = texts.map((text, i) => ({ text, at: iso(ago - i * 1000) }));
+  const last = replies[replies.length - 1];
+  return { reply: last.text, replyAt: last.at, replies };
+}
+/** This browser signed in to a gym as one person; `run` gets its storage. */
+async function signedIn(run: (st: FakeStorage, scope: string) => Promise<void>, staffId = 's1') {
+  const st = new FakeStorage();
+  st.setItem('forgeai.cloudGym.v1', JSON.stringify({ gymId: 'g1', ownerKey: KEY, joinCode: 'IRON42', name: 'G', demo: false, online: true, person: { staffId, name: 'Test Desk', phone: '9000000001', role: 'staff' } }));
+  vi.stubGlobal('localStorage', st);
+  try {
+    await run(st, `g1:${staffId}`);
+  } finally {
+    vi.unstubAllGlobals();
+    forgetHelpCopy([st]);
+  }
+}
+const signOut = (st: FakeStorage) => {
+  forgetHelpCopy([st]);
+  st.removeItem('forgeai.cloudGym.v1');
+};
+
+describe('R-1320: my questions on every device', () => {
+  it('second device: an empty browser gets the question, the answer and the replies; the sign-in key goes in the header', async () => {
+    await signedIn(async (st) => {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const f = (async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        return Response.json({ sender: ME, items: [item(7, { answer: 'Open Plans.', covered: 'yes', helped: 'no', ...replied(1000, 'First.', 'Second.') })] });
+      }) as unknown as typeof fetch;
+      const [got] = await syncHelp(KEY, f, st);
+      expect(calls[0].url).toBe('/api/help/mine');
+      expect((calls[0].init.headers as Record<string, string>)['X-Forge-Key']).toBe(KEY);
+      expect(JSON.parse(String(calls[0].init.body))).toEqual({ sender: '', keys: [] });
+      expect(got).toMatchObject({ id: 7, key: 'server-question-0000000007', text: 'Question 7', waiting: false, answer: 'Open Plans.', ai: true, rated: 'no', reply: 'Second.', replySeen: false });
+      expect(got.replies.map((x) => x.text)).toEqual(['First.', 'Second.']);
+      expect(readHistory(st)).toEqual([got]);
+      // The person's number is this browser's number now: a new question belongs to the person at once.
+      expect(senderId(st)).toBe(ME);
+      // No made-up key is ever sent.
+      const again = fakeFetch(200, { sender: ME, items: [] });
+      await syncHelp(KEY, again.fn, st);
+      expect(again.calls[0].body).toEqual({ sender: '', keys: [] });
+      const replies = fakeFetch(200, { items: [] });
+      await refreshHistory(replies.fn, st);
+      expect(replies.calls).toHaveLength(0);
+    });
+  });
+
+  it('gym without sign-in and the demo gym: no key, so nothing is asked and nothing changes', async () => {
+    await signedIn(async (st) => {
+      saveHistory(q('k1', 'Local'), st);
+      const f = fakeFetch(200, { sender: ME, items: [] });
+      expect((await syncHelp('', f.fn, st)).map((x) => x.text)).toEqual(['Local']);
+      expect(f.calls).toHaveLength(0);
+      // The server knows the gym as a demo: an empty number changes nothing at all.
+      const before = JSON.stringify([...st.m]);
+      expect(await syncHelp(KEY, fakeFetch(200, { sender: '', items: [] }).fn, st)).toHaveLength(1);
+      expect(JSON.stringify([...st.m])).toBe(before);
+    });
+  });
+
+  it('questions from before the update: the old number and the secrets go, the old number stays until every question came back', async () => {
+    await signedIn(async (st, scope) => {
+      const old = senderId(st);
+      const mineList = [1, 2].map((n) => ({ ...addQuestion([], secretOf(n), `Before ${n}`, Date.now() - n * 60_000)[0], id: n, waiting: false }));
+      saveHistory(mineList, st);
+      const first = fakeFetch(200, { sender: ME, items: [item(1, { key: secretOf(1) })] });
+      await syncHelp(KEY, first.fn, st);
+      expect(first.calls[0].body).toEqual({ sender: old, keys: [secretOf(1), secretOf(2)] });
+      expect(senderId(st)).toBe(ME);
+      expect(st.getItem(`mettleup_feedback_sender_old:${scope}`)).toBe(old);
+      expect(readHistory(st).map((x) => x.key)).toEqual([secretOf(1), secretOf(2)]);
+      const second = fakeFetch(200, { sender: ME, items: [item(1, { key: secretOf(1) }), item(2, { key: secretOf(2) })] });
+      await syncHelp(KEY, second.fn, st);
+      expect(second.calls[0].body).toEqual({ sender: old, keys: [secretOf(1), secretOf(2)] });
+      expect(st.getItem(`mettleup_feedback_sender_old:${scope}`)).toBeNull();
+      const third = fakeFetch(200, { sender: ME, items: [] });
+      await syncHelp(KEY, third.fn, st);
+      expect(third.calls[0].body.sender).toBe('');
+    });
+  });
+
+  it('a question on its way: no old number goes, the number stays, and the question shows one time and gets its answer', async () => {
+    await signedIn(async (st) => {
+      const old = senderId(st);
+      saveHistory(addQuestion([], secretOf(1), 'On its way', Date.now()), st);
+      const f = fakeFetch(200, { sender: ME, items: [item(5, { key: secretOf(1), text: 'On its way', covered: '' })] });
+      const list = await syncHelp(KEY, f.fn, st);
+      expect(f.calls[0].body).toEqual({ sender: '', keys: [secretOf(1)] });
+      expect(list.map((x) => [x.key, x.id, x.waiting])).toEqual([[secretOf(1), 5, true]]);
+      expect(senderId(st)).toBe(old);
+      const done = await syncHelp(KEY, fakeFetch(200, { sender: ME, items: [item(5, { key: secretOf(1), text: 'On its way', answer: 'Here.', covered: 'yes' })] }).fn, st);
+      expect(done.map((x) => [x.waiting, x.answer])).toEqual([[false, 'Here.']]);
+    });
+  });
+
+  it('a question sent while the list is read for the first time: it stays, and it belongs to the person after the next look', async () => {
+    await signedIn(async (st) => {
+      const old = senderId(st);
+      const during = (async () => {
+        await sendFeedback('Sent meanwhile', 'more/feedback', fakeFetch(201, { ok: true, id: 9, answer: 'Yes.', ai: true, covered: true }).fn, st, KEY);
+        return Response.json({ sender: ME, items: [] });
+      }) as unknown as typeof fetch;
+      const list = await syncHelp(KEY, during, st);
+      expect(list.map((x) => x.text)).toEqual(['Sent meanwhile']);
+      const next = fakeFetch(200, { sender: ME, items: [item(9, { key: list[0].key, text: 'Sent meanwhile' })] });
+      await syncHelp(KEY, next.fn, st);
+      expect(next.calls[0].body).toEqual({ sender: old, keys: [list[0].key] });
+    });
+  });
+
+  it('the answer comes after "Sign out", or after another person signed in: nothing is written', async () => {
+    for (const after of ['out', 'other', 'same person again']) {
+      await signedIn(async (st) => {
+        saveHistory(q('k1', 'Mine'), st);
+        const gym = st.getItem('forgeai.cloudGym.v1') as string;
+        const late = (async () => {
+          signOut(st);
+          if (after === 'other') st.setItem('forgeai.cloudGym.v1', gym.replace('"s1"', '"s2"'));
+          if (after === 'same person again') st.setItem('forgeai.cloudGym.v1', gym);
+          return Response.json({ sender: ME, items: [item(1)] });
+        }) as unknown as typeof fetch;
+        await syncHelp(KEY, late, st);
+        expect([...st.m.keys()].filter((k) => k.startsWith('mettleup_')), after).toEqual([]);
+      });
+    }
+  });
+
+  it('another branch is open than the key is for: nothing is asked', async () => {
+    await signedIn(async (st) => {
+      const f = fakeFetch(200, { sender: ME, items: [item(1)] });
+      await syncHelp('the-key-of-the-other-branch-1', f.fn, st);
+      expect(f.calls).toHaveLength(0);
+    });
+  });
+
+  it('the server does not answer: the list and the numbers stay, and the log holds the status only', async () => {
+    await signedIn(async (st) => {
+      senderId(st);
+      saveHistory(q('k1', 'Private words'), st);
+      const before = JSON.stringify([...st.m]);
+      const lines: string[] = [];
+      const spy = vi.spyOn(console, 'warn').mockImplementation((...a) => void lines.push(a.map(String).join(' ')));
+      const down = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      for (const f of [fakeFetch(503, { error: 'Try again in a minute.' }).fn, fakeFetch(401, {}).fn, down]) {
+        expect((await syncHelp(KEY, f, st)).map((x) => x.text)).toEqual(['Private words']);
+      }
+      spy.mockRestore();
+      expect(JSON.stringify([...st.m])).toBe(before);
+      expect(lines).toHaveLength(3);
+      expect(lines[0]).toContain('503');
+      expect(lines.join(' ')).not.toMatch(/Private|session-key|secret-/);
+    });
+  });
+
+  it('read at the desk, signed out, signed in again there: the reply is not New; a reply that nobody read is', async () => {
+    await signedIn(async (st) => {
+      const gym = st.getItem('forgeai.cloudGym.v1') as string;
+      const mine = { sender: ME, items: [item(1, replied(DAY_MS, 'Read this.'))] };
+      expect(unseenReplies(await syncHelp(KEY, fakeFetch(200, mine).fn, st))).toBe(1);
+      markHistorySeen(st);
+      signOut(st);
+      expect(st.getItem('mettleup_help_read')).toBe(JSON.stringify([`1:${mine.items[0].replyAt}`]));
+      st.setItem('forgeai.cloudGym.v1', gym);
+      const more = { sender: ME, items: [...mine.items, item(2, replied(DAY_MS, 'New one.'))] };
+      const back = await syncHelp(KEY, fakeFetch(200, more).fn, st);
+      expect(back.map((x) => [x.id, x.replySeen])).toEqual([[1, true], [2, false]]);
+    });
+  });
+
+  it('a reply read before the update is not New after the next sign-in either', async () => {
+    await signedIn(async (st) => {
+      const gym = st.getItem('forgeai.cloudGym.v1') as string;
+      const server = item(1, { key: secretOf(1), ...replied(DAY_MS, 'Read long ago.') });
+      saveHistory([{ ...addQuestion([], secretOf(1), 'Old', Date.now())[0], id: 1, waiting: false, reply: server.reply, replyAt: server.replyAt, replies: server.replies, replySeen: true }], st);
+      await syncHelp(KEY, fakeFetch(200, { sender: ME, items: [server] }).fn, st);
+      signOut(st);
+      st.setItem('forgeai.cloudGym.v1', gym);
+      expect(unseenReplies(await syncHelp(KEY, fakeFetch(200, { sender: ME, items: [{ ...server, key: undefined }] }).fn, st))).toBe(0);
+    });
+  });
+
+  it("with a sign-in key a question carries only the gym's code; a delete request carries nothing of the gym", async () => {
+    await signedIn(async (st) => {
+      const f = fakeFetch(201, { ok: true, id: 1 });
+      await sendFeedback('With key', 'more/feedback', f.fn, st, KEY);
+      await sendFeedback('Delete our gym', 'more/data', f.fn, st);
+      expect(f.calls[0].body.gym).toBe('IRON42');
+      expect(Object.keys(f.calls[0].body).sort()).toEqual(['app', 'device', 'gym', 'once', 'replyKey', 'screen', 'sender', 'source', 'text']);
+      expect(f.calls[1].body).not.toHaveProperty('gym');
+      expect(JSON.stringify(f.calls.map((c) => c.body))).not.toMatch(/session-key|Test Desk|9000000001|g1/);
+    });
+  });
+
+  it('"Send" again after a lost answer keeps the number of the first try, also when the number changed in between', async () => {
+    await signedIn(async (st, scope) => {
+      const old = senderId(st);
+      const lost = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      expect((await sendFeedback('Asked twice', 'more/feedback', lost, st, KEY)).ok).toBe(false);
+      await syncHelp(KEY, fakeFetch(200, { sender: ME, items: [] }).fn, st);
+      expect(senderId(st)).toBe(ME);
+      const f = fakeFetch(201, { ok: true, id: 3 });
+      await sendFeedback('Asked twice', 'more/feedback', f.fn, st, KEY);
+      expect(f.calls[0].body.sender).toBe(old);
+      // The question lies under the old number: it stays known, so the next look moves the question to the person.
+      expect(st.getItem(`mettleup_feedback_sender_old:${scope}`)).toBe(old);
+    });
+  });
+
+  it('the page hears of a change only when the saved list really changed', async () => {
+    const heard: string[] = [];
+    vi.stubGlobal('window', { dispatchEvent: (e: Event) => heard.push(e.type) });
+    try {
+      const st = new FakeStorage();
+      saveHistory(q('k1', 'One'), st, 'local');
+      saveHistory(q('k1', 'One'), st, 'local');
+      expect(heard).toEqual([HELP_CHANGED_EVENT]);
+      expect(HELP_CHANGED_EVENT).toBe('forgeai:help-changed');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

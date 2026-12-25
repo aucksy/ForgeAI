@@ -212,11 +212,21 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
-/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply. PURE. */
-export function replyWords(pushed) {
+/** R-1320: where and when the person reads a reply that gets no pop-up. `r`: the question (source, gym). PURE. */
+export function replySeenWords(r) {
+  if (r.source !== 'admin') return 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.';
+  // The gym panel sends the gym's code only when the person is signed in: only then the reply follows the person.
+  return r.gym
+    ? 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.'
+    : 'They see it when they open Help and feedback in the browser where they asked.';
+}
+
+/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply; `r`: the question. PURE. */
+export function replyWords(pushed, r = {}) {
   if (pushed === 'sent') return { words: 'Sent. We sent a pop-up to their phone.', tone: 'good' };
   if (pushed === 'dead') return { words: 'Your reply is saved. No pop-up went out: they probably removed the app from that phone.', tone: 'warn' };
   if (pushed === 'retry') return { words: 'Your reply is saved, but the pop-up did not go out. Press \u201cSend reply\u201d to try the pop-up again.', tone: 'warn' };
+  if (r.source === 'admin') return { words: `Reply sent. ${replySeenWords(r)}`, tone: 'good' };
   return { words: 'Sent. They see it the next time they open the app.', tone: 'good' };
 }
 
