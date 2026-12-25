@@ -1792,6 +1792,8 @@ export async function sell(page, { received, price, title = 'Sell membership', b
 /** Members list -> tap the member's card. */
 export async function openMember(page, name) {
   await open(page, 'Members');
+  // Today shows the same person on its own cards, so wait until the page in front is Members (TF-437).
+  await see(page.getByRole('heading', { level: 1, name: 'Members', exact: true }));
   await page.getByRole('main').getByRole('link', { name: new RegExp(name) }).tap();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
