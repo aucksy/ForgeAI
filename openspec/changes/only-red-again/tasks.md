@@ -14,7 +14,21 @@
       like a test is a tool, a run with its own phone setting is no owner proof. Proof: test_only_red.py,
       test_preview_parts_check.py; read-only replay on land/help-videos 5aea79024: 4 of 125 Android parts and 1 iPhone
       name run again
-- [ ] 1.6 Finish the family table: qa-autostart.yml, ci.yml, quick check, nightly
+- [x] 1.6 Finish the family table (26 Dec 2026). Each place that can start tests again:
+      | Place | What it starts again | Verdict |
+      |---|---|---|
+      | land.py, preview_parts_check.py | only the red and the touched parts | done (1.1, 1.5) |
+      | qa-cloud-retry.yml (`scripts/ci/qa_label.py` cloud_retry) | the whole group of a red part, over 2 hours | repaired in 1.10 |
+      | qa-autostart.yml | after a landing the parts of the changed flows, up to 12; a new version: both rounds | nobody waits for it |
+      | nightly.yml | both rounds on main, never the same commit two times | wanted: it finds old wrong tests |
+      | ci.yml and the quick check | every code check, 3 to 25 minutes, no phone | short; `gh run rerun --failed` runs the red job only |
+      | phone_gate.py (release) | the unproven and the touched parts since the newest whole round on main | a landing round does not count there: see 1.11 |
+- [x] 1.10 `scripts/ci/only_red.py` small_try and judge, `scripts/ci/qa_label.py` cloud_retry: the second try of a red landing
+      run is a small run of its red parts with the same landing key; its greens keep their pass; no third try. Case: run
+      51804350916, one red part (u728), its group of 2 hours 34 minutes started again by itself. Since 18 Dec 2026 a second
+      try on land/ turned 6 rounds green and left 6 red, so it stays. Proof: test_only_red.py, test_qa_label.py
+- [ ] 1.11 (MAIN decides) phone_gate.lane_runs: may the whole round of a landing count as the base round of a release,
+      when its commit is an ancestor? Today each release needs one more whole round on main after the last app landing
 - [ ] 1.7 Fresh-eyes review done (review.md, 13 finds). Repairs and tests are written, NOT RUN: run test_only_red.py,
       test_land.py, test_flows_gate.py one at a time, mend, commit part A. Then land; read the first real repair in the robot's summary
 ## 2. Part B (R-1294), own commit, not started

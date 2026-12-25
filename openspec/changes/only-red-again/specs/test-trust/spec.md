@@ -20,6 +20,10 @@ green on the same app with unchanged flow files, and SHALL start only the other 
 - **WHEN** the push also changes a check script that no phone run uses, or a code test of the app
 - **THEN** the green parts still count, and the checks of ci.yml test that script
 
+#### Scenario: A red landing round with no app fault
+- **WHEN** a phone round of the landing robot ends red and no red job is an app bug
+- **THEN** only its red parts run once more, its green parts keep their pass, and a second red stays red
+
 #### Scenario: An iPhone Plus flow is repaired
 - **WHEN** a file of `.maestro/ios/` is repaired
 - **THEN** only the iPhone name ios-r899-plus runs again, and no Android part does

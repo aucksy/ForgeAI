@@ -190,13 +190,38 @@ def states_of(run, lane, parts):
     return out
 
 
+def small_try(run, runs, whole, read=states_of):
+    """(inputs of one more try of only the red parts of this red landing run, "") or (None, why). qa_label.cloud_retry
+    asks it: GitHub's own re-run starts the whole group again (over 2 hours) for one red part.
+    runs: the branch's newest runs; whole: every part of the branch's whole round. "second" = its red parts already had
+    their second try in this push; "" = it cannot say, so the caller does what it did before."""
+    key, title = key_of(run), KEY_END.sub("", run.get("display_title") or "")
+    if not key or not title.startswith("Device QA ("):
+        return None, ""
+    lane = pg.partial_kind(title) or pg.run_kind(title)
+    if not lane:
+        return None, ""
+    parts = {p.lower() for p in pg.partial_parts(title)} - {NO_AFFECTED} or set(whole)
+    states = read(run, lane, sorted(parts))
+    if not states:
+        return None, ""
+    red = sorted(p for p in parts | set(states) if states.get(p) not in pg.GOOD)
+    if any(r.get("id") != run.get("id") and key_of(r) == key and r.get("conclusion") in pg.RED_END
+           and (r.get("created_at") or "") < (run.get("created_at") or "") and covers(r, lane, red) for r in runs):
+        return None, "second"
+    if not red or len(red) > MANY_AGAIN:
+        return None, ""
+    return {"only": ",".join([*red, NO_AFFECTED]), "api": "34", "profile": lane, "key": key}, ""
+
+
 def judge(item, runs, key, whole, same, changed, read, newest):
     """PURE. One item: {"result", "run", "kept": {part: run id}, "again": {part: why}, "item"}.
     runs: the branch's runs of its workflow; same(run): an older push with the same app; changed(run): touched()
     between that run and the new head; read(run): {part: state}, None = not
     readable now; newest(runs): (pass|wait|fail|retry|cancelled, run) for runs of THIS push (land.runs_result).
     A part that an old red run shows red or unproven and that the item does not name (it ran beside the named ones)
-    joins the list: else its red would be lost, as the repair run carries noaffected."""
+    joins the list: else its red would be lost, as the repair run carries noaffected.
+    A red run of THIS push is read part by part too, once a later run of this push tries its red parts (small_try)."""
     lane, parts = lane_of(item), item_parts(item, whole)
     order = sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True)
     cur = [(r, set(parts) if r.get("display_title") == item["title"] else covers(r, lane, parts)) for r in order
@@ -204,12 +229,35 @@ def judge(item, runs, key, whole, same, changed, read, newest):
     old = [r for r in order if key_of(r) not in (key, None)]
     got, kept, again, diff, seen, beside, named = {}, {}, {}, {}, {}, {}, list(parts)
     parts = list(parts)
+
+    def state_in(r, p):
+        """The part's state in a finished run; False = not readable now."""
+        rid = r["id"]
+        if rid not in seen:
+            seen[rid] = read(r)
+            if lane in ("default", "owner"):
+                more = sorted(q for q, s in (seen[rid] or {}).items() if s not in pg.GOOD and q not in parts)
+                beside.update({q: f"not green beside the others in run {rid}" for q in more})
+                parts.extend(more)
+        return False if seen[rid] is None else seen[rid].get(p)
+
+    def tried_again(r):
+        return lane in ("default", "owner") and any(
+            c and (q.get("created_at") or "") > (r.get("created_at") or "") for q, c in cur)
+
     for p in parts:  # it grows while it is read
         mine = [r for r, c in cur if p in c or p not in named and covers(r, lane, [p])]
         if mine:
             got[p] = newest(mine)
+            r = got[p][1]
             if got[p][0] == "retry":
-                again[p] = f"run {got[p][1]['id']} was cancelled"
+                again[p] = f"run {r['id']} was cancelled"
+            elif got[p][0] == "fail" and tried_again(r):
+                s = state_in(r, p)
+                if s is False:
+                    got[p] = ("wait", r)
+                elif s in pg.GOOD:
+                    got[p], kept[p] = ("pass", r), r["id"]
             continue
         r = next((r for r in old if covers(r, lane, [p]) and same(r)), None)
         if r is None:
@@ -226,19 +274,14 @@ def judge(item, runs, key, whole, same, changed, read, newest):
         elif r.get("status") != "completed":
             got[p] = ("wait", r)
         else:
-            if rid not in seen:
-                seen[rid] = read(r)
-                if lane in ("default", "owner"):
-                    more = sorted(q for q, s in (seen[rid] or {}).items() if s not in pg.GOOD and q not in parts)
-                    beside.update({q: f"not green beside the others in run {rid}" for q in more})
-                    parts += more
-            if seen[rid] is None:
+            s = state_in(r, p)
+            if s is False:
                 got[p] = ("wait", r)
-            elif seen[rid].get(p) in pg.GOOD:
+            elif s in pg.GOOD:
                 got[p], kept[p] = ("pass", r), rid
             else:
                 got[p] = ("missing", None)
-                again[p] = f"red in run {rid}" if seen[rid].get(p) == "red" else f"no finished result in run {rid}"
+                again[p] = f"red in run {rid}" if s == "red" else f"no finished result in run {rid}"
     if lane == "ios":
         again = with_needs(parts, again)
     for p in again:

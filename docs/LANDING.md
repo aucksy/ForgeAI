@@ -116,10 +116,10 @@ prints every number it changed and every line it rewrote; commit messages keep t
 
 ## Landing train (F406 change 11, 18 Dec 2026)
 
-- An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed jobs
-  once by itself, within 15 minutes; an app bug never re-runs, and iPhone and journeys runs keep the old rule (they
-  re-run only when every red is a cloud machine fault). Attempt 1 stays red in the record, and a part that turns
-  green is listed flaky.
+- An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row tries only its red parts
+  once more by itself, within 15 minutes, in a small run with the same landing key (R-1293); an app bug never runs
+  again, and iPhone and journeys runs keep the old rule (they re-run only when every red is a cloud machine fault).
+  The first run stays red in the record, and a part that turns green is listed flaky.
 - While work waits, every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting branch is
   looked at at least every 30 minutes. Deleting docs/LAND-PAUSED.md on main wakes the robot at once.
 - Cancel a robot phone run only with python scripts/ci/cancel_run.py <run id> --who <your chat session id or owner>

@@ -24,6 +24,7 @@ import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import only_red  # noqa: E402
 import qa_label  # noqa: E402
 
 FIX = os.path.join(HERE, "qa_label_fixtures")
@@ -641,7 +642,7 @@ class CloudRetry(unittest.TestCase):
     NOT_CLOUD = "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
     NEWER = "a newer run started (a later run of the same kind, or one for a newer change key)"
 
-    def go(self, log, run=None, job=None, others=None):
+    def go(self, log, run=None, job=None, others=None, small=(None, "")):
         r = {"id": 7, "run_attempt": 1, "conclusion": "failure", "event": "workflow_dispatch",
              "head_repository": {"full_name": self.REPO}, "head_branch": "land/x",
              "path": ".github/workflows/qa-device.yml", "display_title": "Device QA (Android emulator) [land aaaaaaaaaaaa]",
@@ -653,12 +654,14 @@ class CloudRetry(unittest.TestCase):
         j.update(job or {})
         posts = []
 
-        def api(path, token, method="GET", raw=False):
+        def api(path, token, method="GET", raw=False, data=None, accept=None):
             if method == "POST":
-                posts.append(path)
+                posts.append(path if data is None else (path, data))
                 return {}
             if path.endswith("/actions/runs/7"):
                 return r
+            if "/contents/scripts/ci/qa_shards.py" in path:
+                return b"SHARDS = [('1', 'a b'), ('2', 'c')]\nUAT_SPLIT = {}\nGATE_SPLIT = {}\n"
             if "/actions/runs/7/jobs" in path:
                 return {"jobs": [j]}
             if "/actions/workflows/" in path:
@@ -668,8 +671,10 @@ class CloudRetry(unittest.TestCase):
         out = io.StringIO()
         with unittest.mock.patch.object(qa_label, "api", api), \
                 unittest.mock.patch.object(qa_label, "job_log", lambda repo, jid, token: log), \
+                unittest.mock.patch.object(only_red, "small_try", side_effect=[small]) as asked, \
                 contextlib.redirect_stdout(out):
             got = qa_label.cloud_retry(self.REPO, 7, "t")
+        self.asked = asked.call_args
         return got, out.getvalue(), posts
 
     def test_a_an_app_bug_row_never_reruns(self):
@@ -684,6 +689,29 @@ class CloudRetry(unittest.TestCase):
         self.assertEqual(len(posts), 1)
         self.assertTrue(posts[0].endswith("/actions/runs/7/rerun-failed-jobs"), posts)
         self.assertIn(self.LAND_STARTED, text)
+
+    def test_b2_only_the_red_parts_run_again(self):
+        # R-1293, 26 Dec 2026: the group of 2 hours 34 minutes ran again for one red part
+        only = {"only": "u728,noaffected", "api": "34", "profile": "owner", "key": "a" * 12}
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, small=(only, ""))
+        self.assertTrue(got, text)
+        self.assertEqual(posts, [(f"/repos/{self.REPO}/actions/workflows/qa-device.yml/dispatches",
+                                  {"ref": "land/x", "inputs": only})])
+        self.assertIn("**Second try started** (land/ branch: no red job is an app bug): only u728.", text)
+        self.assertEqual(sorted(self.asked.args[2]), ["a", "b", "c"])  # the parts of the branch's own round
+
+    def test_b3_no_third_try(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, small=(None, "second"))
+        self.assertFalse(got)
+        self.assertIn("No re-run: its red parts already had their second try.", text)
+        self.assertEqual(posts, [])
+
+    def test_b4_a_run_without_a_landing_key_goes_as_before(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR,
+                                   run={"display_title": "Device QA (Android emulator)"})
+        self.assertTrue(got, text)
+        self.assertIsNone(self.asked)
+        self.assertTrue(posts[0].endswith("/actions/runs/7/rerun-failed-jobs"), posts)
 
     def test_c_not_on_main(self):
         got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"head_branch": "main"})
@@ -755,7 +783,8 @@ class CloudRetry(unittest.TestCase):
         said = " ".join(l.strip()[2:] for l in text.splitlines() if l.strip().startswith("# "))
         for words in ("for an Android phone run (qa-device.yml) on a land/ branch when no red job is an APP BUG",
                       "An app bug never re-runs, on any branch", "An unread log never re-runs",
-                      "every Android red-then-green goes on the fix-me list"):
+                      "every Android red-then-green goes on the fix-me list",
+                      "only its red parts, in a small run with the same landing key"):
             self.assertIn(words, said)
         for words in ("sparse-checkout: scripts/ci", "types: [completed]", "timeout-minutes: 15"):
             self.assertIn(words, text)

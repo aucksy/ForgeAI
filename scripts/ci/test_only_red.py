@@ -75,6 +75,43 @@ class OnlyTheRedPartRunsAgain(unittest.TestCase):
         j = judge(android(), [self.old, new], {1: RED1}, FLOW1)
         self.assertEqual((j["result"], j["run"]["id"]), ("fail", 2))
 
+    def test_a_second_try_of_the_red_parts_keeps_the_greens_of_the_same_push(self):
+        # 26 Dec 2026, run 51804350916: one red part of 125, and its whole group of 2 hours 34 minutes ran again
+        whole = land.phone_items({"broad": ["x"]}, KEY)[1]
+        first, states = run(1, whole["title"], sha="new"), {1: RED1 | {"u9": "red"}}
+        self.assertEqual(judge(whole, [first], states)["result"], "fail")  # nobody started a second try yet
+        only, _ = o.small_try(first, [first], PARTS, lambda r, lane, parts: states[1])
+        self.assertEqual(only, {"only": "u1,u9,noaffected", "api": "34", "profile": "owner", "key": KEY})
+        title = android(only["only"])["title"]
+        going = run(2, title, at="12", status="in_progress", sha="new")
+        self.assertEqual(judge(whole, [first, going], states)["result"], "wait")
+        self.assertEqual(judge(whole, [first, going], read=lambda r: None)["result"], "wait")
+        green = run(2, title, "success", "12", sha="new")
+        j = judge(whole, [first, green], states)
+        self.assertEqual((j["result"], j["kept"], j["again"]), ("pass", {"u2": 1, "u3": 1}, {}))
+        j = judge(whole, [first, run(2, title, "failure", "12", sha="new")], states)
+        self.assertEqual((j["result"], j["run"]["id"]), ("fail", 2))
+        # the second try holds not all reds of the first: nothing passes without a proof
+        less = run(2, android("u1,noaffected")["title"], "success", "12", sha="new")
+        self.assertEqual(judge(whole, [first, less], states)["result"], "fail")
+        first = run(1, android()["title"], sha="new")  # a partial run never names what ran beside it: the lost one runs
+        self.assertEqual(list(judge(android(), [first, less], states)["again"]), ["u9"])
+
+    def test_no_third_try_and_no_small_try_without_a_proof(self):
+        whole = land.phone_items({"broad": ["x"]}, KEY)[1]
+        first = run(1, whole["title"])
+        second = run(2, android("u1,noaffected")["title"], at="12")
+        said = lambda states: lambda r, lane, parts: states  # noqa: E731
+        self.assertEqual(o.small_try(second, [second, first], PARTS, said({"u1": "red"})), (None, "second"))
+        # a red run of another push, or of the other phone, is no first try
+        for other in (run(1, android(key=OLD)["title"]), run(1, android(prof="default")["title"])):
+            self.assertEqual(o.small_try(second, [second, other], PARTS, said({"u1": "red"}))[0]["only"], "u1,noaffected")
+        for states in ({}, {p: "green" for p in PARTS}):  # its logs say nothing, or name no red part
+            self.assertEqual(o.small_try(first, [first], PARTS, said(states)), (None, ""))
+        self.assertEqual(o.small_try(first, [first], [f"u{n}" for n in range(60)], said(RED1)), (None, ""))
+        self.assertEqual(o.small_try(run(1, "Device QA (owner phone, api 34)"), [], PARTS, said(RED1)), (None, ""))
+        self.assertEqual(o.small_try(run(1, ios(["ios-x"])["title"]), [], PARTS, said(RED1)), (None, ""))
+
     def test_the_repair_run_that_still_goes_is_waited_for(self):
         new = run(2, android("u1,noaffected")["title"], at="12", status="in_progress")
         self.assertEqual(judge(android(), [self.old, new], {1: RED1}, FLOW1)["result"], "wait")

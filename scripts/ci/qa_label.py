@@ -785,10 +785,10 @@ class _KeyStaysOnGitHub(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_KeyStaysOnGitHub)
 
 
-def api(path, token, method="GET", raw=False):
+def api(path, token, method="GET", raw=False, data=None, accept="application/vnd.github+json"):
     url = path if path.startswith("http") else "https://api.github.com" + path
-    req = urllib.request.Request(url, method=method, headers={
-        "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+    req = urllib.request.Request(url, data=None if data is None else json.dumps(data).encode(), method=method, headers={
+        "Authorization": "Bearer " + token, "Accept": accept,
         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "qa-label"})
     with _OPENER.open(req, timeout=60) as r:
         body = r.read()
@@ -890,6 +890,21 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
     return res
 
 
+def only_red_parts(repo, run, others, token):
+    """R-1293 (owner, 25 Dec 2026: "running only the failed test ... and not the whole test"): only_red.small_try with
+    the parts of the branch's own round. What cannot be read now = (None, ""): GitHub's re-run of the failed jobs."""
+    if not LAND_KEY.search(run.get("display_title") or ""):
+        return None, ""
+    import only_red
+    only_red.pg.REPO, only_red.pg.TOKEN = repo, token
+    try:
+        text = api("/repos/%s/contents/scripts/ci/qa_shards.py?ref=%s" % (repo, run.get("head_sha")), token, raw=True,
+                   accept="application/vnd.github.raw+json").decode("utf-8")
+        return only_red.small_try(run, others, only_red.round_parts(text) or ())
+    except (urllib.error.URLError, OSError):
+        return None, ""
+
+
 def cloud_retry(repo, run_id, token, summary=None):
     run = api("/repos/%s/actions/runs/%s" % (repo, run_id), token)
     jobs = api("/repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run_id), token).get("jobs", [])
@@ -907,11 +922,12 @@ def cloud_retry(repo, run_id, token, summary=None):
             unread = True
         else:
             rows.append(label_job(j, text))
-    newer = False
+    newer, others = False, []
     try:
         wf = run.get("workflow_id")
-        others = api("/repos/%s/actions/workflows/%s/runs?per_page=30&branch=%s" % (repo, wf, run.get("head_branch", "")), token)
-        newer = newer_run(run, others.get("workflow_runs", []))
+        others = api("/repos/%s/actions/workflows/%s/runs?per_page=30&branch=%s" % (repo, wf, run.get("head_branch", "")),
+                     token).get("workflow_runs", [])
+        newer = newer_run(run, others)
     except (urllib.error.URLError, OSError):
         newer = True  # cannot tell: never risk cancelling a newer round
     own = (run.get("head_repository") or {}).get("full_name") == repo and run.get("event") in ("workflow_dispatch", "schedule", "push")
@@ -919,10 +935,19 @@ def cloud_retry(repo, run_id, token, summary=None):
     branch, workflow = run.get("head_branch") or "", os.path.basename(run.get("path") or "")
     go = own and should_rerun(labels, run.get("run_attempt", 1), run.get("conclusion"), newer, branch=branch,
                               workflow=workflow, unread=unread)
+    phone_landing = branch.startswith("land/") and workflow == "qa-device.yml"
+    small, second = only_red_parts(repo, run, others, token) if go and phone_landing else (None, "")
+    go = go and second != "second"
     lines = ["### Cloud-fault re-run (R-884, T-05): run %s, attempt %s" % (run_id, run.get("run_attempt")), ""]
     lines.append(markdown({"rows": rows, "fault_log_unread": _FAULT_ROWS is None},
                           title="Red jobs of %s" % run.get("display_title", run_id)))
-    if go and branch.startswith("land/") and workflow == "qa-device.yml":
+    if go and small:
+        api("/repos/%s/actions/workflows/qa-device.yml/dispatches" % repo, token, method="POST",
+            data={"ref": branch, "inputs": small})
+        lines.append("**Second try started** (land/ branch: no red job is an app bug): only %s. Every green part of this "
+                     "run keeps its pass. This run stays red in the record; a part that turns green is listed as flaky."
+                     % small["only"].replace(",noaffected", "").replace(",", ", "))
+    elif go and phone_landing:
         api("/repos/%s/actions/runs/%s/rerun-failed-jobs" % (repo, run_id), token, method="POST")
         lines.append("**Re-run started** (land/ branch: no red job is an app bug). Only the failed and cancelled jobs "
                      "run again; green jobs and the build are kept. Attempt 1 stays red in the record; a part that "
@@ -936,6 +961,7 @@ def cloud_retry(repo, run_id, token, summary=None):
         why = ("log could not be read: no automatic re-run" if unread
                else "an APP BUG row: a crash that passes once is still a bug" if APP_BUG in labels
                else "not the first attempt" if run.get("run_attempt", 1) != 1
+               else "its red parts already had their second try" if second == "second"
                else "a newer run started (a later run of the same kind, or one for a newer change key)" if newer
                else "the run was not 'failure' (cancelled? a red canary stops its round: re-run it by hand)"
                if run.get("conclusion") != "failure"
