@@ -54,16 +54,30 @@
       "evidence": "ownChanges.test.ts, 24 Dec 2026, on a scratch copy: red without this change, green with it"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built; green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026; the finds are repaired. The 10 pictures r1204-*.png of run 51793409350 read by a fresh reader on 25 Dec 2026: 0 P1; the values agree with the test",
+      "feel_findings": [
+        {
+          "screen": "Settings, Gym details",
+          "what": "After a failed save the message stood outside the phone screen",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Settings, Gym details",
+          "what": "\"Saved.\" is still on the screen beside \"Needs internet\" or the red error",
+          "status": "not_a_problem",
+          "why": "It belongs to the save just before, which was real (the test reads the server), and goes away by itself after 3 seconds."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "OPEN: these rows have no finished test run: after a failed save on each settings card. The tests are written on branch desk-proofs-2 (tests only). cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 29 PASS, 6 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

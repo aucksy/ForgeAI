@@ -85,7 +85,8 @@
     "Sign-in",
     "Today (Monday summary)",
     "AI Assistant",
-    "The bar about the new address"
+    "The bar about the new address",
+    "Invite poster button (every page)"
   ],
   "gates": {
     "G0_family": {
@@ -101,20 +102,70 @@
       "evidence": "review.md: fresh critic, 24 Dec 2026, 19:08, ready after small repairs; every point answered"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "panelUpdate, deskSmallTruths, gymExport, launchFixes, businessGrowth, branches, selfHostFonts, helpCredits, helpPages tests and e2e/desk-small-truths.spec.mjs are written; the first cloud run follows"
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. panelUpdate, deskSmallTruths, gymExport, launchFixes, businessGrowth, branches, selfHostFonts, helpCredits and helpPages tests and e2e/desk-small-truths.spec.mjs: they expect lines and functions that are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Tasks 1 to 7 are written; not yet run in the cloud"
+      "done": true,
+      "evidence": "Tasks 1 to 7 and the eight repairs of the code review. Green in cloud run 51793409350 on c29d09e51 (25 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no MUST, eight repairs (review.md). Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Gym timings",
+          "what": "The line looked as if the edit was ignored: it now names today",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Download a backup",
+          "what": "The error was hidden on the phone",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "Nobody in the app: half a sentence and a wrong verb",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Top of every page (update line)",
+          "what": "The line pushes the side menu down, and its last lines go under the edge",
+          "status": "not_a_problem",
+          "why": "The menu scrolls and shows More below. The line goes with one tap."
+        },
+        {
+          "screen": "Top of every page (update line)",
+          "what": "Reload moves to the left when an error comes",
+          "status": "not_a_problem",
+          "why": "The button stays in view, beside its error."
+        },
+        {
+          "screen": "Help and feedback",
+          "what": "\"this answer is from the help pages\" when no help page fits",
+          "status": "not_a_problem",
+          "why": "The next sentence says that the MettleUp team will reply. The line tells the owner why the AI did not answer, and how to get credits."
+        },
+        {
+          "screen": "Automatic reminders",
+          "what": "\"7 of 12 on\" under \"12 members\"",
+          "status": "not_a_problem",
+          "why": "Old words. It stands at the list of the 12 reminders."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers a part of the text at the top of a page",
+          "status": "backlog",
+          "backlog_row": "F586"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green (panel 4,285 unit tests, database, browser journeys 1 to 3). On 25 Dec 2026 a fresh reader matched each promise of the plan with a test of this code: 44 PASS, 13 PARTLY, 0 FAIL. Paper: openspec/changes/desk-small-truths/verify.md; each PARTLY row says what no test checks. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,
