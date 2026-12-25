@@ -11,7 +11,9 @@ Runs (each one read on 25 Dec 2026: ended, and with the result named here):
 
 How to read it. "Test" = a test with a fitting title in a file that is green in CI; the title was matched and the file's result was read, not each test body. Pictures were read by the picture review of 25 Dec 2026, not again by the writer of this file. OPEN = no full proof was found. iPhone and Android share this code; where only one phone has a picture, the other one has the test.
 
-Count: 43 PASS, 35 OPEN.
+**Split, 25 Dec 2026, about 20:32 IST.** Part 2 (tasks 4.1 to 4.7, 5.1 to 5.5, 6.1 and 6.2) is not built. The 32 open scenarios of these parts are now in card R-1290, word for word. Nobody proved them. This list holds only the scenarios of code that is on main.
+
+Count: 43 PASS, 3 OPEN.
 
 ## Part 1: gym-changes-in-time
 
@@ -68,35 +70,3 @@ Count: 43 PASS, 35 OPEN.
 
 | Scenario | Proof | Result |
 |---|---|---|
-| all notifications off | Part 2 is not on main. | OPEN |
-| an OPPO phone took the sound | Part 2 is not on main. | OPEN |
-| the member chose no sound | Part 2 is not on main. | OPEN |
-| "None" on an OPPO, OnePlus or realme phone | Part 2 is not on main. | OPEN |
-| the app's own switch stops the sound | Part 2 is not on main. | OPEN |
-| a gym message in the same moment as the end of a rest | Part 2 is not on main. | OPEN |
-| the phone is on silent, on vibrate, or in Do Not Disturb | Part 2 is not on main. | OPEN |
-| one kind is off | Part 2 is not on main. | OPEN |
-| only the workout reminders are off | Part 2 is not on main. | OPEN |
-| back from the phone's settings | Part 2 is not on main. | OPEN |
-| the phone took the sound of the workout reminder | Part 2 is not on main. | OPEN |
-| a kind with buzz only | Part 2 is not on main. | OPEN |
-| the member's own switch is off | Part 2 is not on main. | OPEN |
-| no new question | Part 2 is not on main. | OPEN |
-| Settings on a phone that blocks notifications | Part 2 is not on main. | OPEN |
-| only the rest alert is off | Part 2 is not on main. | OPEN |
-| iPhone lines do not change | Part 2 is not on main. | OPEN |
-| a record on a silent Android phone | Part 2 is not on main. | OPEN |
-| a record with the ringer on | Part 2 is not on main. | OPEN |
-| the end of a plank on a silent phone | Part 2 is not on main. | OPEN |
-| the end of a plank with the ringer on | Part 2 is not on main. | OPEN |
-| a set removed in a workout | Part 2 is not on main. | OPEN |
-| the time is over | Part 2 is not on main. | OPEN |
-| two sets removed one after the other | Part 2 is not on main. | OPEN |
-| a screen reader is on | Part 2 is not on main. | OPEN |
-| still works: "Rest is over" rings once | Part 2 is not on main. | OPEN |
-| still works: a gym message during a rest | Part 2 is not on main. | OPEN |
-| still works: all notifications off on the Reminders page | Part 2 is not on main. | OPEN |
-| still works: the rest bell and the sound choice | Part 2 is not on main. | OPEN |
-| still works: every other Undo bar | Part 2 is not on main. | OPEN |
-| still works: the other lines of Settings | Part 2 is not on main. | OPEN |
-| still works: the ask for alerts on time | Part 2 is not on main. | OPEN |

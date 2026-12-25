@@ -11,7 +11,9 @@ The answers of the desk, of Play and "no gym has this number" are made up by the
 
 How to read it. "Test" = a test with a fitting title in a file that is green in CI; the title was matched and the file's result was read, not each test body. Pictures were read by the picture review of 25 Dec 2026, not again by the writer of this file. OPEN = no full proof was found. iPhone and Android share this code; where only one phone has a picture, the other one has the test.
 
-Count: 74 PASS, 37 OPEN.
+**Split, 25 Dec 2026, about 20:32 IST.** Tasks 7.1 to 7.4 (welcome back) are not built. "still works: Welcome back for a real account" goes with them as their neighbour. "reset or erased on the welcome, came by the QR" goes too: its erase part has a test (joinReferrerStep) and a phone flow (uat-join-start-play), its reset part is not built. The 23 open scenarios of these parts are now in card R-1291, word for word. Nobody proved them. This list holds only the scenarios of code that is on main.
+
+Count: 74 PASS, 14 OPEN.
 
 ## join-start
 
@@ -35,7 +37,6 @@ Count: 74 PASS, 37 OPEN.
 | Play answers after the setup started | Card R-1131. Test: joinReferrerStep, "the welcome keeps the setup questions: a late code never opens over them" | PASS |
 | Play answers on a later day | Card R-1131. Test: joinReferrerStep, "set up, no gym, a fresh tap: the join opens" and "the Play code waits and opens when the workout ends" | PASS |
 | Play answers during a join | Card R-1131. Test: joinReferrerStep, "a join waits for WhatsApp: only the Gym tab card, no second join screen" | PASS |
-| reset or erased on the welcome, came by the QR | The erase on the sign-in screen has a test (joinReferrerStep) and the flow uat-join-start-play. The part after a reset by the owner is not in this build. | OPEN |
 | Play does not say when the link was tapped | Card R-1131. Test: joinReferrerStep, "no tap time on a new install is kept, as unknown" and the cases of the place | PASS |
 | updated from 0.86, set up with no gym | Card R-1131. Test: joinReferrerStep, "the old mark, no gym: card only" and "no account and the old mark: nothing opens" | PASS |
 | a phone backup put the old mark back | Card R-1131. Test: joinReferrerStep, "a mark from a phone backup: asked again" and "in another gym: the switch screen only for a fresh tap" | PASS |
@@ -109,27 +110,5 @@ Count: 74 PASS, 37 OPEN.
 | still works: verify from the Gym tab | Test: inviteLanding, the same title | PASS |
 | still works: a waiting check-in link | Test: inviteLanding, "still works: a waiting check-in code stays" | PASS |
 | still works: note tap | Test: deskNoteTap, "a desk_added tap lands on the Workout tab with the verified card" | PASS |
-| a reset test member installs the app again (owner's case F474) | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| still works: Welcome back for a real account | Tests show that the page opens (restoreGate). No walk with a real account was found. | OPEN |
-| no internet or a server fault | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| internet comes back on Welcome back | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| the account is gone, but not by a reset | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| a workout after the reset | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| the new set-up opens the app | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| the erase fails | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| still works: delete my account keeps workouts | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| old app updated after a reset (possible cause a) | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| old data put back by phone backup (possible cause b) | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
 | iPhone | Test: restoreGate, "iPhone, or a build that cannot sign in: open without touching the mark" | PASS |
-| sign in on a kept phone | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| use without an account | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| kept phone opened by the gym's QR | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| empty phone, member is on the gym's list | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| empty phone, member is not on the list | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| no gym has the number | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| another gym has the number | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| the proof is too old | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| the setup cannot be saved | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| reset while the app is closed on Welcome back | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
-| still works: Verify later keeps the saved profile | Group D, tasks 7.1 to 7.4: this part is not in this build. | OPEN |
 | still works: other ways on the join form | No run or test for this scenario was found. | OPEN |

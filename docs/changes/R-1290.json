@@ -1,0 +1,95 @@
+{
+  "id": "R-1290",
+  "title": "Alerts are heard: the app says which alert the phone blocks, and Undo stays long enough",
+  "lane": "full",
+  "family": "D-57, C-57, D-62 (the app does not show the change) and C-27, D-51, C-58 (alerts that stay silent)",
+  "findings": [
+    "openspec/changes/alerts-are-heard",
+    "C-27",
+    "D-51",
+    "C-58"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "waiting",
+  "waiting_reason": "Split from R-1136 on 25 Dec 2026: this part was planned there and is not built. It waits for its place in the build order; no code of it is on main.",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/AlertRingTest.kt",
+    "apps/mobile/qa/ios-r1136-undo.yaml",
+    "apps/mobile/qa/uat-rel-r638-a-drop.yaml",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/app/settings/index.tsx",
+    "apps/mobile/src/components/settings/AlertKindRow.tsx",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/src/components/settings/settingsLines.ts",
+    "apps/mobile/src/components/ui/UndoBar.tsx",
+    "apps/mobile/src/components/ui/undoClock.ts",
+    "apps/mobile/src/tracker/components/HoldTimerSheet.tsx",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx",
+    "apps/mobile/src/tracker/phone/PhoneCard.tsx",
+    "apps/mobile/src/tracker/phone/reminders.ts",
+    "apps/mobile/src/tracker/services/alertKind.ts",
+    "apps/mobile/src/tracker/services/restCard.ts",
+    "apps/mobile/src/tracker/services/tickFollowUp.ts",
+    "apps/mobile/test/components/ui/sharedPieces.test.ts",
+    "apps/mobile/test/shop/r590GymRing.test.ts",
+    "apps/mobile/test/tracker/phase6PhoneA.test.ts",
+    "apps/mobile/test/tracker/r1136Alerts.test.ts",
+    "apps/mobile/test/tracker/restCard.test.ts",
+    "apps/mobile/test/tracker/restTimerExpiry.test.ts",
+    "scripts/ci/qa_shards.py"
+  ],
+  "screens": [
+    "Reminders",
+    "Settings",
+    "Workout"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the ring for gym messages, the lines about one kind of alert and the silent-mode check are Android only (an iPhone has one switch for the app and obeys its silent switch); gym pop-ups on iPhone come with openspec/changes/iphone-gym-alerts",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
