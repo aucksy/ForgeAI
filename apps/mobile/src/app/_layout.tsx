@@ -43,6 +43,7 @@ import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
+import { applyQaVideosLink } from '@/lib/helpVideosStore';
 import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
@@ -603,6 +604,8 @@ export default function RootLayout() {
       // R-1011, QA builds only: mettleup://qa-google?answer=ok|cancel|error sets SignFirst's made-up Google answer.
       if (keepQaGoogle(qaGoogleFromUrl(url), Constants.expoConfig?.extra)) return;
       if (applyQaSignInLink(url)) return;
+      // R-1334, QA builds only: mettleup://qa-videos?join=1&workout=1 sets made-up links for the Hindi help videos.
+      if (applyQaVideosLink(url)) return;
       // R-917, QA builds only: mettleup://qa-plan?find=found|none sets the verify step's made-up answer on the welcome.
       if (applyQaFindLink(url)) return;
       const code = inviteCodeFromUrl(url);

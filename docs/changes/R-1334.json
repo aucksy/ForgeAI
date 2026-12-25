@@ -1,0 +1,111 @@
+{
+ "id": "R-1334",
+ "title": "Two Hindi help videos: a row that opens YouTube where a new member stops, and both videos in Help and feedback",
+ "lane": "standard",
+ "family": "A new member who does not read English stops at the join and at the first workout",
+ "findings": [
+  "openspec/changes/help-videos-in-hindi"
+ ],
+ "approved_by": "\"We want to create a tutorial video. With voiceover to show the member onboarding journey, explaining the usual paths or the usual tabs, especially the become a member and add me to the list should be explained, Hindi of course, and then this can be one video on how to register, and then another video on how to start exercise and create routine, and then what is the benefit, all in Hindi. I need these 2 videos to get ready, and then in the next release I do want placement of these buttons that will take them to YouTube to watch it, because the new members are struggling big time. They don't understand the concept, so they don't know what to do, and the people here, the receptionist and the owner, they are also not that great with English and anything.\" (owner, 25 Dec 2026, 12:43 IST, chat a7bfc54c-9c43-42bd-bbee-46128a611073)",
+ "status": "active",
+ "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/src/lib/helpVideos.ts",
+  "apps/mobile/src/lib/helpVideosStore.ts",
+  "apps/mobile/src/lib/helpVideosStandIn.ts",
+  "apps/mobile/src/app/qa-videos.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "deploy/panel/helpArticles.js",
+    "scripts/ci/release_areas.json",
+  "apps/mobile/src/components/HelpVideoRow.tsx",
+  "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+  "apps/mobile/src/onboarding/components/SignFirst.tsx",
+  "apps/mobile/src/tracker/components/FirstWorkoutVideo.tsx",
+  "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+  "apps/mobile/src/app/(tabs)/workout.tsx",
+  "apps/mobile/src/shop/ShopScreen.tsx",
+  "apps/mobile/src/app/find-gym.tsx",
+  "apps/mobile/src/shop/VerifyMembership.tsx",
+  "apps/mobile/src/shop/MembershipCard.tsx",
+  "apps/mobile/src/app/settings/feedback.tsx",
+  "apps/mobile/src/app/settings/index.tsx",
+  "apps/mobile/src/backup/backupCoverage.ts",
+  "apps/mobile/test/lib/helpVideos.test.ts",
+  "apps/mobile/test/lib/helpVideosStore.test.ts",
+  "apps/mobile/test/lib/helpVideoPlaces.test.ts",
+  "apps/mobile/test/onboarding/r1057SignIn.test.ts",
+  "apps/mobile/qa/uat-gym-tab-join.yaml",
+  "apps/mobile/qa/ios-gym-tab-join.yaml",
+  ".github/workflows/qa-device.yml",
+  ".github/workflows/ios.yml",
+  ".github/workflows/qa-conditions.yml",
+  ".github/workflows/qa-journeys.yml",
+  "docs/legal/data-flows.json",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "openspec/changes/help-videos-in-hindi/tasks.md",
+  "docs/changes/R-1334.json"
+ ],
+ "screens": [
+  "Join page after a QR scan",
+  "Gym tab with no gym",
+  "Find my gym",
+  "Verify your gym membership",
+  "My membership card",
+  "Workout tab",
+  "Settings",
+  "Help and feedback"
+ ],
+ "neighbour_screens": [
+  "Sign-in page",
+  "Welcome",
+  "Exercise page",
+  "Finish screen",
+  "What's new"
+ ],
+ "case": "A new member who does not read English stands on the Gym tab or on \"Your number is not on the list\" and does not know what to do. The front desk cannot explain it either.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "shared",
+  "why": "the same shared code on both phones",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/help-videos-in-hindi/proposal.md, Mentor view"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/help-videos-in-hindi/design.md D1 to D7"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/help-videos-in-hindi/review.md (11 finds, all taken in)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

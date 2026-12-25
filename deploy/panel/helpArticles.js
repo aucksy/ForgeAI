@@ -1158,6 +1158,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-google.tsx': 'Redirect: a test-build link that gives the first screen\'s "Continue with Google" a made-up answer for one phone test (R-1011); goes straight back.',
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',
   'apps/mobile/src/app/qa-help.tsx': 'Redirect: a test-build link that adds a made-up answered question for the reply pictures (R-452); goes straight back.',
+  'apps/mobile/src/app/qa-videos.tsx': 'Redirect: a test-build link that sets made-up links for the Hindi help videos (R-1334); goes straight back.',
   'apps/mobile/src/app/qa-push.tsx': 'Redirect: a test-build link that makes the gym message channels for the cloud pop-up check (R-501); goes straight back.',
   'apps/mobile/src/app/qa-gym-note.tsx': 'Redirect: a test-build link that gives a phone test a made-up plan change, gym message and trainer reply (R-1136); goes straight back.',
   'apps/mobile/src/app/qa-fail.tsx':'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',

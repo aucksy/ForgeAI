@@ -15,6 +15,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
@@ -137,6 +138,8 @@ function JoinGymDoor() {
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
         {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}
+        {/* R-1334: how to join, in Hindi: under the way in. */}
+        <HelpVideoRow kind="join" spot="door" />
         {parts.perks ? (
           <View style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
