@@ -1,0 +1,96 @@
+name: Try, the iPhone build number (R-1275)
+
+# Task 1.4 of openspec/changes/apple-watch-first-test-build: the proof on a real archive that build_number.py puts the run
+# number into the iPhone app. Only on the branch try/build-number, never on main. It has no key and sends nothing: the steps
+# are those of ios-release.yml up to the read-back, signed ad hoc, which asks Apple nothing.
+on:
+  push:
+    branches: [try/build-number]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+      TEAM_ID: 6LR22K4WZ9
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # A new workflow counts from 1, and build_number.py refuses 1.
+      - name: The number of this try
+        run: echo "N=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Exercise pictures (RepDB, fetched at build time)
+        uses: ./.github/actions/exercise-pictures
+
+      - name: Make the iPhone project (expo prebuild, CI only)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: The build number is the run number (R-1275)
+        run: python3 scripts/ci/build_number.py write apps/mobile/ios "$N"
+
+      - name: CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: Drop the unused push entitlement (R-900)
+        working-directory: apps/mobile/ios
+        run: |
+          for f in */*.entitlements; do
+            /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$f" 2>/dev/null && echo "removed aps-environment from $f" || true
+            cat "$f"
+          done
+
+      - name: Archive (ad hoc signed; App Store signing happens at upload)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MettleUp.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= \
+            CURRENT_PROJECT_VERSION="$N" \
+            archive > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -E "error:|warning: .*sign" "$RUNNER_TEMP/archive.log" | head -40
+              tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          tail -40 "$RUNNER_TEMP/archive.log"
+
+      - name: Check the archive kept the app's entitlements
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/MettleUp.xcarchive/Products/Applications/*.app 2>/dev/null | head -1)
+          [ -n "$APP" ] || { echo "::error::The archive holds no app."; exit 1; }
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null \
+            || codesign -d --entitlements :- "$APP" > "$RUNNER_TEMP/ent.plist"
+          plutil -p "$RUNNER_TEMP/ent.plist" || cat "$RUNNER_TEMP/ent.plist"
+          grep -q "com.apple.developer.associated-domains" "$RUNNER_TEMP/ent.plist" \
+            || { echo "::error::The archived app lost its entitlements (no associated domains)."; exit 1; }
+
+      - name: The archive has this build number (R-1275)
+        run: python3 scripts/ci/build_number.py read "$RUNNER_TEMP/MettleUp.xcarchive" "$N"
+
+      # The other way round: with a wrong number the same check must end red, and for that reason only.
+      - name: A wrong number is found
+        run: |
+          if python3 scripts/ci/build_number.py read "$RUNNER_TEMP/MettleUp.xcarchive" 999999 > "$RUNNER_TEMP/wrong.txt"; then
+            echo "::error::The read-back took a wrong number."; exit 1
+          fi
+          sed 's/^::error::/red as wanted: /' "$RUNNER_TEMP/wrong.txt"
+          grep -q "build number $N found, 999999 wanted" "$RUNNER_TEMP/wrong.txt"
