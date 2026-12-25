@@ -323,7 +323,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -350,7 +350,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -377,7 +377,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -404,7 +404,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -431,7 +431,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -458,7 +458,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -485,7 +485,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
@@ -512,7 +512,7 @@
       0.12
      ]
     },
-    "mat": "pad",
+    "mat": "frame",
     "mirror": true,
     "role": "belt",
     "check": false
