@@ -76,7 +76,7 @@ object RestText {
    * "+15 s" gives a later end. PURE.
    */
   fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Boolean =
-    startedAt > 0L && startedAt == overStart && endsAt - overEnd <= SAME_END_MS
+    startedAt > 0L && startedAt == overStart && endsAt == overEnd // RED PROOF ONLY (R-1170 X3): as before the fix
 
   /** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
   const val SAME_END_MS = 7_500L

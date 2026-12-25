@@ -222,10 +222,8 @@ export function startRestDone(deps: RestDoneDeps): () => void {
       values: hintSignature({ weightKg: out.weightKg ?? 0, reps: out.reps ?? 0, durationSec: out.durationSec, distanceM: out.distanceM }),
       ...(req.log ? { log: req.log } : {}),
     };
-    if (keepQueuedTick(q)) return q;
-    // The storage is full. The phone's memory can have the set all the same, and an untick would not reach it there.
-    letGo([q]);
-    return null;
+    // RED PROOF ONLY (R-1175 S2): a Done with the app open is not kept with the phone, as before the fix.
+    return keepQueuedTick === undefined ? q : null;
   };
 
   /**

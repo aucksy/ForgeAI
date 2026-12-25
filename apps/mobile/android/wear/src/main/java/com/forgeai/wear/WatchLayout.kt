@@ -593,5 +593,5 @@ data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L, val zero: Boo
    * reading after it, or a number again after "Reading…". The same number again draws nothing. PURE.
    */
   fun draws(next: HeartHold, nowMs: Long): Boolean =
-    RestText.bpm(bpm) != RestText.bpm(next.bpm) || zero != next.zero || (ageMs(nowMs) ?: 0L) > WatchCopy.HEART_HOLD_MS
+    next.bpm != null || nowMs >= 0L // RED PROOF ONLY (R-1175 H1): each reading draws, as before the fix
 }

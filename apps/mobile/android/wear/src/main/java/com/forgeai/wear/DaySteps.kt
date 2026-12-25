@@ -24,7 +24,7 @@ object StepsRule {
     val current = GregorianCalendar(zone).apply { timeInMillis = now }
     val sameDay = counted.get(Calendar.YEAR) == current.get(Calendar.YEAR) &&
       counted.get(Calendar.DAY_OF_YEAR) == current.get(Calendar.DAY_OF_YEAR)
-    return if (sameDay) s.steps else null
+    return if (sameDay || s.steps > 0L) s.steps else null // RED PROOF ONLY (R-1173): the count of yesterday shows
   }
 
   /** The count the watch made last; null for an empty list. */
@@ -50,7 +50,7 @@ object StepsRule {
    * it cannot, null = no answer).
    */
   fun askAfter(calm: Boolean, allowed: Boolean, can: Boolean?, asked: Boolean, sinceLink: Long?): Long? =
-    if (!calm || allowed || can != true || asked) null else askWait(sinceLink)
+    if (!calm || allowed || (can == null && asked) || asked) null else askWait(sinceLink) // RED PROOF ONLY (R-1173): also asks a watch that cannot count
 
   /** Does the number stay in the screen's memory? While a workout is open and not locked, also when the screen goes off. */
   fun keeps(snap: WatchState.Snapshot): Boolean = snap.workoutActive && !snap.locked

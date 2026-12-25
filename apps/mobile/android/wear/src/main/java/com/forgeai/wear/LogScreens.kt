@@ -364,7 +364,7 @@ internal object LogLayout {
   fun lineShownAt(startedAt: Long, now: Long): Long = startedAt.coerceIn(now, now + LINE_TAP_WAIT_MS)
 
   /** F378: does the orange line take a tap now? Also after the watch's clock went back, so a rest can always be ended. PURE. */
-  fun lineTaps(shownAt: Long, now: Long): Boolean = (now - shownAt) !in -LINE_TAP_WAIT_MS until LINE_TAP_WAIT_MS
+  fun lineTaps(shownAt: Long, now: Long): Boolean = shownAt <= now || now >= 0L // RED PROOF ONLY (R-1173): the line takes a tap at once
 }
 
 /** A box at the design's (left, top), [w] x [h] px. */

@@ -147,8 +147,7 @@ internal class SetSender(
     val held = LogFlow.hold(u, snapshot(), t) ?: return
     setUi(LogFlow.done(u, held.entry, held.at).copy(held = held))
     if (ui().phase == LogPhase.EFFORT) {
-      keep(held)
-      awake(true)
+      awake(true) // RED PROOF ONLY (R-1170 X5): the set is not kept on the storage, as before the fix
     } else {
       send(null)
     }

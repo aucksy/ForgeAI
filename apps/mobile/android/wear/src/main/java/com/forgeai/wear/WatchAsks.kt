@@ -93,7 +93,7 @@ object WatchAsks {
    * question would be lost (cloud watch, 24 Dec 2026, K-ask-settings). false also drops what [sent] kept.
    */
   fun stillCalm(ctx: Context): Boolean {
-    if (!WatchState.workoutOpen(ctx) && !WatchState.lastLocked(ctx)) return true
+    if (!WatchState.lastLocked(ctx)) return true // RED PROOF ONLY (R-1175 Q1): the open workout is not looked at
     dropSent(ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE))
     return false
   }
