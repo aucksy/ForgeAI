@@ -1,0 +1,225 @@
+{
+ "key": "barbell_upright_row",
+ "name": "Barbell Upright Row",
+ "style": "muscle",
+ "primary": [
+  "side_delts"
+ ],
+ "secondary": [
+  "traps",
+  "biceps"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "bar": {
+   "type": "barbell",
+   "lead": true,
+   "grip_x": 0.28,
+   "shaft": 0.96,
+   "sleeve": 0.2,
+   "shaft_r": 0.016,
+   "plates": [
+    0.15
+   ],
+   "plate_t": 0.04
+  }
+ },
+ "camera": {
+  "yaw": 30,
+  "pitch": 26,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    1.1,
+    "end"
+   ],
+   [
+    1.3,
+    "end"
+   ],
+   [
+    2.9,
+    "start"
+   ],
+   [
+    3.0,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "upright"
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.066,
+    0.976
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.15,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     14
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.33,
+    -1.0,
+    0.97
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {}
+ },
+ "poses": {
+  "start": {
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   },
+   "lever": {
+    "way": "line",
+    "at": [
+     0.0,
+     -0.167,
+     0.8534
+    ],
+    "pivot": [
+     0.2121,
+     -0.012,
+     1.4684
+    ],
+    "pole": [
+     0.8,
+     -0.5,
+     -0.0063
+    ]
+   }
+  },
+  "end": {
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     9
+    ]
+   },
+   "lever": {
+    "way": "line",
+    "at": [
+     0.0,
+     -0.2083,
+     1.3431
+    ],
+    "pivot": [
+     0.2145,
+     -0.0083,
+     1.4981
+    ],
+    "pole": [
+     1.0,
+     0.0508,
+     -0.0594
+    ]
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FRONT": "1",
+  "FA_SIDE": "1",
+  "FA_TRAPS": "1"
+ },
+ "leg_solver": "direct"
+}
