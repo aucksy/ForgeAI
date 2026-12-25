@@ -326,13 +326,12 @@ function GymShop({ link }: { link: GymLink }) {
     >
       <ScrollView
         ref={scrollRef}
+        // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
         keyboardShouldPersistTaps="handled"
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
         refreshControl={
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />

@@ -22,6 +22,7 @@ const LIST: readonly Listed[] = [
   { file: 'cloud/client.ts', calls: 1, why: 'only a call with its own stop signal; one without goes through the shared helper (15 or 30 s)' },
   { file: 'cloud/account.ts', calls: 1, why: 'phone sign-in: goes out through cloud/client.ts, 30 s' },
   { file: 'plan/plusServer.ts', calls: 1, why: 'the Plus check: its own limit, and the page goes on' },
+  { file: 'lib/helpVideosStore.ts', calls: 1, why: 'the links of the Hindi videos: its own stop signal, also for the body; the kept links stay' },
   { file: 'cloud/drive.ts', calls: 2, why: 'a backup file up and down (Android only): stops after 60 s without data' },
   { file: 'tracker/clips/clipFs.ts', calls: 1, why: 'an exercise clip: a foreground download, stops after 60 s without data' },
   { file: 'ai/providers/anthropic.ts', calls: 1, why: 'the coach is switched off' },
