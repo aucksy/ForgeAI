@@ -88,7 +88,7 @@ C12. `docs/legal/terms.body.html` stays: it speaks of the app.
 ## D. What's new and help
 
 - `whatsNew.ts`, `ADMIN_NEWS`: "Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member's page shows the name and the day." Hinglish: "Add member: agar janam taarikh 18 saal se kam ki hai, to haan kehne wale maata-pita ya guardian ka naam likhein. Member ke page par naam aur din dikhta hai."
-- Help article "How to add a member under 18": "In "Add member", open "More details" and type the date of birth. If the member is under 18, ask a parent or guardian and type their name in "Parent or guardian who agreed". For a member who is on your list already, open their page and tap "Edit"."
+- Help article "How to add a member under 18": "In "Add member", open "More details" and type the date of birth. If they are under 18, ask a parent or guardian, then type the name in "Parent or guardian who agreed". Already on your list? Open their page, tap "Edit"."
 
 ## Who sees what
 
