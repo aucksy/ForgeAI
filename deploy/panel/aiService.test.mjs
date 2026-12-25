@@ -98,7 +98,10 @@ test('each failure of the service is counted under its cause', async () => {
 test('a time-out is "down"', async () => {
   const env = newEnv();
   const jobs = [];
-  const hang = (_url, init) => new Promise((_, no) => { init.signal.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError'))); });
+  const hang = (_url, init) => new Promise((_, no) => {
+    const keepAlive = setInterval(() => {}, 1000);
+    init.signal.addEventListener('abort', () => { clearInterval(keepAlive); no(new DOMException('aborted', 'AbortError')); });
+  });
   const request = new Request('https://app.mettleup.fit/api/help', { method: 'POST', body: JSON.stringify({ source: 'member', text: 'hello', sender: '00000000-0000-4000-8000-999999999999' }) });
   await quietly(() => handleHelp(request, env, new Date(T0), { fetchImpl: hang, timeoutMs: 20, later: (job) => jobs.push(job) }));
   await Promise.all(jobs);

@@ -111,7 +111,10 @@ test('J35f R-1253: the internet drops with the page open: the button still opens
     })), { timeout: 20_000 })
     .toBeGreaterThan(0);
   // The gym was read again just now, so the next read is 15 seconds away: the drop comes in between.
+  // Wait for the answer of that read: the page asks a moment after the clock moves, and a quiet page is not proof of it.
+  const read = page.waitForResponse((r) => r.url().endsWith('/crm_pull'));
   await wait(page, 16_000);
+  await read;
   await settle(page);
   server.disconnect();
   await buttonFor(page, 1).tap();
