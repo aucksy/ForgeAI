@@ -384,6 +384,9 @@ HANGS["db_romanian"] = ((65, 82), 32, 18, (-.20, -.02), .06, .12)
 HANGS["db_deadlift"] = ((40, 62), 105, 100, (-.32, -.10), .08, .08)   # down to the shins, beside the legs
 DBS = {"db_row": dict(foot=(-.12, .12), touch=(-.004, .03)), "db_romanian": dict(foot=(-.16, .02), front=(-.06, .14), sink=(-1., .10)),
        "db_deadlift": dict(foot=(-.06, .06), front=(-.06, .14), sink=(.15, .42), fold=65)}
+# a squat with a weight at each side: deep = hip joint under the knee joint at the bottom (m; 0 = thighs level), toes = knees off the toe line while bent, at most (deg)
+HANGS["db_squat"] = ((22, 42), 125, 120, (-.36, -.08), .14, .08)
+DBS["db_squat"] = dict(foot=(-.06, .06), front=(-.06, .16), sink=(.30, .56), fold=90, deep=(-.02, .06), toes=10)
 SHRUGS = {"shrug_bar": (-.035, .02), "shrug_db": (-.06, .06)}   # standing shrugs (26 Dec 2026): bar or weights against the middle of the foot (m)
 HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS)
 
@@ -436,6 +439,10 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
             C += [("trunk at the bottom, lean (deg)", st["lean"], hang[0][0] < st["lean"] < hang[0][1]), ("knees bend, least / most (deg)" if "fold" in db else "knees stay soft, bend least / most (deg)", two("knee_bend"), mx("knee_bend") < hang[1] and mx("knee_bend") - mn("knee_bend") < hang[2] and st["knee_bend"] > db.get("fold", -1)),
                   ("bar at the bottom against the knee joint, - = below (m)", st["bar_knee"], hang[3][0] < st["bar_knee"] < hang[3][1]), ("hips go back (m)", st["hip_y"] - top["hip_y"], st["hip_y"] - top["hip_y"] > hang[5]),
                   ("hips go down (m)" if "fold" in db else "hips hardly sink (m)", top["hip_z"] - st["hip_z"], SINK[0] < top["hip_z"] - st["hip_z"] < SINK[1]), ("plates never reach the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02)]
+            if "deep" in db:
+                deep = max(r["hip_under_knee"] for r in rows) - st["hip_under_knee"]; off = max(abs(r["knee_out"]) for r in rows if r["hip_under_knee"] > -.30)
+                C += [("thighs level at the bottom, hip joint under the knee joint (m)", st["hip_under_knee"], db["deep"][0] < st["hip_under_knee"] < db["deep"][1]), ("deepest point is in the stop at the bottom (m deeper)", deep, deep < .001),
+                      ("knees off the toe line while bent, worst (deg)", off, off < db["toes"])]
         else:
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
                   ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
