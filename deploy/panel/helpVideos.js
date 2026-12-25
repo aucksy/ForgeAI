@@ -6,8 +6,8 @@
 // joinPage) and the help article "watch-in-hindi" (helpArticles.js).
 
 export const HELP_VIDEOS = {
-  join: '',
-  workout: '',
+  join: 'https://www.youtube.com/watch?v=NAznFSan5oI',
+  workout: 'https://www.youtube.com/watch?v=mI-iWEio5Pk',
 };
 
 // One video on YouTube, https, at most 300 letters. Each of these also passes the member app's own rule

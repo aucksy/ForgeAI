@@ -6,6 +6,6 @@
 - [x] 1.4 Help article "Trainer pages and personal-training bookings"
 - [ ] 1.5 GitHub Actions green; pictures r1267-* read
 - [x] 1.6 A fresh critic: `review.md` (10 finds, 9 repaired, 1 left with the reason)
-- [ ] 2.0 One ADMIN_NEWS line in the commit of the panel deploy: "When you book or cancel a personal-training session, a ready WhatsApp message for the member now opens."
+- [x] (25 Dec 2026, entry 2026-12-26) 2.0 One ADMIN_NEWS line in the commit of the panel deploy: "When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send."
 - [ ] 2.1 After the panel deploy (his yes): `verify.md` by a fresh agent; then archive
 - [x] 1.7 One find of the reader of the code (25 Dec 2026): a booking that was cancelled before the second tap (`Trainers.tsx`, `TRAINER_WORDS.firstCancelled`).

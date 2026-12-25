@@ -102,6 +102,23 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
+    // R-1261). If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-26',
+    lines: [
+      {
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        text: 'When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send.',
+      },
+      {
+        text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+    ],
+  },
+  {
     // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
     // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
     id: '2026-12-25',
@@ -1119,18 +1136,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Your web page now shows all your plans, up to 100. Before, it showed only the first 12. “See your page” shows the same.',
         go: { label: 'Open Your web page', path: '/settings/web-page' },
-      },
-    ],
-  },
-  {
-    // R-1212 (panel part of R-1334): moves to ADMIN_NEWS in the commit that sets the first link of /api/videos, never
-    // before: until then the page shows no video. With the joining video alone, use the second text of the plan
-    // (openspec/changes/help-videos-in-panel, design D2). Words: member-words.
-    id: 'pending-hindi-videos',
-    lines: [
-      {
-        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
-        go: { label: 'Open Help and feedback', path: '/feedback' },
       },
     ],
   },

@@ -21,7 +21,7 @@ Read design.md first: every word stands in D2. Paths are under apps/dashboard un
 - [ ] 3.5 After the first deploy (his yes): read https://app.mettleup.fit/api/videos live, open the page on the test gym.
 
 ## 4. The day a link is set (Admin owns it; Websites asks Admin before that deploy)
-- [ ] 4.1 In the commit that sets the first link: move `pending-hindi-videos` to ADMIN_NEWS (with one link only: the second text of D2). A unit test reads the Worker's links and the news: a link set = the line is in ADMIN_NEWS; no link = it is not.
+- [x] (25 Dec 2026, entry 2026-12-26) 4.1 In the commit that sets the first link: move `pending-hindi-videos` to ADMIN_NEWS (with one link only: the second text of D2). A unit test reads the Worker's links and the news: a link set = the line is in ADMIN_NEWS; no link = it is not.
 - [x] (25 Dec 2026, 16:44: YouTube names both videos of the channel @MettleUp to a caller with no sign-in: join NAznFSan5oI, workout mI-iWEio5Pk) 4.2 Open both links in a private window with no Google sign-in: a private video looks fine to us and is dead for a member.
 - [ ] 4.3 On the live test gym tap both buttons on a phone; send one to a number that is not saved on that phone.
 

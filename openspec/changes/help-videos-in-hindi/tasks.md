@@ -8,5 +8,5 @@
 - [ ] 1.6 GitHub Actions green; pictures r1334-* read
 - [x] 1.7 A fresh critic: `review.md`
 - [ ] 1.8 Before the links are set: on the cloud phone, a scanner that shows pages itself opens the gym link page; a tap on the row shows the video or YouTube, never an error page. If not: no row in that view.
-- [ ] 2.0 When the two videos are on YouTube: put the links in `helpVideos.js`, one ADMIN_NEWS line, one panel deploy (his yes)
+- [ ] (links and news line in the code 25 Dec 2026; the deploy waits for his yes) 2.0 When the two videos are on YouTube: put the links in `helpVideos.js`, one ADMIN_NEWS line, one panel deploy (his yes)
 - [ ] 2.1 After that deploy: `verify.md` by a fresh agent; then archive
