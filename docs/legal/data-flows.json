@@ -1383,12 +1383,12 @@
       "id": "member-pays-gym-online",
       "what": "Paying the gym online: the member's name, mobile number and amount to the gym's payment company; the gym's sealed company keys, UPI details, every payment request and event",
       "from": "member app, admin app and join-online page, through the web server",
-      "to": "the gym's payment company (Razorpay, Cashfree, PayU or PhonePe), India; web server D1 (pay_connections, pay_requests, pay_gyms, pay_events, pay_said)",
+      "to": "the gym's payment company (Razorpay, Cashfree, PayU or PhonePe), India; web server D1 (pay_connections, pay_requests, pay_gyms, pay_events, pay_said); gym server (gym_paid_waiting: the plan's id, the amount and the time of a fee paid online)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "the gym's staff; the payment company",
       "why": "the member pays the gym",
-      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9)",
-      "how_deleted": "with the gym: HQ's gym delete (R-1254)",
+      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9); gym_paid_waiting: 90 days",
+      "how_deleted": "with the gym: HQ's gym delete (R-1254); gym_paid_waiting also each night after 90 days, and with \"Remove test member\" on a test gym",
       "switch": "Worker vars PAY_LIVE (off = test mode), JOIN_PAY, PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE; the gym connects a company",
       "live_or_test": "test",
       "under18": "keep",
@@ -1398,7 +1398,7 @@
       "code": {
         "hosts": ["api.razorpay.com", "auth.razorpay.com", "api.cashfree.com", "sandbox.cashfree.com", "api-sandbox.cashfree.com", "info.payu.in", "test.payu.in", "api.phonepe.com", "api-preprod.phonepe.com"],
         "in": ["deploy/panel/pay.js", "deploy/panel/payProviders.js"],
-        "tables": ["panel:pay_connections", "panel:pay_requests", "panel:pay_gyms", "panel:pay_events", "panel:pay_said"]
+        "tables": ["panel:pay_connections", "panel:pay_requests", "panel:pay_gyms", "panel:pay_events", "panel:pay_said", "supabase:public.gym_paid_waiting"]
       }
     },
     {

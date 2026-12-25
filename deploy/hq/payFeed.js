@@ -4,8 +4,8 @@
 // fee requests made in the last FEED_WINDOW_MS that are still open, and hands them to the gym server
 // (supabase 0073 hq_fee_request_notes), which writes one note per member; push.js sends it in the same run.
 // The server's tag makes each request one note only, so handing the same request again (the next minute, or
-// another run) changes nothing. Names, phone numbers and amounts never leave D1: only the request id, the gym,
-// the gym's own list id and the plan's label.
+// another run) changes nothing. Names and phone numbers never leave D1: only the request id, the gym, the gym's own
+// list id and the plan's label (and for a paid fee its plan id, amount and time: R-1312 below).
 // Off, quietly: no D1 binding (WEB), no server key, D1 0011 not there, or 0073 not on the gym server (NOT_READY,
 // warned once).
 //
@@ -14,6 +14,10 @@
 // Monthly plan. See it on Money." on the admin app. The desk's own "Paid" taps (no provider) are not news to the gym.
 // R-945 (G2, 9 Dec 2026): only LIVE payments. A test-card payment is no money, and "paid online" would make the desk
 // hand over the plan or the goods for it (pay.js isRealMoney).
+//
+// R-1312 (gym server 0210, 26 Dec 2026): a paid fee that has no receipt yet also carries its plan id, its amount and its
+// time, so the fee alert and the fee reminder count that money. The answer names the ids whose row was not written
+// (rowsFailed): they are not marked, so the next minute hands them again. feedPaidDone then says which receipts are saved.
 
 import { rpc } from './db.js';
 
@@ -26,12 +30,15 @@ export const FEED_WINDOW_MS = 15 * 60 * 1000;
 export const MARKED_WINDOW_MS = 7 * 86400000;
 /** A fee note older than this is not sent to the member (the desk may have settled it); it is marked 'late'. */
 export const LATE_NOTE_MS = 86400000;
+/** R-1312: how far back a saved receipt is still said to the gym server (that server counts a payment for 3 days). */
+export const DONE_WINDOW_MS = 14 * 86400000;
 const MAX_ITEMS = 100;
 /** Ids handed already by this copy of the Worker (saves a call; the server's tag is the real guard). */
 const handed = new Map();
 const handedPaid = new Map();
 let warnedNotReady = false;
 let warnedPaidNotReady = false;
+let warnedDoneNotReady = false;
 
 /** Tests only. */
 export function resetPayFeed() {
@@ -39,6 +46,7 @@ export function resetPayFeed() {
   handedPaid.clear();
   warnedNotReady = false;
   warnedPaidNotReady = false;
+  warnedDoneNotReady = false;
 }
 
 /** Is this D1 error "0019 is not applied yet" (no mark column)? */
@@ -143,6 +151,19 @@ export async function feedFeeRequests(env, { fetchImpl = fetch, now = Date.now()
   }
 }
 
+/**
+ * R-1312: what the gym server needs to count this payment: the plan, the amount and the time. Only a fee with no receipt
+ * yet; {} when one of them is missing or broken (the alert goes without them). PURE.
+ */
+function waitingFields(r) {
+  if (r.kind !== 'fee' || String(r.recorded_at || '') !== '') return {};
+  const membershipId = String(r.ref || '');
+  const paidP = r.paid_p;
+  const at = Date.parse(String(r.paid_at || ''));
+  if (!membershipId || membershipId.length > 64 || !Number.isSafeInteger(paidP) || paidP <= 0 || !Number.isFinite(at)) return {};
+  return { membershipId, paidP, paidAt: new Date(at).toISOString() };
+}
+
 /** The items for hq_paid_alerts from D1 rows. PURE. */
 export function paidItems(rows) {
   const out = [];
@@ -160,6 +181,7 @@ export function paidItems(rows) {
       rosterId,
       appMember: /^[0-9a-f-]{36}$/i.test(appMember) ? appMember : '',
       label: String((r && r.label) || '').slice(0, 120),
+      ...waitingFields(r),
     });
   }
   return out;
@@ -174,7 +196,7 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
   let rows;
   let marked;
   const paidSql = (extra) =>
-    `SELECT id, gym_id, kind, member_id, app_member, label FROM pay_requests
+    `SELECT id, gym_id, kind, member_id, app_member, label, ref, paid_p, paid_at, recorded_at FROM pay_requests
       WHERE status = 'paid' AND provider <> '' AND mode = 'live' ${extra} AND paid_at >= ?
       ORDER BY paid_at LIMIT ${MAX_ITEMS}`;
   try {
@@ -197,8 +219,12 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
   if (!items.length) return { paid: 0, alerts: 0 };
   try {
     const r = await rpc(env, 'hq_paid_alerts', { p_items: items }, { fetchImpl });
-    for (const it of items) handedPaid.set(it.id, now);
-    if (marked) await mark(env.WEB, 'paid_fed_at', items.map((it) => it.id), new Date(now).toISOString());
+    // R-1312: a payment whose row was not written goes again in the next minute (the alert's tag stops a second alert).
+    const failed = new Set(Array.isArray(r && r.rowsFailed) ? r.rowsFailed : []);
+    const good = items.map((it) => it.id).filter((id) => !failed.has(id));
+    if (good.length < items.length) console.warn('[pay-feed] waiting payments not written on the gym server:', items.length - good.length);
+    for (const id of good) handedPaid.set(id, now);
+    if (marked) await mark(env.WEB, 'paid_fed_at', good, new Date(now).toISOString());
     const alerts = Number(r && r.alerts) || 0;
     console.log('[pay-feed] online payments handed', items.length, 'alerts', alerts);
     return { paid: items.length, alerts };
@@ -213,9 +239,48 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
   }
 }
 
+/**
+ * R-1312: say to the gym server which handed payments have their receipt (saved by the panel, or "I saved it"), so the money
+ * is not counted beside the receipt. Each request one time (mark 'done', written only after a good answer). A payment that
+ * was never handed is left alone. Never throws. At most 2 outside calls. -> { skipped } | { done }
+ */
+export async function feedPaidDone(env, { fetchImpl = fetch, now = Date.now() } = {}) {
+  if (!env || !env.WEB || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
+  let ids;
+  try {
+    const { results } = await env.WEB.prepare(
+      `SELECT id FROM pay_requests
+        WHERE kind = 'fee' AND status = 'paid' AND mode = 'live' AND recorded_at <> '' AND paid_at >= ?
+          AND paid_fed_at NOT IN ('', 'skipped', 'before-0019', 'done')
+        ORDER BY paid_at LIMIT ${MAX_ITEMS}`,
+    )
+      .bind(new Date(now - DONE_WINDOW_MS).toISOString())
+      .all();
+    ids = (results || []).map((r) => String(r.id));
+  } catch (e) {
+    console.warn('[pay-feed] could not read the saved receipts', e instanceof Error ? e.message : 'error');
+    return { skipped: 'd1' };
+  }
+  if (!ids.length) return { done: 0 };
+  try {
+    await rpc(env, 'hq_paid_done', { p_ids: ids }, { fetchImpl });
+    await mark(env.WEB, 'paid_fed_at', ids, 'done');
+    console.log('[pay-feed] saved receipts said', ids.length);
+    return { done: ids.length };
+  } catch (e) {
+    if (e && e.code === 'NOT_READY') {
+      if (!warnedDoneNotReady) console.warn('[pay-feed] the gym server has no hq_paid_done yet (migration 0210 not applied)');
+      warnedDoneNotReady = true;
+      return { skipped: 'not-ready' };
+    }
+    console.error('[pay-feed] could not say the saved receipts', e instanceof Error ? e.message : 'error');
+    return { skipped: 'error' };
+  }
+}
+
 /** Server calls a feed result used (D1 reads are not outside calls). PURE. */
 export function feedCalls(result) {
   if (!result) return 0;
   if (result.skipped === 'error' || result.skipped === 'not-ready') return 1;
-  return Number(result.fees || result.paid) > 0 ? 1 : 0;
+  return Number(result.fees || result.paid || result.done) > 0 ? 1 : 0;
 }

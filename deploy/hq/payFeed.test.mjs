@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { sqliteD1 } from '../panel/sqliteD1.mjs';
-import { FEED_WINDOW_MS, feedCalls, feedFeeRequests, feedPaidOnline, feeItems, paidItems, resetPayFeed } from './payFeed.js';
+import { FEED_WINDOW_MS, feedCalls, feedFeeRequests, feedPaidDone, feedPaidOnline, feeItems, paidItems, resetPayFeed } from './payFeed.js';
 import { everyMinute } from './worker.js';
 
 const GYM = '11111111-2222-3333-4444-555555555555';
@@ -104,19 +104,20 @@ test('the every-minute run feeds the fee requests, then still sends the phone po
 // R-506 (0075): what members paid online becomes a gym alert.
 const APP = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
-function addPaid(db, { id, kind = 'fee', member = 'r-asha', app = '', provider = 'razorpay', label = 'Monthly plan', at = NOW - 60_000, mode = 'live' }) {
+function addPaid(db, { id, kind = 'fee', member = 'r-asha', app = '', provider = 'razorpay', label = 'Monthly plan', at = NOW - 60_000, mode = 'live',
+  ref = '', paidP = 150000, recorded = '', fed = '' }) {
   db.sqlite
     .prepare(
-      `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, amount_p, label, status, provider, paid_p, paid_at, created_at, mode)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?)`,
+      `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, status, provider, paid_p, paid_at, created_at, mode, recorded_at, paid_fed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, GYM, kind, member, app, 150000, label, provider, 150000, new Date(at).toISOString(), new Date(at - 600_000).toISOString(), mode);
+    .run(id, GYM, kind, member, app, ref, 150000, label, provider, paidP, new Date(at).toISOString(), new Date(at - 600_000).toISOString(), mode, recorded, fed);
 }
 
-test('online payments of the last minutes become gym alerts; the desk taps and old ones do not; never the amount', async () => {
+test('online payments of the last minutes become gym alerts; the desk taps and old ones do not; the amount goes only with a plan', async () => {
   const db = sqliteD1();
-  addPaid(db, { id: 'pr_ffffffff01' });
-  addPaid(db, { id: 'pr_ffffffff02', kind: 'shop', member: '', app: APP, label: 'Order 12' });
+  addPaid(db, { id: 'pr_ffffffff01', ref: 'ms-asha' });
+  addPaid(db, { id: 'pr_ffffffff02', kind: 'shop', member: '', app: APP, label: 'Order 12', ref: 'order-12' });
   addPaid(db, { id: 'pr_ffffffff03', provider: '' });
   addPaid(db, { id: 'pr_ffffffff04', at: NOW - 8 * 86400000 });
   // R-945 G2: a test-card payment is no money; the desk must never hand over goods for it (pay.js isRealMoney).
@@ -127,11 +128,11 @@ test('online payments of the last minutes become gym alerts; the desk taps and o
   assert.deepEqual(await feedPaidOnline(env, { fetchImpl, now: NOW }), { paid: 2, alerts: 2 });
   assert.deepEqual(calls, [
     [
-      { id: 'pr_ffffffff01', gymId: GYM, kind: 'fee', rosterId: 'r-asha', appMember: '', label: 'Monthly plan' },
+      { id: 'pr_ffffffff01', gymId: GYM, kind: 'fee', rosterId: 'r-asha', appMember: '', label: 'Monthly plan',
+        membershipId: 'ms-asha', paidP: 150000, paidAt: new Date(NOW - 60_000).toISOString() },
       { id: 'pr_ffffffff02', gymId: GYM, kind: 'shop', rosterId: '', appMember: APP, label: 'Order 12' },
     ],
   ]);
-  assert.ok(!JSON.stringify(calls).includes('150000'));
   // Handed once: the next minute calls nobody.
   assert.deepEqual(await feedPaidOnline(env, { fetchImpl, now: NOW + 60_000 }), { paid: 0, alerts: 0 });
   assert.equal(calls.length, 1);
@@ -190,4 +191,156 @@ test('R-945: after a 3-hour outage the waiting requests and payments still go, o
   resetPayFeed();
   assert.deepEqual(await feedFeeRequests(env, { fetchImpl: fees.fetchImpl, now: NOW + 60_000 }), { fees: 0, notes: 0 });
   assert.deepEqual(await feedPaidOnline(env, { fetchImpl: paid.fetchImpl, now: NOW + 60_000 }), { paid: 0, alerts: 0 });
+});
+
+// R-1312 (gym server 0210): the fee alert and the fee reminder count money that was paid online and has no receipt yet.
+const paidAt = new Date(NOW - 60_000).toISOString();
+const ENV = (db) => ({ WEB: db, SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' });
+const markOf = (db, id) => db.sqlite.prepare('SELECT paid_fed_at FROM pay_requests WHERE id = ?').get(id).paid_fed_at;
+
+/** Runs fn with console.warn and console.error kept. -> the lines */
+async function quietly(fn) {
+  const lines = [];
+  const { warn, error } = console;
+  console.warn = (...a) => lines.push(a.join(' '));
+  console.error = (...a) => lines.push(a.join(' '));
+  try {
+    await fn();
+  } finally {
+    Object.assign(console, { warn, error });
+  }
+  return lines;
+}
+
+test('R-1312: paidItems: a fee without a receipt has its plan, amount and time; every other item goes without them', () => {
+  const row = { gym_id: GYM, kind: 'fee', member_id: 'r1', app_member: '', label: 'Monthly', ref: 'ms-1', paid_p: 150000, paid_at: paidAt, recorded_at: '' };
+  const base = { gymId: GYM, kind: 'fee', rosterId: 'r1', appMember: '', label: 'Monthly' };
+  const extra = { membershipId: 'ms-1', paidP: 150000, paidAt };
+  const cases = [
+    ['pr_iiiiiiii01', {}, extra],
+    ['pr_iiiiiiii02', { kind: 'shop' }, { kind: 'shop' }],
+    ['pr_iiiiiiii03', { recorded_at: paidAt }, {}],
+    ['pr_iiiiiiii04', { ref: '' }, {}],
+    ['pr_iiiiiiii05', { ref: 'x'.repeat(65) }, {}],
+    ['pr_iiiiiiii06', { ref: 'x'.repeat(64) }, { ...extra, membershipId: 'x'.repeat(64) }],
+    ['pr_iiiiiiii07', { paid_p: 0 }, {}],
+    ['pr_iiiiiiii08', { paid_p: -5 }, {}],
+    ['pr_iiiiiiii09', { paid_p: 1.5 }, {}],
+    ['pr_iiiiiiii10', { paid_p: 'much' }, {}],
+    ['pr_iiiiiiii11', { paid_p: null }, {}],
+    ['pr_iiiiiiii12', { paid_at: 'yesterday' }, {}],
+  ];
+  assert.deepEqual(
+    paidItems(cases.map(([id, over]) => ({ ...row, id, ...over }))),
+    cases.map(([id, , want]) => ({ id, ...base, ...want })),
+  );
+});
+
+test('R-1312: an id in rowsFailed keeps its empty mark and is handed again; the others are marked', async () => {
+  const db = sqliteD1();
+  addPaid(db, { id: 'pr_jjjjjjjj01', ref: 'ms-1' });
+  addPaid(db, { id: 'pr_jjjjjjjj02', ref: 'ms-2' });
+  const bad = server(() => ({ ok: true, alerts: 2, rowsFailed: ['pr_jjjjjjjj02'] }), 'hq_paid_alerts');
+  const lines = await quietly(() => feedPaidOnline(ENV(db), { fetchImpl: bad.fetchImpl, now: NOW }));
+  assert.equal(markOf(db, 'pr_jjjjjjjj01'), new Date(NOW).toISOString());
+  assert.equal(markOf(db, 'pr_jjjjjjjj02'), '');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /not written.* 1$/, 'the number only');
+  assert.ok(!lines[0].includes('pr_'));
+  // The same copy of the Worker, one minute later: only that one goes again.
+  const up = server(() => ({ ok: true, alerts: 1, rowsFailed: [] }), 'hq_paid_alerts');
+  assert.deepEqual(await feedPaidOnline(ENV(db), { fetchImpl: up.fetchImpl, now: NOW + 60_000 }), { paid: 1, alerts: 1 });
+  assert.deepEqual(up.calls.map((c) => c.map((x) => x.id)), [['pr_jjjjjjjj02']]);
+  assert.equal(markOf(db, 'pr_jjjjjjjj02'), new Date(NOW + 60_000).toISOString());
+});
+
+test('R-1312: 150 payments, and HQ was off for 26 hours: all are handed in 2 runs, each one time', async () => {
+  const db = sqliteD1();
+  const ids = Array.from({ length: 150 }, (_, i) => `pr_kkkkkkkk${String(i).padStart(3, '0')}`);
+  ids.forEach((id, i) => addPaid(db, { id, ref: `ms-${i}`, at: NOW - 26 * 3600000 + i * 1000 }));
+  const { fetchImpl, calls } = server((items) => ({ ok: true, alerts: items.length }), 'hq_paid_alerts');
+  assert.deepEqual(await feedPaidOnline(ENV(db), { fetchImpl, now: NOW }), { paid: 100, alerts: 100 });
+  assert.deepEqual(await feedPaidOnline(ENV(db), { fetchImpl, now: NOW + 60_000 }), { paid: 50, alerts: 50 });
+  assert.deepEqual(await feedPaidOnline(ENV(db), { fetchImpl, now: NOW + 120_000 }), { paid: 0, alerts: 0 });
+  assert.deepEqual(calls.flat().map((x) => x.id), ids);
+  assert.ok(calls.flat().every((x) => x.membershipId && x.paidP === 150000 && x.paidAt));
+});
+
+function doneServer(answer = (ids) => ({ ok: true, done: ids.length })) {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    assert.equal(String(url), 'https://db.test/rest/v1/rpc/hq_paid_done');
+    const { p_ids: ids } = JSON.parse(init.body);
+    calls.push(ids);
+    const a = answer(ids);
+    return new Response(JSON.stringify(a.body ?? a), { status: a.status ?? 200 });
+  };
+  return { fetchImpl, calls };
+}
+
+test('R-1312: a receipt that is saved is said to the gym server once; nothing else is; a quiet minute calls nobody', async () => {
+  const db = sqliteD1();
+  const fed = paidAt;
+  addPaid(db, { id: 'pr_llllllll01', recorded: paidAt, fed, at: NOW - 3600000 });
+  addPaid(db, { id: 'pr_llllllll02', recorded: paidAt, fed, at: NOW - 7200000 });
+  addPaid(db, { id: 'pr_llllllll03', fed });
+  addPaid(db, { id: 'pr_llllllll04', recorded: paidAt });
+  addPaid(db, { id: 'pr_llllllll05', recorded: paidAt, fed: 'skipped' });
+  addPaid(db, { id: 'pr_llllllll06', recorded: paidAt, fed: 'before-0019' });
+  addPaid(db, { id: 'pr_llllllll07', recorded: paidAt, fed: 'done' });
+  addPaid(db, { id: 'pr_llllllll08', recorded: paidAt, fed, kind: 'shop' });
+  addPaid(db, { id: 'pr_llllllll09', recorded: paidAt, fed, mode: 'test' });
+  addPaid(db, { id: 'pr_llllllll10', recorded: paidAt, fed, at: NOW - 15 * 86400000 });
+  const { fetchImpl, calls } = doneServer();
+  assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl, now: NOW }), { done: 2 });
+  assert.deepEqual(calls, [['pr_llllllll02', 'pr_llllllll01']], 'the oldest first');
+  assert.equal(markOf(db, 'pr_llllllll01'), 'done');
+  assert.equal(markOf(db, 'pr_llllllll03'), fed);
+  assert.equal(markOf(db, 'pr_llllllll04'), '', 'its alert still has to go');
+  resetPayFeed();
+  assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl, now: NOW + 60_000 }), { done: 0 });
+  assert.equal(calls.length, 1);
+});
+
+test('R-1312: the mark "done" comes only after a good answer; a server without 0210 is quiet and warns one time', async () => {
+  const db = sqliteD1();
+  addPaid(db, { id: 'pr_mmmmmmmm01', recorded: paidAt, fed: paidAt });
+  const notReady = doneServer(() => ({ status: 404, body: { code: 'PGRST202', message: 'no function' } }));
+  const down = doneServer(() => ({ status: 503, body: { message: 'down' } }));
+  const lines = await quietly(async () => {
+    assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl: notReady.fetchImpl, now: NOW }), { skipped: 'not-ready' });
+    assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl: notReady.fetchImpl, now: NOW }), { skipped: 'not-ready' });
+  });
+  assert.equal(lines.filter((l) => l.startsWith('[pay-feed]')).length, 1);
+  await quietly(async () => assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl: down.fetchImpl, now: NOW }), { skipped: 'error' }));
+  assert.equal(markOf(db, 'pr_mmmmmmmm01'), paidAt);
+  assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl: doneServer().fetchImpl, now: NOW }), { done: 1 });
+  assert.equal(markOf(db, 'pr_mmmmmmmm01'), 'done');
+  assert.deepEqual(await feedPaidDone({ WEB: db }), { skipped: 'off' });
+  const broken = { prepare: () => { throw new Error('no such table'); } };
+  await quietly(async () => assert.deepEqual(await feedPaidDone({ ...ENV(db), WEB: broken }), { skipped: 'd1' }));
+});
+
+test('R-1312: 150 saved receipts go in 2 runs, and "done" counts as a call', async () => {
+  const db = sqliteD1();
+  for (let i = 0; i < 150; i += 1) addPaid(db, { id: `pr_nnnnnnnn${String(i).padStart(3, '0')}`, recorded: paidAt, fed: paidAt, at: NOW - 3600000 + i });
+  const { fetchImpl, calls } = doneServer();
+  assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl, now: NOW }), { done: 100 });
+  assert.deepEqual(await feedPaidDone(ENV(db), { fetchImpl, now: NOW + 60_000 }), { done: 50 });
+  assert.equal(new Set(calls.flat()).size, 150);
+  assert.equal(feedCalls({ done: 3 }), 1);
+  assert.equal(feedCalls({ done: 0 }), 0);
+});
+
+test('R-1312: the every-minute run hands the payment first, then says which receipts are saved', async () => {
+  const db = sqliteD1();
+  addPaid(db, { id: 'pr_oooooooo01', ref: 'ms-1', at: Date.now() - 60_000 });
+  addPaid(db, { id: 'pr_oooooooo02', recorded: paidAt, fed: paidAt, at: Date.now() - 120_000 });
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(String(url).split('/rpc/')[1]);
+    return new Response(JSON.stringify({ ok: true, alerts: 1, done: 1 }), { status: 200 });
+  };
+  await everyMinute(ENV(db), { fetchImpl });
+  assert.deepEqual(seen.filter((x) => /^hq_paid/.test(x)), ['hq_paid_alerts', 'hq_paid_done']);
 });

@@ -256,6 +256,15 @@ begin
   end loop;
   checks := checks + 1;
 
+  -- 4d. 0210: money paid online that has no receipt yet. The table and its two functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.gym_paid_waiting', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._paid_waiting_p(uuid, text)', 'execute')
+       or has_function_privilege(x, 'public.hq_paid_done(jsonb)', 'execute') then
+      fails := fails || ' 4d:' || x || ' can reach the waiting payments'; end if;
+  end loop;
+  checks := checks + 1;
+
   -- Two gyms with records, owner keys and a member, so the reads below have something to hide.
   insert into public.gyms(name, join_code) values ('Sec Gym A', 'SECTA1') returning gym_id into ga;
   insert into public.gyms(name, join_code) values ('Sec Gym B', 'SECTB1') returning gym_id into gb;

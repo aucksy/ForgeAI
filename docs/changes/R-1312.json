@@ -1,0 +1,83 @@
+{
+  "id": "R-1312",
+  "title": "The fee alert and the fee reminder count money that was paid online and has no receipt yet",
+  "lane": "full",
+  "family": "Money that came in at one place (the web database) is not known at another place that counts it (the gym's records) until a person's app is open",
+  "findings": [
+    "F625"
+  ],
+  "approved_by": "No yes of the owner names this card. Online payments are switched off, so nobody is affected today. The database change and the HQ deploy each need his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "deploy/hq/worker.js",
+    "docs/changes/R-1312.json",
+    "docs/legal/data-flows.json",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "supabase/migrations/0210_paid_online_not_asked.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/0210_paid_online_not_asked.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "The gym's alert at 9:30 (fees due today)",
+    "The member's phone, the reminder about a fee"
+  ],
+  "neighbour_screens": [
+    "Today, Paid online card",
+    "Dues",
+    "The alert that a member paid online",
+    "Remove test member"
+  ],
+  "touches": [
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "The gym server and HQ's Worker only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Both places that count a fee and reach a person read one function for the waiting money (_paid_waiting_p); the panel's own lists show the full fee on purpose, with the card Paid online beside them"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen and no word changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh reader with the code, 26 Dec 2026: 12 finds, all answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 18 of 18 green after (26 Dec 2026). Database part: the tests are written and have not run yet"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

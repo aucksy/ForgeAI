@@ -27,7 +27,7 @@ import { rpc } from './db.js';
 import { nightlyWeb } from './web.js';
 import { handlePushKick, runPush } from './push.js';
 import { notePushRun } from './pushHealth.js';
-import { feedCalls, feedFeeRequests, feedPaidOnline } from './payFeed.js';
+import { feedCalls, feedFeeRequests, feedPaidDone, feedPaidOnline } from './payFeed.js';
 import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
@@ -317,9 +317,9 @@ const ALARM_CALLS = RING_CALLS - ALARM_SPARE;
 /**
  * The every-minute run. R-507 (supabase 0073): first the desk's new fee requests become member notes
  * (payFeed.js), so the phone pop-ups below send them in the same run. R-506 (0075): then what members paid online
- * becomes a gym alert. Each feed uses at most one server call, taken off the pop-ups' call budget. R-506 (0076):
- * then the gym's alerts go to the staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken
- * off the pop-ups' budget). Never throws.
+ * becomes a gym alert. R-1312 (0210): then which of these payments have their receipt now. Each feed uses at most one
+ * server call, taken off the pop-ups' call budget. R-506 (0076): then the gym's alerts go to the
+ * staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken off the pop-ups' budget). Never throws.
  */
 async function minuteJobs(env, deps, firstSpent) {
   const feedDeps = { fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now() };
@@ -328,6 +328,7 @@ async function minuteJobs(env, deps, firstSpent) {
   for (const [name, feed] of [
     ['fee request', feedFeeRequests],
     ['online payment', feedPaidOnline],
+    ['saved receipt', feedPaidDone],
   ]) {
     try {
       spent += feedCalls(await feed(env, feedDeps));
