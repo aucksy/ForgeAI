@@ -3,6 +3,8 @@ import json
 import os
 import sys
 import unittest
+import urllib.error
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asc_beta as ab  # noqa: E402
@@ -43,6 +45,39 @@ class AscBetaTest(unittest.TestCase):
 
     def test_pick_build_none_when_all_are_internal_only(self):
         self.assertIsNone(ab.pick_build([self.WATCH, {**self.WATCH, "id": "w2"}]))
+
+    # R-1275, second review, find 3: the mark can be missing, so the number of the run counts too.
+    OLD = {"id": "w57", "attributes": {"version": "57", "uploadedDate": "2026-12-27T10:00:00Z", "processingState": "VALID"}}
+    NORMAL = {"id": "n", "attributes": {"version": "50", "uploadedDate": "2026-12-26T10:00:00Z", "processingState": "VALID"}}
+
+    def test_pick_build_passes_over_a_watch_build_without_the_mark(self):
+        self.assertEqual(ab.pick_build([self.OLD, self.NORMAL], [60, 57])["id"], "n")
+        self.assertIsNone(ab.pick_build([self.OLD], [57]))
+        self.assertEqual(ab.pick_build([self.OLD, self.NORMAL], [60, 5])["id"], "w57")
+
+    def find(self, runs):
+        """find_build with the runs of ios-release.yml (or an error) from GitHub."""
+        def api(path):
+            self.assertIn("/workflows/ios-release.yml/runs?", path)
+            if isinstance(runs, Exception):
+                raise runs
+            return {"workflow_runs": runs}
+        with mock.patch.object(ab, "call", lambda *a, **k: {"data": [self.OLD, self.NORMAL]}),                 mock.patch.object(ab.was.pg, "api", api):
+            return ab.find_build("1", "0.87.0", 0)
+
+    def test_find_build_asks_github_which_builds_are_watch_builds(self):
+        for title, found in (("Apple Watch test build for Aakash, upload", "n"), ("iPhone upload to TestFlight", "w57")):
+            with self.subTest(title=title):
+                self.assertEqual(self.find([{"run_number": 57, "display_title": title}])["id"], found)
+
+    def test_find_build_is_red_when_github_gives_no_list(self):
+        for error in (urllib.error.URLError("x"), KeyError("workflow_runs")):
+            with self.assertRaisesRegex(SystemExit, "::error::It is not known which builds are Apple Watch test builds"):
+                self.find(error)
+
+    def test_a_long_error_ends_at_a_whole_word(self):
+        self.assertEqual(ab.short("a b"), "a b")
+        self.assertEqual(ab.short("a" * 1490 + " someone.test"), "a" * 1490 + " ...")
 
     def test_pick_group_external_exact_name(self):
         g = [{"id": "i", "attributes": {"name": "Friends test", "isInternalGroup": True}},

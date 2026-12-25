@@ -2,14 +2,16 @@
 through the App Store Connect API (no browser sign-in).
 
 Steps (each one is skipped when it is already done, so a re-run is safe):
-  1. find the build of <version> (newest upload), wait while Apple still processes it;
+  1. find the build of <version> (newest upload), wait while Apple still processes it; a build of an Apple Watch test run
+     is never taken (R-1275), so it reads the runs of ios-release.yml from GitHub;
   2. set its "What to Test" notes (betaBuildLocalizations) to the notes file;
   3. add it to the external group (by name, default "Friends test");
   4. submit it for Beta App Review (betaAppReviewSubmissions);
   5. print the build number and the review state.
 It never touches the App Store version, production, or any other group.
 
-Env: ASC_KEY_ID, ASC_ISSUER_ID, and the key file path in ASC_KEY_PATH (scripts/ci/asc_key.py makes it).
+Env: ASC_KEY_ID, ASC_ISSUER_ID, and the key file path in ASC_KEY_PATH (scripts/ci/asc_key.py makes it); GITHUB_TOKEN,
+GITHUB_REPOSITORY.
 Use: python3 scripts/ci/asc_beta.py --app 6836681097 --version 0.83.0 --notes docs/release/whats-new-0.83.0.txt
      [--group "Friends test"] [--read-only] [--wait-min 45] [--link-limit 1000]
 --link-limit N (onboarding-signup-fixes task 4.3; owner yes 17 Dec 2026): only raises how many people may join through the
@@ -18,14 +20,19 @@ group's public link, reads it back and stops there: no build, notes or review is
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import watch_app_stays as was  # noqa: E402
+
 API = "https://api.appstoreconnect.apple.com/v1"
 NOTES_MAX = 4000  # Apple's limit for What to Test
+ERROR_MAX = 1500  # this much of an error text of Apple goes into the log
 
 
 def read_notes(text):
@@ -39,11 +46,13 @@ def read_notes(text):
     return t
 
 
-def pick_build(builds):
-    """PURE. From /builds data (one version), the newest upload that is not expired and not marked "internal only" (an
-    Apple Watch test build, R-1275: Apple takes it for no outside tester), or None."""
+def pick_build(builds, watch_numbers=()):
+    """PURE. From /builds data (one version), the newest upload that is not expired and no Apple Watch test build (R-1275),
+    or None. Such a build has the mark "internal only", or, when Apple did not set it, the run number of a watch run."""
+    watch = {str(n) for n in watch_numbers}
     live = [b for b in builds if not (b.get("attributes") or {}).get("expired")
-            and (b.get("attributes") or {}).get("buildAudienceType") != "INTERNAL_ONLY"]
+            and (b.get("attributes") or {}).get("buildAudienceType") != "INTERNAL_ONLY"
+            and (b.get("attributes") or {}).get("version") not in watch]
     if not live:
         return None
     return max(live, key=lambda b: (b.get("attributes") or {}).get("uploadedDate") or "")
@@ -80,6 +89,11 @@ def link_limit_body(group, limit):
                      "attributes": {"publicLinkLimitEnabled": True, "publicLinkLimit": limit}}}
 
 
+def short(text):
+    """PURE. The beginning of a long error text, cut at a space: half an address would pass the cleaning of asc_watch.py."""
+    return text if len(text) <= ERROR_MAX else re.sub(r"\S*$", "", text[:ERROR_MAX]) + "..."
+
+
 def token():
     import jwt  # PyJWT, installed by the workflow
     key = open(os.environ["ASC_KEY_PATH"]).read()
@@ -101,8 +115,17 @@ def call(method, path, body=None, params=None):
             raw = r.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:1500]
+        detail = short(e.read().decode("utf-8", "replace"))
         raise SystemExit(f"::error::App Store Connect {method} {path} -> {e.code}: {detail}")
+
+
+def watch_numbers():
+    """The build numbers of the Apple Watch test runs. Red when GitHub gives no list: then nobody knows which build is one."""
+    try:
+        return was.watch_numbers()
+    except Exception as e:
+        raise SystemExit("::error::It is not known which builds are Apple Watch test builds "
+                         f"({type(e).__name__}). Start this job again.")
 
 
 def find_build(app, version, wait_min):
@@ -110,7 +133,7 @@ def find_build(app, version, wait_min):
     while True:
         res = call("GET", "/builds", params={"filter[app]": app, "filter[preReleaseVersion.version]": version,
                                              "sort": "-uploadedDate", "limit": "20"})
-        b = pick_build(res.get("data") or [])
+        b = pick_build(res.get("data") or [], watch_numbers())  # read after Apple's list, so each build has its run
         state = ((b or {}).get("attributes") or {}).get("processingState")
         if b and state == "VALID":
             return b

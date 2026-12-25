@@ -16,14 +16,20 @@ NORMAL = "iPhone upload to TestFlight (draft, not in use yet)"
 TRY = "Apple Watch test build for Aakash, try"
 UPLOAD = "Apple Watch test build for Aakash, upload"
 AFTER = "watch-after (only Aakash gets it)"
+MARK = "mark (internal only, or switched off)"
+GIVE = "give (only Aakash gets it)"
+BUTTON = 'open the run 570 of ios-release.yml at GitHub and press "Re-run" at its job watch-after'
 
 
 def run(number, title, status="completed"):
     return {"id": number * 10, "run_number": number, "display_title": title, "status": status}
 
 
-def job(name, conclusion, attempt=1):
-    return {"name": name, "conclusion": conclusion, "run_attempt": attempt}
+def job(name, conclusion, attempt=1, **steps):
+    """steps: the ends of the steps `mark` and `give`; without them both end like the job."""
+    ends = [("Apple key", "success"), (MARK, steps.get("mark", conclusion)), (GIVE, steps.get("give", conclusion))]
+    return {"name": name, "conclusion": conclusion, "run_attempt": attempt, "id": 9000 + attempt,
+            "steps": [{"name": n, "conclusion": c} for n, c in ends]}
 
 
 class Case(unittest.TestCase):
@@ -114,6 +120,22 @@ class Stop(Case):
         self.assertIn("It is not known", out)
 
 
+class Small(Case):
+    def test_the_numbers_of_the_watch_runs(self):
+        rows = [run(59, UPLOAD), run(58, NORMAL), run(57, TRY)]
+        with mock.patch.object(was.pg, "api", lambda path: {"workflow_runs": rows}):
+            self.assertEqual(was.watch_numbers(), [59, 57])
+
+    def test_the_command_that_starts_only_the_newest_watch_after(self):
+        jobs = [job("upload", "success"), job(AFTER, "failure", 2), job(AFTER, "failure", 1)]
+        self.assertEqual(was.again(570, jobs), "gh run rerun --job 9002")
+        self.assertEqual(was.again(570, jobs[:1]), BUTTON)
+
+    def test_again_prints_the_command_for_the_workflow(self):
+        self.assertEqual(self.go([], {57: [job(AFTER, None)]}, "--again", "570")[:2], (0, "gh run rerun --job 9001\n"))
+        self.assertEqual(self.go(urllib.error.URLError("x"), None, "--again", "570")[:2], (0, BUTTON + "\n"))
+
+
 class Settled(Case):
     def settled(self, *jobs, status="completed"):
         return self.go([run(58, NORMAL), run(57, UPLOAD, status)], {57: list(jobs)}, "--settled")
@@ -126,8 +148,29 @@ class Settled(Case):
             with self.subTest(end=end):
                 code, out, _ = self.settled(job("upload", "success"), job(AFTER, end))
                 self.assertEqual(code, 1)
-                self.assertEqual(out.strip(), "::error::The Apple Watch test build 57 is not checked yet. Start its job "
-                                              "watch-after again, then this one.")
+                self.assertEqual(out.strip(), "::error::The Apple Watch test build 57 is not checked yet. Start only its "
+                                              "job watch-after again, then this one: gh run rerun --job 9001")
+
+    def test_only_the_step_mark_counts(self):
+        # Apple refused the build, or did not take the group: the mark is good, and the beta review may go on.
+        self.assertEqual(self.settled(job("upload", "success"), job(AFTER, "failure", mark="success"))[0], 0)
+        self.assertEqual(self.settled(job("upload", "success"), job(AFTER, None, mark="success", give=None))[0], 0)
+        self.assertEqual(self.settled(job("upload", "success"), job(AFTER, "failure", mark="failure", give="skipped"))[0], 1)
+
+    def test_a_job_that_broke_before_its_step_mark(self):
+        self.assertEqual(self.settled(job("upload", "success"), job(AFTER, "failure", mark="skipped"))[0], 1)
+        self.assertEqual(self.settled(job("upload", "success"), {**job(AFTER, "failure"), "steps": []})[0], 1)
+
+    def test_an_older_attempt_does_not_win(self):
+        jobs = [job("upload", "success", 1), job(AFTER, "success", 1), job(AFTER, "failure", 2)]
+        for order in (jobs, jobs[::-1]):
+            code, out, _ = self.settled(*order)
+            self.assertEqual(code, 1)
+            self.assertIn("--job 9002", out)
+
+    def test_the_jobs_of_each_attempt_are_read(self):
+        self.settled(job("upload", "success"), job(AFTER, "success"))
+        self.assertIn("/actions/runs/570/jobs?filter=all&", self.asked[1])
 
     def test_the_mac_still_builds(self):
         self.assertEqual(self.settled(job("upload", None), status="in_progress")[0], 1)

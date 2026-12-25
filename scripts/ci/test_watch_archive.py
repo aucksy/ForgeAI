@@ -266,6 +266,13 @@ class Commands(unittest.TestCase):
                          "2027-12-25"):
                 self.assertIn(word, text)
 
+    def test_a_fault_in_what_apple_signed_is_red(self):
+        self.put(b"", "export", "MettleUp.ipa")
+        self.rights["MettleUpWatch.app"] = {"com.apple.developer.healthkit": True}
+        code, out = self.go("export", self.at("export"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("::error::The Watch app has com.apple.developer.healthkit", out)
+
     def test_no_ipa(self):
         os.makedirs(self.at("export"))
         code, out = self.go("export", self.at("export"))
