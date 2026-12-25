@@ -1,0 +1,654 @@
+/**
+ * R-1208 (F221), check-in by location at work (plan: openspec change checkin-by-location, design D6 and D9). The rules
+ * and the words are in nearCheckIn.ts; this file asks the phone, keeps the seven values, and sends the visit.
+ *
+ *  - It looks at the start of a workout and once more 10 minutes later, only while the app is in front. A look that the
+ *    app leaves does not count.
+ *  - The save makes the visit: a "near" look alone sends nothing. The save and the start never wait for this file, and
+ *    nothing here can throw into them.
+ *  - The place of the phone is compared here and then gone: it is not in the store, not kept, not sent, not in a log.
+ *    So a failure of the location part is logged with fixed words only.
+ *  - Nothing here asks for the permission: the sheet does that.
+ *
+ * test/shop/nearCheckInRun.test.ts holds it.
+ */
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+
+import { getStoredAccount } from '@/cloud/accountMeta';
+import { profileUnder18 } from '@/cloud/copySync';
+import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark } from '@/db/eraseMark';
+import { enqueueWrite } from '@/db/writeQueue';
+import { isDemoData } from '@/onboarding/db/dataActions';
+import { isQaPlanBuild } from '@/plan/memberPlanStore';
+import { useAccount } from '@/store/accountStore';
+import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+
+import { gymLetGo, syncGymRemindersQuietly } from './gymActions';
+import { apiCheckInNear, apiCheckinSpots } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
+import { useGymShop } from './gymStore';
+import {
+  afterAnswer,
+  askSeen,
+  indiaDay,
+  nearAnswer,
+  nearIsFor,
+  nearIsMine,
+  shouldLook,
+  type AskState,
+  type LookState,
+  type NearAsk,
+  type NearFix,
+  type NearLine,
+  type NearResult,
+  type NearSent,
+  type NearSpot,
+  type NearTry,
+  type PhoneSays,
+} from './nearCheckIn';
+import { sendOfferDatesAgain } from './offerActions';
+
+// ------------------------------------------------------------------ the seven kept values (this phone only)
+
+const NEAR_SPOTS_KEY = 'near_spots';
+const NEAR_OWNER_KEY = 'near_owner';
+const NEAR_ASK_KEY = 'near_ask';
+const NEAR_ON_KEY = 'near_on';
+const NEAR_TRY_KEY = 'near_try';
+const NEAR_DAY_KEY = 'near_day';
+const NEAR_WAIT_KEY = 'near_wait';
+const NEAR_KEYS = [NEAR_SPOTS_KEY, NEAR_OWNER_KEY, NEAR_ASK_KEY, NEAR_ON_KEY, NEAR_TRY_KEY, NEAR_DAY_KEY, NEAR_WAIT_KEY] as const;
+type NearKey = (typeof NEAR_KEYS)[number];
+
+/** `code` = the gym of the "near" look. */
+interface KeptTry extends NearTry {
+  code: string | null;
+}
+
+/** A visit that waits for the gym's answer. `at` = the time of the "near" look, `day` its India day. */
+interface WaitingVisit {
+  day: string;
+  at: number;
+  code: string;
+  key: string;
+  startedAt: number;
+}
+
+/** The line on the summary page of the workout that started at `startedAt`; `day` = the India day of the look. */
+export interface NearLineNow {
+  startedAt: number;
+  line: Exclude<NearLine, 'gone'>;
+  gym: string;
+  day: string;
+}
+
+export interface NearState extends Omit<AskState, 'workout'> {
+  spots: readonly NearSpot[];
+  tried: KeptTry | null;
+  /** The India day on which the member read "could not find your location". */
+  saidDay: string | null;
+  waiting: readonly WaitingVisit[];
+  looking: boolean;
+  line: NearLineNow | null;
+}
+
+const EMPTY = {
+  spots: [],
+  owner: null,
+  ask: null,
+  on: true,
+  tried: null,
+  newest: null,
+  doneDay: null,
+  planEnded: false,
+  saidDay: null,
+  waiting: [],
+  line: null,
+} satisfies Partial<NearState>;
+
+export const useNearCheckIn = create<NearState>()(() => ({
+  ...EMPTY,
+  under18: false,
+  demo: false,
+  memberId: '',
+  account: null,
+  phone: 'no',
+  locationOn: false,
+  looking: false,
+}));
+const now = (): NearState => useNearCheckIn.getState();
+const put = (p: Partial<NearState>): void => useNearCheckIn.setState(p);
+
+/** Written in the app's one write queue, in the order of the calls; never into a phone that was erased meanwhile. */
+function keep(key: NearKey, value: unknown): Promise<void> {
+  const mark = eraseMark();
+  return enqueueWrite(async () => {
+    if (mark === eraseMark()) await setMeta(key, value == null ? '' : JSON.stringify(value));
+  }).catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not keep', key, e));
+}
+
+function keepTry(tried: KeptTry | null): void {
+  put({ tried });
+  void keep(NEAR_TRY_KEY, tried);
+}
+function keepWaiting(waiting: readonly WaitingVisit[]): void {
+  put({ waiting });
+  void keep(NEAR_WAIT_KEY, waiting);
+}
+function keepSpots(spots: readonly NearSpot[]): void {
+  put({ spots });
+  void keep(NEAR_SPOTS_KEY, { at: Date.now(), spots });
+}
+function keepDay(p: Partial<Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'>>): void {
+  put(p);
+  const s = now();
+  void keep(NEAR_DAY_KEY, { done: s.doneDay, said: s.saidDay, newest: s.newest, planEnded: s.planEnded });
+}
+
+/** Moves on when everything is forgotten: what was asked before that keeps nothing. */
+let epoch = 0;
+let loaded: Promise<void> | null = null;
+let loadedMark = -1;
+
+/** The kept values are in the store; read again after an erase. */
+function ready(): Promise<void> {
+  if (!loaded || loadedMark !== eraseMark()) {
+    loadedMark = eraseMark();
+    epoch += 1;
+    loaded = load(epoch);
+    loaded.catch(() => {
+      loaded = null; // quiet: the caller logs it; the next call reads again
+    });
+  }
+  return loaded;
+}
+
+async function load(mine: number): Promise<void> {
+  put(EMPTY);
+  const raw = [
+    await getMeta(NEAR_SPOTS_KEY),
+    await getMeta(NEAR_OWNER_KEY),
+    await getMeta(NEAR_ASK_KEY),
+    await getMeta(NEAR_ON_KEY),
+    await getMeta(NEAR_TRY_KEY),
+    await getMeta(NEAR_DAY_KEY),
+    await getMeta(NEAR_WAIT_KEY),
+  ];
+  if (mine !== epoch) return;
+  const [spots, owner, ask, on, tried, day, waiting] = raw.map(readKept);
+  put({
+    spots: (spots as { spots?: NearSpot[] } | null)?.spots ?? [],
+    owner: owner as AskState['owner'],
+    ask: ask as NearAsk | null,
+    on: on !== false,
+    tried: tried as KeptTry | null,
+    waiting: Array.isArray(waiting) ? (waiting as WaitingVisit[]) : [],
+    ...keptDay(day),
+  });
+}
+
+function readKept(raw: string | null): unknown {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null; // quiet: this file writes it, so only a damaged value; it counts as nothing kept
+  }
+}
+
+function keptDay(v: unknown): Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'> {
+  const d = v as { done?: string; said?: string; newest?: NearState['newest']; planEnded?: boolean } | null;
+  return { doneDay: d?.done ?? null, saidDay: d?.said ?? null, newest: d?.newest ?? null, planEnded: d?.planEnded === true };
+}
+
+/** 3.9: nothing of this gym stays on the phone. Never throws. */
+export async function forgetNearCheckIn(): Promise<void> {
+  epoch += 1;
+  loaded = Promise.resolve();
+  loadedMark = eraseMark();
+  running?.stop();
+  put(EMPTY);
+  await Promise.all(NEAR_KEYS.map((k) => keep(k, null)));
+}
+
+// ------------------------------------------------------------------ who holds the phone, and what the phone allows
+
+const linkNow = () => useGymShop.getState().link;
+
+/** Reads who is signed in, and notes the owner of the gym link. A link of another gym starts with nothing kept. */
+async function readWho(): Promise<void> {
+  const link = linkNow();
+  if (!link) {
+    put({ memberId: '', account: null });
+    return;
+  }
+  const [account, under18, demo] = [(await getStoredAccount())?.userId ?? null, await profileUnder18(), await isDemoData()];
+  if (linkNow()?.memberId !== link.memberId) return readWho();
+  const kept = now().owner;
+  if (kept && kept.memberId !== link.memberId) void forgetNearCheckIn();
+  put({ memberId: link.memberId, account, under18, demo });
+  if (!now().owner && account && !demo) {
+    const owner = { memberId: link.memberId, account };
+    put({ owner });
+    void keep(NEAR_OWNER_KEY, owner);
+  }
+}
+
+/** What the phone allows now. Only read, never asked; and only for a member who said "Continue". */
+async function readPhone(): Promise<void> {
+  if (!nearIsFor(now()) || now().ask?.answer !== 'yes') return;
+  let phone: PhoneSays = 'no';
+  let locationOn = false;
+  try {
+    const L = await import('expo-location');
+    const p = await L.getForegroundPermissionsAsync();
+    if (p.granted) phone = p.android?.accuracy === 'coarse' || p.ios?.accuracy === 'reduced' ? 'rough' : 'exact';
+    locationOn = await L.hasServicesEnabledAsync();
+  } catch {
+    console.warn('[ForgeErr] near check-in: the location part of the phone gave no answer'); // no details: see the top
+  }
+  put({ phone, locationOn });
+  const before = now().ask;
+  const ask = askSeen(before, phone, indiaDay(Date.now()));
+  if (ask !== before) {
+    put({ ask });
+    void keep(NEAR_ASK_KEY, ask);
+  }
+}
+
+// ------------------------------------------------------------------ the gym's spot
+
+/** The server has no such function: nothing is asked or sent until the app asks the gym again (nearGymAsked). */
+let missing = false;
+let reading: { key: string; done: Promise<void> } | null = null;
+
+function readSpots(): Promise<void> {
+  const key = linkNow()?.memberKey;
+  if (!key || missing || !nearIsMine(now())) return Promise.resolve();
+  if (reading?.key === key) return reading.done;
+  const mine = epoch;
+  const stillMine = beginGymJob(key);
+  const job = async (): Promise<void> => {
+    const r = await apiCheckinSpots(key);
+    await stillMine();
+    if (mine !== epoch) return;
+    if (r.ok) keepSpots(r.data);
+    else if ('missing' in r) serverHasNone();
+    // No answer: the kept spot stays. A key that the gym no longer knows is seen by the app's own gym check.
+  };
+  const done = job()
+    .catch(quietStop)
+    .finally(() => {
+      if (reading?.done === done) reading = null;
+    });
+  reading = { key, done };
+  return done;
+}
+
+function serverHasNone(): void {
+  missing = true;
+  keepSpots([]);
+}
+
+function quietStop(e: unknown): void {
+  if (!(e instanceof GymJobStopped)) console.warn('[ForgeErr] near check-in', e);
+}
+
+/** Waits for `job`, at most `ms`. */
+async function within<T>(job: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), ms);
+  });
+  try {
+    return await Promise.race([job, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ------------------------------------------------------------------ the look (D6)
+
+const SPOTS_MS = 4_000;
+const LOOK_MS = 12_000;
+const SECOND_LOOK_MS = 10 * 60_000;
+
+/** A finished look. `code` = the gym, when it was near. */
+interface Seen {
+  at: number;
+  answer: NearResult['answer'];
+  code: string | null;
+}
+let running: { startedAt: number; done: Promise<Seen | null>; stop: () => void } | null = null;
+let secondLook: ReturnType<typeof setTimeout> | undefined;
+
+const inFront = (): boolean => AppState.currentState === 'active';
+
+function workoutNow(): LookState['workout'] {
+  const w = useActiveWorkout.getState();
+  return w.active && w.startedAt != null ? { startedAt: w.startedAt, correcting: isCorrecting(w) } : null;
+}
+
+/** Reads everything again and looks when it is time. */
+async function step(): Promise<void> {
+  clearTimeout(secondLook);
+  await ready();
+  if (!linkNow()) return;
+  await readWho();
+  if (!workoutNow()) return;
+  await readPhone();
+  const w = workoutNow();
+  if (!w || running) return;
+  const state: LookState = { ...now(), workout: w, inFront: inFront() };
+  const at = Date.now();
+  if (shouldLook(state, at)) {
+    look(w.startedAt, state.spots);
+    return;
+  }
+  // The second look, when the first one is done and was not near. Back in front, `step` runs anyway.
+  const tried = now().tried;
+  const newest = now().newest;
+  if (tried?.startedAt !== w.startedAt || tried.looks !== 1 || tried.nearAt != null || !newest) return;
+  const wait = newest.at + SECOND_LOOK_MS - at;
+  clearTimeout(secondLook);
+  if (wait > 0) secondLook = setTimeout(() => soon(step), wait);
+}
+
+function look(startedAt: number, spots: readonly NearSpot[]): void {
+  let stop = (): void => undefined;
+  const left = new Promise<'left'>((done) => {
+    stop = () => done('left');
+  });
+  const sub = AppState.addEventListener('change', (s) => {
+    if (s !== 'active') stop();
+  });
+  const mine = epoch;
+  const job = async (): Promise<Seen | null> => {
+    try {
+      const r = await Promise.race([within(whereAmI(spots), LOOK_MS), left]);
+      // Only a look that ended in front counts, and only while nothing was forgotten.
+      if (r === 'left' || !inFront() || mine !== epoch) return null;
+      const seen: Seen = { at: Date.now(), answer: r?.answer ?? 'unsure', code: r?.answer === 'near' ? r.code : null };
+      keepDay({ newest: { at: seen.at, answer: seen.answer } });
+      const tried = now().tried;
+      // A new workout has its own try by now: the look of the old one is not used for it.
+      if (!tried || tried.startedAt === startedAt) {
+        keepTry({ startedAt, looks: (tried?.looks ?? 0) + 1, nearAt: seen.answer === 'near' ? seen.at : null, code: seen.code });
+      }
+      return seen;
+    } finally {
+      sub.remove();
+      running = null;
+      put({ looking: false });
+      soon(step);
+    }
+  };
+  put({ looking: true });
+  running = { startedAt, stop, done: job() };
+}
+
+/** Compares the place of the phone with the spots. The place stays inside this function. */
+async function whereAmI(spots: readonly NearSpot[]): Promise<NearResult> {
+  try {
+    const L = await import('expo-location');
+    const kept = compare(await L.getLastKnownPositionAsync({ maxAge: 30_000, requiredAccuracy: 50 }), spots);
+    if (kept.answer === 'near') return kept;
+    // `mayShowUserSettingsDialog` false: Android shows no box of its own.
+    return compare(await L.getCurrentPositionAsync({ accuracy: L.Accuracy.High, mayShowUserSettingsDialog: false }), spots);
+  } catch {
+    console.warn('[ForgeErr] near check-in: the phone could not say where it is'); // no details: see the top
+    return { answer: 'unsure' };
+  }
+}
+
+function compare(p: { coords: { latitude: number; longitude: number; accuracy: number | null }; mocked?: boolean } | null, spots: readonly NearSpot[]): NearResult {
+  const fix: NearFix | null = p && { lat: p.coords.latitude, lng: p.coords.longitude, error: p.coords.accuracy, mocked: p.mocked === true };
+  return nearAnswer(fix, spots, isQaPlanBuild());
+}
+
+// ------------------------------------------------------------------ the start of a workout
+
+async function workoutStarted(startedAt: number): Promise<void> {
+  await ready();
+  if (!linkNow()) return;
+  await readWho();
+  // The app was killed and opened again in this workout: its looks still count.
+  if (now().tried?.startedAt !== startedAt) {
+    await lookBack();
+    if (workoutNow()?.startedAt !== startedAt) return;
+    if (nearIsMine(now())) keepTry({ startedAt, looks: 0, nearAt: null, code: null });
+    await within(readSpots(), SPOTS_MS);
+  }
+  await step();
+  await sendWaiting();
+}
+
+/** The app was killed after a save and before the send: the visit of that saved workout is made now. */
+async function lookBack(): Promise<void> {
+  const t = now().tried;
+  if (!t || t.nearAt == null || workoutNow()?.startedAt === t.startedAt) return;
+  const saved = await getDb().getFirstAsync<{ id: string }>('SELECT id FROM workout_sessions WHERE started_at = ? LIMIT 1', [t.startedAt]);
+  if (saved && now().tried?.startedAt === t.startedAt) makeVisit(t.startedAt, { at: t.nearAt, code: t.code });
+}
+
+// ------------------------------------------------------------------ the save makes the visit
+
+const KEEP_MS = 48 * 3_600_000;
+const MOST_WAITING = 3;
+
+/**
+ * The workout that started at `startedAt` was saved (app/session/active.tsx, onFinish). Gives nothing back, never
+ * throws and is never waited for: the save is done before this.
+ */
+export function nearWorkoutSaved(startedAt: number | null): void {
+  try {
+    if (startedAt == null || !linkNow()) return;
+    const its = running?.startedAt === startedAt ? running : null;
+    const s = now();
+    const at = its ? Date.now() : s.tried?.startedAt === startedAt ? s.tried.nearAt : null;
+    // At once, from what is known now; the checks come after it.
+    if (at != null && nearIsMine(s) && s.on && s.doneDay !== indiaDay(at)) showLine(startedAt, 'saving', at);
+    void afterSave(startedAt, its?.done ?? null)
+      .catch(quietStop)
+      .finally(() => {
+        if (now().line?.startedAt === startedAt && now().line?.line === 'saving') put({ line: null });
+      });
+  } catch (e) {
+    console.warn('[ForgeErr] near check-in: after the save', e);
+  }
+}
+
+async function afterSave(startedAt: number, its: Promise<Seen | null> | null): Promise<void> {
+  const seen = await its;
+  await ready();
+  // Who is signed in is read again: another person's save sends nothing for the owner of the link.
+  await readWho();
+  const t = now().tried?.startedAt === startedAt ? now().tried : null;
+  const near = t?.nearAt != null ? { at: t.nearAt, code: t.code } : seen?.answer === 'near' ? seen : null;
+  const made = near != null && makeVisit(startedAt, near);
+  if (now().tried?.startedAt === startedAt) keepTry(null);
+  if (!made) return;
+  showLine(startedAt, 'saving', near.at);
+  await sendWaiting();
+  // A send that was already on its way when this visit came may have ended without it.
+  if (now().line?.startedAt === startedAt && now().line?.line === 'saving') await sendWaiting();
+}
+
+/** Puts the visit with the waiting ones. False = there is none: not this person, switched off, too old, or the day is done. */
+function makeVisit(startedAt: number, near: { at: number; code: string | null }): boolean {
+  const s = now();
+  const key = linkNow()?.memberKey;
+  const day = indiaDay(near.at);
+  if (!key || !near.code || !nearIsMine(s) || !s.on || s.doneDay === day || Date.now() - near.at > KEEP_MS) return false;
+  const others = s.waiting.filter((v) => v.day !== day);
+  // The first time of a day stays; the line follows the newest workout.
+  const first = s.waiting.find((v) => v.day === day) ?? { day, at: near.at, code: near.code, key };
+  keepWaiting([...others, { ...first, startedAt }].sort((a, b) => a.at - b.at).slice(-MOST_WAITING));
+  if (s.tried?.startedAt === startedAt) keepTry(null);
+  return true;
+}
+
+function showLine(startedAt: number, line: NearLine, at: number): void {
+  if (line === 'gone') put({ line: null });
+  else put({ line: { startedAt, line, gym: linkNow()?.gymName ?? '', day: indiaDay(at) } });
+}
+
+// ------------------------------------------------------------------ the send (D9)
+
+/** The page says "when the internet is back" after this, also when the call still runs. */
+const LINE_MS = 15_000;
+let sending: Promise<void> | null = null;
+let again: ReturnType<typeof setTimeout> | undefined;
+
+/** Sends the waiting visits, the oldest first; one sender at a time. Never throws. */
+function sendWaiting(): Promise<void> {
+  sending ??= (async () => {
+    clearTimeout(again);
+    await ready();
+    while (!missing && now().waiting.length > 0 && nearIsMine(now())) {
+      if (!(await sendOne(now().waiting[0]))) break;
+    }
+  })()
+    .catch(quietStop)
+    .finally(() => {
+      sending = null;
+    });
+  return sending;
+}
+
+/** True = go on with the next one. */
+async function sendOne(v: WaitingVisit): Promise<boolean> {
+  const drop = (): void => keepWaiting(now().waiting.filter((x) => x.day !== v.day));
+  const line = (to: NearLine): void => {
+    if (now().line?.startedAt === v.startedAt) showLine(v.startedAt, to, v.at);
+  };
+  const link = linkNow();
+  const age = Date.now() - v.at;
+  if (link?.memberKey !== v.key || age > KEEP_MS) {
+    drop();
+    line('gone');
+    return true;
+  }
+  const mine = epoch;
+  const stillMine = beginGymJob(v.key);
+  const slow = setTimeout(() => line('waiting'), LINE_MS);
+  let sent: NearSent;
+  try {
+    sent = await apiCheckInNear(v.key, v.code, Math.max(0, age) / 60_000);
+  } catch (e) {
+    console.warn('[ForgeErr] near check-in: the send', e);
+    sent = { ok: false, error: { kind: 'other' } };
+  } finally {
+    clearTimeout(slow);
+  }
+  const next = afterAnswer(sent);
+  if (next.letGo) {
+    // Only the gym whose key was sent; its own steps then forget the seven values.
+    gymLetGo(v.key);
+    return false;
+  }
+  await stillMine();
+  if (mine !== epoch) return false;
+  if (next.featureOff) serverHasNone();
+  if (next.dayDone) {
+    // A late answer for an earlier day never sets the finished day, or the words of a newer visit, back.
+    const newer = (now().doneDay ?? '') > v.day;
+    const visit = next.line === 'saved' || next.line === 'plan-ended';
+    if (!newer) keepDay({ doneDay: v.day, ...(visit ? { planEnded: next.line === 'plan-ended' } : null) });
+  }
+  if (!next.keep) drop();
+  line(next.line);
+  if (next.reminders) syncGymRemindersQuietly();
+  if (next.datesAgain) void sendOfferDatesAgain(link).catch((e: unknown) => console.warn('[ForgeErr] near check-in: the offer dates', e));
+  if (next.retryMs != null) {
+    clearTimeout(again);
+    again = setTimeout(() => {
+      if (inFront()) void sendWaiting();
+    }, next.retryMs);
+  }
+  return !next.keep;
+}
+
+// ------------------------------------------------------------------ what the rest of the app tells this file
+
+/** The app has just asked the gym (gymActions.checkGymNow): its spot too, and the waiting visits go. Never throws. */
+export async function nearGymAsked(): Promise<void> {
+  try {
+    await ready();
+    if (!linkNow()) return;
+    missing = false;
+    await readWho();
+    await readSpots();
+    await sendWaiting();
+    await step();
+  } catch (e) {
+    quietStop(e);
+  }
+}
+
+/** A QR scan on this phone worked, new or already in: this day has its visit. */
+export function nearGymScanned(planOk: boolean | null): void {
+  soon(async () => {
+    await ready();
+    keepDay({ doneDay: indiaDay(Date.now()), planEnded: planOk === false && now().planEnded });
+  });
+}
+
+/** Runs it after what happens now; a failure is logged and goes no further. */
+function soon(job: () => Promise<void>): void {
+  setTimeout(() => void job().catch(quietStop), 0);
+}
+
+/** The start time of the workout that runs, or null; the listener below hears every tick of a set, so it stays cheap. */
+let workoutSeen: number | null = null;
+function seeWorkout(): void {
+  try {
+    const w = workoutNow();
+    const startedAt = w && !w.correcting ? w.startedAt : null;
+    if (startedAt === workoutSeen) return;
+    workoutSeen = startedAt;
+    if (startedAt != null) soon(() => workoutStarted(startedAt));
+  } catch (e) {
+    console.warn('[ForgeErr] near check-in: the start of a workout', e);
+  }
+}
+
+let started = false;
+
+/** The root layout, once the database is open and the phone is set up. Safe to call again. Never throws. */
+export function startNearCheckIn(): void {
+  if (started) return;
+  started = true;
+  const backInFront = async (): Promise<void> => {
+    await step();
+    await sendWaiting();
+  };
+  soon(async () => {
+    await ready();
+    if (linkNow()) await readWho();
+    await lookBack();
+    await sendWaiting();
+  });
+  useActiveWorkout.subscribe(seeWorkout);
+  seeWorkout();
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') soon(backInFront);
+  });
+  useGymShop.subscribe((s, before) => {
+    if (s.link?.memberKey !== before.link?.memberKey) soon(step);
+  });
+  useAccount.subscribe((s, before) => {
+    if (s.account?.userId !== before.account?.userId) soon(backInFront);
+  });
+  void import('@react-native-community/netinfo')
+    .then((m) => {
+      let reachable = false;
+      m.default.addEventListener((state) => {
+        const is = state.isInternetReachable === true;
+        if (is && !reachable) void sendWaiting();
+        reachable = is;
+      });
+    })
+    .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not watch the internet', e));
+}

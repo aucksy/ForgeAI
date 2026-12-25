@@ -509,6 +509,10 @@ export default function RootLayout() {
     void import('@/shop/talkReplyAlerts')
       .then((m) => m.followTalkCount())
       .catch((e: unknown) => console.warn('[ForgeErr] gym reply pop-up: could not follow the count', e));
+    // R-1208: check-in by location (it asks for nothing by itself).
+    void import('@/shop/nearCheckInRun')
+      .then((m) => m.startNearCheckIn())
+      .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not start', e));
   }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {

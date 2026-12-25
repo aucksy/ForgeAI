@@ -201,6 +201,13 @@ describe('gym reminders on the phone', () => {
     expect([...set.keys()]).toEqual(['forgeai-reminder-w0']);
   });
 
+  it('R-1208: a visit by location asks the gym again, as a QR scan does', async () => {
+    const { syncGymRemindersQuietly } = await import('@/shop/gymActions');
+    syncGymRemindersQuietly();
+    await vi.waitFor(() => expect(api.calls).toContain('member_auto_reminders'));
+    await vi.waitFor(() => expect(days()).toEqual(['2026-10-24']));
+  });
+
   it('with no notifications module (web, tests), nothing throws', async () => {
     setGymNotificationsForTest(null);
     await expect(syncGymReminders()).resolves.toBeUndefined();

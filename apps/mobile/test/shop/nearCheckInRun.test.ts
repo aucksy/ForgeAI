@@ -1,0 +1,760 @@
+/**
+ * R-1208 (F221) tasks 3.4 and 3.9: check-in by location at work, with a pretend phone, a pretend gym server and a
+ * pretend clock (design D6, D9). Made-up gym, made-up places. A "new app start" is a fresh copy of the module over the
+ * same kept values.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => {
+  type Fn = (...a: never[]) => void;
+  const store = <T extends object>(first: T) => {
+    const subs = new Set<(s: T, p: T) => void>();
+    const box = { s: first, subs };
+    return {
+      box,
+      getState: () => box.s,
+      subscribe: (f: (s: T, p: T) => void) => {
+        subs.add(f);
+        return () => void subs.delete(f);
+      },
+      set: (p: Partial<T>) => {
+        const prev = box.s;
+        box.s = { ...prev, ...p };
+        for (const f of [...subs]) f(box.s, prev);
+      },
+    };
+  };
+  const p = {
+    now: 0,
+    timers: [] as { id: number; at: number; f: () => void }[],
+    nextId: 1,
+    meta: new Map<string, string>(),
+    savedStarts: new Set<number>(),
+    account: null as string | null,
+    under18: false,
+    demo: false,
+    qa: false,
+    erases: 0,
+    front: 'active',
+    frontSubs: new Set<Fn>(),
+    netSubs: new Set<Fn>(),
+    permission: { granted: true, android: { accuracy: 'fine' } } as object,
+    services: true,
+    last: null as object | null,
+    here: null as object | null,
+    /** Set = the phone answers only when the test says so. */
+    hold: false,
+    answerPhone: null as null | (() => void),
+    asked: [] as object[],
+    prompts: 0,
+    server: [] as string[],
+    spots: { ok: true, data: [] } as object,
+    spotsHang: false,
+    sends: [] as { key: string; code: string; min: number }[],
+    answers: [] as object[],
+    whenSent: null as null | (() => void | Promise<void>),
+    letGo: [] as string[],
+    datesAgain: 0,
+    reminders: 0,
+  };
+  const workout = store({ active: false, startedAt: null as number | null, editingSessionId: null as string | null, pastLog: false, hydrated: true });
+  const gym = store({ link: null as null | { memberKey: string; memberId: string; gymName: string; joinCode: string } });
+  const account = store({ account: null as null | { userId: string } });
+  const native = {
+    __esModule: true,
+    default: {
+      addEventListener: (f: Fn) => {
+        p.netSubs.add(f);
+        return () => void p.netSubs.delete(f);
+      },
+    },
+    AppState: {
+      get currentState() {
+        return p.front;
+      },
+      addEventListener: (_: string, f: Fn) => {
+        p.frontSubs.add(f);
+        return { remove: () => void p.frontSubs.delete(f) };
+      },
+    },
+    Accuracy: { High: 4 },
+    getForegroundPermissionsAsync: async () => p.permission,
+    requestForegroundPermissionsAsync: async () => {
+      p.prompts += 1;
+      return p.permission;
+    },
+    hasServicesEnabledAsync: async () => p.services,
+    getLastKnownPositionAsync: async () => p.last,
+    getCurrentPositionAsync: (o: object) => {
+      p.asked.push(o);
+      if (!p.hold) return Promise.resolve(p.here);
+      return new Promise((done) => {
+        p.answerPhone = () => done(p.here);
+      });
+    },
+  };
+  return { p, workout, gym, account, native };
+});
+
+vi.mock('react-native', () => h.native);
+vi.mock('expo-location', () => h.native);
+vi.mock('@react-native-community/netinfo', () => h.native);
+vi.mock('@/db', () => ({
+  getMeta: async (k: string) => h.p.meta.get(k) ?? null,
+  setMeta: async (k: string, v: string) => void h.p.meta.set(k, v),
+  getDb: () => ({ getFirstAsync: async (_: string, a: number[]) => (h.p.savedStarts.has(a[0]) ? { id: 's' } : null) }),
+}));
+vi.mock('@/db/eraseMark', () => ({ eraseMark: () => h.p.erases }));
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => (h.p.account ? { userId: h.p.account } : null) }));
+vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => h.p.under18 }));
+vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => h.p.demo }));
+vi.mock('@/plan/memberPlanStore', () => ({ isQaPlanBuild: () => h.p.qa }));
+vi.mock('@/store/accountStore', () => ({ useAccount: h.account }));
+vi.mock('@/tracker/store/activeWorkoutStore', () => ({
+  useActiveWorkout: h.workout,
+  isCorrecting: (s: { editingSessionId: string | null; pastLog: boolean }) => s.editingSessionId != null || s.pastLog,
+}));
+vi.mock('@/shop/gymStore', () => ({ useGymShop: h.gym }));
+vi.mock('@/shop/gymApi', () => ({
+  apiCheckinSpots: (key: string) => {
+    h.p.server.push(`spots ${key}`);
+    return h.p.spotsHang ? new Promise(() => undefined) : Promise.resolve(h.p.spots);
+  },
+  apiCheckInNear: async (key: string, code: string, min: number) => {
+    h.p.server.push(`near ${key}`);
+    h.p.sends.push({ key, code, min });
+    await h.p.whenSent?.();
+    const a = h.p.answers.length > 1 ? h.p.answers.shift() : h.p.answers[0];
+    if ((a as { throws?: boolean }).throws) throw new Error('made-up');
+    return a;
+  },
+}));
+vi.mock('@/shop/gymActions', () => ({
+  gymLetGo: (key: string) => {
+    if (h.gym.getState().link?.memberKey !== key) return;
+    h.p.letGo.push(key);
+    h.gym.set({ link: null });
+  },
+  syncGymRemindersQuietly: () => void (h.p.reminders += 1),
+}));
+vi.mock('@/shop/offerActions', () => ({ sendOfferDatesAgain: async () => void (h.p.datesAgain += 1) }));
+
+type Run = typeof import('@/shop/nearCheckInRun');
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const at = (iso: string): number => Date.parse(`${iso}+05:30`);
+const SPOT = { code: 'AB23CD', gymName: 'Iron Temple', lat: 19.076, lng: 72.8777 };
+/** The pretend phone, metres to the north of the spot. */
+const phoneAt = (m: number, error: number | null = 10) => ({ coords: { latitude: SPOT.lat + m / 111_194.93, longitude: SPOT.lng, accuracy: error }, mocked: false });
+const LINK = { memberKey: 'key-1', memberId: 'mem-1', gymName: 'Iron Temple', joinCode: 'AB23CD' };
+const ok = (more: object = {}) => ({ ok: true, data: { ok: true, alreadyIn: false, gymName: 'Iron Temple', day: '2026-12-28', planOk: true, ...more } });
+const refused = (problem: string) => ({ ok: true, data: { ok: false, problem } });
+const failed = (kind: string) => ({ ok: false, error: { kind } });
+
+let near: Run;
+const warned: string[] = [];
+
+/** Lets every waiting promise go on; the pretend clock stands still. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r));
+}
+/** Moves the pretend clock and runs what falls due on the way. */
+async function pass(ms: number): Promise<void> {
+  const end = h.p.now + ms;
+  for (;;) {
+    await settle();
+    const due = h.p.timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
+    if (!due) break;
+    h.p.timers = h.p.timers.filter((t) => t !== due);
+    h.p.now = Math.max(h.p.now, due.at);
+    due.f();
+  }
+  h.p.now = end;
+  await settle();
+}
+async function appStarts(): Promise<void> {
+  vi.resetModules();
+  h.p.timers = [];
+  h.p.frontSubs.clear();
+  h.p.netSubs.clear();
+  for (const s of [h.workout, h.gym, h.account]) s.box.subs.clear();
+  near = await import('@/shop/nearCheckInRun');
+  near.startNearCheckIn();
+  await pass(0);
+  // The app asks the gym at every start (checkGymNow).
+  void near.nearGymAsked();
+  await pass(0);
+}
+function front(s: string): void {
+  h.p.front = s;
+  for (const f of [...h.p.frontSubs]) (f as (x: string) => void)(s);
+}
+async function start(): Promise<number> {
+  await pass(1_000);
+  const startedAt = h.p.now;
+  h.workout.set({ active: true, startedAt });
+  await pass(100);
+  return startedAt;
+}
+/** As onFinish does: the store is empty, then the call without a wait. */
+async function save(startedAt: number): Promise<void> {
+  h.p.savedStarts.add(startedAt);
+  h.workout.set({ active: false, startedAt: null });
+  near.nearWorkoutSaved(startedAt);
+  await settle();
+}
+const discard = (): void => h.workout.set({ active: false, startedAt: null });
+const line = () => near.useNearCheckIn.getState().line?.line ?? null;
+const kept = (k: string) => JSON.parse(h.p.meta.get(k) || 'null');
+const signIn = (id: string | null): void => {
+  h.p.account = id;
+  h.account.set({ account: id ? { userId: id } : null });
+};
+
+beforeEach(async () => {
+  Object.assign(h.p, {
+    now: at('2026-12-28T18:00:00'), timers: [], account: 'acc-1', under18: false, demo: false, qa: false, erases: 0, front: 'active',
+    permission: { granted: true, android: { accuracy: 'fine' } }, services: true, last: null, here: phoneAt(40), hold: false, answerPhone: null,
+    asked: [], prompts: 0, server: [], spots: { ok: true, data: [SPOT] }, spotsHang: false, sends: [], answers: [ok()], whenSent: null,
+    letGo: [], datesAgain: 0, reminders: 0,
+  });
+  h.p.meta.clear();
+  h.p.savedStarts.clear();
+  h.p.meta.set('near_ask', JSON.stringify({ answer: 'yes', day: '2026-12-20', yesDay: '2026-12-27', again: false }));
+  h.p.meta.set('near_owner', JSON.stringify({ memberId: 'mem-1', account: 'acc-1' }));
+  h.workout.box.s = { active: false, startedAt: null, editingSessionId: null, pastLog: false, hydrated: true };
+  h.gym.box.s = { link: LINK };
+  h.account.box.s = { account: { userId: 'acc-1' } };
+  warned.length = 0;
+  vi.spyOn(console, 'warn').mockImplementation((...a: unknown[]) => void warned.push(a.map(String).join(' ')));
+  vi.spyOn(Date, 'now').mockImplementation(() => h.p.now);
+  vi.stubGlobal('setTimeout', (f: () => void, ms = 0) => {
+    const id = h.p.nextId++;
+    h.p.timers.push({ id, at: h.p.now + ms, f });
+    return id;
+  });
+  vi.stubGlobal('clearTimeout', (id: number) => {
+    h.p.timers = h.p.timers.filter((t) => t.id !== id);
+  });
+  await appStarts();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('at the gym', () => {
+  it('nothing is sent before the save; the save sends the time of the look', async () => {
+    const s = await start();
+    expect(kept('near_try')).toMatchObject({ startedAt: s, looks: 1, nearAt: s });
+    await pass(50 * MIN);
+    expect(h.p.sends).toEqual([]);
+    expect(line()).toBeNull();
+    await save(s);
+    expect(h.p.sends).toHaveLength(1);
+    expect(h.p.sends[0]).toMatchObject({ key: 'key-1', code: 'AB23CD' });
+    expect(Math.round(h.p.sends[0].min)).toBe(50);
+    expect(line()).toBe('saved');
+    expect(kept('near_wait')).toEqual([]);
+    expect(kept('near_day').done).toBe('2026-12-28');
+    expect(h.p.reminders).toBe(1);
+    expect(h.p.datesAgain).toBe(1);
+  });
+  it('the save call gives nothing back and shows "saving" at once, also while the server is silent', async () => {
+    const s = await start();
+    h.p.whenSent = () => new Promise(() => undefined);
+    h.p.savedStarts.add(s);
+    discard();
+    expect(near.nearWorkoutSaved(s)).toBe(undefined);
+    expect(line()).toBe('saving');
+    await pass(14_000);
+    expect(line()).toBe('saving');
+    await pass(2_000);
+    expect(line()).toBe('waiting');
+  });
+  it('no save = nothing is sent; a new workout after a discard does not use the old look', async () => {
+    await start();
+    discard();
+    await pass(5 * MIN);
+    h.p.here = phoneAt(3000);
+    const s = await start();
+    expect(kept('near_try')).toMatchObject({ startedAt: s, looks: 1, nearAt: null });
+    await save(s);
+    expect(h.p.sends).toEqual([]);
+    expect(line()).toBeNull();
+  });
+  it('a send that throws does not disturb the save; the visit waits', async () => {
+    const s = await start();
+    h.p.answers = [{ throws: true }];
+    await save(s);
+    expect(line()).toBe('waiting');
+    expect(kept('near_wait')).toHaveLength(1);
+  });
+  it('a store that breaks never throws into the save or the start', async () => {
+    const s = await start();
+    const real = h.gym.getState;
+    h.gym.getState = () => {
+      throw new Error('made-up');
+    };
+    expect(() => near.nearWorkoutSaved(s)).not.toThrow();
+    expect(() => h.workout.set({ active: true, startedAt: s + 5 })).not.toThrow();
+    await pass(100);
+    h.gym.getState = real;
+  });
+  it('plan ended is said on the page and kept for the row', async () => {
+    h.p.answers = [ok({ planOk: false })];
+    await save(await start());
+    expect(line()).toBe('plan-ended');
+    expect(near.useNearCheckIn.getState().planEnded).toBe(true);
+  });
+  it('a second workout on the same day: no look, no visit', async () => {
+    await save(await start());
+    await pass(HOUR);
+    const looks = h.p.asked.length;
+    await save(await start());
+    expect(h.p.asked).toHaveLength(looks);
+    expect(h.p.sends).toHaveLength(1);
+  });
+  it('a QR scan first = no look and no line; a scan after the look = nothing is sent', async () => {
+    near.nearGymScanned(true);
+    await pass(0);
+    const s = await start();
+    expect(h.p.asked).toEqual([]);
+    await save(s);
+    expect(line()).toBeNull();
+    h.p.now = at('2026-12-29T18:00:00');
+    const t = await start();
+    near.nearGymScanned(true);
+    await pass(0);
+    await save(t);
+    expect(h.p.sends).toEqual([]);
+    expect(line()).toBeNull();
+  });
+});
+
+describe('the looks', () => {
+  it('a second look after 10 minutes, never a third', async () => {
+    h.p.here = phoneAt(3000);
+    await start();
+    expect(h.p.asked).toHaveLength(1);
+    await pass(9 * MIN);
+    expect(h.p.asked).toHaveLength(1);
+    await pass(2 * MIN);
+    expect(h.p.asked).toHaveLength(2);
+    await pass(60 * MIN);
+    front('background');
+    front('active');
+    await pass(60 * MIN);
+    expect(h.p.asked).toHaveLength(2);
+  });
+  it('the phone never shows a box of its own, and the permission is never asked here', async () => {
+    await save(await start());
+    expect(h.p.asked[0]).toMatchObject({ mayShowUserSettingsDialog: false });
+    expect(h.p.prompts).toBe(0);
+  });
+  it('a fresh kept place of the phone is enough', async () => {
+    h.p.last = phoneAt(20);
+    await start();
+    expect(h.p.asked).toEqual([]);
+    expect(kept('near_try').nearAt).not.toBeNull();
+  });
+  it('location off, a rough one, or no permission = no look', async () => {
+    h.p.services = false;
+    await start();
+    discard();
+    h.p.services = true;
+    h.p.permission = { granted: true, android: { accuracy: 'coarse' } };
+    await start();
+    expect(near.useNearCheckIn.getState().phone).toBe('rough');
+    discard();
+    h.p.permission = { granted: true, ios: { accuracy: 'reduced' } };
+    await start();
+    discard();
+    h.p.permission = { granted: false };
+    await start();
+    expect(h.p.asked).toEqual([]);
+  });
+  it('a look that the app leaves does not count; it looks again when it is back', async () => {
+    h.p.hold = true;
+    await start();
+    expect(h.p.asked).toHaveLength(1);
+    front('background');
+    await settle();
+    h.p.answerPhone?.();
+    await settle();
+    expect(kept('near_try')).toMatchObject({ looks: 0, nearAt: null });
+    h.p.hold = false;
+    front('active');
+    await pass(0);
+    expect(h.p.asked).toHaveLength(2);
+    expect(kept('near_try')).toMatchObject({ looks: 1 });
+  });
+  it('no answer in 12 seconds = cannot tell', async () => {
+    h.p.hold = true;
+    await start();
+    await pass(12_000);
+    expect(near.useNearCheckIn.getState().newest?.answer).toBe('unsure');
+    expect(kept('near_try')).toMatchObject({ looks: 1, nearAt: null });
+  });
+  it('the save during the second look waits for it', async () => {
+    h.p.here = phoneAt(3000);
+    const s = await start();
+    h.p.here = phoneAt(40);
+    h.p.hold = true;
+    await pass(10 * MIN);
+    expect(h.p.asked).toHaveLength(2);
+    await save(s);
+    expect(line()).toBe('saving');
+    expect(h.p.sends).toEqual([]);
+    h.p.answerPhone?.();
+    await settle();
+    expect(h.p.sends).toHaveLength(1);
+    expect(line()).toBe('saved');
+  });
+  it('the app leaves the front during a look after the save = no visit, and no look after it', async () => {
+    h.p.hold = true;
+    const s = await start();
+    await save(s);
+    front('background');
+    await settle();
+    h.p.answerPhone?.();
+    await settle();
+    expect(line()).toBeNull();
+    h.p.hold = false;
+    front('active');
+    await pass(20 * MIN);
+    expect(h.p.sends).toEqual([]);
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('a past workout or an edit: no look', async () => {
+    h.workout.set({ active: true, startedAt: h.p.now, pastLog: true });
+    await pass(20 * MIN);
+    expect(h.p.asked).toEqual([]);
+  });
+  it('midnight: the visit is of the day of the look, and the new day is free', async () => {
+    h.p.now = at('2026-12-28T23:50:00');
+    const s = await start();
+    await pass(30 * MIN);
+    await save(s);
+    expect(Math.round(h.p.sends[0].min)).toBe(30);
+    expect(kept('near_day').done).toBe('2026-12-28');
+    await pass(HOUR);
+    await start();
+    expect(h.p.asked).toHaveLength(2);
+  });
+  it('a start at 11:55 pm with a look after midnight: the day of the look', async () => {
+    h.p.now = at('2026-12-28T23:55:00');
+    h.p.here = phoneAt(3000);
+    const s = await start();
+    h.p.here = phoneAt(40);
+    await pass(11 * MIN);
+    await save(s);
+    expect(h.p.sends).toHaveLength(1);
+    expect(kept('near_day').done).toBe('2026-12-29');
+  });
+});
+
+describe('who and which gym', () => {
+  it('a spot that the owner saved after the app start is used at the next workout', async () => {
+    h.p.spots = { ok: true, data: [] };
+    await appStarts();
+    await start();
+    expect(h.p.asked).toEqual([]);
+    discard();
+    h.p.spots = { ok: true, data: [SPOT] };
+    await start();
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('a silent server at the start: the kept spot is used after 4 seconds', async () => {
+    h.p.spotsHang = true;
+    await start();
+    expect(h.p.asked).toEqual([]);
+    await pass(4_000);
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('a gym with no spot: one call for each start of a workout, and nothing else', async () => {
+    h.p.spots = { ok: true, data: [] };
+    await appStarts();
+    h.p.server = [];
+    const s = await start();
+    await pass(HOUR);
+    front('background');
+    front('active');
+    await pass(HOUR);
+    await save(s);
+    expect(h.p.server).toEqual(['spots key-1']);
+  });
+  it('a server without the function: no call at a start until the app asks the gym again', async () => {
+    h.p.spots = { ok: false, missing: true };
+    await appStarts();
+    h.p.server = [];
+    await save(await start());
+    expect(h.p.server).toEqual([]);
+    h.p.spots = { ok: true, data: [SPOT] };
+    await near.nearGymAsked();
+    await start();
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('no gym, nobody signed in, under 18, sample data: no call, no look', async () => {
+    for (const nobody of [{ account: null }, { under18: true }, { demo: true }]) {
+      Object.assign(h.p, { account: 'acc-1', under18: false, demo: false }, nobody);
+      await appStarts();
+      h.p.server = [];
+      await save(await start());
+      expect(h.p.server).toEqual([]);
+    }
+    Object.assign(h.p, { account: 'acc-1', demo: false });
+    h.gym.set({ link: null });
+    await save(await start());
+    expect(h.p.server).toEqual([]);
+    expect(h.p.asked).toEqual([]);
+  });
+  it('saved with another account signed in = nothing is sent; the first person back = works again', async () => {
+    const s = await start();
+    signIn('acc-2');
+    await settle();
+    await save(s);
+    expect(h.p.sends).toEqual([]);
+    expect(line()).toBeNull();
+    const looks = h.p.asked.length;
+    await start();
+    expect(h.p.asked).toHaveLength(looks);
+    discard();
+    signIn('acc-1');
+    await save(await start());
+    expect(h.p.sends).toHaveLength(1);
+  });
+  it('a waiting visit of the first person is not sent while another one is signed in', async () => {
+    h.p.answers = [failed('offline'), ok()];
+    await save(await start());
+    signIn('acc-2');
+    await pass(5 * MIN);
+    front('background');
+    front('active');
+    await pass(0);
+    expect(h.p.sends).toHaveLength(1);
+    signIn('acc-1');
+    await pass(0);
+    expect(h.p.sends).toHaveLength(2);
+  });
+  it('the first account that sees a gym link is its owner; a new gym starts with nothing kept', async () => {
+    h.p.meta.clear();
+    await appStarts();
+    expect(kept('near_owner')).toEqual({ memberId: 'mem-1', account: 'acc-1' });
+    h.p.meta.set('near_ask', JSON.stringify({ answer: 'yes', day: '2026-12-20', yesDay: '2026-12-27', again: false }));
+    await appStarts();
+    h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } });
+    await pass(0);
+    expect(kept('near_owner')).toEqual({ memberId: 'mem-2', account: 'acc-1' });
+    expect(near.useNearCheckIn.getState().ask).toBeNull();
+    expect(kept('near_ask')).toBeNull();
+  });
+  it('switched off during the workout = no visit', async () => {
+    h.p.meta.set('near_on', 'false');
+    await appStarts();
+    await save(await start());
+    expect(h.p.asked).toEqual([]);
+    expect(h.p.sends).toEqual([]);
+  });
+});
+
+describe('no internet, and other answers', () => {
+  it('offline then online: sent with the minutes of that moment, once', async () => {
+    h.p.answers = [failed('offline'), ok()];
+    const s = await start();
+    await save(s);
+    expect(line()).toBe('waiting');
+    front('background');
+    await pass(3 * HOUR);
+    expect(h.p.sends).toHaveLength(1);
+    front('active');
+    await pass(0);
+    expect(h.p.sends).toHaveLength(2);
+    expect(Math.round(h.p.sends[1].min)).toBe(180);
+    expect(kept('near_wait')).toEqual([]);
+    expect(line()).toBe('saved');
+  });
+  it('the internet comes back while the app is in front', async () => {
+    h.p.answers = [failed('timeout'), ok({ alreadyIn: true })];
+    await save(await start());
+    for (const f of [...h.p.netSubs]) (f as unknown as (x: object) => void)({ isInternetReachable: true });
+    await pass(0);
+    expect(h.p.sends).toHaveLength(2);
+    expect(line()).toBeNull();
+    expect(h.p.reminders).toBe(0);
+  });
+  it.each([
+    [48, 2],
+    [49, 1],
+  ])('%i hours after the look, at the next app start: %i calls in all, and nothing waits', async (hours, calls) => {
+    h.p.answers = [failed('offline'), ok()];
+    const s = await start();
+    await save(s);
+    front('background');
+    h.p.now = s + hours * HOUR;
+    h.p.front = 'active';
+    await appStarts();
+    expect(h.p.sends).toHaveLength(calls);
+    expect(kept('near_wait')).toEqual([]);
+  });
+  it('two waiting days: both sent, the oldest first; a late answer never sets the finished day back', async () => {
+    h.p.answers = [failed('offline')];
+    await save(await start());
+    front('background');
+    await pass(0);
+    h.p.now = at('2026-12-29T18:00:00');
+    front('active');
+    await pass(0);
+    await save(await start());
+    expect(kept('near_wait')).toHaveLength(2);
+    h.p.sends = [];
+    h.p.answers = [ok(), ok({ day: '2026-12-29' })];
+    front('background');
+    front('active');
+    await pass(0);
+    expect(h.p.sends.map((x) => x.min > 20 * 60)).toEqual([true, false]);
+    expect(kept('near_day').done).toBe('2026-12-29');
+
+    // The newer day is done by a scan first; the older visit is answered after it.
+    h.p.answers = [failed('offline'), ok({ day: '2026-12-30', planOk: false })];
+    h.p.now = at('2026-12-30T18:00:00');
+    await save(await start());
+    front('background');
+    h.p.now = at('2026-12-31T08:00:00');
+    near.nearGymScanned(true);
+    await pass(0);
+    front('active');
+    await pass(0);
+    expect(kept('near_wait')).toEqual([]);
+    expect(kept('near_day').done).toBe('2026-12-31');
+    expect(near.useNearCheckIn.getState().planEnded).toBe(false);
+  });
+  it('TOO_MANY: sent again after 60 seconds', async () => {
+    h.p.answers = [refused('TOO_MANY'), ok()];
+    await save(await start());
+    expect(line()).toBe('waiting');
+    await pass(59_000);
+    expect(h.p.sends).toHaveLength(1);
+    await pass(2_000);
+    expect(h.p.sends).toHaveLength(2);
+  });
+  it('a refusal and a paused gym drop the visit, with no words', async () => {
+    for (const [i, a] of [refused('SPOT_OFF'), refused('NOT_SURE'), refused('OTHER_GYM'), refused('TOO_OLD'), failed('SUSPENDED')].entries()) {
+      h.p.now = at(`2027-01-0${i + 1}T18:00:00`);
+      h.p.answers = [a];
+      await save(await start());
+      expect(line()).toBeNull();
+      expect(kept('near_wait')).toEqual([]);
+      expect(kept('near_day').done).toBe(`2027-01-0${i + 1}`);
+    }
+    expect(h.p.reminders).toBe(0);
+  });
+  it('BAD_KEY lets go of the gym whose key was sent', async () => {
+    h.p.answers = [failed('BAD_KEY')];
+    await save(await start());
+    expect(h.p.letGo).toEqual(['key-1']);
+  });
+  it('BAD_KEY after the member joined another gym changes nothing there', async () => {
+    h.p.answers = [failed('BAD_KEY')];
+    h.p.whenSent = async () => {
+      h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } });
+      await settle();
+    };
+    await save(await start());
+    await pass(0);
+    expect(h.p.letGo).toEqual([]);
+    expect(h.gym.getState().link?.memberKey).toBe('key-2');
+    expect(kept('near_owner').memberId).toBe('mem-2');
+    expect(near.useNearCheckIn.getState().doneDay).toBeNull();
+  });
+  it('erased while the server answers: nothing is written', async () => {
+    const s = await start();
+    h.p.whenSent = () => {
+      h.p.erases += 1;
+      h.p.meta.clear();
+    };
+    await save(s);
+    await pass(0);
+    expect(h.p.meta.get('near_day') ?? '').not.toContain('2026-12-28');
+    expect(h.p.reminders).toBe(0);
+  });
+});
+
+describe('the app was killed', () => {
+  it('during the workout: the looks that are done still count', async () => {
+    h.p.here = phoneAt(3000);
+    const s = await start();
+    await pass(3 * MIN);
+    await appStarts();
+    expect(h.p.asked).toHaveLength(1);
+    h.p.here = phoneAt(40);
+    await pass(8 * MIN);
+    expect(h.p.asked).toHaveLength(2);
+    await appStarts();
+    await save(s);
+    expect(h.p.sends).toHaveLength(1);
+  });
+  it('after the save and before the send = sent at the next app start, once', async () => {
+    const s = await start();
+    h.p.savedStarts.add(s);
+    h.workout.box.s = { ...h.workout.box.s, active: false, startedAt: null };
+    h.p.now += HOUR;
+    await appStarts();
+    expect(h.p.sends).toHaveLength(1);
+    await appStarts();
+    expect(h.p.sends).toHaveLength(1);
+  });
+  it('after the save, and the next start of a workout comes first', async () => {
+    const s = await start();
+    h.p.savedStarts.add(s);
+    discard();
+    h.p.now = s + 26 * HOUR;
+    await start();
+    expect(h.p.sends).toHaveLength(1);
+    expect(Math.round(h.p.sends[0].min / 60)).toBe(26);
+  });
+  it('and the workout was never saved = no visit', async () => {
+    await start();
+    h.workout.box.s = { ...h.workout.box.s, active: false, startedAt: null };
+    await appStarts();
+    expect(h.p.sends).toEqual([]);
+  });
+});
+
+describe('forgetNearCheckIn (3.9)', () => {
+  const KEYS = ['near_spots', 'near_owner', 'near_ask', 'near_on', 'near_try', 'near_day', 'near_wait'];
+  it('clears the seven kept values and the store', async () => {
+    h.p.answers = [failed('offline')];
+    await save(await start());
+    h.p.meta.set('near_on', 'false');
+    h.gym.box.s = { link: null };
+    await near.forgetNearCheckIn();
+    for (const k of KEYS) expect(h.p.meta.get(k) || '').toBe('');
+    const s = near.useNearCheckIn.getState();
+    expect([s.spots, s.owner, s.ask, s.on, s.tried, s.newest, s.doneDay, s.line]).toEqual([[], null, null, true, null, null, null, null]);
+    await pass(5 * MIN);
+    expect(h.p.sends).toHaveLength(1);
+  });
+  it('a look that runs meanwhile keeps nothing', async () => {
+    h.p.hold = true;
+    await start();
+    h.gym.box.s = { link: null };
+    await near.forgetNearCheckIn();
+    h.p.answerPhone?.();
+    await pass(0);
+    for (const k of KEYS) expect(h.p.meta.get(k) || '').toBe('');
+  });
+});
+
+describe('what is kept (3.10)', () => {
+  it('no kept value and no log line holds the place of the phone', async () => {
+    h.p.here = { coords: { latitude: 19.0761234, longitude: 72.8775678, accuracy: 17.25 }, mocked: false };
+    h.p.last = { coords: { latitude: 19.1987654, longitude: 72.8775678, accuracy: 17.25 }, mocked: false };
+    h.p.answers = [failed('offline')];
+    await save(await start());
+    const all = [...h.p.meta.values(), ...warned, JSON.stringify(near.useNearCheckIn.getState())].join('\n');
+    for (const n of ['19.0761234', '72.8775678', '19.1987654', '17.25']) expect(all).not.toContain(n);
+    expect(kept('near_try') ?? kept('near_wait')).toBeTruthy();
+  });
+});

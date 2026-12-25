@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DangerLink } from '@/components/DangerLink';
 import { EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { UndoBarSpot } from '@/components/UndoBarSpot';
+import { nearWorkoutSaved } from '@/shop/nearCheckInRun';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -813,6 +814,8 @@ export default function ActiveWorkoutScreen() {
         name: savedName,
       });
       if (id) {
+        // R-1208: the visit by location, in the background: never waited for, never throws.
+        nearWorkoutSaved(before.startedAt);
         if (offer) holdRoutineOffer(id, offer);
         // F438 part B (design D4): the summary makes the routine, after the workout is saved.
         if (choice.saveRoutine) await holdRoutineSave(id, savedName.trim());

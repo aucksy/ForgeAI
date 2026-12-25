@@ -50,6 +50,7 @@
       { "package": "react-native", "why": "The app's base; its own network calls are the fetches listed by address." },
       { "package": "react-native-gesture-handler", "why": "Touch handling on the phone." },
       { "package": "react-native-reanimated", "why": "Animations on the phone." },
+      { "package": "expo-location", "why": "R-1208: the phone's place at a workout is compared with the gym's spot on the phone; it is never sent, kept or logged." },
       { "package": "react-native-safe-area-context", "why": "Screen edges on the phone." },
       { "package": "react-native-svg", "why": "Drawings on the phone." },
       { "package": "react-native-url-polyfill", "why": "Reads web addresses; calls no one." },
