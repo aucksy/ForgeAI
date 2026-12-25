@@ -68,7 +68,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/help-videos-in-hindi/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud) is open until a link is set"
+      "evidence": "openspec/changes/help-videos-in-hindi/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud): run 51780614184, the row opens our video page"
     },
     "G7_delivered": {
       "done": false,

@@ -32,3 +32,6 @@ Open by the plan, not a scenario: task 1.8, a scanner that shows pages itself (a
 Count: 20 PASS, 0 FAIL, 0 NOT PROVEN.
 
 The first reading was done by a fresh agent on run 51754159910. The builder then wrote tests for the missing rows and read their pictures (25 Dec 2026, 15:20). In run 51760180570 all browser parts are green; one other job is red on a faulty test of the mail server (TF-406), which has no part in this change.
+
+## 25 Dec 2026, 17:30: task 1.8
+PASS for a scanner that shows pages itself (plain WebView, Android 14, run 51780614184, pictures read): the row shows under "Join in the app"; the tap opens our video page on YouTube in the same view. NOT PROVEN: the video playing (YouTube wants a sign-in from cloud machines), and the tap in Chrome with the YouTube app; both are looked at live after the deploy.
