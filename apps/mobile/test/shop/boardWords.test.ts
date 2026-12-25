@@ -101,7 +101,7 @@ describe('the lines', () => {
 describe('what the kg count', () => {
   it('the three lines, word for word', () => {
     expect(BOARD_WORDS.kgNote).toBe(
-      'Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0.',
+      'Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0.',
     );
     expect(BOARD_WORDS.kgEmpty).toBe('Nobody has logged a weight yet. Log a set with a weight to start this list.');
     expect(BOARD_WORDS.kgNotListed).toBe('You are not on this list yet. Log a set with a weight to join.');

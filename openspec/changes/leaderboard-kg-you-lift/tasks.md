@@ -27,7 +27,7 @@ Read design.md first: D3 to D11 hold the exact code and words. Tests first: red,
 - [ ] 4.2 `deploy/panel/helpArticles.js`: the two texts of design D10. Proof: the help article tests are green in the CI run (all texts together stay under their limit of letters).
 - [ ] 4.3 `apps/dashboard/src/crm/logic/whatsNew.ts`: the two news lines of design D9 in the entry of the panel's deploy day. The panel goes live before the app release (design D13). Serves "The owner reads the news" and "An old version in the same challenge". Proof: the news tests are green in the CI run.
 - [ ] 4.4 `PROGRESS.md`, waiting list, and the What's new draft under it: the line of design D11 word for word. The line goes into `WHATS_NEW_LOG` at the release, when the owner picks it. Proof: the words tests are green in the CI run.
-- [ ] 4.5 Cold read: a fresh reader who knows nothing of this plan reads all new texts of designs D8 to D11 (the Gemini check has no credit) and says in one sentence what each means. Each text that is read wrongly is rewritten in design.md, proposal.md, the spec and the code in one commit. Proof: the reader's sentences stand in verify.md.
+- [x] 4.5 Cold read: a fresh reader who knows nothing of this plan reads all new texts of designs D8 to D11 (the Gemini check has no credit) and says in one sentence what each means. Each text that is read wrongly is rewritten in design.md, proposal.md, the spec and the code in one commit. Proof: the reader's sentences stand in verify.md. Done on 25 December 2026: a fresh reader read all the texts; 5 were not clear and are rewritten in all places.
 
 ## 5. Phone tests (apps/mobile, .github, scripts)
 

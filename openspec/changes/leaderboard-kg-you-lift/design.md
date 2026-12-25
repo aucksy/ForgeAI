@@ -76,7 +76,7 @@ So the simplest true way is: one rule from the first open, and the gym is told b
 **D7. No server change.** The two numbers and their form stay. The old version keeps working. The server does not know which rule made a number, and it does not need to.
 
 **D8. The words on the card.** In `BOARD_WORDS` (`src/shop/boardWords.ts`) three new lines:
-- `kgNote`: "Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0." It speaks of the member's own number, so it is also true beside a member with an old version, and it has no "kg" for a member who uses pounds.
+- `kgNote`: "Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0." It speaks of the member's own number, so it is also true beside a member with an old version, and it has no "kg" for a member who uses pounds.
 - `kgEmpty`: "Nobody has logged a weight yet. Log a set with a weight to start this list."
 - `kgNotListed`: "You are not on this list yet. Log a set with a weight to join."
 
@@ -99,16 +99,16 @@ Reason: a member with only body-weight sets has workouts, so "Log a workout to j
 
 **D9. The panel.** Its words go live before the app release, so each names the app version and is true before and after it. `0.88.0` is the version of the release after the Saturday release (0.87.0). When that release gets another number, the main chat changes it in all places of D9 and D10 before the panel deploy.
 
-- `apps/dashboard/src/crm/ui/screens/Challenges.tsx`, `goalHint` for kg: "Total kg that each member lifts on the days of the challenge, counted from the app. From app version 0.88.0, pull-ups and dips count only the added weight. Older versions also count body weight."
-- The same file, the empty list: when `tab === 'kg'`, "No kg to show yet. Totals appear after members log a weight and open the MettleUp app."; else the sentence of today.
-- `apps/dashboard/src/crm/lang/hinglish.ts`: the pair of the old hint is replaced, and one pair is new. Hint: "In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.88.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. Purane versions body weight bhi ginte hain." Empty list: "Abhi dikhane ke liye koi kg nahi hai. Members ke weight log karne aur MettleUp app kholne ke baad total dikhte hain."
+- `apps/dashboard/src/crm/ui/screens/Challenges.tsx`, `goalHint` for kg: "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight."
+- The same file, the empty list: when `tab === 'kg'`, "No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app."; else the sentence of today.
+- `apps/dashboard/src/crm/lang/hinglish.ts`: the pair of the old hint is replaced, and one pair is new. Hint: "In dino mein member kul kitne kg uthata hai, app se gina jaata hai. App version 0.88.0 se pull-ups aur dips mein sirf joda hua weight ginta hai. In dono mein purane versions body weight bhi ginte hain." Empty list: "Abhi dikhane ke liye koi kg nahi hai. Members ke MettleUp app mein weight wala workout save karne ke baad total dikhte hain."
 - `ADMIN_NEWS` (`apps/dashboard/src/crm/logic/whatsNew.ts`), entry of the panel's deploy day, two lines:
   1. "From app version 0.88.0, \"Kg lifted\" counts only the added weight for pull-ups and dips. A member's number can go down when they update the app." with `go: { label: 'Open Challenges', path: '/challenges' }`
-  2. "Older app versions still count body weight. In a running kg challenge, a member with an older version can reach the goal sooner, and a member who updates can drop below it. The owner can add free days by hand."
+  2. "Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand."
 
 **D10. Help articles** (`deploy/panel/helpArticles.js`), at the end of the text of each. Both articles were shortened in the build, because all articles share one limit of 46,500 letters:
-- `challenges-and-leaderboard`: "\"Kg lifted\" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight. Older versions also count body weight."
-- `gym-privacy-and-leaving`: "\"Kg lifted\" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight. Profile also counts body weight."
+- `challenges-and-leaderboard`: "\"Kg lifted\" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight, not body weight."
+- `gym-privacy-and-leaving`: "\"Kg lifted\" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight."
 
 **D11. What's new for the member**, a line for the owner's pick: "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before." with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`. If he does not pick it, the line on the card still gives the reason.
 

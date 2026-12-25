@@ -75,7 +75,7 @@ A kg challenge SHALL use the same days as the list. A kept result SHALL NOT chan
 - **THEN** the member still reads that they hit the goal, the gym still sees 12,000 kg in the winners and in "Copy this list", and the line that says what counts is not in the challenge
 
 ### Requirement: The list says what counts
-The "Kg lifted" list SHALL show: "Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0." A kg challenge that still runs SHALL show the same line, and then the list SHALL NOT repeat it.
+The "Kg lifted" list SHALL show: "Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0." A kg challenge that still runs SHALL show the same line, and then the list SHALL NOT repeat it.
 
 #### Scenario: A member opens "Kg lifted"
 - **WHEN** a member taps "Kg lifted"
@@ -102,7 +102,7 @@ The panel SHALL say what a kg goal counts and from which app version, in words t
 
 #### Scenario: The owner sets a kg goal
 - **WHEN** the owner picks "Kg lifted" for a new challenge
-- **THEN** the hint says "Total kg that each member lifts on the days of the challenge, counted from the app. From app version 0.88.0, pull-ups and dips count only the added weight. Older versions also count body weight.", and the Hinglish panel says the same
+- **THEN** the hint says "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.", and the Hinglish panel says the same
 
 #### Scenario: The owner reads the news
 - **WHEN** the owner opens the panel after its deploy
@@ -110,7 +110,7 @@ The panel SHALL say what a kg goal counts and from which app version, in words t
 
 #### Scenario: The panel's kg list is empty
 - **WHEN** no member logged a weight in the past 30 days
-- **THEN** the panel says "No kg to show yet. Totals appear after members log a weight and open the MettleUp app."
+- **THEN** the panel says "No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app."
 
 ### Requirement: Neighbours of the leaderboard number stay as they are
 The change SHALL NOT alter a saved workout, the member's own totals, or any number outside the leaderboard and the kg challenge.

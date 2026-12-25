@@ -14,7 +14,7 @@ export const BOARD_WORDS = {
   empty: 'No workouts logged yet. Yours will show here after your next one.',
   notListed: 'You are not on the list yet. Log a workout to join.',
   kgNote:
-    'Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0.',
+    'Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0.',
   kgEmpty: 'Nobody has logged a weight yet. Log a set with a weight to start this list.',
   kgNotListed: 'You are not on this list yet. Log a set with a weight to join.',
   you: 'You',

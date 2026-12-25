@@ -1071,7 +1071,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Challenges', path: '/challenges' },
       },
       {
-        text: 'Older app versions still count body weight. In a running kg challenge, a member with an older version can reach the goal sooner, and a member who updates can drop below it. The owner can add free days by hand.',
+        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
       },
     ],
   },

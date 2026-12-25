@@ -732,7 +732,7 @@ function ChallengeForm({
     d.measure === 'kg' ? t('Goal (kg lifted in total)') : d.measure === 'checkins' ? t('Goal (number of days with a visit)') : t('Goal (number of workouts)');
   const goalHint =
     d.measure === 'kg'
-      ? t('Total kg that each member lifts on the days of the challenge, counted from the app. From app version 0.88.0, pull-ups and dips count only the added weight. Older versions also count body weight.')
+      ? t('Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.')
       : d.measure === 'checkins'
         ? t('A member counts once a day, at the desk or with the QR code.')
         : t('The app counts up to 3 workouts a day for each member.');
@@ -845,7 +845,7 @@ function Leaderboard({
         />
       </div>
       {rows.length === 0 ? (
-        <p style={{ ...quiet, marginTop: space.md }}>{tab === 'kg' ? t('No kg to show yet. Totals appear after members log a weight and open the MettleUp app.') : t('Nobody to show yet. Totals appear after members train and open the MettleUp app.')}</p>
+        <p style={{ ...quiet, marginTop: space.md }}>{tab === 'kg' ? t('No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app.') : t('Nobody to show yet. Totals appear after members train and open the MettleUp app.')}</p>
       ) : (
         <ol aria-label={t('Top {n} by {what}', { n: rows.length, what: measureLabel(tab).toLowerCase() })} style={{ margin: `${space.md}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: space.sm }}>
           {rows.map((r) => (
