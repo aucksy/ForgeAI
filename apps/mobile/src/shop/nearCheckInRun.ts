@@ -419,7 +419,8 @@ function look(startedAt: number, spots: readonly NearSpot[]): void {
       const tried = now().tried;
       // A new workout has its own try by now: the look of the old one is not used for it.
       if (!tried || tried.startedAt === startedAt) {
-        keepTry({ startedAt, looks: (tried?.looks ?? 0) + 1, nearAt: seen.answer === 'near' ? seen.at : null, code: seen.code });
+        const unsure = seen.answer === 'unsure' || tried?.unsure === true;
+        keepTry({ startedAt, looks: (tried?.looks ?? 0) + 1, nearAt: seen.answer === 'near' ? seen.at : null, unsure, code: seen.code });
       }
       return seen;
     } finally {
