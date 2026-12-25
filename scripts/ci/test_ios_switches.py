@@ -105,5 +105,31 @@ class Workflow(unittest.TestCase):
         self.assertEqual(new_image_part(""), today_case(""))
 
 
+def broken_scripts(text):
+    """The shell steps of a workflow that bash cannot read (TF-419: a join lost one "esac", and the run was red after 20 s)."""
+    bad = []
+    for name, job in yaml.safe_load(text)["jobs"].items():
+        for step in job.get("steps") or []:
+            if not step.get("run") or not (step.get("shell") or "bash").startswith(("bash", "sh")):
+                continue
+            script = re.sub(r"\$\{\{.*?\}\}", "X", step["run"], flags=re.S)
+            out = subprocess.run(["bash", "-n"], input=script.encode(), capture_output=True)
+            if out.returncode:
+                bad.append(f"{name}: {step.get('name')}: {out.stderr.decode(errors='replace').strip()}")
+    return bad
+
+
+class EveryScriptOfAWorkflowCanBeRead(unittest.TestCase):
+    def test_all_workflows(self):
+        for f in sorted(IOS.parent.glob("*.yml")):
+            self.assertEqual(broken_scripts(f.read_text(encoding="utf-8")), [], f.name)
+
+    def test_a_lost_esac_is_found(self):
+        text = IOS.read_text(encoding="utf-8")
+        cut = re.sub(r'(ios-r1208-near runs alone [^\n]*\n) *esac\n', r"\1", text)
+        self.assertNotEqual(cut, text)
+        self.assertEqual(len(broken_scripts(cut)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
