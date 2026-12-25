@@ -1,5 +1,7 @@
 # The first check on your own Apple Watch
 
+**Not for Aakash: he has no Apple Watch (his words, 25 Dec 2026). The list stays for the first person who tries MettleUp on a real one.**
+
 About 5 minutes to install and 10 minutes to check. Say the number and "yes" or "no". One or two words are enough when something is different.
 
 **You need:** an iPhone, and an Apple Watch with watchOS 11 or newer (on the watch: Settings, General, About).
