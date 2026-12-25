@@ -14,6 +14,12 @@ jobs:
   scanner:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: default, view: webview }   # this phone's browser is a plain WebView ("WebView Browser Tester")
+          - { target: google_apis, view: chrome } # Chrome and the YouTube app
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -25,15 +31,15 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 scripts/ci/scanner_video_try.py
+          script: python3 scripts/ci/scanner_video_try.py ${{ matrix.view }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-video
+          name: scanner-video-${{ matrix.view }}
           path: scanner-video
           retention-days: 7

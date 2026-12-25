@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
 import threading
 import time
 
@@ -41,6 +42,18 @@ def adb(*a, raw=False):
     return r.stdout if raw else (r.stdout + r.stderr).decode("utf-8", "replace")
 
 
+def close_box():
+    """The cloud phone is slow after its start: "Pixel Launcher isn't responding" can stand over the page. Tap "Wait"."""
+    x = adb("exec-out", "cat", "/sdcard/u.xml", raw=True).decode("utf-8", "replace")
+    if "isn't responding" in x or "isn&apos;t responding" in x:
+        n = next((n for n in re.findall(r"<node[^>]*>", x) if 'text="Wait"' in n), "")
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            a = list(map(int, b.groups()))
+            adb("shell", "input", "tap", str((a[0] + a[2]) // 2), str((a[1] + a[3]) // 2))
+            time.sleep(4)
+
+
 def look(name):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True))
     x = ""
@@ -64,6 +77,7 @@ def find_row(name):
                 a = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()))
                 if a[3] > a[1]:
                     return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
+        close_box()
         if i in (4, 7):
             adb("shell", "input", "swipe", "500", "1500", "500", "900", "400")
         time.sleep(5)
@@ -80,6 +94,7 @@ def one(name, start):
     adb("shell", "input", "tap", str(at[0]), str(at[1]))
     time.sleep(8)
     look(f"{name}-after-8s")
+    close_box()
     time.sleep(20)
     x, top = look(f"{name}-after-28s")
     (OUT / f"{name}.log").write_text(adb("logcat", "-d"), encoding="utf-8")
@@ -93,12 +108,16 @@ def one(name, start):
 
 threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8000), H).serve_forever, daemon=True).start()
 adb("reverse", "tcp:8000", "tcp:8000")
-print(adb("shell", "pm list packages | grep -iE 'webview|chrome|youtube'"), flush=True)
-problems = [one("webview", ["am", "start", "-W", "-n", "org.chromium.webview_shell/.WebViewBrowserActivity", "-a",
-                            "android.intent.action.VIEW", "-d", "'http://localhost:8000/j/QA0002?view=1'"])]
-adb("shell", "echo 'chrome --no-first-run --disable-fre --no-default-browser-check' > /data/local/tmp/chrome-command-line")
-adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome")
-problems.append(one("chrome", ["am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "'http://localhost:8000/j/QA0002'", "com.android.chrome"]))
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+time.sleep(60)  # the first minute of a new cloud phone is busy
+print(adb("shell", "pm list packages | grep -iE 'webview|chrome|youtube|browser'"), flush=True)
+if sys.argv[1] == "webview":
+    problems = [one("webview", ["am", "start", "-W", "-n", "org.chromium.webview_shell/.WebViewBrowserActivity", "-a",
+                                "android.intent.action.VIEW", "-d", "'http://localhost:8000/j/QA0002?view=1'"])]
+else:
+    adb("shell", "echo 'chrome --no-first-run --disable-fre --no-default-browser-check' > /data/local/tmp/chrome-command-line")
+    adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome")
+    problems = [one("chrome", ["am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "'http://localhost:8000/j/QA0002'", "com.android.chrome"])]
 problems = [p for p in problems if p]
-print("RESULT:", problems or "both good", flush=True)
+print("RESULT:", problems or "good", flush=True)
 raise SystemExit(1 if problems else 0)
