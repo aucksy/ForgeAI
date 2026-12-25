@@ -282,5 +282,9 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-373 | 2026-12-24 | The database check of "one alert for a new person" (run 51535011281) | A new test used a number two times | It gave a made-up person the phone number that another check uses for a mother and her child. The alert itself was right. | 1 | 3 |
 | TF-374 | 2026-12-24 | The check of the list of stored data (run 51545407639) | The test knew only one way to delete | The new table goes away with the person by itself. The test looked only for a delete line. | 1 | 35 |
 | TF-375 | 2026-12-24 | The browser check of a cancelled receipt (run 51580602222) | A new test looked in the wrong place | The sentence "Ask your gym's front desk about this payment." stands under the paper, as planned. The test looked on the paper. | 1 | 13 |
+| TF-393 | 2026-12-25 | The whole code run of the Android watch batch (run 51730986688) | The test held a day written by hand | The privacy notice got its right day, 25 December. The test still wanted 27 December in Hindi. The app was right. | 1 | 44 |
+| TF-394 | 2026-12-25 | The third set of small watch repairs (runs 51732127904, 51732131781 and 51738365649) | The test guessed a size | It measured a long name by a height that I had guessed, two times. The watch drew the name right, on one line. | 3 | 96 |
+| TF-395 | 2026-12-25 | The first signing of the Apple Watch app (run 51734105894) | Apple's service, not a test | Apple made the papers for the watch app for the first time, and the last step ended red with no clear reason. The second try was green. | 1 | 52 |
+| TF-397 | 2026-12-25 | A watch build (first start of run 51718127954) | The library server refused the machine | The public library server refused one cloud machine three times. No test ran. A new start was green. | 1 | 9 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
