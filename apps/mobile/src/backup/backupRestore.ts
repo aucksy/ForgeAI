@@ -21,6 +21,7 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { keepBook, readBook } from '@/cloud/copyCounting';
 import { applyInTransaction, forgetCopiedState, readLocalItems } from '@/cloud/copyLocal';
 import type { LocalItem, MergeApply, MergePlan } from '@/cloud/copyPlan';
 import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
@@ -320,8 +321,11 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   if (mode === 'replace') {
     // The restored data may be from before a one-time repair: they run again at the next start.
     await tx.runAsync(`DELETE FROM meta WHERE key IN (${RERUN_AFTER_RESTORE.map(() => '?').join(', ')})`, [...RERUN_AFTER_RESTORE]);
-    // The cloud copy's memory no longer describes this phone (snapshot.ts does the same).
+    // The cloud copy's memory no longer describes this phone (snapshot.ts does the same). R-1330: the book of how
+    // exercises count stays: what the restore changed is a change made now, and the account's list hears it.
+    const book = await readBook(tx);
     await forgetCopiedState(tx);
+    if (book) await keepBook(tx, book);
   }
 
   const kinds = (k: string): BackupItem[] => items.filter((i) => i[0] === k);

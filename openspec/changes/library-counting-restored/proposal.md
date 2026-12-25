@@ -55,7 +55,7 @@ Member on Android and iPhone (one shared code): totals, records, charts, week an
 ## Known limits
 - Two phones that both hold sets of one exercise and count it differently: the workouts of the other phone can show another total here, as today. NEW with this change: a third phone takes the newest list, so it can show the workouts of the phone without that setting with the other total (20 kg x 10: 200, not 400).
 - Two phones that send this list in the same second: one of the two can be written over; the phone sends its row again at its next real change.
-- A file restored with "Replace" that names another counting than the account's newer workouts: those can be read the file's way, as today.
+- A file restored with "Replace" that names another counting than the account's newer workouts: those can be read the file's way, as today. The restore is this member's newest choice, so a later new phone reads them that way too.
 - Undo of a file restore whose workouts were already copied: by reading the code, those workouts can come back from the account at the next copy. That is so today and is not part of this card.
 - Changes made before the update have no known time. When two phones differ on such a one, the first phone that sent it wins in the list; a change made after the update always wins over it.
 

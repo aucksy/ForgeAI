@@ -127,6 +127,10 @@ export async function noteChanges(tx: Tx, at: number): Promise<CountingBook> {
     if (now[0] === before[0] && now[1] === before[1]) continue;
     const ref = `c:${key}`;
     const old = list.get(ref);
+    if (old && now[0] === (old[2] ?? null) && now[1] === (old[3] ?? null)) {
+      book.here[key] = now; // the list says so already
+      continue;
+    }
     const changedAt = known ? Math.max(at, old ? old[0] + 1 : 1) : 1;
     list.set(ref, [changedAt, ref, now[0], now[1], ...(old ? old.slice(4) : [])]);
     book.here[key] = now;
@@ -179,6 +183,24 @@ export async function takeCounting(tx: Tx, book: CountingBook, held: ReadonlySet
   }
   await saveBook(tx, book);
   return taken;
+}
+
+/**
+ * After a restore that replaced this phone's data (design D9.11): the book from before it (`book`) stays, so the next look
+ * tells the account's list what the restore changed, as a change made now. Not for an exercise without sets in the restored
+ * data: it is as one that was never logged, and the workouts that the account brings back count the account's way.
+ */
+export async function keepBook(tx: Tx, book: CountingBook): Promise<void> {
+  const held = await keysWithSets(tx);
+  for (const row of await libraryRows(tx)) {
+    const key = row.catalog_key;
+    if (held.has(key) || !(key in book.here)) continue;
+    const entry = catalogEntry(key);
+    const now = settingOf(row, entry);
+    const before = nullForm(book.here[key], entry);
+    if (now[0] !== before[0] || now[1] !== before[1]) delete book.here[key];
+  }
+  await saveBook(tx, book);
 }
 
 /**

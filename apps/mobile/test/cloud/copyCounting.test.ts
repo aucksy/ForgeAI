@@ -868,3 +868,138 @@ describe('D9.10: a setting that was never told', () => {
     ]);
   });
 });
+
+describe('D9.11: a restore that replaces everything counts as a change made now', () => {
+  type Way = 'a backup file' | 'the Drive copy';
+  /** What this phone saves now; the function brings it back later with "Replace". */
+  async function save(way: Way, change: (snapshot: { tables: Record<string, Record<string, unknown>[]> }) => void = () => undefined): Promise<() => Promise<void>> {
+    if (way === 'a backup file') {
+      const { collectBackup } = await import('@/backup/backupCollect');
+      const { file } = await collectBackup({ app: 'MettleUp', appVersion: '0.90.0', units: 'metric', settings: {}, exists: () => false });
+      return async () => {
+        const { restoreInTransaction } = await import('@/backup/backupRestore');
+        const { getDb } = await import('@/db');
+        await getDb().withExclusiveTransactionAsync(async (tx) => void (await restoreInTransaction(tx, file, 'replace', [])));
+      };
+    }
+    const { describeSnapshot, exportSnapshot, parseSnapshot } = await import('@/cloud/snapshot');
+    const snapshot = JSON.parse(await exportSnapshot());
+    change(snapshot);
+    const json = JSON.stringify(snapshot);
+    return async () => {
+      const { useBackup } = await import('@/store/backupStore');
+      useBackup.setState({ found: { ...describeSnapshot(parseSnapshot(json)), json } });
+      expect(await useBackup.getState().restoreFound()).toBe(true);
+    };
+  }
+  /** The copy after a restore: bring back, look, send. */
+  async function copyAfter(server: FakeServer, at: number): Promise<void> {
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => at, undefined, { settles: true })).ok).toBe(true);
+    await send(server, at);
+  }
+
+  for (const way of ['a backup file', 'the Drive copy'] as const) {
+    it(`${way}: the account's list follows this phone; the next workout is 240 kg here and on a new phone`, async () => {
+      await oldPhone();
+      const server = new FakeServer();
+      await send(server, T + DAY);
+      const restore = await save(way);
+      await counts(CUR, 'both');
+      await send(server, T + 2 * DAY);
+      expect(listOf(server)).toEqual([[T + 2 * DAY, CUR_REF]]);
+      await restore();
+      expect(loadMode(CUR)).toBe('one');
+      await copyAfter(server, T + 3 * DAY);
+      await workout(T + 4 * DAY, [[CUR, 24, 10]]);
+      expect(await totals(CUR)).toEqual([240, 240]);
+      await send(server, T + 5 * DAY);
+      const list = listOf(server);
+      await newPhone(server, T + 6 * DAY);
+      expect(await totals(CUR)).toEqual([240, 240]);
+      expect(list).toEqual([[T + 3 * DAY, CUR_REF, 'one']]);
+    });
+
+    it(`GUARD ${way}: an exercise without sets in it takes the account's setting, so its workouts come back as 240 kg`, async () => {
+      await phone();
+      await workout(T, [[RAISE, 10, 10]]);
+      const server = new FakeServer();
+      await send(server, T + DAY);
+      await counts(CUR, 'side');
+      const restore = await save(way);
+      await counts(CUR, 'one');
+      await workout(T + DAY, [[CUR, 24, 10]]);
+      await send(server, T + 2 * DAY);
+      const told = [[T + 2 * DAY, CUR_REF, 'one']];
+      expect(listOf(server)).toEqual(told);
+      await restore();
+      expect(loadMode(CUR)).toBe('side');
+      await copyAfter(server, T + 3 * DAY);
+      expect(loadMode(CUR)).toBe('one');
+      expect(await totals(CUR)).toEqual([240]);
+      expect(listOf(server)).toEqual(told);
+    });
+
+    it(`GUARD ${way}: a phone without a book tells its setting with an unknown time, so a known one wins`, async () => {
+      await oldPhone();
+      const server = new FakeServer();
+      await send(server, T + DAY);
+      const restore = await save(way);
+      await counts(CUR, 'both');
+      await send(server, T + 2 * DAY);
+      db.raw.run('DELETE FROM meta WHERE key = ?', [BOOK]);
+      await restore();
+      await copyAfter(server, T + 3 * DAY);
+      expect(listOf(server)).toEqual([[T + 2 * DAY, CUR_REF]]);
+    });
+  }
+
+  it('GUARD a restore that is undone before the next copy: nothing differs, so the list keeps its time', async () => {
+    await phone();
+    await workout(T, [[RAISE, 10, 10]]);
+    await counts(CUR, 'side');
+    const restore = await save('a backup file');
+    await counts(CUR, 'one');
+    await workout(T + DAY, [[CUR, 24, 10]]);
+    const server = new FakeServer();
+    await send(server, T + 2 * DAY);
+    await counts(CUR, 'both');
+    await send(server, T + 3 * DAY);
+    await counts(CUR, 'one');
+    await send(server, T + 4 * DAY);
+    const told = [[T + 4 * DAY, CUR_REF, 'one']];
+    const { restoreSafetyCopy, takeSafetyCopy } = await import('@/onboarding/db/importSafety');
+    const copy = await takeSafetyCopy();
+    await restore();
+    expect(loadMode(CUR)).toBe('side');
+    await restoreSafetyCopy(copy, {});
+    expect(loadMode(CUR)).toBe('one');
+    await copyAfter(server, T + 5 * DAY);
+    expect(listOf(server)).toEqual(told);
+  });
+
+  it('GUARD a Drive copy of an older app, which holds no countings, and a file that names none: no change is told', async () => {
+    const p = await phone();
+    await workout(T, [[CUR, 24, 10]]);
+    const file = await save('a backup file');
+    const drive = await save('the Drive copy', (s) => {
+      for (const t of ['exercises', 'set_entries']) for (const r of s.tables[t]) delete r.load_mode;
+    });
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await counts(CUR, 'one');
+    await send(server, T + 2 * DAY);
+    const told = [[T + 2 * DAY, CUR_REF, 'one']];
+    expect(listOf(server)).toEqual(told);
+    await file();
+    expect(loadMode(CUR)).toBe('one');
+    await copyAfter(server, T + 3 * DAY);
+    expect(listOf(server)).toEqual(told);
+    await phone({ db: p });
+    await signIn(server);
+    await drive();
+    expect(loadMode(CUR)).toBeNull();
+    await copyAfter(server, T + 4 * DAY);
+    expect(listOf(server)).toEqual(told);
+  });
+});

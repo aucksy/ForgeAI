@@ -8,6 +8,7 @@ import { MEMBER_SCHEMA_VERSION } from '@/onboarding/db/memberSchema';
 import { TRACKER_SCHEMA_VERSION } from '@/tracker/db/trackerSchema';
 
 import { COPY_COUNTING_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { keepBook, readBook } from './copyCounting';
 import { backupVersionWords, PlainError } from './backupWords';
 
 /**
@@ -291,6 +292,16 @@ export async function replaceForUndo(tx: TxLike, env: BackupEnvelope): Promise<v
   const book = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
   await replaceAllInTransaction(tx, env);
   if (book) await tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [COPY_COUNTING_KEY, book.value]);
+}
+
+/**
+ * R-1330 (design D9.11): "Replace" from a Drive copy. What it changes in how exercises count is a change made now, as with a
+ * backup file. A copy of an app that did not save countings yet says nothing about them: then the book goes, as before.
+ */
+export async function replaceForRestore(tx: TxLike & Pick<SQLiteDatabase, 'getAllAsync'>, env: BackupEnvelope): Promise<void> {
+  const book = env.tables['exercises']?.some((r) => 'load_mode' in r) ? await readBook(tx) : null;
+  await replaceAllInTransaction(tx, env);
+  if (book) await keepBook(tx, book);
 }
 
 /**
