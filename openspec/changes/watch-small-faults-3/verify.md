@@ -32,6 +32,9 @@ Green, as planned: BootReceiverTest (T12). Task 1.3 stays open: the phone app pa
 
 The build before it, 51756768823, was red for an old test (TF-401), no app fault.
 
+## The feel test (task 6.2)
+**watch-feel 51768231395, part=rest, on the app of wear-build 51759464592, 25 Dec 2026: no FAIL.** Large watch 38 PASS and 6 not decided, small watch 37 PASS and 7 not decided (the same ones as in the run of the landing batch, 51757874884). PASS on both: K-offer, K-offer-tap, K-ask-first, K-ask-steps, K-ask-revoked, K-ask-settings. K-offer left out the offer of heart rate: this cloud watch names no heart sensor. That page is proven by the pictures 25 and 28 only.
+
 ## The 30 scenarios
 "Read in the code only" names a part of a scenario that no test holds.
 
