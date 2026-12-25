@@ -114,11 +114,11 @@ test.describe('on a computer', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 'Money');
     await page.getByRole('button', { name: 'Dues' }).tap();
-    await expect(main).not.toContainText('Asha Verma');
+    await expect(main).toContainText('Every membership is fully paid.');
     await page.getByRole('button', { name: 'Collections' }).tap();
     await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
     await expect(tile(page, 'Collected')).toContainText('₹0');
-    await expect(main).toContainText(/Imported/);
+    await expect(main.getByText('Imported', { exact: true }).first()).toBeVisible();
     await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
   });
 });

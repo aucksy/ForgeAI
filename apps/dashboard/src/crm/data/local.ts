@@ -66,7 +66,7 @@ import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
-import { IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, OWED_AFTER_END_DAYS } from '../logic/importTerms';
+import { IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, similarPlanName } from '../logic/importTerms';
 import { formatINR } from '../logic/money';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
 import {
@@ -552,10 +552,25 @@ export class LocalCrmData implements CrmData {
       const ms = take(plan.memberships);
       const mem = take(plan.members);
       const pl = take(plan.plans);
+      const receipts = (id: string) => db.payments.filter((p) => p.membershipId === id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+      // R-1065: a "Not chased" plan's price is what was paid on it, so it goes down with the receipts.
+      const touched = new Set(db.payments.filter((p) => pay.has(p.id)).map((p) => p.membershipId));
+      const lower = db.memberships.filter((m) => touched.has(m.id) && notChasedLine(m.notes) !== null && m.priceP === receipts(m.id));
       db.payments = db.payments.filter((p) => !pay.has(p.id));
       db.memberships = db.memberships.filter((m) => !ms.has(m.id));
       db.members = db.members.filter((m) => !mem.has(m.id));
       db.plans = db.plans.filter((p) => !pl.has(p.id));
+      // R-1065: this import made a "Not chased" plan owed again. Back to how it was, unless the gym
+      // changed the price since.
+      for (const m of db.memberships) {
+        if (m.owedAgain?.importId !== importId) continue;
+        if (m.priceP === m.owedAgain.priceP) {
+          m.notes = appendNote(m.notes, m.owedAgain.line);
+          lower.push(m);
+        }
+        delete m.owedAgain;
+      }
+      for (const m of lower) m.priceP = receipts(m.id);
       const all = plan.payments.length + plan.memberships.length + plan.members.length + plan.plans.length;
       return {
         payments: pay.size,
@@ -649,7 +664,7 @@ export class LocalCrmData implements CrmData {
             result.skipped += 1;
             return;
           }
-          const notChased = !!same.notes?.includes(NOT_CHASED_NOTE);
+          const notChased = notChasedLine(same.notes);
           const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
           // The same amount on the same day twice is a copied row, when the sheet dates payments.
           if (term.paidOnGiven && db.payments.some((p) => p.membershipId === same.id && !!p.importId && p.amountP === term.paidP && p.paidOn === paidOn)) {
@@ -657,14 +672,18 @@ export class LocalCrmData implements CrmData {
             return;
           }
           let amount = term.paidP;
-          if (term.dueP != null && (term.totalP != null || same.priceP > 0)) {
+          if (term.dueP != null && (term.totalP != null || same.priceP > 0 || notChased !== null)) {
             // C7-9: the sheet says what is still due, so everything paid so far is price − balance.
             // That reads a running "paid so far" column and a column of single payments alike.
-            const price = Math.max(same.priceP, term.totalP ?? 0);
+            // R-1065: a "Not chased" plan's own price is in its note.
+            const price = Math.max(same.priceP, term.totalP ?? (notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0));
             amount = Math.max(0, price - term.dueP - paidSoFar);
             same.priceP = price;
             // R-1065: the file now says what is owed, so this plan is chased like any other.
-            if (notChased) same.notes = IMPORT_NOTE;
+            if (notChased !== null && price > paidSoFar + amount) {
+              same.notes = (same.notes ?? '').split('\n').filter((l) => l !== notChased).join('\n') || null;
+              same.owedAgain = { importId, line: notChased, priceP: price };
+            }
           } else if (term.priceKnown) {
             const price = Math.max(same.priceP, term.priceP);
             // A running total ("paid so far" 2000, then 4500; or a falling balance): the new money is
@@ -672,10 +691,11 @@ export class LocalCrmData implements CrmData {
             if (paidSoFar + amount > price && amount > paidSoFar && amount <= price) amount -= paidSoFar;
             amount = Math.min(amount, Math.max(0, price - paidSoFar));
             // R-1065: an old plan that is not chased never gets its due back from a payment row.
-            same.priceP = notChased ? paidSoFar + amount : price;
+            same.priceP = notChased !== null ? paidSoFar + amount : price;
           } else {
-            // No price in the sheet: the plan's price is what was paid, so no due is made up.
-            same.priceP = paidSoFar + amount;
+            // No price in this row: the price is what was paid, so no due is made up. R-1065: a higher
+            // price an earlier row gave stays, or the rest of a real due would be lost.
+            same.priceP = Math.max(same.priceP, paidSoFar + amount);
           }
           // updatedAt stays: "Undo this import" reads a later save as the gym's own change.
           if (amount <= 0) {
@@ -1233,31 +1253,7 @@ function cleanPtFields(p: Partial<Pick<Plan, 'ptSessions' | 'trainer'>>): Partia
   return out;
 }
 
-/**
- * Admin audit C7-4: two plan names that are one plan written twice — the same once case, spaces and
- * dots are ignored, or at most two letters apart ("Quartely" / "Quarterly"). "Gym 3 Months" and
- * "Personal Training 3 Months" are two plans.
- */
-export function similarPlanName(a: string, b: string): boolean {
-  const k = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
-  const x = k(a);
-  const y = k(b);
-  if (x === y) return true;
-  if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
-  // Edit distance, stopping early past 2.
-  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= x.length; i += 1) {
-    const cur = [i];
-    let best = i;
-    for (let j = 1; j <= y.length; j += 1) {
-      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
-      best = Math.min(best, cur[j]!);
-    }
-    if (best > 2) return false;
-    prev = cur;
-  }
-  return prev[y.length]! <= 2;
-}
+export { similarPlanName };
 
 /**
  * R-1065: a plan is asked about as a whole. When another row of the same plan (the same match

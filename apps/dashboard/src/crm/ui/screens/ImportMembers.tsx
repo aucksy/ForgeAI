@@ -1571,16 +1571,16 @@ function TermsLine({
   // C7-37: every payment row counts, repeats of a member included.
   const { members: count, names } = termsPreview(rows);
   const money = shown?.money ?? null;
-  const failed = ready && shown !== null && money === null;
+  const unknown = shown !== null && money === null;
   // The amounts could not be worked out: the question is still asked, counted from the rows themselves.
   const ask = useMemo(
     () =>
       money
         ? money.askMembers
-        : failed
+        : unknown
           ? new Set(settlePriceOnly(termItems(rows, answer)).filter((i) => i.term.priceOnly).map((i) => i.phone)).size
           : 0,
-    [money, failed, rows, answer],
+    [money, unknown, rows, answer],
   );
   if (count === 0) return null;
   if (!owner) {
@@ -1622,7 +1622,7 @@ function TermsLine({
       )}
       <div role="status" aria-live="polite" aria-busy={!ready} data-testid="r1065-money" style={{ marginTop: space.lg, display: 'grid', gap: space.xs, opacity: ready ? 1 : 0.6 }}>
         {!ready && !money && <p style={muted}>Adding up the money. The Add button works once this is done.</p>}
-        {failed && <p style={muted}>We couldn’t add up the money and dues in this file before the import. Each receipt is still checked when it is added.</p>}
+        {ready && unknown && <p style={muted}>We couldn’t add up the money and dues in this file before the import. Each receipt is still checked when it is added.</p>}
         {money && (
           <>
             {money.paidP > 0 && <p style={moneyLine}>{`Paid in your file: ${formatINR(money.paidP)}.`}</p>}

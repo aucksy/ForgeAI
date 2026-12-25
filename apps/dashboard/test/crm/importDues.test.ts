@@ -15,7 +15,8 @@ import { countedTerms, monthRow } from '../../src/crm/logic/businessGrowth';
 import { buildLedger, collectionSummary, RECEIPT_EXPORT_HEADERS, receiptExportRow } from '../../src/crm/logic/collections';
 import { monthSummary } from '../../src/crm/logic/expenses';
 import { collectedOn } from '../../src/crm/logic/homeTiles';
-import { guessColumns, planImport } from '../../src/crm/logic/importMembers';
+import { defaultPriceOnlyAnswer, guessColumns, planImport } from '../../src/crm/logic/importMembers';
+import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver } from '../../src/crm/logic/importSave';
 import type { PriceOnlyAnswer } from '../../src/crm/logic/importTerms';
 import { dueNowForMember, unpaidForMembership } from '../../src/crm/logic/membership';
 import { weekNumbers } from '../../src/crm/logic/weekSummary';
@@ -168,6 +169,40 @@ describe('what the answer saves', () => {
     }
   });
 
+  it('a payment row of the same plan without dates also stops the "Yes"', async () => {
+    const dated = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026', '6000', ''];
+    const other = ['Sita Devi', '9829050002', 'Quarterly', '01/09/2026', '30/11/2026', '6000', ''];
+    for (const name of ['Quarterly', '']) {
+      const undated = ['Ravi Kumar', '9829050001', name, '', '', '', '2000'];
+      for (const lines of [[dated, undated, other], [undated, dated, other]]) {
+        const s = await importInto(newDb(), [[...HEAD, 'Amount paid'], ...lines], 'paid');
+        const owed = (who: string) => {
+          const id = s.members.find((m) => m.fullName === who)!.id;
+          return dueNowForMember(s.memberships.filter((m) => m.memberId === id), s.payments, TODAY);
+        };
+        expect([name, owed('Ravi Kumar'), owed('Sita Devi')]).toEqual([name, 600000, 0]);
+      }
+    }
+  });
+
+  it('a payment row of ANOTHER plan without dates leaves the question open', async () => {
+    const dated = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026', '6000', ''];
+    const undated = ['Ravi Kumar', '9829050001', 'Locker', '', '', '', '200'];
+    const { items } = itemsOf([[...HEAD, 'Amount paid'], dated, undated]);
+    expect(items.map((i) => i.term.priceOnly)).toEqual([true]);
+  });
+
+  it('a payment without a price never wipes the rest of a price already known', async () => {
+    const head = [...HEAD, 'Amount paid', 'Payment date'];
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const oneFile = await importInto(newDb(), [head, [...plan, '6000', '', ''], [...plan, '', '2000', '05/09/2026']], 'owe');
+    expect(unpaidForMembership(oneFile.memberships[0]!, oneFile.payments)).toBe(400000);
+    const db = newDb();
+    await importInto(db, [head, [...plan, '6000', '', '']], 'owe');
+    const s = await importInto(db, [head, [...plan, '', '2000', '05/09/2026']], 'owe', 'imp-2');
+    expect([s.payments.map((p) => p.amountP), unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([[200000], 400000]);
+  });
+
   it('with no answer a price-only row keeps its due: it is never treated as paid', async () => {
     const db = newDb();
     const { adds, items } = itemsOf(one('01/10/2026', '31/10/2026'));
@@ -175,6 +210,124 @@ describe('what the answer saves', () => {
     await db.importTerms(items, 'imp');
     const s = await db.load();
     expect([s.payments.length, unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([0, 150000]);
+  });
+});
+
+describe('an old plan that is not chased, a later file, and Undo', () => {
+  const OLD = ['Ravi Kumar', '9829050001', 'Quarterly', '01/01/2026', '31/03/2026'];
+  const first = [HEAD, [...OLD, '6000']];
+  const noPrice = (cells: string[]) => [['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till', 'Amount paid', 'Payment date', 'Balance'], [...OLD, ...cells]];
+  const priced = (cells: string[]) => [[...HEAD, 'Amount paid', 'Payment date', 'Balance'], [...OLD, '6000', ...cells]];
+  const owedOn = (s: Awaited<ReturnType<typeof importInto>>) => unpaidForMembership(s.memberships[0]!, s.payments);
+
+  it('a balance is a real due, with or without a price in that file', async () => {
+    for (const later of [noPrice(['2000', '05/01/2026', '4000']), priced(['2000', '05/01/2026', '4000'])]) {
+      const db = newDb();
+      await importInto(db, first, 'owe');
+      const s = await importInto(db, later, 'owe', 'imp-2');
+      expect([s.payments.map((p) => p.amountP), owedOn(s)]).toEqual([[200000], 400000]);
+      expect(s.memberships[0]!.notes).toBe('Imported from Excel');
+    }
+  });
+
+  it('two single payments, the second with a balance: both are kept and only the balance is owed', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    await importInto(db, noPrice(['2000', '05/01/2026', '']), 'owe', 'imp-2');
+    const s = await importInto(db, noPrice(['2500', '05/02/2026', '1500']), 'owe', 'imp-3');
+    expect([s.payments.map((p) => p.amountP), owedOn(s)]).toEqual([[200000, 250000], 150000]);
+  });
+
+  it('Undo of that later file puts the plan back exactly: nothing owed, still not chased', async () => {
+    for (const later of [
+      noPrice(['2000', '05/01/2026', '']),
+      noPrice(['2000', '05/01/2026', '4000']),
+      priced(['2000', '05/01/2026', '4000']),
+      priced(['2000', '05/01/2026', '']),
+    ]) {
+      const db = newDb();
+      const before = (await importInto(db, first, 'owe')).memberships[0]!;
+      await importInto(db, later, 'owe', 'imp-2');
+      await db.undoImport('imp-2');
+      const s = await db.load();
+      expect([s.payments.length, owedOn(s)]).toEqual([0, 0]);
+      expect(s.memberships).toEqual([before]);
+      // And the first import can still be taken back whole.
+      await db.undoImport('imp');
+      const empty = await db.load();
+      expect([empty.members.length, empty.memberships.length, empty.payments.length, empty.plans.length]).toEqual([0, 0, 0, 0]);
+    }
+  });
+
+  it('Undo of one later file keeps the money of the other', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    await importInto(db, noPrice(['2000', '05/01/2026', '']), 'owe', 'imp-2');
+    await importInto(db, noPrice(['2500', '05/02/2026', '1500']), 'owe', 'imp-3');
+    await db.undoImport('imp-3');
+    const s = await db.load();
+    expect([s.payments.map((p) => p.amountP), owedOn(s)]).toEqual([[200000], 0]);
+    expect(s.memberships[0]!.notes).toMatch(/not chased/i);
+  });
+
+  it('Undo after the desk gave extra days: the days stay, the due goes', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    const later = await importInto(db, noPrice(['2000', '05/01/2026', '4000']), 'owe', 'imp-2');
+    const longer = await db.extendMembership(later.memberships[0]!.id, 200, 'Was ill');
+    await db.undoImport('imp-2');
+    const s = await db.load();
+    expect([s.memberships[0]!.endsOn, owedOn(s)]).toEqual([longer.endsOn, 0]);
+    expect(s.memberships[0]!.notes).toMatch(/not chased/i);
+  });
+
+  it('Undo after "Yes" takes the marked receipt and the plan away together', async () => {
+    const db = newDb();
+    await importInto(db, first, 'paid');
+    await db.undoImport('imp');
+    const s = await db.load();
+    expect([s.payments.length, s.memberships.length, s.members.length]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('the answer goes with every branch and with "Try again"', () => {
+  const rows = () => planOf([HEAD, ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '1500'], ['Sita Devi', '9829050002', 'Monthly', ...RUNNING, '1500']]).rows;
+  const input = { dupMode: 'skip' as const, role: 'owner' as const, importId: 'imp', priceOnlyAnswer: 'paid' as const };
+
+  it('two branches: each gets its own receipts', async () => {
+    const dbs: Record<string, LocalCrmData> = { a: newDb(), b: newDb() };
+    const split = rows().map((r, i) => ({ ...r, gymId: i === 0 ? 'a' : 'b' }));
+    await saveImport({ ...input, rows: split, currentGymId: 'a', saverFor: async (id) => dbs[id]! });
+    for (const id of ['a', 'b']) {
+      const s = await dbs[id]!.load();
+      expect([id, s.payments.map((p) => [p.amountP, p.note])]).toEqual([id, [[150000, 'Imported: marked paid at import']]]);
+    }
+  });
+
+  it('a save that stops half way ends the same after "Try again"', async () => {
+    const db = newDb();
+    let calls = 0;
+    const flaky: ImportSaver = {
+      createMembers: async (d) => {
+        calls += 1;
+        if (calls === 2) throw new Error('No internet');
+        return db.createMembers(d);
+      },
+      updateMember: (id, p) => db.updateMember(id, p),
+      importTerms: (i, id) => db.importTerms(i, id),
+    };
+    const saved = await saveImport({ ...input, rows: rows(), batchSize: 1, saverFor: async () => flaky });
+    expect(rowsToRetry(saved).length).toBe(1);
+    const again = await saveImport({ ...input, rows: rowsToRetry(saved), saverFor: async () => flaky });
+    const s = await db.load();
+    expect(s.payments.map((p) => p.amountP)).toEqual([150000, 150000]);
+    expect(mergeSaveResults(saved, again).branches[0]!.terms!.payments).toBe(2);
+  });
+
+  it('starts on Yes only when the file has no paid, balance or yes / no column', () => {
+    const start = (...more: string[]) => defaultPriceOnlyAnswer(guessColumns([...HEAD, ...more]));
+    expect(start()).toBe('paid');
+    for (const h of ['Amount paid', 'Balance', 'Paid']) expect([h, start(h)]).toEqual([h, 'owe']);
   });
 });
 

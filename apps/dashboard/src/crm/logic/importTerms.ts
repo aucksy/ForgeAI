@@ -19,6 +19,7 @@
 import type { DurationUnit, Paise } from '../types';
 import { addDays, addMonths, diffDays, type DateISO } from './dates';
 import { computeEndDate } from './membership';
+import { parseRupeeInput } from './money';
 
 /** The plan name an import writes when the file names none; no member message says it (F455). */
 export const IMPORTED_PLAN_NAME = 'Imported plan';
@@ -32,6 +33,14 @@ export const IMPORT_NOTE = 'Imported from Excel';
 export const MARKED_PAID_NOTE = 'Imported: marked paid at import';
 /** R-1065: starts the second note line of a plan that ended too long ago to be counted as owed. */
 export const NOT_CHASED_NOTE = 'Not chased: ended before the import';
+/** The plan's "Not chased" note line, or null when the plan has none. PURE. */
+export function notChasedLine(notes: string | null): string | null {
+  return notes?.split('\n').find((l) => l.startsWith(NOT_CHASED_NOTE)) ?? null;
+}
+/** The price the file gave, as the "Not chased" line keeps it (paise; 0 when it cannot be read). PURE. */
+export function notChasedPrice(line: string): Paise {
+  return parseRupeeInput(line.slice(NOT_CHASED_NOTE.length).replace(/^, price /, '')) ?? 0;
+}
 /** Under "No, they still owe": a plan that ended more than this many days ago is history, not a due. */
 export const OWED_AFTER_END_DAYS = 30;
 
@@ -154,4 +163,30 @@ export function termFromRow(t: TermInput): ImportTerm | null {
     ...(t.payingBlank === false ? { moneySaid: true } : {}),
     length,
   };
+}
+
+/**
+ * Admin audit C7-4: two plan names that are one plan written twice — the same once case, spaces and
+ * dots are ignored, or at most two letters apart ("Quartely" / "Quarterly"). "Gym 3 Months" and
+ * "Personal Training 3 Months" are two plans.
+ */
+export function similarPlanName(a: string, b: string): boolean {
+  const k = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
+  const x = k(a);
+  const y = k(b);
+  if (x === y) return true;
+  if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
+  // Edit distance, stopping early past 2.
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i += 1) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= y.length; j += 1) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]!);
+    }
+    if (best > 2) return false;
+    prev = cur;
+  }
+  return prev[y.length]! <= 2;
 }
