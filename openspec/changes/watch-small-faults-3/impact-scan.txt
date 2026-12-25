@@ -1,0 +1,124 @@
+Impact search for watch-small-faults-3 (card R-1274), 25 Dec 2026, by hand with a word search, one folder at a time.
+The script D:/Brain/tools/openspec/impact_scan.py was not run (it reads the whole tree).
+Line numbers are of fd1d5a83d. Each line: file:line | changes, or still works because ...
+WEAR = apps/mobile/android/wear/src/main/java/com/forgeai/wear
+WEARTEST = apps/mobile/android/wear/src/test/java/com/forgeai/wear
+JS = apps/mobile/src/tracker/services
+TEST = apps/mobile/test/tracker
+REST = apps/mobile/modules/forge-rest/android/src
+
+(a) FUNCTIONS
+
+decideRestDone: the numbers that a Done from the watch saves (its result changes for an empty weight box)
+JS/restDone.ts:334-378 | changes (design 2.7)
+JS/restDone.ts:85, 93, 104 rowKg, watchPatch, watchFill | still works because their code does not change; only the hint that they get is another one
+JS/restDone.ts:303-327 decideQueuedTick | still works because it uses only the numbers of the card already (fillFromSignature)
+JS/restDoneRun.ts:104-118 tickFromWatch | still works because it gets the fill of the decision: 0 or none on an assisted or weighted exercise is stored as 0, as a tick on the phone does
+JS/restDoneRun.ts:206-229 keepFirst | still works because it writes down the numbers that the same decision saves
+JS/restDoneRun.ts:253 | still works because it only asks whether the answer is "tick"
+JS/restDoneRun.ts:258-261 | still works because this is the path of the closed app (decideQueuedTick)
+JS/restDoneRun.ts:309, 323-354 | still works because it hands the decision on, with no number of its own
+JS/livePlan.ts:8, 72 and JS/restCard.ts:67 | still works because they name the function in a comment only
+TEST/watchLogging.test.ts:123 | changes: its request gets values 'none' (design 2.7); its three expectations stay
+TEST/watchLogging.test.ts, all other calls (Z1 to Z5, the queue, late) | still works because they send a weight, or values null, or are late
+TEST/watchLogging.test.ts, end of the file | changes: the new block of T11
+TEST/restDone.test.ts, block "the request kept for the app" | changes: one new case of T11
+TEST/restDone.test.ts, the other calls, also K5 (:355, :658) and S6 (:1051) | still works because they are late, or come with no watch numbers, or with a weight
+TEST/firstSetPath.test.ts:595, 597-605 | still works because the card carried values null: the hint of now counts as before, and 0 is saved
+TEST/firstSetPath.test.ts:615-625 | still works because a normal exercise with no weight still opens the row
+TEST/offlineTick.test.ts:286-295 | still works because the path of the closed app does not change
+TEST/r731IdleEverywhere.test.ts:200, 212, 223, 224 | still works because each call has a weight from the watch
+TEST/r919PausedWords.test.ts:261, 275 | still works because each call has a weight from the watch
+
+LogFlow.fromPhone (gets a fourth argument with a default; a turned number stays)
+WEAR/WatchLog.kt:386-398 | changes (design 2.9)
+WEAR/MainActivity.kt:965 | changes: hands over what was typed on the phone
+WEARTEST/WatchR689Test.kt:29 | changes: the fourth argument; its expectations stay
+WEARTEST/WatchR689Test.kt:23, 42, 49, 56, 61, 64, 70, 72 | still works because the box that gets the new number was not turned, or nothing changes at all
+WEARTEST/SetSenderTest.kt:963 | changes: the fourth argument in phoneSpoke
+WEARTEST/FirstSetPathTest.kt:249 | changes: the fourth argument in phoneSpoke
+
+LogFlow.crown, own, hold, notSaved, heldNow; LogUi (two new values with a default)
+WEAR/WatchLog.kt:366, 373, 407 | changes (own and crown set or clear "they turned it")
+WEAR/WatchLog.kt:458 heldNow | still works because its code does not change
+WEAR/MainActivity.kt:680 | still works because the call does not change
+WEAR/MainActivity.kt:719 | still works because notSaved gives the two new values back by itself
+WEAR/SetSender.kt:147 | still works because hold keeps its three arguments
+WEAR/SetSender.kt:40-41, 97-98 | still works because the names on the watch's disk (wMine, rMine) stay
+WEAR/WatchLog.kt:255 isUse | still works because it looks at adjust and rowKey only
+WEARTEST/WatchLogTest.kt:98-158, 338, 345, 353 | still works because the numbers and the pages are those of before
+WEARTEST/WatchR674Test.kt:23, 32, 40 | still works because the steps of the crown do not change
+WEARTEST/SetSenderTest.kt:68, 576, 934, 936, 951, 998, 1034 | still works because the numbers that go to the phone are those in the boxes, as before
+WEARTEST/FirstSetPathTest.kt:77, 80, 200, 218 | still works because of the same
+REST/main/.../OfflinePlan.kt:87, 115, 395, 402 | still works because the watch only reads "values": an open row has none, and with all its numbers it counts as "nothing typed"
+REST/main/.../WearWire.kt:598, 621, RestCard.kt:231, 372, 776, 795 | still works because the form of "values" does not change
+REST/test/.../ClosedAppDoneTest.kt:57, 63, 243 | still works because nothing of the phone's native code changes
+
+LogMath, shared functions
+WEAR/WatchLog.kt LogMath.typedOnPhone | new; callers: MainActivity.kt:965 and three tests
+WEAR/WatchLog.kt LogMath.missing, setKeyOf | still works because they are read, not changed
+
+"Not now" and its rest of 30 days (skipOffer, WatchAsks.rests, restKey), and the ways to the questions
+WEAR/WatchAsks.kt | changes: new functions at the end; answered, settle, wait, stillCalm, dropSent do not change
+WEAR/MainActivity.kt:251-287, 310-315, 392, 409-420, 581, 603-606, 624, 832, 1214-1221, 1360-1391, 1411-1415, 1470-1500 | changes (design 2.1)
+WEAR/MainActivity.kt:410, 411, 413, 585 | still works because these four lines stay word for word (tests read them)
+WEAR/WatchScreens.kt:208, 286-291, 922, 1130-1210 | changes (design 2.1 to 2.3)
+WEARTEST/WatchAsksTest.kt | changes: new cases T1 and T14; the old ones stay
+WEARTEST/BridgingSyncTest.kt:85 | still works because skipAlerts saves the same two keys
+WEARTEST/RestTapTest.kt:111, WatchLogRenderTest.kt:194, 852, WatchScreensRenderTest.kt:122, 408 | still works because the four new values of WatchScreen have a default
+TEST/watchContract.test.ts:765 (ALLOW_BOXES) | changes: "allowNotifications" becomes "askNotifications", which holds the call now
+TEST/watchContract.test.ts:638-670 (askFaults) | still works because the lines hrAsk and alertsAsk stay, and "askNow = true" stands one time
+TEST/watchContract.test.ts:327, 582 (screenFaults), 615-635 (resumeFaults), 675-720 (againFaults), 745-760 (heartFaults), 306-318 (diary lines), 524 (withLog), 815 (the effort list) | still works because no line that they name changes, and there is no new line in the diary
+TEST/watchBridge.test.ts:93-103, 108 | still works because the line of "calm" stays, and "holding = " stands two times as before
+WEARTEST/StepsPrivateTest.kt:82, 99-109, 114-120, 150-154, 166-176, 182-183 | still works because no new line names the step count, onResume and the touch effect stay, and the new log line has only the name of the button
+WEARTEST/SelfDimTest.kt:66, 329 and RestTickTest.kt:160 | still works because the lines that they name stay
+
+PhoneApp.connected (new), emptyInARow, checkPhone
+WEAR/WatchLayout.kt:142 | still works because emptyInARow does not change
+WEAR/MainActivity.kt:1270-1285 | changes (design 2.8, the same answers)
+WEAR/MainActivity.kt:443, 1304 | still works because the call and the check for the app on the phone do not change
+WEARTEST/WatchLinkTest.kt:799 | still works because emptyInARow does not change
+
+SavedChip, KindLine, RestScreen
+WEAR/LogScreens.kt:532-547, 671, 681, 877-883 | changes (design 2.4, 2.5)
+WEAR/LogScreens.kt:164, 1075 | still works because the calls of RestScreen and of KindLine on "Rest over" do not change
+
+(b) SENTENCES THAT A MEMBER READS
+
+"Saved" on the set page becomes "Saved · Next set"
+WEARTEST/WatchLogRenderTest.kt:532, 550 | changes (T8)
+WEARTEST/WatchLogRenderTest.kt:927 (picture L73-saving-then-saved) | still works because it looks for the tag; the picture changes
+WEARTEST/WatchLogRenderTest.kt:749-752 (picture L58) | still works because the rest page says "Saved" as before
+WEARTEST/WatchLogTest.kt:365-370 | changes: the new words go into the list of plain words
+scripts/ci/watch_feel.sh:602 | changes: one new line (task 3.2)
+
+"Rest alerts" as the title of the third question becomes "Alerts on time"; its line changes
+WEARTEST/WatchLayoutTest.kt:902 | changes: the new title and the four buttons go into the list
+WEARTEST/WatchLayoutTest.kt:928 | changes: the new line
+WEARTEST/WatchLayoutTest.kt:933 and WatchScreensRenderTest.kt:253 | still works because the second question keeps "Rest alerts"
+WEARTEST/WatchScreensRenderTest.kt:279-280 | changes: the title and the line of picture 09b
+WEARTEST/WatchScreensRenderTest.kt:385 | still works because "Not now" keeps its free space and its width
+
+"+15 s" on the watch's own card becomes "+15s"
+WEAR/RestAlerts.kt:236-238 | changes (design 2.6)
+WEARTEST/RestCardActionsTest.kt:79, 84 | changes (T10)
+WEARTEST/RestCardActionsTest.kt:80, 98, 99 | still works because "Complete set" and "Skip" stay
+apps/mobile/test/words/r910Words.test.ts:135 | still works because RestText.COMPLETE_SET stays in RestAlerts.kt
+apps/mobile/test/d66TimedWork.test.ts:76, 78 | still works because the lines about the buzz do not change
+TEST/r638DropSet.test.ts:358 | still works because the words of the kinds of set do not change
+TEST/memberWords.test.ts, TEST/f304SteadyLine.test.ts | still works because no new word is on their lists
+REST/main/.../RestWords.kt:17 and the comments of RestCard.kt, RestActionReceiver.kt, WearActionService.kt, WorkoutCard.kt | still works because this is the phone's own card, which keeps "+15 s"
+apps/mobile/qa/notif.py | still works because it reads the phone's own card
+
+The help article "Watch, widgets and health apps"
+deploy/panel/helpArticles.js:979-993 | changes: the whole text of design 2.10
+deploy/panel/helpArticles.test.mjs | changes: T16; the limits (120 words, 46,500 letters) stay
+apps/mobile/test/plan/r721Keep.test.ts:109, 122, 131 | still works because it reads three other articles
+TEST/f199ProgressInProfile.test.ts:257 | still works because the new text has no "Progress tab", and "Your progress" is in another article
+apps/mobile/src | none: no file names the article
+
+New words: "Turn on rest alerts", "Turn on heart rate", "Get alerts on time", "Turn on steps"
+apps/mobile/src: restAlertAccess.ts, RestTimerBar.tsx, RestAlertsStatusRow.tsx, WorkoutPrefsCard.tsx, whatsNew.ts:752, backupCoverage.ts | still works because these are the phone's own words about rest alerts and "Not now"
+apps/mobile/qa: xc-6-ask-rest.yaml:2-53, phase1-a.yaml:302, run-conditions.sh:24, 28, 151, 719, run-device-qa.sh:327, run-journeys.sh:130 | still works because "Alarms & reminders" there is the phone's own question
+apps/mobile/qa, every other file | none: no file names one of the new or the replaced sentences, or a sentence of the help article
+.maestro | none: the only hit is "Saved as a routine" (ios/f438b-routine.yaml:187), the phone's own message

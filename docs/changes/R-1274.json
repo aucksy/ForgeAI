@@ -1,7 +1,7 @@
 {
  "id": "R-1274",
  "framework": 3,
- "title": "Small faults of the Android watch, part 3: a way back after \"Not now\"; an empty weight box stays empty; \"Saved · Next set\"; long names whole in the rest; the rest card's buttons have their own pictures",
+ "title": "Small faults of the Android watch, part 3: a way back after \"Not now\"; an empty weight box stays empty; a number turned on the watch stays; \"Saved · Next set\"; long names whole in the rest; the rest card's buttons have their own pictures",
  "lane": "full",
  "family": "An answer or a number of the member that the app keeps or fills in by itself; and small words and buttons of the watch that were read alone and not in their place",
  "findings": [
@@ -13,7 +13,8 @@
   "FN-A8-watch-app-1-01",
   "FN-A8-watch-app-2-06 (the two empty checks; not the phone that comes back with a new set)",
   "openspec/changes/watch-small-faults-2/code-review.md find 4 (an empty box is filled with the hint of now)",
-  "openspec/changes/watch-no-set-number/pictures-review.md finds 1, 2, 10 and 12"
+  "openspec/changes/watch-no-set-number/pictures-review.md finds 1, 2, 10 and 12",
+  "25 Dec 2026, by reading the code beside the Apple Watch app: a number that they turned on the watch is replaced when the phone app opens (LogFlow.fromPhone)"
  ],
  "touches": [
   "watch",
@@ -32,7 +33,7 @@
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
- "case": "A member tapped \"Not now\" on \"Rest alerts\" on the first day. Before, the watch never offered it again, and they got no rest card. With the change, the page \"Start a workout on your phone\" has the button \"Turn on rest alerts\", which opens the same question again. In a workout no button and no question shows.",
+ "case": "A member tapped \"Not now\" on \"Rest alerts\" on the first day. Before, the watch never offered it again, and of the rest they saw only the phone's copy of the card, and nothing when the phone was away. With the change, the page \"Start a workout on your phone\" has the button \"Turn on rest alerts\", which opens the same question again. In a workout no button and no question shows.",
  "screens": [
   "Watch: no workout open",
   "Watch: permission questions",
@@ -51,6 +52,7 @@
   "apps/mobile/src/tracker/services/restDone.ts",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
@@ -61,6 +63,8 @@
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
   "apps/mobile/test/tracker/",
   "scripts/ci/watch_feel.sh",
+  "deploy/panel/helpArticles.js",
+  "deploy/panel/helpArticles.test.mjs",
   "openspec/changes/watch-small-faults-3/",
   "openspec/changes/watch-questions-wait/specs/watch-workout/spec.md",
   "openspec/changes/watch-no-set-number/specs/watch-workout/spec.md",
@@ -79,8 +83,8 @@
    "evidence": "openspec/changes/watch-small-faults-3/design.md; no new design"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults-3/review.md, second round (goldfish-critic, 25 Dec 2026: 15 points, nothing blocks, each answered)"
   },
   "G3_tests_first": {
    "done": false,
