@@ -31,8 +31,8 @@ import { t } from '../../lang/lang';
 import { ForgeAccessCard } from '../ForgeAccessCard';
 import { HelpVideosCard } from '../HelpVideosCard';
 import { useLandOnFound } from '../landOn';
-import { Button, Card, PageHeader, TextField, color, font, space } from '../kit';
-import { navigate } from '../router';
+import { Button, Card, PageHeader, TextField, color, font, space, useIsCompact } from '../kit';
+import { navigate, useReopenCount } from '../router';
 import { takeWantedReply } from '../useHelpReplies';
 
 const POLL_MS = 5_000;
@@ -182,8 +182,14 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
   const list = useRef<HTMLDivElement>(null);
   // "Read the reply" in the bell opens this page at that reply: it stands below the message box and the videos.
-  const [wanted] = useState(takeWantedReply);
-  useLandOnFound(wanted && newKeys.has(wanted) ? wanted : null);
+  // With this page already open, the bell only asks it to apply its address again (reopenPage).
+  const reopens = useReopenCount();
+  const [{ wanted, tap }, setWanted] = useState(() => ({ wanted: takeWantedReply(), tap: 0 }));
+  useEffect(() => {
+    const key = takeWantedReply();
+    if (key) setWanted({ wanted: key, tap: reopens });
+  }, [reopens]);
+  useLandOnFound(wanted && newKeys.has(wanted) ? `${wanted}|${tap}` : null);
 
   // On opening: the person's own list from the server; without a sign-in, late answers for this browser's list.
   useEffect(() => {
@@ -205,6 +211,7 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
 
   // It counts as read when its first line was on the screen: the list stands below the message box and the videos, so a
   // reply that comes while somebody writes there must not take the dot of the bell away.
+  const compact = useIsCompact();
   const unread = history.filter((q) => q.reply && !q.replySeen).map((q) => `${q.key}:${q.replyAt}`).join(' ');
   useEffect(() => {
     if (!unread || !list.current) return undefined;
@@ -222,12 +229,13 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
           read(e.target);
         }
       },
-      // Without the bars at the top and the bottom, which cover the page.
-      { rootMargin: '-64px 0px -80px 0px', threshold: 1 },
+      // Without a phone's bars at the top and the bottom, which cover the page. A computer has none: there the bell's
+      // "Read the reply" puts the reply 8 px from the top.
+      { rootMargin: compact ? '-64px 0px -80px 0px' : '0px', threshold: 1 },
     );
     titles.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [unread, setHistory]);
+  }, [unread, setHistory, compact]);
 
   // An answer on its way: ask again every few seconds.
   const waiting = anyWaiting(history, now);

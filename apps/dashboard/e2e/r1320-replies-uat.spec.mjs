@@ -244,6 +244,33 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     await expect(replyDot(page)).toHaveCount(0);
   });
 
+  // Fresh review, 25 Dec 2026: the page went to its top and the reply was not shown; and on a computer a reply at the
+  // very top of the window never counted as read. The older questions below it let the page scroll that far.
+  test(`R-1320 read the reply while the page is open already (${size})`, async ({ page }) => {
+    const { box } = await gym(page);
+    // A low laptop window: the reply is below the first screen.
+    await page.setViewportSize(size === 'computer' ? { width: 1280, height: 700 } : viewport);
+    await openHelp(page, box);
+    for (const n of [1, 2, 3, 4, 5]) await ask(page, `Older question ${n}`);
+    await ask(page, OWNERS);
+    for (const n of [1, 2, 3]) await ask(page, `Newer question ${n}`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    box.reply(OWNERS, REPLY);
+    await withList(page, box, () => wait(page, 15 * MIN + 1_000));
+    const reply = page.getByTestId('team-reply').filter({ hasText: REPLY });
+    await expect(reply).toHaveCount(1);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(reply).not.toBeInViewport(); // in-view
+    await bellSays(page, `Notifications${SAID}`);
+    await bellOf(page).tap();
+    await panelOf(page).getByTestId('bell-read-reply').tap();
+    await expect(panelOf(page)).toHaveCount(0);
+    await expect(reply).toBeInViewport({ ratio: 1, timeout: 15_000 }); // in-view
+    await bellIsQuiet(page);
+    await expect(newTags(page)).toHaveCount(1);
+    await shot(page, 'opens-while-open');
+  });
+
   test(`R-1320 two replies to one question (${size})`, async ({ page }) => {
     const { box } = await gym(page);
     await page.setViewportSize(viewport);

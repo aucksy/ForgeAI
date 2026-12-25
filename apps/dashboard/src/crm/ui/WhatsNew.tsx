@@ -78,7 +78,7 @@ import { Link, navigate, reopenPage } from './router';
  * Code review 2 (finding 2, 30 Nov): and the open page applies its address again (the card's person in its search
  * box, scrolled to them), without being rebuilt.
  */
-function openCardPage(route: string): void {
+function openCardPage(route: string, { atRow = false } = {}): void {
   // R-1124: a request opens Today at that person (ui/openRequest.ts), from any page and also when Today is open.
   if (requestIdOf(route)) {
     openPanelRoute(route);
@@ -86,7 +86,7 @@ function openCardPage(route: string): void {
     navigate(route);
   } else {
     // A page opened at a person scrolls to them itself (landOn.ts); a smooth trip to the top would fight that.
-    if (!/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!atRow && !/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
     reopenPage();
   }
 }
@@ -658,7 +658,7 @@ export function NewsBell() {
             onReadReply={(key) => {
               setOpen(false);
               openAtReply(key);
-              openCardPage('/feedback');
+              openCardPage('/feedback', { atRow: true });
             }}
           />
         ) : newest ? (

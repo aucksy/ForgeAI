@@ -626,3 +626,12 @@ test('still works: R-1320: a member phone gets its replies and rates its answer 
   assert.deepEqual([j.items[0].id, j.items[0].reply], [id, 'Yes.']);
   assert.equal((await handleHelpRate(post('/api/help/rate', { id, sender: SENDER, helped: 'yes' }), e)).status, 200);
 });
+
+// Fresh review, 25 Dec 2026: every other test calls the function itself, so the line in worker.js could go in a join and
+// nobody would see it. Without that line the Worker looks for a file, and this test is red.
+test('R-1320: the Worker sends /api/help/mine to the person\'s list; without a sign-in it answers 401', async () => {
+  const { default: worker } = await import('./worker.js');
+  const res = await worker.fetch(new Request('https://app.mettleup.fit/api/help/mine', { method: 'POST', body: '{}' }), {}, { waitUntil() {} });
+  assert.equal(res.status, 401);
+  assert.deepEqual(await res.json(), { error: 'Sign in again.' });
+});
