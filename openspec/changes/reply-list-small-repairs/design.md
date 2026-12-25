@@ -4,7 +4,7 @@
 - `rateHelp` sends `old`, the random number of this browser, while it is kept. `deploy/panel/help.js` `handleHelpRate` looks for the question under both; a number that starts with `p-` is never taken as `old`.
 - `Feedback.tsx`, `WhatsNew.tsx`, `hinglish.ts`: three sentences through `t()`.
 - `apps/hq/public/app.js`: the words "says it is gym", and "Deleted" in place of the code box and the button.
-- `deploy/panel/helpArticles.js`: "Each person sees the questions from their own sign-in."
+- `deploy/panel/helpArticles.js`: "Each sign-in has its own list."
 
 | State | Result |
 |---|---|
