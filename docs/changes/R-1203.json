@@ -108,7 +108,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 24 PASS, 1 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: one card that stays English in Hinglish. Paper: openspec/changes/old-dues-said/verify.md. No live look yet: that follows the deploy."
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 24 PASS, 1 PARTLY, 0 FAIL. The second run has e2e/desk-proofs-2.spec.mjs and small tests for rows that were open before. Only in PARTLY: one card that stays English in Hinglish. Paper: openspec/changes/old-dues-said/verify.md. No live look yet: that follows the deploy."
     },
     "G7_delivered": {
       "done": false,

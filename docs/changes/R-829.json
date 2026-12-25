@@ -25,7 +25,7 @@
     "FN-A5-panel-logic-2-2-01"
   ],
   "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 4 of the report of 09:38 = A, the FITPASS to cultpass tick box). The live database step and the panel deploy wait for his evening yes.",
-  "status": "active",
+  "status": "skipped",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -156,8 +156,8 @@
       ]
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 62 PASS, 5 PARTLY, 0 FAIL. The rows on money, sign-in, personal data and messages to members are proven; the second run has the tests for them (e2e/desk-proofs-2.spec.mjs and small tests). Only in PARTLY: a browser that is closed in the middle, the Excel file after a move, a question to the assistant. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy.",
+      "done": false,
+      "evidence": "OPEN: two rows on pass visits have no test: the Excel file after a move, and another choice of the pass company clears the tick to move old visits. Also PARTLY: a browser that is closed before the save (two rows), and a question to the assistant. Two rare limits are known and written down: a visit of the same day after two changes of the pass on that day, and a move back after a save that got no answer. Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. 62 PASS, 5 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -182,5 +182,6 @@
       "C": 1
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }
