@@ -725,7 +725,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Workout reminders and messages from your gym',
     text:
-      'Workout reminders: open Profile, tap Settings, then "Reminders". Switch on "Workout reminders", tap the days you want, and set the "Reminder time". ' +
+      'Workout reminders on an Android phone: open Profile, tap Settings, then "Reminders". Switch on "Workout reminders", tap the days you want, and set the "Reminder time". ' +
       'If you joined a gym, the same page has "Reminders from my gym" (like your plan ending) and "Messages from my gym". Switch them off to stop those pop-ups. ' +
       'To read your gym\'s messages, open the Gym tab and tap the bell at the top right. A number on the bell means new messages.',
     screens: ['apps/mobile/src/app/settings/notifications.tsx', 'apps/mobile/src/app/shop/inbox.tsx'],
@@ -783,10 +783,10 @@ export const ALL_HELP_ARTICLES = [
       'On the Gym tab, tap "Message your gym". ' +
       '1. If asked "Who is it for?", pick "The gym". ' +
       '2. Under "What is it about?", pick Question, Feedback or Complaint. ' +
-      'If asked "Who should read it?", a question goes to "Gym owner" or a named trainer. Feedback or a complaint goes to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or a complaint. ' +
+      'If asked "Who should read it?", a question goes to "Gym owner" or a trainer. Feedback or complaints go to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or a complaint. ' +
       'If not asked, the owner and front desk read feedback; only the owner reads a complaint. ' +
       '3. Type it and tap "Send message". Feedback can be sent with "Send without my name". ' +
-      'Replies show under "Your messages", with "Write back" to answer. For alerts, turn on "Messages from my gym" under Settings, Reminders.',
+      'Replies show under "Your messages", with "Write back" to answer. For alerts on Android, turn on "Messages from my gym" under Settings, Reminders.',
     screens: ['apps/mobile/src/app/shop/message.tsx'],
   },
   {
@@ -797,7 +797,7 @@ export const ALL_HELP_ARTICLES = [
       'Open the Gym tab, tap "Message your gym", and pick "A trainer" under "Who is it for?". In older versions of the app, tap "Ask about your workout" instead. You need a running plan to ask a trainer. ' +
       '1. Under "Who should answer?" pick a trainer. Your own trainer is picked first. "Any trainer or the owner" sends it to every trainer and the owner. ' +
       '2. Type your question (up to 500 letters) and tap "Send question". ' +
-      '3. The reply shows on the same page. Switch on "Messages from my gym" in Settings, then Reminders, for a notification when they reply. ' +
+      '3. The reply shows on the same page. For a notification on Android, switch on "Messages from my gym" in Settings, then Reminders. ' +
       'You can have one question waiting at a time. To ask something else first, tap "Take back my question".',
     screens: ['apps/mobile/src/app/shop/ask.tsx'],
   },
