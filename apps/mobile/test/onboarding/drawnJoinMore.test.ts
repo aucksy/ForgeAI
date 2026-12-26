@@ -223,7 +223,7 @@ const LINK = {
   name: 'Asha Rao',
   brand: { accent: null, bg: null, logoUrl: 'https://example.com/logo.png', heading: null },
 };
-const inGym = (): void => useGymShop.setState({ link: LINK as never });
+const inGym = (): void => void useGymShop.setState({ link: LINK as never });
 const says = (s: CheckStatus): void => void (srv.status = s);
 let page: Drawn | null = null;
 
