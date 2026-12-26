@@ -261,8 +261,15 @@ for (const [size, width, height] of SIZES) {
   });
 
   test(`F592 ${size}: how many people to call today, for the owner and the front desk`, async ({ page, browser }) => {
-    // The sound of the panel (ui/NeedsYou.tsx chime): each start of a note is written down.
+    // Alerts are on here, so the panel may ring (ui/NeedsYou.tsx notify); each start of a note is written down.
     await page.addInitScript(() => {
+      window.Notification = class {
+        static permission = 'granted';
+        static requestPermission() {
+          return Promise.resolve('granted');
+        }
+        close() {}
+      };
       window.__sounds = [];
       window.AudioContext = class {
         currentTime = 0;
@@ -279,7 +286,7 @@ for (const [size, width, height] of SIZES) {
         }
       };
     });
-    const { server } = await gym(page, width, height);
+    const { server, box } = await gym(page, width, height);
     await today(page);
     await see(page.getByTestId('quick-change-buttons'), { timeout: 15_000 });
     await expect(line(page)).toHaveCount(0);
@@ -296,13 +303,16 @@ for (const [size, width, height] of SIZES) {
     put(server, 'enq-today', { name: 'Meera Shah', phone: '+919876543202' });
     put(server, 'enq-chat', { name: 'Web page visitor', phone: '' }); // nobody can call a person with no number
     put(server, 'enq-later', { name: 'Dev Mehta', phone: '+919876543203', followUpOn: '2026-10-22' });
-    await wait(page, 16_000);
+    await wait(page, 61_000);
     await see(line(page), { timeout: 15_000 });
     await expect(line(page)).toHaveText('2 people to call today');
     await settle(page);
     expect(await told(), 'people to call are in no count and ring nobody').toEqual(quiet);
+    // A new join request does ring, so this page can be heard.
     asksToJoin(server, 'join-neha', 'Neha Singh', '+919000077005');
-    await wait(page, 16_000);
+    box.list.push({ id: '0c9d1d2e-5790-4222-8333-000000000002', kind: 'online_join', ref: 'join-neha', line: 'Neha asked to join your gym online (Monthly, from 17 Oct). Make them a member on Today.', route: '/', urgent: true, at: await page.evaluate(() => Date.now()) });
+    await wait(page, 61_000);
+    await expect.poll(async () => (await told()).sounds, { timeout: 15_000 }).toEqual([660, 880]);
     await see(page.getByTestId('needs-you-online-join'), { timeout: 15_000 });
     await expect(page.getByTestId('needs-you-online-join')).toHaveText('1 online join request to review');
     await expect(line(page)).toHaveText('2 people to call today');
