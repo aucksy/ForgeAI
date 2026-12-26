@@ -382,7 +382,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"upright": 35, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"upright": 35, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -967,9 +967,11 @@ def pull_checks(rows, start, end, jump, up, down, move):
 
 # PUSH-UPS (26 Dec 2026): the hands stand flat and still, the body turns about the toes (or the knees). All limits set before measuring, from coaching knowledge.
 # out = middle of the hand outside the shoulder joint, on each side (m); flare = upper arm open from the trunk at the bottom (deg); to = where the straight body ends;
-# hands / feet = "bench": they stand on a bench (part role "seat"); chest = over the floor at the bottom (m): head down the face is the lowest part, so the chest stops higher (set before measuring)
+# hands / feet = "bench": they stand on a bench (part role "seat"); chest = over the floor at the bottom (m): head down the face is the lowest part, so the chest stops higher (set before measuring);
+# diamond: thumbs and first fingers of both hands meet at the middle line, the chest comes down to the hands (which are 4.7 cm thick)
 PUSHES = {"push_up": dict(out=(.03, .10), flare=(35, 58)), "wide_push_up": dict(out=(.16, .30), flare=(58, 85)), "close_push_up": dict(out=(-.15, -.06), flare=(0, 32)),
-          "knee_push_up": dict(out=(-.03, .06), flare=(25, 58), to="knee"), "decline_push_up": dict(out=(.03, .10), flare=(35, 58), feet="bench", chest=(.02, .08)), "incline_push_up": dict(out=(.03, .10), flare=(35, 58), hands="bench")}
+          "knee_push_up": dict(out=(-.03, .06), flare=(25, 58), to="knee"), "decline_push_up": dict(out=(.03, .10), flare=(35, 58), feet="bench", chest=(.02, .08)), "incline_push_up": dict(out=(.03, .10), flare=(35, 58), hands="bench"),
+          "diamond_push_up": dict(out=(-.15, -.06), flare=(0, 40), diamond=True, chest=(.02, .07))}
 
 
 def push_frame(P, F, rest, top, sets, joints, pts, things, move):
@@ -988,6 +990,8 @@ def push_frame(P, F, rest, top, sets, joints, pts, things, move):
     A, B = P[hand & (rest[:, 0] > 0)], P[trunk & left & (P[:, 2] < hz + .15)]; r["hand_body"] = min((float(np.linalg.norm(B[:, None] - A[i:i + 200][None], axis=2).min()) for i in range(0, len(A), 200)), default=9.) if len(B) else 9.
     r["knee_low"] = float(P[leg & (np.abs(rest[:, 2] - .52) < .12), 2].min()); r.update({k: small_gap(P, N, *v) for k, v in sets["L"].items()})
     mat = max([M[2][3] + s[2] / 2 for _, role, M, s in things if role == "mat"], default=0.); r["knee_low"] -= mat; things = [t for t in things if t[1] != "mat"]   # a thin mat under the knees only: the knees lie on it
+    if Q.get("diamond"):
+        r.update(thumb_mid=float(P[on("finger1") & left, 0].min()), index_mid=float(P[on("finger2") & left, 0].min()))
     if things:
         far = np.min([box(P, np.asarray(M, float), s) for _, _, M, s in things], 0); free = left & (trunk | head | leg | on("upperarm", "lowerarm01") | (foot if Q.get("hands") else hand)); r["bench_free"] = float(far[free].min())
     return r
@@ -1012,6 +1016,8 @@ def push_checks(rows, start, end, jump, up, down, move):
         C += [("knees do not slide on the floor (m)", move_("toe_at"), move_("toe_at") < .001), ("knee skin on the floor, least / most (m)", *inn("knee_low", -.008, .003)), ("feet up, off the floor (m)", mn("foot_low"), mn("foot_low") > .05), ("knee bent (deg)", *inn("leg_bend", 15, 90))]
     else:
         C += [("toes do not move (m)", move_("toe_at"), move_("toe_at") < .002), ("skin of the toes on the floor or bench, least / most (m)", *inn("toe_low", -.004, .003)), ("legs straight, knee bend (deg)", *inn("leg_bend", 1, 10)), ("legs free of the floor, nearest (m)", mn("leg_low"), mn("leg_low") > .03)]
+    if Q.get("diamond"):
+        C += [("thumbs meet: from the middle line, least / most (m)", *inn("thumb_mid", 0, .006)), ("first fingers meet: from the middle line, least / most (m)", *inn("index_mid", 0, .006)), ("bottom: chest comes to the hands (m)", e["hand_body"], e["hand_body"] < .025)]
     if "bench_free" in rows[0]:
         C.append(("body free of the bench, nearest (m)", mn("bench_free"), mn("bench_free") > .015))
     if any("cloth_low" in r for r in rows):   # the shorts stand off the skin: they may lie on the floor, not go through it
