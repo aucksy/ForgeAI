@@ -2524,19 +2524,21 @@ jobs:
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
-          # Sets CODE_MADE and SESS_MADE. $1 = the gym's name.
-          new_gym() {
-            local g
-            g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
-              -d "{\"p_gym_name\":\"$1\",\"p_name\":\"QA Owner\",\"p_phone\":\"9876500011\"}")
+          # Sets CODE_MADE and SESS_MADE. $1 = the gym's name, $2 = the server's answer.
+          read_gym() {
+            local g="$2"
             SESS_MADE=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
             [ -n "$SESS_MADE" ] && echo "::add-mask::$SESS_MADE"
             CODE_MADE=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
             [ -n "$CODE_MADE" ] || { echo "::error::could not make the R-1140 test gym $1: $(printf '%s' "$g" | head -c 120)"; exit 1; }
             echo "R-1140 test gym $1 $CODE_MADE"
           }
-          new_gym "QA Invite Gym"; code=$CODE_MADE; sess=$SESS_MADE
-          new_gym "QA Second Gym"; code2=$CODE_MADE; sess2=$SESS_MADE
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          read_gym "QA Invite Gym" "$g"; code=$CODE_MADE; sess=$SESS_MADE
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Second Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          read_gym "QA Second Gym" "$g"; code2=$CODE_MADE; sess2=$SESS_MADE
           set +e
           xcrun simctl ui "$UDID" content_size large || true
           # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
