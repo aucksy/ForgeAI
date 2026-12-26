@@ -140,6 +140,8 @@ for f in range(n):
         if HINGE:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], (WM or {}).get("L"))); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+        if BG.LIFTS.get(MOVE, {}).get("rest"):
+            g_.update(BG.rest_frame(P, c, bar, code >= 0, part["hand"], solids))
         if MOVE in BG.FREE:
             g_.update(BG.free_hands(P, FACES, rest, top))
         if MOVE in BG.CALVES:   # calf raise on a block: the feet turn about the ball

@@ -462,7 +462,9 @@ FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]),
 FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
 # deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo": lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
 # knee may be off the toe line while bent (deg), inside = the grip at least so far inside the knee joint at the bottom (m), foot = bar against the middle of the turned foot (m), hips = hip joint under the knee joint at the bottom (m, - = over it), rise as in the deadlift
-LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True)}
+LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
+         # rack pull: the bar starts on two supports just under the knees (knee = bar against the knee joint, m), trunk leans less than from the floor, knees a little bent (deg), the hips over the knees; the shaft rests on the supports at the start and is never in them
+         "rack": dict(lean=(38, 58), hips=(-.50, -.15), knee=(-.14, -.02), bend=(12, 56), rise=.3, rest=True)}   # bend was 45 and rise .5 (as the deadlift) before measuring; why they changed: hinge/CARDS.md
 HINGES = ("deadlift", *LIFTS, *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
 
 
@@ -518,6 +520,13 @@ def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe, weight=None):
             "plate_low": float(c[2] - max(bar.get("plates", (.225,)))) if weight is None else float(weight_points(np.asarray(weight, float))[:, 2].min()), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a)),
             "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2]))),
             "bar_z": float(c[2]), "ankle_x": float(ankle[0]), "knee_x": float(knee[0]), "toe": float(toe), "grip_x": float(joints["L"][3][0]), "thigh_out": float(np.degrees(np.arctan2(knee[0] - hip[0], hip[1] - knee[1])))}
+
+
+def rest_frame(P, c, bar, skin, hand, solids):
+    """the two supports of a rack pull: shaft to their tops, the body (skin) and the hands to them, and where along the bar they stand"""
+    x = np.linspace(-bar["shaft"] / 2, bar["shaft"] / 2, 241); Q = np.stack([x, np.full(241, c[1]), np.full(241, c[2])], 1); X = P[skin]; H = P[hand]; far = [abs(M[0][3]) + s[0] / 2 for _, M, s in solids]
+    return {"rest_gap": float(min(box(Q, np.asarray(M, float), s).min() for _, M, s in solids) - bar["shaft_r"]), "rest_body": float(min(box(X, np.asarray(M, float), s).min() for _, M, s in solids)), "rest_hand": float(min(box(H, np.asarray(M, float), s).min() for _, M, s in solids)),
+            "rest_plate": float(bar["shaft"] / 2 - max(far)), "rest_line": float(max(abs(M[1][3] - c[1]) for _, M, s in solids))}
 
 
 def free_hands(P, F, rest, top):
@@ -594,9 +603,13 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
                       ("knees off the toe line while bent, worst (deg)", off, off < db["toes"])]
         else:
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
-                  ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
+                  ("hips and shoulders rise together, hips / shoulders in the first third", rise, lift.get("rise", .5) < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
         if lift:
             C += [("trunk at the bottom, lean (deg)", st["lean"], lift["lean"][0] < st["lean"] < lift["lean"][1]), ("hip joint under the knee joint at the bottom (m, - = over it)", st["hip_under_knee"], lift["hips"][0] < st["hip_under_knee"] < lift["hips"][1]), ("way of the bar (m)", top["bar_z"] - st["bar_z"], top["bar_z"] > st["bar_z"] + .15), ("start and top are the ends of the way (m beyond)", max(st["bar_z"] - mn("bar_z"), mx("bar_z") - top["bar_z"]), max(st["bar_z"] - mn("bar_z"), mx("bar_z") - top["bar_z"]) < .001)]
+        if lift.get("rest"):
+            C = [c for c in C if not c[0].startswith("plates never under the floor")] + [("bar just under the knee at the start, against the joint (m)", st["bar_knee"], lift["knee"][0] < st["bar_knee"] < lift["knee"][1]), ("knees a little bent at the start (deg)", st["knee_bend"], lift["bend"][0] < st["knee_bend"] < lift["bend"][1]), ("plates never near the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .05),
+                  ("bar lies on both supports at the start (m)", st["rest_gap"], abs(st["rest_gap"]) < .001), ("bar never in the supports (m)", mn("rest_gap"), mn("rest_gap") > -.001), ("bar well over them at the top (m)", top["rest_gap"], top["rest_gap"] > .15), ("body to the supports, nearest (m)", mn("rest_body"), mn("rest_body") > .03), ("hands to the supports, nearest (m)", mn("rest_hand"), mn("rest_hand") > .015),
+                  ("supports clear of the plates, along the bar (m)", mn("rest_plate"), mn("rest_plate") > .015), ("supports under the bar's line, off by (m)", mx("rest_line"), mx("rest_line") < .02)]
         if "stance" in lift:
             low = [r for r in rows if r["knee_bend"] > 60]; off = max(abs(r["thigh_out"] - r["toe"]) for r in low); ks = [r["knee_side"] for r in low]   # the shin is upright here, so the thigh says where the knee points
             C += [("wide stance, ankle from the middle (m)", two("ankle_x"), lift["stance"][0] < mn("ankle_x") and mx("ankle_x") < lift["stance"][1]), ("toes turned out (deg)", st["toe"], lift["turn"][0] < st["toe"] < lift["turn"][1]), ("thighs off the toe line while bent, worst (deg)", off, off < lift["knees"]), ("knees over the foot while bent, off its line, + = outward (m)", (round(min(ks), 4), round(max(ks), 4)), -.045 < min(ks) and max(ks) < .06),
