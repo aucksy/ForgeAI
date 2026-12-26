@@ -6,12 +6,13 @@
 //      continue" the panel opens and is never asked again. The front desk is never asked.
 // J72: a server without 0033 asks nothing (the older journeys' world).
 // J74: the data agreement link opens its own page (#59).
+// J76 (R-1252): the page closed before the accept saves nothing and asks again; a second owner is not asked after the first.
 // J75 (R-445, D3, 10 Nov 2026): a gym that accepted the 24 Oct 2026 version is asked once more, told why.
 import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { SIGN_IN_CODE, expectFitsPhone, fillNewPin, open, openApp, typeSignIn, openSettings, closeGymReady } from './support.mjs';
+import { SIGN_IN_CODE, expectFitsPhone, fillNewPin, open, openApp, secondPhone, see, signIn, typeSignIn, openSettings, closeGymReady } from './support.mjs';
 
 // The one constant of the version (R-1252): the words and dates below follow it.
 const VERSION = /TERMS_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/crm/auth/terms.ts', import.meta.url), 'utf8'))[1];
@@ -150,4 +151,31 @@ test('J75 a gym that accepted the old version is asked once more, and told why; 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Before you go on')).toHaveCount(0);
+});
+
+test('J76 the page is closed before the accept: nothing is saved, and it asks again; a second owner is not asked after the first', async ({ page, browser }) => {
+  const server = await openApp(page);
+  server.termsServer = true;
+  server.gym.name = 'Shakti Gym';
+  const old = { version: '2026-10-24', at: '2026-10-24T06:30:00Z', by: 'Ramesh Sharma', how: 'create' };
+  server.terms = { ...old };
+  server.addPerson({ name: 'Ramesh Sharma', phone: '9829012345', role: 'owner', code: SIGN_IN_CODE });
+  server.addPerson({ name: 'Meena Sharma', phone: '9829067890', role: 'owner', code: SIGN_IN_CODE });
+  await typeSignIn(page, '98290 12345', SIGN_IN_CODE);
+  const ask = page.getByRole('heading', { name: 'Before you go on' });
+  await see(ask, { timeout: 15_000 });
+  await page.getByRole('checkbox', { name: BOX }).check();
+  await page.reload();
+  await see(ask, { timeout: 15_000 });
+  await expect(page.getByRole('checkbox', { name: BOX })).not.toBeChecked();
+  expect(server.calls).not.toContain('owner_accept_terms');
+  expect(server.terms).toEqual(old);
+
+  await page.getByRole('checkbox', { name: BOX }).check();
+  await page.getByRole('button', { name: 'Agree and continue' }).tap();
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  const second = await secondPhone(browser, server);
+  await signIn(second, '98290 67890');
+  await expect(second.getByText('Before you go on')).toHaveCount(0);
+  expect(server.calls.filter((fn) => fn === 'owner_accept_terms')).toHaveLength(1);
 });
