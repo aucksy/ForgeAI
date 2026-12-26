@@ -2310,6 +2310,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plan starts {day}': 'Plan {day} se shuru',
   'Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.':
     'List mein koi nahi mila. Spelling dekhiye, ya khud discount likhne ke liye “Discount dijiye” dabaiye.',
+  'Nobody on your list matches. Check the spelling, or tap “Close search” to keep the person you picked.':
+    'List mein koi nahi mila. Spelling dekhiye, ya pehle chune hue member ko rakhne ke liye “Search band karein” dabaiye.',
   'Close search': 'Search band karein',
   'Family discount with {name}': '{name} ke saath family discount',
   '{name} has no plan now. To take the discount off, tap “Remove family discount”.':
@@ -2318,6 +2320,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{plan}: {from} becomes {to}.': '{plan}: {from} ki jagah {to}.',
   'There is no amount in the discount box, so no discount is given.':
     'Discount box mein koi rakam nahi hai, isliye koi discount nahi milega.',
+  'This discount comes to ₹0, so no discount is given.': 'Yeh discount ₹0 banta hai, isliye koi discount nahi milega.',
+  'Leave this box blank to keep the plan price. If you type a lower price, it counts as the family discount.':
+    'Plan ki keemat wahi rakhni hai to yeh box khaali chhodiye. Kam keemat likhenge to woh family discount maana jayega.',
+  'Leave this box blank to keep the plan price. If you type a lower price, it counts as a discount and you must pick a reason below.':
+    'Plan ki keemat wahi rakhni hai to yeh box khaali chhodiye. Kam keemat likhenge to woh discount maana jayega aur neeche wajah chunni hogi.',
   'Change person': 'Member badliye',
   'Remove family discount': 'Family discount hataiye',
   '{amount} · Family discount with {name}': '{amount} · {name} ke saath family discount',

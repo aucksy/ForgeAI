@@ -50,10 +50,11 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
           <div style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink, overflowWrap: 'anywhere' }}>{familyWords(sale)}</div>
           {/* Two people can have one name: the number says which one was picked. */}
           {familyView?.member.phone && <div data-testid="family-picked-phone" style={line}>{formatPhone(familyView.member.phone)}</div>}
-          {familyView && !sale.familyEmpty && familyStatus(familyView).kind === 'none' && (
+          {familyView && !sale.familyEmpty && !sale.familyZero && familyStatus(familyView).kind === 'none' && (
             <div style={amber}>{t('{name} has no plan now. To take the discount off, tap “Remove family discount”.', { name: familyView.member.fullName })}</div>
           )}
           {sale.familyEmpty && <div style={amber}>{t('There is no amount in the discount box, so no discount is given.')}</div>}
+          {sale.familyZero && <div style={amber}>{t('This discount comes to ₹0, so no discount is given.')}</div>}
           <Row gap={space.lg}>
             <button type="button" data-testid="family-change-person" onClick={() => setSearching(true)} style={linkButton}>
               {t('Change person')}
@@ -127,7 +128,9 @@ function FamilySearch({ buyerId, added, onPick, onClose }: { buyerId: string | n
       )}
       {query.trim().length >= 2 && hits.length === 0 && (
         <div role="status" style={line}>
-          {t('Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.')}
+          {added
+            ? t('Nobody on your list matches. Check the spelling, or tap “Close search” to keep the person you picked.')
+            : t('Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.')}
         </div>
       )}
       <button type="button" data-testid="family-close-search" onClick={onClose} style={linkButton}>

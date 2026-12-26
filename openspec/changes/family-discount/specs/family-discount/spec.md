@@ -121,7 +121,7 @@ When the setting is on and a gym plan is picked, the Payment step SHALL show the
 
 #### Scenario: nobody is found
 - **WHEN** no member matches what the desk typed
-- **THEN** the page says how to go on: check the spelling, or type the discount by hand
+- **THEN** the page says how to go on: check the spelling, or type the discount by hand; when a person is already picked, it says to close the search to keep that person
 
 #### Scenario: who is never in the search
 - **WHEN** the desk searches
@@ -143,9 +143,25 @@ When the setting is on and a gym plan is picked, the Payment step SHALL show the
 - **WHEN** Ravi is picked with ₹500 off and the desk then picks a plan of ₹100
 - **THEN** the box is empty, the same line shows, Ravi stays picked, and the total is the full price
 
+#### Scenario: a plan that fits after the cheaper plan
+- **WHEN** the panel emptied the box for the plan of ₹100, and the desk then picks a plan of ₹1,500
+- **THEN** the gym's number stands in the box again, and it comes off the price
+
 #### Scenario: a discount that rounds down to nothing
 - **WHEN** the family discount is 1% and the plan costs ₹99, or the plan costs ₹0
 - **THEN** there is no link
+
+#### Scenario: a typed discount that comes to nothing
+- **WHEN** Ravi is picked and the desk types 1% for a plan of ₹99
+- **THEN** a line says that this discount comes to ₹0, so no discount is given
+
+#### Scenario: the form is closed after one tap
+- **WHEN** the desk taps the link, picks Ravi, types nothing in a box of the sale, and closes the form
+- **THEN** it closes at once; after a sum typed by hand it asks first
+
+#### Scenario: the owner types a lower price with a family member picked
+- **WHEN** Ravi is picked and the owner types a lower price in "Change price"
+- **THEN** the line under the box says that it counts as the family discount, and no reason is asked for
 
 #### Scenario: part payment
 - **WHEN** Meena pays ₹1,000 of the ₹1,850
