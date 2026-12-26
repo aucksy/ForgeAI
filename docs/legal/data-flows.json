@@ -1069,21 +1069,21 @@
     },
     {
       "id": "gym-creation",
-      "what": "A gym's own record (name, join code, brand, plan, paid until) and the internet address it was created from",
-      "from": "admin app",
-      "to": "gym server (gyms, gym_creator_ips)",
+      "what": "A gym's own record (name, join code, brand, plan, paid until) and the internet address it was created from; for a demo or a new gym that nobody knows yet, how much was saved and how many pictures went up in each hour, counted by the internet address that sent it (no record and no name)",
+      "from": "admin app; member app (what a member sends to such a gym)",
+      "to": "gym server (gyms, gym_creator_ips, try_out_counts)",
       "platform": "web",
       "who_sees": "the gym owner; MettleUp",
       "why": "run the gym's account; stop misuse",
-      "keep_for": "the gym while it uses MettleUp; the creator address 1 year",
-      "how_deleted": "HQ gym delete; nightly clean-up for the address",
+      "keep_for": "the gym while it uses MettleUp; the creator address 1 year; the hourly counts 1 day",
+      "how_deleted": "HQ gym delete; nightly clean-up for the address and the counts",
       "switch": "none",
       "live_or_test": "live",
       "under18": "not_collected",
       "notice_section_en": "collect/E, keep",
       "notice_section_hi": "hi-collect/E, hi-keep",
       "source_link": "supabase/migrations/0021_receipt_rules.sql",
-      "code": { "tables": ["supabase:public.gyms", "supabase:public.gym_creator_ips"] }
+      "code": { "tables": ["supabase:public.gyms", "supabase:public.gym_creator_ips", "supabase:public.try_out_counts"] }
     },
     {
       "id": "gym-terms-acceptance",
