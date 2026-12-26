@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
+import * as XLSX from 'xlsx';
 
 import { chooseFile, expectFitsPhone, freshGym, open, openMember, see, themeByEvents, tile } from './support.mjs';
 
@@ -118,6 +119,68 @@ test('R-1065 on a phone: a long list of who owes opens in full with "Show all", 
   await expect(page.getByTestId('r1065-see-who')).toHaveText('Hide who');
   await page.getByTestId('r1065-see-who').tap();
   await expect(names).toHaveCount(0);
+});
+
+test('R-1065 on a phone: the answer stays when a column changes, and starts again with another sheet or file', async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  const HEAD = ['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till', 'Plan price', 'Extra'];
+  const book = XLSX.utils.book_new();
+  for (const [name, rows] of [
+    ['Members A', [
+      ['Asha Verma', '9829060001', 'Monthly', '05/10/2026', '04/11/2026', '1500', ''],
+      ['Bala Iyer', '9829060002', 'Quarterly', '01/09/2026', '30/11/2026', '6000', ''],
+    ]],
+    ['Members B', [['Esha Jain', '9829060005', 'Monthly', '10/10/2026', '09/11/2026', '1800', '']]],
+  ]) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([HEAD, ...rows]), name);
+  const twoSheets = testInfo.outputPath('two-sheets.xlsx');
+  await writeFile(twoSheets, XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }));
+
+  await freshGym(page);
+  await chooseFile(page, twoSheets);
+  const money = page.getByTestId('r1065-money');
+  const paid = page.getByTestId('tile-r1065-paid-paid');
+  const owe = page.getByTestId('tile-r1065-paid-owe');
+  const feesPaid = page.getByLabel('Fees paid', { exact: true });
+  await expect(paid).toBeChecked();
+  await expect(money).toContainText('This import adds no dues.');
+
+  // Not answered yet: with a "Fees paid" column, an empty cell means "not paid". Without it, "Yes" again.
+  await feesPaid.selectOption('6');
+  await expect(owe).toBeChecked();
+  await expect(money).toContainText('This import adds ₹7,500 in dues for 2 members.');
+  await feesPaid.selectOption('');
+  await expect(paid).toBeChecked();
+  await expect(money).toContainText('This import adds no dues.');
+
+  // Answered "No": a changed column keeps his answer.
+  await owe.tap();
+  await feesPaid.selectOption('6');
+  await feesPaid.selectOption('');
+  await expect(owe).toBeChecked();
+  await expect(money).toContainText('This import adds ₹7,500 in dues for 2 members.');
+
+  // Another sheet is another list: the answer starts again.
+  await page.getByLabel('Sheet', { exact: true }).selectOption('1');
+  await expect(page.getByTestId('r1065-question')).toContainText('1 member has a price but nothing paid in your file.');
+  await expect(paid).toBeChecked();
+  await expect(money).toContainText('Marked paid by your answer: ₹1,800.');
+  await owe.tap();
+  await expect(money).toContainText('This import adds ₹1,800 in dues for 1 member.');
+
+  // Another file too.
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose another file' }).tap();
+  await (await chooser).setFiles(await priceOnlyFile(testInfo));
+  await expect(page.getByTestId('r1065-question')).toContainText(QUESTION);
+  await expect(paid).toBeChecked();
+  await expect(money).toContainText('This import adds no dues.');
+
+  // Closed and opened again before Add: nothing came in, and he can pick the file again.
+  await page.reload();
+  await see(page.getByRole('button', { name: 'Choose file' }));
+  await expect(money).toHaveCount(0);
+  await open(page, 'Members');
+  await expect(page.getByRole('main')).not.toContainText('Asha Verma');
 });
 
 test.describe('on a computer', () => {
