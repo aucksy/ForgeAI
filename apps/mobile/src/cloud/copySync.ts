@@ -506,15 +506,18 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
  *   pounds of this phone and says kg now: a real choice on another phone, so it stays.
  */
 async function keepUnitOfThisPhone(o: { saved: string | null | undefined; setting: 'metric' | 'imperial' | null; firstMeeting: boolean; chosenElsewhere: boolean }): Promise<void> {
-  if (o.firstMeeting && unitAfterBack({ saved: o.saved, setting: o.setting, picked: (await getMeta(UNIT_PICKED_KEY)) === 'metric' })) {
-    await setMeta(UNIT_WAITING_KEY, 'imperial');
-  }
-  // Pounds that still wait for a start go too, when she chose kg after them.
-  if (o.chosenElsewhere && (await getMeta(UNIT_WAITING_KEY)) === 'imperial') await setMeta(UNIT_WAITING_KEY, '');
-  if ((await getMeta(UNIT_SENT_KEY)) === '1') return;
-  if (o.setting !== 'imperial' && (await getMeta(UNIT_WAITING_KEY)) !== 'imperial') return;
-  if (!o.chosenElsewhere) await writeProfileUnit('imperial');
-  await setMeta(UNIT_SENT_KEY, '1');
+  // One step: a close of the app in the middle never leaves the mark without the unit (C-67).
+  await inOneStep(async () => {
+    if (o.firstMeeting && unitAfterBack({ saved: o.saved, setting: o.setting, picked: (await getMeta(UNIT_PICKED_KEY)) === 'metric' })) {
+      await setMeta(UNIT_WAITING_KEY, 'imperial');
+    }
+    // Pounds that still wait for a start go too, when she chose kg after them.
+    if (o.chosenElsewhere && (await getMeta(UNIT_WAITING_KEY)) === 'imperial') await setMeta(UNIT_WAITING_KEY, '');
+    if ((await getMeta(UNIT_SENT_KEY)) === '1') return;
+    if (o.setting !== 'imperial' && (await getMeta(UNIT_WAITING_KEY)) !== 'imperial') return;
+    if (!o.chosenElsewhere) await writeProfileUnit('imperial');
+    await setMeta(UNIT_SENT_KEY, '1');
+  });
 }
 
 /**
