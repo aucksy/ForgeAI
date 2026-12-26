@@ -41,6 +41,7 @@ import { guardAiRequest, hideForAi } from '../../packages/theme/src/aiPrivacy.ts
 import { MESSAGE_LANGS, PAGES, TOOL_KIND, aiPageIdsFor, toolsForClaude } from './assistCatalogue.js';
 import { MAX_PLAN_BODY, PLAN_TOOL, checkPlanAsk, cleanPlan, exerciseListText, planPrompt, planSystem } from './assistPlan.js';
 import { indiaDay, whoIsAsking } from './aiMatch.js';
+import { hmac256, toHex } from './payCrypto.js';
 import { PLANS_MAX } from './gymPage.js';
 import { countOf } from './plural.js';
 import { SUPABASE } from './proxy.js';
@@ -58,6 +59,7 @@ export const TRIAL_CAP_USD = 15;
  * R-861 (A-03, owner 11 Dec 2026 night): ONE trial or unpaid gym may spend at most this share of the trial gyms' shared
  * monthly pot, so one gym (or a script that starts many) cannot leave every other new gym without the assistant.
  * $1.50 of $15: about 3 times what 20 requests a day for a month cost. A gym HQ gave its own allowance is not held to it.
+ * R-1327: all trial gyms of ONE owner number together have the same share.
  */
 export const TRIAL_GYM_SHARE = 0.1;
 /** Requests (asks and rewrites) per PAID gym per India day, unless HQ set the gym's own (assist_limits). */
@@ -519,6 +521,17 @@ export async function gymSpentUsd(db, gymId, month) {
   return row ? costUsd(Number(row.tin) || 0, Number(row.tout) || 0) : 0;
 }
 
+/**
+ * R-1327: the assist_usage row that adds up all trial and unpaid gyms of ONE owner this month, under a coded number made
+ * from the owner's phone number and the month: nobody can make or read it without the secret, and each month has another
+ * one. '' = no sign-in with a number (an old owner key), or no secret: then only the gym's own share counts.
+ */
+export async function trialOwnerRow(env, phone, month) {
+  const digits = String(phone ?? '').replace(/\D/g, '').slice(-10);
+  if (digits.length < 10 || !env.PHONE_CODE_SECRET) return '';
+  return `${trialRow(month)}-owner:${toHex(await hmac256(env.PHONE_CODE_SECRET, `ai-share.v1:${month}:${digits}`)).slice(0, 40)}`;
+}
+
 /** Did MettleUp HQ give this gym its own number of requests (D1 assist_limits; under 0 = only its spoken minutes, R-1236)? Unsure = no. */
 async function hqAllowance(db, gymId) {
   try {
@@ -602,32 +615,35 @@ async function questionCredit(key, env, now, fetchImpl) {
 
 /**
  * The monthly money cap of trial and unpaid gyms, for the text routes and (R-1249, D-31) the voice route.
- * `paid` null = unsure: a paying gym must never read this, so only a sure "not paid" is refused. -> the refusal, or null.
+ * `paid` null = unsure: a paying gym must never read this, so only a sure "not paid" is refused.
+ * -> { refused } | { ownerRow }: the row of this owner's trial gyms ('' = this gym does not count there, R-1327).
  */
-async function monthlyRefusal(env, gymId, month, paid) {
+async function monthlyRefusal(env, { gymId, phone }, month, paid) {
   try {
     const spent = await spentUsd(env.WEB, trialRow(month)); // also proves migration 0015 is there
     if (paid === false && spent >= trialCapUsd(env)) {
       console.warn('[assist] trial gyms monthly cap reached', month, spent.toFixed(2));
-      return answer(503, { reason: 'cap', error: CAP_WORDS });
+      return { refused: answer(503, { reason: 'cap', error: CAP_WORDS }) };
     }
     // R-861 (A-03): one trial gym's own share of that pot (HQ's own allowance for a gym lifts it).
     if (paid === false && !(await hqAllowance(env.WEB, gymId))) {
-      const own = await gymSpentUsd(env.WEB, gymId, month);
+      const ownerRow = await trialOwnerRow(env, phone, month);
+      const own = Math.max(await gymSpentUsd(env.WEB, gymId, month), ownerRow ? await spentUsd(env.WEB, ownerRow) : 0);
       if (own >= trialCapUsd(env) * TRIAL_GYM_SHARE) {
-        console.warn('[assist] this trial gym used its share of the monthly pot', month, own.toFixed(2));
-        return answer(503, { reason: 'cap', error: CAP_WORDS });
+        console.warn("[assist] this trial gym, or its owner's trial gyms together, used the share of the monthly pot", month, own.toFixed(2));
+        return { refused: answer(503, { reason: 'cap', error: CAP_WORDS }) };
       }
+      return { ownerRow };
     }
-    return null;
+    return { ownerRow: '' };
   } catch (e) {
     console.error('[assist] assist_usage not readable (migration 0015 not applied?)', scrub(e, env));
-    return answer(503, { reason: 'off', error: OFF });
+    return { refused: answer(503, { reason: 'off', error: OFF }) };
   }
 }
 
 /** The owner check, then (trial or unpaid gyms only) the money cap, then the question's credit (F209), then the gym's
- * daily allowance. -> { refused } | { gymId, day, month, paid, left, questionId } */
+ * daily allowance. -> { refused } | { gymId, day, month, paid, ownerRow, left, questionId } */
 async function ownerAndAllowance(key, env, now, fetchImpl) {
   const who = await whoIsAsking(key, fetchImpl);
   if (who.unreachable) return { refused: answer(503, { reason: 'unreachable', error: 'The gym server could not be reached.' }) };
@@ -637,8 +653,8 @@ async function ownerAndAllowance(key, env, now, fetchImpl) {
   const day = indiaDay(now);
   const month = indiaMonth(now);
   const paid = await gymPaid(key, fetchImpl);
-  const resting = await monthlyRefusal(env, who.gymId, month, paid);
-  if (resting) return { refused: resting };
+  const resting = await monthlyRefusal(env, who, month, paid);
+  if (resting.refused) return resting;
   const credit = await questionCredit(key, env, now, fetchImpl);
   if (credit.refused) return credit;
   const normal = paid ? ASSIST_PER_DAY : TRIAL_PER_DAY;
@@ -655,7 +671,7 @@ async function ownerAndAllowance(key, env, now, fetchImpl) {
     await giveBack(credit.questionId, { fetchImpl }); // the AI is not asked, so the question does not count
     return { refused: answer(429, { reason: 'limit', error: LIMIT_WORDS, perDay: cap }) };
   }
-  return { gymId: who.gymId, day, month, paid, left: Math.max(0, cap - used), questionId: credit.questionId };
+  return { gymId: who.gymId, day, month, paid, ownerRow: resting.ownerRow, left: Math.max(0, cap - used), questionId: credit.questionId };
 }
 
 async function readJson(request, maxBody = MAX_BODY) {
@@ -675,6 +691,11 @@ async function noteCall(env, g, failed, tokensIn, tokensOut, fetchImpl = fetch) 
     await countMonth(env.WEB, g.month, failed, tokensIn, tokensOut);
     if (!g.paid) await countMonth(env.WEB, trialRow(g.month), failed, tokensIn, tokensOut);
     await countGym(env.WEB, g.gymId, g.day, failed, tokensIn, tokensOut);
+    if (g.ownerRow) {
+      await countMonth(env.WEB, g.ownerRow, failed, tokensIn, tokensOut);
+      // R-1327: the coded rows of the months before are of no use any more.
+      await env.WEB.prepare("DELETE FROM assist_usage WHERE month GLOB '*:trial-owner:*' AND month < ?").bind(g.month).run();
+    }
   } catch (e) {
     console.error('[assist] could not count the call', scrub(e, env));
   }
@@ -909,8 +930,8 @@ export async function handleAssistVoice(request, env, { now = new Date(), fetchI
   if (who.demo) return answer(403, { reason: 'demo', error: 'The AI Assistant is not on in the demo gym.' });
   // R-1249 (D-31): would the text route refuse this gym? Asked before the clip is paid for and before its seconds are
   // counted. The question goes back while the clip is heard: the request that follows takes its own.
-  const resting = await monthlyRefusal(env, who.gymId, indiaMonth(now), paid);
-  if (resting) return resting;
+  const resting = await monthlyRefusal(env, who, indiaMonth(now), paid);
+  if (resting.refused) return resting.refused;
   const credit = await questionCredit(key, env, now, fetchImpl);
   if (credit.refused) return credit.refused;
   const back = giveBack(credit.questionId, { fetchImpl }); // never throws
