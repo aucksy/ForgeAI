@@ -68,3 +68,9 @@ Fresh reader of the plan and of the whole diff; it ran nothing. Verdict: nothing
 | 6 | WhatsApp can open for a start that the person dropped | it stays closed; test (89a979972) |
 | 7 | HQ can miss a stopped 10-minute job in a narrow case | later, tasks.md |
 | 8 | One line of a test was always true | it is computed from the code and the cron line (b4f3e89da) |
+
+## After the first proof paper (27 Dec 2026)
+
+A fresh reader proved 21 of 24 scenarios and found one small fault: on the join page a start that hangs still put up a code
+for the old number, also when the person had typed another one. A person who sent that code never got the green tick.
+Repaired, with a test. The 3 rows with a missing part got their tests. One sentence of the spec said too much; repaired.

@@ -1052,6 +1052,22 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   assert.deepEqual(await told(26), { failed: ['server', 'keep', 'door', 'ai', 'tests'], nights: 4, since: '2026-12-22T21:30:00.000Z' });
   await night(good, 26);
   assert.equal(await told(27), null);
+  // R-1329: a locked number that the panel's 10-minute job left there, seen on two nights in a row: "codes"; gone: silence.
+  const web = d1(['0001_feedback.sql', '0012_phone_codes.sql', '0013_phone_inbound.sql']);
+  const stuck = new Date('2026-12-24T20:00:00Z').getTime();
+  web.raw.exec(`INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${stuck - 60_000}, ${stuck + 9 * 60_000}, 'verified', ${stuck}, 'locked')`);
+  const box2 = new Map();
+  const B2 = { get: async (k) => (box2.has(k) ? JSON.parse(box2.get(k)) : null), put: async (k, v) => void box2.set(k, v) };
+  const night2 = (day) => quiet(() => nightly(env({ BACKUP: B2, WEB: web }), { fetchImpl: good.fetchImpl, backupOk: true, now: new Date(`2026-12-${day}T21:30:00Z`) }));
+  const codes = async (day) => ((await cleanupAlert({ BACKUP: B2 }, new Date(`2026-12-${day}T06:00:00Z`)))?.failed ?? []).includes('codes');
+  await night2(24);
+  assert.equal(await codes(25), false, 'one night says nothing yet');
+  await night2(25);
+  assert.equal(await codes(26), true);
+  web.raw.exec("UPDATE phone_inbound SET sender_box = NULL");
+  await night2(26);
+  assert.equal(await codes(27), false);
   // No night came to its end for over 54 hours.
   assert.equal(await told(28), null);
   assert.deepEqual(await told(29), { silentSince: '2026-12-26T21:30:00.000Z' });

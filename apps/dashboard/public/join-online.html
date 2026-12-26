@@ -1259,6 +1259,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {
         if (proofOk()) return; // R-1329: the good answer for the old code came first: the green tick stays alone
+        if (digitsOf($('phone').value) !== d) return; // R-1329: another number stands there now: a code for the old one helps nobody
         var b = a.body || {};
         if (a.status === 200 && b.ok && b.id) {
           S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
@@ -1278,7 +1279,7 @@
         else if (e === 'NOT_AVAILABLE' || a.status === 503 || a.status === 404) say('phone-err', 'V_OFF');
         else say('phone-err', 'START_AGAIN');
       })
-      .catch(function () { if (proofOk()) return; say('phone-err', 'START_AGAIN'); })
+      .catch(function () { if (proofOk() || digitsOf($('phone').value) !== d) return; say('phone-err', 'START_AGAIN'); })
       .then(function () { btn.disabled = false; });
   });
 

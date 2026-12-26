@@ -46,7 +46,7 @@ async function shot(page, name) {
  * test plays Meta's webhook by changing it); `w.offline` makes status calls fail; `w.startError` refuses the
  * next start once. `on: false` = the WhatsApp way is off (to make a gym before it is switched on).
  * R-1329: `w.answer(q)` says each status answer instead of `w.state`: a state, 'lost' (the answer never reaches the page),
- * or a promise of one (the answer is held). q: `n` = which start it asks about (1, 2, ...), `at` = the page's clock,
+ * 'given' (verified, but the proof was given more than 2 minutes ago), or a promise of one (the answer is held). q: `n` = which start it asks about (1, 2, ...), `at` = the page's clock,
  * `left` = ms until the end of that code (0 or less: a late question). `w.asked` keeps them. `w.startAnswer(n)` does the
  * same for start number n: 'ok', 'lost', or a promise. `w.ends[n]` = the end of code n.
  */
@@ -90,6 +90,7 @@ async function fakeWorker(page, { on = true } = {}) {
         state = await w.answer(q);
         if (state === 'lost') return lose();
       }
+      if (state === 'given') return json(200, { ok: true, state: 'verified' });
       if (state === 'verified') {
         return json(200, { ok: true, state: 'verified', proof: `v1.${asks.purpose}.${asks.phone}.1793000000.${'a'.repeat(32)}.${'f'.repeat(64)}`, expiresAt: 1793000000000 });
       }
@@ -651,8 +652,17 @@ for (const [minute, what] of [[13, 'while it still asks'], [16, 'after it stoppe
     w.answer = () => (net ? 'verified' : 'lost');
     await front(page, true);
     await to(page, end + 2 * MIN);
+    // When the red line comes, on the page's own clock: after 5 seconds (a slow computer gets 2 more).
+    await page.evaluate((words) => {
+      window.__said = 0;
+      new MutationObserver(() => {
+        if (!window.__said && document.body.innerText.includes(words)) window.__said = Date.now();
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      window.__back = Date.now();
+    }, RAN_OUT);
     await front(page, false);
     await see(ranOut, { timeout: 20_000 });
+    expect(await page.evaluate(() => window.__said - window.__back)).toBeLessThanOrEqual(7000);
     await to(page, end + (minute - 10) * MIN);
     if (minute === 16) {
       // The 2 minutes of asking are over: silence.
@@ -666,6 +676,20 @@ for (const [minute, what] of [[13, 'while it still asks'], [16, 'after it stoppe
     await see(next);
   });
 }
+
+// Guards an existing behaviour: the proof went to a page that is gone (its answer was lost), so this one starts again.
+test('R-1329 panel: back late, but the proof was given more than 2 minutes ago: "run out", the button, and no more questions', async ({ page }) => {
+  const { w, card, end, ranOut } = await begin(page, PIN);
+  w.answer = (q) => (q.left > 0 ? 'waiting' : 'given');
+  await front(page, true);
+  await to(page, end + 2 * MIN);
+  await front(page, false);
+  await see(ranOut);
+  await see(card.getByRole('button', { name: 'Verify with WhatsApp' }));
+  const before = w.polls;
+  await wait(page, 10_000);
+  expect(w.polls).toBe(before);
+});
 
 test('R-1329 panel: "too many tries" in the late time stays, also after 5 seconds', async ({ page }) => {
   const { w, card, end, ranOut } = await begin(page, PIN);

@@ -36,6 +36,7 @@
 - [ ] (27 Dec 2026: run 51992887153: new page 113 of 113 green, old page 30 of 33 new cases red; 11 pictures read. Open: the whole run) 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.
 
 ## 2. After the panel and HQ deploy
+- [x] 1.11 After the first `verify.md` (27 Dec 2026): `apps/dashboard/public/join-online.html` drops a start when another number stands in the box; tests for it in `apps/dashboard/e2e/selfjoin-uat.spec.mjs`; "verified" with no proof on both pages; the 5 seconds measured in `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`; two nights with a stuck number in `deploy/hq/hq.test.mjs`.
 - [ ] 2.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.
 
 ## Later, not in this change

@@ -73,7 +73,8 @@ const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', st
  * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
  * `refuse`: refusals of the start of the WhatsApp check, used up first. R-1325: `hold`: how long each status answer takes
  * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives; `codeMs`: how long the code lives.
- * R-1329: `answer(q)` says each status answer instead of `checks`: a state, 'lost' (it never reaches the page), '503', or a promise
+ * R-1329: `answer(q)` says each status answer instead of `checks`: a state, 'lost' (it never reaches the page), '503', 'given'
+ * (verified, but the proof was given more than 2 minutes ago), or a promise
  * of one (held). q: `n` = which start it asks about (1, 2, ...), `late` = asked after the end of that code. `startAnswer(n)`
  * does the same for start n: 'ok', 'lost', or a promise. `pageClock`: every time comes from the page's own clock (a test
  * that moves it with clockTo). With `answer`, `asks` holds the questions; `ends[n]` = the end of code n.
@@ -115,6 +116,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       const state = await answer(q);
       if (state === 'lost') return route.abort('internetdisconnected').catch(() => {});
       if (state === '503') return json(503, { error: 'TRY_AGAIN' }).catch(() => {});
+      if (state === 'given') return json(200, { ok: true, state: 'verified' }).catch(() => {});
       const proof = state === 'verified' ? { proof: PROOF, expiresAt: at + proofMs } : { expiresAt: ends[n] };
       return json(200, { ok: true, state, ...proof }).catch(() => {});
     }
@@ -579,8 +581,8 @@ test('R-1329 page, phone: "Time ran out" comes back while a new start is on its 
   await expect(page.locator('#phone-err')).toBeHidden();
 });
 
-for (const state of ['expired', 'waiting']) {
-  // 'waiting' is red on the old page: the internet that came back asked again. 'expired' guards an existing behaviour.
+for (const state of ['expired', 'waiting', 'given']) {
+  // 'waiting' is red on the old page: the internet that came back asked again. The other two guard an existing behaviour.
   test(`R-1329 page, phone: a real late answer ("${state}") is final: "Time ran out", and a return asks nothing more`, async ({ page }) => {
     const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? state : 'waiting') });
     await waInFront(page, true);
@@ -596,6 +598,28 @@ for (const state of ['expired', 'waiting']) {
     await wait(page, 10_000);
     expect(asks).toHaveLength(before + 1);
     await expect(page.locator('#phone-err')).toHaveText(TIME_OUT);
+  });
+}
+
+for (const start of ['ok', 'lost']) {
+  // Old page: a code for the first number came up; a person who sent it never got the green tick (the numbers differ).
+  test(`R-1329 page, phone: another number is typed while the start hangs (${start === 'ok' ? 'then a code comes' : 'then no internet'}): nothing shows for the old number, the next tap is for the new one`, async ({ page }) => {
+    const slow = gate();
+    await page.setViewportSize(HIS_PHONE);
+    const { asks, started } = await servePage(page, GYM, { answer: () => 'waiting', startAnswer: (n) => (n === 1 ? slow.promise : 'ok') });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await page.locator('#phone').fill('90000 77001');
+    await page.locator('#verify').click();
+    await expect.poll(() => started.length).toBe(1);
+    await page.locator('#phone').fill('90000 77002');
+    slow.open(start);
+    await expect(page.locator('#verify')).toBeEnabled(); // the page has read the answer
+    await expect(page.locator('#wa')).toBeHidden();
+    await expect(page.locator('#phone-err')).toBeHidden();
+    expect(asks, 'no question about a code nobody sees').toHaveLength(0);
+    await page.locator('#verify').click();
+    await see(page.locator('#wa'));
+    expect(started.map((b) => b.phone)).toEqual(['9000077001', '9000077002']);
   });
 }
 

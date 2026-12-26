@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A verification that arrived in time counts for 17 minutes
-The server SHALL give the proof to the holder of the id until 17 minutes after the message arrived (10 minutes for a new PIN). With the 10-minute job on time it SHALL hold neither the number nor the proof more than 30 minutes after the message arrived.
+The server SHALL give the first proof to the holder of the id until 17 minutes after the message arrived (10 minutes for a new PIN), and the same proof again for 2 minutes after that. With the 10-minute job on time it SHALL hold neither the number nor the proof more than 30 minutes after the message arrived.
 
 #### Scenario: back after 16 minutes
 - **WHEN** the message arrived and the first question comes 16 minutes later
@@ -76,6 +76,10 @@ The page SHALL ask when the code's 10 minutes are over. After a real answer it S
 #### Scenario: a start that is not wanted any more
 - **WHEN** a new start hangs on a phone, the owner taps "Use a different number", and then the start answers
 - **THEN** WhatsApp does not open, and the screen does not change
+
+#### Scenario: join page, another number while a start hangs
+- **WHEN** a new start hangs, the person types another number, and then the start answers
+- **THEN** the page shows no code and no error for the old number, and the next tap verifies the new number
 
 #### Scenario: join page, a new code after "Time ran out"
 - **WHEN** "Time ran out" shows while a new start is on its way, and the start succeeds
