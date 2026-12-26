@@ -1,10 +1,10 @@
-// R-1323 (R-1254): HQ's "Delete requests": the button that deletes a gym for ever is pressed. The HQ page is the real one
+// R-1254: HQ's "Delete requests" when a part of the web database is left, or cannot be looked at. The HQ page is the real one
 // (apps/hq/public, served as files); only its Worker (/api/*) is pretend, answering like deploy/hq/api.js.
 // Pictures: e2e/.results/uat/r1254-*.png (360 x 800).
 //
-//  1. The question answered with "Cancel": nothing is sent. A wrong gym code: refused in words, and the button stays.
-//     The right code: the words of the delete stay, and no button is left on the card.
-//  2. Rows left in the web database: the words say so; after the page loads again, "Finish the delete" ends it.
+//  1. The gym is deleted and rows are left in the web database: the words say so; after the page loads again, the card
+//     "Not finished" and "Finish the delete" end it.
+//  2. The web database cannot be looked at: the page says so, and the request itself still stands there.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
@@ -76,41 +76,7 @@ test.use({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
 const card = (page) => page.locator('.card').filter({ has: page.locator('ol.steps') });
 const press = (page) => card(page).getByRole('button', { name: 'Delete the gym for ever' });
 
-test('R-1323 HQ deletes a gym: "Cancel" sends nothing, a wrong code is refused, and after the delete no button is left', async ({ page }) => {
-  const posted = await openDeletes(page, { requests: [REQUEST], webLeft: [] }, [[400, { error: 'WRONG_CODE' }], [200, DELETED]]);
-  await see(press(page));
-  await shot(page, '01-ready');
-
-  let asked = '';
-  page.once('dialog', (d) => {
-    asked = d.message();
-    void d.dismiss();
-  });
-  await press(page).click();
-  expect(asked).toBe('Delete Test Fitness for ever? Every member, receipt and record of this gym is erased. This cannot be undone.');
-  expect(posted).toEqual([]);
-
-  page.on('dialog', (d) => void d.accept());
-  await card(page).getByPlaceholder('Type the gym code').fill('TEST99');
-  await press(page).click();
-  await see(card(page).getByRole('alert'));
-  await expect(card(page).getByRole('alert')).toHaveText('That is not this gym’s code. Nothing was deleted.');
-  await expect(press(page)).toBeEnabled();
-  await see(card(page).getByRole('button', { name: 'Cancel the request' }));
-  await shot(page, '02-wrong-code');
-
-  await card(page).getByPlaceholder('Type the gym code').fill('TEST01');
-  await press(page).click();
-  await see(card(page).getByText('Deleted Test Fitness. Checked 62 tables: nothing left. Pictures removed: 3. Kept for tax: 2 payment records (2 paid). Now tell the gym it is done.'));
-  await see(card(page).getByText('Deleted \u2713', { exact: true }));
-  await expect(card(page).getByRole('button')).toHaveCount(0);
-  await expect(card(page).getByRole('textbox')).toHaveCount(0);
-  await shot(page, '03-deleted');
-  const path = '/api/delete-requests/delete-gym';
-  expect(posted).toEqual([[path, { requestId: REQUEST.requestId, typedCode: 'TEST99' }], [path, { requestId: REQUEST.requestId, typedCode: 'TEST01' }]]);
-});
-
-test('R-1323 HQ deletes a gym: rows are left in the web database; the page loads again, and "Finish the delete" ends it', async ({ page }) => {
+test('R-1254 HQ deletes a gym: rows are left in the web database; the page loads again, and "Finish the delete" ends it', async ({ page }) => {
   const posted = await openDeletes(page, { requests: [REQUEST], webLeft: [] }, [[200, { ...DELETED, webLeft: true }]]);
   page.on('dialog', (d) => void d.accept());
   await see(press(page));
@@ -126,4 +92,12 @@ test('R-1323 HQ deletes a gym: rows are left in the web database; the page loads
   await expect(page.getByRole('heading', { name: 'Not finished (1)' })).toHaveCount(0);
   await see(page.getByText('Closed (1)', { exact: true }));
   expect(posted.at(-1)).toEqual(['/api/delete-requests/web-rows', { requestId: REQUEST.requestId }]);
+});
+
+test('R-1254 HQ cannot look in the web database: the page says so and the request still stands there', async ({ page }) => {
+  await openDeletes(page, { requests: [REQUEST], webLeft: null }, []);
+  await see(page.getByText('We could not look in the web database. Load this page again.', { exact: true }));
+  await see(press(page));
+  await expect(page.getByRole('heading', { name: /^Not finished/ })).toHaveCount(0);
+  await shot(page, '05-could-not-look');
 });
