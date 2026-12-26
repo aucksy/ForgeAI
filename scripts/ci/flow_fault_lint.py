@@ -70,6 +70,11 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    slow machine closes the app first. Put a pause of 5 s before the restart, or say what on the screen
                    proves the save in '# saved-by: <reason>' right above the link.
 
+  early-swipe      (R-1334, TF-444, run 51879628308) a scrollUntilVisible right after the tap on "Start training", the
+                   last tap of the setup. On a slow machine the next page is not drawn yet, so the look swipes, and the
+                   page comes up already moved down: what stands at its top is out of sight for the next steps. Wait
+                   for the page first (extendedWaitUntil on its first words), then look down. No waiver.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -1070,6 +1075,23 @@ def save_hurries(cmds, lines, file):
     return out
 
 
+# ------------------------------------------------------------------ early-swipe
+
+SETUP_END = re.compile(r"Start training|welcome-screen-start")
+
+
+def early_swipes(cmds, file):
+    out = []
+    for c, d in zip(cmds, cmds[1:]):
+        if c.name != "tapOn" or d.name != "scrollUntilVisible":
+            continue
+        t = c.val.get("text") or c.val.get("id") or "" if isinstance(c.val, dict) else c.val or ""
+        if SETUP_END.search(str(t)):
+            out.append(f"{file}:{d.line}: early-swipe: this look swipes before the page after the setup is drawn, and the "
+                       f"top of the page is then out of sight. Wait for the page first (extendedWaitUntil), then look down")
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1084,6 +1106,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += inside_links(cmds, lines, file)
     out += centre_hurries(cmds, file)
     out += save_hurries(cmds, lines, file)
+    out += early_swipes(cmds, file)
     return out
 
 
@@ -1117,7 +1140,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry, early-swipe)")
     return 0
 
 

@@ -514,6 +514,26 @@ _VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible:
 _PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
 
 
+
+class EarlySwipe(unittest.TestCase):
+    """TF-444: the look after the last setup tap swiped before the next page was drawn."""
+
+    TAP = '- tapOn: "^Start training$"\n'
+    LOOK = '- scrollUntilVisible:\n    element: "Start empty workout"\n    timeout: 15000\n    optional: true\n'
+
+    def found(self, body):
+        return F.early_swipes(F.parse(HEAD + body), "f.yaml")
+
+    def test_the_real_step_of_tf_444_fails(self):
+        self.assertEqual(len(self.found(self.TAP + self.LOOK)), 1)
+        self.assertEqual(len(self.found('- tapOn:\n    id: "welcome-screen-start"\n' + self.LOOK)), 1)
+
+    def test_a_wait_for_the_page_first_passes(self):
+        self.assertEqual(self.found(self.TAP + '- extendedWaitUntil:\n    visible: "^Profile$"\n    timeout: 30000\n' + self.LOOK), [])
+
+    def test_a_look_after_another_tap_passes(self):
+        self.assertEqual(self.found('- tapOn: "^Next$"\n' + self.LOOK), [])
+
 class SaveHurry(unittest.TestCase):
     """TF-442: the app was closed 0.3 s after a link that saves two video links, so the first page had no video row."""
 
