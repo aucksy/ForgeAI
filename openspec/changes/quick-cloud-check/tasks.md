@@ -36,6 +36,7 @@
 ## 5. The gym panel too (question 17, 26 Dec 2026)
 
 - [x] 5.1 `scripts/ci/prepush_fast.py` PANEL, needs_panel, --cloud-panel; `.github/workflows/quick-check.yml` step "Typecheck (gym panel)". Reason: runs 51862726031 and 51870917962 stopped for this and cost 52 minutes. Proof: test_quick_check.py, 3 new tests
-- [ ] 5.2 One real try of each kind on check/: the commit of run 51870917962 with this change must be red at the typecheck; a push without panel files must skip it. Write both run ids here
+- [x] 5.3 The same workflow, step "Unit tests (gym panel)" (Websites, 26 Dec 2026: 2 red unit tests in 4618c698f showed only in a big run). The job may take 18 minutes. Proof: test_quick_check.py
+- [ ] 5.2 Two real tries of `.github/workflows/quick-check.yml` on check/: (a) commit f8cf6d2e6 (the red one of run 51870917962) plus this change, on check/quick-panel-bad: red at "Typecheck (gym panel)"; (b) this branch, no panel file changed: both panel steps are skipped and the job is green. Proof: both run ids, written on this line
 
 ## Open from build
