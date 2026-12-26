@@ -102,11 +102,26 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
-    // R-1329, the first panel deploy after the night version of 26 Dec 2026. If it goes out on a later day, this id becomes that day. Words: member-words.
+    // R-1329, the first panel deploy after the night version of 26 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
+    // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-27',
     lines: [
       {
         text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+      {
+        text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+      {
+        text: 'Your first 2 personal messages a day to a member, like “Well done”, no longer use up your gym’s 10 messages a day, and they show on the member’s phone.',
+      },
+      {
+        text: 'Every challenge winner now gets a notification on their phone.',
+      },
+      {
+        text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
       },
     ],
   },

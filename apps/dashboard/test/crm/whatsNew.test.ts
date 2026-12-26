@@ -261,12 +261,18 @@ it('the updates stand newest first, one per deploy', () => {
 });
 
 describe('the first deploy after 26 Dec 2026 (R-1329: back late from WhatsApp)', () => {
-  it('stands on top with one line, and never says "check" for WhatsApp', () => {
+  it('stands on top with its line first, and never says "check" for WhatsApp', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-27');
-    expect(entry.lines).toHaveLength(1);
+    expect(entry.lines).toHaveLength(5);
     expect(entry.lines[0].text).toContain('verify your number with WhatsApp and come back a few minutes late');
     expect(entry.lines[0].text).not.toMatch(/check/i);
+  });
+
+  it('then the lines that the deploy of 25 Dec forgot (R-1253, R-1251, R-1250), with their buttons', () => {
+    const lines = ADMIN_NEWS[0].lines.slice(1);
+    for (const [i, fact] of ['a WhatsApp button for members without the app', 'first 2 personal messages a day', 'Every challenge winner', 'exactly which looks at your records'].entries()) expect(lines[i].text, fact).toContain(fact);
+    expect(lines.map((l) => l.go?.path ?? null)).toEqual(['/messages', null, null, '/feedback']);
   });
 });
 
