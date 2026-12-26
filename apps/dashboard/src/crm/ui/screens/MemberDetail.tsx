@@ -26,6 +26,7 @@ import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../..
 import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
+import { GUARDIAN_WORDS, isUnder18 } from '../../logic/guardian';
 import { memberBatch } from '../../logic/batches';
 import { methodLabel, savedPaymentWords } from '../../logic/payments';
 import {
@@ -59,7 +60,6 @@ import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
-import { WorkoutCodeCheckSheet } from '../WorkoutCodeCheckSheet';
 import { memberCardFacts } from '../../logic/memberCard';
 import { plansForMember, withoutMember } from '../../logic/workoutPlans';
 import { NOT_ONLINE_YET, SendPlanSheet, WorkoutPlanSheet } from './WorkoutPlans';
@@ -161,9 +161,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [movingStart, setMovingStart] = useState<Membership | null>(null);
   /** R-893 G5: the plan whose pay-by day is being set or moved. */
   const [movingDue, setMovingDue] = useState<Membership | null>(null);
-  // #49 step 1: the workout offer's claim code, and a reward given from it (opens on Gift, 3 days).
-  const [checkingCode, setCheckingCode] = useState(false);
-  const [rewardDays, setRewardDays] = useState<number | undefined>(undefined);
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // R-995 item 1: right after the one form sold a plan, the Saved screen shows first (until "Open {name}’s page").
@@ -561,6 +558,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                   {/* R-1186: the next plan is booked, after any gap; the last day above stays true. */}
                   {view.renewsOn && ` · renewed, starts ${formatDay(view.renewsOn)}`}
                 </>
+              ) : view.state === 'cancelled' ? (
+                t('Their plan was cancelled. They have no plan now.')
               ) : (
                 'No membership yet.'
               )}
@@ -590,7 +589,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       <Grid min={150}>
         <StatTile
           label="Dues"
-          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : '—'}
+          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : passCompany ? '—' : formatINR(0)}
           tone={view.dueNowP > 0 ? 'warn' : undefined}
           sub={
             view.dueNowP > 0
@@ -661,11 +660,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <Card style={{ marginBottom: space.lg }}>
           <SectionTitle>Training pattern</SectionTitle>
           <AttendanceStrip profile={profile} today={today} />
-          <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={() => setCheckingCode(true)}>
-              Check workout code
-            </Button>
-          </div>
         </Card>
       )}
 
@@ -791,6 +785,13 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           <Detail label="Mobile" value={formatPhone(member.phone)} />
           <Detail label="Email" value={member.email} />
           <Detail label="Date of birth" value={member.dateOfBirth ? formatDay(member.dateOfBirth) : null} />
+          {/* R-1244: a member under 18: who agreed and when, or that nobody was asked yet. */}
+          {isUnder18(member.dateOfBirth, today) && (
+            <Detail
+              label={t(GUARDIAN_WORDS.pageLabel)}
+              value={member.guardian ? t(GUARDIAN_WORDS.pageYes, { name: member.guardian.name, day: formatDay(member.guardian.on) }) : t(GUARDIAN_WORDS.pageEmpty)}
+            />
+          )}
           <Detail label="Address" value={member.address} />
           <Detail
             label="Emergency contact"
@@ -926,28 +927,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       {extending && (
         <ExtendMembershipSheet
           membership={extending}
-          gift={rewardDays}
-          onClose={() => {
-            setExtending(null);
-            setRewardDays(undefined);
-          }}
+          onClose={() => setExtending(null)}
           onDone={(days) => flash(`Plan moved ${countOf(days, 'day')} later.`)}
-        />
-      )}
-      {checkingCode && (
-        <WorkoutCodeCheckSheet
-          visits={memberVisits}
-          today={today}
-          onGive={
-            canFreeze && extendTarget
-              ? () => {
-                  setCheckingCode(false);
-                  setRewardDays(3);
-                  setExtending(extendTarget);
-                }
-              : undefined
-          }
-          onClose={() => setCheckingCode(false)}
         />
       )}
       {voiding && (

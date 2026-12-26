@@ -1,0 +1,87 @@
+{
+  "id": "R-1263",
+  "title": "When the AI service stops, HQ tells Aakash by email, alert and one red line",
+  "lane": "standard",
+  "family": "a service that we depend on stops, and the owner is told",
+  "findings": [
+    "D-06"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/hq-storage-line-uat.spec.mjs",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/hq/aiAlarm.js",
+    "deploy/hq/aiAlarm.test.mjs",
+    "deploy/hq/api.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/panel/aiService.js",
+    "deploy/panel/aiService.test.mjs",
+    "deploy/panel/assist.js",
+    "deploy/panel/assist.test.mjs",
+    "deploy/panel/help.js",
+    "deploy/panel/worker.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1263.json",
+    "docs/system-map/entities.json",
+    "docs/system-map/features.json",
+    "openspec/changes/ai-stop-is-told"
+  ],
+  "screens": [
+    "HQ: Needs you",
+    "HQ: the red bar on every page"
+  ],
+  "neighbour_screens": [
+    "Help and feedback",
+    "AI Assistant"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "servers and HQ only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/ai-stop-is-told/proposal.md, Mentor view and Out of scope: it uses the rules of the WhatsApp alarm"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/ai-stop-is-told/design.md, A to C; one more line in the form of the WhatsApp line"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/ai-stop-is-told/review.md: a fresh critic, 25 Dec 2026, 12 finds, all repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Not first: the tests were written after the code, in the same change. To show that they can fail, the rules were then broken on purpose one at a time, and a test went red for each. deploy/panel/aiService.test.mjs (14), deploy/hq/aiAlarm.test.mjs (24), one test each in apps/hq/test/logic.test.mjs and deploy/hq/hq.test.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the code, 25 Dec 2026: no find in this change. Pictures read in runs 51754159910 and 51760180570.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/ai-stop-is-told/verify.md: 33 PASS"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

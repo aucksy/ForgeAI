@@ -2,7 +2,7 @@
 // Every network call is a stand-in: Google, Cloudflare Access, Supabase and GitHub are never reached.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
@@ -28,9 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, deleteMail, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, claimPushTo, putBackPushTo, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, deleteMail, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, claimPushTo, putBackPushTo, listFeedback, MAX_TEAM_REPLIES, GYM_ROWS, deleteGymRows, gymsWithRows } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { actionWords, afterReply, replyWords, aiCostRows, callRequest, cleanupLines, mailOf, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
+import { actionWords, afterReply, replyWords, aiCostRows, callRequest, cleanupLines, mailOf, needsLines, needsRose, needsTotal, deletedWords } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -542,6 +542,15 @@ test('needs: says how WhatsApp is, from the two alarm entries', async () => {
   assert.equal('whatsapp' in (await (await api('GET', '/api/needs', null, env(), net)).json()), false);
 });
 
+// R-1263: the AI alarm's state goes to the page too; nothing while the AI works.
+test('needs: says that the AI stopped, from the alarm entry', async () => {
+  const net = fakeNet({ db: { hq_gyms: [] } });
+  const kept = { 'alarm/ai-down': { badSince: Date.UTC(2026, 11, 25, 5, 24), why: 'help:credit', badRuns: 2, told: true } };
+  const needs = async (BACKUP) => (await api('GET', '/api/needs', null, env({ BACKUP }), net)).json();
+  assert.deepEqual((await needs({ get: async (k) => kept[k] ?? null })).ai, { why: 'help:credit', since: '2026-12-25T05:24:00.000Z' });
+  assert.equal('ai' in (await needs({ get: async () => null })), false);
+});
+
 // ------------------------------------------------------------------ payments to MettleUp (0060, T79)
 test('payments: before 0060 the page is told it needs the update; after it, list, confirm and reject go to the database', async () => {
   const before = fakeNet({ dbMissing: ['hq_mettleup_payments', 'hq_payment_details', 'hq_mettleup_payments_waiting'], db: { hq_gyms: [] } });
@@ -647,6 +656,8 @@ function d1(files = ['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql',
   }
   const stmt = (sql, args) => db.prepare(sql);
   const wrap = (sql, args = []) => ({
+    // One statement of a batch, as D1 answers it.
+    inBatch: () => (/^\s*SELECT/i.test(sql) ? { results: stmt(sql).all(...args), meta: { changes: 0 } } : { results: [], meta: { changes: Number(stmt(sql).run(...args).changes) } }),
     all: async () => ({ results: stmt(sql).all(...args) }),
     first: async () => stmt(sql).get(...args) ?? null,
     run: async () => {
@@ -654,7 +665,19 @@ function d1(files = ['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql',
       return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
     },
   });
-  return { raw: db, prepare: (sql) => ({ ...wrap(sql), bind: (...args) => wrap(sql, args) }) };
+  // D1 runs a batch as one transaction: a fault undoes all of it.
+  const batch = async (list) => {
+    db.exec('BEGIN');
+    try {
+      const out = list.map((s) => s.inBatch());
+      db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  return { raw: db, batch, prepare: (sql) => ({ ...wrap(sql), bind: (...args) => wrap(sql, args) }) };
 }
 
 test('D1: AI use, cost, limits, delete requests in feedback, statuses', { skip: !sqlite && 'no node:sqlite here' }, async () => {
@@ -1714,4 +1737,193 @@ test('storage line: whatever the check does, the pop-ups of that minute still go
     assert.equal(seen.system, 1);
     assert.equal(seen.max[0], without.max[0] - 1, 'the check is counted in the run');
   }
+});
+
+// ------------------------------------------------------------------ the web database is part of deleting a gym (R-1254)
+const PANEL_SQL = new URL('../panel/migrations/', import.meta.url);
+const panelFiles = () => readdirSync(PANEL_SQL).filter((f) => f.endsWith('.sql')).sort();
+
+test('R-1254: each table of the web database with a gym in it has a rule', () => {
+  const rules = { gym_id: GYM_ROWS.byGym, request_id: GYM_ROWS.byRequest, gym: Object.keys(GYM_ROWS.kept) };
+  const seen = [];
+  const noRule = [];
+  for (const f of panelFiles()) {
+    const sql = readFileSync(new URL(f, PANEL_SQL), 'utf8').replace(/--.*$/gm, '');
+    for (const [, table, columns] of sql.matchAll(/CREATE TABLE(?: IF NOT EXISTS)?\s+"?(\w+)"?\s*\(([\s\S]*?)\)\s*;/gi)) {
+      const column = ['gym_id', 'request_id', 'gym'].find((c) => new RegExp(`(?:^|,)\\s*${c}\\s`, 'm').test(columns));
+      if (!column) continue;
+      seen.push(table);
+      if (!rules[column].includes(table)) noRule.push(`${table}.${column} (${f})`);
+    }
+    // A gym column that is added later needs a rule too.
+    for (const [, table, column] of sql.matchAll(/ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(gym_id|request_id|gym)\s/gi)) {
+      seen.push(table);
+      if (!rules[column.toLowerCase()].includes(table)) noRule.push(`${table}.${column} (${f})`);
+    }
+  }
+  assert.deepEqual(noRule, [], 'give the table a rule in GYM_ROWS (deploy/hq/web.js): what happens to it when a gym is deleted?');
+  assert.deepEqual([...new Set(seen)].sort(), [...GYM_ROWS.byGym, ...GYM_ROWS.byRequest, ...Object.keys(GYM_ROWS.kept)].sort(), 'the reader sees each table that has a rule');
+});
+
+const GYM_2 = '99999999-2222-4333-8444-555555555555';
+const REQ = 'aaaaaaaa-2222-4333-8444-555555555555';
+const goneRequest = (extra = {}) => ({ requestId: REQ, kind: 'gym', gymId: GYM, gymName: 'Iron', joinCode: 'ABC123', doneAt: '2027-01-15T08:00:00Z', cancelledAt: null, gymExists: false, ...extra });
+const DELETED = { deleted: true, gymId: GYM, gymName: 'Iron', joinCode: 'ABC123', files: [], tablesChecked: 30, paymentsKept: { paid: 0, notChecked: 0, givenBack: 0 } };
+const openRequest = () => goneRequest({ doneAt: null, gymExists: true });
+
+/** Two gyms with a row in each table, and one feedback message and one website form. */
+function webWithTwoGyms() {
+  const web = d1(panelFiles());
+  for (const [g, n] of [[GYM, 1], [GYM_2, 2]]) {
+    web.raw.exec(`
+      INSERT INTO pay_connections (gym_id, provider, creds, hook, connected_at, updated_at) VALUES ('${g}', 'razorpay', 'sealed', 'hook${n}', 'x', 'x');
+      INSERT INTO pay_requests (id, gym_id, kind, amount_p, created_at) VALUES ('pr_${n}', '${g}', 'fee', 100, 'x');
+      INSERT INTO pay_events (provider, payment_id, request_id, at) VALUES ('razorpay', 'pay_${n}', 'pr_${n}', 'x');
+      INSERT INTO pay_said (request_id, at) VALUES ('pr_${n}', 'x');
+      INSERT INTO pay_link_holds (request_id, until) VALUES ('pr_${n}', 'x');
+      INSERT INTO pay_gyms (gym_id, updated_at) VALUES ('${g}', 'x');
+      INSERT INTO pay_switches (gym_id, updated_at) VALUES ('${g}', 'x');
+      INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES ('2027-01-15', '${g}', 'assist', 1);
+      INSERT INTO ai_limits (gym_id, per_day) VALUES ('${g}', 5);
+      INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('${g}', 5, 5, 'x');
+      INSERT INTO once_keys (scope, gym_id, actor, key, at) VALUES ('s', '${g}', 'a', 'k', 'x');`);
+  }
+  web.raw.exec("INSERT INTO feedback (at, source, text, gym) VALUES ('x', 'member', 'Q', 'ABC123'); INSERT INTO leads (at, phone, gym, city) VALUES ('x', '9800000001', 'Iron', '')");
+  return web;
+}
+const rowsLeft = (web) => Object.fromEntries([...GYM_ROWS.byRequest, ...GYM_ROWS.byGym].map((t) => [t, web.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n]));
+const each = (n) => Object.fromEntries([...GYM_ROWS.byRequest, ...GYM_ROWS.byGym].map((t) => [t, n]));
+const logged = (net) => net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body).p_action);
+
+test('R-1254: the web database is part of deleting a gym', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = webWithTwoGyms();
+  assert.deepEqual(rowsLeft(web), each(2));
+  const net = fakeNet({ db: { hq_delete_requests: [openRequest()], hq_delete_gym: DELETED } });
+  const body = await (await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), net)).json();
+  assert.equal(body.webLeft, false);
+  assert.deepEqual(rowsLeft(web), each(1), 'one row of the other gym stays in each table');
+  assert.deepEqual(await gymsWithRows(web, [{ gymId: GYM, joinCode: 'ABC123' }, { gymId: GYM_2, joinCode: 'XYZ789' }]), [GYM_2]);
+  assert.equal(web.raw.prepare('SELECT request_id FROM pay_events').get().request_id, 'pr_2');
+  assert.equal(web.raw.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, 1, 'a message has its own time');
+  assert.equal(web.raw.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 1, 'the website form has its own time');
+  assert.deepEqual(logged(net), [], 'the database wrote the line of the delete itself');
+  // Still works: a gym with no row there, and the same gym once more.
+  assert.equal(await deleteGymRows(web, GYM), 0);
+  assert.deepEqual(rowsLeft(web), each(1));
+});
+
+test('R-1254: a table that is not there yet does not stop the others', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = webWithTwoGyms();
+  web.raw.exec('DROP TABLE once_keys; DROP TABLE pay_link_holds');
+  assert.equal(await deleteGymRows(web, GYM), 9);
+  assert.deepEqual(await gymsWithRows(web, [{ gymId: GYM, joinCode: 'ABC123' }]), []);
+  assert.equal(await deleteGymRows(d1(['0001_feedback.sql']), GYM), 0);
+});
+
+test('R-1254: a refused delete touches no web row', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = webWithTwoGyms();
+  const net = fakeNet({ db: { hq_delete_requests: [openRequest()] }, dbFail: { hq_delete_gym: 'WRONG_CODE' } });
+  const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'NOPE00' }, env({ WEB: web }), net);
+  assert.deepEqual(await res.json(), { error: 'WRONG_CODE' });
+  assert.deepEqual(rowsLeft(web), each(2));
+  assert.deepEqual(logged(net), ['delete_gym_refused']);
+  // A database without 0201 has no function with the fourth value: nothing is deleted, and it is no refusal.
+  const old = fakeNet({ dbMissing: ['hq_delete_gym'] });
+  assert.deepEqual(await (await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), old)).json(), { error: 'DELETE_NOT_READY' });
+  assert.equal(JSON.parse(old.rpcCalls('hq_delete_gym')[0].init.body).p_keep_payments, true, 'each call says that the payments stay');
+  assert.deepEqual(rowsLeft(web), each(2));
+  assert.deepEqual(logged(old), []);
+});
+
+test('R-1254: the web part fails, HQ knows it, and the second try finishes it', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = webWithTwoGyms();
+  // The last table refuses: the whole batch is undone, so no payment row is half deleted.
+  web.raw.exec("CREATE TRIGGER stop_it BEFORE DELETE ON once_keys BEGIN SELECT RAISE(ABORT, 'no'); END");
+  const net = fakeNet({ db: { hq_delete_requests: [openRequest()], hq_delete_gym: DELETED } });
+  const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), net);
+  const body = await res.json();
+  assert.equal(res.status, 200, 'the gym is deleted, and that cannot be undone');
+  assert.deepEqual([body.deleted, body.webLeft], [true, true]);
+  assert.deepEqual(rowsLeft(web), each(2));
+  assert.deepEqual(logged(net), ['delete_gym_web_left']);
+  assert.equal(JSON.parse(net.rpcCalls('hq_log')[0].init.body).p_reason, 'Iron (ABC123)', 'the Log names the gym');
+
+  // The page shows the card; a delete with nothing left and a request for one member have none.
+  const others = [goneRequest({ requestId: GYM_2, gymId: REQ }), goneRequest({ requestId: GYM, kind: 'member', gymId: GYM_2, gymExists: true })];
+  const later = fakeNet({ db: { hq_delete_requests: [goneRequest(), ...others] } });
+  const list = async (w) => (await (await api('GET', '/api/delete-requests', null, env({ WEB: w }), later)).json());
+  assert.deepEqual((await list(web)).webLeft, [REQ]);
+  const broken = await list({ prepare: () => { throw new Error('down'); } });
+  assert.deepEqual([broken.webLeft, broken.requests.length], [null, 3], 'could not look is not "nothing left"');
+
+  // A second fault says "not saved"; then it works, also two times.
+  const again = () => api('POST', '/api/delete-requests/web-rows', { requestId: REQ }, env({ WEB: web }), later);
+  assert.equal((await again()).status, 503);
+  assert.deepEqual(logged(later), ['delete_gym_web_again', 'delete_gym_web_again_not_saved']);
+  web.raw.exec('DROP TRIGGER stop_it');
+  assert.deepEqual(await (await again()).json(), { ok: true, removed: 11 });
+  assert.deepEqual((await list(web)).webLeft, []);
+  assert.deepEqual(await (await again()).json(), { ok: true, removed: 0 });
+  assert.deepEqual(rowsLeft(web), each(1));
+});
+
+test('R-1254: a lost answer is not a refusal: HQ looks again and goes on, or says that it is not sure', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const run = async (requests) => {
+    const web = webWithTwoGyms();
+    const net = fakeNet({ db: { hq_delete_requests: requests } });
+    const fetchImpl = (u, init) => (/\/hq_delete_gym$/.test(String(u)) ? Promise.reject(new Error('reset')) : net.fetchImpl(u, init));
+    const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), { fetchImpl });
+    return { web, net, status: res.status, body: await res.json() };
+  };
+  const gone = await run([goneRequest()]);
+  assert.deepEqual([gone.status, gone.body.answerLost, gone.body.webLeft, gone.body.gymName], [200, true, false, 'Iron']);
+  assert.deepEqual(rowsLeft(gone.web), each(1));
+  assert.deepEqual(logged(gone.net), ['delete_gym_answer_lost']);
+  assert.match(deletedWords(gone.body).words, /pictures were not checked/);
+  const there = await run([openRequest()]);
+  assert.deepEqual([there.status, there.body], [503, { error: 'DELETE_UNSURE' }]);
+  assert.deepEqual(rowsLeft(there.web), each(2));
+  assert.deepEqual(logged(there.net), [], 'no line says "refused"');
+});
+
+test('R-1254: a website form marked "won" goes off "won" with its gym; the form of another gym stays', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(panelFiles());
+  web.raw.exec(`INSERT INTO leads (at, phone, gym, city, status, note) VALUES
+    ('x', '9800000001', 'Iron', '', 'won', 'Called | Gym made in HQ: ABC123'), ('x', '9800000002', 'Steel', '', 'won', 'Gym made in HQ: XYZ789'), ('x', '9800000003', 'Tin', '', 'won', '')`);
+  const both = [{ gymId: GYM, joinCode: 'ABC123' }, { gymId: GYM_2, joinCode: 'XYZ789' }];
+  assert.deepEqual(await gymsWithRows(web, both), [GYM, GYM_2]);
+  assert.equal(await deleteGymRows(web, GYM, 'ABC123'), 1);
+  assert.deepEqual(web.raw.prepare('SELECT status FROM leads ORDER BY id').all().map((r) => r.status), ['lost', 'won', 'won']);
+  assert.deepEqual(await gymsWithRows(web, both), [GYM_2]);
+  assert.equal(await deleteGymRows(web, GYM_2), 0, 'no code: no form is touched');
+});
+
+test('R-1254: the web part is refused for a gym that lives, an open request and an old sign-in', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = webWithTwoGyms();
+  const ask = async (requests, w = who) => {
+    const net = fakeNet({ db: { hq_delete_requests: requests } });
+    const res = await quiet(() => handleApi(new Request(`${ORIGIN}/api/delete-requests/web-rows`, { method: 'POST', body: JSON.stringify({ requestId: REQ, gymId: GYM }) }), env({ WEB: web }), w, { fetchImpl: net.fetchImpl, now: new Date(NOW * 1000) }));
+    return (await res.json()).error;
+  };
+  assert.equal(await ask([]), 'GONE');
+  assert.equal(await ask([openRequest()]), 'INVALID');
+  assert.equal(await ask([goneRequest({ gymExists: true })]), 'INVALID', 'done, but the gym lives');
+  assert.equal(await ask([goneRequest({ kind: 'member' })]), 'INVALID');
+  assert.equal(await ask([goneRequest({ doneAt: null, cancelledAt: '2027-01-15T08:00:00Z' })]), 'INVALID');
+  assert.equal(await ask([goneRequest()], { email: OWNER, authAt: NOW - FRESH_SECONDS - 5 }), 'FRESH');
+  assert.deepEqual(rowsLeft(web), each(2));
+});
+
+test('R-1254: HQ says what is done, what is kept and what is not finished', () => {
+  const res = { gymName: 'Iron', tablesChecked: 30, filesRemoved: 2, filesLeft: [], webLeft: false };
+  assert.deepEqual(deletedWords(res), { words: 'Deleted Iron. Checked 30 tables: nothing left. Pictures removed: 2. Now tell the gym it is done.', tone: 'good' });
+  assert.match(deletedWords({ ...res, paymentsKept: { paid: 1, notChecked: 0, givenBack: 0 } }).words, /Kept for tax: 1 payment record \(1 paid\)\./);
+  assert.match(deletedWords({ ...res, paymentsKept: { paid: 2, notChecked: 1, givenBack: 1 }, filesLeft: [{}] }).words, /1 pictures are left.*Kept for tax: 4 payment records \(2 paid, 1 not yet checked, 1 given back\)\./);
+  const open = deletedWords({ ...res, webLeft: true });
+  assert.equal(open.tone, 'warn');
+  assert.match(open.words, /Not finished: .*press “Finish the delete”/);
+  assert.doesNotMatch(open.words, /Now tell the gym/);
+  for (const a of ['delete_gym_answer_lost', 'delete_gym_web_left', 'delete_gym_web_again', 'delete_gym_web_again_not_saved']) assert.doesNotMatch(actionWords(a), /_/);
+  const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /'Finish the delete'[\s\S]{0,120}\/api\/delete-requests\/web-rows/);
 });

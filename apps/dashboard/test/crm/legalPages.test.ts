@@ -125,6 +125,24 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     for (const body of [en, hi]) expect(page).toContain(body.trimEnd());
   });
 
+  // R-1252 (24 Dec 2026): a second reader compared the notice and the terms with the code. These lines said too much.
+  it('R-1252: the notice and the terms say what the code does (under 18, sleep, free trial, online payment)', () => {
+    const en = src('privacy.body.html');
+    const hi = src('privacy-hi.body.html');
+    const terms = src('terms.body.html');
+    const now = en.slice(0, en.indexOf('id="changes"'));
+    const nowHi = hi.slice(0, hi.indexOf('id="hi-changes"'));
+    for (const old of ['we keep nothing', 'nothing is ever saved', 'under 6 hours']) expect(now, old).not.toContain(old);
+    for (const old of ['हम न कुछ रखते हैं', 'कभी कुछ सेव नहीं होता', '6 घंटे से कम']) expect(nowHi, old).not.toContain(old);
+    const kids = now.slice(now.indexOf('<h2 id="kids">'), now.indexOf('<h2 id="safe">'));
+    expect(kids).toContain("The gym's own records stay until the gym deletes them");
+    expect(nowHi.slice(nowHi.indexOf('<h2 id="hi-kids">'))).toContain('तब तक रहते हैं जब तक जिम उन्हें न मिटाए');
+    expect(now).toContain('If you slept under 7 hours, it suggests more sleep.');
+    expect(terms).not.toContain('Every new gym gets 3 months free.');
+    expect(terms).toContain('Each mobile number gets one free trial.');
+    expect(terms.match(/still in test mode, and no real payment is taken yet/g)).toHaveLength(2);
+  });
+
   // onboarding-signup-fixes task 3.4 (owner, 17 Dec 2026): the Apple row of "Who else gets your data" names TestFlight
   // (the iPhone test version) and what it sends us, in the English source, the Hindi source and the published page.
   it('TestFlight: the Apple row says what TestFlight sends us, in English, Hindi and the published page', () => {
@@ -147,8 +165,8 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
   it('R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages', () => {
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
     const lines: [string, string[]][] = [
-      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Last updated: 26 Dec 2026']],
-      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'आखिरी बदलाव: 26 दिसंबर 2026']],
+      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'we add up what the AI Assistant costs for all gyms of one owner', 'Last updated: 27 Dec 2026']],
+      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'एक मालिक के सभी जिम का AI Assistant का खर्च जोड़ते हैं', 'आखिरी बदलाव: 27 दिसंबर 2026']],
     ];
     for (const [body, words] of lines) for (const w of words) {
       expect(body, w).toContain(w);
@@ -197,7 +215,7 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
       expect(html, p).toContain(src(`${p}.body.html`).trimEnd());
       expect(html, p).not.toMatch(/DRAFT|TO CONFIRM|\[date|not approved/i);
       expect(html, p).not.toMatch(/<script/i);
-      expect(html, p).toContain('<p>Last updated: 13 November 2026.</p>');
+      expect(html, p).toContain(`<p>Last updated: ${p === 'refund' || p === 'about' ? '24 December' : '13 November'} 2026.</p>`); // R-1252: what the download holds
     }
     // Every legal page's menu reaches all of them.
     for (const p of ['privacy', 'terms', 'data-agreement', 'delete-account', ...pages]) {

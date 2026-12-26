@@ -1,0 +1,100 @@
+{
+  "id": "R-1156",
+  "title": "The box you type in shows above the keyboard. This part: the gym code box and its \"Next\" button, Android and iPhone",
+  "lane": "standard",
+  "family": "a text box low on a page: the keyboard covers it (iPhone) or the button under it (both phones)",
+  "findings": [
+    "openspec/changes/gym-code-box-room",
+    "iPhone run 51640519688, picture ios-r1131g-8-code-box-remembered-gym",
+    "Android pictures rel-r1131g-8 of the landing of 25 Dec 2026: the button is covered; at his settings the box too"
+  ],
+  "approved_by": "owner, 23 Dec 2026, 17:23 IST: \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\"",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1156.json",
+    "docs/OWNER-INBOX.md",
+    "openspec/changes/gym-code-box-room/**",
+    "apps/mobile/src/lib/screenBottom.ts",
+    "apps/mobile/src/components/ui/Screen.tsx",
+    "apps/mobile/src/components/ui/useAboveKeyboard.ts",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/test/components/ui/aboveKeyboard.test.ts",
+    "apps/mobile/qa/uat-gym-tab-join.yaml",
+    "apps/mobile/qa/ios-gym-tab-join.yaml"
+  ],
+  "screens": [
+    "Gym tab",
+    "Join your gym card"
+  ],
+  "neighbour_screens": [
+    "Workout tab: the body part card that scrolls into sight",
+    "My membership card",
+    "the join page after a code"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "the same code; the iPhone also gets room at the end of the page",
+    "parity": "docs/ios/PARITY.yaml",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/gym-code-box-room/design.md D3: where it reaches and where it does not"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-code-box-room/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-code-box-room/review.md: 8 finds, answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/components/ui/aboveKeyboard.test.ts, red on the old code; the old pictures 8 are the red on the phones"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "the commit that names R-1156"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "real pictures of both phones read (try-out of e3d14c913, all green: Android u1131g default 51756687267 and owner setting 51756714892, iPhone ios-r1131-gym 51756730761); a fresh first-time reader looked at the Android ones",
+      "feel_findings": [
+        {
+          "what": "The open code box has no name above it",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The box opens in the place of the link 'Type a gym code' that the member just tapped, the empty box says '6 letters or numbers', and the red line names the code again. The box has the spoken name 'Gym code'"
+        },
+        {
+          "what": "'Next' is white while the orange button asks for the phone number",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The phone number is the main way in; one orange button for each card. The keyboard's own arrow also goes on"
+        },
+        {
+          "what": "The red line is centred, the typed code starts at the left",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The help lines of this card are centred too; the red line stands directly under the box"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "PARTLY. openspec/changes/gym-code-box-room/verify.md: 5 lines OPEN on 26 Dec 2026: the end of the page after the iPhone keyboard closes, a card that comes in above the box while she types, the code box on the My membership card, and the landing round. The try-out of e3d14c913 is green on both phones (51756687267, 51756714892, iPhone 51756730761)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

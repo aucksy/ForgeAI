@@ -234,6 +234,8 @@ export class FakeServer {
     this.payServer = false;
     /** 0060 platform_payment_details as owner_pay_mettleup sends it (null = not set). Fake values only. */
     this.payTo = null;
+    /** R-1313 (0211): true = an extra branch (half price), false = the first or only one; undefined = a server without 0211. */
+    this.halfPrice = undefined;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
     /**
@@ -741,14 +743,15 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z',
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }
       case 'owner_report_mettleup_payment': {
         this.ownerOnly(args.p_key);
         const prices = { 'starter/monthly': 99900, 'starter/yearly': 999000, 'pro/monthly': 149900, 'pro/yearly': 1499000 };
-        const price = prices[`${args.p_plan}/${args.p_billing}`];
+        const list = prices[`${args.p_plan}/${args.p_billing}`];
+        const price = this.halfPrice ? Math.floor(list / 200) * 100 : list;
         const ref = String(args.p_reference ?? '').replace(/[\s-]/g, '').toUpperCase();
         if (!price) throw new Refusal('BAD_PLAN');
         if (!/^[A-Z0-9]{6,30}$/.test(ref)) throw new Refusal('BAD_REFERENCE');
@@ -1422,6 +1425,10 @@ export class FakeServer {
     await context.route('**/api/pay/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ on: false, why: 'NOT_READY' }) }),
     );
+    // R-1212: the links of the Hindi help videos (deploy/panel): none by default; help-videos-uat.spec.mjs sets them.
+    await context.route('**/api/videos', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ join: '', workout: '' }) }),
+    );
     // F187: WhatsApp codes live on the Worker too (deploy/panel/phoneCode.js): switched off by default;
     // whatsapp-code-uat.spec.mjs routes /api/phone-code/** on its page (a page route wins).
     await context.route('**/api/phone-code/**', (route) =>
@@ -1820,6 +1827,8 @@ export async function sell(page, { received, price, title = 'Sell membership', b
 /** Members list -> tap the member's card. */
 export async function openMember(page, name) {
   await open(page, 'Members');
+  // Today shows the same person on its own cards, so wait until the page in front is Members (TF-437).
+  await see(page.getByRole('heading', { level: 1, name: 'Members', exact: true }));
   await page.getByRole('main').getByRole('link', { name: new RegExp(name) }).tap();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
@@ -2055,6 +2064,19 @@ export async function runClock(page, ms) {
   await page.clock.runFor(ms);
 }
 
+/**
+ * R-1264: the page comes back to the front `minutes` from now. The panel asks our server which features are on only when its
+ * last answer is an hour old (gympage/pagesOpen.ts), so a plain focus asks nothing. Only the moment of the focus is moved: use
+ * 61 for the first switch in a test and 122 for the second.
+ */
+export const frontAfter = (page, minutes) =>
+  page.evaluate((ms) => {
+    const real = Date.now;
+    Date.now = () => real() + ms;
+    window.dispatchEvent(new Event('focus'));
+    Date.now = real;
+  }, minutes * 60_000);
+
 /** page.clock.setSystemTime (the date jumps; no timer fires), after the page settles. */
 export async function setClock(page, time) {
   await settle(page);
@@ -2113,6 +2135,65 @@ export async function browserOnlyGym(page) {
   await eraseAndStartFresh(page);
   server.reconnect();
   return server;
+}
+
+/**
+ * R-1320: the help box of the panel Worker by the rules of deploy/panel/help.js, for one pretend gym: /api/help keeps a
+ * question under its sender, /api/help/mine gives the person of the sign-in key their own questions (and moves the
+ * questions this browser proves with their secrets), /api/help/replies answers an older list. `box.attach(context)` for
+ * each phone, before it signs in. `box.answer`: the quick answer ('' = the plain thanks). `box.reply(text, words)`: HQ
+ * replies. `box.hold`: a promise the next lists wait for. `box.lists`: how many lists were given; `box.asked`: how many
+ * were asked for. `box.sent`: the bodies of /api/help.
+ */
+export function installHelpBox(server) {
+  const started = Date.now();
+  const box = { questions: [], sent: [], answer: '', hold: null, asked: 0, lists: 0, now: null };
+  const clock = () => new Date(box.now ?? NOW.getTime() + (Date.now() - started)).toISOString();
+  const item = (q, keys) => {
+    const last = q.replies.at(-1);
+    return {
+      ...(keys.includes(q.replyKey) ? { key: q.replyKey } : {}),
+      id: q.id, at: q.at, text: q.text, answer: q.answer, covered: q.answer ? 'yes' : '', helped: '',
+      reply: last?.text ?? '', replyAt: last?.at ?? '', replies: q.replies,
+    };
+  };
+  box.reply = (text, words) => {
+    const q = box.questions.find((x) => x.text === text);
+    if (!q) throw new Error(`HQ has no question "${text}"`);
+    q.replies.push({ text: words, at: clock() });
+  };
+  box.attach = async (context) => {
+    const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    await context.route('**/api/help', (route) => {
+      const b = route.request().postDataJSON();
+      box.sent.push(b);
+      const q = { id: 100 + box.questions.length, at: clock(), text: b.text, sender: b.sender, replyKey: b.replyKey, answer: box.answer, replies: [] };
+      box.questions.push(q);
+      return json(route, 201, { ok: true, id: q.id, ...(q.answer ? { answer: q.answer, ai: true, covered: true } : {}) });
+    });
+    await context.route('**/api/help/replies', (route) => {
+      const { sender, keys } = route.request().postDataJSON();
+      return json(route, 200, { items: box.questions.filter((q) => q.sender === sender && keys.includes(q.replyKey)).map((q) => item(q, keys)) });
+    });
+    await context.route('**/api/help/mine', async (route) => {
+      box.asked += 1;
+      let who;
+      try {
+        who = server.anyone(route.request().headers()['x-forge-key']);
+      } catch {
+        return json(route, 401, { error: 'Sign in again.' });
+      }
+      const person = `p-person-${String(who.staffId ?? 'owner').replace(/[^A-Za-z0-9]/g, '-')}`;
+      const { sender, keys } = route.request().postDataJSON();
+      for (const q of box.questions) if (sender && !sender.startsWith('p-') && q.sender === sender && keys.includes(q.replyKey)) q.sender = person;
+      const items = box.questions.filter((q) => q.sender === person).map((q) => item(q, keys)).reverse();
+      if (box.hold) await box.hold;
+      await json(route, 200, { sender: person, items });
+      box.lists += 1;
+      return undefined;
+    });
+  };
+  return box;
 }
 
 // ---------------------------------------------------------------- fresh eyes (14 Nov 2026): shared stand-ins

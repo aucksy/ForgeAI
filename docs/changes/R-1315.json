@@ -1,0 +1,87 @@
+{
+  "id": "R-1315",
+  "title": "On a shared computer, alerts start again when the next person of the gym signs in",
+  "lane": "standard",
+  "family": "State bound to one device: the next person on a shared computer",
+  "findings": [
+    "alerts-start-again",
+    "FN-B-alerts-panel-shop-a-01"
+  ],
+  "approved_by": "25 Dec 2026, the main chat: \"Alerts start again for the next person at the desk = A.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-alerts-reach-someone.spec.mjs",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/pushKeepAlive.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/pushKeepAlive.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1315.json",
+    "apps/dashboard/src/crm/shop/webPushApi.ts",
+    "apps/dashboard/test/crm/turnOffPush.test.ts",
+    "deploy/hq/english.test.mjs"
+  ],
+  "screens": [
+    "Staff and sign-in: the sign-out question",
+    "Settings: alerts on this device"
+  ],
+  "neighbour_screens": [
+    "Today: Needs you"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/alerts-start-again/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/alerts-start-again/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "the critic review of the R-1200 plan, 24 Dec 2026, which had this part in it"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/pushKeepAlive.test.ts, test/crm/turnOffPush.test.ts and e2e/desk-alerts-reach-someone.spec.mjs: the start by itself for the next person does not exist on the old code"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. Small test 4, run 51900757184 on fcfbbc3c8: 59 of 60 browser tests green; the last one and one database test were wrong tests, repaired in 43c5eb2d9 and 8314824f7. The whole run follows before it lands"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "pictures of run 51897008050 read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; fresh code review: no P1, its finds repaired in cff2acab2 (desk-alerts-*-next-person-on.png, desk-alerts-*-starts-again.png)",
+      "feel_findings": [
+        {
+          "screen": "Staff and sign-in: the sign-out question",
+          "what": "The new line stands under a long text and could be missed",
+          "status": "not_a_problem",
+          "why": "it is a paragraph of its own, in the same colour, and it asks nothing of the reader"
+        },
+        {
+          "screen": "Settings: alerts on this device",
+          "what": "A person who turned alerts off got them back when a colleague turned them on",
+          "status": "fixed",
+          "fix": "\"off\" is kept for each person"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "2d8ce35f6"
+  ]
+}

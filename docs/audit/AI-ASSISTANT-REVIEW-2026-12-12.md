@@ -185,3 +185,13 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
   panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
   are otherwise the same.
+- 25 Dec 2026, R-1263: after each question of Help and of the AI Assistant the server counts if the AI service answered, and why not (key,
+  credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
+  gym. No test question is sent. No new data goes to any AI.
+- 25 Dec 2026, R-1210: a card that sends the owner to the member's page now has a button to it.
+- 26 Dec 2026, R-1313: the help article "How to pay MettleUp for your gym plan" says who pays what with more than one branch. Help reads the
+  articles, so it can now answer that question. The AI's tools, the credits and what goes to the AI are the same. No new data goes to any AI.
+- 26 Dec 2026, R-1326: "Renew" and "Record a payment" under an answer open their card in the panel. The AI is not asked, no question of the day is
+  used, and the member's name does not go to the AI. The AI's tools and the credits are the same.
+- 26 Dec 2026, R-1327: all free-trial gyms of one owner number together have the one-tenth share of the monthly trial pot that one gym had. The
+  sum is kept under a coded number, without the phone number, and is removed the next month. No new data goes to any AI.

@@ -11,7 +11,8 @@
  * Owner and Staff may both import: adding members is front-desk work (auth/permissions.ts).
  */
 
-import { countOf } from '../../logic/plural';
+import { countOf, oneOrMany } from '../../logic/plural';
+import { t } from '../../lang/lang';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { csvFilename } from '../../logic/csv';
@@ -32,6 +33,7 @@ import {
   SKIP_BRANCH,
   templateCsv,
   termsPreview,
+  under18InFile,
   MAX_EXTRAS,
   usableExtras,
   type BranchRouting,
@@ -69,10 +71,10 @@ import type { CrmData, CrmSnapshot } from '../../data/adapter';
 import type { DurationUnit, Member } from '../../types';
 import { previewImportMoney } from '../../data/importPreview';
 import { pastImports, planUndo } from '../../logic/undoImport';
-import { bestSheet, readSheets, usableSheets, type SheetRows } from '../../logic/sheets';
+import { bestSheet, offerNext, readSheets, sheetKind, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
 import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
-import { t } from '../../lang/lang';
+import { saysGymFull } from '../../shop/gymFull';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
@@ -542,7 +544,10 @@ export function ImportMembersScreen() {
     setStage('done');
   };
 
-  const nextSheet = file ? file.sheets.findIndex((_, i) => i !== file.sheet && !importedSheets.includes(i)) : -1;
+  // Only the last screen offers it, so the numbers of big sheets are not counted at every tap before.
+  const nextSheet = file && stage === 'done' ? file.sheets.findIndex((sh, i) => i !== file.sheet && !importedSheets.includes(i) && offerNext(sh)) : -1;
+  /** R-1210: the open sheet is a list of people who are not members, by its name. */
+  const otherList = file !== null && sheetKind(file.sheets[file.sheet]?.name ?? '') === 'outside';
 
   const startOver = () => {
     setFile(null);
@@ -636,8 +641,13 @@ export function ImportMembersScreen() {
           <Card style={{ marginBottom: space.lg }}>
             <SectionTitle>Which column is which</SectionTitle>
             <p style={muted}>
-              {`${file.name}${file.sheets.length > 1 ? `, sheet "${file.sheets[file.sheet]?.name ?? ''}"${file.auto ? ' (it looks most like a member list)' : ''}` : ''}. We matched them from the column names and what is in them. Change any that are wrong.`}
+              {`${file.name}${file.sheets.length > 1 ? `, sheet "${file.sheets[file.sheet]?.name ?? ''}"${file.auto && !otherList ? ' (it looks most like a member list)' : ''}` : ''}. We matched them from the column names and what is in them. Change any that are wrong.`}
             </p>
+            {otherList && (
+              <p role="note" data-testid="import-other-list" style={{ ...muted, color: color.warning, marginTop: space.sm }}>
+                {t('This sheet looks like another list, not your members. Everybody you add from it becomes a member.')}
+              </p>
+            )}
             {file.sheets.length > 1 && (
               <SelectField
                 label="Sheet"
@@ -755,6 +765,7 @@ export function ImportMembersScreen() {
             setDupMode={setDupMode}
             plansToo={role === 'owner' && termsPreview(plan.rows).members > 0}
             branchOf={multi ? branchName : null}
+            today={today}
           />
 
           <RowsToCheck
@@ -856,6 +867,7 @@ function Review({
   setDupMode,
   plansToo,
   branchOf,
+  today,
 }: {
   rows: ImportRow[];
   counts: { add: number; duplicate: number; problem: number };
@@ -869,7 +881,9 @@ function Review({
   plansToo: boolean;
   /** #41: a gym with several branches: each row says where it goes. */
   branchOf: ((gymId: string) => string) | null;
+  today: string;
 }) {
+  const children = under18InFile(rows, dupMode, today);
   const totals = notMembers.filter((r) => r.why === 'total').map((r) => r.rowNumber);
   const strays = notMembers.filter((r) => r.why === 'stray').map((r) => r.rowNumber);
   const inGym = rows.filter((r) => r.existing !== null).length;
@@ -937,6 +951,18 @@ function Review({
           ]}
         />
       </div>
+
+      {/* R-1244: said, never refused: the desk asks after the import. */}
+      {children > 0 && (
+        <p data-testid="import-under-18" style={{ ...muted, color: color.ink, marginBottom: space.md }}>
+          {/* member-words */}
+          {oneOrMany(
+            children,
+            t('1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.'),
+            t('{n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member’s page.', { n: children }),
+          )}
+        </p>
+      )}
 
       {shown.length === 0 ? (
         <p style={muted}>No rows here.</p>
@@ -1390,7 +1416,7 @@ function FixRow({
 /** R-1207 line 4: "Import finished" names at most this many members a line, then "and 5 more". */
 const NAMES_SHOWN = 10;
 
-function DoneCard({
+export function DoneCard({
   result,
   multi,
   currentGymId,
@@ -1487,9 +1513,14 @@ function DoneCard({
         .map((b) => (
           <div key={`terms-${b.gymId}`} style={{ marginTop: space.md }}>
             <ErrorBanner>
-              {multi
-                ? `${named(b.gymId)}: members are saved, but not all their plans and payments. ${b.termsError} Open that branch and tap “Undo this import” on this page. Then import the same file again, so every payment comes in only once.`
-                : `Members are saved, but not all their plans and payments. ${b.termsError} Tap “Undo this import” below. Then import the same file again, so every payment comes in only once.`}
+              {/* The gym's space is full: undoing and importing again helps only after MettleUp adds space. */}
+              {saysGymFull(b.termsError)
+                ? multi
+                  ? `${named(b.gymId)}: members are saved, but not all their plans and payments, because your gym’s space on MettleUp is full. Write to contact@mettleup.fit. After we add space, open that branch and tap “Undo this import” on this page, then import the same file again.`
+                  : 'Members are saved, but not all their plans and payments, because your gym’s space on MettleUp is full. Write to contact@mettleup.fit. After we add space, tap “Undo this import”, then import the same file again.' // member-words
+                : multi
+                  ? `${named(b.gymId)}: members are saved, but not all their plans and payments. ${b.termsError} Open that branch and tap “Undo this import” on this page. Then import the same file again, so every payment comes in only once.`
+                  : `Members are saved, but not all their plans and payments. ${b.termsError} Tap “Undo this import” below. Then import the same file again, so every payment comes in only once.`}
             </ErrorBanner>
           </div>
         ))}
@@ -1499,7 +1530,14 @@ function DoneCard({
         </p>
       )}
       {result.branches
-        .filter((b) => b.stopped && !b.openError)
+        .filter((b) => saysGymFull(b.stopped) && !b.openError)
+        .map((b) => (
+          <div key={`space-${b.gymId}`} style={{ marginTop: space.md }}>
+            <ErrorBanner>{`${multi ? `${named(b.gymId)}: ` : ''}${b.stopped}`}</ErrorBanner>
+          </div>
+        ))}
+      {result.branches
+        .filter((b) => b.stopped && !saysGymFull(b.stopped) && !b.openError)
         .map((b) => (
           <div key={`stopped-${b.gymId}`} style={{ marginTop: space.md }}>
             <ErrorBanner>

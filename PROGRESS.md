@@ -11,6 +11,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
+  where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
+  membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and
+  feedback". No link at app.mettleup.fit/api/videos = no row. Phone runs not done yet.
+  What's new draft, GOES IN ONLY WHEN BOTH LINKS ARE LIVE (task 5.5): "You can now watch 2 short videos in Hindi, about
+  joining your gym and starting a workout, in Settings → "Help and feedback"." Button: "Open Help and feedback", /settings/feedback.
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
   What's new draft: "On the Gym tab, every card and button now stays in its place."
@@ -49,15 +55,17 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   to do.
 - R-1179 watch-small-faults-2 (openspec/changes/watch-small-faults-2; Android phone and Wear OS watch, NOT on main yet):
   "In pounds, a planned set logged on the watch keeps its exact weight."
+- R-1274 watch-small-faults-3 (openspec/changes/watch-small-faults-3; Wear OS watch and shared code of the Android phone app, NOT on main yet):
+  "Said Not now on your watch? With no workout open, one button turns rest alerts, heart rate or steps on again."
+  (The release task runs these words through the member-words skill before a member reads them.)
 - R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
   "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
   No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.
 - R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
   "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
-  What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
-  rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
-  asks. To end a rest, tap the bottom line."
+  What's new: whatsNew.ts holds the 5 lines picked for 0.87.0 (26 Dec 2026), hidden until app.json has that version. The
+  watch line is "On your watch, the rest screen can show your heart rate and your daily steps." The owner can pick others.
 - R-1170 watch-small-faults (openspec/changes/watch-small-faults; Wear OS watch, and the old note on the Android phone; NOT on main yet):
   "The watch now has 9.5 for how hard a set was."
   (The release task runs these words through the member-words skill before a member reads them.)
@@ -218,6 +226,9 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   R-593 Today (handled alerts leave Today and show "Done" in the bell; AI card fits every phone; "Not seen for 10+
   days" no longer counts a member who joined today; idea rows name members and have "See who"), and ADMIN_NEWS_PENDING
   'pending-today-handled' moved into ADMIN_NEWS. The live panel is d2928aaa (R-589).
+- R-1264 fewer-calls-from-a-desk (25 Dec 2026, built, NOT LIVE; openspec/changes/fewer-calls-from-a-desk): an open panel asks the
+  gym server directly for "anything new?"; our own server is the second way. R-1264: no news entry, nothing visible. Needs one
+  panel deploy with his yes, after the panel of 27 December.
 - R-844 NIGHTLY BACKUP (9 Dec 2026, card docs/changes/R-844.json): code built, NOT LIVE. 0135_backup_one_moment.sql
   (one-moment read, bytea as base64; needs "yes 0135"), deploy/hq backup.js (parts written as they arrive, web database
   copy, R2 in the SECOND Cloudflare account via r2s3.js, old days deleted), backupWatch.js (one HQ "Needs you" line:

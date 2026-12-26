@@ -479,7 +479,8 @@ export async function runBackup(env, { fetchImpl = fetch, now = new Date(), cloc
 }
 
 /**
- * GET /backup/status, no sign-in: only whether last night's copy worked and when. No gym data, no sizes.
+ * GET /backup/status, no sign-in: only whether last night's copy worked, when, and by which way (`how`, R-1266: 'pieces', or
+ * 'whole' = the old way). No gym data, no sizes.
  * The watch workflow (scripts/watch/outage.mjs) reads it every run and opens an issue when it is late.
  */
 export async function backupStatus(env, now = new Date()) {
@@ -502,6 +503,7 @@ export async function backupStatus(env, now = new Date()) {
     lastRunOk: s.ok === true ? true : s.ok === false ? false : null,
     lastGoodAt,
     fresh: hours !== null && hours <= FRESH_HOURS,
+    how: s.how === 'pieces' || s.how === 'whole' ? s.how : null,
   };
   return new Response(JSON.stringify(body), { status, headers });
 }

@@ -71,16 +71,17 @@ describe('detailsLeftOut', () => {
   const now = { joinedOn: TODAY, joinedOnAtOpen: TODAY, passCompany: null, allBranches: false };
 
   it('nothing changed, or changed to what is saved: nothing is left out', () => {
-    expect(detailsLeftOut(saved, now)).toBe(false);
-    expect(detailsLeftOut(saved, { ...now, joinedOn: '2026-01-01' })).toBe(false);
-    expect(detailsLeftOut(saved, { ...now, passCompany: 'fitpass' })).toBe(false);
-    expect(detailsLeftOut(saved, { ...now, allBranches: true })).toBe(false);
+    expect(detailsLeftOut(saved, now)).toEqual([]);
+    expect(detailsLeftOut(saved, { ...now, joinedOn: '2026-01-01' })).toEqual([]);
+    expect(detailsLeftOut(saved, { ...now, passCompany: 'fitpass' })).toEqual([]);
+    expect(detailsLeftOut(saved, { ...now, allBranches: true })).toEqual([]);
   });
 
   it('another joining date, a pass or the branches tick: left out', () => {
-    expect(detailsLeftOut(saved, { ...now, joinedOn: '2026-02-01' })).toBe(true);
-    expect(detailsLeftOut(saved, { ...now, passCompany: 'cultpass' })).toBe(true);
-    expect(detailsLeftOut(makeMember(), { ...now, allBranches: true })).toBe(true);
+    expect(detailsLeftOut(saved, { ...now, joinedOn: '2026-02-01' })).toEqual(['joinedOn']);
+    expect(detailsLeftOut(saved, { ...now, passCompany: 'cultpass' })).toEqual(['passCompany']);
+    expect(detailsLeftOut(makeMember(), { ...now, allBranches: true })).toEqual(['allBranches']);
+    expect(detailsLeftOut(makeMember(), { ...now, joinedOn: '2026-02-01', passCompany: 'cultpass', allBranches: true })).toEqual(['joinedOn', 'passCompany', 'allBranches']);
   });
 });
 

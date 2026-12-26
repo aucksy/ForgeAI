@@ -13,7 +13,12 @@ parts read what this branch changed (base = merge-base of HEAD and origin/main),
   - or a tip-commit line "Preview tried in: <run id>[, <run id>...]" naming green qa-device runs on an ANCESTOR of
     head whose trees for apps/mobile/src and apps/mobile/qa equal head's (same app, same tests).
 
-A change flows_to_check calls "broad" (a shared word list) needs a whole run. Exit 0 = proven or nothing to prove;
+  - or, since R-1293 ("running only the failed test ... and not the whole test"), part by part: the newest owner-phone
+    run of that part on an older commit of this branch (or a run named on that line), red runs too, when the branch's
+    app code and the flow files of that part are still the same. only_red.py has the rules; the landing robot uses the
+    same ones.
+
+A change flows_to_check calls "broad" (a shared word list) needs a whole run, or every part of the round part by part. Exit 0 = proven or nothing to prove;
 exit 10 = refused (no link). GitHub or git cannot be read = exit 0 with a ::warning:: (fail open, said in the line).
 Read-only: it never starts or changes a run.
 """
@@ -25,6 +30,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -74,9 +80,10 @@ def parts_of_title(title: str):
 def owner_profile(title: str) -> bool:
     """True for a run on the owner phone profile (his Pixel width, large display size, his font scale).
     Main chat, 21 Dec 2026: TF-111 and the cut-off "Keep going" failed only at his size, so a default-profile
-    green run proves nothing here."""
+    green run proves nothing here. A run with its own phone setting (", env font=1.0,width=411") is not his size: the
+    runner sets it over the profile."""
     t = title or ""
-    return t.startswith("Device QA (owner phone") or "profile owner" in t
+    return (t.startswith("Device QA (owner phone") or "profile owner" in t) and ", env " not in t
 
 
 def green(r: dict) -> bool:
@@ -111,8 +118,31 @@ def tried_run_counts(r: dict, head: str) -> bool:
     return sha == head or (is_ancestor(sha, head) and same_tree(sha, head))
 
 
-def decide(head: str, parts: list[str], broad: list[str], runs: list[dict], tried: list[dict]):
-    """(exit code, line). runs = qa-device runs listed for head; tried = runs already accepted from the tip line."""
+def kept_parts(need, runs: list[dict], old) -> dict:
+    """R-1293. {part: run id}: the parts whose NEWEST owner-phone run with the same app is green, and whose flow files
+    did not change since. old = land.OldRuns (same, changed, read). Anything unclear keeps nothing."""
+    import only_red
+    left, kept = set(need), {}
+    for r in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        title = r.get("display_title") or r.get("name") or ""
+        if (r.get("path") or "").split("@")[0] != WORKFLOW or not owner_profile(title):
+            continue
+        got = only_red.covers(r, "owner", sorted(left))
+        if not got or not old.same(r):
+            continue
+        left -= got
+        hit, _ = old.changed(r, "owner", sorted(got))
+        if hit is None or r.get("status") != "completed":
+            continue
+        states = old.read(r, "owner", sorted(got)) or {}
+        kept.update({p: r["id"] for p in got - hit if states.get(p) in only_red.pg.GOOD})
+    return kept
+
+
+def decide(head: str, parts: list[str], broad: list[str], runs: list[dict], tried: list[dict], kept=None, whole=()):
+    """(exit code, line). runs = qa-device runs listed for head; tried = runs already accepted from the tip line;
+    kept = kept_parts(); whole = every part of a whole round, for a broad change (empty = not readable)."""
+    kept = kept or {}
     need = list(parts) + ([WHOLE_ROUND] if broad else [])
     if not need:
         return 0, "preview parts check: ok (no phone part reads this change)"
@@ -128,12 +158,22 @@ def decide(head: str, parts: list[str], broad: list[str], runs: list[dict], trie
         if new:
             proven |= new
             by.append(str(r.get("id")))
-    missing = [p for p in need if p not in proven]
+    rest = [p for p in whole if p not in kept and p not in proven]  # what a broad change still needs, part by part
+    older = [kept[p] for p in need if p in kept and p not in proven]
+    if WHOLE_ROUND in need and whole and not rest:
+        older += [kept[p] for p in whole if p in kept]
+    by += [i for i in dict.fromkeys(map(str, older)) if i not in by]
+    missing = [p for p in need if p not in proven and p not in kept and not (p == WHOLE_ROUND and whole and not rest)]
     if missing:
+        again = [p for p in missing if p != WHOLE_ROUND]
+        if WHOLE_ROUND in missing:
+            again = again + [p for p in rest if p not in again] if whole else []
+        words = [f"{p}: {', '.join(rest)}" if p == WHOLE_ROUND and whole else p for p in missing]
+        only = ",".join(again + ["noaffected"]) if again else "(empty = whole run)"
         return 10, (f"No test app link: these phone test parts read what this branch changed and have no green "
-                    f"owner-phone run on {head[:12]}: {', '.join(missing)}. Run them (python scripts/ci/qa_dispatch.py --ref "
-                    f"<this branch> --only {','.join(p for p in missing if p != WHOLE_ROUND) or '(empty = whole run)'}"
-                    f" --profile owner) or name green runs on a 'Preview tried in: <run ids>' line.")
+                    f"owner-phone run on {head[:12]}, nor on an older commit with the same app and the same test: "
+                    f"{', '.join(words)}. Run only them (python scripts/ci/qa_dispatch.py --ref <this branch> "
+                    f"--only {only} --profile owner) or name runs on a 'Preview tried in: <run ids>' line.")
     return 0, f"preview parts check: ok ({len(need)} parts proven by runs {', '.join(by)})"
 
 
@@ -149,6 +189,20 @@ def needed(base: str, head: str) -> dict:
     import flows_to_check as F  # heavy import (reads every flow), only when there is a base
     rep = F.report(base, head)
     return {"parts": list(rep.get("parts") or []), "broad": list(rep.get("broad") or [])}
+
+
+def older_proof(head: str, base: str, rep: dict, runs: list[dict]):
+    """(kept_parts of this branch's runs and the runs named on the tip line, every part of a round if one is needed)."""
+    import land  # the landing robot's reader: same app, same flows, what a red run says of each part
+    runs = list(runs)
+    branch = os.environ.get("GITHUB_REF_NAME") or git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if branch and branch != "HEAD":
+        runs += gh_json(f"repos/{repo()}/actions/workflows/qa-device.yml/runs?branch={quote(branch, safe='')}"
+                        f"&per_page=100").get("workflow_runs") or []
+    runs += [gh_json(f"repos/{repo()}/actions/runs/{rid}") for rid in tried_ids(tip_message(head))]
+    old = land.OldRuns(base, head, git("rev-parse", "origin/main").stdout.strip(), None, {})
+    whole = sorted(old.round_of(head) or ()) if rep["broad"] else ()
+    return kept_parts({*rep["parts"], *whole}, list({r["id"]: r for r in runs}.values()), old), whole
 
 
 def tip_message(head: str) -> str:
@@ -182,6 +236,13 @@ def main(argv) -> int:
               f"of parts {','.join(rep['parts'] + ([WHOLE_ROUND] if rep['broad'] else []))} (fail open).")
         return 0
     code, line = decide(head, rep["parts"], rep["broad"], runs, tried)
+    if code:
+        try:
+            kept, whole = older_proof(head, base, rep, runs)
+            code, line = decide(head, rep["parts"], rep["broad"], runs, tried, kept, whole)
+        except Exception as e:  # noqa: BLE001  what cannot be read proves nothing: the refusal stays
+            print(f"::warning::preview parts check: the older runs could not be read ({type(e).__name__}: "
+                  f"{str(e)[:160]}); only the runs of this commit count.")
     print(line if code == 0 else f"::error::{line}")
     return code
 

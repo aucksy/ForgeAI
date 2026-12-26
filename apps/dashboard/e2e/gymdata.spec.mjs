@@ -7,17 +7,17 @@ import { expect, test } from '@playwright/test';
 
 import { open, openApp, sheet, startDemo, startOnlineGym, openSettings } from './support.mjs';
 
-test('J31a Download all your gym’s data: an Excel file and a full copy, with the demo gym inside', async ({ page }) => {
+test('J31a Download main records: an Excel file and a file for other software, with the demo gym inside', async ({ page }) => {
   await openApp(page);
   await startDemo(page);
   await openSettings(page, 'Sign-in & data');
   const files = [];
   page.on('download', (d) => files.push(d));
-  await page.getByRole('button', { name: 'Download all your gym’s data' }).tap();
-  await expect(page.getByRole('status').filter({ hasText: 'Downloaded: an Excel file and a full copy.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Download main records' }).tap();
+  await expect(page.getByRole('status').filter({ hasText: 'Downloaded: an Excel file and a file for other software.' })).toBeVisible();
   await expect.poll(() => files.length).toBe(2);
   const names = files.map((d) => d.suggestedFilename()).sort();
-  expect(names[0]).toMatch(/ data 2026-10-17 \(full copy\)\.json$/);
+  expect(names[0]).toMatch(/ data 2026-10-17 \(for other software\)\.json$/);
   expect(names[1]).toMatch(/ data 2026-10-17\.xlsx$/);
   const json = JSON.parse(await readFile(await files.find((d) => d.suggestedFilename().endsWith('.json')).path(), 'utf8'));
   expect(json.members.length).toBeGreaterThan(0);
@@ -37,7 +37,7 @@ test('J31b an online gym asks to be deleted: asked first, request sent, nothing 
   await openSettings(page, 'Sign-in & data');
   await page.getByRole('button', { name: 'Delete our gym from MettleUp' }).tap();
   const ask = sheet(page, 'Delete your gym from MettleUp?');
-  await expect(ask).toContainText('Download your data first.');
+  await expect(ask).toContainText('Download your main records first, and ask us for any others you need.');
   await ask.getByRole('button', { name: 'Cancel' }).tap();
   expect(sent).toHaveLength(0);
 

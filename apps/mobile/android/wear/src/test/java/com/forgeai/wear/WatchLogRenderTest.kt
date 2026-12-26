@@ -186,6 +186,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
     TextFit.size.clear()
+    TextFit.lines.clear()
     TextFit.spoken.clear()
     TextFit.box.clear()
     TextFit.shown.clear()
@@ -505,6 +506,29 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertTrue("\"New exercise\" $words stands left of \"Drop set\" $kind", words.right < kind.left)
   }
 
+  /** R-1274, V12: on the dim screen "New exercise" is as bright as "Drop set" beside it, not the grey of the previous line. */
+  @Test fun newExerciseIsAsBrightAsDropSet() {
+    val name = "L69-new-exercise-ink-ambient"
+    shot(
+      name,
+      Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 2 · drop", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 2 · drop"),
+      ),
+      ambient = true,
+    )
+    val img = BitmapFactory.decodeFile(File(out, "${size.name}-$name.png").absolutePath)
+    for (tag in listOf("setKind", "newExercise")) {
+      val box = TextFit.box.getValue(tag)
+      var brightest = 0
+      for (y in box.top.toInt() until minOf(img.height, box.bottom.toInt())) for (x in box.left.toInt() until minOf(img.width, box.right.toInt())) {
+        val p = img.getPixel(x, y)
+        brightest = maxOf(brightest, (p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF)
+      }
+      assertTrue("${size.name}: \"$tag\" is only $brightest bright on the dim screen", brightest >= 0xB0)
+    }
+  }
+
   @Test fun restDropSet() = both(
     "L70-rest-drop-set",
     Shot(resting(n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")), ring = true, line = "Next: drop set, 40 kg × 10"),
@@ -521,6 +545,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Triple("warm-up", nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12")), LogUi()),
       Triple("drop-set", nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 5 · drop", "40 kg × 10", "40 kg × 10")), LogUi()),
       Triple("long-name", nextSet(long, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")), after(long, "Set 1 of 3")),
+      Triple("new-short-name", nextSet("Squat", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")), after("Squat", "Set 1 of 3")),
       Triple("no-previous", nextSet(n = NextSet("Set 2 of 4", "", "20 kg × 16")), LogUi()),
       // A first set after a set with no rest: "Saved" stands over "Set weight and reps first" for 2 seconds.
       Triple("empty-boxes", nextSet(e = empty, n = firstTime).copy(row = openRow), LogUi()),
@@ -529,13 +554,18 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val file = "L71-saved-$name"
       val dim = if (ambient) "-ambient" else ""
       shot("$file$dim", Shot(snap, ui.copy(savedAt = now - 600L), whole = listOf("exercise", "savedLine")), ambient)
-      assertEquals("${size.name}-$file$dim", "Saved", TextFit.shown["savedLine"])
+      // R-1274, V11: under a long name there is one line only, so the chip itself says that the exercise is another one.
+      val words = if (name == "long-name") "Saved · New exercise" else "Saved · Next set"
+      assertEquals("${size.name}-$file$dim", words, TextFit.shown["savedLine"])
+      val first = name == "long-name" || name == "new-short-name"
+      assertEquals("${size.name}-$file$dim: \"New exercise\" beside \"Saved\"", name == "new-short-name", TextFit.shown["newExercise"] != null)
       assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of the previous line", TextFit.shown["previous"])
       assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of what is missing", TextFit.shown["missing"])
       val nameTop =TextFit.box.getValue("exercise").top
       val boxTop = TextFit.box.getValue("weightValue").top
       shot("$file-gone$dim", Shot(snap, ui.copy(savedAt = now - 2_000L)), ambient)
       assertNull("${size.name}-$file$dim: \"Saved\" goes after 2 seconds", TextFit.shown["savedLine"])
+      assertEquals("${size.name}-$file$dim: \"New exercise\" after \"Saved\"", first, TextFit.shown["newExercise"] != null)
       assertEquals("${size.name}-$file$dim: the previous line is back", name != "no-previous" && name != "empty-boxes", TextFit.shown["previous"] != null)
       assertEquals("${size.name}-$file$dim: what is missing is back", if (name == "empty-boxes") "Set weight and reps first" else null, TextFit.shown["missing"])
       assertEquals("${size.name}-$file$dim: the name moves", nameTop, TextFit.box.getValue("exercise").top, 1f)
@@ -547,7 +577,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun savedThenTheTip() {
     val tipSet = nextSet(n = firstSet)
     shot("L71-saved-tip", Shot(tipSet, LogUi(savedAt = now - 600L), tip = true, whole = listOf("exercise", "savedLine"), absent = listOf("dialTip", "previous")), ambient = false)
-    assertEquals("Saved", TextFit.shown["savedLine"])
+    assertEquals("Saved · Next set", TextFit.shown["savedLine"])
     shot("L71-saved-tip-gone", Shot(tipSet, LogUi(savedAt = now - 2_000L), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("savedLine", "previous")), ambient = false)
   }
 
@@ -677,9 +707,80 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   // R-354: the lower time row leaves less room here; the largest text must still fit above Go.
   // R-368 (owner, 5 Nov 2026: "make sure a long exercise name works on this screen"): the longest name at the
-  // largest text and on exercise done: shrunk to fit, never cut with "…". The rest screen has one line for the
-  // name above the countdown: it shrinks to 16 px and only a name longer than that line still ends in "…".
-  @Test fun longNameRest() = both("L21-long-name-rest", Shot(resting("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"), ring = true, mayCut = listOf("restExercise")))
+  // largest text and on exercise done: shrunk to fit, never cut with "…".
+
+  /** The drawn letters of [tag] in the picture [name], in px of the design. */
+  private fun lettersOf(name: String, tag: String): Rect {
+    val drawn = letters(BitmapFactory.decodeFile(File(out, "${size.name}-$name.png").absolutePath), tag, TextFit.box.getValue(tag))
+    assertNotNull("${size.name}-$name: no letters of \"$tag\"", drawn)
+    val design = RingMath.DESIGN_PX / size.px
+    return Rect(drawn!!.left * design, drawn.top * design, drawn.right * design, drawn.bottom * design)
+  }
+
+  /** The top of the countdown, −15s and +15s of a bright rest page (px of the screen). */
+  private fun restPlaces(name: String, title: String): Map<String, Float> {
+    var places = emptyMap<String, Float>()
+    captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
+      val root = LocalView.current as RootForTest
+      Box(
+        Modifier.onGloballyPositioned {
+          places = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).mapNotNull { node ->
+            val tag = node.config.getOrNull(SemanticsProperties.TestTag)
+            if (tag in listOf("countdown", "minus15", "plus15")) tag!! to node.boundsInRoot.top else null
+          }.toMap()
+        },
+      ) {
+        WatchScreen(resting(title), 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = false, now = now)
+      }
+    }
+    assertEquals("${size.name}-$name: the countdown and its two buttons", setOf("countdown", "minus15", "plus15"), places.keys)
+    return places
+  }
+
+  /**
+   * R-1274, V9: a name that does not fit in one line of the rest page stands in two, whole up to about 60 letters. An own
+   * name of as many wide letters may still end in "…". Red when a name is cut, when its letters touch the countdown, when
+   * something under it moves, or when a name that fits in one line changes.
+   */
+  @Test fun longNameRest() {
+    val wide = "WIDE GRIP MACHINE CHEST PRESS WITH SLOW MOVEMENT AND LONG PAUSE"
+    val library = "Single-Arm Overhead Dumbbell Extension"
+    val design = RingMath.DESIGN_PX / size.px
+    // The name, the free space to the digits under it that it needs (px of the design), and may it end in "…"?
+    val names = listOf(
+      Triple("L21-long-name-rest", "Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)", 0f),
+      Triple("L21-long-name-rest-wide", wide, 0f),
+      Triple("L21-long-name-rest-library", library, 8f),
+    )
+    // Still works: a name that fits in one line stays in one line, at the place of a short name. Its letters are 22 px, or a
+    // little smaller where the glass is narrower (20 to 22), as before. In two lines they are 17 px or 16.
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      shot("L21-one-line-short$dim", Shot(resting(), ring = true, whole = listOf("restExercise")), ambient)
+      val top = TextFit.box.getValue("restExercise").top
+      shot("L21-one-line$dim", Shot(resting("Dumbbell Romanian Deadlift"), ring = true, whole = listOf("restExercise")), ambient)
+      assertEquals("${size.name}$dim: the place of a name in one line", top, TextFit.box.getValue("restExercise").top, 1f)
+      assertEquals("${size.name}$dim: the lines of a name that fits", 1, TextFit.lines["restExercise"])
+      val letters = TextFit.size["restExercise"] ?: -1f
+      assertTrue("${size.name}$dim: the size of a name in one line is $letters", letters in 19.99f..22.01f)
+    }
+    for ((name, title, space) in names) for (ambient in listOf(false, true)) {
+      val file = if (ambient) "$name-ambient" else name
+      val whole = if (title == wide) emptyList() else listOf("restExercise")
+      val s = Shot(resting(title), ring = true, whole = whole, mayCut = if (title == wide) listOf("restExercise") else emptyList())
+      // [both] checks that nothing moves when the watch dims; its dim picture is the newest one.
+      if (ambient) both(name, s) else shot(file, s, ambient = false)
+      assertEquals("${size.name}-$file", title, TextFit.shown["restExercise"])
+      assertEquals("${size.name}-$file: the lines of a long name", 2, TextFit.lines["restExercise"])
+      val high = TextFit.box.getValue("restExercise").height * design
+      assertTrue("${size.name}-$file: the name is $high px high", high <= 45f)
+      val free = lettersOf(file, "countdown").top - lettersOf(file, "restExercise").bottom
+      assertTrue("${size.name}-$file: $free px between the name and the countdown", free >= space)
+    }
+    val short = restPlaces("L21-place-short", "Bench Press")
+    val long = restPlaces("L21-place-library", library)
+    for ((tag, top) in short) assertEquals("${size.name}: \"$tag\" moves with a long name", top, long.getValue(tag), 0.5f)
+  }
 
   // F378 (owner, 23 Dec 2026, R-1173): the rest screen of his pick, the top of option B and the bottom of option A:
   // the clock alone, the heart rate and the steps where Skip was. [checkRest] measures every one of these pictures.
@@ -746,10 +847,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     ),
   )
 
-  @Test fun restSavedChip() = both(
-    "L58-rest-saved",
-    Shot(resting(), LogUi(savedAt = now - 600L), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, absent = listOf("restExercise"), line = nextLine),
-  )
+  @Test fun restSavedChip() {
+    both(
+      "L58-rest-saved",
+      Shot(
+        resting(), LogUi(savedAt = now - 600L), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps,
+        absent = listOf("restExercise", "savedLine"), whole = listOf("savedRest"), line = nextLine,
+      ),
+    )
+    // R-1274, V10: in a rest the chip says "Saved" alone; the orange line names the next set.
+    assertEquals("${size.name}-L58-rest-saved", "Saved", TextFit.shown["savedRest"])
+  }
 
   /** A long exercise name gets smaller, and is whole. */
   @Test fun restLongName() = both(

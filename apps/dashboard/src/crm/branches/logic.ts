@@ -10,7 +10,7 @@ import { onlyDigits } from '@forgeai/theme';
 import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
 import { lateMembers } from '../logic/collections';
-import { addDays, type DateISO } from '../logic/dates';
+import { addDays, dateISOFromEpoch, formatDay, type DateISO } from '../logic/dates';
 import { endingSoon } from '../logic/audience';
 import { collectedOn, inTile } from '../logic/homeTiles';
 import { numberHit } from '../logic/members';
@@ -37,6 +37,27 @@ export interface BranchList {
   /** The signed-in person is an owner: may open other branches and add one. */
   canOpen: boolean;
   branches: BranchRow[];
+  /** The last day of the free trial of a branch made now (0209; owners only). Missing from a server without it. */
+  newBranchTrialEndsOn?: DateISO;
+}
+
+/** The line in "Add a branch" about the free trial, the plan and the price. PURE. */
+export function newBranchPlanWords(endsOn: DateISO | undefined): string {
+  const trial = endsOn ? `Its free trial ends on ${formatDay(endsOn)}.` : 'Its free trial ends when your first branch’s does.';
+  return `${trial} After that it needs its own MettleUp plan, at half price.`;
+}
+
+/**
+ * R-1310: the open branch pays half price: each branch but the first of the list, which is the oldest one there is.
+ * Not the receipt code: a branch keeps "B2" also when the first branch is gone. PURE.
+ */
+export function isExtraBranch(branches: readonly { isCurrent: boolean }[]): boolean {
+  return branches.length > 1 && branches[0].isCurrent === false;
+}
+
+/** The day in India of a time the server sent; anything that is not a full time gives no day. */
+function dayOfTime(v: unknown): DateISO | undefined {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? dateISOFromEpoch(Date.parse(v)) || undefined : undefined;
 }
 
 function str(v: unknown): string {
@@ -69,6 +90,7 @@ export function branchListFromRow(raw: unknown, fallback: { gymId: string; name:
     groupName: str(r.groupName) || fallback.name,
     canOpen: r.canOpen === true,
     branches,
+    newBranchTrialEndsOn: dayOfTime(r.newBranchTrialEndsAt),
   };
 }
 

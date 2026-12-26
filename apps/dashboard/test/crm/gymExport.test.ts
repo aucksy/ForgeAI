@@ -51,7 +51,16 @@ describe('gym export (D8)', () => {
     expect(sheet('Payments')[2]).toContain('typo');
     expect(sheet('Payments')[2][4]).toBe(50.5);
     expect(sheet('Expenses')[1][1]).toBe(999);
-    expect(sheet('Members')[1].at(-1)).toBe(true);
+    const head = sheet('Members')[0];
+    expect(sheet('Members')[1][head.indexOf('Uses the app')]).toBe(true);
+  });
+
+  it('R-1244: the parent or guardian who agreed, last of the fixed columns and before the gym’s own details; empty when nobody was asked', () => {
+    const child = { ...snap.members[0], id: 'm2', dateOfBirth: '2010-01-05', extra: { Locker: '12' }, guardian: { name: 'Sunita Verma', on: '2026-10-20', by: 'Meera' } };
+    const rows = gymExportSheets({ ...snap, members: [snap.members[0], child] } as unknown as CrmSnapshot).find((s) => s.name === 'Members')!.rows;
+    expect(rows[0].slice(-4)).toEqual(['Uses the app', 'Guardian who agreed', 'Guardian agreed on', 'Locker']);
+    expect(rows[1].slice(-3)).toEqual([null, null, null]);
+    expect(rows[2].slice(-3)).toEqual(['Sunita Verma', '2026-10-20', '12']);
   });
 
   it('R-1202: clock times are India time, and the file says so', () => {

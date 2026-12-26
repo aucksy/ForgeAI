@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import { guessColumns, guessFromValues, planImport, sniffFile } from '../../src/crm/logic/importMembers';
-import { bestSheet, readSheets, usableSheets } from '../../src/crm/logic/sheets';
+import { bestSheet, offerNext, readSheets, sheetKind, usableSheets } from '../../src/crm/logic/sheets';
 
 const TODAY = '2026-10-16';
 
@@ -113,6 +113,41 @@ describe('review fixes (16 Oct 2026)', () => {
     const sheets = (await readSheets('export.xls', page(xml))) as { name: string; rows: unknown[][] }[];
     expect(sheets[0]!.name).toBe('Members');
     expect(sheets[0]!.rows[1]).toEqual(['Riya', '9876543210']);
+  });
+});
+
+describe('R-1210: the list of members opens first', () => {
+  /** A head row and `n` rows with `n` different mobile numbers. */
+  const sheet = (name: string, n: number) => ({ name, rows: [['Name', 'Mobile'], ...Array.from({ length: n }, (_, i) => [`Person ${i}`, `98${String(20000000 + i)}`])] });
+  const opens = (...sheets: ReturnType<typeof sheet>[]) => sheets[bestSheet(sheets)]!.name;
+
+  it.each([
+    ['Members', [['Enquiries', 400], ['Members', 120]]],
+    ['Sheet1', [['Enquiries', 400], ['Sheet1', 120]]],
+    ['Member Report', [['Sheet2', 1], ['Member Report', 500]]],
+    ['Members with plan', [['Sheet2', 1], ['Members with plan', 500]]],
+    ['Sheet1', [['Members', 3], ['Sheet1', 600]]],
+    ['Old members', [['Members', 120], ['Old members', 300]]],
+    ['Payments', [['Sheet2', 3], ['Payments', 500]]],
+    ['Enquiries', [['Members', 2], ['Enquiries', 6]]],
+    ['Enquiries', [['Notes', 0], ['Enquiries', 6]]],
+    ['Members', [['Enquiries', 6], ['Members', 3]]],
+  ] as [string, [string, number][]][])('%s opens, of %j', (want, file) => {
+    expect(opens(...file.map(([name, n]) => sheet(name, n)))).toBe(want);
+  });
+
+  it('what the name of a sheet says', () => {
+    const kinds = {
+      members: ['Members', 'CLIENT LIST', 'Memberships', 'Member payments', 'Members with trainer', 'Member Report'],
+      outside: ['Enquiries', 'New member enquiries', 'Leads', 'Walk-in', 'Staff', 'Staff members', 'Team members'],
+      about: ['Payments', 'Visits'],
+      other: ['Sheet1', 'Dues', 'Leaderboard'],
+    };
+    for (const [kind, names] of Object.entries(kinds)) expect(names.map((n) => [n, sheetKind(n)])).toEqual(names.map((n) => [n, kind]));
+  });
+
+  it('what the last screen offers next', () => {
+    expect([sheet('Enquiries', 6), sheet('Price list', 0), sheet('Payments', 2), sheet('Old members', 5)].map(offerNext)).toEqual([false, false, true, true]);
   });
 });
 

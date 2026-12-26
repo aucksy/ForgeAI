@@ -599,6 +599,7 @@ d_is() { # tree file: question | rest | set | logged | calm (no workout open) | 
     *"Shows how hard your heart works"*|*"Your watch buzzes when rest is over"*|*"Turn on Alarms"*) echo other ;;
     *"New on your watch"*|*"MettleUp Plus"*) echo other ;;
     *"How hard"*|*"Not saved"*) echo logged ;;
+    *"Saved · Next set"*|*"Saved · New exercise"*) echo set ;; # R-1274: the set page after a Done with no rest
     *"End the rest"*|*"15s"*|*"Next: "*|*"Next set"*) echo rest ;;
     *"Start a workout"*|*"Phone not connected"*|*"Get MettleUp"*) echo calm ;;
     *Done*) echo set ;;
@@ -1545,6 +1546,16 @@ e_box() { # 0 = the watch's own Allow box is in front; its package goes into E_B
   E_BOX="$(grep -oE '[a-zA-Z0-9_.]+/' <<< "$w" | head -1)"
   E_BOX="${E_BOX%/}"
 }
+e_card() { # id: 1 = this notification of the app is posted, 0 = it is not, ? = no answer (notif_up of watch_keep_screen_uat.sh)
+  local n i
+  for i in 1 2 3 4; do
+    n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
+    if grep -Eq "NotificationRecord.*pkg=$PKG.*id=$1( |$)" <<< "$n"; then echo 1; return; fi
+    if grep -q "Current Notification Manager state" <<< "$n" && grep -q "Ranking Config:" <<< "$n"; then echo 0; return; fi
+    sleep 1
+  done
+  echo "?"
+}
 e_front() { # the app and screen in front, "" = the watch did not say
   adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep mCurrentFocus | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -1
 }
@@ -2087,6 +2098,236 @@ e_ask_revoked() { # K-ask-revoked, scenario "A permission is taken away later": 
   else result K-ask-revoked INFO "not decided: the page 5 to 10 s after the new start could not be read ($E_IS)"; fi
 }
 e_away() { local w; w="$(e_front)"; [ -n "$w" ] && [ "${w%%/*}" != "$PKG" ]; } # 0 = another app is in front
+# ---- R-1274: the calm page's button for a thing that is off (K-offer, K-offer-tap)
+e_has() { [ "$(words "$F/$1.xml" | tr '|' '\n' | grep -cxF "$2")" != "0" ]; } # name words: this look shows exactly these words
+e_button() { words "$F/$1.xml" | tr '|' '\n' | grep -m1 -E '^(Turn on (rest alerts|heart rate|steps)|Get alerts on time)$'; } # name: the button of the calm page, "" = none
+e_offer_wait() { # name words: up to 12 looks until the calm page has this button. 1 = it does not (E_IS = the last look)
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    e_look "$1"
+    [ "$E_IS" = "calm" ] && e_has "$1" "$2" && return 0
+  done
+  return 1
+}
+e_offer_open() { # name button page: taps the button of the calm page until its page shows
+  local i re
+  re="^$(tr 'A-Z' 'a-z' <<< "$2")\$"
+  for i in 1 2 3; do
+    tapw "$1" "$re" || true
+    e_until 6 "$1" "$3" && return 0
+  done
+  return 1
+}
+e_offer_not() { # step words: the end of K-offer at a page that is not the right one: FAIL only when it could be read
+  if [ "$E_IS" = "?" ]; then result K-offer INFO "not decided: step $1, the page could not be read"
+  else result K-offer FAIL "step $1: $2 (screen: $E_IS)"; fi
+}
+e_offer() { # K-offer: what was refused can be turned on again from the calm page. It starts where K-ask-revoked ends: all
+  # questions answered, heart rate and alerts off. K-offer-tap: a finger on its way to that button logs no set
+  E_TAPPED=0
+  e_offer_run
+  [ "$E_TAPPED" = "1" ] || result K-offer-tap INFO "not decided: K-offer ended before this step"
+}
+e_offer_run() {
+  local i t0 s e t n is b looks="" early=0 bad="" shown=0 late=0 open="" left="" sensor=1 features ok
+  # (1)
+  if [ "$(e_key askedHr)$(e_key askedNotif)$(e_key askedExact)" != "111" ]; then
+    result K-offer INFO "not decided: step 1, the questions have no saved answers from K-ask-steps"
+    return
+  fi
+  features="$(adb shell pm list features 2>/dev/null | tr -d '\r')"
+  grep -q 'android.hardware.sensor.heartrate' <<< "$features" || sensor=0
+  # (2)
+  if ! e_reopen; then result K-offer INFO "not decided: step 2, the watch's log does not show that MettleUp was opened again"; return; fi
+  if [ "$(d_key)" != "1" ]; then
+    if e_until 12 e-offer question; then tapw e-offer '^not now$' || true; fi
+    if ! d_wait 6 d_key_saved && ! d_line 'steps: not available'; then
+      result K-offer INFO "not decided: step 2, the question about steps got no answer ($E_IS)"
+      return
+    fi
+  fi
+  # (3)
+  if ! e_offer_wait e-offer "Turn on rest alerts"; then
+    e_pic e-offer
+    if [ "$E_IS" = "calm" ]; then result K-offer FAIL "step 3: rest alerts are off, and the calm page has no \"Turn on rest alerts\" ($(e_button e-offer))"
+    else result K-offer INFO "not decided: step 3, the calm page could not be read ($E_IS)"; fi
+    return
+  fi
+  e_pic e-offer
+  # (4)
+  if ! e_offer_open e-offer-ask "Turn on rest alerts" alerts; then e_pic e-offer-ask; e_offer_not 4 "a tap on \"Turn on rest alerts\" does not open its page"; return; fi
+  e_pic e-offer-ask
+  if [ -n "$E_NO" ]; then result K-offer FAIL "step 4: the page that they opened again has a number ($E_NO)"; return; fi
+  # (5)
+  tapw e-offer-no '^not now$' || true
+  if ! e_until 6 e-offer-no calm; then e_offer_not 5 "\"Not now\" does not lead back to the calm page"; return; fi
+  if e_has e-offer-no "Turn on rest alerts" || e_has e-offer-no "Get alerts on time"; then
+    result K-offer FAIL "step 5: right after \"Not now\" the calm page offers alerts again ($(e_button e-offer-no))"
+    return
+  fi
+  if [ "$sensor" = "0" ]; then left="$left; this image names no heart sensor"
+  else
+    if ! e_offer_wait e-offer-no "Turn on heart rate"; then e_offer_not 5 "heart rate is off, and the calm page has no \"Turn on heart rate\""; return; fi
+    if ! e_offer_open e-offer-no "Turn on heart rate" hr; then e_offer_not 5 "a tap on \"Turn on heart rate\" does not open its page"; return; fi
+    tapw e-offer-no '^not now$' || true
+    if ! e_until 6 e-offer-no calm; then e_offer_not 5 "\"Not now\" to heart rate does not lead back to the calm page"; return; fi
+    if e_has e-offer-no "Turn on heart rate"; then result K-offer FAIL "step 5: right after \"Not now\" the calm page offers heart rate again"; return; fi
+  fi
+  # (6)
+  if ! e_reopen; then result K-offer INFO "not decided: step 6, the watch's log does not show that MettleUp was opened again"; return; fi
+  if ! e_offer_wait e-offer-back "Turn on rest alerts"; then
+    e_pic e-offer-back
+    if [ "$E_IS" = "calm" ]; then result K-offer FAIL "step 6: at the next opening \"Turn on rest alerts\" is not back ($(e_button e-offer-back))"
+    else result K-offer INFO "not decided: step 6, the calm page could not be read ($E_IS)"; fi
+    return
+  fi
+  # (7)
+  if ! e_offer_open e-offer-allow "Turn on rest alerts" alerts; then e_offer_not 7 "a tap on \"Turn on rest alerts\" does not open its page"; return; fi
+  for i in 1 2 3; do tapw e-offer-allow '^allow$' || true; d_wait 8 e_box && break; done
+  if ! e_box; then result K-offer INFO "not decided: step 7, the watch's own box was not seen"; return; fi
+  for i in 1 2 3 4; do e_box || break; tapw e-offer-box '^(allow|while using (the )?app|allow all the time)$' || true; sleep 1; done
+  if e_box; then result K-offer INFO "not decided: step 7, the box of $E_BOX did not close after Allow"; return; fi
+  if ! e_until 12 e-offer-on calm; then e_offer_not 7 "after Allow the calm page does not come back"; return; fi
+  ok=0
+  for i in 1 2 3; do
+    e_look e-offer-on
+    [ "$E_IS" = "calm" ] || continue
+    ok=$((ok + 1))
+    if e_has e-offer-on "Turn on rest alerts"; then result K-offer FAIL "step 7: alerts are allowed, and the calm page still says \"Turn on rest alerts\""; return; fi
+    if e_has e-offer-on "Turn on heart rate"; then result K-offer FAIL "step 7: heart rate got \"Not now\" a moment ago, and its button is back"; return; fi
+  done
+  if [ "$ok" = "0" ]; then result K-offer INFO "not decided: step 7, the calm page could not be read after Allow ($E_IS)"; return; fi
+  # (8)
+  if [ "$SDK" -lt 34 ]; then left="$left; Alarms & reminders are on from the start (API $SDK)"
+  else
+    if ! e_offer_wait e-offer-settings "Get alerts on time"; then e_offer_not 8 "Alarms & reminders are off, and the calm page has no \"Get alerts on time\""; return; fi
+    if ! e_offer_open e-offer-settings "Get alerts on time" alarms; then e_offer_not 8 "a tap on \"Get alerts on time\" does not open its page"; return; fi
+    for i in 1 2 3; do tapw e-offer-settings '^open settings$' || true; d_wait 8 e_away && break; done
+    shot e-offer-settings; log "picture e-offer-settings ($(e_front))"
+    if ! e_away; then result K-offer INFO "not decided: step 8, the settings page did not open ($(e_front))"; return; fi
+    adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow || true
+    adb shell am start -n $ACT >/dev/null 2>&1 || true
+    # Only a look that began 5 s after the start counts: before that the button's place can still be empty.
+    t0=$SECONDS; ok=0
+    while [ $((SECONDS - t0)) -lt 12 ]; do
+      i=$((SECONDS - t0))
+      e_look e-offer-exact
+      if [ "$E_IS" = "calm" ] && [ "$i" -ge 5 ]; then ok=1; if e_has e-offer-exact "Get alerts on time"; then ok=2; else break; fi; fi
+    done
+    if [ "$ok" = "2" ] && e_has e-offer-exact "Get alerts on time"; then result K-offer FAIL "step 8: Alarms & reminders are on, and the calm page still says \"Get alerts on time\""; return; fi
+    if [ "$ok" = "0" ]; then result K-offer INFO "not decided: step 8, the calm page could not be read after the settings ($E_IS)"; return; fi
+  fi
+  # (9)
+  d_mark
+  main_set; ASKED_STEPS=1 ENDS_IN=40 load e-offer-rest
+  t0=$SECONDS; n="?"
+  while [ $((SECONDS - t0)) -lt 10 ]; do n="$(e_card 51001)"; [ "$n" = "1" ] && break; sleep 0.5; done
+  shot e-offer-rest
+  if [ "$n" = "0" ]; then result K-offer FAIL "step 9: alerts were turned on again, and a rest has no card on the watch"; return; fi
+  [ "$n" = "1" ] || open="$open; step 9, the watch did not list its cards"
+  e_rest_end 8
+  if [ -z "$D_COPY" ]; then open="$open; step 9, the watch's log could not be read"
+  elif [ "$E_N" = "0" ] && ! d_front; then open="$open; step 9, no buzz, but MettleUp was not in front either ($(e_front))"
+  elif [ "$E_N" != "1" ]; then result K-offer FAIL "step 9: alerts are on, and the end of the rest had $E_N buzzes"; return; fi
+  # (10)
+  if ! d_item "$E_CLOSE"; then result K-offer INFO "not decided: step 10, the item after Finish did not reach the app"; return; fi
+  adb shell am force-stop $PKG || true
+  sleep 1
+  d_mark
+  adb shell am start -n $ACT -a android.intent.action.VIEW -d mettleup-watch://workout >/dev/null 2>&1 || true
+  t0=$SECONDS
+  while [ $((SECONDS - t0)) -lt 30 ]; do
+    e_look e-offer-link
+    b=0; [ -n "$(e_button e-offer-link)" ] && b=1
+    looks="$looks $D_LOOK:$E_IS:$b"
+    [ "$b" = "1" ] && break
+  done
+  e_pic e-offer-link
+  D_COPY="$(d_log)"
+  t="$(d_ms 'diag .* create')"
+  for n in $looks; do
+    IFS=: read -r n is b <<< "$n"
+    s="$(d_ms "look-$n-start-")"; e="$(d_ms "look-$n-end-")"
+    if [ "$t" = "0" ] || [ "$s" = "0" ] || [ "$e" = "0" ]; then continue; fi
+    s=$((s - t)); e=$((e - t))
+    if [ "$b" = "1" ]; then
+      shown=$e
+      if [ "$e" -lt 14500 ]; then bad=$e; fi
+    elif [ "$is" = "calm" ]; then
+      late=$s
+      if [ "$s" -ge 7000 ] && [ "$s" -lt 14500 ]; then early=$s; fi
+    fi
+  done
+  if [ -n "$bad" ]; then result K-offer FAIL "step 10: the phone's link opened MettleUp, and the button was there after $bad ms already (it has to wait 15 s for the workout)"; return; fi
+  if [ "$shown" = "0" ] && [ "$sensor" = "1" ] && [ "$late" -ge 23000 ]; then
+    result K-offer FAIL "step 10: opened by the phone's link, heart rate is off, and $late ms later the calm page has no button"
+    return
+  fi
+  if [ "$shown" = "0" ] && [ "$sensor" = "0" ]; then left="$left; nothing was left to offer after the phone's link"
+  elif [ "$shown" = "0" ] || [ "$early" = "0" ]; then open="$open; step 10, button read at $shown ms, a page without it at $early ms (it has to be 7000 to 14500)"; fi
+  # (11)
+  E_TAPPED=1
+  if [ "$shown" = "0" ]; then result K-offer-tap INFO "not decided: no button on the calm page to begin with"; else e_offer_tap; fi
+  # (12) The workout of (11) ends first, so that no page of its last set stands over the new one.
+  sleep 6
+  d_item "$E_CLOSE" || true
+  if ! e_new_set; then result K-offer INFO "not decided: step 12, the new workout did not reach the app$open"; return; fi
+  ok=0
+  for i in 1 2 3; do
+    e_look e-offer-set
+    [ "$E_IS" = "set" ] && ok=$((ok + 1))
+    if [ -n "$(e_button e-offer-set)" ]; then e_pic e-offer-set; result K-offer FAIL "step 12: a workout is open, and \"$(e_button e-offer-set)\" is on the screen"; return; fi
+    case "$E_IS" in hr|alerts|alarms|question) e_pic e-offer-set; result K-offer FAIL "step 12: a workout is open, and a question stands over the set ($E_IS)"; return ;; esac
+  done
+  e_pic e-offer-set
+  [ "$ok" -ge 2 ] || open="$open; step 12, the set of the new workout could not be read ($E_IS)"
+  if [ -n "$open" ]; then result K-offer INFO "no fault seen; not decided: ${open#; }${left:+ (left out: ${left#; })}"
+  else result K-offer PASS "the calm page offers what is off, one thing at a time; \"Not now\", Allow and the settings do what they say; it waits after the phone's link and never stands over a set${left:+ (left out: ${left#; })}"; fi
+}
+e_offer_tap() { # K-offer-tap: a workout comes while the button is up, and a tap falls at once where Done is (a copy of d_tap_safe)
+  local i j t a b after why="" x y start
+  x="$(d_x 228)"; y="$(d_x 368)" # the middle of Done
+  for i in 1 2; do
+    if [ "$i" = "2" ]; then
+      sleep 6 # the question about effort after a set is over
+      if ! d_item "$E_CLOSE"; then why="the item after Finish did not reach the app"; continue; fi
+      j=$((SECONDS + 25))
+      while :; do
+        e_look e-offer-tap-before
+        [ -n "$(e_button e-offer-tap-before)" ] && break
+        [ "$SECONDS" -ge "$j" ] && break
+      done
+      if [ -z "$(e_button e-offer-tap-before)" ]; then why="$why; at the second try the button was not on screen ($E_IS)"; continue; fi
+    fi
+    d_mark
+    start="$(($(watch_now) * 1000))"
+    d_item_file "$D_SET,\"active\":true,\"workoutStart\":$start,\"openOnWatch\":true"
+    # On the watch itself: the tap goes out as soon as the new workout stands in the app's saved state.
+    adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/d-item.json)\" >/dev/null 2>&1 & i=0; until grep -q 'name=\"workoutSeq\" value=\"$DSEQ\"' $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null || [ \$i -ge 500 ]; do i=\$((i + 1)); sleep 0.01; done; log -p i -t ForgeUat tap-start-; input tap $x $y; log -p i -t ForgeUat tap-end-" >/dev/null 2>&1 || true
+    d_until 10 e-offer-tap set logged rest || true
+    after="$D_IS"
+    d_pic e-offer-tap
+    D_COPY="$(d_log)"
+    t="$(d_ms "diag .* qa-workout seq $DSEQ")"; a="$(d_ms 'tap-start-')"; b="$(d_ms 'tap-end-')"
+    if [ "$t" = "0" ] || [ "$a" = "0" ] || [ "$b" = "0" ]; then why="the item or the tap did not reach the watch"; continue; fi
+    why="the tap ended $((b - t)) ms after the workout came (it has to be 0 to 500)"
+    if [ "$b" -lt "$t" ] || [ $((b - t)) -gt 500 ]; then continue; fi
+    if [ "$after" = "logged" ] || [ "$after" = "rest" ]; then
+      result K-offer-tap FAIL "a tap at $x,$y, $((b - t)) ms after the workout took the place of the calm page, pressed Done: a set was logged (picture e-offer-tap)"
+      return
+    fi
+    if [ "$after" != "set" ]; then why="the set screen could not be read after the tap ($after)"; continue; fi
+    # The same tap now, long after the 500 ms: it has to press Done, or this check tapped beside it.
+    adb shell input tap "$x" "$y"
+    if d_until 8 e-offer-tap-control logged rest; then
+      result K-offer-tap PASS "a tap where Done is, $((b - t)) ms after the workout took the place of the calm page, logged nothing; the same tap later pressed Done"
+    else
+      result K-offer-tap INFO "nothing was logged by the first tap ($((b - t)) ms), but the later tap did not press Done either ($D_IS): the check may tap beside it"
+    fi
+    return
+  done
+  result K-offer-tap INFO "not decided: $why"
+}
 e_ask_settings() { # K-ask-settings: a workout comes while he is in the watch's settings: "Open settings" is no answer
   local i no k page
   if [ "$SDK" -lt 34 ]; then result K-ask-settings INFO "left out: Alarms & reminders are on from the start on this watch (API $SDK)"; return; fi
@@ -2257,6 +2498,7 @@ e_first() { # part E in its order
   e_ask_twice # with K-ask-read
   e_ask_steps
   e_ask_revoked
+  e_offer # goes on from the state that K-ask-revoked leaves
   e_ask_settings
   e_ask_buzz
   e_buzz_closed

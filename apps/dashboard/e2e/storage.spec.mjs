@@ -66,6 +66,7 @@ test('J23a two tabs: the second tab\'s sale is not lost and takes the next recei
   await add.getByRole('button', { name: 'Add member' }).tap();
   await expect(add).toContainText('Deepa Nair already has this mobile number in Members.');
   await add.getByRole('button', { name: 'Cancel' }).tap();
+  await add.getByTestId('form-close-yes').tap(); // R-1314: words were typed
 
   // Tab A, after its refused save, shows what is really there: 4 members, 3 receipts, each once.
   await page.reload();

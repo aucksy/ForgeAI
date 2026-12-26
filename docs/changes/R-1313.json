@@ -1,0 +1,129 @@
+{
+  "id": "R-1313",
+  "title": "An extra branch pays half price",
+  "lane": "full",
+  "family": "A promise on the website that the code did not know",
+  "findings": [
+    "branch-half-price"
+  ],
+  "approved_by": "25 Dec 2026 22:44, the main chat decided (question 8, A) on his word of that evening: build it with tests. The database step 0211 and the deploys of the panel and HQ each need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/hq-delete-uat.spec.mjs",
+    "apps/dashboard/e2e/hq-pay-uat.spec.mjs",
+    "apps/dashboard/e2e/new-branch-own-plan.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/billing.ts",
+    "apps/dashboard/src/crm/logic/payMettleUp.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/BillingOnline.tsx",
+    "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+    "apps/dashboard/test/crm/billing.test.ts",
+    "apps/dashboard/test/crm/billingMaths.test.ts",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "apps/dashboard/test/crm/payMettleUp.test.ts",
+    "apps/dashboard/test/crm/pricesOneSource.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1313.json",
+    "docs/system-map/features.json",
+    "packages/theme/src/plans.ts",
+    "supabase/migrations/0209_new_branch_own_plan.sql",
+    "supabase/migrations/0211_branch_half_price.sql",
+    "supabase/tests/0209_new_branch_own_plan.sql",
+    "supabase/tests/0211_branch_half_price.sql"
+  ],
+  "screens": [
+    "Pay MettleUp of an extra branch",
+    "HQ, payments to check",
+    "HQ, delete a gym"
+  ],
+  "neighbour_screens": [
+    "Pay MettleUp of a gym with one branch",
+    "Settings, Add a branch"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Plan of the change; its papers come into the repository when the step is live"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new screen: words and numbers on pages that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "A fresh critic, 26 Dec 2026, 13 finds; each find is answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "e2e/new-branch-own-plan.spec.mjs, hq-pay-uat, hq-delete-uat and the database tests of 0211 and 0209: the half price and its words do not exist on the old code; run 51890897014 on 400b5c688 (26 Dec 2026): 4,520 unit tests, 243 browser tests and the database part green; red only the help test, repaired in 2d8ce35f6"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. Small test 4, run 51900757184 on fcfbbc3c8: 59 of 60 browser tests green; the last one and one database test were wrong tests, repaired in 43c5eb2d9 and 8314824f7. The whole run follows before it lands"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "pictures of run 51897008050 read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; fresh code review: no P1, its finds repaired in cff2acab2 (r1313-*.png: 749 is half of 1,499, 750 too much of 1,499)",
+      "feel_findings": [
+        {
+          "screen": "Pay MettleUp of an extra branch",
+          "what": "\"This branch\" had no name, and the phone cuts the name in the list",
+          "status": "fixed",
+          "fix": "the line names the branch"
+        },
+        {
+          "screen": "Pay MettleUp of an extra branch",
+          "what": "The line of the first branch was grey and the line of the extra branch was not",
+          "status": "fixed",
+          "fix": "both have the normal colour when there is more than one branch"
+        },
+        {
+          "screen": "Pay MettleUp of an extra branch",
+          "what": "\"Check the list above\" pointed to a list out of sight",
+          "status": "fixed",
+          "fix": "the words name it: \"Your payments\" at the top"
+        },
+        {
+          "screen": "Pay MettleUp of an extra branch",
+          "what": "The note \"Sent\" of the send before stood next to the refusal",
+          "status": "fixed",
+          "fix": "it goes at the next press"
+        },
+        {
+          "screen": "HQ, payments to check",
+          "what": "\"Give it back\" does not say how much or in which order",
+          "status": "not_a_problem",
+          "why": "the amount stands in the same line, and the same line stands again in the question at Confirm"
+        },
+        {
+          "screen": "HQ, delete a gym",
+          "what": "The note does not name the next branch and its price",
+          "status": "not_a_problem",
+          "why": "the price depends on the plan which that branch picks, and the person tells the owner by hand"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "85c153f45",
+    "2d8ce35f6"
+  ]
+}

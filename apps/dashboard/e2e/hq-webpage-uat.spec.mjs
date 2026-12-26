@@ -128,7 +128,7 @@ for (const scheme of ['light', 'dark']) {
     await expect(card).toContainText('Published at join.mettleup.fit/test-fitness-sector-12.');
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
-    await card.scrollIntoViewIfNeeded();
+    await see(card);
     await shot(page, `1-on-pages-off-${scheme}`, false);
     if (scheme === 'light') await computerShot(page, '1-on-pages-off');
 
@@ -141,7 +141,7 @@ for (const scheme of ['light', 'dark']) {
     await expect(card).toContainText('Off. Test Fitness’s web page does not open, and the owner does not see “Your web page”. The join link still works.');
     await expect(card.getByRole('button', { name: 'Switch the web page on' })).toBeVisible();
     await expect(page.locator('#main')).toContainText('Switched a gym’s web page off · Owner asked to stop the page for now');
-    await card.scrollIntoViewIfNeeded();
+    await see(card);
     await shot(page, `2-off-${scheme}`, false);
     if (scheme === 'light') await computerShot(page, '2-off');
 
@@ -162,7 +162,7 @@ test('R-563 HQ web page switch: once pages are open for every gym the line goes;
   const card = page.locator('#web-page-card');
   await expect(card).toContainText('On. Test Fitness can make its free web page');
   await expect(card).not.toContainText('switched off for every gym');
-  await card.scrollIntoViewIfNeeded();
+  await see(card);
   await shot(page, '4-pages-open', false);
 
   await page.unroute(`${HQ}/**`);
@@ -171,7 +171,7 @@ test('R-563 HQ web page switch: once pages are open for every gym the line goes;
   await page.reload();
   await expect(card).toContainText('The web page switch for one gym needs the database update 0090 (waiting for your yes).');
   await expect(card.getByRole('button')).toHaveCount(0);
-  await card.scrollIntoViewIfNeeded();
+  await see(card);
   await shot(page, '5-before-0090', false);
 });
 

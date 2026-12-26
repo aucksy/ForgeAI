@@ -201,7 +201,7 @@ describe('R-1200 D3: the switch in Settings', () => {
 });
 
 describe('R-1200 D1: a turn-on takes "off" away', () => {
-  it('every entry of this gym goes, another gym keeps its own', async () => {
+  it('an entry with no name goes, another gym keeps its own', async () => {
     setAlertsOff(GYM, KEY);
     setAlertsOff(GYM, TRAINER_KEY);
     setAlertsOff(OTHER_GYM, OTHER_KEY);

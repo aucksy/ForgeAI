@@ -4,30 +4,27 @@
  *
  * - For the owner and the front desk: both may open Invite members. Where there is no AI Assistant (the front desk, a
  *   gym without it), this button stands in its place, so no empty gap shows.
- * - Computer: always with its words. Phone: "Invite poster"; while the page scrolls down it shrinks to the QR square,
- *   as the AI Assistant's button does, and scrolling up brings the words back. It is also the square while a button of the
- *   page would be under its words (F596).
+ * - Computer: always with its words. Phone: always the small round button with the QR sign (R-1210): it covers as little
+ *   as it can and never changes its form.
  * - Hidden: on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
  *   the undo bar shows, on a phone while the keyboard is up, and in a gym with no real link to give: the demo gym, and
  *   a gym that is kept only in this browser.
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
  * - The quieter look (no fill in the gym panel's orange) keeps one loud button in the corner.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { useAssistant } from '../assistant/useAssistant';
 import { useOpener } from '../assistant/ui/parts';
 import { useAuth } from '../auth/AuthProvider';
 import { useDemo } from '../demo/demoMode';
 import { t } from '../lang/lang';
-import { useOverlayShowing, useScrollingDown, useStandsOnButton, useTyping } from './cornerHooks';
+import { useOverlayShowing, useTyping } from './cornerHooks';
 import { Icon } from './icons';
 import { color, font, useIsCompact } from './kit';
 import { navigate, useRoute } from './router';
 
 const INVITE_PATH = '/settings/invite';
-/** The phone's button with its words is 145 px wide; a little air to its left. */
-const PHONE_WIDE = 150;
 
 /** Where the button stands: above the AI Assistant's (its height and a 12 px gap), or in its place. PURE. */
 export function inviteBottom(compact: boolean, aboveAssistant: boolean): string {
@@ -53,11 +50,8 @@ export function InviteFab() {
   const hiddenHere = demo || !online || inviteHiddenOn(segments);
   const overlay = useOverlayShowing(!hiddenHere);
   const typing = useTyping(compact && !hiddenHere);
-  const down = useScrollingDown(compact && !hiddenHere);
   const panelOpen = assistantOn && panel && !compact;
-  const own = useRef<HTMLButtonElement>(null);
   const shown = !hiddenHere && !overlay && !panelOpen && !(compact && typing);
-  const onButton = useStandsOnButton(compact && shown, own, PHONE_WIDE);
 
   useEffect(() => {
     const root = document.documentElement.style;
@@ -69,11 +63,9 @@ export function InviteFab() {
 
   if (!shown) return null;
 
-  const round = compact && (down || onButton);
   const words = compact ? t('Invite poster') : t('Invite & QR poster');
   return (
     <button
-      ref={own}
       type="button"
       data-invite-fab
       data-testid="invite-fab"
@@ -94,22 +86,21 @@ export function InviteFab() {
         gap: 8,
         height: 48,
         minWidth: 48,
-        padding: round ? 0 : compact ? '0 16px 0 13px' : '0 20px 0 16px',
+        padding: compact ? 0 : '0 20px 0 16px',
         borderRadius: 999,
         border: `1px solid ${color.borderStrong}`,
         background: color.surfaceRaised,
         color: color.ink,
         fontFamily: font.body,
         fontWeight: 700,
-        fontSize: compact ? 14 : 15,
+        fontSize: 15,
         boxShadow: '0 8px 22px rgba(0,0,0,0.28)',
         cursor: 'pointer',
-        transition: 'padding 160ms ease, width 160ms ease',
         whiteSpace: 'nowrap',
       }}
     >
       <Icon name="invite" size={20} />
-      {round ? null : <span>{words}</span>}
+      {compact ? null : <span>{words}</span>}
     </button>
   );
 }

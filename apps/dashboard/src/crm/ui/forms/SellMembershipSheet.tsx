@@ -41,6 +41,9 @@ import { newRequestId } from '../../data/local';
 import { CollectOnline } from '../../pay/CollectOnline';
 import { upiPlanNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
+import { STUCK_WORDS } from '../../data/cloud';
+import { anyText, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { HeldMoneyLine } from '../offline';
 import { useOffline } from '../offlineContext';
@@ -146,6 +149,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const [joiningText, setJoiningText] = useState('');
   // null = never typed: blank, as live Sell (R-978 parity row 19: the same default on every way in).
   const [collectTyped, setCollectTyped] = useState<string | null>(null);
+  // R-1314: "Received now" was typed by hand. "Full", "Nothing now" and the UPI QR are taps, not words that can be lost.
+  const [amountTyped, setAmountTyped] = useState(false);
   // R-978 parity (row 23): the plan's own note ("Notes about this plan"), saved on the membership, as Sell's Notes.
   const [notes, setNotes] = useState('');
   // C7-28: the same start as the Collect sheet (Cash), so cash taken at a sale is never counted as UPI.
@@ -293,6 +298,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
       setDiscountText('');
       setJoiningText('');
       setCollectTyped(null);
+      setAmountTyped(false);
       setProblem(null);
     },
     setStartsOn: (v: string) => {
@@ -307,7 +313,9 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     otherReason, setOtherReason: (v: string) => { setOtherReason(v.slice(0, DISCOUNT_REASON_MAX)); changed(); },
     reasonOptions, needsReason,
     joiningText, setJoiningText: (v: string) => { setJoiningText(v); changed(); },
-    collectText, setCollectText: (v: string) => { setCollectTyped(v); setProblem(null); },
+    collectText, setCollectText: (v: string, byHand = false) => { setCollectTyped(v); setAmountTyped(byHand && v.trim() !== ''); setProblem(null); },
+    /** R-1314: words that closing the form would lose. A tap on a plan, a day or a way to pay is not typing. */
+    typed: amountTyped || anyText(priceText, discountText, joiningText, notes, reference, otherReason),
     // A number typed for one way of paying never moves to another (card digits saved as a UPI number).
     method, setMethod: (next: PaymentMethod) => { if (next !== method) setReference(''); setMethod(next); }, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
     dueOn, setDueOn: (v: string) => { setDueOn(v); setProblem(null); },
@@ -639,7 +647,7 @@ export function SalePaymentFields({
           <TextField
             label="Received now"
             value={sale.collectText}
-            onChange={sale.setCollectText}
+            onChange={(v) => sale.setCollectText(v, true)}
             inputMode="decimal"
             placeholder="0"
             prefix="₹"
@@ -688,7 +696,7 @@ export function SalePaymentFields({
         <TextField
           label="Received now"
           value={sale.collectText}
-          onChange={sale.setCollectText}
+          onChange={(v) => sale.setCollectText(v, true)}
           inputMode="decimal"
           placeholder="0"
           hint="Leave blank if they will pay later. It will show in Dues."
@@ -883,6 +891,10 @@ export function SellMembershipSheet({
   const taker = takerOf(useAuth().session);
   const sale = useSale({ memberId: view.member.id, initialPlanId, initialStartsOn });
   const [saving, setSaving] = useState(false);
+  // R-1314: what the last save left behind. Nothing sets them back while the form is open.
+  const [kept, setKept] = useState(false);
+  const [mayLand, setMayLand] = useState(false);
+  const closeAsk = useCloseAsk({ typed: sale.typed, saving, kept, mayLand, savedName: null }, onClose);
   // R-978 redesign (11 Dec 2026): selling or renewing uses the same steps as adding a person, without Number and Name:
   // Plan -> Payment -> Check and save, with the live bill beside them.
   const compact = useIsCompact();
@@ -906,6 +918,8 @@ export function SellMembershipSheet({
       onSold?.(result, back);
       onClose();
     } catch (e) {
+      if (e instanceof Error && e.message === STUCK_WORDS) setKept(true);
+      if (saveMayLand(e)) setMayLand(true);
       sale.setProblem({ field: 'plan', message: e instanceof Error ? e.message : 'Could not save this membership.' });
     } finally {
       setSaving(false);
@@ -954,7 +968,8 @@ export function SellMembershipSheet({
   return (
     <Sheet
       title={sale.defaults?.isRenewal ? 'Renew membership' : 'Sell membership'}
-      onClose={onClose}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       wide
       steps
       footer={
@@ -964,7 +979,7 @@ export function SellMembershipSheet({
               {t('Back')}
             </Button>
           ) : (
-            <Button variant="ghost" onClick={onClose} data-testid="sell-cancel">
+            <Button variant="ghost" onClick={closeAsk.leave} data-testid="sell-cancel">
               Cancel
             </Button>
           )}

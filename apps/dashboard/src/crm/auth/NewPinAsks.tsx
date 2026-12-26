@@ -135,7 +135,7 @@ function AskCard({ ask, sessionKey, onAnswered }: { ask: NewPinAsk; sessionKey: 
   const strong = { fontWeight: 600 } as const;
   const p = { margin: `${space.sm}px 0 0` } as const;
   return (
-    <div role="alert" data-keep-clear style={box}>
+    <div role="alert" style={box}>
       <p style={{ margin: 0, fontFamily: font.display, fontSize: 16, fontWeight: 700 }}>{t(headline(ask), name)}</p>
       <p style={p}>{asked}</p>
       <p style={{ ...p, ...strong }}>{alone}</p>

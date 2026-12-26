@@ -84,6 +84,9 @@ describe('buttons and lines', () => {
   it('prices come from the one price list', () => {
     expect(buyLabel('starter', 'monthly')).toBe('Starter, 1 month · ₹999');
     expect(buyLabel('pro', 'yearly')).toBe('Pro, 1 year · ₹14,990');
+    // R-1313: an extra branch pays half; a server that does not say it asks the full price.
+    expect(buyLabel('pro', 'monthly', true)).toBe('Pro, 1 month · ₹749');
+    expect([billingFromRow({ halfPrice: true }).halfPrice, billingFromRow({}).halfPrice]).toEqual([true, false]);
     expect(upgradeLabel({ amountPaise: 25000, daysLeft: 15 })).toBe('Move to Pro now · ₹250 for 15 days');
     expect(upgradeLabel({ amountPaise: 1700, daysLeft: 1 })).toBe('Move to Pro now · ₹17 for 1 day');
   });

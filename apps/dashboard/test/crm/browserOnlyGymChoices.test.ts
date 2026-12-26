@@ -18,9 +18,9 @@ const ALLOWED: Record<string, string> = {
   'forgeai.sendQueue.': 'which members this device already sent a message to (a device fact)',
   'forgeai.messageGroup.': 'who had no app in a group message sent from this device (member ids only); another device says to pick the group again (R-1253)',
   'forgeai.staffJobs.v1.': 'a copy only until 0079 is live: the typed job is then sent to the gym server (R-522)',
-  'forgeai.messageLang.': "the language this desk last wrote member messages in (this person's choice; a later card)",
-  'forgeai.quickActions.': "the owner's own Quick buttons (a personal layout, like dark/light; a later card)",
-  'mettleup.lastDownload.': 'when this device last downloaded the gym data (a device fact; a later card)',
+  'forgeai.messageLang.': 'the language this device last wrote member messages in; one for the whole gym was left out of R-1211 as a rare need',
+  'forgeai.quickActions.': 'read only while the gym has no buttons of its own (R-1211)',
+  'mettleup.lastDownload.': 'when this device last downloaded the gym data (a device fact)',
 };
 
 const files = (dir: string): string[] =>
@@ -47,6 +47,10 @@ describe('per-gym choices kept only in one browser', () => {
   it('every per-gym browser key is either kept with the gym or named here with its reason', () => {
     const unknown = [...perGymKeys().entries()].filter(([k]) => !(k in ALLOWED)).map(([k, f]) => `${k} (${f})`);
     expect(unknown).toEqual([]);
+  });
+
+  it('a reason is a reason: none puts the choice off to a later card', () => {
+    expect(Object.entries(ALLOWED).filter(([, why]) => /later card/i.test(why))).toEqual([]);
   });
 
   it('"Set up your gym" is sent to the gym server', () => {

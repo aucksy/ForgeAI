@@ -178,8 +178,10 @@ async function seeRequest(page, n) {
   await expect(panel).toBeHidden();
 }
 
-async function closeForm(form) {
+/** `typed`: the desk typed words in it, so the form asks first (R-1314). */
+async function closeForm(form, { typed = false } = {}) {
   await form.getByRole('button', { name: 'Close', exact: true }).click();
+  if (typed) await form.getByTestId('form-close-yes').click();
   await expect(form).toBeHidden();
 }
 
@@ -329,7 +331,7 @@ test.describe('the form opens at the step that needs the desk', () => {
     await add.getByLabel('Full name').fill('Rohit Jain');
     await formNext(add);
     await see(add.getByTestId('r978-step-body-plan'));
-    await closeForm(add);
+    await closeForm(add, { typed: true });
 
     // Meera's number is Meena's on the list: the desk starts at the number, and Next asks who it is.
     await seeRequest(page, 2);
@@ -547,7 +549,7 @@ test.describe('a tap on an alert, with the real service worker', () => {
     await shot(desk, 'phone-desk-form-stays');
 
     // Closed by the desk: Ravi's row is shown, and no second form jumps up.
-    await closeForm(form);
+    await closeForm(form, { typed: true });
     await expect(row(desk, 'join-ravi')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
     // The whole row is on the screen, not behind the bars at the top and the bottom.
     await expect(row(desk, 'join-ravi')).toBeInViewport({ ratio: 1 }); // in-view
@@ -976,7 +978,7 @@ test('R-1256 computer, owner: an alert comes in, and the open page shows the new
   expect(Date.now() - rang, 'before the next look of the records (15 seconds)').toBeLessThan(10_000);
   await expect(add.getByLabel('Mobile number'), 'the half-typed form stays').toHaveValue(/98290\s?41188/);
   page.once('dialog', (d) => d.accept());
-  await closeForm(add);
+  await closeForm(add, { typed: true });
   await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 2 waiting/ }))).toHaveCount(1, { timeout: 8_000 });
   await goTo(page, '/');
   await see(row(page, 'join-ravi'));

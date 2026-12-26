@@ -61,16 +61,18 @@ export function linkedDetails(saved: Member, value: MemberFields, atOpen: Pick<M
 }
 
 /**
- * R-1207 line 3: did the desk change one of the three things this form does not save on a person who was on the list
- * (the joining date, the pass, "Can train at every branch")? PURE.
+ * R-1207 line 3: which of the three things this form does not save on a person who was on the list did the desk change
+ * (the joining date, the pass, "Can train at every branch")? In this order; none = an empty list. PURE.
  */
 export function detailsLeftOut(
   saved: Member,
   now: { joinedOn: string; joinedOnAtOpen: string; passCompany: string | null; allBranches: boolean },
-): boolean {
-  if (now.joinedOn !== now.joinedOnAtOpen && now.joinedOn !== saved.joinedOn) return true;
-  if (now.passCompany !== null && !samePass(now.passCompany, passCompanyOf(saved))) return true;
-  return now.allBranches && saved.allBranches !== true;
+): ('joinedOn' | 'passCompany' | 'allBranches')[] {
+  const out: ('joinedOn' | 'passCompany' | 'allBranches')[] = [];
+  if (now.joinedOn !== now.joinedOnAtOpen && now.joinedOn !== saved.joinedOn) out.push('joinedOn');
+  if (now.passCompany !== null && !samePass(now.passCompany, passCompanyOf(saved))) out.push('passCompany');
+  if (now.allBranches && saved.allBranches !== true) out.push('allBranches');
+  return out;
 }
 
 /**

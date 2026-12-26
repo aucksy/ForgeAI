@@ -61,7 +61,7 @@ const RIYA = { id: 'mem-riya', name: 'Riya Shah', phone: '+919829044444' };
 const JOIN = 'join-arjun';
 const ADDRESS = '12 MG Road';
 const BACK = 'Arjun Mehta is back on your Members list. What you typed is still here.';
-const NOT_ALL = 'Arjun Mehta is saved, but not every detail you typed was saved. Open Arjun Mehta’s page, tap Edit, and type what is missing.';
+const notSaved = (details) => `Arjun Mehta is saved, but these details are not: ${details}. Open Arjun Mehta’s page, tap Edit, and add them there.`;
 
 function putMember(server, { id, name, phone }, over = {}) {
   const at = NOW.getTime() - HOUR;
@@ -222,6 +222,7 @@ for (const look of LOOKS) {
     await bringBack(form);
     await expect(form.getByTestId('r978-linked')).toContainText(BACK);
     await form.getByTestId('member-form-close').click();
+    await form.getByTestId('form-close-yes').click(); // R-1314: words were typed
     await expect(form).toHaveCount(0);
     expect(memberOf(server, ARJUN.id)).toMatchObject({ archived: false, address: null });
     expect(server.rows('membership')).toHaveLength(0);
@@ -261,9 +262,10 @@ for (const look of LOOKS) {
     };
     await noPlanAndAddress(form);
     await form.getByTestId('member-form-save').click();
-    await expect(alertWith(form, NOT_ALL)).toHaveCount(1, { timeout: 30_000 });
+    // The gender came with the request (nothing was saved before), so it is not saved either.
+    await expect(alertWith(form, notSaved('Gender, Address'))).toHaveCount(1, { timeout: 30_000 });
     await expect(form.getByTestId('member-form-save')).toHaveCount(0);
-    await shot(page, look, 'd-details-not-saved', alertWith(form, NOT_ALL));
+    await shot(page, look, 'd-details-not-saved', alertWith(form, notSaved('Gender, Address')));
     await form.getByTestId('member-form-photo-done').click();
     await expect(form).toHaveCount(0);
     await expect.poll(() => enquiryOf(server, JOIN).status, { timeout: 15_000 }).toBe('joined');
@@ -314,7 +316,7 @@ for (const look of LOOKS) {
     await bringBack(form);
     await noPlanAndAddress(form, { joinedOn: '2026-10-01' });
     await form.getByTestId('member-form-save').click();
-    await expect(alertWith(form, NOT_ALL)).toHaveCount(1, { timeout: 30_000 });
+    await expect(alertWith(form, notSaved('Joining date'))).toHaveCount(1, { timeout: 30_000 });
     expect(memberOf(server, ARJUN.id)).toMatchObject({ archived: false, address: ADDRESS, joinedOn: '2026-01-05' });
   });
 

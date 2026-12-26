@@ -9,6 +9,7 @@ import { Text } from 'react-native';
 
 import { AiPrivacyLine, FeedbackComposer } from '@/components/feedback/FeedbackComposer';
 
+import { HelpVideosSection } from '@/components/HelpVideoRow';
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { Card, PrimaryButton } from '@/components/ui';
@@ -98,6 +99,8 @@ export default function FeedbackPage() {
       {/* R-862: who writes the quick answer, right above Send so it is on screen whenever Send is. */}
       <AiPrivacyLine />
       <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} testID="feedback-send" />
+      {/* R-1334: both Hindi videos stay here for every member. */}
+      <HelpVideosSection />
       <Card>
         <HelpQuestions />
       </Card>

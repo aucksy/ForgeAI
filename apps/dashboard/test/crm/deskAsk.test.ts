@@ -317,7 +317,7 @@ describe('the card on Today (source text)', () => {
   const today = SRC('ui/screens/Today.tsx');
 
   it('sits right below "Joined online" in its own section the bell scrolls to', () => {
-    const joined = today.indexOf('<JoinedOnlineCard open={joinToOpen} />');
+    const joined = today.indexOf('<JoinedOnlineCard open={joinToOpen} show={joinToShow} />');
     const desk = today.indexOf('<div id="needs-desk-asks">');
     expect(joined).toBeGreaterThan(0);
     expect(desk).toBeGreaterThan(joined);

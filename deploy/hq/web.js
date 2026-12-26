@@ -32,7 +32,8 @@ export function monthStart(now) {
 const FEEDBACK_COLS = 'id, at, source, text, app, device, screen, gym, status, note, sorted_at';
 // R-277 (migrations/0008): the AI answer and the "Did this solve it?" tap. R-319 item 10 (0009): whether
 // the AI covered it, the team's reply, and whether the phone can get a pop-up (never the address itself).
-const HELP_COLS = "answer, helped, covered, reply, reply_at, (push_to <> '') AS can_push";
+// R-1320: `signed_in`: the question carries the number of a signed-in person of a gym (never the number itself).
+const HELP_COLS = "answer, helped, covered, reply, reply_at, (push_to <> '') AS can_push, (sender LIKE 'p-%') AS signed_in";
 
 /**
  * A help question still waiting for a person (R-319 item 10): sent from an app, not sorted away
@@ -117,6 +118,7 @@ function withNeeds(r) {
   return {
     ...rest,
     can_push: Number(r.can_push) ? 1 : 0,
+    signed_in: Number(r.signed_in) ? 1 : 0,
     needsReply: needsReply(r),
     // Every reply, oldest first; replyListKept: HQ adds a new reply under the others (0014), else it replaces.
     replyList: replyListOf(replies, r.reply, r.reply_at),
@@ -451,6 +453,59 @@ export async function setAiLimit(db, gymId, perDay, now) {
     .prepare('INSERT INTO ai_limits (gym_id, per_day, set_at) VALUES (?, ?, ?) ON CONFLICT (gym_id) DO UPDATE SET per_day = excluded.per_day, set_at = excluded.set_at')
     .bind(gymId, perDay, now.toISOString())
     .run();
+}
+
+// ------------------------------------------------------------------ the web database is part of deleting a gym (R-1254)
+/**
+ * What the delete of a gym does with each table that has a gym in it. A new table of deploy/panel/migrations with a gym
+ * needs a line here (hq.test.mjs reads them all). Plan: openspec/changes/web-rows-go-with-the-gym/design.md, part 1.
+ */
+export const GYM_ROWS = Object.freeze({
+  /** Rows that hang on a payment request (request_id): deleted before the requests. */
+  byRequest: ['pay_events', 'pay_said', 'pay_link_holds'],
+  /** Rows with the gym's id (gym_id): deleted. */
+  byGym: ['pay_requests', 'pay_connections', 'pay_gyms', 'pay_switches', 'ai_usage', 'ai_limits', 'assist_limits', 'once_keys'],
+  /** Kept for the time that the privacy notice gives them (nightlyWeb below). */
+  kept: { feedback: '1 year: the message of the person who sent it', leads: '12 months: the website form (one marked "won" goes off "won" with its gym, so that the 12 months count)' },
+});
+
+/** What HQ writes in the note of a website form when it makes the gym (api.js); the gym delete finds the form by it. */
+export const MADE_NOTE = 'Gym made in HQ: ';
+
+/** The tables that are there now: one missing table would stop the whole batch. */
+async function tablesNow(db) {
+  const rows = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results ?? [];
+  return new Set(rows.map((r) => r.name));
+}
+
+/** Deletes a gym's rows, all or none (D1 runs a batch as one transaction). Safe to run again. -> how many rows went or changed. */
+export async function deleteGymRows(db, gymId, joinCode = '') {
+  const now = await tablesNow(db);
+  const code = /^[A-Z0-9]{6}$/.test(joinCode) ? joinCode : '';
+  const sql = [
+    ...(now.has('pay_requests') ? GYM_ROWS.byRequest.filter((t) => now.has(t)).map((t) => `DELETE FROM ${t} WHERE request_id IN (SELECT id FROM pay_requests WHERE gym_id = ?)`) : []),
+    ...GYM_ROWS.byGym.filter((t) => now.has(t)).map((t) => `DELETE FROM ${t} WHERE gym_id = ?`),
+  ];
+  const list = sql.map((s) => db.prepare(s).bind(gymId));
+  // Not a customer any more: the nightly clean-up keeps only a "won" form longer than 12 months.
+  if (code && now.has('leads')) list.push(db.prepare("UPDATE leads SET status = 'lost' WHERE status = 'won' AND instr(note, ?) > 0").bind(MADE_NOTE + code));
+  if (list.length === 0) return 0;
+  const done = await db.batch(list);
+  return done.reduce((n, r) => n + (Number(r?.meta?.changes) || 0), 0);
+}
+
+/** Which of these gyms ({ gymId, joinCode }) still have a row to delete, or a form marked "won"? -> their ids. One query a table: D1 allows only a few parts in one UNION. */
+export async function gymsWithRows(db, gyms) {
+  if (gyms.length === 0) return [];
+  const now = await tablesNow(db);
+  const tables = GYM_ROWS.byGym.filter((t) => now.has(t));
+  const ids = JSON.stringify(gyms.map((g) => g.gymId));
+  const list = tables.map((t) => db.prepare(`SELECT DISTINCT gym_id FROM ${t} WHERE gym_id IN (SELECT value FROM json_each(?))`).bind(ids));
+  if (now.has('leads')) list.push(db.prepare("SELECT note FROM leads WHERE status = 'won' AND instr(note, ?) > 0").bind(MADE_NOTE));
+  if (list.length === 0) return [];
+  const rows = (await db.batch(list)).flatMap((r) => r?.results ?? []);
+  const won = gyms.filter((g) => g.joinCode && rows.some((r) => String(r.note ?? '').includes(MADE_NOTE + g.joinCode)));
+  return [...new Set([...rows.map((r) => r.gym_id).filter(Boolean), ...won.map((g) => g.gymId)])];
 }
 
 const claudeUse = (r) => ({ calls: Number(r?.calls) || 0, rupees: costRupees('claude', r?.tin, r?.tout) });
