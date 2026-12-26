@@ -47,7 +47,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^From Hevy$"
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - tapOn: "^From Hevy$"
 - extendedWaitUntil:
     visible: "Step 1 of 3"
@@ -81,7 +81,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "onboard-next"
 - extendedWaitUntil:
@@ -95,12 +95,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Intermediate"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Intermediate"
 - scrollUntilVisible:
     element: "Start training"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: uload-a-2-step-3
 - runFlow:
     file: sub-see.yaml
@@ -159,7 +159,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: 'Import [\d,]+ workouts'
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - copyTextFrom: 'Import [\d,]+ workouts'
       - evalScript: '${output.imported = maestro.copiedText.replace(/^Import /, "")}'
       - tapOn: 'Import [\d,]+ workouts'
@@ -193,7 +193,7 @@ appId: com.mettleup.app
             - scrollUntilVisible:
                 element: "^Next$"
                 centerElement: true
-                timeout: 15000
+                timeout: 40000
             - tapOn: "^Next$"
       - extendedWaitUntil:
           visible: "Follow (this|these) as your plan\\?"

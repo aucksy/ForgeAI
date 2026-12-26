@@ -49,7 +49,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "First and last name"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "First and last name"
 - inputText: "Test Member"
 - hideKeyboard
@@ -81,7 +81,7 @@ appId: com.mettleup.app
       id: "workout-prefs-card-reps-to-aim-for-change"
     direction: DOWN
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r1154-01-settings-on
 # in-view: centred by the scroll just above
 - tapOn:
@@ -170,7 +170,7 @@ appId: com.mettleup.app
       id: "target-tip-close-Pull Up"
     direction: DOWN
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:

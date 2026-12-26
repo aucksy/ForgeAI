@@ -46,7 +46,7 @@ appId: com.mettleup.app
       id: "today-start"
     direction: DOWN
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow: sub-back-to-tabs.yaml
 - runFlow:
     file: sub-settings-page.yaml

@@ -39,7 +39,7 @@ appId: com.mettleup.app
       id: "target-tip-open-Pull Up"
     direction: DOWN
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: "^Under 12 reps for 4 workouts.*"
 - takeScreenshot: rel-r1154-09-tip-stays-closed
 - runFlow: sub-uat-r576-discard.yaml

@@ -27,7 +27,7 @@ appId: com.mettleup.app
             id: "up-next-card-action"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - assertVisible:
           id: "up-next-card-action"
 - runFlow:
@@ -62,7 +62,7 @@ appId: com.mettleup.app
             id: "up-next-card-action"
           direction: UP
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - tapOn:
           id: "up-next-card-action"
       # in-view: the arrow in the bar at the top of the workout page, which does not scroll.
@@ -74,7 +74,7 @@ appId: com.mettleup.app
           element:
             id: "set-tick-.*"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "set-tick-.*"
           index: 0

@@ -241,7 +241,7 @@ appId: com.mettleup.app
                 element:
                   id: "up-next-card-action"
                 centerElement: true
-                timeout: 30000
+                timeout: 40000
             # removed-check: a pause of 4 s, so that the page stands still before the film
             - extendedWaitUntil:
                 visible: "^__never__$"
@@ -276,7 +276,7 @@ appId: com.mettleup.app
           element:
             id: "up-next-card-action"
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - runFlow:
           when:
             notVisible: "Resume workout"

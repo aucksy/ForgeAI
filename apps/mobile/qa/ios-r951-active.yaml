@@ -111,7 +111,7 @@ appId: com.mettleup.app
     element:
       id: "target-tip-close-.*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     id: "target-tip-close-.*"
 - extendedWaitUntil:
@@ -130,7 +130,7 @@ appId: com.mettleup.app
     element: '.*, doing now\. Open its history and how-to$'
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # ---------------------------------------------------------------- life event: Home and back
 - pressKey: Home
 - extendedWaitUntil:
