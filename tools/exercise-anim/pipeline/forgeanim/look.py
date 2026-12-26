@@ -376,6 +376,24 @@ def _between(a, b, u):
     return "#" + "".join("%02X" % round(int(a[i:i + 2], 16) * (1 - u) + int(b[i:i + 2], 16) * u) for i in (1, 3, 5))
 
 
+ONE_SIDE = os.environ.get("FA_ONE_SIDE", "")   # "L": only the left half of the body and of the shorts shows its muscles (one-legged hip lifts, 26 Dec 2026); off for every other recipe
+
+
+def mark_sides(*obs):
+    """FA_ONE_SIDE: the point attribute "fa_right" (1 = right half, from the rest pose) on the body and the shorts; _overlay() reads it."""
+    for ob in obs if ONE_SIDE else ():
+        me = ob.data; a = me.attributes.get("fa_right") or me.attributes.new("fa_right", "FLOAT", "POINT"); a.data.foreach_set("value", [1.0 if (ob.matrix_world @ v.co).x < 0 else 0.0 for v in me.vertices])
+
+
+def _one_side(N, L, socks):
+    """The three channels of a muscle picture, set to nothing on the half that rests."""
+    at = N.new("ShaderNodeAttribute"); at.attribute_name = "fa_right"
+    on = N.new("ShaderNodeMath"); on.operation = "LESS_THAN" if ONE_SIDE == "L" else "GREATER_THAN"; L.new(at.outputs["Fac"], on.inputs[0]); on.inputs[1].default_value = 0.5; o = []
+    for s in socks:
+        m = N.new("ShaderNodeMath"); m.operation = "MULTIPLY"; L.new(s, m.inputs[0]); L.new(on.outputs[0], m.inputs[1]); o.append(m.outputs[0])
+    return o
+
+
 def key_effort(value, frame):
     """The muscles' colour follows the effort: key it on one frame. value = [left, right]: each side of the body by itself (see split_effort)."""
     if isinstance(value, (list, tuple)):
@@ -418,7 +436,7 @@ def _overlay(mat, layers):
     for uv, img in layers:
         u = N.new("ShaderNodeUVMap"); u.uv_map = uv
         t = N.new("ShaderNodeTexImage"); t.image = map_image(img); t.interpolation = "Linear"; t.extension = "EXTEND"
-        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(sp)
+        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(_one_side(N, L, list(sp.outputs)[:3]) if ONE_SIDE else sp.outputs)
     for sock, i in (("Lit", 0), ("Shade", 1)):
         cur = next((l.from_socket for l in L if l.to_socket == g.inputs[sock]), None)
         if cur is None:   # one plain colour (the shorts)
@@ -428,9 +446,9 @@ def _overlay(mat, layers):
                 tone = N.new("ShaderNodeMix"); tone.data_type = "RGBA"; tone.inputs[6].default_value = srgb(_between(TOON["skin"][i], col, REST_TINT)); tone.inputs[7].default_value = srgb(col)
                 L.new(ef.outputs[0], tone.inputs["Factor"])
                 mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(tone.outputs[2], mx.inputs[7])
-                L.new(sp.outputs[k], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
+                L.new(sp[k], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
         for sp in ch:   # a border (1) is a full line, a fibre (0.5) only a soft darker stroke
-            pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 1.4; L.new(sp.outputs[2], pw.inputs[0])
+            pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 1.4; L.new(sp[2], pw.inputs[0])
             mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = srgb(LINE)
             L.new(pw.outputs[0], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
         L.new(cur, g.inputs[sock])

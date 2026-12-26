@@ -477,7 +477,7 @@ def _drawn_rest(body, rig, shorts, pos):
     hs = float(os.environ.get("FA_HEAD", 1.09))
     rig.pose.bones["head"].scale = (hs, hs, hs)
     body.data.materials.clear(); body.data.materials.append(look.skin_material())
-    look.dress_shorts(shorts)
+    look.dress_shorts(shorts); look.mark_sides(body, shorts)   # the second only with FA_ONE_SIDE
     sub = body.modifiers.new("Subdiv", "SUBSURF"); sub.levels = 1; sub.render_levels = 2
     if look.MUSCLE:
         sub.uv_smooth = "NONE"   # the drawn shapes were placed on straight UVs
