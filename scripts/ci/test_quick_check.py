@@ -298,14 +298,16 @@ class Workflow(unittest.TestCase):
             self.assertNotIn("|| true", s.get("run", ""))
         self.assertIn("prepush_fast.py --cloud ", self.wf["jobs"][qc.JOB]["steps"][-1]["run"])
 
-    def test_the_panel_typecheck_is_the_one_of_the_big_check(self):
+    def test_the_panel_checks_are_the_ones_of_the_big_check(self):
         import yaml
-        step = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == "Typecheck (gym panel)")
         with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            big = next(s for j in yaml.safe_load(f)["jobs"].values() for s in j.get("steps", [])
-                       if s.get("name") == "Typecheck (dashboard/CRM)")
-        self.assertEqual([step[k] for k in ("run", "working-directory")], [big[k] for k in ("run", "working-directory")])
-        self.assertEqual(step["if"], "${{ steps.range.outputs.panel == 'true' }}")
+            big = [s for j in yaml.safe_load(f)["jobs"].values() for s in j.get("steps", [])]
+        for name in ("Typecheck", "Unit tests"):
+            step = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == f"{name} (gym panel)")
+            same = next(s for s in big if s.get("name") == f"{name} (dashboard/CRM)")
+            self.assertEqual([step[k] for k in ("run", "working-directory")],
+                             [same[k] for k in ("run", "working-directory")])
+            self.assertIn("steps.range.outputs.panel == 'true'", step["if"])
 
 
 class Command(unittest.TestCase):

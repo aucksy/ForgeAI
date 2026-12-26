@@ -25,7 +25,7 @@ jobs:
   quick:
     name: quick
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,6 +59,11 @@ jobs:
         if: ${{ steps.range.outputs.panel == 'true' }}
         working-directory: apps/dashboard
         run: npm run typecheck
+      # Asked by the Websites chat, 26 Dec 2026: 2 red unit tests of the panel showed only in a run of 25 minutes.
+      - name: Unit tests (gym panel)
+        if: ${{ !cancelled() && steps.range.outputs.panel == 'true' }}
+        working-directory: apps/dashboard
+        run: npm test
       # Also after a red typecheck, so one run shows every fault; the job stays red.
       - name: The quick checks
         if: ${{ !cancelled() && steps.range.outcome == 'success' }}

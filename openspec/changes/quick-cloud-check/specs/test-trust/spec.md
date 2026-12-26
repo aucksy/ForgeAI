@@ -37,7 +37,8 @@ code on main.
 #### Scenario: parts of the gym panel that do not fit together
 - **WHEN** a push to check/ changes, removes or renames a file that the panel's typecheck reads (its source, its unit tests,
   packages/, deploy/panel/*.js or a package file)
-- **THEN** the quick check runs the same typecheck as ci.yml, a fault makes it red, and the other quick checks still run
+- **THEN** the quick check runs the same typecheck and the same unit tests of the panel as ci.yml, a fault in one of them
+  makes it red, and the other quick checks still run
 
 #### Scenario: a push that does not touch the gym panel
 - **WHEN** no such file changed
