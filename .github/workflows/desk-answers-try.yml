@@ -31,10 +31,13 @@ jobs:
           set -eu
           run() { psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$1"; }
           look() { psql "$DB_URL" -X -A -t -f scripts/try212/raw.sql > "$1"; echo "== $1"; cat "$1"; }
+          live() { psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/try212/test-live.sql 2>&1 | grep -o 'RESULT .*' || true; }
           look before.txt
+          echo "live test before: $(live)"
           echo "fault look before: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
           time run "$RUNNER_TEMP/0212.sql"; look after.txt
           run "$RUNNER_TEMP/0212.sql"; look after2.txt; diff after.txt after2.txt
+          time live > live.txt; echo "live test after: $(cat live.txt)"; grep -q 'RESULT PASS' live.txt
           echo "fault look after: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
           run scripts/try212/undo.sql; look undone.txt; diff before.txt undone.txt
           echo "fault look undone: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
