@@ -61,6 +61,7 @@ import {
 import { findDuplicatePhone } from '../logic/members';
 import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
+import { takeOverNear } from '../logic/checkinSpot';
 import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOfVisit, passFields, settlePassVisits } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
@@ -989,8 +990,12 @@ export class LocalCrmData implements CrmData {
       requireDay(today, 'Today’s date');
       if (day > today) throw new FutureVisitError();
 
-      const existing = db.visits.find((v) => v.memberId === memberId && v.visitedOn === day);
-      if (existing) return { ...existing };
+      const at = db.visits.findIndex((v) => v.memberId === memberId && v.visitedOn === day);
+      if (at >= 0) {
+        // F221 (D4): a visit by location becomes the desk's own; every other visit of that day stays as it is.
+        db.visits[at] = takeOverNear(db.visits[at], source);
+        return { ...db.visits[at] };
+      }
 
       const visit: Visit = {
         id: newId(),

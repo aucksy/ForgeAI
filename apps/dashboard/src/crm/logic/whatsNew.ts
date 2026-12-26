@@ -1145,6 +1145,18 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
+    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
+    id: 'pending-checkin-by-location',
+    lines: [
+      {
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows it in the app, works out at your gym and saves the workout is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Open Settings', path: '/settings' },
+        feature: true,
+      },
+    ],
+  },
+  {
     // R-1065: moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
     id: 'pending-import-dues',
     lines: [

@@ -178,12 +178,44 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
   it('R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages', () => {
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
     const lines: [string, string[]][] = [
-      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'Last updated: 26 Dec 2026']],
-      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'आखिरी बदलाव: 26 दिसंबर 2026']],
+      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'we add up what the AI Assistant costs for all gyms of one owner', 'Last updated: 27 Dec 2026']],
+      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'एक मालिक के सभी जिम का AI Assistant का खर्च जोड़ते हैं', 'आखिरी बदलाव: 27 दिसंबर 2026']],
     ];
     for (const [body, words] of lines) for (const w of words) {
       expect(body, w).toContain(w);
       expect(page, w).toContain(w);
+    }
+  });
+
+  // R-1208 (F221): check-in by location, in section 4B of both languages and on the page; the promise about the steps stays.
+  it('R-1208 the privacy page: check-in by location is off until you switch it on, and the position is not sent', () => {
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const lines: [string, string, string[], string[]][] = [
+      [src('privacy.body.html'), 'If you join a gym', [
+        "<li><strong>Check-in by location (only if you switch it on).</strong> When you start a workout, and once more about 10 minutes later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, and when. You can switch this off in the Gym tab at any time, and use the QR poster.</li>",
+        '<td>QR poster: always. Check-in by location: only if you switch it on</td><td>Leave the gym. Check-in by location: switch it off in the Gym tab</td>',
+      ], [
+        '<li>The gym\'s spot for check-in by location: when the owner taps "Use this spot", the browser reads this device\'s exact location once. We save it, and how exact it is, only after "Yes, save", as the place of the gym. A new spot takes the place of the old one, and the spot is deleted with the gym. The apps of the gym\'s own members get the spot. The comparison with a member\'s own position happens on that member\'s phone.</li>',
+        'Section 4E: what we save when a gym\'s owner sets the gym\'s spot.',
+        '<tr><td>Check-in by location (section 4B): your phone looks at your exact location, and your gym gets the visit</td><td>Your consent, ', 'If you allow it on the watch, the watch also shows the steps it counted today', 'MettleUp does not save or send your steps.']],
+      [src('privacy-hi.body.html'), '', [
+        '<li><strong>Check-in by location (लोकेशन से चेक-इन, सिर्फ़ तब, जब आप इसे चालू करें)।</strong>',
+        'आपकी लोकेशन ख़ुद न हमें भेजी जाती है, न आपके जिम को, और वह रखी भी नहीं जाती।',
+        '<td>QR पोस्टर: हमेशा। लोकेशन से चेक-इन: सिर्फ़ तब, जब आप इसे चालू करें</td><td>जिम छोड़ दें। लोकेशन से चेक-इन: Gym टैब में बंद करें</td>',
+      ], [
+        '<li>लोकेशन से चेक-इन (Check-in by location) के लिए जिम की जगह: जब मालिक "Use this spot" दबाते हैं, तो ब्राउज़र इस डिवाइस की सटीक लोकेशन एक बार पढ़ता है। हम उसे, और वह कितनी सटीक है, "Yes, save" दबाने के बाद ही सेव करते हैं, जिम की जगह के रूप में। नई जगह सेव करने पर पुरानी हट जाती है, और जिम मिटाने पर यह भी मिट जाती है। यह जगह जिम के अपने मेंबरों के ऐप को मिलती है, और मेंबर की लोकेशन से इसकी तुलना उसी मेंबर के फोन पर होती है।</li>',
+        'सेक्शन 4E: जब जिम के मालिक जिम की जगह सेट करते हैं, तब हम क्या सेव करते हैं।',
+        'MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।']],
+    ];
+    for (const [body, title, inB, anywhere] of lines) {
+      const b = body.indexOf(`<h3>B. ${title}`);
+      const c = body.indexOf('<h3>C. ');
+      expect(b).toBeGreaterThan(-1);
+      for (const w of inB) expect(body.slice(b, c), w).toContain(w);
+      for (const w of [...inB, ...anywhere]) {
+        expect(body, w).toContain(w);
+        expect(page, w).toContain(w);
+      }
     }
   });
 

@@ -30,6 +30,14 @@ describe('gym export (D8)', () => {
     expect(sheet('Enquiries')).toHaveLength(1);
   });
 
+  it('F221: a visit by location says "location" in the column "How"; the other ways and the columns stay', () => {
+    const v = snap.visits[0]!;
+    const visits = [v, { ...v, id: 'm1:near:2026-10-03', visitedOn: '2026-10-03', source: 'app' as const, how: 'near' as const }, { ...v, id: 'v3', visitedOn: '2026-10-04', source: 'app' as const }];
+    const rows = gymExportSheets({ ...snap, visits }, new Date('2026-10-21T10:00:00Z')).find((s) => s.name === 'Check-ins')!.rows;
+    expect(rows[0]).toEqual(['Member', 'Member id', 'Date', 'Time', 'How']);
+    expect(rows.slice(1).map((r) => r[4])).toEqual(['desk', 'location', 'app']);
+  });
+
   it('R-1207: a friend’s free days keep the name, without the mark of the panel', () => {
     const notes = 'Paid cash\n+7 days (Reward - Bring a friend: Ravi Kumar #a1b2c3): 2026-10-31 -> 2026-11-07';
     const withNote = { ...snap, memberships: [{ ...snap.memberships[0]!, notes }] };

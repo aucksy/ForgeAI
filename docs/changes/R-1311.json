@@ -74,9 +74,9 @@
         },
         {
           "screen": "Today: Needs you, Joined online, Messages to send",
-          "what": "When the panel cannot read the online payments, the row says \"Not paid yet\", and \"Make member\" does not read the payments first. Older than this change; online payments are only in test mode today",
-          "status": "backlog",
-          "backlog_row": "R-1113"
+          "what": "When the panel cannot read the online payments, the row says \"Not paid yet\", and \"Make member\" does not read the payments first. Older than this change",
+          "status": "not_a_problem",
+          "why": "no gym can take online payments from its members today (only test mode), so there is no paid person that the row can miss. Tracker row R-1113 holds the repair, and it must be done before online payments go on (decision of 26 Dec 2026, 21:29)"
         },
         {
           "screen": "Enquiries, Follow up",
@@ -87,8 +87,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/verify.md, written by a fresh helper on 27 Dec 2026: 25 of 25 scenarios PASS on the built panel (runs 51994882426 and 51997559577; whole run of the joined code 51995607016, all green). The dated look at the live panel stands in G7"
     },
     "G7_delivered": {
       "done": false,

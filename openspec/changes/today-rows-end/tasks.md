@@ -23,9 +23,10 @@
 
 ## 4. Proof and landing
 
-- [ ] 4.1 Push to check/build/today-rows-end and read the whole run; these must stay green: selfjoin-uat, jointrial-uat, joinpay-uat, request-done-by-hand, r978-uat, r1124-see-request, r1189-desk-side, join-answer-bell, desk-day-fixes, r608-uat, launch-uat, messages.
-- [ ] 4.2 A fresh reviewer reads the code; the pictures are read with the design skills; repair each real find.
+- [x] 4.1 (27 Dec 2026: whole run 51995607016 of the joined code, all green, 1,141 browser tests) Push to check/build/today-rows-end and read the whole run; these must stay green: selfjoin-uat, jointrial-uat, joinpay-uat, request-done-by-hand, r978-uat, r1124-see-request, r1189-desk-side, join-answer-bell, desk-day-fixes, r608-uat, launch-uat, messages.
+- [x] 4.2 (review.md; 19 pictures and the 2 new pictures of the day box read) A fresh reviewer reads the code; the pictures are read with the design skills; repair each real find.
 - [ ] 4.3 After the panel of 26 Dec 2026 is live: merge the newest main, push to land/today-rows-end and read the result.
-- [ ] 4.4 A fresh agent writes verify.md, one row for each scenario with its exact title. After the owner's yes and the deploy: a dated live look on the test gym. Then archive.
+- [x] 4.4a A fresh agent writes verify.md, one row for each scenario with its exact title (27 Dec 2026: 25 PASS).
+- [ ] 4.4b verify.md, the live part: after the owner's yes and the deploy: a dated live look on the test gym. Then archive.
 
 ## Open from build

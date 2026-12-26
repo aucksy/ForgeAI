@@ -4,8 +4,9 @@ Fresh verifier (did not build it), 26 and 27 Dec 2026. Two runs:
 
 - Run A: GitHub run 51966961749, commit 4cf53c3a1, the whole set. Panel unit tests 4654 of 4654, server tests 829 of 829, HQ tests 573 of 573 (all three in the job "panel"). Browser tests: journeys 1: 377 green; journeys 2: 375 green, 2 red; journeys 3: 376 green, 1 skipped. The 2 red ones are both in gym-quick-buttons.spec.mjs, a test of another change.
 - Run B: GitHub run 51994882426, a try-out, commit e8e768d92 (= 79e251efb of next-panel plus one workflow file). 75 of 75 browser tests (today-rows-end, member-told-right, desk-day-fixes) and 23 of 23 unit tests (needsYou, messageMarks) are green.
+- Run C: GitHub run 51997559577, a try-out, commit eded0d4ae (after 79e251efb only today-rows-end.spec.mjs is changed in the code and tests of the panel). 75 of 75 browser tests and 23 of 23 unit tests are green. Row 22 is judged on this run.
 
-Run B has what came after run A: "Call later" opens with no date filled in (1fa131d2a), today's date picked by hand is refused, and new test steps. Rows 1, 6, 7, 15, 21, 22, 23 and 25 are judged on run B. The other rows were read in run A; their tests in the two "rows" and "told" files are green in run B too. The whole set has not run on 79e251efb.
+Run B has what came after run A: "Call later" opens with no date filled in (1fa131d2a), today's date picked by hand is refused, and new test steps. Rows 1, 6, 7, 15, 21, 23 and 25 are judged on run B. The other rows were read in run A; their tests in the two "rows" and "told" files are green in run B too. The whole set has not run on 79e251efb or eded0d4ae.
 
 "rows" = e2e/today-rows-end.spec.mjs (phone and computer). "told" = e2e/member-told-right.spec.mjs. Both are under apps/dashboard. Unit tests are in apps/dashboard/test/crm. Each test that is named here is green in the log. Pictures: rows-end-*.png of an earlier run; "new picture" = from run B. There is no picture of the order of the lists.
 
@@ -32,7 +33,7 @@ Run B has what came after run A: "Call later" opens with no date filled in (1fa1
 | 19 | No row moves under the finger | PASS | The same test: a tap on "Message", the order stays; 5 minutes later, with no touch, the order changes. The note after a tap: told "a plain Message tap on Today and on Visits" |
 | 20 | Notes that come late | PASS | told "F592: notes that come late move no row after the desk touched the page": the notes are held back, the desk scrolls, the notes come, the order is the same |
 | 21 | still works: an alert opens its request | PASS | Run B, rows "always on Today": the alert of a request of 25 Oct opens "Membership request" and the row is drawn; after "Call later", "In 3 days" the row goes and the server has 2026-10-20. Neighbour: r1124-see-request, green in run A |
-| 22 | still works: the number on the bell and the sound | NOT PROVEN | Proven in run B, rows "how many people to call today": the bell, the badge on Today and the tab title are the same before and after two people become due. Missing: "nothing rings". The test writes down each sound, but alerts are not turned on in it (new picture 6 shows "Turn on alerts"), and without them the panel never plays a sound (`notify` in ui/NeedsYou.tsx stops first). So this step cannot fail. Needed: alerts turned on in the test, and one real alert that does ring, to show that the test can hear. By reading, the line is made apart from the sound |
+| 22 | still works: the number on the bell and the sound | PASS | Run C, rows "how many people to call today" (phone and computer): alerts are on and each sound is written down. Two people become due and 61 seconds pass: the bell, the badge on Today and the tab title are the same, and there is no sound. Then a real alert of a join request comes, and after the same wait the two notes play (660, 880), so the test can hear |
 | 23 | still works: the follow-up day in Enquiries | PASS | Run B, rows "a join request: call later ...": "Follow-up date" in Enquiries opens the box with "Tap a day to save it, or pick a date and tap Save date." and no word of Today; it holds the saved day (18 Oct), and a new day is saved, two times. Neighbour: desk-day-fixes "after a call" (the same box), green in run B |
 | 24 | still works: the automatic birthday wish | PASS | Neighbour r608-uat, green: with the wish on, only the member who does not get it counts ("1 member gets no automatic birthday wish today"); when all get it, there is no birthday line |
 | 25 | still works: the demo gym | PASS | Run B, told "the demo gym": on Today the lines of "Messages to send" have the old words; after a tap on "Message" and coming back, the lines and the order of the people are the same, there is no "more" line, and nothing is read or written. Neighbour: launch-uat U1, green in run A |
@@ -48,7 +49,7 @@ First review:
 - 8: in the code (no number is not counted), tested. The menu number is larger, as written: picture 6 shows 4 on Enquiries, and 2 + 1 in "Needs you".
 - 10: a limit, as written.
 - 11: in the code, tested in row 7.
-- 12: done, but for the sound in row 22.
+- 12: done (the sound: row 22).
 
 Second review: 1 is in the code and tested (picture 10: "Pooja has just paid online. Check the payment before you decline."; nobody is declined). 2, 3 and 6 are repaired in the browser test. 4 and 5 are in the code; no test has these two cases.
 
@@ -58,4 +59,4 @@ Second review: 1 is in the code and tested (picture 10: "Pooja has just paid onl
 - Repaired: "Call later" with today's date picked by hand closed the box and changed nothing. Now the box stays and says "Pick a day after today." (run B, rows "a join request: call later ..."). The follow-up day in Enquiries still takes today's date, by reading.
 - The new lines in needsYou.test.ts (the people to call are no item) use a list that has no enquiries in it, so they prove little. The proof of the counts is the browser test in row 22.
 
-Counts: 24 PASS, 1 NOT PROVEN (row 22, only the words "nothing rings"), 0 FAIL, 0 LIVE LATER.
+Counts: 25 PASS, 0 NOT PROVEN, 0 FAIL, 0 LIVE LATER.
