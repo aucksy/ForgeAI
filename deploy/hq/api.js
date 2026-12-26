@@ -17,6 +17,7 @@ import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
+import { aiState } from './aiAlarm.js';
 import { whatsappState } from './whatsappAlarm.js';
 import { outageState } from './outageAlarm.js';
 import { roomAlert, roomRecord } from './room.js';
@@ -384,6 +385,8 @@ export async function handleApi(request, env, who, deps = {}) {
         // F551: does WhatsApp work (whatsappAlarm.js): { on:false } or { on, down, replies, since }; left out when it
         // cannot be read. HQ shows a red line, or a grey "switched off" line.
         whatsapp: await whatsappState(env),
+        // R-1263: the AI service stopped { why, since } (aiAlarm.js); left out when it works.
+        ai: await aiState(env),
         // R-1187 HQ: storage line (room.js): the list of lines { kind, space, level, pct, mb, limitMb, since }, or
         // [{ kind: 'unreadable' }]; left out when there is none.
         room: (await roomAlert(env, now)) || undefined,

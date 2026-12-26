@@ -13,7 +13,7 @@ How to read it. "Test" = a test with a fitting title in a file that is green in 
 
 **Split, 25 Dec 2026, about 20:32 IST.** Part 2 (tasks 4.1 to 4.7, 5.1 to 5.5, 6.1 and 6.2) is not built. The 32 open scenarios of these parts are now in card R-1290, word for word. Nobody proved them. This list holds only the scenarios of code that is on main.
 
-Count: 43 PASS, 3 OPEN.
+Count: 46 PASS, 0 OPEN (26 Dec 2026).
 
 ## Part 1: gym-changes-in-time
 
@@ -42,7 +42,7 @@ Count: 43 PASS, 3 OPEN.
 | the pop-up of a new plan | Test: gymPlans, only the new plan (case f in tasks.md 1.5) | PASS |
 | a phone that updates from an older app version | Test: r1136GymChange, "deleted before this app version: a read keeps its print, a tap brings nothing" | PASS |
 | the next change after the update | Test: r1136GymChange, the same case: "the next change with a tap does" | PASS |
-| a new phone (today) | No test or run with this case was found. | OPEN |
+| a new phone (today) | Test: r1136GymChange, "a new phone (today): the deleted plan shows again there, and stays away once deleted there" (test on build/night-apps-3, green in cloud run 51834730081; the code it tests is the same in bafd26af6 (fresh checker, 26 Dec 2026)) | PASS |
 | one changed exercise | Pictures rel-r1136-02 and ios-r1136-02, "Your own changes in Push 1 are kept." Test: r1136GymPlansReal. | PASS |
 | two and more routines | Test: gymPlans, the 3 sentences (tasks.md 1.6) | PASS |
 | nothing was kept | Test: r1136GymPlansReal, "a version that keeps nothing takes the line away" | PASS |
@@ -56,14 +56,14 @@ Count: 43 PASS, 3 OPEN.
 | a trainer's reply read in the app | Android picture rel-r1136-06. Test: trayClear. | PASS |
 | a second message arrives during the read | Test: trayClear, "a reply that lands during the read keeps its pop-up" | PASS |
 | nobody opened the page | Test: trayClear, "the background jobs never take one away" | PASS |
-| read off-line | The pop-up part has a test (trayClear). No proof was found that the gym hears "seen" when the internet is back. | OPEN |
+| read off-line | The pop-up part: trayClear. The gym's part: inboxSeenSent, "read with no internet: the gym hears "seen" at the next read that works, one time" (test on build/night-apps-3, green in cloud run 51834730081; the code it tests is the same in bafd26af6 (fresh checker, 26 Dec 2026)). "Seen" goes at the next good read of the messages, not at the moment the internet is back. | PASS |
 | a gym reply with the app open raises the red count | Test: noticeAlertsRun, "the red count on the Gym tab goes to the server's count at once" | PASS |
 | still works: every other pop-up opens its own page | Test: r1136GymChange, "they open the same page as before" | PASS |
 | still works: a plan that is no longer sent keeps its folder | Test: gymPlans, "no longer sent: relabel once, never delete", and the relabel after a change of gym | PASS |
 | still works: measurements and diet plans show off-line | Test: r1136GymChange, "no internet keeps the mark and the kept copy" and "a kept copy shows at once, and stays with no internet" | PASS |
 | still works: the member's own folders do not change | Test: r1136GymPlansReal, "the member's own folder, a shared link's and one copied from Hevy are the same" | PASS |
 | still works: a tab switch does not ask the gym each time | Test: r1136GymChange, "two looks at one read with no tap: one ask", and "asked 1 minute ago and no pop-up" | PASS |
-| still works: the desk sees that the member read the message | No test on the real gym server and no live read was found. | OPEN |
+| still works: the desk sees that the member read the message | App half: inboxSeenSent, "read with internet: the gym hears "seen" at once" (test on build/night-apps-3, green in cloud run 51834730081; the code it tests is the same in bafd26af6 (fresh checker, 26 Dec 2026)). Server half: supabase/tests/uat_shop_orders.sql, checks 3c, 3d, 3f, 3h, "RESULT PASS (66 checks)". Two halves, not one walk. | PASS |
 | still works: one message pops up once | Test: noticeAlertsRun, "the same notice is never shown twice" | PASS |
 
 ## Part 2: alerts-heard

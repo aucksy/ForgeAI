@@ -40,3 +40,6 @@ can be read as "this set is done" (P2), and "New exercise" is faint on the dim s
 
 Not judged: the system box on the large watch (`e-dialog` there is black; the small watch shows it), and what a hold
 does (`e-hold` is the dim page). "Rest is over" was not in this set; its pictures were read on 25 Dec, 06:19.
+
+**25 Dec 2026, 21:55:** finds 7 and 8 and the two finds of R-1177 above are repaired in R-1274 (ci 51791694798, wear-build
+51791691181). This line lands together with that repair.

@@ -281,7 +281,7 @@ describe('old pass visits keep their company (R-829)', () => {
 
   for (const [how, visit] of [
     ['by the QR', NOV28],
-    ['at the desk', { ...NOV28, source: 'desk', passCompany: 'FITPASS' } as Visit],
+    ['by the front desk', { ...NOV28, source: 'desk', passCompany: 'FITPASS' } as Visit],
   ] as const) {
     it(`the visit of the same day, made ${how}, counts for the new company`, async () => {
       const g = await gymWithRiya({}, [visit]);

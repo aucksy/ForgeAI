@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-12-11",
+  "updated": "2026-12-24",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -10,6 +10,7 @@
   ],
   "not_flows": {
     "hosts": [
+      { "host": "youtu.be", "in": ["apps/mobile/src/lib/helpVideosStandIn.ts"], "kind": "example", "why": "R-1334: made-up video links in test builds only. The real links come from MettleUp's own address and are opened only when the person taps." },
       { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site", "apps/mobile/src/onboarding", "apps/mobile/src/shop/frontDesk.ts"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. In the member app, Contact the front desk (R-950) also fills in a message with the person's own name and number; they choose whether to send it, it goes from their WhatsApp to the gym's, and MettleUp never receives it." },
       { "host": "testflight.apple.com", "in": ["deploy/panel/wrangler.jsonc"], "kind": "link", "why": "Apple's page to install the iPhone app before it is in the App Store (R-1080 F398). An iPhone browser that opens a gym's link or /app is sent there. The address is the same for everyone: no gym code and nothing about the person is in it." },
       { "host": "play.google.com", "in": ["apps/mobile/src/lib/updateStore.ts", "deploy/panel/appLink.js", "deploy/panel/worker.js", "apps/dashboard/public/get-app.html", "apps/dashboard/public/join.html", "apps/dashboard/public/checkin.html"], "kind": "link", "why": "The app's Play Store page, opened when the person taps it (worker.js only allows Play as a caller of one public file). From a gym's link or check-in page it carries that gym's public code in the install referrer, so the app opens the gym after install (R-782/R-911; privacy notice section 6, Google row). Play itself is the rows google-play-delivery and google-play-billing." },
@@ -34,6 +35,7 @@
       { "host": "schema.org", "in": ["deploy/panel/gymPage.js"], "kind": "namespace", "why": "The vocabulary name inside a gym page's search-engine data, never called." },
       { "host": "www.google.com", "in": ["deploy/panel/gymPage.js"], "kind": "link", "why": "Google Maps search and directions links on a gym's own web page, opened when a visitor taps them (gym pages are off: GYM_PAGES)." },
       { "host": "maps.app.goo.gl", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx"], "kind": "example", "why": "Example text in the gym page form (what a maps link looks like)." },
+      { "host": "www.youtube.com", "in": ["deploy/panel/helpVideos.js"], "kind": "link", "why": "R-1334: the two Hindi help videos of MettleUp. The person opens the link in the app, on the gym link page or in the gym panel. The address is the same for everyone: no gym code and nothing about the person is in it, and MettleUp keeps nothing about the tap." },
       { "host": "youtu.be", "in": ["apps/dashboard/src/crm/ui/screens/WorkoutPlans.tsx"], "kind": "example", "why": "Example text in the workout plan form (what a video link looks like)." },
       { "host": "example.invalid", "in": ["apps/mobile/src/shop/mateQaSample.ts"], "kind": "example", "why": "Made-up photo addresses inside the QA-only stand-in gym mate (R-862), in test builds only. A '.invalid' address can never be reached and nothing is ever sent to it." },
       { "host": "fcm.googleapis.com", "in": ["deploy/hq/alarmPhoneFixture.mjs"], "kind": "example", "why": "R-1238: a made-up phone address in the test helper for HQ alarm alerts. Only tests load the file; it answers the call itself and nothing is sent." },
@@ -945,14 +947,14 @@
     },
     {
       "id": "join-online",
-      "what": "The website's join and trial form: name and mobile number sent to the gym; numbers that already started a gym's free trial",
+      "what": "The website's join and trial form: name and mobile number sent to the gym, with the time of the two ticks (18 or older; no medical condition that stops exercise, or will tell the trainer); numbers that already started a gym's free trial",
       "from": "website (join-online page) and admin app sign-up",
       "to": "gym server (crm_records enquiry; gym_self_joins; trial_phones)",
       "platform": "web",
       "who_sees": "the gym's staff; MettleUp for trial numbers",
       "why": "join a gym online; one free trial per number",
-      "keep_for": "unknown: no clean-up found for gym_self_joins or trial_phones",
-      "how_deleted": "unknown: no delete path found",
+      "keep_for": "enquiry: as long as the gym keeps it; join record: 12 months, then for a trial only a coded number, gym and day; trial_phones: while MettleUp offers free trials",
+      "how_deleted": "every night after the backup (0194 _self_join_tidy); with the gym",
       "switch": "the visitor sends the form",
       "live_or_test": "live",
       "under18": "keep",
@@ -963,7 +965,7 @@
     },
     {
       "id": "gym-own-records",
-      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings",
+      "what": "The gym's own records: members, plans, payments, receipts and their change history, check-ins, desk photos of members, measurements and diet plans from trainers, personal training bookings, trainer assignments, workouts of the day, hours and settings; for a member under 18, the name of the parent or guardian who agreed, the day and the staff name",
       "from": "admin app",
       "to": "gym server (crm_records and the gym tables listed)",
       "platform": "web",
@@ -974,8 +976,8 @@
       "switch": "none: the gym's use of MettleUp",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "charge, collect/E",
-      "notice_section_hi": "hi-charge, hi-collect/E",
+      "notice_section_en": "charge, collect/E, kids",
+      "notice_section_hi": "hi-charge, hi-collect/E, hi-kids",
       "source_link": "docs/legal/data-agreement.body.html",
       "code": {
         "tables": [
@@ -1232,7 +1234,7 @@
     },
     {
       "id": "help-feedback",
-      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
+      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. From the admin app: the message, the kind of browser, the page, the gym code, a coded internet address, and a coded number made from the sign-in, so that the person finds the questions and replies on each device where they sign in. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback)",
       "platform": "Android, iPhone, web, server",
@@ -1243,8 +1245,8 @@
       "switch": "the person sends it",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "collect/D, keep",
-      "notice_section_hi": "hi-collect/D, hi-keep",
+      "notice_section_en": "collect/D, collect/E, keep",
+      "notice_section_hi": "hi-collect/D, hi-collect/E, hi-keep",
       "source_link": "deploy/panel/migrations/0001_feedback.sql",
       "code": { "tables": ["panel:feedback"] }
     },
@@ -1339,6 +1341,34 @@
       "code": { "tables": ["panel:leads"] }
     },
     {
+      "id": "call-me-requests",
+      "what": "Ask MettleUp to call me, on the admin app's sign-in page: the gym's name, a mobile number, another number if given, the best time to call; a coded internet address",
+      "from": "admin app",
+      "to": "web server D1 (feedback, screen sign-in/call-me)",
+      "platform": "web",
+      "who_sees": "MettleUp (HQ)",
+      "why": "call an owner who cannot sign in",
+      "keep_for": "30 days (deploy/hq/web.js CALL_ME_DAYS)",
+      "how_deleted": "nightly clean-up",
+      "switch": "the owner sends the request",
+      "live_or_test": "live",
+      "under18": "keep",
+      "notice_section_en": "collect/E, keep",
+      "notice_section_hi": "hi-collect/E, hi-keep",
+      "source_link": "deploy/panel/callMe.js",
+      "code": {
+        "tables": [
+          "panel:feedback"
+        ],
+        "markers": [
+          {
+            "file": "deploy/hq/web.js",
+            "has": "CALL_ME_DAYS = 30"
+          }
+        ]
+      }
+    },
+    {
       "id": "whatsapp-number-check",
       "what": "A WhatsApp message with a code to MettleUp's number, to prove a number: WhatsApp tells us which number sent it; only coded forms of the number and code are kept",
       "from": "member app, admin app and join-online page (the person's own WhatsApp)",
@@ -1346,7 +1376,7 @@
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp; Meta carries it",
       "why": "prove the number (sign-in, start a gym, reset a PIN, phone account); MettleUp's number writes back after the check",
-      "keep_for": "2 days; the number itself is held encrypted only until the check finishes",
+      "keep_for": "2 days; the number itself is held encrypted only until the check finishes and at most 30 minutes after (the code's 10 minutes, 5 minutes for a late return, the 10-minute job)",
       "how_deleted": "nightly clean-up",
       "switch": "Worker var PHONE_CODES and secrets WHATSAPP_TOKEN, PHONE_CODE_SECRET",
       "live_or_test": "live",
@@ -1600,15 +1630,15 @@
       "from": "Supabase Management API, read by HQ",
       "to": "gym server (db_direct_reads, db_read_log_state)",
       "platform": "server",
-      "who_sees": "MettleUp; the gym owner sees the ones that touched his gym",
-      "why": "the owner can see every look",
+      "who_sees": "MettleUp; the owner reads in the data agreement, part 4, that these are not in the list in the admin app",
+      "why": "a record of the work done on the database itself",
       "keep_for": "2 years",
       "how_deleted": "nightly clean-up",
       "switch": "HQ secret SUPABASE_LOGS_TOKEN",
       "live_or_test": "on when the key is set",
       "under18": "keep",
-      "notice_section_en": "none",
-      "notice_section_hi": "none",
+      "notice_section_en": "collect/E, keep",
+      "notice_section_hi": "hi-collect/E, hi-keep",
       "source_link": "deploy/hq/readLog.js",
       "code": {
         "hosts": ["api.supabase.com"],

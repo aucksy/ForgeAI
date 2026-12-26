@@ -28,6 +28,7 @@ import {
   sniffFile,
   templateCsv,
   templateHeaders,
+  under18InFile,
   type ColumnMap,
 } from '../../src/crm/logic/importMembers';
 import { makeMember } from './fixtures';
@@ -588,6 +589,33 @@ describe('skippedRowsCsv', () => {
     const why = skippedRowsCsv(HEAD, wrong.rows.map((row) => ({ row, reason: 'Skipped: the branch “2345 6789 0124”.' })), [2]);
     expect(why).not.toMatch(/6789/);
     expect(why).toContain('the branch “[ID number removed]”');
+  });
+});
+
+describe('R-1244: members under 18 in a file are counted, never refused', () => {
+  const child = (name: string, phone: string, dob = '05/01/2012') => [name, phone, '', '', dob];
+
+  it('0, 1 and 3 people; an adult and an empty birth date do not count', () => {
+    const adults = [child('Asha Rao', '9876500001', '05/01/1990'), child('Neha Rao', '9876500002', '')];
+    expect(under18InFile(plan(adults).rows, 'skip', TODAY)).toBe(0);
+    expect(under18InFile(plan([...adults, child('Riya', '9876500003')]).rows, 'skip', TODAY)).toBe(1);
+    const p = plan([...adults, child('Riya', '9876500003'), child('Kabir', '9876500004'), child('Omar', '9876500005')]);
+    expect(under18InFile(p.rows, 'skip', TODAY)).toBe(3);
+    // No row is refused for age.
+    expect(p.counts).toEqual({ add: 5, duplicate: 0, problem: 0 });
+    expect(p.rows.every((r) => r.problems.length === 0)).toBe(true);
+  });
+
+  it('a person on two rows counts once', () => {
+    expect(under18InFile(plan([child('Riya', '9876500003'), child('Riya', '9876500003')]).rows, 'fill', TODAY)).toBe(1);
+  });
+
+  it('a member on the list counts only when this file fills their empty birth date', () => {
+    const rows = (dob: string | null) => plan([child('Riya', '9876543210')], [makeMember({ fullName: 'Riya', phone: '+919876543210', dateOfBirth: dob })]).rows;
+    expect(rows(null)[0]!.existing).not.toBeNull();
+    expect(under18InFile(rows(null), 'fill', TODAY)).toBe(1);
+    expect(under18InFile(rows(null), 'skip', TODAY)).toBe(0);
+    expect(under18InFile(rows('2012-01-05'), 'fill', TODAY)).toBe(0);
   });
 });
 

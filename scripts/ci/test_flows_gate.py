@@ -47,28 +47,12 @@ class Journeys(unittest.TestCase):
         self.assertTrue(steps["XJ4c"][0].endswith("xj-checkin.live.mjs"))
         self.assertIn("Numbers to confirm", steps["XJ4c"][1])  # the helper it calls is part of the step
 
-    def test_r687_fails_naming_j4_and_j5(self):
-        problems = F.gate("", "", rep(R687_FILES), [R687_MSG], R687_FILES, gone={})
-        names = sorted(p.split()[1] for p in problems)
-        self.assertEqual(names, ["J4", "J5"], problems)
-        self.assertTrue(all("Numbers to confirm" in p for p in problems))
-
-    def test_the_fix_commit_passes(self):
-        self.assertEqual(F.gate("", "", rep(F89_FILES), ["R-890: journeys J4/J5 ..."], F89_FILES, gone={}), [])
-
-    def test_changing_the_journey_in_the_same_push_passes(self):
-        files = R687_FILES + ["apps/mobile/qa/xj-4-checkin-done.yaml", "apps/mobile/qa/xj-5-checkin-done.yaml"]
-        self.assertEqual(F.gate("", "", rep(files), [R687_MSG], files, gone={}), [])
-
-    def test_a_checked_line_needs_a_run_or_a_reason(self):
-        ok = R687_MSG + "\n\nJourneys-checked: J4 J5 run 47246558967"
-        self.assertEqual(F.gate("", "", rep(R687_FILES), [ok], R687_FILES, gone={}), [])
-        why = R687_MSG + "\n\nJourneys-checked: J4 J5 unaffected: only the card's border colour changed"
-        self.assertEqual(F.gate("", "", rep(R687_FILES), [why], R687_FILES, gone={}), [])
-        bare = R687_MSG + "\n\nJourneys-checked: J4 J5"
-        self.assertEqual(len(F.gate("", "", rep(R687_FILES), [bare], R687_FILES, gone={})), 2)
-        one = R687_MSG + "\n\nJourneys-checked: J4 run 47246558967"
-        self.assertEqual([p.split()[1] for p in F.gate("", "", rep(R687_FILES), [one], R687_FILES, gone={})], ["J5"])
+    def test_r687_is_listed_with_j4_and_j5_and_stops_no_push(self):
+        """R-1294 (owner, 25 Dec 2026): the journeys a push reaches are listed; they never fail the push."""
+        reached = F.journeys_reached(R687_FILES, {})
+        self.assertEqual(sorted(reached), ["J4", "J5"])
+        self.assertTrue(all("Numbers to confirm" in " ".join(why) for why in reached.values()), reached)
+        self.assertEqual(F.gate("", "", R687_FILES, gone={}), [])
 
     def test_a_screen_wide_member_word_does_not_reach_a_journey(self):
         hits = {"xj-4-checkin-done.yaml": ["screen word 'Done' in tracker/components/DoneSheet.tsx"]}
@@ -442,37 +426,14 @@ class PhonesBeforeLanding(unittest.TestCase):
         self.assertNotIn("ios-share-r858", F.ios_list({"ios-r862-help.yaml": ["x"]}))
 
 
-class FasterCheckJourneys(unittest.TestCase):
-    """F406 part 3 (faster-check, R-1068): where the landing robot runs the journeys a push reaches, the build check
-    lists them; everywhere else (release branches, skip lines, direct pushes to main) the R-895 rule still fails."""
+class JourneysAreListed(unittest.TestCase):
+    """R-1294 (before: F406 part 3, R-1068): the build check lists the journeys a push reaches, on every branch."""
 
-    def test_the_build_check_lists_journeys_but_does_not_fail_on_them(self):
-        self.assertEqual(len(F.gate("", "", rep(R687_FILES), [R687_MSG], R687_FILES, gone={})), 2)  # the library
-        self.assertEqual(F.gate("", "", rep(R687_FILES), [R687_MSG], R687_FILES, gone={}, journeys=False), [])
-
-    def test_words_still_fail_with_journeys_off(self):
+    def test_words_still_fail(self):
         fstr = {"u1.yaml": ["Old words here"]}
-        problems = F.gate("", "", rep([]), [], [], gone={"Old words here": "apps/mobile/src/x.tsx"}, fstr=fstr,
-                          spec_texts={}, unit_texts={}, journeys=False)
+        problems = F.gate("", "", [], gone={"Old words here": "apps/mobile/src/x.tsx"}, fstr=fstr, spec_texts={},
+                          unit_texts={})
         self.assertTrue(problems and all(p.startswith("these flows check words") for p in problems), problems)
-
-    def test_the_robot_runs_journeys_only_on_a_clean_land_branch_and_its_main_recheck(self):
-        r = F.robot_runs_journeys
-        self.assertTrue(r("refs/heads/land/rest-timer", "push", "R-1 Rest timer\n"))
-        self.assertTrue(r("refs/heads/land/rest-timer", "workflow_dispatch", "R-1 Rest timer\n"))  # after a rebase
-        self.assertTrue(r("refs/heads/main", "workflow_dispatch", "R-1 Rest timer\n"))  # the robot's re-check
-        self.assertFalse(r("refs/heads/land/rest-timer", "push", "R-1 x\n\nPhones-skip: the emulator is down today\n"))
-        self.assertFalse(r("refs/heads/land/rest-timer", "push", "R-1 x\n\nFixes red: 49861256399\n"))
-        self.assertFalse(r("refs/heads/land/release-0.86.0", "push", "Release 0.86.0\n"))
-        self.assertFalse(r("refs/heads/main", "push", "R-1 x\n\nDirect to main because: the panel is down\n"))
-        self.assertFalse(r("refs/heads/feature-x", "push", "R-1 x\n"))
-        self.assertFalse(r("", "", ""))
-
-    def test_a_skip_line_keeps_the_old_fix_text(self):
-        txt = F.gate_text(["journey J4 checks what you changed: x"])
-        self.assertIn("Journeys-checked: J4 run <run id>", txt)
-        self.assertIn("Journeys-checked: J4 unaffected: <why>", txt)
-        self.assertNotIn("Journeys that check what you changed:", txt)
 
     def test_the_note_names_the_journeys_and_the_robot(self):
         txt = F.gate_text([], ["J4", "J5"])
@@ -481,19 +442,12 @@ class FasterCheckJourneys(unittest.TestCase):
         self.assertIn("Pass:", txt)
         words = F.gate_text(["these flows check words you changed: x"], ["J4"])
         self.assertIn("Fix: update those flows", words)
-        self.assertNotIn("run <run id>", words)
+        self.assertNotIn("Journeys-checked", txt + words)
 
     def test_every_path_that_reaches_a_journey_also_starts_the_robots_phone_tests(self):
         import land
         for prefix in ("apps/mobile/qa/", ".maestro/ios/") + F.APP_DIRS + F.PANEL_DIRS:
             self.assertTrue(prefix.startswith(land.PHONE_DIRS), prefix)
-
-    def test_main_asks_the_robot_rules_before_it_turns_journeys_off(self):
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "flows_to_check.py"), encoding="utf-8") as f:
-            src = f.read()
-        self.assertIn('robot = robot_runs_journeys(os.environ.get("GITHUB_REF", ""), '
-                      'os.environ.get("GITHUB_EVENT_NAME", ""),', src)
-        self.assertIn("gate(base, head, rep, msgs, all_files, journeys=not robot)", src)
 
 
 # R-1099 (19 Dec 2026, TF-155 / TF-168): 5346e6704 moved every way out of sign-up from the Gym tab to the Workout tab;
@@ -599,8 +553,7 @@ class LandingScreen(unittest.TestCase):
     def test_the_gate_fails_on_a_landing_problem(self):
         lines = F.landing_problems(landing_sides("5346e6704-landing.diff"), dirs=[self.dir], routes=TABS, titles=TITLES)
         self.assertTrue(lines)
-        got = F.gate("", "", {"files": [], "flows": {}}, [], [], jmap={}, steps={}, gone={}, fstr={}, spec_texts={},
-                     unit_texts={}, landing=lines)
+        got = F.gate("", "", [], gone={}, fstr={}, spec_texts={}, unit_texts={}, landing=lines)
         self.assertEqual(got, lines)
         self.assertTrue(all(l.startswith("a flow still waits for the screen the app used to land on (R-1099): ")
                             for l in got))

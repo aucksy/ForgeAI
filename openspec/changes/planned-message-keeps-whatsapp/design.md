@@ -22,6 +22,9 @@ Source of truth: the messages and the app members come from the gym's server; th
 | Where | English |
 |---|---|
 | Button | "{n} without the app: send on WhatsApp" (for a screen reader, the title follows) |
+| The same button when all are done (fresh look at the pictures, 25 Dec 2026) | "All {n} done on WhatsApp: open the list" |
+| The small time of a planned message | "Written just now", in place of "just now" |
+| The line of a planned message that was cancelled before its time | "It was planned for {when}. It will not go out." |
 | Under it, while the message waits | "Only the app message goes out by itself. You send the WhatsApp ones from your own phone." |
 | Under it, always | "{x} of {n} done on WhatsApp. This counts only what was sent from this phone or computer." |
 | A group that this browser does not know | "Some members of this group may not have the app. To send it to them on WhatsApp, write the message again above and pick the group." |

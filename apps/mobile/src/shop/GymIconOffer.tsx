@@ -12,6 +12,7 @@
  * who tapped Cancel sees "Not added". And when the gym lets this
  * phone go (the tab disappears), the member is told why.
  */
+import { useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 
@@ -30,6 +31,7 @@ import {
   shortcutOffered,
 } from './gymShortcut';
 import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
+import { iconOfferMayShow } from './gym';
 import { askGymMessages } from './gymMessagesAsk';
 import { shouldOfferGymIcon } from './gymIconOfferRule';
 import { useGymShop } from './gymStore';
@@ -55,6 +57,8 @@ export function GymIconOfferHost() {
   const link = useGymShop((s) => s.link);
   const workoutsDone = useWorkoutDone((s) => s.count);
   const [toFront, setToFront] = useState(0);
+  // K5: only over the main tabs. Coming back from a share to the workout summary covered it; it looks when she is on a tab.
+  const onTabs = iconOfferMayShow(useSegments());
   const offerBusy = useRef(false);
   offerBusy.current = Boolean(queued || shown);
 
@@ -73,7 +77,9 @@ export function GymIconOfferHost() {
     if (!linkCode) return undefined;
     let live = true;
     void (async () => {
+      // K5: saved on every page: a late first look would be after the workout, and the offer would be lost.
       const seen = await linkSeenAt(linkCode);
+      if (!onTabs) return;
       const last = await lastFinishedAt();
       if (!live || offerBusy.current) return;
       if (!shouldOfferGymIcon({ linkSeen: seen, lastFinished: last })) return;
@@ -87,7 +93,7 @@ export function GymIconOfferHost() {
     return () => {
       live = false;
     };
-  }, [linkCode, workoutsDone, toFront]);
+  }, [linkCode, workoutsDone, toFront, onTabs]);
 
   // The gym letting this phone go (its words in `notice`). D7: a NEW gym no longer offers here.
   useEffect(() => {
@@ -119,6 +125,7 @@ export function GymIconOfferHost() {
   // Once the welcome opening has gone: offer it, if this phone can pin it and it was never offered.
   useEffect(() => {
     if (!queued || opening) return undefined;
+    if (!onTabs) return undefined; // K5: she opened a page meanwhile; this runs again on a tab.
     let live = true;
     const t = setTimeout(() => {
       // The opening came up meanwhile: wait for it to go (this runs again then).
@@ -142,7 +149,7 @@ export function GymIconOfferHost() {
       live = false;
       clearTimeout(t);
     };
-  }, [queued, opening]);
+  }, [queued, opening, onTabs]);
 
   // R-782: the verify-membership pop-up waits while this offer is deciding or up.
   useEffect(() => {

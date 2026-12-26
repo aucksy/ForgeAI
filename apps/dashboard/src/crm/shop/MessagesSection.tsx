@@ -99,7 +99,7 @@ import {
   isWaiting,
   kindLabel,
   messageErrorWords,
-  seenText,
+  sentLine,
   sendAtFromLocal,
   toOneMember,
   whatsAppLeft,
@@ -735,7 +735,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                     {m.toGroup && <Pill tone="muted">{m.apart === 'prize' ? 'Challenge prize' : toOneMember(m, groupNotes) ? 'To one member' : 'To a group'}</Pill>}
                     {m.quiet && !m.withdrawn && <Pill tone="muted">No phone pop-up</Pill>}
                     {m.withdrawn && <Pill tone="critical">{m.sendAt !== null && m.sendAt > m.createdAt ? 'Cancelled' : 'Taken back'}</Pill>}
-                    <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{timeAgo(m.createdAt, now)}</span>
+                    <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{isWaiting(m, now) ? `Written ${timeAgo(m.createdAt, now)}` : timeAgo(m.createdAt, now)}</span>
                   </div>
                   <div style={{ fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{m.title}</div>
                   {m.body && (
@@ -745,7 +745,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                   )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.md, alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm }}>
                     <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-                      {isWaiting(m, now) && m.sendAt !== null ? `Goes out ${whenWords(m.sendAt)} · ${m.recipients === 1 ? '1 member' : `${m.recipients} members`}` : seenText(m)}
+                      {sentLine(m, now)}
                     </span>
                     {!m.withdrawn &&
                       (isWaiting(m, now) ? (
@@ -789,7 +789,9 @@ function SentOnWhatsApp({ message, left, waiting, gymId, onOpen }: { message: Se
   // Read on every draw, as the page's own list: closing the sheet redraws.
   const remembered = readDone(browserStore(), gymId, messageListKey(message.id));
   const n = left.people.length;
-  const label = t('{n} without the app: send on WhatsApp', { n });
+  const done = left.people.filter((v) => remembered.has(v.member.id)).length;
+  // All done: the button no longer asks to send; it opens the list with the ticks.
+  const label = n > 0 && done === n ? t('All {n} done on WhatsApp: open the list', { n }) : t('{n} without the app: send on WhatsApp', { n });
   return (
     <div style={{ marginTop: space.md }}>
       <Button variant="ghost" full wrap data-testid="sent-whatsapp" ariaLabel={`${label}: ${message.title}`} onClick={() => onOpen(left.group)}>
@@ -797,7 +799,7 @@ function SentOnWhatsApp({ message, left, waiting, gymId, onOpen }: { message: Se
       </Button>
       {waiting && <p style={note}>{t('Only the app message goes out by itself. You send the WhatsApp ones from your own phone.')}</p>}
       <p style={note}>
-        {t('{x} of {n} done on WhatsApp. This counts only what was sent from this phone or computer.', { x: left.people.filter((v) => remembered.has(v.member.id)).length, n })}
+        {t('{x} of {n} done on WhatsApp. This counts only what was sent from this phone or computer.', { x: done, n })}
       </p>
     </div>
   );

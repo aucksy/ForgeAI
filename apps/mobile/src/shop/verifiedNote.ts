@@ -20,9 +20,39 @@ export const VERIFIED_NOTE = {
   line: (gym: string) => `Your ${gym} membership is verified.`,
   see: 'See your membership',
   close: 'Got it',
+  /** J4: the number is hers, but the gym's list cannot say which member she is. The Gym tab's card says the same. */
+  shared: (gym: string) => `Your number is verified, but more than one ${gym} member has it. Ask the desk to give each person their own number.`,
+  otherName: (gym: string) => `Your number is verified, but ${gym} has another name for it. Ask the desk to check your name.`,
 } as const;
 
-export const useVerifiedNote = create<{ gymName: string | null }>(() => ({ gymName: null }));
+/** J4: why the gym's list cannot name her, or null = verified, not read yet, or no answer. */
+export type VerifiedUnsure = 'SHARED_NUMBER' | 'NAME_MISMATCH' | null;
+
+export const useVerifiedNote = create<{ gymName: string | null; unsure: VerifiedUnsure }>(() => ({ gymName: null, unsure: null }));
+
+/** The card's sentence. PURE. */
+export function verifiedLine(gym: string, unsure: VerifiedUnsure): string {
+  if (unsure === 'SHARED_NUMBER') return VERIFIED_NOTE.shared(gym);
+  return unsure === 'NAME_MISMATCH' ? VERIFIED_NOTE.otherName(gym) : VERIFIED_NOTE.line(gym);
+}
+
+/**
+ * J4: the card shows: her membership is read one time. Two members with one number: the claim says yes, and the Gym tab
+ * says "Your number is shared". No answer changes nothing. Never throws.
+ */
+export async function readVerifiedUnsure(): Promise<void> {
+  const link = useGymShop.getState().link;
+  if (!link) return;
+  try {
+    const { apiMembership } = await import('./gymApi');
+    const m = await apiMembership(link.memberKey);
+    if (!m.ok || m.data.ok || useGymShop.getState().link?.memberId !== link.memberId) return;
+    const why = m.data.problem;
+    if (why === 'SHARED_NUMBER' || why === 'NAME_MISMATCH') useVerifiedNote.setState({ unsure: why });
+  } catch (e) {
+    console.warn('[verified note] the membership could not be read; the card stays as it is', e);
+  }
+}
 
 /** Gyms whose card was asked for in this app run (lower case, trimmed). */
 const shownThisRun = new Set<string>();
@@ -45,7 +75,7 @@ export function showVerifiedNote(gym: string): boolean {
   const name = cardGym(gym);
   if (verifiedShown(gym)) return false;
   shownThisRun.add(name.toLowerCase());
-  useVerifiedNote.setState({ gymName: name });
+  useVerifiedNote.setState({ gymName: name, unsure: null });
   return true;
 }
 

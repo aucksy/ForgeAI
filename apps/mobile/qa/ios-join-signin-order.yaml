@@ -1,0 +1,198 @@
+# iPhone only. The join faults F370, J1 and J3 (26 Dec 2026, card R-1298): what a new or returning member sees right after the sign-in.
+# The test build's sign-in works in the real order (mettleup://qa-google?...&then=): the app knows the account at once, and
+# 3 seconds later the answer comes. Before the repair the setup questions started in these 3 seconds. One case for each call:
+#  STEP=back   a returning member with a saved gym: "Welcome back" (before: the setup questions, for good).
+#  STEP=fail   the workouts did not come: "Try again" and "Continue without waiting", which goes on (before: never shown).
+#  STEP=other  "Not your gym? Other ways to start" on the join page: "Join your gym" opens, and "Continue without a gym"
+#              goes on to the setup questions (before: the questions came with no way to choose).
+#  STEP=noname a sign-in that gives no name, then "Verify later": the name is asked, and nothing says "You joined"
+#              (before: "You joined . We could not finish setting up the app").
+# Run by ios.yml, name ios-r1140, with a fresh online test gym (CODE / TGYM).
+# Pictures ios-r1298-*. No server is asked but the gym's name for its code. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back"
+      # TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+      - extendedWaitUntil:
+          visible: "^Open$"
+          timeout: 10000
+          optional: true
+      # in-view: iOS's own question, in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+- runFlow:
+    when:
+      true: ${STEP == 'fail'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=fail"
+      # TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+      - extendedWaitUntil:
+          visible: "^Open$"
+          timeout: 10000
+          optional: true
+      # in-view: iOS's own question, in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+- runFlow:
+    when:
+      true: ${STEP == 'other'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=new"
+      # TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+      - extendedWaitUntil:
+          visible: "^Open$"
+          timeout: 10000
+          optional: true
+      # in-view: iOS's own question, in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+- runFlow:
+    when:
+      true: ${STEP == 'noname'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&then=new"
+      # TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+      - extendedWaitUntil:
+          visible: "^Open$"
+          timeout: 10000
+          optional: true
+      # in-view: iOS's own question, in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+- runFlow:
+    when:
+      true: ${STEP == 'other' || STEP == 'noname'}
+    commands:
+      - openLink: "mettleup://j/${CODE}"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Sign in to join ${TGYM}$"
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      # in-view: the title at the top of the page that comes after the sign-in
+      - extendedWaitUntil:
+          visible: "^Welcome back, Priya$"
+          timeout: 30000
+      - assertVisible: "^Your 12 workouts are back on this phone[.].*"
+      - takeScreenshot: ios-r1298-01-welcome-back
+- runFlow:
+    when:
+      true: ${STEP == 'fail'}
+    commands:
+      # A pause of 3 seconds is the made-up wait; then the link stands under the buttons.
+      # in-view: the line and the link stand in the pinned lower part of the sign-in page
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first-continue"
+          timeout: 30000
+      # in-view: it stands right above the button in the same lower part
+      # R-1299: this walk signs in with Apple, so the line names Apple's own button.
+      - assertVisible: '^You are signed in[.] We could not check for saved workouts yet[.] Tap "Continue with Apple" to try again[.]$'
+      # in-view: it stands right under the link, in the same lower part
+      - assertVisible: "^If you have saved workouts, they come in by themselves when your connection is better[.]$"
+      - takeScreenshot: ios-r1298-02-try-again
+      # in-view: seen a moment ago, on the picture
+      - tapOn:
+          id: "sign-first-continue"
+      # in-view: the question at the top of the units step
+      - extendedWaitUntil:
+          visible: "^Kilograms or pounds[?]$"
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'other' || STEP == 'noname'}
+    commands:
+      # in-view: the join form opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 45000
+- runFlow:
+    when:
+      true: ${STEP == 'other'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-other-ways"
+      - tapOn:
+          id: "join-quiet-other-ways"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: "^Join your gym$"
+          timeout: 15000
+      - takeScreenshot: ios-r1298-03-other-ways
+      # Back: her gym's join page again; then the same link one more time.
+      # in-view: the Back row is the first line of the page
+      - tapOn:
+          id: "welcome-gym-back"
+      # in-view: the join form opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 30000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-other-ways"
+      - tapOn:
+          id: "join-quiet-other-ways"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: "^Join your gym$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "welcome-gym-none"
+      - takeScreenshot: ios-r1298-04-without-a-gym
+      - tapOn:
+          id: "welcome-gym-none"
+      # in-view: the question at the top of the units step
+      - extendedWaitUntil:
+          visible: "^Kilograms or pounds[?]$"
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'noname'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - tapOn:
+          id: "join-quiet-later"
+      # in-view: the title at the top of the first setup step
+      - extendedWaitUntil:
+          visible: "^Welcome to MettleUp$"
+          timeout: 30000
+      - assertNotVisible: ".*You joined.*"
+      - takeScreenshot: ios-r1298-05-name-asked

@@ -91,7 +91,15 @@ data class LogUi(
   val held: HeldSet? = null,
   /** R-1164: the set that went to the phone, until it is saved: "Not saved" gives his numbers back ([LogFlow.notSaved]). */
   val sentSet: HeldSet? = null,
+  /** R-1274: they turned this number on the watch: the weight, the reps ([LogFlow.crown]). */
+  val mineW: Boolean = false,
+  val mineR: Boolean = false,
+  /** R-1274: the unit of [weight] and [baseW] ("kg" / "lb"); "" = no copy yet. */
+  val unit: String = "",
 )
+
+/** R-1274: which of the two numbers of a row the member typed on the phone for this set ([LogMath.typedOnPhone]). */
+data class Typed(val weight: Boolean = false, val reps: Boolean = false)
 
 object LogMath {
   /*
@@ -258,8 +266,12 @@ object LogMath {
   /** R-455: a dial turn [now] within [WAKE_TURN_MS] of the screen waking at [wokeAt] (0 = never) only wakes it. PURE. */
   fun wakeTurn(wokeAt: Long, now: Long): Boolean = wokeAt > 0L && now - wokeAt in 0L until WAKE_TURN_MS
 
+  /** R-1274: the phone changed between kilos and pounds since the watch took its copy: 60 kg must never stand there as 60 lb. PURE. */
+  fun otherUnit(ui: LogUi, e: SetEntry): Boolean = ui.unit.isNotEmpty() && ui.unit != e.unit
+
   /** The weight and reps shown now: the member's changes for this row, else what the phone sent. */
-  fun weight(ui: LogUi, e: SetEntry, rowKey: String): Double? = if (ui.edited && ui.rowKey == rowKey) ui.weight else e.w
+  fun weight(ui: LogUi, e: SetEntry, rowKey: String): Double? =
+    if (ui.edited && ui.rowKey == rowKey && !otherUnit(ui, e)) ui.weight else e.w
 
   fun repsNow(ui: LogUi, e: SetEntry, rowKey: String): Int? = if (ui.edited && ui.rowKey == rowKey) ui.reps else e.r
 
@@ -291,6 +303,29 @@ object LogMath {
 
   /** R-1160: the start time of the workout the row belongs to, from the phone's JSON (0 = none). */
   fun workoutOf(row: String): Long = WORKOUT.find(row)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+
+  private val VALUES = Regex("\"values\"\\s*:\\s*\"([^\"]*)\"")
+  private const val KG_PER_LB = 0.45359237
+
+  /**
+   * R-1274: the numbers of [e] that were typed on the phone: they differ from the grey hint that [row] carries ("62.5|8||" in kg,
+   * "none" = no hint). An open row carries no hint: with all its numbers the closed phone app made it from the set above, so
+   * nothing was typed; with one missing, the number in it was typed. PURE.
+   */
+  fun typedOnPhone(row: String, e: SetEntry): Typed {
+    val hint = VALUES.find(row)?.groupValues?.get(1)
+    if (hint == null) {
+      if (missing(e, e.w, e.r) == null) return Typed()
+      return Typed(weight = e.wOn && e.w != null, reps = e.rOn && e.r != null)
+    }
+    val part = hint.split('|')
+    val kg = part[0].toDoubleOrNull() ?: 0.0
+    val reps = part.getOrNull(1)?.toDoubleOrNull()?.toInt() ?: 0
+    val lb = e.unit == "lb"
+    // The box is the hint in the member's unit, rounded: 0.01 kg or 0.1 lb.
+    val same = abs((e.w ?: 0.0) - (if (lb) kg / KG_PER_LB else kg)) < (if (lb) 0.06 else 0.006)
+    return Typed(weight = e.wOn && !same, reps = e.rOn && (e.r ?: 0) != reps)
+  }
 
   /** R-674: a Done time older than this is a wrong clock (the phone's WearWire.WATCH_AT_MAX_MS, 10 minutes). */
   const val DONE_AT_MAX_MS = 600_000L
@@ -372,26 +407,43 @@ object LogFlow {
    */
   private fun own(ui: LogUi, e: SetEntry, rowKey: String): LogUi =
     if (ui.edited && ui.rowKey == rowKey) {
-      ui
+      inUnit(ui, e)
     } else {
-      ui.copy(rowKey = rowKey, weight = e.w, reps = e.r, edited = true, adjust = Adjust.NONE, baseW = e.w, baseR = e.r)
+      ui.copy(
+        rowKey = rowKey, weight = e.w, reps = e.r, edited = true, adjust = Adjust.NONE, baseW = e.w, baseR = e.r,
+        mineW = false, mineR = false, unit = e.unit,
+      )
     }
 
   /**
-   * R-689 (F245 / O-01, F246 / O-02): the phone sent the same row again with a box changed since the watch took its
-   * copy (he typed it on the phone): that box takes the phone's number; the other box keeps what he set on the
-   * watch. Nothing moves while the set is being sent or the effort is asked (the numbers are already chosen), for
-   * another row, or when the watch holds no copy (it then shows the phone's numbers anyway). PURE.
+   * R-1274: the copy in the unit that the phone uses now. After a change between kilos and pounds the phone's weight
+   * stands in the box, and a turned weight does not count as turned any more. The reps have no unit and stay. PURE.
    */
-  fun fromPhone(ui: LogUi, e: SetEntry, rowKey: String): LogUi {
+  private fun inUnit(ui: LogUi, e: SetEntry): LogUi =
+    if (LogMath.otherUnit(ui, e)) ui.copy(weight = e.w, baseW = e.w, mineW = false, unit = e.unit) else ui
+
+  /**
+   * R-689 (F245 / O-01, F246 / O-02): the phone sent the same row again with a box changed since the watch took its
+   * copy. R-1274: a number that they turned on the watch stays until that set is done, because the phone changes its
+   * numbers by itself too (when MettleUp opens there); one that was [typed] on the phone for this set wins. A box that
+   * they did not turn follows the phone. In another unit the phone's weight comes first ([inUnit]). Nothing moves while the
+   * set is being sent or the effort is asked (the numbers are already chosen), for another row, or when the watch holds no
+   * copy (it then shows the phone's numbers anyway). [typed] has no default: a caller that forgets it does not compile. PURE.
+   */
+  fun fromPhone(ui: LogUi, e: SetEntry, rowKey: String, typed: Typed): LogUi {
     if (!ui.edited || ui.rowKey != rowKey) return ui
     if (ui.phase == LogPhase.SENDING || ui.phase == LogPhase.EFFORT) return ui
-    val wNew = e.w != ui.baseW
-    val rNew = e.r != ui.baseR
-    if (!wNew && !rNew) return ui
-    return ui.copy(
-      weight = if (wNew) e.w else ui.weight,
-      reps = if (rNew) e.r else ui.reps,
+    val u = inUnit(ui, e)
+    val wNew = e.w != u.baseW
+    val rNew = e.r != u.baseR
+    if (!wNew && !rNew) return u
+    val wTakes = wNew && (typed.weight || !u.mineW)
+    val rTakes = rNew && (typed.reps || !u.mineR)
+    return u.copy(
+      weight = if (wTakes) e.w else u.weight,
+      reps = if (rTakes) e.r else u.reps,
+      mineW = u.mineW && !wTakes,
+      mineR = u.mineR && !rTakes,
       baseW = e.w,
       baseR = e.r,
     )
@@ -411,10 +463,11 @@ object LogFlow {
       u = u.copy(adjust = pick)
     }
     val dir = if (steps > 0) 1 else -1
+    // R-1274: a step that changes the number makes it theirs; one at the limit changes nothing.
     repeat(abs(steps)) {
       u = when (u.adjust) {
-        Adjust.WEIGHT -> u.copy(weight = LogMath.stepWeight(u.weight, e.step, dir))
-        Adjust.REPS -> u.copy(reps = LogMath.stepReps(u.reps, dir))
+        Adjust.WEIGHT -> LogMath.stepWeight(u.weight, e.step, dir).let { if (it == u.weight) u else u.copy(weight = it, mineW = true) }
+        Adjust.REPS -> LogMath.stepReps(u.reps, dir).let { if (it == u.reps) u else u.copy(reps = it, mineR = true) }
         Adjust.NONE -> u
       }
     }
@@ -446,22 +499,25 @@ object LogFlow {
       weight = w,
       reps = r,
       at = now,
-      wMine = mine && ui.weight != ui.baseW,
-      rMine = mine && ui.reps != ui.baseR,
+      wMine = mine && ui.mineW && (e == null || !LogMath.otherUnit(ui, e)),
+      rMine = mine && ui.mineR,
     )
   }
 
   /**
    * R-1160: the kept set with what the phone sent for the SAME set since Done: a box he did not change on the watch
-   * takes the phone's new number (never an empty one). Another set named by the phone changes nothing. PURE.
+   * takes the phone's new number (never an empty one). Another set named by the phone changes nothing.
+   * R-1274: a weight box that was empty at Done (no help, no added weight) stays empty, but for a weight that they typed on the
+   * phone. The row of Done stays with it: the phone reads in the row what the box showed, and the hint of now would fill it. PURE.
    */
   fun heldNow(held: HeldSet, snap: WatchState.Snapshot): HeldSet {
     val was = held.entry ?: return held
     val e = snap.entry ?: return held
     if (LogMath.setKeyOf(snap.row) != held.key || e.unit != was.unit) return held
+    val staysEmpty = held.weight == null && e.w != null && !LogMath.typedOnPhone(snap.row, e).weight
     return held.copy(
-      row = snap.row,
-      weight = if (!held.wMine && e.w != null && e.w != was.w) e.w else held.weight,
+      row = if (staysEmpty) held.row else snap.row,
+      weight = if (!held.wMine && !staysEmpty && e.w != null && e.w != was.w) e.w else held.weight,
       reps = if (!held.rMine && e.r != null && e.r > 0 && e.r != was.r) e.r else held.reps,
     )
   }
@@ -531,7 +587,8 @@ object LogFlow {
    * The phone refused it, did not answer, or could not be reached. [keepKey] (no answer in time): the set may still
    * arrive late, so the key stays and a late confirm can still turn "Not saved" into "Saved".
    * R-1164: his numbers come back into the boxes of that set (the phone's may be empty); a number typed on the phone
-   * after that still wins ([fromPhone]).
+   * after that still wins ([fromPhone]). R-1274: a box that went empty shows the phone's weight, if it has one by now: the
+   * next Done then saves what the box shows.
    */
   fun notSaved(ui: LogUi, now: Long, keepKey: Boolean = false): LogUi {
     val back = ui.sentSet
@@ -539,7 +596,10 @@ object LogFlow {
     val own = if (back == null || sentEntry == null) {
       ui
     } else {
-      ui.copy(rowKey = back.key, weight = back.weight, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r)
+      ui.copy(
+        rowKey = back.key, weight = back.weight ?: sentEntry.w, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r,
+        mineW = back.wMine, mineR = back.rMine, unit = sentEntry.unit,
+      )
     }
     return own.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", sentSet = null)
   }

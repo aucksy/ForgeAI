@@ -64,5 +64,6 @@ Nothing.
 Lane: Full
 Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 Source: my find
+Critic review: a fresh critic, 24 Dec 2026, 17 finds (11 block, 6 note), each answered in review.md; a fresh code review the same day, 7 finds, all repaired
 No new design: one line and one card in the look of "Asks for a call"; real pictures of the build before the deploy
 Preview: no: HQ, a server program and the privacy page only, no change of a screen in the Android app

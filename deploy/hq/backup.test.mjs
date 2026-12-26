@@ -173,14 +173,15 @@ test('/backup/status: public, only fresh or not and when; no good night on recor
   const later = new Date(NIGHT.getTime() + (FRESH_HOURS + 1) * 3600000);
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: later }));
   const after = await (await backupStatus(env({ BACKUP: kv }), new Date(later.getTime() + 3600000))).json();
-  assert.deepEqual(Object.keys(after).sort(), ['fresh', 'lastGoodAt', 'lastRunOk', 'setUp']);
+  assert.deepEqual(Object.keys(after).sort(), ['fresh', 'how', 'lastGoodAt', 'lastRunOk', 'setUp']);
   assert.equal(after.fresh, true);
   assert.equal(after.lastRunOk, true);
-  // After a failed night: the same four fields, no reason in public.
+  assert.equal(after.how, 'whole', 'this test server has no pieces: the old way (R-1266)');
+  // After a failed night: the same fields, no reason in public.
   const next = new Date(later.getTime() + 24 * 3600000);
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: async () => new Response('{"code":"57014","message":"canceling statement"}', { status: 500 }), now: next }));
   const failed = await (await backupStatus(env({ BACKUP: kv }), next)).json();
-  assert.deepEqual(Object.keys(failed).sort(), ['fresh', 'lastGoodAt', 'lastRunOk', 'setUp']);
+  assert.deepEqual(Object.keys(failed).sort(), ['fresh', 'how', 'lastGoodAt', 'lastRunOk', 'setUp']);
   assert.equal(failed.lastRunOk, false);
   assert.equal(failed.lastGoodAt, after.lastGoodAt, 'the last good copy stays');
   // Through the Worker, signed out, with the strict headers.

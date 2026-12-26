@@ -45,6 +45,7 @@ import { PLANS_MAX } from './gymPage.js';
 import { countOf } from './plural.js';
 import { SUPABASE } from './proxy.js';
 import { giveBack, takeQuestion } from './questionCredits.js';
+import { noteService } from './aiService.js';
 import { GROQ_MODEL, GROQ_URL, aiFault, cleanText, errorCode, takeClip } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (help.js, aiMatch.js). */
@@ -680,6 +681,7 @@ async function noteCall(env, g, failed, tokensIn, tokensOut, fetchImpl = fetch) 
 }
 
 // ------------------------------------------------------------------ routes
+// `later` (worker.js: ctx.waitUntil) keeps a small job that the answer does not wait for (R-1263, aiService.js).
 
 /**
  * POST /api/assist  (header X-Forge-Key) { text, spoken, lang: 'en'|'hi', ctx: { gym, today, plans: [{ name,
@@ -689,7 +691,7 @@ async function noteCall(env, g, failed, tokensIn, tokensOut, fetchImpl = fetch) 
  *   402 { reason: 'no_credits' } (F209) · 429 { reason: 'limit' | 'q_limit' } · 502 { reason: 'failed' }
  *   503 { reason: 'off' | 'unreachable' | 'cap' | 'paused' }
  */
-export async function handleAssist(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export async function handleAssist(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS, later = () => {} } = {}) {
   const g0 = await guard(request, env);
   if (g0.refused) return g0.refused;
   const r = await readJson(request);
@@ -706,8 +708,9 @@ export async function handleAssist(request, env, { now = new Date(), fetchImpl =
     res = await askClaude(env, v, fetchImpl, timeoutMs, masked.map);
   } catch (e) {
     console.error('[assist] Claude call failed', aiFault(e));
-    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
+    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed', error: e };
   }
+  later(noteService(env, 'assist', { good: Boolean(res.out), error: res.error }, now.getTime()));
   await noteCall(env, g, !res.out, res.tokensIn, res.tokensOut, fetchImpl);
   if (!res.out) {
     console.error('[assist] no usable answer:', res.why);
@@ -724,7 +727,7 @@ export async function handleAssist(request, env, { now = new Date(), fetchImpl =
  *   how: what to change, in the owner's words ("chhota karo", "add Hindi", "more polite"), at most 200 letters.
  *   200 { title_en, body_en, title_hi, body_hi, left } · the same refusals as /api/assist.
  */
-export async function handleAssistRewrite(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export async function handleAssistRewrite(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS, later = () => {} } = {}) {
   const g0 = await guard(request, env);
   if (g0.refused) return g0.refused;
   const r = await readJson(request);
@@ -757,8 +760,9 @@ export async function handleAssistRewrite(request, env, { now = new Date(), fetc
     res = await askRewrite(env, maskedDraft, maskedHow.text, fetchImpl, timeoutMs, map);
   } catch (e) {
     console.error('[assist] rewrite call failed', aiFault(e));
-    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
+    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed', error: e };
   }
+  later(noteService(env, 'assist', { good: Boolean(res.out), error: res.error }, now.getTime()));
   await noteCall(env, g, !res.out, res.tokensIn, res.tokensOut, fetchImpl);
   if (!res.out) {
     console.error('[assist] no usable rewrite:', res.why);
@@ -779,7 +783,7 @@ export async function handleAssistRewrite(request, env, { now = new Date(), fetc
  * One request of the gym's daily fair-use count, like an ask. NO CREDITS here: the admin app spends 3 through
  * owner_ai_spend only when the owner taps Save.
  */
-export async function handleAssistPlan(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = PLAN_TIMEOUT_MS } = {}) {
+export async function handleAssistPlan(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = PLAN_TIMEOUT_MS, later = () => {} } = {}) {
   const g0 = await guard(request, env, MAX_PLAN_BODY);
   if (g0.refused) return g0.refused;
   const r = await readJson(request, MAX_PLAN_BODY);
@@ -794,9 +798,10 @@ export async function handleAssistPlan(request, env, { now = new Date(), fetchIm
     res = await askPlan(env, checked.value, fetchImpl, timeoutMs);
   } catch (e) {
     console.error('[assist] plan call failed', aiFault(e));
-    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
+    res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed', error: e };
   }
   const ok = Boolean(res.out?.plan);
+  later(noteService(env, 'assist', { good: ok, error: res.error }, now.getTime()));
   await noteCall(env, g, !ok, res.tokensIn, res.tokensOut, fetchImpl);
   if (res.out?.refused) {
     // Counts only, never the owner's words.

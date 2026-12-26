@@ -13,6 +13,7 @@ import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
 import { SUSPENDED_WORDS } from '../auth/signin';
 import { formatINR, parseRupeeInput, type Paise } from '../logic/money';
 import { dateISOFromEpoch, IST_OFFSET_MS } from '../logic/dates';
+import { gymFullWords } from './gymFull';
 
 // ---------------------------------------------------------------- shapes
 
@@ -793,6 +794,8 @@ export function toPayload(p: Product): SavePayload {
 
 /** Codes the cloud raises (0002_shop.sql), plus the ones the browser makes. */
 export type ShopErrorCode =
+  /** The gym's space on MettleUp is full (gymFull.ts): a product, a diet plan, a member's photo. */
+  | 'GYM_FULL'
   | 'BAD_KEY'
   | 'GONE'
   | 'BAD_STEP'
@@ -815,7 +818,8 @@ export function errorCode(err: unknown): ShopErrorCode {
   const msg = errorText(err);
   if (msg.includes(DEMO_REFUSED)) return 'DEMO';
   if (isStillSaving(err)) return 'STILL_SAVING';
-  for (const code of ['BAD_KEY', 'GONE', 'BAD_STEP', 'EMPTY', 'BAD_OPTIONS', 'BUSY', 'CHANGED', 'TOO_MANY', 'BAD_PHOTO', 'SUSPENDED'] as const) {
+  // GYM_FULL first: it can come with older codes beside it.
+  for (const code of ['GYM_FULL', 'BAD_KEY', 'GONE', 'BAD_STEP', 'EMPTY', 'BAD_OPTIONS', 'BUSY', 'CHANGED', 'TOO_MANY', 'BAD_PHOTO', 'SUSPENDED'] as const) {
     if (new RegExp(`\\b${code}\\b`).test(msg)) return code;
   }
   if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out/i.test(msg)) {
@@ -838,6 +842,9 @@ export function errorText(err: unknown): string {
 }
 
 const ERROR_WORDS: Record<ShopErrorCode, string> = {
+  get GYM_FULL() {
+    return gymFullWords();
+  },
   get BAD_KEY() {
     return 'This demo gym is no longer available. Start a new demo gym.';
   },

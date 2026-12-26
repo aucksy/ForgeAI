@@ -77,8 +77,8 @@
       "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic read plan and code on 24 Dec 2026, 15 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the four drawn HQ pages (r1249-01 to 04 of run 51794160614) on 25 Dec 2026: after a failed pop-up the button \"Send reply\" sends only the pop-up, and the box above it says \"Send another reply\"; the error of a limit does not name the limit. HQ is read by the owner of MettleUp only.",
+      "done": true,
+      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic, 15 finds, all answered; a second fresh reader of the joined panel: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1249-01 to 04: after a failed pop-up the box says that the same words send only the pop-up; the red line of a limit stands under its own button",
       "feel_findings": []
     },
     "G6_proven": {

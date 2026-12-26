@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { HELP_VIDEOS } from './helpVideos.js';
+
 
 const PUB = new URL('../../apps/dashboard/public/', import.meta.url);
 const page = (f) => readFileSync(new URL(f, PUB), 'utf8');
@@ -57,7 +59,9 @@ test('R-911 the check-in page: its Google Play button carries the gym too', asyn
 test('R-917 one language at a time: each page has English and Hinglish word lists with the same keys, Hinglish in Latin letters', () => {
   for (const f of PAGES) {
     const html = page(f);
-    assert.doesNotMatch(html, /[\u0900-\u097F]/, `${f} has no Devanagari (Hindi script) left`);
+    // R-1334: one line may be in Hindi letters: the row that opens the Hindi video, for a person who reads no English.
+    const rest = f === 'join.html' ? html.replace('<b lang="hi">जिम कैसे जॉइन करें? वीडियो देखें</b>', '') : html;
+    assert.doesNotMatch(rest, /[\u0900-\u097F]/, `${f} has no other Devanagari (Hindi script)`);
     const W = block(html, 'WORDS', 'WORDS');
     assert.equal(W.hi, undefined, `${f}: no Hindi-script word list`);
     assert.deepEqual(Object.keys(W.hinglish).sort(), Object.keys(W.en).sort(), `${f}: every English line has its Hinglish line`);
@@ -181,7 +185,7 @@ const X11_NAME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, lik
  * it is a computer. chrome false = a scanner's own view. `tap(id)` returns true when the page itself stopped the link.
  */
 function openPage(file, path, opts = {}) {
-  const { chrome = false, focus = true, ua = X11_NAME, platform = 'Linux armv81', app = {} } = opts;
+  const { chrome = false, focus = true, ua = X11_NAME, platform = 'Linux armv81', app = {}, video, touch = 5 } = opts;
   const gym = 'gym' in opts ? opts.gym : { gymName: 'Shakti Gym', joinCode: 'QA0002' };
   const b = madeUpBrowser({ focus });
   const html = page(file);
@@ -203,17 +207,19 @@ function openPage(file, path, opts = {}) {
       removeAttribute(k) { delete this.attrs[k]; },
       addEventListener: (n, f) => n === 'click' && clicks.push(f),
       parentNode: { insertBefore() {} },
+      kids: [],
+      appendChild(k) { this.kids.push(k); },
     };
   }
   b.globals.document.getElementById = (id) => els[id] ?? null;
   const went = [];
   const url = new URL(path, 'https://app.mettleup.fit');
   const location = { pathname: url.pathname, search: url.search, origin: url.origin, host: url.host, replace: (a) => went.push(a), set href(a) { went.push(a); } };
-  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: gym });
+  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: gym, __VIDEO__: video });
   const g = {
     ...b.globals,
     location,
-    navigator: { userAgent: ua, platform, maxTouchPoints: 5, language: 'en-IN', languages: ['en-IN'] },
+    navigator: { userAgent: ua, platform, maxTouchPoints: touch, language: 'en-IN', languages: ['en-IN'] },
     screen: { width: 412, height: 915 },
     localStorage: { getItem: () => null, setItem() {} },
     fetch: () => new Promise(() => {}),
@@ -683,6 +689,52 @@ test('R-1239 (F595) an iPhone that scans the check-in poster gets the page, with
     assert.equal(join.status, 302);
     assert.equal(join.headers.get('Location'), 'https://testflight.apple.com/join/g6kf32E3');
   } finally {
+    rt.restore();
+  }
+});
+
+// R-1334: "how to join" in Hindi on the gym link page.
+const VIDEO = 'https://youtu.be/AbC_12-xyZ9';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+
+test('R-1334 the video row: under the button on Android, under the stores on a computer, and only with a link and a gym', () => {
+  const at = (opts) => openPage('join.html', '/j/QA0002', opts);
+  const phone = at({ video: VIDEO });
+  assert.equal(phone.shown('phone'), true);
+  assert.equal(phone.shown('video'), true);
+  assert.equal(phone.els.video.href, VIDEO);
+  const pc = at({ video: VIDEO, ua: WINDOWS, platform: 'Win32', touch: 0 });
+  assert.equal(pc.shown('computer'), true);
+  assert.deepEqual(pc.els.computer.kids, [pc.els.video]);
+  assert.equal(pc.shown('video'), true);
+  const failed = at({ video: VIDEO });
+  failed.tap('open');
+  failed.at(3000);
+  assert.equal(failed.shown('by-hand'), true);
+  assert.deepEqual(failed.els.phone.kids, [failed.els.video], 'after the gym code');
+  for (const [who, opts] of [['no link', {}], ['a wrong gym code', { video: VIDEO, gym: null }], ['an iPhone with no app yet', { video: VIDEO, ua: UA_IPHONE, platform: 'iPhone' }]]) {
+    assert.equal(at(opts).shown('video'), false, who);
+  }
+  const html = page('join.html');
+  const place = (id) => html.indexOf(`id="${id}"`);
+  assert.ok(place('open') < place('help') && place('help') < place('by-hand') && place('old-phone') < place('video') && place('video') < place('codehelp'), 'never above the button or its help');
+});
+
+test('R-1334 the Worker writes the link only into the gym link page, and only when the video is ready', async () => {
+  const wrote = () => rt.seen.appended.filter((x) => x.includes('__VIDEO__'));
+  const rt = runtime();
+  const was = HELP_VIDEOS.join;
+  try {
+    HELP_VIDEOS.join = '';
+    await get('/j/QA0002', WINDOWS);
+    assert.deepEqual(wrote(), []);
+    HELP_VIDEOS.join = VIDEO;
+    for (const path of ['/c/QA0002', '/m/QA0002', '/f/ABCD2345']) await get(path, WINDOWS);
+    assert.deepEqual(wrote(), [], 'the other pages');
+    await get('/j/QA0002', WINDOWS);
+    assert.deepEqual(wrote(), [`<script>window.__VIDEO__="${VIDEO}";</script>`]);
+  } finally {
+    HELP_VIDEOS.join = was;
     rt.restore();
   }
 });

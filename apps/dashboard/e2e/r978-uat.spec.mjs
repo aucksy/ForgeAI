@@ -12,6 +12,7 @@
  *     Payment reference; More details, the joining fee box and the date closed) and end with the same note and the
  *     same receipt message on the member's page.
  * Negative: no Decline on a desk-typed enquiry; the decline line never carries the reason or the note.
+ * R-1244: a member under 18: the desk types the parent or guardian who agreed (pictures r1244-01 to r1244-04).
  */
 import { mkdirSync } from 'node:fs';
 
@@ -661,4 +662,139 @@ test('R-978 life event: two desks on one request; a decline at one desk stops th
   expect(people(server, 'Riya Sharma')).toHaveLength(0);
   expect(moneyRows(server)).toBe(before);
   expect(server.records.get(`enquiry:${eid}`)?.d?.status).toBe('lost');
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-1244 (24 Dec 2026): a member under 18 at the desk. The narrowest phone (360), the edit in both languages.
+
+const GUARDIAN = 'Parent or guardian who agreed';
+const GUARDIAN_ERROR = 'Type the name of the parent or guardian who agreed. No parent here? Add this member when a parent or guardian agrees.';
+
+test.describe('R-1244: a member under 18', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  /** Members > + Add member up to Check and save, with More details open (this gym has no plans). */
+  async function toMoreDetails(page, name, phone) {
+    await go(page, '/members');
+    await page.getByRole('button', { name: '+ Add member' }).first().tap();
+    const add = sheet(page, 'Add member');
+    await personSteps(add, { name, phone });
+    await toCheck(add);
+    await add.getByTestId('r978-more-details').tap();
+    return add;
+  }
+
+  test('a new member under 18 is saved only with the name of the parent or guardian', async ({ page }) => {
+    const server = await openApp(page);
+    await startOnlineGym(page);
+    const add = await toMoreDetails(page, 'Kabir Rao', '98290 41201');
+    const dob = add.getByLabel('Date of birth (optional)');
+    const box = add.getByLabel(GUARDIAN);
+    // No birth date: no box. Under 18: the box. An adult: the box goes.
+    await expect(box).toHaveCount(0);
+    await dob.fill('2010-05-10');
+    await see(box);
+    await expect(add).toContainText('This member is under 18. Ask a parent or guardian, then type their name.');
+    await dob.fill('1990-05-10');
+    await expect(box).toHaveCount(0);
+    await dob.fill('2010-05-10');
+
+    // A wrong mobile number too: the save stops, and both boxes are marked at the same time.
+    await formStep(add, 'number');
+    await add.getByLabel('Mobile number').fill('123');
+    await formStep(add, 'check');
+    await add.getByTestId('member-form-save').tap();
+    await see(add.getByTestId('r978-step-body-number'));
+    await expect(add.getByLabel('Mobile number')).toHaveAttribute('aria-invalid', 'true');
+    await formStep(add, 'check');
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await expect(add).toContainText(GUARDIAN_ERROR);
+
+    // The number is right again, the name is still missing: nothing is saved.
+    await formStep(add, 'number');
+    await add.getByLabel('Mobile number').fill('98290 41201');
+    await formStep(add, 'check');
+    await add.getByTestId('member-form-save').tap();
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await expectFitsPhone(page, 'in Add member, under 18');
+    await shot(page, 'r1244-01-name-missing', false);
+    await page.waitForTimeout(1000);
+    expect(people(server, 'Kabir Rao')).toHaveLength(0);
+
+    // With the name: saved with the name, the day and who at the desk asked.
+    await box.fill('Sunita Rao');
+    await expect(add).not.toContainText(GUARDIAN_ERROR);
+    await shot(page, 'r1244-02-name-typed', false);
+    await add.getByTestId('member-form-save').tap();
+    await expect(add).toBeHidden({ timeout: 15_000 });
+    await expect.poll(() => people(server, 'Kabir Rao')[0]?.d?.guardian ?? null, { timeout: 15_000 }).toEqual({ name: 'Sunita Rao', on: TODAY, by: 'Ramesh Sharma' });
+    await see(page.getByRole('main').getByText('Sunita Rao agreed on 17 Oct 2026'), { timeout: 15_000 });
+    await expectFitsPhone(page, 'on the page of a member under 18');
+    await shot(page, 'r1244-04-member-page');
+  });
+
+  test('"Same person": no box; the birth date under 18 is not saved, and the form says so', async ({ page }) => {
+    const server = await openApp(page);
+    await startOnlineGym(page);
+    await addMember(page, { name: 'Rahul Sharma', phone: '98290 41155' });
+    const add = await toMoreDetails(page, 'Kabir Rao', '98290 41202');
+    await add.getByLabel('Date of birth (optional)').fill('2010-05-10');
+    await see(add.getByLabel(GUARDIAN));
+    await formStep(add, 'number');
+    await add.getByLabel('Mobile number').fill('98290 41155');
+    await add.getByTestId('r978-next').tap();
+    await add.getByTestId('r978-same-yes').tap();
+    await add.getByTestId('r995-same-confirm-yes').tap();
+    await see(add.getByTestId('r978-linked'));
+    await formStep(add, 'check');
+    await see(add.getByLabel('Date of birth (optional)'));
+    await expect(add.getByLabel(GUARDIAN)).toHaveCount(0);
+    // Fresh review, 25 Dec 2026: the date was saved on Rahul, and nobody was asked for a parent.
+    await add.getByTestId('member-form-save').tap();
+    await see(add.getByText('Rahul Sharma is saved, but these details are not: Date of birth, Parent or guardian who agreed. Open Rahul Sharma’s page, tap Edit, and add them there.'), { timeout: 15_000 });
+    await expectFitsPhone(page, 'after "Same person" with a birth date under 18');
+    await shot(page, 'r1244-05-same-person-not-saved', false);
+    await page.waitForTimeout(1000);
+    expect(people(server, 'Rahul Sharma')).toHaveLength(1);
+    expect(people(server, 'Rahul Sharma')[0].d.dateOfBirth ?? null).toBeNull();
+    expect(people(server, 'Kabir Rao')).toHaveLength(0);
+  });
+
+  test('an old member under 18 is edited and saved with an empty box, in English and Hinglish', async ({ page }) => {
+    const server = await openApp(page);
+    await startOnlineGym(page);
+    await addMember(page, { name: 'Kabir Rao', phone: '98290 41203' });
+    await expect.poll(() => people(server, 'Kabir Rao').length, { timeout: 15_000 }).toBe(1);
+    const old = people(server, 'Kabir Rao')[0];
+    server.version += 1;
+    server.records.set(`member:${old.id}`, { ...old, ver: server.version, d: { ...old.d, dateOfBirth: '2010-05-10' } });
+    await page.reload();
+    await go(page, `/members/${old.id}`);
+    const main = page.getByRole('main');
+    await see(main.getByText('Not asked yet. Add the name with "Edit".'), { timeout: 15_000 });
+
+    await main.getByRole('button', { name: 'Edit', exact: true }).tap();
+    const edit = page.getByRole('dialog');
+    await see(edit.getByLabel(GUARDIAN));
+    await expect(edit).toContainText('This member is under 18. Type the name when a parent or guardian agrees.');
+    await see(edit.getByLabel(GUARDIAN));
+    await expectFitsPhone(page, 'in Edit member, under 18');
+    await shot(page, 'r1244-03-old-member-calm-line', false);
+    await edit.getByLabel('Notes (optional)').fill('Evening');
+    await edit.getByTestId('member-form-save').tap();
+    await expect(edit).toBeHidden({ timeout: 15_000 });
+    await expect.poll(() => people(server, 'Kabir Rao')[0]?.d?.notes, { timeout: 15_000 }).toBe('Evening');
+    expect(people(server, 'Kabir Rao')[0].d.guardian ?? null).toBeNull();
+
+    // The same page and form in Hinglish.
+    await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
+    await page.reload();
+    await see(main.getByText('Abhi poocha nahi. "Edit" se naam likhein.'), { timeout: 15_000 });
+    await main.getByRole('button', { name: 'Edit', exact: true }).tap();
+    await see(edit.getByLabel('Maata-pita ya guardian, jinhone haan kaha'));
+    await expect(edit).toContainText('Jab maata-pita ya guardian haan kahein, tab unka naam likhein.');
+    await see(edit.getByLabel('Maata-pita ya guardian, jinhone haan kaha'));
+    await expectFitsPhone(page, 'in Edit member, under 18, Hinglish');
+    await shot(page, 'r1244-03-old-member-hinglish', false);
+  });
 });

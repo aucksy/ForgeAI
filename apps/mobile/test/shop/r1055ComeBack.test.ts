@@ -189,7 +189,7 @@ describe('the welcome wires Android Back on every join step (D8; source checks, 
   });
   it('negative: no join step leaves the app (every join branch returns true)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
-    const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const otherView'));
+    const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const joinVerifyShown'));
     expect(fn).toContain('return true;');
     expect(fn).not.toContain('return false');
   });

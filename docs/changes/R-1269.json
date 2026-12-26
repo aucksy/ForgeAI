@@ -1,0 +1,79 @@
+{
+  "id": "R-1269",
+  "title": "The two Hindi help videos: one address for their links, a row on the gym link page, a help article (server part of R-1334)",
+  "lane": "standard",
+  "family": "the words are right, the reader cannot use them",
+  "findings": [
+    "F618"
+  ],
+  "approved_by": "\"in the next release I do want placement of these buttons that will take them to YouTube to watch it, because the new members are struggling big time.\" (owner, 25 Dec 2026, 12:43 IST; a yes to build, not to put live)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/helpVideos.js",
+    "deploy/panel/helpVideos.test.mjs",
+    "deploy/panel/worker.js",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "docs/system-map/features.json",
+    "docs/changes/R-1269.json",
+    "openspec/changes/help-videos-web-page"
+  ],
+  "screens": [
+    "The web page of the gym link (/j/CODE)"
+  ],
+  "neighbour_screens": [
+    "Check-in page (/c/CODE)",
+    "Become a member page (/m/CODE)",
+    "App page (/app)",
+    "Help and feedback answers"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server and web page only; the member app part is R-1334 (Mobile)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/help-videos-web-page/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "one row from parts the page has already; member-words, ux-copy and impeccable skills; pictures r1334-* of the real build"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/help-videos-web-page/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "helpVideos.test.mjs, linkPages.test.mjs and r911-uat R1334-1: the address and the row do not exist in the code before this change"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the code, 25 Dec 2026: no find in this change. Pictures read in runs 51754159910 and 51760180570.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/help-videos-web-page/verify.md: 20 PASS; task 1.8 (a phone scanner in the cloud): run 51780614184, the row opens our video page"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

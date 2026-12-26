@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, expectFitsPhone, openApp, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, expectFitsPhone, frontAfter, openApp, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -94,7 +94,7 @@ for (const size of ['phone', 'computer']) {
 
     // ON, with no reload.
     sw.ai = true;
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await frontAfter(page, 61);
     await expect(main.locator('[data-testid="page-chat"]')).toHaveCount(3, { timeout: 10_000 });
     const order = await main.locator('[data-testid="page-chat"]').evaluateAll((els) => els.map((e) => e.textContent));
     expect(order[0]).toContain('Needs you: the AI could not answer');
@@ -273,7 +273,7 @@ test('PAGECHAT-3 owner: the "AI helper on your page" switch shows only with the 
   await expect(main.getByText('AI helper on your page')).toHaveCount(0);
 
   sw.ai = true;
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await frontAfter(page, 61);
   const tick = main.getByRole('checkbox', { name: /Let the AI helper answer visitors/ });
   await expect(tick).toBeVisible({ timeout: 10_000 });
   await expect(tick).toBeChecked();

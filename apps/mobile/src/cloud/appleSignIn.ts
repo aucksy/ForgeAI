@@ -54,6 +54,9 @@ export function lastAppleNameParts(): { first: string | null; last: string | nul
   return lastParts;
 }
 
+/** The name Apple gave in this run of the app, for the same Apple user. */
+let keptName: { user: string; data: NonNullable<ReturnType<typeof appleNameData>> } | null = null;
+
 /**
  * Sign in with Apple (iPhone). Returns the account, or null when she closed Apple's sheet. Every other failure throws
  * an AccountError with words to show.
@@ -80,6 +83,9 @@ export async function signInWithApple(onPicked?: () => void): Promise<StoredAcco
   // R-1057 review fix: Apple's sheet has returned; the screen's 15 s "could not connect" count starts now.
   onPicked?.();
   if (!cred.identityToken) throw new AccountError(ACCOUNT_WORDS.couldNotSignIn, 'Apple returned no identity token');
+  // Apple gives the name only once: kept before the request, so a second try after a lost answer still has it.
+  const nameData = appleNameData(cred.fullName) ?? (keptName?.user === cred.user ? keptName.data : null);
+  if (nameData) keptName = { user: cred.user, data: nameData };
   const { getSupabase } = await import('./client');
   const { data, error } = await getSupabase().auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: raw });
   if (error || !data.user) {
@@ -87,8 +93,7 @@ export async function signInWithApple(onPicked?: () => void): Promise<StoredAcco
     const notReady = /provider|audience|not enabled/i.test(msg);
     throw new AccountError(notReady ? copyFailureWords('not-ready') : ACCOUNT_WORDS.couldNotSignIn, `supabase signInWithIdToken apple: ${msg}`);
   }
-  // Apple gives the name only once: save it to the account first, so a reinstall knows it.
-  const nameData = appleNameData(cred.fullName);
+  // Save it to the account first, so a reinstall knows it.
   lastParts = nameData ? { first: nameData.given_name || null, last: nameData.family_name || null } : null;
   if (nameData) {
     try {

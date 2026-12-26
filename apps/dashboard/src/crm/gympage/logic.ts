@@ -12,6 +12,7 @@
  */
 import { HIGHLIGHTS, LIMITS, PAGE_HOST, gymSlug, mapsLinkOk, slugOk } from '../../../../../deploy/panel/gymPage.js';
 import { ownListOverNewest, ownOverNewest } from '../logic/ownOverNewest';
+import { isPicturesToday, picturesTodayWords } from '../shop/gymFull';
 import type { Enquiry, EnquiryPageAsk } from '../types';
 
 export { HIGHLIGHTS, LIMITS, PAGE_HOST, gymSlug };
@@ -325,6 +326,7 @@ export function thrownWords(e: unknown): string | null {
   const t = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e ?? '');
   if (/\bOWNER_ONLY\b/.test(t)) return 'Only the owner can change the web page.';
   if (/\bSUSPENDED\b/.test(t)) return 'Your gym is paused by MettleUp, so the web page cannot be changed. Write to MettleUp from Help and feedback.';
+  if (isPicturesToday(t)) return picturesTodayWords(); // before TOO_MANY: that word stands beside it
   if (/\bBUSY\b|\bTOO_MANY\b/.test(t)) return 'Too many photos at once. Wait a few minutes, then add the rest.';
   if (/timed out|Failed to fetch|NetworkError|network/i.test(t)) return 'No answer from the internet. Check it and try again.';
   return null;

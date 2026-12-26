@@ -152,7 +152,7 @@ export function ForgeAccessCard() {
               )}
             </ul>
           )}
-          {access && !loadFailed && <p style={small}>{t(FORGE_ACCESS_WORDS.notListed)}</p>}
+          {access && !loadFailed && <p style={{ ...body, marginTop: space.sm }}>{t(FORGE_ACCESS_WORDS.notListed)}</p>}
         </>
       )}
 

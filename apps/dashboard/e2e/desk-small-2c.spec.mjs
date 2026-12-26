@@ -199,7 +199,7 @@ for (const look of LOOKS) {
       await fresh(page, look, '/settings/data');
       const files = [];
       page.on('download', (d) => files.push(d));
-      await page.getByRole('button', { name: 'Download all your gym’s data' }).tap();
+      await page.getByRole('button', { name: 'Download main records' }).tap();
       await expect.poll(() => files.length, { timeout: 15_000 }).toBe(2);
       const book = XLSX.read(readFileSync(await files.find((d) => d.suggestedFilename().endsWith('.xlsx')).path()));
       const notes = XLSX.utils.sheet_to_csv(book.Sheets.Memberships);

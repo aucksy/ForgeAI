@@ -1,6 +1,6 @@
 /**
  * Settings → Your data, the owner's two "leaving" actions (launch plan D8, 21 Oct 2026):
- *  - Download all your gym's data: one Excel file (a sheet per kind of record) + the full JSON copy
+ *  - Download main records: one Excel file (a sheet per kind of record) + the same records as JSON
  *    (logic/gymExport.ts). Works for every gym, online or in this browser only.
  *  - Delete our gym from MettleUp (online gyms): sends a delete request to MettleUp's box. The deletion
  *    itself is done by MettleUp within 30 days after calling the gym back (docs/launch/GYM-DELETE.md),
@@ -27,7 +27,7 @@ export const DELETE_WORDS = {
   ask: 'Delete our gym from MettleUp',
   title: 'Delete your gym from MettleUp?',
   body:
-    'Download your data first. Then we delete every member, payment, check-in and shop order of this gym from our server within 30 days, and call you on the gym’s number to confirm before we do. This cannot be undone.',
+    'Download your main records first, and ask us for any others you need. Then we delete every member, payment, check-in and shop order of this gym from our server within 30 days, and call you on the gym’s number to confirm before we do. This cannot be undone.',
   send: 'Send delete request',
   sent: 'Request sent. We will call you on the gym’s number before anything is deleted.',
 } as const;
@@ -71,7 +71,7 @@ export function DownloadDataCard() {
       const at = Date.now();
       keepLastDownload(gymId, at);
       setLast(at);
-      setNote({ ok: true, words: 'Downloaded: an Excel file and a full copy.' });
+      setNote({ ok: true, words: 'Downloaded: an Excel file and a file for other software.' });
     } catch (e) {
       console.warn('[gym export] failed', e);
       if (e instanceof PartNotLoadedError) {
@@ -87,12 +87,12 @@ export function DownloadDataCard() {
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>Download a backup</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-        Download every member, plan, payment and check-in as an Excel file. Keep it on your phone or computer. We suggest once a month.
+        Download every member, plan, payment and check-in as an Excel file. Keep it on your phone or computer. We suggest once a month. For other records, such as shop orders or photos, write to us in Help and feedback.
       </p>
       <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{lastDownloadWords(last)}</p>
       <div style={{ marginTop: space.lg }}>
         <Button variant="ghost" wrap disabled={busy} needsInternet onClick={() => void download()}>
-          Download all your gym’s data
+          Download main records
         </Button>
       </div>
       {note && (

@@ -1,0 +1,135 @@
+{
+ "id": "R-1210",
+ "title": "Small repairs at the desk, part 3",
+ "lane": "full",
+ "family": "The admin panel shows something that is not so, or leaves a person with no next step",
+ "findings": [
+  "desk-small-3"
+ ],
+ "approved_by": "23 Dec 2026, his yes to build the audit repairs. The panel deploy needs his own yes, and the small round Invite button on phones waits for his answer.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/desk-small-2a.spec.mjs",
+  "apps/dashboard/e2e/desk-small-3.spec.mjs",
+  "apps/dashboard/e2e/pay-mettleup-uat.spec.mjs",
+  "apps/dashboard/src/crm/assistant/plan.ts",
+  "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/memberJourney.ts",
+  "apps/dashboard/src/crm/logic/oneForm.ts",
+  "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+  "apps/dashboard/src/crm/logic/sheets.ts",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+  "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+  "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+  "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+  "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+  "apps/dashboard/test/crm/deskSmall2a.test.ts",
+  "apps/dashboard/test/crm/deskSmall3.test.ts",
+  "apps/dashboard/test/crm/sheets.test.ts",
+  "deploy/panel/helpArticles.js",
+  "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+  "docs/system-map/features.json",
+  "docs/changes/R-1210.json"
+ ],
+ "screens": [
+  "Import from Excel",
+  "Add member",
+  "Member page",
+  "Money, Dues chart",
+  "Pay MettleUp"
+ ],
+ "neighbour_screens": [
+  "Today",
+  "Members"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "proposal.md"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "design.md; no new screen"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "Two fresh critics, 25 Dec 2026; each find is answered in the plan"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "apps/dashboard/test/crm/deskSmall3.test.ts, sheets.test.ts and e2e/desk-small-3.spec.mjs: the words, the flags and the buttons they read do not exist on the old code"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "run 51901782148 on commit e5ac31b43: green, all jobs. Before it: run 51879995802 on 84c74adf7, green"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Two fresh critics of the plan (25 Dec 2026). 26 Dec 2026: every picture small-3-* of run 51879995802 read with the skills impeccable and ui-ux-pro-max, then a fresh screen-critic: no P1. Its P2 on the form and two smaller finds are repaired in this version; the others are answered here",
+   "feel_findings": [
+    {
+     "screen": "Add member",
+     "what": "After \"saved, but this detail is not\" the form still showed open boxes. Words typed there were lost",
+     "status": "fixed",
+     "fix": "The boxes go away. Only the line and the one button stay; e2e/desk-small-3.spec.mjs asserts it"
+    },
+    {
+     "screen": "Today",
+     "what": "\"Stopped coming\" shows a dash because nobody is checked in here, but a line was drawn under it",
+     "status": "fixed",
+     "fix": "No line is drawn when there is nothing to count"
+    },
+    {
+     "screen": "Member page",
+     "what": "The Hinglish line said \"Change dabaiye\", but the link reads \"Badlo\"",
+     "status": "fixed",
+     "fix": "The line names the link as it reads"
+    },
+    {
+     "screen": "Member page",
+     "what": "\"Nothing is owed for this plan now\" stands beside \"see what they still owe\"",
+     "status": "not_a_problem",
+     "why": "The first part speaks of this plan only. Another plan of the same member can still be owed, and their page shows it"
+    },
+    {
+     "screen": "Member page",
+     "what": "The \"Save payment\" button that cannot be pressed still looks strong",
+     "status": "not_a_problem",
+     "why": "It has the look that every such button of the panel has; the line above says why"
+    },
+    {
+     "screen": "Import from Excel",
+     "what": "The warning about another list is lighter than \"Matched without AI\" and names no next step",
+     "status": "not_a_problem",
+     "why": "The box to choose the sheet stands right under the warning"
+    },
+    {
+     "screen": "Pay MettleUp",
+     "what": "The line under the title speaks of a plan and payments while the page is not open",
+     "status": "not_a_problem",
+     "why": "The same line stands on the page that is open, and that page shows both"
+    },
+    {
+     "screen": "Add member",
+     "what": "\"These details\" is said for one detail too",
+     "status": "not_a_problem",
+     "why": "The line names each detail after the colon, so the reader sees which one"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "a fresh reader checked each scenario of the plan against tests and pictures, 26 Dec 2026. No case failed and no case about money, sign-in, personal data or a message to a member is open. 6 cases are proven in part and stay written limits: the heights of a chart that does not start at zero, the title line of Pay MettleUp while it loads, the Extend card with no plan or too many days, the question who brought a friend after the new button, a missing detail together with a plan that waits for the internet, the Saved step after \"Bring them back\". The round Invite button (section 4 of the plan) is not in this version. The live look is G7"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

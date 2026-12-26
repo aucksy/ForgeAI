@@ -10,6 +10,7 @@ Decisions:
 - The sentence about what is not listed stands under the list each time the list is shown, also when it is empty. It is not there while the list loads or when it could not load.
 - An opening of support access stands at its start time.
 - Times are India time.
+- Fresh look at the pictures, 25 Dec 2026: the sentence about what is not listed has the size and the colour of the text at the top of the card. It was the smallest and faintest line, and it looked hidden.
 
 ## Impact map
 

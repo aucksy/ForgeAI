@@ -15,6 +15,7 @@ import {
   isCapped,
   messageErrorWords,
   seenText,
+  sentLine,
   sentFromRows,
   standsApart,
   toOneMember,
@@ -279,6 +280,15 @@ describe('the Sent list', () => {
     expect(seenText(list[0])).toBe('Seen by 12 of 40');
     expect(seenText({ seen: 5, recipients: 3 })).toBe('Seen by 3 of 3');
     expect(seenText({ seen: 0, recipients: 0 })).toBe('No app members yet');
+  });
+
+  it('a planned message says when it goes out, a cancelled one that it will not, and a sent one who saw it', () => {
+    const now = Date.parse('2026-10-17T10:00:00+05:30');
+    const m = { seen: 0, recipients: 12, sendAt: Date.parse('2026-10-18T08:00:00+05:30'), withdrawn: false };
+    expect(sentLine(m, now)).toBe('Goes out 18 Oct 2026, 8:00 am · 12 members');
+    expect(sentLine({ ...m, withdrawn: true }, now)).toBe('It was planned for 18 Oct 2026, 8:00 am. It will not go out.');
+    expect(sentLine(m, now + 2 * 24 * 60 * 60_000)).toBe('Seen by 0 of 12');
+    expect(sentLine({ ...m, sendAt: null }, now)).toBe('Seen by 0 of 12');
   });
 
   it('turns the caps into plain words', () => {

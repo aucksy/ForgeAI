@@ -32,7 +32,8 @@ export function monthStart(now) {
 const FEEDBACK_COLS = 'id, at, source, text, app, device, screen, gym, status, note, sorted_at';
 // R-277 (migrations/0008): the AI answer and the "Did this solve it?" tap. R-319 item 10 (0009): whether
 // the AI covered it, the team's reply, and whether the phone can get a pop-up (never the address itself).
-const HELP_COLS = "answer, helped, covered, reply, reply_at, (push_to <> '') AS can_push";
+// R-1320: `signed_in`: the question carries the number of a signed-in person of a gym (never the number itself).
+const HELP_COLS = "answer, helped, covered, reply, reply_at, (push_to <> '') AS can_push, (sender LIKE 'p-%') AS signed_in";
 
 /**
  * A help question still waiting for a person (R-319 item 10): sent from an app, not sorted away
@@ -117,6 +118,7 @@ function withNeeds(r) {
   return {
     ...rest,
     can_push: Number(r.can_push) ? 1 : 0,
+    signed_in: Number(r.signed_in) ? 1 : 0,
     needsReply: needsReply(r),
     // Every reply, oldest first; replyListKept: HQ adds a new reply under the others (0014), else it replaces.
     replyList: replyListOf(replies, r.reply, r.reply_at),

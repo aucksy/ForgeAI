@@ -537,6 +537,18 @@ describe('the request kept for the app', () => {
     expect(notes).toEqual([]);
   });
 
+  it('R-1274: a box of help that was empty on the watch stays empty, not the 5 kg of the workout before', () => {
+    for (const values of ['0|8||', 'none']) {
+      const pullUp = { ...card('a', 'Assisted Pull-up', [row('s1')], [{ weightKg: 5, reps: 8 }]), logType: 'assisted' as const };
+      useActiveWorkout.setState({ hydrated: true, exercises: [pullUp] });
+      start();
+      pending = { workout: 1_000_000, exKey: 'a', setKey: 's1', endsAt: 0, at: 4_999_000, open: false, label: 'Assisted Pull-up, set 1', values, log: '{"w":null,"r":8,"rpe":null,"unit":"kg"}' };
+      doneListener?.({ kind: 'done' });
+      stop();
+      expect(sets()[0]).toMatchObject({ done: true, weightKg: 0, reps: 8 });
+    }
+  });
+
   it('R-764: a late Done (20 min) with the app on screen opens that set with the "late" note; nothing is ticked', () => {
     appState = 'active';
     useActiveWorkout.setState({ hydrated: true });

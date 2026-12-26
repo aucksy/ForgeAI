@@ -43,7 +43,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   });
   it('"Not your gym? Other ways to start" always leaves: the code goes and every way in shows (no dead end)', () => {
     // R-1059: the held join (and its check) is dropped first, then the code goes and every way in shows.
-    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,200}dropHeldJoin\(\);\s*gym\.clear\(\);\s*setOthersOpen\(true\);/);
+    // J3: "Join your gym" opens in every build; the old view behind setOthersOpen is in test builds only.
+    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,900}dropHeldJoin\(\);\s*gym\.clear\(\);\s*goView\('gym'\);/);
   });
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');

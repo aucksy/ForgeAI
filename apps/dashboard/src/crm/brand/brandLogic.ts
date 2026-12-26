@@ -12,6 +12,7 @@
  */
 
 import { buildBrandPalette, ICON_CANVAS, ICON_VIEWPORT, normalizeHex, type BrandPalette, type GymBrand, type HeadingStyle, type LogoSuggestion, type ShortcutIconPlan } from '@forgeai/theme';
+import { isPicturesToday, picturesTodayWords } from '../shop/gymFull';
 
 export const LOGO_BUCKET = 'gym-logos';
 /** The bucket's own limit (file_size_limit). */
@@ -212,6 +213,7 @@ function text(err: unknown): string {
 /** What to tell the owner when Save (or the logo upload) fails. Never a raw database message. */
 export function brandErrorWords(err: unknown): string {
   const msg = text(err);
+  if (isPicturesToday(msg)) return picturesTodayWords(); // before BUSY: that word stands beside it
   if (/\bBAD_KEY\b/.test(msg)) return 'This demo gym is no longer available. Start a new demo gym.';
   if (/\bBAD_COLOUR\b/.test(msg)) return 'One of the colours isn’t a colour code. Pick it again.';
   if (/\bBAD_LOGO\b/.test(msg)) return 'That logo link can’t be used. Upload the logo again from this screen.';

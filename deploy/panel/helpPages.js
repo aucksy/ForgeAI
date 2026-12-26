@@ -7,21 +7,23 @@ import { HELP_ARTICLES } from './helpArticles.js';
 
 export const MAX_PAGES_ANSWER = 1200;
 
-// Words that say nothing about what the person needs (English and Hinglish in Latin letters).
+// Words that say nothing about what the person needs (English, Hinglish in Latin letters, Hindi).
 const STOP = new Set(
   (
     'the and for you your our can how what why when where who does did not are was were has have had with from this that ' +
     'there here then than into onto about please help want need any some all its it’s get got use using used make made ' +
     'will would should could just also very more most much many one two app admin member gym mettleup ' +
     'kaise kya kyu kyun kab kahan hai hain nahi nhi mera meri mere apna apni karna karo kare kar raha rahi tha thi ' +
-    'mujhe hum aap ko ka ki ke se me mein par aur bhi'
+    'mujhe hum aap ko ka ki ke se me mein par aur bhi ' +
+    // R-1334: the same in Hindi letters.
+    'कैसे क्या क्यों कब कहाँ कहां नहीं है हैं मेरा मेरी मेरे अपना अपनी करना करें करो कर में का की के को से पर और भी मुझे हम आप'
   ).split(' '),
 );
 
 /** The words worth matching, lower case, no duplicates. PURE. */
 export function wordsOf(text) {
   const out = new Set();
-  for (const w of String(text ?? '').toLowerCase().match(/[\p{L}\p{Nd}]+/gu) ?? []) {
+  for (const w of String(text ?? '').toLowerCase().match(/[\p{L}\p{M}\p{Nd}]+/gu) ?? []) {
     if (w.length < 3 || STOP.has(w)) continue;
     out.add(w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
   }

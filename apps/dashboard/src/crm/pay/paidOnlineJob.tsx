@@ -3,7 +3,7 @@
  * the Today card (PaidOnline.tsx), so a payment made while the desk sat on Members or Payments got no
  * receipt until someone opened Today. The panel shell (CrmApp.tsx) now mounts this job once, next to
  * EntryMachineJob, on every page: every 5 minutes while the panel is in view (R-522: never with the tab
- * hidden; at once when it comes back), on the top bar's Refresh (R-561), and once just after a failed
+ * hidden; at once when it comes back; R-1264: a gym that never had a payment company is asked one time only), on the top bar's Refresh (R-561), and once just after a failed
  * save's claim ends ([sweepSoon], asked by the payment sheet). What it cannot make into a receipt goes
  * to the shared list (paidStuck.ts) that the Today card shows.
  */
@@ -13,6 +13,7 @@ import { useAuth, useRole } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
 import { unpaidForMembership } from '../logic/membership';
 import type { PlanRequestRow } from '../logic/planRequests';
+import { hasPayCompany, startRenewLooks } from '../logic/renewLooks';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { useCrm } from '../store';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
@@ -21,8 +22,6 @@ import { setStuckPaid } from './paidStuck';
 import { paidOnline } from './payApi';
 import { closeWaitingFeeAsks, payStateKnown, rereadDeskPay, useDeskPay } from './useDeskPay';
 
-// R-522: was every 2 minutes, also with the tab hidden (720 calls a day per open panel).
-const EVERY_MS = 5 * 60_000;
 /** R-1199: how often a request that must still be closed is tried again (no call when the list has nothing ready). */
 const CLOSE_EVERY_MS = 60_000;
 
@@ -64,20 +63,24 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
   const owner = useRole() === 'owner';
   const { state, key } = useDeskPay();
   const on = state?.on === true && state.connectOn;
+  const hasCompany = hasPayCompany(state);
   const running = useRef(false);
   // G5 review: a sweep asked by the sheet while another runs is not dropped; it runs right after.
   const again = useRef(false);
   const latest = useRef({ snapshot, today, recordPayment, session, planRows, owner, freshRecords });
   latest.current = { snapshot, today, recordPayment, session, planRows, owner, freshRecords };
 
-  const sweep = useCallback(async () => {
-    if (!key || running.current) return;
+  /** True when the server gave its list (an answer came), also when a receipt could not be made then. */
+  const sweep = useCallback(async (): Promise<boolean> => {
+    if (!key || running.current) return false;
     running.current = true;
+    let answered = false;
     try {
       do {
         again.current = false;
         try {
           const { paid } = await paidOnline(key);
+          answered = true;
           const { snapshot: snap, today: day, recordPayment: save, session: who, planRows: rows } = latest.current;
           const approved = (rows ?? []).filter((x) => x.kind === 'renew' && x.status === 'approved').map((x) => ({ id: x.id, membershipId: x.membershipId }));
           const unpaid = (id: string) => {
@@ -92,11 +95,12 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
     } finally {
       running.current = false;
     }
+    return answered;
   }, [key]);
 
   useEffect(() => {
     if (!on || !key) return undefined;
-    const stop = startVisiblePoll(sweep, EVERY_MS);
+    const stop = startRenewLooks(sweep, hasCompany);
     // R-522: never with the tab hidden; the poll sweeps at once when the tab is back in view.
     const off = registerPaidSweep(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
@@ -107,9 +111,11 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
       stop();
       off();
     };
-  }, [on, key, sweep]);
+  }, [on, key, sweep, hasCompany]);
   // R-561: the top bar's Refresh looks for online payments again too.
-  usePanelRefresh(sweep, on && Boolean(key));
+  usePanelRefresh(async () => {
+    await sweep();
+  }, on && Boolean(key));
 
   // R-1199: cash taken without internet, or a plan cancelled without an answer: its request in the member's app goes away
   // as soon as this panel has internet. A gym with only a UPI ID makes requests too, so this asks for `on`, not `connectOn`.

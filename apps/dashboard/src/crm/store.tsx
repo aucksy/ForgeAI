@@ -166,7 +166,7 @@ export function useCrm(): CrmContextValue {
  */
 export type CrmBackend = CrmData & {
   replaceAll?: (snapshot: CrmSnapshot) => void;
-  refresh?: () => Promise<boolean>;
+  refresh?: (askAll?: boolean) => Promise<boolean>;
   /** R-55 (offline front desk, step 1): set while the server cannot be reached. */
   offlineState?: () => OfflineState | null;
   /** Step 3: the waiting list, "Try sending again", and the notes' "OK". */
@@ -277,7 +277,8 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
   const refreshNow = useCallback(async () => {
     try {
       if (db.refresh) {
-        await db.refresh();
+        // A person asked: what waits for space on MettleUp is sent again now too.
+        await db.refresh(true);
         // R-539: "Updated N s ago" on Enquiries (logic/freshness.ts).
         markFresh('records');
       }

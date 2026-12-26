@@ -67,7 +67,7 @@ In the list "Sent in the app", the panel MUST offer to send a message on WhatsAp
 
 #### Scenario: offline
 - WHEN the internet drops while the page is open
-- THEN the button stays and opens the list; after a reload without internet the list of messages does not load, as before
+- THEN the button works until the panel sees that the internet is gone (its next refresh, about 15 seconds); then the page says "Messages & offers needs the internet", as before
 
 #### Scenario: the desk and the trainer
 - WHEN the front desk or a trainer opens the panel

@@ -68,6 +68,11 @@ export function overDueProblem(amountP: Paise, unpaidP: Paise): string | null {
   return `That is more than the ${formatINR(unpaidP)} due on this membership.`;
 }
 
+/** Is this refusal one of overDueProblem's? PURE. */
+export function isOverDueWords(words: string): boolean {
+  return /^(This membership is fully paid\.|That is more than the )/.test(words);
+}
+
 /** Words for a cancel reason that is too short, or null. */
 export function voidReasonProblem(reason: string | null | undefined): string | null {
   if ((reason ?? '').trim().length < MIN_VOID_REASON) {

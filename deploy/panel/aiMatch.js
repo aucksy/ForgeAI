@@ -728,7 +728,7 @@ export function indiaDay(now) {
 
 /**
  * Who this sign-in key is, from the gym server's own check (staff_me, migration 0010).
- * -> { gymId, owner: boolean } | { denied: true } | { unreachable: true }
+ * -> { gymId, owner, demo: boolean, staffId, phone: '' when no person (R-1320) } | { denied: true } | { unreachable: true }
  */
 export async function whoIsAsking(key, fetchImpl = fetch) {
   let res;
@@ -765,7 +765,8 @@ export async function whoIsAsking(key, fetchImpl = fetch) {
   // 0048 (R-287): a bare owner key on a gym with nobody signed in is a demo gym (demo_start_gym).
   // Its uploads are anyone's, so no AI reads for it. An older server sends no hasPeople: allowed.
   const demo = (me.person === null || me.person === undefined) && me.hasPeople === false;
-  return { gymId: me.gymId, owner, demo };
+  const text = (v) => (typeof v === 'string' ? v : '');
+  return { gymId: me.gymId, owner, demo, staffId: text(me.person?.staffId), phone: text(me.person?.phone) };
 }
 
 /**

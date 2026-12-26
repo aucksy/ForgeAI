@@ -70,3 +70,5 @@ A handler for a throw that nobody caught ends the script with 75 when a 429 was 
 | The team sends a reply | the member gets a pop-up at once, or sees the reply the next time the app opens |
 | HQ changes a gym's AI limit | the gym's next request uses the new number; nobody is told, as today |
 | An owner speaks while the gym is paused | HQ sees no new speech seconds for the gym |
+
+Fresh look at the pictures, 25 Dec 2026: after a failed pop-up the words over the reply box say what a second tap does: "Your reply is saved. The same words again send only the pop-up; other words go as a new reply."

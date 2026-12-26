@@ -357,6 +357,13 @@ export function seenText(m: Pick<SentMessage, 'seen' | 'recipients'>): string {
   return `Seen by ${Math.min(m.seen, m.recipients)} of ${m.recipients}`;
 }
 
+/** The line under a message of the Sent list: when it goes out, that a cancelled one will not, or who saw it. PURE. */
+export function sentLine(m: Pick<SentMessage, 'seen' | 'recipients' | 'sendAt' | 'withdrawn'>, now: number): string {
+  if (m.sendAt === null || !isWaiting(m, now)) return seenText(m);
+  const when = whenWords(m.sendAt);
+  return m.withdrawn ? `It was planned for ${when}. It will not go out.` : `Goes out ${when} · ${m.recipients === 1 ? '1 member' : `${m.recipients} members`}`;
+}
+
 /** The words for a failed send or take-back. PURE. */
 export function messageErrorWords(err: unknown): string {
   const text = err instanceof Error ? err.message : typeof err === 'object' && err ? String((err as { message?: unknown }).message ?? '') : String(err ?? '');

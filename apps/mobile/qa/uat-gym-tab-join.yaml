@@ -11,6 +11,8 @@
 #  6. She is in a gym now: Find my gym with the same number says "Your number is not on the list" and gives two ways on.
 #  7. A new phone that remembers a gym ("Verify later"): the Gym tab's card opens "Join <gym>" (S14); "Join a different
 #     gym", then steps 1 to 4 again: the code box opens over the remembered gym.
+# R-1334: the Hindi video rows on the way (made-up links, mettleup://qa-videos): the first page, the Workout tab, the Gym
+# tab, Find my gym, "Join <gym>", "Your number is not on the list", "My membership" (and NEGATIVE: no link, no row), Help.
 # Review point 1 (the page is never empty while it joins) is covered by verifyShows.test.ts, not here: the join is the
 # real one and ends in a moment, so no made-up answer can hold that page for a picture.
 # The number is made up, and no server is ever asked about it. The made-up sign-in stores no account, and a gym is
@@ -28,6 +30,27 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 60000
+# R-1334: the Hindi video "how to join your gym" on the first page. The made-up links are kept on the phone, so the
+# page has the row from its first draw at the next start; a page never changes while it is on the screen.
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- launchApp:
+    stopApp: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-first"
+- takeScreenshot: rel-r1131g-00-first-page-video
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
 - runFlow: sub-agree.yaml
@@ -41,6 +64,17 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Gym$"
     timeout: 60000
+# R-1334: the made-up video links; the workout video stands on the Workout tab before the first finished workout.
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-workout-tab"
+- takeScreenshot: rel-r1131g-0a-workout-video
 - openLink: "mettleup://qa-plan?find=none"
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
@@ -53,6 +87,40 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-door"
+- takeScreenshot: rel-r1131g-0b-gym-tab-video
+# R-1156: a new member types a gym code in the Gym tab. The page itself brings the code box AND its button above the
+# keyboard: the picture comes before any scroll by hand.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-set-typing"
+- tapOn:
+    id: "join-gym-card-set-typing"
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r1131g-0c-code-box-and-button
+# A code that is too short, sent with the button while the keyboard is open: the error line comes in between box and
+# button, and the button stays above the keyboard.
+- inputText: "AB"
+# in-view: the button, above the keyboard; under the keyboard this tap would press a letter
+- tapOn: "^Join with this code$"
+# in-view: the error line, right under the box
+- extendedWaitUntil:
+    visible: "^The code is 6 letters or numbers.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r1131g-0d-short-code-line
+- eraseText: 10
+- hideKeyboard
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -84,6 +152,10 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "find-gym-none-code"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-find"
 - takeScreenshot: rel-r1131g-1-which-gym
 # The made-up answer goes off; the page stays under the link. The number that she verified is kept.
 - openLink: "mettleup://qa-plan?find=off"
@@ -150,6 +222,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
+      FIND: "help-video-join-quiet"
+- takeScreenshot: rel-r1131g-2c-join-page-video
+- runFlow:
+    file: sub-see-id.yaml
+    env:
       FIND: "join-quiet-go"
 - tapOn:
     id: "join-quiet-go"
@@ -169,6 +246,10 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-verify"
 - takeScreenshot: rel-r1131g-3-not-on-the-list
 - runFlow:
     file: sub-see-id.yaml
@@ -237,7 +318,64 @@ appId: com.mettleup.app
       FIND: "membership-ask-desk"
 - assertNotVisible:
     id: "membership-verify"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-membership"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*What to do when your number is not on the list.*"
 - takeScreenshot: rel-r1131g-5-gym-tab-not-on-the-list
+# R-1334: the same card on the dark look. The app stays dark until step 7 clears it.
+- openLink: "mettleup://settings/look"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Dark$"
+- tapOn: "^Dark$"
+- back
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-membership"
+- takeScreenshot: rel-r1131g-5b-dark
+# R-1334: NEGATIVE: with no link there is no row, and the card is as before.
+- openLink: "mettleup://qa-videos?join=0&workout=0"
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-ask-desk"
+- assertNotVisible:
+    id: "help-video-join-membership"
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
 - openLink: "mettleup://qa-plan?mship=off"
 # ================================================================ 6. Find my gym for a member who has a gym
 - openLink: "mettleup://qa-plan?find=none"
@@ -278,8 +416,49 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "find-gym-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-find"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*What to do when your number is not on the list.*"
 - takeScreenshot: rel-r1131g-6-find-gym-in-a-gym
 - openLink: "mettleup://qa-plan?find=off"
+# R-1334: both videos stay in Settings, "Help and feedback".
+- openLink: "mettleup://settings/feedback"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-workout-help"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-help"
+- takeScreenshot: rel-r1131g-6b-help-videos
+# R-1334: a tap leaves the app (YouTube or the browser; nothing is asked of them), and the app comes back.
+- tapOn:
+    id: "help-video-join-help"
+- extendedWaitUntil:
+    notVisible:
+      id: "help-video-join-help"
+    timeout: 20000
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "help-video-join-help"
+    commands:
+      - openLink: "mettleup://settings/feedback"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-help"
 # ================================================================ 7. A new phone that remembers a gym
 - launchApp:
     clearState: true
@@ -409,6 +588,16 @@ appId: com.mettleup.app
       FIND: "find-gym-none-code"
 - tapOn:
     id: "find-gym-none-code"
+# R-1156: the page itself brings the code box AND its button above the keyboard. The picture comes before any scroll or tap.
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r1131g-8a-code-box-and-button
+# in-view: the button under the box, above the keyboard with no scroll by hand (R-1156)
+- assertVisible: "^Join with this code$"
 # The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
 - runFlow:
     file: sub-see.yaml
@@ -426,6 +615,12 @@ appId: com.mettleup.app
     env:
       FIND: "^Gym code$"
 - takeScreenshot: rel-r1131g-8-code-box-remembered-gym
+- hideKeyboard
+# R-1156: the keyboard opens a second time, and the page brings box and button above it again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
 # in-view: the code box, brought into view right above
 - tapOn: "Gym code"
 - inputText: "${TCODE}"
@@ -439,11 +634,7 @@ appId: com.mettleup.app
       - inputText: "${TCODE}"
 # in-view: the code box, typed in right above
 - assertVisible: "^${TCODE}$"
-- hideKeyboard
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join with this code$"
+# in-view: the button, tapped with the keyboard still open and with no scroll by hand (R-1156)
 - tapOn: "^Join with this code$"
 # in-view: the join screen opens at its top
 - extendedWaitUntil:

@@ -89,6 +89,10 @@ describe('drafts', () => {
     expect(fields({ ...ext, days: 0 } as Draft)).toEqual(['days']);
     expect(fields({ ...ext, days: 120 } as Draft)).toEqual(['days']);
     expect(fields(draftOf({ tool: 'extend', input: { member: 'Sanjay', days: 3, reason: 'ill' } }))).toEqual(['membershipId']);
+    // R-1210: he has a page, and his card shows the button to it; the message is as before.
+    expect(checkDraft(draftOf({ tool: 'extend', input: { member: 'Sanjay', days: 3, reason: 'ill' } }), d).problems).toEqual([
+      { field: 'membershipId', message: { text: 'This member has no plan to extend.' }, memberPage: true },
+    ]);
 
     const enq = draftOf({ tool: 'add_enquiry', input: { name: 'Kiran', phone: '9811122233', interest: '3 months', follow_up: '', notes: 'evening' } });
     expect(enq.tool === 'add_enquiry' && enq.form).toMatchObject({ name: 'Kiran', interest: '3 months · evening', followUpOn: '2026-11-13' });

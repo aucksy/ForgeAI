@@ -10,6 +10,7 @@ import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
@@ -19,11 +20,13 @@ import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { askDesk, becomeMember, contactDesk, joinAgain, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
+import { joinVideoOnVerify } from '@/lib/helpVideos';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
+import { useBackOnline } from './useBackOnline';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -78,6 +81,7 @@ export function VerifyMembership({
   const start = useGymFirst((s) => s.start);
   const error = useGymFirst((s) => s.error);
   const openedAt = useGymFirst((s) => s.openedAt);
+  useBackOnline(error, () => useGymFirst.setState({ error: null }));
   const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp. Only for what is drawn.
   const shownStep = here ? 'form' : step;
@@ -178,6 +182,7 @@ export function VerifyMembership({
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
       {shows === 'form' ? (
+        <>
         <Card style={{ gap: space.sm }}>
           {attempt > 1 ? <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.verifyOther(gymName)}</Text> : null}
           <Text style={label}>{GYM_FIRST_WORDS.numberLabel}</Text>
@@ -221,6 +226,9 @@ export function VerifyMembership({
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
         </Card>
+        {/* R-1334: how to join, in Hindi, under the form. */}
+        {joinVideoOnVerify(shows, null) ? <HelpVideoRow kind="join" spot="verify" busy={wait} /> : null}
+        </>
       ) : null}
 
       {shows === 'whatsapp' && start ? (
@@ -406,6 +414,7 @@ function NotOnListCard({
           {deskButton}
         </Card>
         <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
+        {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoRow kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
       </View>
     );
   }
@@ -490,6 +499,7 @@ function NotOnListCard({
         {show.askAtDesk ? <Text style={{ ...body, color: color.ink }}>{FRONT_DESK_WORDS.askAtDesk}</Text> : null}
       </Card>
       <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
+      {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoRow kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
     </View>
   );
 }
