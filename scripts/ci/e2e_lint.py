@@ -101,6 +101,13 @@ def logo_link_problems(name, text):
             for _, url in LOGO_LINK.findall(line) if "/storage/v1/object/public/gym-logos/" not in url]
 
 
+def pin_server_problems(name, text):
+    """TF-461: "Set your own PIN" comes only from a gym server with the PIN part, and the pretend server has it off."""
+    if "'Set your own PIN'" in text and "pinServer" not in text:
+        return [f"{name}: waits for 'Set your own PIN', but never sets server.pinServer = true (support.mjs has it off)"]
+    return []
+
+
 def bare_count(text):
     """Bare visible-checks in one file (comment lines and `// in-view` lines do not count). PURE."""
     return sum(len(BARE.findall(line)) for line in text.splitlines()
@@ -136,7 +143,8 @@ def main(argv):
     problems = ([p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
                 + [p for n, t in files.items() for p in reconnect_problems(n, t)]
                 + [p for n, t in files.items() for p in request_close_problems(n, t)]
-                + [p for n, t in files.items() for p in logo_link_problems(n, t)])
+                + [p for n, t in files.items() for p in logo_link_problems(n, t)]
+                + [p for n, t in files.items() for p in pin_server_problems(n, t)])
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]

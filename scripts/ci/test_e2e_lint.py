@@ -79,6 +79,14 @@ class Reconnect(unittest.TestCase):
         self.assertEqual(el.reconnect_problems("a.spec.mjs", before), [])
 
 
+class PinServer(unittest.TestCase):
+    def test_the_pin_question_needs_the_pin_part(self):
+        ask = "const pin = sheet(desk, 'Set your own PIN');\n"
+        self.assertEqual(len(el.pin_server_problems("a.spec.mjs", ask)), 1)
+        self.assertEqual(el.pin_server_problems("a.spec.mjs", "server.pinServer = true;\n" + ask), [])
+        self.assertEqual(el.pin_server_problems("a.spec.mjs", "await see(card);"), [])
+
+
 class Scroll(unittest.TestCase):
     def test_counts(self):
         text = "\n".join([

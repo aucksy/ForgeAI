@@ -38,10 +38,12 @@ const closeX = (page) => page.keyboard.press('Escape');
 const saved = (server) => server.records.get('gym:gym')?.d?.quickButtons;
 
 for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800]]) {
-  const gym = async (page) => {
+  /** `pin`: the live server's PIN part. A desk that signs in with a one-time code is then asked for an own PIN. */
+  const gym = async (page, pin = false) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ colorScheme: 'dark' });
     const server = await openApp(page);
+    server.pinServer = pin;
     await startOnlineGym(page);
     return server;
   };
@@ -51,7 +53,7 @@ for (const [size, width, height] of [['phone', 360, 780], ['computer', 1280, 800
   };
 
   test(`R-1211 ${size}: the owner's buttons show on the front desk's device, with only the pages it may open`, async ({ page, browser }) => {
-    const server = await gym(page);
+    const server = await gym(page, true);
     await addDeskPerson(page);
     const desk = await secondPhone(browser, server);
     await signIn(desk, DESK.phone, SIGN_IN_CODE);
