@@ -458,10 +458,10 @@ HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_mornin
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 # standing calf raises on a low block (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring: the heel travels 7 to 10 cm in all, from clearly under the block's top (light stretch) to well over it; knees nearly straight and
 # still; the body goes straight up and down (no swing over 2 cm); ball and toes stay on the block; the ankle does not roll out; the weight of body and load stands over the block all the time (kg = load: a pair of dumbbells or the bar, body 75)
-CALVES = {"calf_free": dict(kg=0), "calf_db": dict(kg=30), "calf_bar": dict(kg=50, floor=True)}
+CALVES = {"calf_free": dict(kg=0), "calf_wall": dict(kg=0, wall=True), "calf_db": dict(kg=30), "calf_bar": dict(kg=50, floor=True)}
 # floor = True: flat on the floor, no block (the app's step for the barbell calf raise; set 26 Dec 2026 before measuring): the soles lie on the floor at the start, the heels only rise from there, 7 to 9 cm; the weight stands over the ball of the foot
 FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]), [3., 3., .1])   # the floor as a flat box, its top at 0
-FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
+FREE["calf_free"] = FREE["calf_wall"] = "hang"; WRISTS["calf_bar"] = 42
 # deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo": lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
 # knee may be off the toe line while bent (deg), inside = the grip at least so far inside the knee joint at the bottom (m), foot = bar against the middle of the turned foot (m), hips = hip joint under the knee joint at the bottom (m, - = over it), rise as in the deadlift
 LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
@@ -497,6 +497,14 @@ def calf_frame(P, F, rest, skin, foot, M, size, joints, load_y, move, toe, shoes
     return r
 
 
+def wall_frame(P, rest, top, wall, block, joints):
+    """the right hand flat on a wall in front (26 Dec 2026). wall, block = (matrix, size), joints = the right (shoulder, elbow, wrist, hand). Limits set before measuring, in calf_checks"""
+    top = np.asarray(top).astype(str); right = rest[:, 0] < 0; on = lambda *p: np.any([np.char.startswith(top, q) for q in p], 0) & right; M, size = np.asarray(wall[0], float), wall[1]; d = box(P, M, size)
+    hand = on("wrist", "metacarpal", "finger"); S, E, W = (np.asarray(v, float) for v in joints[:3]); a, b = E - S, W - E; rest_ = (top != "") & ~hand & ~on("lowerarm02")   # the forearm's end is as near as the hand
+    return {"wall_far": float(max(d[on(q)].min() for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5"))), "wall_in": -float(d[hand].min()), "wall_hand": [float(v) for v in P[hand].mean(0)], "wall_body": float(d[rest_].min()),
+            "wall_bend": float(np.degrees(np.arccos(np.clip(a @ b / np.linalg.norm(a) / np.linalg.norm(b), -1, 1)))), "wall_over": float(S[2] - P[hand][:, 2].mean()), "wall_block": float(block[0][1][3] - block[1][1] / 2 - (M[1][3] + size[1] / 2)), "wall_out": float(S[0] - P[hand][:, 0].mean())}
+
+
 def calf_checks(rows, start, end, jump, up, down, move):
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); span = lambda k: mx(k) - mn(k); A, Z = rows[start], rows[end]; way = Z["heel_up"] - A["heel_up"]; arms = [k for k in ("bend_L", "bend_R") if k in A]; bar = move == "calf_bar"
     C = [("heels under the top of the block at the start (m)", A["heel_up"], -.045 < A["heel_up"] < -.015), ("heels over it at the top (m)", Z["heel_up"], .055 < Z["heel_up"] < .09), ("way of the heel in all (m)", way, .07 < way < .10), ("start and top are the ends of the way (m beyond)", max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]), max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]) < .001),
@@ -510,9 +518,13 @@ def calf_checks(rows, start, end, jump, up, down, move):
     if CALVES[move].get("floor"):
         C = [c for c in C if not c[0].startswith(("heels under", "heels over", "way of the heel", "share of the foot"))]; C = [(n.replace("on the block", "on the floor").replace("in the block", "in the floor").replace("over the block: in front of its edge", "over the ball of the foot: in front of its rear edge"), *c) for n, *c in C]
         C += [("heels flat on the floor at the start (m off their rest)", A["heel_all"], abs(A["heel_all"]) < .003), ("heels never under the floor (m)", mn("heel_all"), mn("heel_all") > -.003), ("heels rise from the floor (m)", way, .07 < way < .09)]
+    if CALVES[move].get("wall"):   # only the left arm hangs
+        arms = ["bend_L"]; way_ = max(float(np.linalg.norm(np.array(q["wall_hand"]) - rows[0]["wall_hand"])) for q in rows)
+        C += [("wall: palm and every finger on it, farthest (m)", mx("wall_far"), mx("wall_far") < .003), ("wall: hand in it, deepest (m)", mx("wall_in"), mx("wall_in") < .002), ("wall: hand does not move (m)", way_, way_ < .001), ("wall: elbow bend, least / most (deg)", two("wall_bend"), 10 <= mn("wall_bend") and mx("wall_bend") <= 45),
+              ("wall: shoulder over the hand, least / most (m)", two("wall_over"), -.10 < mn("wall_over") and mx("wall_over") < .20), ("wall: hand outside the shoulder (m)", mx("wall_out"), -.08 < mn("wall_out") and mx("wall_out") < .10), ("wall: wrist bent back, most (deg)", mx("wrist_R"), mx("wrist_R") < FLAT_WRIST), ("wall: rest of the body, nearest (m)", mn("wall_body"), mn("wall_body") > .03), ("wall and block apart (m)", mn("wall_block"), mn("wall_block") > .01)]
     if not bar:
         lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); C += [("arms hang long, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 20), ("arms still, elbow and hand against the shoulder (m)", max(span("hand_fwd_L"), span("hand_up_L")), max(span("hand_fwd_L"), span("hand_up_L")) < .004)]
-    if move == "calf_free":
+    if move in ("calf_free", "calf_wall"):
         C += [("hands free of the trunk and thighs, nearest (m)", mn("hand_near"), mn("hand_near") > .004), ("hands beside the body, under the shoulders, in front by (m)", A["hand_fwd_L"], -.05 < A["hand_fwd_L"] < .12)]
     elif bar:
         C += [("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("bar to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05)]
