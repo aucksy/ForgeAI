@@ -4,11 +4,12 @@
 // Fake numbers only (+91 90000 0000x); the business number here is a made-up one.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { AGAIN_MS, INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, KEEP_MS, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -337,7 +338,8 @@ test('R-1329: the longest time in our store: 17 (come back) + 2 (the same proof)
   assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2)), 0);
   assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2) + 1), 1, 'the first job later than minute 19 empties it');
   assert.equal(box(), null);
-  assert.ok(17 + 2 + 10 <= 30, 'the privacy notice, section 4D');
+  const job = Number(/"\*\/(\d+) \* \* \* \*"/.exec(readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'))?.[1]);
+  assert.ok((KEEP_MS + AGAIN_MS) / 60_000 + job <= 30, `the privacy notice, section 4D: 30 minutes; the job runs every ${job}`);
 }));
 
 test('replay: the same message again verifies nothing new; a used code cannot be used for a new tap', quiet(async () => {
