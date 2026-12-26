@@ -89,7 +89,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. openspec/changes/gym-code-box-room/verify.md: 5 lines OPEN on 26 Dec 2026: the end of the page after the iPhone keyboard closes, a card that comes in above the box while she types, the code box on the My membership card, and the landing round. The try-out of e3d14c913 is green on both phones (51756687267, 51756714892, iPhone 51756730761)."
     },
     "G7_delivered": {
       "done": false,
