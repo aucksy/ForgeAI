@@ -113,7 +113,7 @@ for (const look of LOOKS) {
       await fresh(page, look, '/settings', card(page));
       await expect(card(page)).toContainText(NO_SPOT);
       await expect(card(page)).toContainText(ALWAYS);
-      await expect(card(page)).toContainText('Stand inside your gym with your phone, then tap.');
+      await expect(card(page)).toContainText('Stand inside your gym with your phone, then tap “Use this spot”.');
       await expect(page.getByTestId('checkin-spot-here')).toHaveText('Use this spot');
       await shot(page, look, '1-no-spot', card(page));
 
@@ -137,6 +137,7 @@ for (const look of LOOKS) {
       await page.getByTestId('checkin-spot-next').tap();
       const ask = sheet(page, `Is this ${GYM}?`);
       const map = ask.getByTestId('checkin-spot-map');
+      await expect(ask).toContainText('Open the map. If the pin is on your gym, tap “Yes, save”.');
       await expect(map).toHaveText('See the spot on Google Maps');
       await expect(map).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=19.076000,72.877700');
       await expect(page.getByTestId('checkin-spot-yes')).toHaveText('Yes, save');

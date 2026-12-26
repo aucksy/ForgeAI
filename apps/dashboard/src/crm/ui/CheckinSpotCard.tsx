@@ -355,6 +355,7 @@ export function CheckinSpotCard() {
           }
         >
           {error && <ErrorBanner>{t(error)}</ErrorBanner>}
+          <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, lineHeight: 1.5, color: color.inkSecondary }}>{t(W.askDo)}</p>
           <MapLink lat={ask.lat} lng={ask.lng} />
         </Sheet>
       )}

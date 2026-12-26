@@ -2491,12 +2491,13 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Use this spot': 'Yahi jagah use karein',
   'Finding this spot…': 'Jagah dhoondh rahe hain…',
   'Paste it from Google Maps': 'Google Maps se paste karein',
-  'Stand inside your gym with your phone, then tap.': 'Phone lekar apne gym ke andar khade rahein, phir tap karein.',
+  'Stand inside your gym with your phone, then tap “Use this spot”.': 'Phone lekar apne gym ke andar khade rahein, phir “Yahi jagah use karein” tap karein.',
   'Spot from Google Maps': 'Google Maps wali jagah',
   'In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.':
     'Google Maps mein apne gym par ungli daba kar rakhein. Dono numbers copy karke yahan paste karein.',
   Next: 'Aage',
   'Is this {gym}?': 'Kya yeh {gym} hai?',
+  'Open the map. If the pin is on your gym, tap “Yes, save”.': 'Map kholein. Agar pin aapke gym par hai, toh “Haan, save karein” tap karein.',
   'See the spot on Google Maps': 'Google Maps par jagah dekhein',
   'No, go back': 'Nahi, wapas jayein',
   'Members check in by location at {gym}. Saved on {day}. Visits by location in 7 days: {n}.':
