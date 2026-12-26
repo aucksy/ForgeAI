@@ -238,7 +238,13 @@ export function syncOfferDates(link: GymLink, known?: OffersAnswer): Promise<Off
 export async function sendOfferDatesAgain(link: GymLink): Promise<void> {
   if (!(await readConsent())) return;
   for (;;) {
-    while (syncing) await syncing.catch(() => undefined); // quiet: that sync's own caller logs it
+    while (syncing) {
+      try {
+        await syncing;
+      } catch {
+        // quiet: that sync's own caller logs it
+      }
+    }
     await remove(OFFER_SENT_KEY);
     if (!syncing) break;
   }
