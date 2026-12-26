@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -226,6 +227,48 @@ class TestRobotGyms(unittest.TestCase):
         self.assertNotIn("name like", body.lower())
         self.assertIn("is_test", body)
         self.assertNotIn('startswith("QA ")', (QA / "qa_gyms.py").read_text(encoding="utf-8"))
+
+
+class ASlowServerIsAskedOnceMore(unittest.TestCase):
+    """TF-471 (27 Dec 2026): run 51992190618 was red because the server stopped one save of the test gym for its time
+    (57014, nothing saved). The tool now asks one more time, with the same arguments, and says so."""
+    SLOW = '{"code":"57014","details":null,"hint":null,"message":"canceling statement due to statement timeout"}'
+
+    def ask(self, *answers):
+        """rpc() against these answers (text = an error 500 with it, None = the answer 7). (result or error, sent, said)."""
+        sent, left = [], list(answers)
+
+        def urlopen(req, timeout):
+            sent.append(req.data)
+            text = left.pop(0)
+            if text is None:
+                return io.BytesIO(b"7")
+            raise urllib.error.HTTPError(req.full_url, 500, "no", {}, io.BytesIO(text.encode("utf-8")))
+
+        said = io.StringIO()
+        with mock.patch.object(xj.urllib.request, "urlopen", urlopen), mock.patch.object(xj.time, "sleep"), \
+                contextlib.redirect_stderr(said):
+            try:
+                got = xj.rpc("crm_push", {"p_push_id": "one"})
+            except RuntimeError as e:
+                got = str(e)
+        return got, sent, said.getvalue()
+
+    def test_stopped_once_then_saved(self):
+        got, sent, said = self.ask(self.SLOW, None)
+        self.assertEqual(got, 7)
+        self.assertEqual(sent, [b'{"p_push_id": "one"}'] * 2)
+        self.assertIn("SLOW SERVER: crm_push", said)
+
+    def test_stopped_twice_still_fails(self):
+        got, sent, _ = self.ask(self.SLOW, self.SLOW)
+        self.assertIn("crm_push answered 500", got)
+        self.assertEqual(len(sent), 2)
+
+    def test_another_error_fails_at_once(self):
+        got, sent, said = self.ask('{"code":"P0001","message":"57014 is not the code here"}')
+        self.assertIn("P0001", got)
+        self.assertEqual((len(sent), said), (1, ""))
 
 
 if __name__ == "__main__":
