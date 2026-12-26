@@ -38,9 +38,9 @@ export function agreementWords(agreed: boolean): string | null {
 // R-1082 1b desk-adds-missing-member (owner yes 18 Dec 2026; panel live 21 Dec, owner yes "Yes do it"; legal words are
 // Claude's call): "Ask the desk to add me" sends the member's name and verified number to the gym, the join photo stays
 // as the member photo, plus 1a's TestFlight lines; notice dated 21 Dec, the panel deploy day (tasks.md 3.7).
-// R-1139 (a crash report can wait on the phone) and F444 (iphone-gym-alerts): one notice of 26 Dec, one tick for both.
-// The notice of 25 Dec before it asks nobody to tick (F378). On the release day it moves to that day (tasks.md 5.8).
-export const TERMS_AGREED_VERSION = '2026-12-26';
+// R-1139 (a crash report can wait on the phone) and F444 (iphone-gym-alerts): one notice of 1 Jan 2027, one tick for both.
+// The notices of 25 and 26 Dec before it ask nobody to tick (F378). The day of the panel deploy becomes its day (version-088-joins, task 5.1).
+export const TERMS_AGREED_VERSION = '2027-01-01';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

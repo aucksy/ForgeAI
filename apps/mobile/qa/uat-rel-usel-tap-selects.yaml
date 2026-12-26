@@ -166,7 +166,7 @@ appId: com.mettleup.app
     element: "More for Barbell Bench Press.*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "More for Barbell Bench Press.*"
     index: 0

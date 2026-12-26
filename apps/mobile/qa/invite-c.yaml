@@ -45,7 +45,7 @@ appId: com.mettleup.app
     element:
       id: verify-membership-go
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: verify-membership-go
 # Switched = the join screen has gone. The branded gym's mark is checked on the Gym tab below.

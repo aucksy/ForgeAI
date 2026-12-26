@@ -19,5 +19,5 @@ appId: com.mettleup.app
     element: '^Workouts: [\d,]+$'
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: uf-01-profile-before

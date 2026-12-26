@@ -146,8 +146,8 @@
       "evidence": "openspec/changes/saved-data-safe/review.md (goldfish-critic, 23 Dec 2026: 15 findings, all answered in the plan)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "PARTLY. Red before the code, then green (counts in tasks.md): copyPlan 3 of 28, accountWords 2 of 8, cloudCopy 5 of 23, then 28 of 43 green before the repair and 43 of 43 after it. draftUnread and r731IdleEverywhere: the red cases are named in tasks.md 3.4 and 3.5. Not found: a red count for f462PlusStays (task 1.1). The unbuilt tasks are now card R-1289."
+      "done": true,
+      "evidence": "PARTLY. Red before the code, then green (counts in tasks.md): copyPlan 3 of 28, accountWords 2 of 8, cloudCopy 5 of 23, then 28 of 43 green before the repair and 43 of 43 after it. draftUnread and r731IdleEverywhere: the red cases are named in tasks.md 3.4 and 3.5. Not found: a red count for f462PlusStays (task 1.1). The unbuilt tasks are now card R-1289. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G4_build": {
       "done": true,
@@ -159,8 +159,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "PARTLY. verify.md: 43 scenarios PASS, 1 OPEN (\"the refusal names what the member can do on that screen\": the words have a test, no picture of the screen). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51547619355 green (401cd4f75, the same files for this card)."
+      "done": true,
+      "evidence": "PARTLY. verify.md: 43 scenarios PASS, 1 OPEN (\"the refusal names what the member can do on that screen\": the words have a test, no picture of the screen). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51547619355 green (401cd4f75, the same files for this card). ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G7_delivered": {
       "done": false,

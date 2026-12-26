@@ -14,6 +14,11 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Not now$|^Profile$|^Skip$|Get stronger every week"
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
 - runFlow: ios-sub-not-now.yaml
 # Trial 47161235395: run alone (a trial), the app is a fresh install and opens on the welcome, not the tabs.
@@ -36,6 +41,11 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-join-gym.yaml
 - openLink: "forgeai://settings/feedback"
+# TF-402: iOS can ask "Open in MettleUp?" many seconds after the link.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Help and feedback$|.*When you send, Claude, an AI from Anthropic.*"
 # in-view: the help page opens at its top; the line sits right above Send, under the message box.
 - extendedWaitUntil:
     visible: ".*When you send, Claude, an AI from Anthropic.*"
@@ -64,6 +74,11 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-71b-settings-help-send-over-keyboard
 - openLink: "forgeai://settings/gym-sees"
+# TF-402: iOS can ask "Open in MettleUp?" many seconds after the link.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^What my gym can see$|^Join your gym$"
 # in-view: the What my gym can see page opens at its top with its title.
 - extendedWaitUntil:
     visible: "^What my gym can see$"

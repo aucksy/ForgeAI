@@ -3313,12 +3313,18 @@ part_u1140() {
     # red one is kept in rc and set again below.
     status=0
     uat_flow uatr1140b uat-r1140-terms-first.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e TCODE2="$BCODE" -e TGYM2="$BGYM" || rc=1
+    # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case.
+    local s
+    for s in back fail other noname; do
+      status=0
+      uat_flow "uatr1298$s" uat-join-signin-order.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP="$s" || rc=1
+    done
     status=$was
   else
     log "u1140: no test gyms, flows skipped"; rc=1
   fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1140*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1140*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  log "UAT R1140: $(find "$OUT/uat-release" -name 'rel-r1140*.png' | wc -l | tr -d ' ') pictures"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r1140*.png" -o -name "rel-r1298*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r1140*.png" -o -name "rel-r1298*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1140: $(find "$OUT/uat-release" \( -name 'rel-r1140*.png' -o -name 'rel-r1298*.png' \) | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }

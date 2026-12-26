@@ -18,7 +18,8 @@ import { whyNoAnswer } from '@/lib/noAnswer';
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FindAnswer, type FoundGym } from './findGym';
+import { dropFindCheck } from './findGymCheck';
 import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
@@ -48,7 +49,7 @@ export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
-  if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
+  if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'SLOW' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
   if (start) return { ok: true, start };
   const problem = checkProblemFrom(r.status, r.body);
@@ -112,7 +113,28 @@ export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = 
 
 /** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
 export function keepLooseProof(proof: string, mobile: string | null): void {
-  loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
+  // K1: a proof that is kept again keeps its own time, also when a newer proof came meanwhile (Settings).
+  const at = loose?.proof === proof ? loose.at : proofMadeAt(proof);
+  loose = mobile ? { proof, mobile, at, person: signedInAs() } : null;
+}
+
+/** How a search of "Find my gym" failed: the number check before it (numberCheckNow), or the gym server's answer. */
+export type SearchFail = 'taken' | 'no-answer' | 'OFFLINE' | 'SLOW' | Extract<FindAnswer, { ok: false }>['problem'];
+
+/**
+ * K1: her WhatsApp arrived, but the search failed. The server only looks at a proof in a search (0068), so a good proof
+ * waits for her next tap (proofForSearch). It goes when the server refused it (BAD_PROOF), when it had its 5 searches
+ * (TOO_MANY: the count is by proof), and for a number of another account ('taken').
+ */
+export function afterFailedSearch(proof: string, mobile: string | null, why: SearchFail): void {
+  if (why === 'BAD_PROOF' || why === 'TOO_MANY' || why === 'taken') dropLooseProof(proof);
+  else keepLooseProof(proof, mobile);
+}
+
+/** K1: the proof that a search with this number can use now; null = WhatsApp is needed. A made-up one never counts. */
+export function proofForSearch(mobile: string | null): string | null {
+  const l = looseProof();
+  return l && l.mobile === mobile && l.proof !== QA_PROOF ? l.proof : null;
 }
 
 /** This proof is used up, or too old (R-1140): it waits for no join any more. */
@@ -199,6 +221,8 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  // J2: the running check of the page, with the number she typed.
+  void dropFindCheck();
   forgetOwed();
   alsoForget();
 }

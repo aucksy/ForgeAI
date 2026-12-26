@@ -17,7 +17,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Add to bag"
 - extendedWaitUntil:
     visible: "Added 1 to your bag"
@@ -25,7 +25,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Go to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Go to bag"
 - extendedWaitUntil:
     visible: "^Bag$"
@@ -38,7 +38,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Place order$"
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'

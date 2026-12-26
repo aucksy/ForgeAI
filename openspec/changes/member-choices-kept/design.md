@@ -116,7 +116,7 @@ export async function moveOldQuiet(): Promise<void> {
 - "Bring back" in Settings clears the one list, so it now brings back both. "Muscles you asked to skip" also names a muscle that was put away on Charts. This row shows each time something is put away, also when the switch "Muscle tips" is off (today it hides then): the condition in WorkoutPrefsCard.tsx:496 is only `skipped.length > 0`.
 - The Balance check waits for `muscleTipsLoaded()` (inside `moveOldQuiet`). The card has `on`, `muted` and `snoozedUntil` of the store in the list of its effect, so a change in Settings shows at once.
 - An 8-week swap that a member started before ("Keep it", "Go back") always shows. No quiet choice hides it.
-- D5. The switch (owner's question, pick A): `getBalanceCard` gives 'none' in place of 'weak' when `on` is false. The text under the switch gets one more sentence: "When this is off, Charts does not show the balance check." With answer B, task 2.3 is ticked "not needed".
+- D5. NOT BUILT, waits for the owner's answer (taken out of 0.88.0 on 27 Dec 2026, a4e6ab2d8). The switch (owner's question, pick A): `getBalanceCard` gives 'none' in place of 'weak' when `on` is false. The text under the switch gets one more sentence: "When this is off, Charts does not show the balance check." With answer B, task 2.3 is ticked "not needed".
 - After "Add" on a tip the Balance check can still show the muscle for some weeks: it counts the workouts that are done. That is right, and "Not now" stops it.
 
 ## Part B: exercises that the member does not want

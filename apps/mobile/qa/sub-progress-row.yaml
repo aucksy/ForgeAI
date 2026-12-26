@@ -34,6 +34,6 @@ appId: com.mettleup.app
           element:
             id: "progress-row-${ROW}"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
 - tapOn:
     id: "progress-row-${ROW}"

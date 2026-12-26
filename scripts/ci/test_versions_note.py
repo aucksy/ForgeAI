@@ -113,9 +113,15 @@ class Workflows(unittest.TestCase):
         self.assertEqual(st[i - 1].get("id"), "maestro")
         run_text = st[i]["run"]
         for part in ("xcrun simctl list runtimes -j", "--ios-runtime", '--maestro "${MAESTRO_VERSION_USED:-}"',
-                     '"$ImageOS $ImageVersion"', "xcodebuild -version | head -1", '--out "$OUT/versions.json"'):
+                     '"$ImageOS $ImageVersion"', "xcodebuild -version | sed -n 1p", '--out "$OUT/versions.json"'):
             self.assertIn(part, run_text)
         self.assertTrue(st[i].get("continue-on-error"))
+
+    def test_no_iphone_step_closes_the_pipe_on_xcodebuild(self):
+        # TF-454: `| head` closes the pipe early; xcodebuild then prints "Terminating app due to uncaught exception".
+        runs = [str(s.get("run", "")) for s in steps("ios.yml", "flows")]
+        self.assertTrue(any("xcodebuild -version |" in r for r in runs))
+        self.assertFalse(any("xcodebuild -version | head" in r for r in runs))
 
 
 if __name__ == "__main__":

@@ -21,8 +21,9 @@ import { isMissingFunction } from '../branches/api';
  * 2026-11-10 (R-445, owner "all as recommended", D3): the rewritten terms and data agreement (0067).
  * 2026-12-12 (R-861, owner 12 Dec 2026: "Do it, I approve the wording"): the data agreement names Claude's
  * assistant and help uses and Groq, and the import's new hiding rule (0157).
+ * 2026-12-24 (R-1252): the agreement names who can reach the records and what the download holds (0200).
  */
-export const TERMS_VERSION = '2026-12-12';
+export const TERMS_VERSION = '2026-12-24';
 
 export const TERMS_URL = '/terms.html';
 export const PRIVACY_URL = '/privacy.html';
@@ -61,14 +62,13 @@ export function needsTerms(state: TermsState | null, current: string = TERMS_VER
 
 /**
  * R-445 (D3): an owner who accepted an older version is asked again; the card says why. PURE.
+ * The first text says what THIS version is about: write it new with each version, in one piece.
  * (A gym that never accepted keeps the first-time words in TermsGate.)
  */
 export function updatedTermsWords(version: string = TERMS_VERSION): string {
   const day = new Date(`${version}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
-  // R-861 G5 feel review (12 Dec 2026): on 12 Dec only the data agreement changed (terms.html did not), so the card
-  // names that page and why, in the owner-approved What's new words, instead of saying both pages changed.
-  if (version === '2026-12-12') {
-    return `We updated the MettleUp data agreement on ${day}: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.`;
+  if (version === TERMS_VERSION) {
+    return `We updated the MettleUp terms and the data agreement on ${day}. They correct two things: who can reach your gym's records for work on our servers, and which records you can download. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.`;
   }
   return `We updated the MettleUp terms and the data agreement on ${day}. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.`;
 }

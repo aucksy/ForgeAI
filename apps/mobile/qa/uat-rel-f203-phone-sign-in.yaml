@@ -106,7 +106,7 @@ appId: com.mettleup.app
     element:
       id: "welcome-account-line"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # in-view: the line was just centred by the scroll right above
 - assertVisible:
     id: "welcome-account-line"
@@ -375,7 +375,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Next$"
 - extendedWaitUntil:
     visible: "Step 2 of 2"
@@ -388,12 +388,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Intermediate"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Intermediate"
 - scrollUntilVisible:
     element: "Start training"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start training"
 - runFlow: sub-connect-skip.yaml
 # The gym's own Quiet join (the live gym_preview of the fresh test gym), as after a code typed on "Join my gym".

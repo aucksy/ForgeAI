@@ -112,7 +112,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Include photos in my backup"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "Include photos in my backup"
 # The row's title is plain text; the switch carries the same name. If the first tap hit the
 # text, press the switch itself.

@@ -11,6 +11,7 @@
 import { formatDay } from './dates';
 import { memberBatch } from './batches';
 import { initials } from './members';
+import type { MessageLang } from './messageWords';
 import type { Member, MemberView } from '../types';
 import { firstName } from '../shop/invite';
 
@@ -103,14 +104,17 @@ export function cardRows(f: CardFacts): Array<[string, string]> {
 
 /**
  * The WhatsApp words that go with the card picture. The
- * picture cannot ride in a wa.me link, so the desk attaches it in the chat. PURE.
+ * picture cannot ride in a wa.me link, so the desk attaches it in the chat. In the language of the gym's member messages
+ * (R-1266, ui/MessageLanguage.tsx); "Both" puts the Hindi under the English. PURE.
  */
-export function cardMessage(f: Pick<CardFacts, 'gymName' | 'name' | 'number'>): string {
-  const hi = firstName(f.name);
-  return [
-    hi ? `Hi ${hi}!` : 'Hi!',
-    `Here is your ${f.gymName} member card (No. ${f.number}). Please show it at the desk.`,
+export function cardMessage(f: Pick<CardFacts, 'gymName' | 'name' | 'number'>, lang: MessageLang = 'en'): string {
+  const name = firstName(f.name);
+  const en = [name ? `Hi ${name}!` : 'Hi!', `Here is your ${f.gymName} member card (No. ${f.number}). Please show it at the desk.`].join('\n');
+  const hi = [
+    name ? `नमस्ते ${name} जी,` : 'नमस्ते जी,',
+    `यह ${f.gymName} का आपका मेंबर कार्ड है (नंबर ${f.number})। कृपया इसे डेस्क पर दिखाएँ।`,
   ].join('\n');
+  return lang === 'both' ? `${en}\n\n${hi}` : lang === 'hi' ? hi : en;
 }
 
 /** The picture's file name: `member-card-48210937.png`. PURE. */

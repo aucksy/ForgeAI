@@ -24,6 +24,7 @@
 #
 # Usage: watch_dim_aod_off_uat.sh <apk> <out-dir>
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/watch_ask.sh"
 
 APK="$1"
 OUT="$2"
@@ -42,10 +43,10 @@ result() { # name PASS|FAIL|INFO text
 }
 diag() { adb logcat -d -s ForgeWear:I 2>/dev/null | tr -d '\r' | grep " diag " || true; }
 count() { local n; n="$(diag | grep -cE "$1")" || true; echo "${n:-0}"; }
-front() { adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -1 | tr -d '\r'; }
-awake() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE "mWakefulness=[A-Za-z]+" | sed 's/mWakefulness=//'; }
+front() { grep -m1 -E "mCurrentFocus" <<< "$(ask 'mCurrentFocus' window)"; }
+awake() { screen_state; }
 win() { # MettleUp's window block in dumpsys window (flags, brightness)
-  adb shell dumpsys window windows 2>/dev/null | tr -d '\r' |
+  ask 'Window #[0-9]+' window windows |
     awk '/Window #[0-9]+/{f=($0 ~ /com\.mettleup\.app\/com\.forgeai\.wear\.MainActivity/)} f'
 }
 keep_on() { if win | grep -q "KEEP_SCREEN_ON"; then echo 1; else echo 0; fi; }
@@ -464,7 +465,7 @@ sleep 20
 shot "D-end-after"
 DE="$(dark "$OUT/shots/D-end-after.png")"
 WE="$(awake)"
-if [ "$G" = "1" ] && [ "$KE" = "0" ] && [ "$WE" != "Awake" ] && [ "$DE" = "1" ]; then
+if [ "$G" = "1" ] && [ "$KE" = "0" ] && is_off "$WE" && [ "$DE" = "1" ]; then
   result D-end PASS "workout over: screen let go (no keep-on) and fully off 20 s later (power $WE, black)"
 else
   result D-end FAIL "workout over: self-dim-off=$G keep=$KE, 20 s later power=$WE black=$DE"
@@ -480,7 +481,7 @@ sleep 22
 shot "D-no-workout"
 DN="$(dark "$OUT/shots/D-no-workout.png")"
 WN="$(awake)"
-if [ "$KN" = "0" ] && [ "$WN" != "Awake" ] && [ "$DN" = "1" ]; then
+if [ "$KN" = "0" ] && is_off "$WN" && [ "$DN" = "1" ]; then
   result D-no-workout PASS "no workout: no keep-on, the screen turned fully off by the 15 s timeout (power $WN)"
 else
   result D-no-workout FAIL "no workout: keep=$KN, after 22 s power=$WN black=$DN"
@@ -538,7 +539,7 @@ KT="$(keep_on)"
 shot "D-idle-touch"
 if [ "$WI0" = "Awake" ] && [ "$GT" = "1" ] && [ "$KT" = "1" ]; then
   result D-idle-touch PASS "a tap on the let-go screen held it again (diary self-dim-on touch, KEEP_SCREEN_ON back)"
-elif [ "$WI0" != "Awake" ]; then
+elif is_off "$WI0"; then
   result D-idle-touch FAIL "the screen was already off ($WI0) right after the let-go: the tap could not be tried (watch timeout $TO)"
 else
   result D-idle-touch FAIL "tap after the let-go: self-dim-on touch=$GT, KEEP_SCREEN_ON=$KT"
@@ -551,14 +552,14 @@ TO2="$(set_timeout 15000)"
 B="$(count 'self-dim-off idle')"
 G2="$(wait_for 'self-dim-off idle' "$B" 60)"
 for i in $(seq 1 40); do
-  [ "$(awake)" != "Awake" ] && break
+  is_off "$(awake)" && break
   sleep 1
 done
 sleep 3
 shot "D-idle-off"
 WI="$(awake)"
 DI="$(dark "$OUT/shots/D-idle-off.png")"
-if [ "$G2" = "1" ] && [ "$(keep_on)" = "0" ] && [ "$WI" != "Awake" ] && [ "$DI" = "1" ]; then
+if [ "$G2" = "1" ] && [ "$(keep_on)" = "0" ] && is_off "$WI" && [ "$DI" = "1" ]; then
   result D-idle-off PASS "let go again after the idle wait, and the watch's own timeout turned the screen fully off (power $WI, black)"
 else
   result D-idle-off FAIL "second let-go: self-dim-off idle=$G2, keep=$(keep_on); then power=$WI black=$DI (timeout $TO2)"

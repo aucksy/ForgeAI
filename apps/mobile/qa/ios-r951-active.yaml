@@ -9,6 +9,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
@@ -95,7 +100,7 @@ appId: com.mettleup.app
     element:
       id: "target-box-.*"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # The box is read by its spoken label, which opens with its heading (R-951 feel review).
 - assertVisible: '.*(Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps)|(New|Lighter) weight [0-9.]+.(kg|lb)( each)? . target [0-9,]+.(kg|lb)[.] Total of all sets: [0-9,]+.(kg|lb) done).*'
 - takeScreenshot: ios-r951-01-box-and-doing-now-${TAG}

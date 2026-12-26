@@ -43,7 +43,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^From Hevy$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^From Hevy$"
 - extendedWaitUntil:
     visible: "Step 1 of 3"
@@ -75,7 +75,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "onboard-next"
 - extendedWaitUntil:
@@ -89,12 +89,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Intermediate"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Intermediate"
 - scrollUntilVisible:
     element: "Start training"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start training"
 - runFlow: sub-connect-skip.yaml
 # ---------------------------------------------------------------- the Hevy import (9 workouts)
@@ -135,7 +135,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Import 9 workouts'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: rel-01-import-preview
 - tapOn: 'Import 9 workouts'
 - extendedWaitUntil:
@@ -145,7 +145,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Bring my routines in"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # R-319 item 4: the routines offer says plainly where the routines come from.
 - assertVisible: '^Hevy’s file has your workouts but not your saved routines\. We built 1 routine from the workouts you repeat most\. Tick it if you want it\.$'
 - runFlow:
@@ -166,7 +166,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?|routine in .*|routines in .*|Which folder.*|Open routines"

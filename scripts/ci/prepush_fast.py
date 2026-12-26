@@ -291,6 +291,19 @@ def needs_js(files):
     return any(NODE_TEST.match(f) or VITEST.match(f) or f in HELP_FILES for f in files)
 
 
+# His yes, 26 Dec 2026 (question 17): two big tests stopped (runs 51862726031 and 51870917962) because parts of the gym
+# panel did not fit together. What the panel's typecheck and unit tests read: src, test, the pages and the config files,
+# and the worker's files; of the browser tests (e2e, e2e-live) only the shared support file. A database or phone file
+# that one of its unit tests reads does not start them here: the big check does that.
+PANEL = re.compile(r"^(?:apps/dashboard/(?!e2e(?:-live)?/).+\.(?:[cm]?tsx?|[cm]?js|json|html)|apps/dashboard/e2e/support\.mjs"
+                   r"|packages/.+\.(?:[cm]?tsx?|[cm]?js|json)|deploy/panel/[^/]+\.(?:js|d\.ts|jsonc)|package(?:-lock)?\.json)$")
+
+
+def needs_panel(files):
+    """PURE. True when these changed (also removed or renamed) files can break the gym panel's typecheck or unit tests."""
+    return any(PANEL.match(f) for f in files)
+
+
 # ---------------------------------------------------------------- doing it
 
 def git(*args, cwd=ROOT, timeout=60):
@@ -409,6 +422,10 @@ def lint_files(files):
 
 HELP_FILES = ("deploy/panel/helpArticles.js", "deploy/panel/helpArticles.test.mjs")
 HELP_TEST = "deploy/panel/helpArticles.test.mjs"
+# 25 Dec 2026 (TF-399): two branches changed the privacy notice; the join had other words than its entry in
+# no-tick-needed.json, and only the whole run would have said so. The built pages have the same check.
+LEGAL_PATHS = ("docs/legal/", "scripts/legal_pages.py", "apps/mobile/src/shop/joinTerms.ts")
+LEGAL_PAGES = ("privacy", "terms", "data-agreement", "refund", "delivery", "contact", "about")
 WHATS_NEW = "apps/mobile/src/lib/whatsNew.ts"
 R895 = "Flows and journeys that check what you changed (R-895)"
 R1050 = "Stale-test guards (R-1050)"
@@ -434,6 +451,8 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
             cmds.append(f"node --test {HELP_TEST}")
         else:
             notes.append("help-article test: land CI runs it (node not found)")
+    if any(f.startswith(LEGAL_PATHS) or f in {f"apps/dashboard/public/{p}.html" for p in LEGAL_PAGES} for f in files):
+        cmds.append("python3 scripts/legal_pages.py --check")
     if WHATS_NEW in files:
         cmds.append("python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'")
         cmds.append(f'python3 scripts/ci/release_notes_check.py "{version}" {WHATS_NEW}')
@@ -999,6 +1018,11 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD").splitlines()
         print("true" if needs_js(files) else "false")
+        return 0
+    if "--cloud-panel" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        print("true" if needs_panel(files) else "false")
         return 0
     if "--cloud" in argv:
         return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())

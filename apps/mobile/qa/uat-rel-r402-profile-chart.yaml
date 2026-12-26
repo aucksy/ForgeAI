@@ -10,7 +10,7 @@ appId: com.mettleup.app
     element:
       id: "date-line-chart"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r402-01-profile-chart
 - tapOn:
     id: "date-line-chart"

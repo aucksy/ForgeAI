@@ -21,7 +21,7 @@ import { parseGymBrand, type GymBrand } from '@forgeai/theme';
 
 import { emptyDraft, GYM_NAME_MAX, type OnboardingDraft } from '@/onboarding/form';
 import type { CheckProblem, FoundGym } from '@/shop/findGym';
-import { checkProblemWords, NO_ANSWER_WORDS } from '@/shop/findGym';
+import { checkProblemWords, SLOW_ANSWER } from '@/shop/findGym';
 
 /**
  * The whole flow. R-587 (owner, 15 Nov 2026: "we can keep the primary method as phone number login, but we can keep
@@ -286,6 +286,11 @@ export const SIGN_IN = {
   finishSetup: (gym: string): string => `You joined ${gym}. We could not finish setting up the app, so answer a few quick questions.`,
 } as const;
 
+/** J1: the line over the setup questions. Null when she joined no gym ("Verify later" with no name typed). PURE. */
+export function finishSetupNote(gymName: string): string | null {
+  return gymName.trim() ? SIGN_IN.finishSetup(gymName.trim()) : null;
+}
+
 export const SIGN_IN_PHONE_ERROR = 'Type your 10-digit mobile number.';
 export const SIGN_IN_NAME_ERROR = 'Type your first name, as your gym has it.';
 
@@ -295,12 +300,12 @@ export function signInProblemWords(p: CheckProblem): string {
   return checkProblemWords(p);
 }
 
-/** The words for a search the gym server refused. PURE. */
-export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'] | 'OFFLINE' | 'NO_ANSWER'): string {
-  if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
-  if (p === 'TOO_MANY') return 'You searched too many times. Tap Start again.';
+/** The words for a search the gym server refused. She is back on the form, so they name the form's button. PURE. */
+export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'] | 'OFFLINE' | 'SLOW'): string {
+  if (p === 'BAD_PROOF') return 'This took too long. Tap “Verify with WhatsApp” again.';
+  if (p === 'TOO_MANY') return 'You searched too many times. Tap “Verify with WhatsApp” again.';
   if (p === 'OFFLINE') return 'Your phone is not connected to the internet. Connect, then try again.';
-  if (p === 'NO_ANSWER') return NO_ANSWER_WORDS;
+  if (p === 'SLOW') return SLOW_ANSWER;
   return 'That did not work. Try again.';
 }
 

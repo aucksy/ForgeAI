@@ -433,7 +433,7 @@ IOS_TRIAL = {
     "ios-boardkg": ["ios-leaderboard-kg.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
     "ios-uload": ["ios-uload.yaml"],
-    "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml"],
+    "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml", "ios-join-signin-order.yaml"],
     "ios-r1142": ["ios-slow-line.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],

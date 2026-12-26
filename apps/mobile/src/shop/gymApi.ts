@@ -95,8 +95,10 @@ async function call(fn: string, args: Record<string, unknown>, timeoutMs: number
     if (res.error) {
       const noSuchFunction = (res.error as { code?: unknown }).code === NO_SUCH_FUNCTION;
       const message = (res.error as { message?: unknown }).message;
-      const error = classifyRpcError(res.error, res.status);
-      const unreached = error.kind === 'offline' && res.status === 0;
+      const read = classifyRpcError(res.error, res.status);
+      const unreached = read.kind === 'offline' && res.status === 0;
+      // F475: a server answered with an error whose text only sounds like no signal: the words may not say "No internet".
+      const error: GymError = read.kind === 'offline' && res.status > 0 ? { ...read, answered: true } : read;
       return { ok: false, error, ...(unreached ? { unreached } : {}), ...(noSuchFunction ? { noSuchFunction } : {}), ...(typeof message === 'string' ? { message } : {}) };
     }
     return { ok: true, data: res.data };
@@ -751,17 +753,17 @@ export async function apiTalkReply(key: string, threadId: string, text: string):
 }
 
 /** R-1145: a search that failed: no server reached, no answer in time, or a refusal. */
-function noAnswerProblem(r: { error: GymError; unreached?: boolean }): { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' | 'OTHER' } {
+function noAnswerProblem(r: { error: GymError; unreached?: boolean }): { ok: false; problem: 'OFFLINE' | 'SLOW' | 'OTHER' } {
   if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
-  return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
+  return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'SLOW' };
 }
 
 /**
  * "Find my gym with my number" (R-458 + F56, 0068): which MettleUp gyms list this PROVEN number with the member's
- * first name and a plan running today (or a pass). `proof` = the WhatsApp check's proof (purpose 'member'). R-1145:
- * 'OFFLINE' only when the call reached no server; else no answer is 'NO_ANSWER' (also apiPhoneSignIn).
+ * first name and a plan running today (or a pass). `proof` = the WhatsApp check's proof (purpose 'member').
+ * F475: 'OFFLINE' only when the call reached no server; 'SLOW' = a server that was too slow or stopped the search.
  */
-export async function apiFindGyms(proof: string, firstName: string): Promise<FindAnswer | { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' }> {
+export async function apiFindGyms(proof: string, firstName: string): Promise<FindAnswer | { ok: false; problem: 'OFFLINE' | 'SLOW' }> {
   const r = await call('member_find_gyms', { p_proof: proof, p_name: firstName }, READ_MS);
   if (!r.ok) {
     console.warn('[gym] find my gym failed', r.error.kind, r.noSuchFunction ? '(no 0068 on this server)' : '');
@@ -773,16 +775,17 @@ export async function apiFindGyms(proof: string, firstName: string): Promise<Fin
 /**
  * F203 "Continue with your phone number" (0093 phone_sign_in_find): which MettleUp gyms know the PROVEN number, and as
  * whom (owner, trainer, desk staff, member). A server without 0093 (PGRST202: not applied yet) answers with 0068's
- * member search instead (members only, no brand), logged. Never throws.
+ * member search instead (members only, no brand), logged. Never throws. F475: 'OFFLINE' only when the call reached no
+ * server; a server that gives no answer is 'SLOW'.
  */
-export async function apiPhoneSignIn(proof: string, firstName: string): Promise<SignInAnswer | { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' }> {
+export async function apiPhoneSignIn(proof: string, firstName: string): Promise<SignInAnswer | { ok: false; problem: 'OFFLINE' | 'SLOW' }> {
   const r = await call('phone_sign_in_find', { p_proof: proof, p_name: firstName }, READ_MS);
   if (r.ok) return signInAnswerFrom(r.data);
   if (r.noSuchFunction) {
     console.warn('[gym] phone sign-in: no 0093 on this server; the member search (0068) answers instead');
     const a = await apiFindGyms(proof, firstName);
     if (a.ok) return { ok: true, matches: matchesFromFoundGyms(a.gyms) };
-    return a.problem === 'OFFLINE' || a.problem === 'NO_ANSWER' || a.problem === 'BAD_PROOF' || a.problem === 'TOO_MANY' ? { ok: false, problem: a.problem } : { ok: false, problem: 'OTHER' };
+    return a.problem === 'OFFLINE' || a.problem === 'SLOW' || a.problem === 'BAD_PROOF' || a.problem === 'TOO_MANY' ? { ok: false, problem: a.problem } : { ok: false, problem: 'OTHER' };
   }
   console.warn('[gym] phone sign-in failed', r.error.kind);
   return noAnswerProblem(r);

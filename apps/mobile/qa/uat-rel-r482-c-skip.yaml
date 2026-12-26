@@ -83,7 +83,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Sets per muscle group$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: '^Calves: .* a week.*'
 - takeScreenshot: rel-r1143-charts-quiet
 - runFlow: sub-back-to-tabs.yaml

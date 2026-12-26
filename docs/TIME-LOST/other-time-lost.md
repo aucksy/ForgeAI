@@ -562,3 +562,15 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Way round used: the fault row was taken out of the branch and corrected on main after the landing.
 - Fix (proposed, not built): land.py reads "Phones-skip:" from the newest commit that is not the robot's own. Sent to the testing chat.
 - Also about 5 min: the first deploy try stopped at bundling, because the worktree had no @anthropic-ai/sdk. Install that one package with the versions of package-lock.json before "wrangler deploy".
+
+## 26 Dec 2026 - landing of "only the red test runs again" (R-1293): about 27 minutes, no phone
+- Run 51830975467 (landing robot, 2 min, exit 5): a push of land/ starts the branch's own land.yml, but its step takes the scripts of main. The branch's land.yml named a new test file (test_only_red.py) that main did not have yet. The robot's next start did the landing. First time, so no change of the framework.
+- About 25 min: CI 51830975485 was green, but main had moved: the store read wrote docs/release/store-truth.json, which counts as code on purpose. The robot joined it and tested once more (51834536478, green, on main at 01:12 IST).
+- For a release-critical landing: ask first which robot of main is due (store read at 05:47, 11:47, 17:47 and 23:47 IST), and keep papers off main until it is through.
+
+## 26 Dec 2026 - two rows that stood in the wrong list (R-1293)
+- TF-419, run 51837906731 (iPhone pictures of check-in by location, 20 seconds): PROCESS. One line of the run's own script got lost when two branches were joined. No test ran. The line is back, and a test reads every script of every workflow now.
+- TF-423, run 51873464002 (the big test of the gym panel for the night of 26 December): a REAL fault, found by a right test: the bell kept its dot after a reply was read. No time was lost to a faulty test. Repaired before it went live.
+- TF-427, quick check 51896615133 (2 minutes): the privacy notice got one sentence, and its entry was not written in the same commit (Websites). The check did its job.
+- TF-428, quick check 51901069035 (2 minutes): a join commit of the panel had no R-number in its subject (Websites). The check did its job; the second one was green. From now on a join of two branches gets its own message with the R-number, never the message of git.
+- TF-456, iPhone run 51920182734, second try (14 minutes): a service of the cloud Mac was stuck, so the app had no secure connection. No fault of the app or of the test.

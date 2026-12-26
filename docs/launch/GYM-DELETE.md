@@ -15,7 +15,7 @@ press "Write it down" (the 30 days count from the day it was sent). A request by
 "Write down a request that came another way". Then, on the request:
 1. Call the gym's own number (the number on the gym, not one in the message); the owner confirms.
    Press "I called the gym's own number and the owner confirmed".
-2. Remind them to download first (Settings → Your data → Download all your gym's data). Press
+2. Remind them to download first (Settings → Your data → Download main records). Press
    "I reminded them to download their data first".
 3. With the owner's yes in chat, type the gym's 6-letter code and press "Delete the gym for ever".
    HQ deletes the gym, checks every gym table holds nothing of it (else nothing is deleted), and
@@ -32,7 +32,7 @@ The steps below stay as the fallback when HQ is not reachable.
 1. **Check it is real.** Call the gym's own number (from the request AND from the gym's record, not
    a number written in the message). The gym's owner confirms by voice. A request from a Staff
    person is not enough: the gym owner must confirm.
-2. **Remind them to download first** (Settings → Your data → Download all your gym's data). After
+2. **Remind them to download first** (Settings → Your data → Download main records). After
    step 4 nothing can be brought back.
 3. **Owner's yes in chat**, then mark the request: `python scripts/feedback.py mark <id> done "deleting, confirmed by call <date>"`.
 4. **Supabase dashboard → SQL editor** (the dashboard tab only, never a script with a key):

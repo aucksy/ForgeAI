@@ -147,6 +147,24 @@ export function quietStartName(i: { google: { first: string | null; last: string
   return at < 0 ? { first: d, last: '' } : { first: d.slice(0, at), last: d.slice(at + 1) };
 }
 
+/**
+ * J5: a WhatsApp check still waits for ANOTHER gym (she scanned a second QR), and nothing is joined there: the tap on
+ * this page ends it and starts its own. Before, the tap did nothing and said nothing. A join on its way is left alone.
+ * PURE.
+ */
+export function otherGymWaits(i: { step: string; held: { code: string; joined: boolean } | null; code: string }): boolean {
+  if (i.step !== 'waiting' && i.step !== 'taken') return false;
+  return i.held != null && !i.held.joined && i.held.code.toUpperCase() !== i.code.toUpperCase();
+}
+
+/**
+ * J1: the first name that "Verify later" sets the app up with: the held join's, else the one she typed on the page, else
+ * the one that the page started with. PURE.
+ */
+export function laterFirstName(i: { held: string | null | undefined; typed: string | null | undefined; start: string }): string {
+  return (i.held ?? '').trim() || (i.typed ?? '').trim() || i.start.trim();
+}
+
 /** The line under "Additional benefits" (prototype benSummary), over the shown switches only. PURE. */
 export function benefitsSummary(c: SharingChoice, keys: (keyof SharingChoice)[]): string {
   const on = keys.filter((k) => c[k]).length;

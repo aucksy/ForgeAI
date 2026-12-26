@@ -306,6 +306,41 @@ class AppBug(unittest.TestCase):
         self.assertEqual(got["label"], qa_label.APP_BUG)
         self.assertIn("Source type 1 not available", got["why"])
 
+    # TF-454: the lines of run 51920515698, checks (launch). Apple's xcodebuild died on a closed pipe, not our app.
+    TOOL_CRASH = ("*** Terminating app due to uncaught exception 'NSFileHandleOperationException', "
+                  "reason: '*** -[_NSStdIOFileHandle writeData:]: Broken pipe'\n*** First throw call stack:\n")
+
+    def test_apples_build_tool_that_dies_is_not_our_crash(self):
+        got = qa_label.label_log(self.TOOL_CRASH + "##[error]missing picture ios-03-workout-tab\n"
+                                 "##[error]Process completed with exit code 1.\n")
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+        self.assertIn("missing picture", got["why"])
+
+    def test_a_cloud_fault_after_the_build_tools_crash_is_cloud(self):
+        # The automatic second try needs this label (CloudRetry below).
+        got = qa_label.label_log(self.TOOL_CRASH + "[Failed] ios-r917-join (1m 2s) (iOS driver not ready in time)\n"
+                                 "##[error]Process completed with exit code 1.\n")
+        self.assertEqual(got["label"], qa_label.CLOUD)
+
+    def test_our_crash_after_the_build_tools_crash_is_still_an_app_bug(self):
+        got = qa_label.label_log(self.TOOL_CRASH + "2026-12-26 10:16:06.123 E  MettleUp[4242:1a2b] *** Terminating app "
+                                 "due to uncaught exception 'NSInvalidArgumentException', reason: 'boom'\n"
+                                 "##[error]Process completed with exit code 1.\n")
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertIn("boom", got["why"])
+
+    def test_the_simulator_log_counts_only_our_process(self):
+        for who, bug in (("MettleUp", True), ("Maps", False)):
+            tmp = tempfile.mkdtemp()
+            try:
+                with open(os.path.join(tmp, "simulator.log"), "w", encoding="utf-8") as f:
+                    f.write("2026-12-26 10:16:06.123 E  %s[4242:1a2b] *** Terminating app due to uncaught exception "
+                            "'NSRangeException', reason: 'x'\n" % who)
+                rows = qa_label.label_dir(tmp, platform="ios")["rows"]
+                self.assertEqual([r["label"] for r in rows], [qa_label.APP_BUG] if bug else [], who)
+            finally:
+                shutil.rmtree(tmp)
+
     def test_android_crash_in_the_flows_device_log(self):
         tmp = tempfile.mkdtemp()
         try:

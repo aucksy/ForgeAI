@@ -300,6 +300,9 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   R-593 Today (handled alerts leave Today and show "Done" in the bell; AI card fits every phone; "Not seen for 10+
   days" no longer counts a member who joined today; idea rows name members and have "See who"), and ADMIN_NEWS_PENDING
   'pending-today-handled' moved into ADMIN_NEWS. The live panel is d2928aaa (R-589).
+- R-1264 fewer-calls-from-a-desk (25 Dec 2026, built, NOT LIVE; openspec/changes/fewer-calls-from-a-desk): an open panel asks the
+  gym server directly for "anything new?"; our own server is the second way. R-1264: no news entry, nothing visible. Needs one
+  panel deploy with his yes, after the panel of 27 December.
 - R-844 NIGHTLY BACKUP (9 Dec 2026, card docs/changes/R-844.json): code built, NOT LIVE. 0135_backup_one_moment.sql
   (one-moment read, bytea as base64; needs "yes 0135"), deploy/hq backup.js (parts written as they arrive, web database
   copy, R2 in the SECOND Cloudflare account via r2s3.js, old days deleted), backupWatch.js (one HQ "Needs you" line:

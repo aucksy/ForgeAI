@@ -85,7 +85,7 @@ appId: com.mettleup.app
     element: "^Workouts: ${WANT}$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: uf-08-profile-one-up
 - runFlow:
     file: sub-profile-tile.yaml

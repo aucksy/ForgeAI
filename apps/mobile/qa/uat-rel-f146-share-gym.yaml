@@ -56,7 +56,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Share (?!as ).+"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "^Share (?!as ).+"
     index: 0
@@ -96,10 +96,12 @@ appId: com.mettleup.app
             FIND: '^Dark$'
       - tapOn: "^Dark$"
 - takeScreenshot: rel-f146-20-workout-share-sheet-top
-- scrollUntilVisible:
-    element: "^Your gym$"
-    centerElement: true
-    timeout: 15000
+# "Your gym" is near the end of the sheet, so it can never come to the middle of the screen: a look for
+# "in the middle" ends red on a slow phone while the line is in full view (TF-443, run 51852237836).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your gym$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -109,11 +111,10 @@ appId: com.mettleup.app
     element: "The picture never shows your name, your gym or your body weight\\."
     timeout: 10000
 - takeScreenshot: rel-f146-21-workout-share-gym-hidden
-- scrollUntilVisible:
-    element: "^Your gym$"
-    direction: UP
-    centerElement: true
-    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your gym$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -341,7 +342,7 @@ appId: com.mettleup.app
     element: "^Story$"
     direction: UP
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - tapOn: "^Story$"
 - scrollUntilVisible:
     element: "^Share picture$"

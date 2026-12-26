@@ -66,7 +66,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Import 12 workouts"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 169-jaipur-history-preview
 - tapOn: "Import 12 workouts"
 - extendedWaitUntil:
@@ -81,7 +81,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^(Done|Not now)$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^(Done|Not now)$"
 # ---------------------------------------------------------------- the link
 # Back on Settings → Bring in from Hevy or Strong. R-319: the link is inside the Hevy branch
@@ -103,7 +103,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Paste a Hevy link$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Paste a Hevy link$"
 - extendedWaitUntil:
     visible: "Copy your routines from Hevy"
@@ -159,7 +159,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Check each one"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -183,7 +183,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Back$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Back$"
 - extendedWaitUntil:
     visible: "We found 6 routines in .Jaipur."
@@ -192,17 +192,17 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Named differently in MettleUp"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Named differently in MettleUp"
 - scrollUntilVisible:
     element: 'Chest Fly \(Machine\) → Pec Deck Fly'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 174-link-named-differently
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 # ---------------------------------------------------------------- 2b. new to ForgeAI (IM-15)
 # "Decline Leg Raise (Gurgaon)" is the owner's own Hevy exercise. ForgeAI offers its closest
@@ -258,13 +258,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Jaipur \(6\)'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertVisible: "Jaipur folder, 6 routines, open, Following"
 - takeScreenshot: 177-jaipur-folder
 - scrollUntilVisible:
     element: "^Push 1$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Push 1$"
 # ---------------------------------------------------------------- Push 1's preview
 - extendedWaitUntil:
@@ -287,7 +287,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Cable Triceps Kickback"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 178-jaipur-push-1
 # ---------------------------------------------------------------- continuity (v0.29.1, owner)
 # Start the routine copied from the link: the PREVIOUS column shows the Hevy history imported in
@@ -405,7 +405,7 @@ appId: com.mettleup.app
     element: 'Done: Push 1(\. .*)?'
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:

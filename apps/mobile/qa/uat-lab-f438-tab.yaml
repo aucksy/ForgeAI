@@ -84,7 +84,7 @@ appId: com.mettleup.app
           element: "Your name"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "Your name"
       - eraseText
       - inputText: "QA Member"

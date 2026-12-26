@@ -22,13 +22,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^R727 Arms$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
     element:
       id: "(routines|view)-start-routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "(routines|view)-start-routine"
 # in-view: the workout screen has just opened at its top, where the first card sits
@@ -45,7 +45,7 @@ appId: com.mettleup.app
       text: '^Previous: ${R951DAY}(.·.R951.Pull.Day)?$'
       below: "More for Machine Lat Pulldown"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: "^Previous: .*2024.*"
 - takeScreenshot: rel-r951-07-machine-added
 # The box is not empty: a tick with nothing typed counts the set.

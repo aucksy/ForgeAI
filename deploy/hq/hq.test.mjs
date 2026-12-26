@@ -542,6 +542,15 @@ test('needs: says how WhatsApp is, from the two alarm entries', async () => {
   assert.equal('whatsapp' in (await (await api('GET', '/api/needs', null, env(), net)).json()), false);
 });
 
+// R-1263: the AI alarm's state goes to the page too; nothing while the AI works.
+test('needs: says that the AI stopped, from the alarm entry', async () => {
+  const net = fakeNet({ db: { hq_gyms: [] } });
+  const kept = { 'alarm/ai-down': { badSince: Date.UTC(2026, 11, 25, 5, 24), why: 'help:credit', badRuns: 2, told: true } };
+  const needs = async (BACKUP) => (await api('GET', '/api/needs', null, env({ BACKUP }), net)).json();
+  assert.deepEqual((await needs({ get: async (k) => kept[k] ?? null })).ai, { why: 'help:credit', since: '2026-12-25T05:24:00.000Z' });
+  assert.equal('ai' in (await needs({ get: async () => null })), false);
+});
+
 // ------------------------------------------------------------------ payments to MettleUp (0060, T79)
 test('payments: before 0060 the page is told it needs the update; after it, list, confirm and reject go to the database', async () => {
   const before = fakeNet({ dbMissing: ['hq_mettleup_payments', 'hq_payment_details', 'hq_mettleup_payments_waiting'], db: { hq_gyms: [] } });

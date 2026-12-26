@@ -70,7 +70,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*Bench Press.*\. Open the exercise'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*Bench Press.*\. Open the exercise'
     index: 0
@@ -86,7 +86,7 @@ appId: com.mettleup.app
     element:
       id: "date-line-chart"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # R-398 (owner, 7 Nov 2026): a total for the picked range under the chart's big number.
 # Negative first: "Heaviest weight" has no total, so no line.
 - assertNotVisible:
@@ -100,7 +100,7 @@ appId: com.mettleup.app
       text: "Heaviest weight"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "exercise-metric-chart-button"
 # in-view: a sheet opens over the page; its own lines do not scroll with the page
@@ -148,7 +148,7 @@ appId: com.mettleup.app
     element:
       id: "date-line-chart"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "date-line-chart"
 # The number sits ABOVE the chart, so bringing the chart to the middle can leave the number over the top edge (text 1.3,

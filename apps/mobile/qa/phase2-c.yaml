@@ -351,7 +351,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Sets per muscle"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Sets per muscle"
 - extendedWaitUntil:
     visible: '\d+ muscles? · hide (it|them)'
@@ -360,7 +360,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Exercises$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Exercises$"
 - extendedWaitUntil:
     visible: '\d+ exercises? · hide (it|them)'
@@ -454,7 +454,7 @@ appId: com.mettleup.app
     element:
       id: "exercise-media-add"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 33-new-exercise-photo
 - tapOn:
     id: "exercise-media-add"

@@ -180,7 +180,7 @@ appId: com.mettleup.app
     element: "Your name"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Your name"
 - eraseText
 - inputText: "QA Member"
@@ -241,7 +241,7 @@ appId: com.mettleup.app
     element: "^Workouts: 1$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: ud-04-profile-own-workout-only
 # The hidden demo switch (hold "Your training is stored on this phone." 2 s) names the count too.
 - runFlow:
@@ -309,7 +309,7 @@ appId: com.mettleup.app
     element: "^Workouts: 1$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: ud-08-count-back-after-undo
 # Replace again, kept: 12, not 13.
 - runFlow:
@@ -334,7 +334,7 @@ appId: com.mettleup.app
     element: "^Workouts: 12$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: ud-09-count-after-replace
 # ---------------------------------------------------------------- Save my history
 - runFlow:

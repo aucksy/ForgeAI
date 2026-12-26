@@ -80,7 +80,10 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "the commit that names R-1156"
+      "evidence": "the commit that names R-1156",
+      "checks": {
+        "iphone_build": "run 51920515698 on 66f92b20d (26 Dec 2026): the build job is green"
+      }
     },
     "G5_review": {
       "done": true,
@@ -107,8 +110,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/gym-code-box-room/verify.md: 5 lines OPEN on 26 Dec 2026: the end of the page after the iPhone keyboard closes, a card that comes in above the box while she types, the code box on the My membership card, and the landing round. The try-out of e3d14c913 is green on both phones (51756687267, 51756714892, iPhone 51756730761). ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G7_delivered": {
       "done": false,

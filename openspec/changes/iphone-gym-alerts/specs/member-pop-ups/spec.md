@@ -47,7 +47,7 @@ nothing.
 - THEN Android's own pop-up shows once, as 1b F450 says, and the address is saved as 'android'
 
 ### Requirement: Gym pop-ups on iPhone wait behind a switch
-Every normal build SHALL keep gym pop-ups on iPhone switched off until his yes to the preview, and not before 6 January 2027.
+Every normal build SHALL keep gym pop-ups on iPhone switched off until his yes to the preview, and not before 12 January 2027.
 
 #### Scenario: The switch is off: an iPhone works as before
 - WHEN a member uses an iPhone with a normal build, joins a gym, agrees to the terms, or opens Settings

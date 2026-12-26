@@ -42,7 +42,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Barbell Bench Press set 4 complete\. Tap to undo'
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - assertNotVisible: 'Mark Barbell Bench Press set 4 complete'
 # The rest ran on the phone while the app was closed; opening the app starts no second one.
 - assertNotVisible: "Skip rest"

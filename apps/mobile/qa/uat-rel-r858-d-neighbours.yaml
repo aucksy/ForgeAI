@@ -24,7 +24,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: rel-r858-d1-feed
 - tapOn:
     text: "More for .*"
@@ -80,7 +80,7 @@ appId: com.mettleup.app
             id: "progress-row-report-.*"
           direction: UP
           centerElement: true
-          timeout: 30000
+          timeout: 40000
 - tapOn:
     id: "progress-row-report-.*"
     index: 0

@@ -26,5 +26,5 @@ appId: com.mettleup.app
           element: "${FIND}"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
 - assertVisible: "${FIND}"

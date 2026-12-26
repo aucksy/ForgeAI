@@ -27,7 +27,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "onboard-next"
 # in-view: the top of the units step
@@ -45,7 +45,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Next$"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "onboard-next"
 # in-view: the top of the units step

@@ -66,9 +66,9 @@ describe('part A: lines of a normal week', () => {
   });
 
   it('the number check and the search: "did not answer" and "No internet" are two lines', () => {
-    const silent = 'MettleUp did not answer. Try again in a few minutes.';
+    const silent = 'MettleUp did not answer. Try again in a moment.';
     for (const words of [checkProblemWords, findProblemWords, signInFindWords]) {
-      expect(words('NO_ANSWER')).toBe(silent);
+      expect(words('SLOW')).toBe(silent);
       expect(words('OFFLINE')).toMatch(/internet/);
     }
   });
@@ -109,9 +109,9 @@ describe('a line that a timeout can show', () => {
     ['ASK_WORDS.failedUnsure', ASK_WORDS.failedUnsure],
     ['FEEDBACK_WORDS.serverTrouble', FEEDBACK_WORDS.serverTrouble],
     ['PAY_WORDS.orderNoAnswer', PAY_WORDS.orderNoAnswer],
-    ['the number check', checkProblemWords('NO_ANSWER')],
-    ['Find my gym', findProblemWords('NO_ANSWER')],
-    ['the sign-in with a number', signInFindWords('NO_ANSWER')],
+    ['the number check', checkProblemWords('SLOW')],
+    ['Find my gym', findProblemWords('SLOW')],
+    ['the sign-in with a number', signInFindWords('SLOW')],
   ])('%s never blames the internet of the phone', (_name, line) => {
     expect(line.length).toBeGreaterThan(20);
     expect(line).not.toMatch(/check your internet|no internet/i);

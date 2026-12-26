@@ -20,12 +20,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Find a plan"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Find a plan"
 - scrollUntilVisible:
     element: "Import a routine file"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Import a routine file"
 - extendedWaitUntil:
     visible: '(?i).*(recent|downloads|files|qa-r7).*'

@@ -5,7 +5,7 @@
  * shown is saved off, as before.
  *
  * To open it: OPEN = true. Only with task 5.10 of that change: after the owner's yes to the TestFlight preview, and not
- * before 6 January 2027 (the day that the gym owners were told).
+ * before 12 January 2027 (the day that the gym owners were told).
  *
  * The iPhone trial ios-f444 opens it in its own test build: ios.yml (TRIAL_SWITCHES) writes 'iphoneGymAlerts' into
  * extra.qaStandIns. Store, TestFlight and GitHub builds have no stand-in. Android never asks this file.

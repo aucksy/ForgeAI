@@ -36,7 +36,16 @@ export const SIGN_FIRST_WORDS = {
   cancel: 'Cancel',
   retry: 'Try again',
   continueAnyway: 'Continue without waiting',
-  notBack: 'You are signed in, but your workouts did not come back yet. Try again.',
+  /** Also true for a new member: she may have no saved workouts (M3). */
+  notBack: 'You are signed in. We could not check for saved workouts yet. Try again.',
+  /** R-1299: Apple's button keeps Apple's own words, so on that page the line names it. */
+  notBackApple: 'You are signed in. We could not check for saved workouts yet. Tap "Continue with Apple" to try again.',
+  /** R-1299, under "Continue without waiting": the copy keeps "bring back first" and asks again by itself. */
+  comeByThemselves: 'If you have saved workouts, they come in by themselves when your connection is better.',
+  /** M2: "Try again" with no internet: that page has no offline card, so the line says it. */
+  retryOffline: 'You are signed in, but there is no internet. Connect and try again.',
+  /** F370: signed in, and the saved workouts take more than 15 seconds. True for a new account too. */
+  slowCopy: 'Looking for your saved workouts. On a slow connection this can take a minute.',
   offlineTitle: 'You’re offline',
   offlineBody: 'Start a workout now. When your phone is back online, sign in, and this workout is saved to your account.',
   offlineGo: 'Start a workout',
@@ -132,6 +141,16 @@ export function firstScreen(i: FirstScreenInput): FirstView {
   return i.offline ? 'offline' : 'signFirst';
 }
 
+/**
+ * F370: does the account on this phone count as "signed in" for the first screen? The store names the account before the
+ * server's copy has answered, so the setup steps started too early: "Welcome back" and "Try again" never showed. While
+ * the sign-in screen still works (`running`), it stays. With a gym code nothing waits: the join page takes a late name.
+ * PURE.
+ */
+export function accountCounts(i: { account: boolean; passed: boolean; running: boolean; gymCode: boolean }): boolean {
+  return i.passed || (i.account && (i.gymCode || !i.running));
+}
+
 /** NetInfo's answer, as much of it as this rule reads. */
 export interface NetShape {
   isConnected: boolean | null;
@@ -176,7 +195,8 @@ export type SignInAnswer =
   /** A sign-in was already running (useAccount said "cancelled" because it was busy). */
   | { kind: 'busy' }
   /** `refused`: this phone's workouts belong to another account; `other` is that account, masked (S4); `noWorkouts`: it holds no workout. */
-  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** `signedIn`: the account is known, only its saved workouts did not come (never "sign in later"). */
+  | { kind: 'error'; words: string; signedIn?: boolean; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   | { kind: 'signed-in'; setUp: boolean; copyFailed: boolean; note: string | null; welcomeBack?: WelcomeBack | null };
 
 /** D21/D33: the restored member's welcome-back facts for builder J's join screen (back mode). */
@@ -218,11 +238,12 @@ export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow
     case 'busy':
       return { kind: 'stay', line: null };
     case 'error':
+      if (a.signedIn && !a.refused) return { kind: 'retry', line: ctx.offlineNow ? SIGN_FIRST_WORDS.retryOffline : SIGN_FIRST_WORDS.notBack };
       if (ctx.offlineNow) return { kind: 'offline' };
       if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words, ...(a.noWorkouts ? { noWorkouts: true as const } : {}) };
       return { kind: 'down', line: a.words };
     case 'signed-in':
-      if (a.copyFailed) return { kind: 'retry', line: a.note ?? SIGN_FIRST_WORDS.notBack };
+      if (a.copyFailed) return { kind: 'retry', line: ctx.offlineNow ? SIGN_FIRST_WORDS.retryOffline : SIGN_FIRST_WORDS.notBack };
       if (a.welcomeBack) return { kind: 'welcomeBack', back: a.welcomeBack };
       if (!a.setUp) return { kind: 'app' };
       if (ctx.gymCode) return { kind: 'join' };

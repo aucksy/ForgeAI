@@ -20,7 +20,9 @@ import type { CrmSnapshot } from '../data/adapter';
 import { uploadSnapshot } from '../data/cloud';
 import { isDemoGym } from '../data/demo';
 import { normalizeSnapshot, STORAGE_KEY } from '../data/local';
+import { t } from '../lang/lang';
 import { readCloudGym, writeCloudGym } from '../shop/cloudGym';
+import { GO_ONLINE_FULL_WORDS } from '../shop/gymFull';
 import { useCrm } from '../store';
 import { Button, Card, ErrorBanner, NewDot, SectionTitle, Sheet, TextField, color, font, space } from '../ui/kit';
 import { useNewFeatures } from '../ui/NewDots';
@@ -29,7 +31,7 @@ import { navigate } from '../ui/router';
 import * as authApi from './api';
 import { useAuth } from './AuthProvider';
 import { SignInForm } from './SignInForms';
-import { authErrorWords, formatMobile, normalizeMobile, type SignedIn } from './signin';
+import { authErrorCode, authErrorWords, formatMobile, normalizeMobile, type SignedIn } from './signin';
 
 const bodyText = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 
@@ -110,6 +112,12 @@ export async function sendBrowserGym(
     sent = last.raw;
   }
   throw new Error('go online: this browser kept saving while its gym went up');
+}
+
+/** The words for a "Put gym online" that failed. The gym's space is full: the same button helps only after we add space. */
+export function goOnlineErrorWords(err: unknown, carryOn: boolean): string {
+  if (authErrorCode(err) === 'GYM_FULL') return `${authErrorWords(err)} ${t(GO_ONLINE_FULL_WORDS)}`;
+  return `${authErrorWords(err)} Nothing in this browser was lost.${carryOn ? ' Tap the button again to continue.' : ''}`;
 }
 
 function GoOnlineCard() {
@@ -203,10 +211,7 @@ function PutOnlineCard() {
       navigate('/settings/people');
       adopt(signed, { online: true, demo: false, sentText });
     } catch (e) {
-      const carryOn = resuming || readCloudGym()?.person;
-      setError(
-        `${authErrorWords(e)} Nothing in this browser was lost.${carryOn ? ' Tap the button again to continue.' : ''}`,
-      );
+      setError(goOnlineErrorWords(e, resuming || Boolean(readCloudGym()?.person)));
       setBusy(false);
     }
   };

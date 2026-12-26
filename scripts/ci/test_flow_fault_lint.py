@@ -490,6 +490,74 @@ class InsideStart(unittest.TestCase):
         self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
 
 
+class CentreHurry(unittest.TestCase):
+    """TF-443: "Your gym" was in full view near the end of the share sheet, and 15 s was too short for a slow phone."""
+
+    def found(self, more):
+        return F.centre_hurries(F.parse(HEAD + '- scrollUntilVisible:\n    element: "^Your gym$"\n' + more), "f.yaml")
+
+    def test_the_real_look_of_tf_443_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n    timeout: 15000\n")), 1)
+
+    def test_no_time_named_is_maestros_20_s_and_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n")), 1)
+
+    def test_40_s_passes(self):
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 40000\n"), [])
+
+    def test_a_look_in_view_or_an_optional_look_passes(self):
+        self.assertEqual(self.found("    timeout: 10000\n"), [])
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
+
+
+_VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible: "^Get stronger every week$"\n'
+_PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
+
+
+
+class EarlySwipe(unittest.TestCase):
+    """TF-444: the look after the last setup tap swiped before the next page was drawn."""
+
+    TAP = '- tapOn: "^Start training$"\n'
+    LOOK = '- scrollUntilVisible:\n    element: "Start empty workout"\n    timeout: 15000\n    optional: true\n'
+
+    def found(self, body):
+        return F.early_swipes(F.parse(HEAD + body), "f.yaml")
+
+    def test_the_real_step_of_tf_444_fails(self):
+        self.assertEqual(len(self.found(self.TAP + self.LOOK)), 1)
+        self.assertEqual(len(self.found('- tapOn:\n    id: "welcome-screen-start"\n' + self.LOOK)), 1)
+
+    def test_a_wait_for_the_page_first_passes(self):
+        self.assertEqual(self.found(self.TAP + '- extendedWaitUntil:\n    visible: "^Profile$"\n    timeout: 30000\n' + self.LOOK), [])
+
+    def test_a_look_after_another_tap_passes(self):
+        self.assertEqual(self.found('- tapOn: "^Next$"\n' + self.LOOK), [])
+
+class SaveHurry(unittest.TestCase):
+    """TF-442: the app was closed 0.3 s after a link that saves two video links, so the first page had no video row."""
+
+    def found(self, body):
+        return F.save_hurries(F.parse(HEAD + body), (HEAD + body).splitlines(), "f.yaml")
+
+    def test_the_real_restart_of_tf_442_fails(self):
+        self.assertEqual(len(self.found(_VIDEOS + "- launchApp:\n    stopApp: true\n")), 1)
+
+    def test_a_pause_of_5_s_passes_and_3_s_does_not(self):
+        self.assertEqual(self.found(_VIDEOS + _PAUSE + "- stopApp\n"), [])
+        self.assertEqual(len(self.found(_VIDEOS + _PAUSE.replace("5000", "3000") + "- stopApp\n")), 1)
+
+    def test_a_link_that_only_lives_in_memory_or_a_tap_between_passes(self):
+        self.assertEqual(self.found('- openLink: "mettleup://qa-plan?find=off"\n- stopApp\n'), [])
+        self.assertEqual(self.found(_VIDEOS + '- tapOn: "Next"\n- stopApp\n'), [])
+
+    def test_the_answer_of_the_desk_is_saved_too(self):
+        self.assertEqual(len(self.found('- openLink: "mettleup://qa-plan?find=off&deskNext=gone"\n- stopApp\n')), 1)
+
+    def test_a_reason_above_the_link_passes(self):
+        self.assertEqual(self.found("# saved-by: the page of the link shows the saved gym\n" + _VIDEOS + "- stopApp\n"), [])
+
+
 _SEE_ID = HEAD + '- assertVisible:\n    id: "${FIND}"\n'
 
 

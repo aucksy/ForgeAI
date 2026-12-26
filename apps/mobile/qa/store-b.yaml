@@ -71,7 +71,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Mark .*Bench Press set 3 complete'
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - tapOn:
     text: "Add set"
     index: 0

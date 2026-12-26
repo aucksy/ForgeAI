@@ -5,23 +5,23 @@
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://qa-draft?reads=fail"
-# TF-251: iOS asks "Open in MettleUp?" for the first link of a kind, some seconds after openLink. The link has no page of
-# its own (it goes straight back to the workout), so no words can end the look: three looks, each a few seconds.
-- repeat:
-    times: 3
-    commands:
-      # in-view: iOS's own question, a system alert in front of everything
-      - tapOn:
-          text: "^Open$"
-          optional: true
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 2000
-          optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-251, TF-402: iOS can ask "Open in MettleUp?" many seconds after the link. The link has no page of its own (it goes
+# straight back to the workout), so first a look for the question itself, then until the workout is in front.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "Minimise workout. It keeps running."
 # in-view: the workout page's own top bar
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 20000
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.

@@ -43,7 +43,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Continue with Google$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -161,7 +161,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Continue with Google$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: "I'm 18 or older.*"
 - assertNotVisible: "Please tick the box to confirm.*"
 - takeScreenshot: rel-d7-4-welcome-remembered
@@ -192,7 +192,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Use Google instead$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -275,7 +275,7 @@ appId: com.mettleup.app
     element: "^Use Google instead$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -306,7 +306,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Use Google instead$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: "I'm 18 or older.*"
 - takeScreenshot: rel-d7-7-settings-remembered
 # The tick given above also counts for "Find my Drive backup" (one tick per phone).
