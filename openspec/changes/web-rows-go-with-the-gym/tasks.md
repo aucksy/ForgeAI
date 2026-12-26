@@ -30,7 +30,7 @@ No news entry for gym owners: nothing changes on their screens.
 - [ ] 5.6 A fresh agent runs openspec-verify-change and writes `verify.md`, one row per scenario.
 
 ## 6. Before a switch goes on (not part of this build; design, part 6)
-- [ ] 6.1 Before `PAY_LIVE`, `PAY_OAUTH_RAZORPAY` or `PAY_OAUTH_CASHFREE` goes on: the gym delete closes the open links at the payment company and signs out there.
+- [ ] 6.1 Before `PAY_LIVE`, `PAY_OAUTH_RAZORPAY` or `PAY_OAUTH_CASHFREE` goes on: the gym delete closes the open links at the payment company and signs out there. In the same change: a server test for the two marks of a payment request that have none today ("I have paid" and the short hold of a link), so a late mark cannot bring back a row of a deleted gym.
 - [ ] 6.2 Before `BILLING` goes on: the gym delete handles the checkouts that are still open.
 - [ ] 6.3 Before `GYM_PAGES` goes on: the gym delete removes the photos of the gym's web page.
 
