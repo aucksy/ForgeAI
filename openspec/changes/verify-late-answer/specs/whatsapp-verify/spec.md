@@ -38,7 +38,7 @@ The server SHALL give the proof to the holder of the id until 17 minutes after t
 - **THEN** that verification waits for its own message and gets no proof
 
 ### Requirement: The gym panel and the join page ask again after the end of the code
-The page SHALL ask when the code's 10 minutes are over. After a real answer it SHALL stop. With no answer it SHALL ask again for 2 minutes, and after each return to the page. It SHALL say "This code has run out" (join page: "Time ran out") after 5 seconds with no real answer.
+The page SHALL ask when the code's 10 minutes are over. After a real answer it SHALL stop. With no answer it SHALL ask again for 2 minutes, and after each return to the page. It SHALL say "This code has run out" (join page: "Time ran out") when 5 seconds pass after the first late question with no real answer.
 
 #### Scenario: Forgot PIN, back late, message in time
 - **WHEN** the owner sent the message in minute 9 and comes back to the panel in minute 12
@@ -56,9 +56,17 @@ The page SHALL ask when the code's 10 minutes are over. After a real answer it S
 - **WHEN** the first late question gets no answer, and the next one, 5 seconds later or after a return to the page, brings the proof
 - **THEN** the person goes on
 
+#### Scenario: a new code after the old one ran out
+- **WHEN** the owner starts again and the new code is there
+- **THEN** the card shows the new code at once, and "This code has run out" is gone before the first answer
+
+#### Scenario: away for more than 2 minutes in the late time
+- **WHEN** the first late answer was lost, and the person comes back to the page 3 minutes later, still in the 17 minutes
+- **THEN** the page asks at once, and a good answer lets the person go on
+
 #### Scenario: a tap on the button while the late question runs
 - **WHEN** "This code has run out" shows, the owner taps "Verify with WhatsApp", and the old good answer comes before the new code
-- **THEN** the next card opens with its button to save, and the new code changes nothing
+- **THEN** the next card opens with its button to save (join page: the green tick, with no error under it), and the new code changes nothing
 
 #### Scenario: the same tap with no internet
 - **WHEN** the new start fails

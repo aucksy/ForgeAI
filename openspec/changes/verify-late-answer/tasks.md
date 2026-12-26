@@ -2,7 +2,7 @@
 
 ## 0. Before the build
 - [x] 0.1 A fresh critic reads plan and code (`review.md`, 26 Dec 2026); the plan is repaired.
-- [ ] 0.2 A second short read by a fresh critic: only design.md "The late question" and the 12 answers in `review.md`.
+- [x] 0.2 A second short read by a fresh critic (`review.md`, 26 Dec 2026, 11 finds); the plan is repaired. No third read is needed.
 
 ## 1. Server, HQ and web (Websites)
 - [ ] 1.1 `deploy/panel/phoneInbound.test.mjs`, red on the old server first. Plain numbers, no import of `KEEP_MS`:
@@ -20,14 +20,17 @@
 - [ ] 1.6 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`, new cases, each on "Forgot your PIN?" and on "Set up a new gym" where the row says both. The old case "no asking after the code ran out" stays as it is.
   - back late, message in time (both);
   - the question that crosses the end: it leaves 0.1 second before the end, "waiting" comes 0.2 second after it, then the late question brings the proof (both);
-  - the first late answer is lost, the second one brings the proof;
+  - the first late answer is lost, the second one brings the proof; once with the page open, once after `focus` and `visibilitychange` in the same moment;
+  - "too_many" in the late time stays after 5 seconds;
+  - a new start with its first answer held back: the new card shows, "This code has run out" is gone (both);
+  - "Use a different number" while a start hangs: the buttons work at once (both);
   - late with no internet, then internet;
   - a question that hangs, and a return to the page in the middle of it: a new question leaves at once;
   - a tap on "Verify with WhatsApp" while the late question runs, the old good answer comes first: the next card with its save button (both);
   - the same tap with no internet: the card with the button stays, and a good old answer still opens the next card (both);
   - the new code is there already, then a late answer for the old code: nothing changes;
   - 18 minutes after the end (new gym) and 11 minutes after the end (PIN): "This code has run out", 0 questions.
-- [ ] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return; a real "expired" and then a return: 0 more questions. The hidden-page case (line 380) stays.
+- [ ] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return after 1 minute and after 3 minutes; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
 - [ ] 1.8 `docs/system-map/entities.json`: 17 and 10 minutes. `docs/system-map/promises.json` lines P-A7-legal-2-01 and P-A7-phone-watch-1-60: the proof stays 2 minutes more, at most about 12; the number that nobody fetched at most 29. The privacy notice stays.
 - [ ] 1.9 ADMIN_NEWS: the text of the design, through the member-words skill.
 - [ ] 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.

@@ -37,3 +37,19 @@ Old worst case 37 minutes, new 29 with jobs on time; verified_at is written with
 10. TAKEN: "arrived" everywhere in the clock; the message time of WhatsApp is not used.
 11. TAKEN.
 12. TAKEN: a late 503 is no answer; the news text; the two promises; the comments.
+
+# Second review (short), 26 Dec 2026, 22:55
+
+Fresh critic, plan and code read by hand. Verdict: NOT READY; finds 1 to 5 need text repairs, then no third review. All 11 are TAKEN:
+1. `lateFrom = 0` switched the late questions off in the panel: `schedule()` now has a rule for 0, and `wake()` does not set it back within 1 second.
+2. Join page: a return with the timer still running asked nothing: the late time is now looked at first.
+3. After a good new start the card still said "This code has run out" (live today): `key={begun.start.id}`.
+4. `busy` stayed open: `finally` only for the own turn; "Use a different number" frees the buttons.
+5. Join page: the green tick and then an answer of the new start: `if (proofOk()) return;`.
+6. The 5 seconds start at the first late question, in the rule and in the spec.
+7. The 5-second timer does nothing after a final answer.
+8. Join page after 17 minutes: "Time ran out" shows.
+9. 0 rows changed at minute 17: read again, `sameProof`.
+10. The row about a fast clock is right now.
+11. "0:00 more minutes" for 5 seconds on a computer: accepted, written.
+Right: nobody gets a wrong person's proof; no page asks for ever; the 10 minutes for a PIN fit on both sides.
