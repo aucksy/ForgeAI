@@ -22,6 +22,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 20000
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
