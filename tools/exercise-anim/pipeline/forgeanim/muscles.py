@@ -216,6 +216,8 @@ def write_map(body, rig, pos, normals):
         maps.append(("fa_leg", MM.leg_loops(P, [list(p.vertices) for p in me.polygons], group_sums(body, rig)["leg"], LM["hip"], LM["knee"])))
     if MM.FORE:
         maps.append(("fa_fore", MM.fore_loops(P, [list(p.vertices) for p in me.polygons], arm, LM["elbow"], LM["wrist"])))
+    if MM.CALF:
+        maps.append(("fa_calf", MM.calf_loops(P, [list(p.vertices) for p in me.polygons], group_sums(body, rig)["leg"], LM["knee"], LM["ankle"])))
     for nm, uv in maps:
         a = np.zeros((len(me.loops), 2), np.float32); a[order] = uv
         (me.uv_layers.get(nm) or me.uv_layers.new(name=nm)).data.foreach_set("uv", a.ravel())
@@ -234,6 +236,8 @@ def paint(primary, secondary):
     names = ["FA_MapTrunk", "FA_MapArm"] + ["FA_MapLeg"] * MM.LEG
     if MM.FORE:
         ims = list(ims) + [MM.fore_picture(primary, secondary, P, N, LM["elbow"], LM["wrist"])]; names.append("FA_MapFore")
+    if MM.CALF:
+        ims = list(ims) + [MM.calf_picture(primary, secondary, P, N, LM["knee"], LM["ankle"])]; names.append("FA_MapCalf")
     for nm, a in zip(names, ims):
         im = look.map_image(nm); px = np.ones(a.shape[:2] + (4,), np.float32); px[..., :3] = a
         im.pixels.foreach_set(px.ravel()); im.update()

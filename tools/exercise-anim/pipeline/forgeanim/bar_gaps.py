@@ -454,7 +454,47 @@ HANGS["air_squat"] = HANGS["db_squat"]; DBS["air_squat"] = dict(DBS["db_squat"],
 # in front of it at the bottom, because the hips and thighs go far behind it and both together must balance; hips go back at least 20 cm
 HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_morning"] = dict(back=True, foot=(-.12, .02), press=-.020); WRISTS["good_morning"] = 42
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
-HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS)
+# standing calf raises on a low block (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring: the heel travels 7 to 10 cm in all, from clearly under the block's top (light stretch) to well over it; knees nearly straight and
+# still; the body goes straight up and down (no swing over 2 cm); ball and toes stay on the block; the ankle does not roll out; the weight of body and load stands over the block all the time (kg = load: a pair of dumbbells or the bar, body 75)
+CALVES = {"calf_free": dict(kg=0), "calf_db": dict(kg=30), "calf_bar": dict(kg=50)}
+FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
+HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
+
+
+def calf_frame(P, F, rest, skin, foot, M, size, joints, load_y, move, toe, shoes=None):
+    """one frame, left foot. skin = mask of the body's own points, foot = its points, M + size = the block, joints = (shoulder, hip, knee, ankle), toe = degrees the foot is turned out; shoes = {side: points}"""
+    top = M[2][3] + size[2] / 2; edge = M[1][3] + size[1] / 2; q, r0 = P[foot], rest[foot]; z = q[:, 2] - top; low = r0[:, 2] < .012; heel = low & (r0[:, 1] > .02); ball = low & (r0[:, 1] < -.14) & (r0[:, 1] > -.17); toes = low & (r0[:, 1] <= -.17)
+    S, H, K, A = (np.asarray(v, float) for v in joints); side = np.array([np.cos(np.radians(toe)), np.sin(np.radians(toe)), 0])
+    T = F[skin[F].all(1)]; T = np.concatenate([T[:, [0, 1, 2]], T[:, [0, 2, 3]]]); a, b, c = (P[T[:, i]] - H for i in range(3)); v = np.einsum("ij,ij->i", a, np.cross(b, c)); y = float((v * (a + b + c)[:, 1]).sum() / (4 * v.sum()) + H[1]); kg = CALVES[move]["kg"]
+    r = {"heel_up": float(z[heel].mean()), "ball_low": float(z[ball].min()), "ball_all": float(np.median((z - r0[:, 2])[ball])), "toes_low": float(z[toes].min()), "toes_all": float(np.median((z - r0[:, 2])[toes])), "foot_block": float(box(P[foot], np.asarray(M, float), size).min()),
+         "on_block": float((edge - q[:, 1].min()) / (q[:, 1].max() - q[:, 1].min())), "weight_y": (75 * y + kg * load_y) / (75 + kg), "edge": float(edge), "toe_tip": float(q[toes][:, 1].min()), "sh_y": float(S[1]), "hip_y": float(H[1]), "hip_z": float(H[2]), "roll": float((A - q[ball].mean(0)) @ side)}
+    for s, X in (shoes or {}).items():   # the shoe bends at the toes: nothing of it in the block, its front part on it
+        d = box(X, np.asarray(M, float), size); f = X[X[:, 1] < edge - .03]; r["shoe_in_" + s] = float(d.min()); r["shoe_on_" + s] = float(f[:, 2].min() - top)
+    return r
+
+
+def calf_checks(rows, start, end, jump, up, down, move):
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); span = lambda k: mx(k) - mn(k); A, Z = rows[start], rows[end]; way = Z["heel_up"] - A["heel_up"]; arms = [k for k in ("bend_L", "bend_R") if k in A]; bar = move == "calf_bar"
+    C = [("heels under the top of the block at the start (m)", A["heel_up"], -.045 < A["heel_up"] < -.015), ("heels over it at the top (m)", Z["heel_up"], .055 < Z["heel_up"] < .09), ("way of the heel in all (m)", way, .07 < way < .10), ("start and top are the ends of the way (m beyond)", max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]), max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]) < .001),
+         ("ball of the foot on the block, lowest / lifted off its rest at most (m)", (round(mn("ball_low"), 4), round(mx("ball_all"), 4)), -.004 < mn("ball_low") and mx("ball_all") < .006), ("toes on the block, lowest / lifted off its rest at most (m)", (round(mn("toes_low"), 4), round(mx("toes_all"), 4)), -.004 < mn("toes_low") and mx("toes_all") < .006),
+         ("nothing of the foot in the block, deepest (m)", mn("foot_block"), mn("foot_block") > -.004), ("share of the foot that stands on the block", two("on_block"), .22 < mn("on_block") and mx("on_block") < .5),
+         ("knees nearly straight, bend least / most (deg)", two("knee_bend"), 0 < mn("knee_bend") and mx("knee_bend") < 8), ("knees still (deg)", span("knee_bend"), span("knee_bend") < 1.5), ("trunk upright, lean least / most (deg)", two("lean"), -4 < mn("lean") and mx("lean") < 10 and span("lean") < 1),
+         ("no swing: shoulders and hips forward and back (m)", max(span("sh_y"), span("hip_y")), max(span("sh_y"), span("hip_y")) < .02), ("body goes up (m)", Z["hip_z"] - A["hip_z"], .045 < Z["hip_z"] - A["hip_z"] < .10), ("ankle does not roll to the side (m)", span("roll"), span("roll") < .004),
+         ("weight over the block: in front of its edge / behind the tips of the toes, least (m)", (round(min(r["edge"] - r["weight_y"] for r in rows), 4), round(min(r["weight_y"] - r["toe_tip"] for r in rows), 4)), min(r["edge"] - r["weight_y"] for r in rows) > .005 and min(r["weight_y"] - r["toe_tip"] for r in rows) > .02),
+         ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > (-.020 if bar else -.012)), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
+         ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+    if not bar:
+        lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); C += [("arms hang long, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 20), ("arms still, elbow and hand against the shoulder (m)", max(span("hand_fwd_L"), span("hand_up_L")), max(span("hand_fwd_L"), span("hand_up_L")) < .004)]
+    if move == "calf_free":
+        C += [("hands free of the trunk and thighs, nearest (m)", mn("hand_near"), mn("hand_near") > .004), ("hands beside the body, under the shoulders, in front by (m)", A["hand_fwd_L"], -.05 < A["hand_fwd_L"] < .12)]
+    elif bar:
+        C += [("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("bar to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05)]
+    else:
+        C += [("dumbbells to trunk and legs, nearest (m)", min(mn("bar_trunk"), mn("bar_leg")), min(mn("bar_trunk"), mn("bar_leg")) > .005), ("plates to the forearms / the fists, nearest (m)", (round(mn("bar_arm"), 4), round(mn("plate_body"), 4)), mn("bar_arm") > .002 and mn("plate_body") > 0)]
+    if "shoe_in_L" in A:   # only in Blender: the shoe is stiffer and thicker than the foot
+        a, o = (min(r["shoe_in_" + s] for r in rows if "shoe_in_" + s in r for s in "LR"), [r["shoe_on_" + s] for r in rows if "shoe_on_" + s in r for s in "LR"])
+        C += [("shoes: deepest in the block (m)", a, a > -.006), ("shoes: front part on the block, least / most (m)", (round(min(o), 4), round(max(o), 4)), -.006 < min(o) and max(o) < .006)]
+    return C
 
 
 def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe, weight=None):
@@ -502,6 +542,8 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
     """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or one of ROWS or HANGS; start, end = frames of the two poses"""
     if move in SPLITS:
         return (lunge_checks if "step" in SPLITS[move] else split_bar_checks if SPLITS[move].get("bar") else split_checks)(rows, start, end, jump, down, up, move)   # "end" is the bottom here: the way to it is the lowering
+    if move in CALVES:
+        return calf_checks(rows, start, end, jump, up, down, move)
     if move in SHRUGS:
         return shrug_checks(rows, start, end, jump, up, down, move, bar)
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move in ROWS; hang = HANGS.get(move); db = DBS.get(move, {}); FOOT = db.get("foot") or ((-.12, .12) if row else (-.035, .02)); FRONT = db.get("front", (-.02, .16)); SINK = db.get("sink", (-1., .10)); TOUCH = db.get("touch", (-.004, .012))

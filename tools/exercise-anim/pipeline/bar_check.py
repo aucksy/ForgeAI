@@ -142,6 +142,11 @@ for f in range(n):
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], (WM or {}).get("L"))); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
         if MOVE in BG.FREE:
             g_.update(BG.free_hands(P, FACES, rest, top))
+        if MOVE in BG.CALVES:   # calf raise on a block: the feet turn about the ball
+            sh_ = None
+            if ch.get("shoes") is not None and f % 3 == 0:
+                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); sh_ = {"L": H[H[:, 0] > 0], "R": H[H[:, 0] < 0]}
+            g_.update(BG.calf_frame(P, FACES, rest, code >= 0, FOOT, *solids[0][1:], [tuple(W(b)) for b in ("upperarm01.L", "upperleg01.L", "lowerleg01.L", "foot.L")], c[1], MOVE, spec["defaults"]["feet"]["L"]["rot"][2], sh_))
         if MOVE in BG.SPLITS:
             LG = {s: part["leg"] & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}; FO = {s: np.where(sw("foot", "toe") & LG[s])[0] for s in R.SIDES}
             e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), (deg(e_.x) + 90) % 360 - 90), WM or {}, [t[1:] for t in solids]))
@@ -194,7 +199,7 @@ mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r 
 step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
 B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"] if not CURL else 0], B[at["end"]]; u = (hi - lo) / max(1e-9, np.linalg.norm(hi - lo))
 off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
-drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in (R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" else 0.   # a split stance: the back heel moves about the ball of its foot
+drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in (R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" and MOVE not in BG.CALVES else 0.   # a split stance: the back heel moves about the ball of its foot
 seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]]["bar_trunk"]
 CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("grip line off the bar, worst (deg)", both("axis"), both("axis") < 3),
           ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
@@ -237,7 +242,7 @@ if pads:
                ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
     if hair is not None:
         CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", *((.002, 9.) if FREE else (-.010, .003)))))
-if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and not HANGING:
+if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and MOVE not in BG.CALVES and not HANGING:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
            ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),

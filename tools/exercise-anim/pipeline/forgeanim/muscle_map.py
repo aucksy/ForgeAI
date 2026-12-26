@@ -33,6 +33,9 @@ if HAM: LG = LG[:2] + (np.radians(-276) * RL, np.radians(104) * RL)
 FORE = os.environ.get("FA_FORE", "0") == "1"     # recipe env FA_FORE "1": a chart for the forearm (25 Dec 2026, curls)
 RF = 0.045                        # forearm: nominal radius
 FR = (-0.04, 0.30, np.radians(-212) * RF, np.radians(152) * RF)   # forearm chart: along it from the elbow (m), round it (m of arc; angle 0 = palm side, - = thumb side), seam along the ulna
+CALF = os.environ.get("FA_CALF", "0") == "1"     # recipe env FA_CALF "1": a chart for the lower leg (26 Dec 2026, calf raises)
+RK = 0.05                         # lower leg: nominal radius
+CF = (-0.04, 0.46, 0., 2 * np.pi * RK)   # its chart: along it from the knee joint (m), round it (m of arc; angle 90 = outside, 180 = back, 270 = inside), seam along the shin
 SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
 TRI = os.environ.get("FA_TRI", "0") == "1"       # recipe env FA_TRI "1": the full triceps, up to the lower border of the rear shoulder; for clips where it is the main muscle (25 Dec 2026)
 REAR = os.environ.get("FA_REAR", "0" if TRI else "1") == "1"     # recipe env FA_REAR "0": the rear shoulder is not drawn, so its flat chart does not cut the top off the triceps (25 Dec 2026, pushdowns)
@@ -75,6 +78,11 @@ SHAPES = {
     "forearms": ("fore", [("p", .15, 0), ("p", .08, 38), ("p", .06, 78), ("p", .12, 108), ("p", .28, 116), ("p", .44, 106), ("p", .57, 84), ("p", .64, 54), ("p", .60, 26), ("p", .60, 2),
                           ("p", .68, -26), ("p", .73, -54), ("p", .69, -86), ("p", .66, -120), ("p", .60, -152), ("p", .42, -176), ("p", .22, -182), ("p", .09, -164), ("p", .03, -124), ("p", .02, -84), ("p", .08, -36)],
                  [[("p", .19, -8), ("p", .38, -22), ("p", .57, -14)], [("p", .10, -100), ("p", .34, -102), ("p", .62, -98)], [("p", .14, 52), ("p", .34, 50), ("p", .58, 48)], [("p", .14, -145), ("p", .34, -144), ("p", .56, -136)]]),
+    # FA_CALF: ("p", share of the way from the knee joint to the ankle joint, degrees round the lower leg). The two heads under the hollow of the knee (the inner one
+    # reaches lower), below and beside them the flat muscle, down to the tendon of the heel; bare: the shin, the tendon, the ankle
+    "calves": ("calf", [("p", .075, 180), ("p", .03, 158), ("p", .05, 132), ("p", .14, 110), ("p", .28, 99), ("p", .42, 101), ("p", .54, 111), ("p", .64, 132), ("p", .71, 160), ("p", .73, 180),
+                        ("p", .71, 202), ("p", .64, 230), ("p", .55, 250), ("p", .42, 261), ("p", .28, 263), ("p", .14, 252), ("p", .05, 230), ("p", .03, 204)],
+               [[("p", .10, 180), ("p", .28, 180), ("p", .47, 182)], [("p", .30, 106), ("p", .43, 124), ("p", .485, 150), ("p", .43, 178)], [("p", .34, 256), ("p", .49, 236), ("p", .545, 209), ("p", .47, 184)]]),
     "glutes": ("trunk", [("a", 5, 1.045), ("a", 14, 1.072), ("a", 32, 1.082), ("a", 52, 1.070), ("a", 72, 1.035), ("a", 86, .985), ("a", 88, .940), ("a", 76, .905), ("a", 56, .888), ("a", 34, .882), ("a", 14, .892), ("a", 5, .925), ("a", 4, .985)],
                [[("a", 14, 1.040), ("a", 40, .995), ("a", 72, .945)], [("a", 28, 1.060), ("a", 52, 1.025), ("a", 78, .975)], [("a", 12, .985), ("a", 34, .945), ("a", 58, .912)]]),
     "lower_back": ("trunk", [(.006, 1.125), (.030, 1.122), (.052, 1.130), (.060, 1.170), (.058, 1.220), (.050, 1.270), (.036, 1.315), (.020, 1.335), (.008, 1.315), (.006, 1.22)],
@@ -107,13 +115,13 @@ if LEG and os.environ.get("FA_INNER", "0") == "1":   # recipe env FA_INNER "1" (
                            [[("p", .20, -34), ("p", .38, -50), ("p", .60, -78)], [("p", .20, -66), ("p", .38, -78), ("p", .60, -96)], [("p", .20, -100), ("p", .36, -104), ("p", .52, -108)]])
     q_ = SHAPES["quads"]; SHAPES["quads"] = ("leg", q_[1][:13] + [("p", .62, -50), ("p", .46, -27), ("p", .30, -12), ("p", .19, -4)], [q_[2][0], [("p", .44, -8), ("p", .62, -22), ("p", .78, -26), ("p", .88, -14)], *q_[2][2:]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "calves", "traps", "side_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
-             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"hamstrings": "hamstrings"} if HAM else {}), **({"forearms": "forearms"} if FORE else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {}), **({"traps": "traps"} if TRAPS else {})}
+             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"hamstrings": "hamstrings"} if HAM else {}), **({"forearms": "forearms"} if FORE else {}), **({"calves": "calves"} if CALF else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {}), **({"traps": "traps"} if TRAPS else {})}
 
 
 def size(chart):
-    B = {"trunk": TR, "leg": LG, "fore": FR}.get(chart, AR)
+    B = {"trunk": TR, "leg": LG, "fore": FR, "calf": CF}.get(chart, AR)
     return len(np.arange(B[2], B[3], MM)), len(np.arange(B[0], B[1], MM))
 
 
@@ -168,6 +176,13 @@ def fore_xy(P, E, W):
     return np.column_stack([al, np.radians(a) * RF]), L, np.linalg.norm(d - np.outer(al, ax), axis=1)
 
 
+def calf_xy(P, K, A):
+    """lower leg chart: along knee - ankle, angle from the shin over the outside to the back"""
+    ax = A - K; L = np.linalg.norm(ax); ax = ax / L; f = np.array([0., -1., 0.]); f = f - ax * f.dot(ax); f /= np.linalg.norm(f); o = np.array([1., 0., 0.]); o = o - ax * o.dot(ax) - f * o.dot(f); o /= np.linalg.norm(o)
+    d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - K; a = np.arctan2(d @ o, d @ f)
+    return np.column_stack([d @ ax, np.where(a < 0, a + 2 * np.pi, a) * RK]), L
+
+
 def _curve(pts, closed, n=14):
     p = np.array(pts, float); N = len(p); out = []
     for i in range(N if closed else N - 1):
@@ -208,6 +223,7 @@ def resolve(pts, chart, P, N, S, E):
         if q[0] == "a": out.append((np.radians(q[1]) * RT, q[2])); continue
         if chart == "leg": out.append((q[1] * leg_xy(P[:1], S, E)[1], np.radians(q[2]) * RL)); continue   # S, E = hip and knee here
         if chart == "fore": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RF)); continue   # S, E = elbow and wrist here
+        if chart == "calf": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RK)); continue   # S, E = knee and ankle here
         if q[0] == "p": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RA)); continue
         if chart == "front": out.append((q[0] + FH[0], q[1] + FH[1])); continue
         d = np.hypot(P[back, 0] - q[0], P[back, 2] - q[1]); i = back[np.argsort(d)[:4]]; w = 1 / (np.sort(d)[:4] + 1e-4); y = (P[i, 1] * w).sum() / w.sum()
@@ -233,12 +249,17 @@ def fore_picture(primary, secondary, P, N, E, W, border=float(os.environ.get("FA
     return _draw((("fore", FR),), primary, secondary, P, N, E, W, border, fibre)[0]
 
 
+def calf_picture(primary, secondary, P, N, K, A, border=float(os.environ.get("FA_BORDER", .0018)), fibre=float(os.environ.get("FA_FIBRE", .0008))):
+    """the lower leg's picture (FA_CALF); K, A = knee and ankle joint"""
+    return _draw((("calf", CF),), primary, secondary, P, N, K, A, border, fibre)[0]
+
+
 def _draw(charts, primary, secondary, P, N, S, E, border, fibre):
     lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []
     for chart, B in charts:
         X, Y = np.meshgrid(np.arange(B[0], B[1], MM) + MM / 2, np.arange(B[2], B[3], MM) + MM / 2); im = np.zeros(X.shape + (3,))
         for nm in ORDER:
-            if nm not in lit or (SHAPES[nm][0] if SHAPES[nm][0] in ('trunk', 'leg', 'fore') else 'arm') != chart: continue
+            if nm not in lit or (SHAPES[nm][0] if SHAPES[nm][0] in ('trunk', 'leg', 'fore', 'calf') else 'arm') != chart: continue
             c = _curve(resolve(SHAPES[nm][1], SHAPES[nm][0], P, N, S, E), True)
             k = np.s_[max(0, int((c[:, 1].min() - B[2]) / MM) - 9):int((c[:, 1].max() - B[2]) / MM) + 9, max(0, int((c[:, 0].min() - B[0]) / MM) - 9):int((c[:, 0].max() - B[0]) / MM) + 9]
             x, y = X[k], Y[k]; sd = _dist(x, y, c, True); a = np.clip(sd / MM + .5, 0, 1)
@@ -281,6 +302,17 @@ def fore_loops(P, faces, arm_w, E, W):
         if arm_w[f].mean() < .5 or q[f][:, 0].min() < FR[0] or q[f][:, 0].max() > FR[1] or far[f].max() > .075:
             out += [BLANK] * len(f); continue
         v = uv[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); out += [tuple(x) for x in np.clip(v, 0, 1)]
+    return np.array(out)
+
+
+def calf_loops(P, faces, leg_w, K, A):
+    """per face corner: lower leg chart uv, 0..1; leg_w = share of the leg bones per point (thigh and foot are cut off by their place)"""
+    q, L = calf_xy(P, K, A); out = []; uv = np.column_stack([(q[:, 0] - CF[0]) / (CF[1] - CF[0]), q[:, 1] / CF[3]])
+    for f in faces:
+        f = list(f)
+        if leg_w[f].mean() < .5 or q[f][:, 0].min() < CF[0] or q[f][:, 0].max() > CF[1]:
+            out += [BLANK] * len(f); continue
+        v = uv[f].copy(); v[:, 1] -= (v[:, 1] - v[:, 1].min()) > .5; out += [tuple(x) for x in np.clip(v, 0, 1)]
     return np.array(out)
 
 
