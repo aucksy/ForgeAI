@@ -250,6 +250,18 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t212_is('12asked', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
     '+919001212412|1|' || added || '|0 none|0|-|1');
 
+  -- 12f. ONE person waits with two installs, and the desk writes another form of the name: the newest install is told.
+  insert into public.gym_members(gym_id, name, key_hash, joined_at, last_seen)
+    values (g, 'Sam Paul', public._hash_key('t212-sam-old'), now() - interval '9 days', now() - interval '9 days') returning member_id into b;
+  insert into public.member_pending_phones(member_id, gym_id, phone) values (b, g, '9001212512');
+  a := pg_temp.t212_app(g, 'Sam Paul', '9001212512');
+  perform pg_temp.t212_rec(g, 'r12f', 'Samuel Paul', '9001212512', 0);
+  perform pg_temp.t212_saved();
+  perform pg_temp.t212_plan(g, 'p12f', 'r12f', 0, 30);
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('12twice', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
+    '+919001212512|1|' || welcome || '|0 none|0|-|1');
+
   -- 13. Added and taken away in the same save; added as archived; another gym; a person who left; a number proved over 30
   -- days ago: nothing.
   a := pg_temp.t212_app(g, 'Ravi Sen', '9001212013');
