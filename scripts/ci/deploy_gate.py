@@ -34,6 +34,7 @@ import io
 import contextlib
 import datetime
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -93,6 +94,27 @@ def fixme_problems(text: str, today: str) -> tuple[list[str], list[str]]:
     return shown, blocks
 
 
+def _plain(text: str) -> str:
+    """One form for quotes and spaces, so that a line of a plan and the same line in the code are equal."""
+    for a, b in (("\\'", "'"), ("\u2019", "'"), ("\u201c", '"'), ("\u201d", '"')):
+        text = text.replace(a, b)
+    return " ".join(text.split())
+
+
+def news_not_in(tasks: dict[str, str], news: str) -> list[str]:
+    """PURE. 27 Dec 2026: four lines of the owners' news were forgotten in two deploys, because nobody read the open
+    steps of the plans. For each plan (name -> its tasks.md): the sentences in quotes of each OPEN step that names the
+    news file, when they are not in the news. A hint for a person: a plan that is not in this deploy shows here too."""
+    have, out = _plain(news), []
+    for name in sorted(tasks):
+        for step in re.split(r"\n(?=- \[|#|\n)", tasks[name]):
+            if step.startswith("- [ ]") and ("ADMIN_NEWS" in step or "whatsNew.ts" in step):
+                for line in re.findall(r'"([A-Z\u201c][^"\n]{38,}[.!?])"', step):
+                    if _plain(line) not in have:
+                        out.append(f"{name}: {line}")
+    return out
+
+
 def main(argv: list[str]) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -142,6 +164,10 @@ def main(argv: list[str]) -> int:
         failed += 1
         if not rehearse:
             return 1
+    if rehearse and name == "panel":
+        plans = {p.parent.name: p.read_text(encoding="utf-8") for p in Path("openspec/changes").glob("*/tasks.md")}
+        for line in news_not_in(plans, Path("apps/dashboard/src/crm/logic/whatsNew.ts").read_text(encoding="utf-8")):
+            print(f"NEWS NOT IN (is this plan in the deploy?): {line}")
     if rehearse:
         print(f"REHEARSAL {'FAIL' if failed else 'PASS'}: {name} at {head[:12]}, judged as of {day or 'now'}: {failed} "
               "problem(s). No tag was written; the deploy runs the real check itself.")

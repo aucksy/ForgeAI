@@ -14,6 +14,9 @@ import { DeskBar, waitingRowWords } from '../../src/crm/ui/offline';
 import { saysAllSent } from '../../src/crm/ui/offlineContext';
 import type { Member, MemberDraft, Membership, Payment } from '../../src/crm/types';
 
+// The bar reads who is signed in: here the front desk (staff), who gets no button to repair anything.
+vi.mock('../../src/crm/auth/AuthProvider', async (real) => ({ ...(await real<object>()), useRole: () => 'staff' }));
+
 const TODAY = '2026-12-25';
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-25T12:00:00+05:30') });
