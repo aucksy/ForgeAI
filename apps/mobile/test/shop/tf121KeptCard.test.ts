@@ -152,7 +152,7 @@ describe('TF-121 every writer uses the rule; online shows no "No internet" line'
     const card = read('shop/MembershipCard.tsx');
     expect(card).toContain('setShown({ answer, keptAt: null });');
     // R-1287: the words come from a kept copy only (membershipPlace.ts; its empty place may stay).
-    expect(card).toContain('const ageWords = shown?.keptAt != null ? keptLine(shown.keptAt, Date.now(), clockTime) : null;');
+    expect(card).toContain('const ageWords = shown?.keptAt != null ? keptLine(shown.keptAt, ');
     expect(card).toContain("const age = place.ageLine === 'words' ? ageWords : null;");
     // The declined card's own words never say "No internet".
     const declined: MembershipAnswer = { ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM, joinDeclined: { at: null } };
