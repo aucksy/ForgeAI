@@ -14,6 +14,9 @@
  * our address in the same look when the direct one does not answer. Saves, sign-in and the first whole load go by our
  * address, as before. One more exception: a request that Cloudflare itself refused (429 without our stamp) never reached the
  * gym server, so it goes one time to the direct address.
+ *
+ * R-1318 (26 Dec 2026): a sign-in that the gym server answered "too many" (429) was not done, so it is asked one time more at
+ * the direct address. No answer there in DIRECT_WHOLE_MS: the first answer stands. Only sign-in calls, never a save.
  */
 export const OUR_HOSTS: readonly string[] = ['app.mettleup.fit', 'forgeai.aakashpahuja.in'];
 export const PROXY_PATH = '/sb';
@@ -163,6 +166,8 @@ export function routedFetch(proxyBase: string, direct: string, base: Fetch, now:
         if (refused) ourUntil = 0;
         fail(`answer ${res.status} without the gym server's stamp`);
         if (refused && now() - startedAt <= RESEND_WITHIN_MS) return call(direct + path, init);
+      } else if (ours && res.status === 429 && path.startsWith('/auth/v1/')) {
+        return (await tryDirect(path, init)) ?? res; // R-1318: a busy sign-in gets one second try
       }
       return res;
     } catch (e) {
