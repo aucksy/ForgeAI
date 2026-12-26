@@ -39,7 +39,7 @@ Help, article `alerts-on-shared-computer`: "On a shared computer, alerts start a
 | Next person of the gym: owner, front desk, trainer | On, with the rights of that person (0076) |
 | The same person signs in again | On |
 | Nobody ever turned alerts on here | Off, as today |
-| Turned off here by anybody of the gym | Off, as today |
+| Turned off here by anybody of the gym | Off, as today. A colleague who turns them on again does so for the next people, but not for the person who turned them off: "off" is kept for each person |
 | Alerts blocked, or never asked | Off, as today |
 | No internet at sign-in | It starts at the next return to the front |
 | iPhone app on the Home Screen that wants a tap | Today says "Alerts are off for this device." with the button |

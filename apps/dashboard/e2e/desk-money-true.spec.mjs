@@ -421,9 +421,11 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     // Not sure: the app list cannot be read. The desk is not stopped, and the words say "If".
     server.offline.add('owner_app_members');
     collect = await openCollect(page);
+    // R-1314: an amount that was typed and went to the app is not "lost": the form closes with no question (leaveCollect).
+    await collect.getByLabel('Amount received').fill('800');
     await collect.getByTestId('send-to-app').click();
     await expect(collect.getByTestId('send-to-app-sent')).toHaveText('Sent. If Dev has the MettleUp app, they see it under My membership. Tap Save payment when the money shows.', { timeout: 15_000 });
-    expect(asked.map((b) => b.memberId)).toEqual(['dev']);
+    expect(asked.map((b) => [b.memberId, b.amountP])).toEqual([['dev', 80_000]]);
     await shot(page, `${size.name}-21-send-to-app-not-sure`, false);
     await leaveCollect(collect);
     server.offline.delete('owner_app_members');

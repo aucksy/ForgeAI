@@ -21,6 +21,11 @@ The panel SHALL turn alerts on by itself at sign-in on a device where they were 
 - **WHEN** saving the address fails because there is no internet
 - **THEN** nothing breaks, and the panel tries again when it comes to the front
 
+#### Scenario: off is kept for the person
+- **WHEN** one person turned alerts off here, and a colleague turned them on again later
+- **THEN** alerts start again for the colleague and for a new person, and not for the person who turned them off
+- **AND** the sign-out question says nothing about alerts while anybody has them off here
+
 #### Scenario: turned off stays off
 - **WHEN** somebody of the gym tapped "Turn off on this device" there
 - **THEN** alerts stay off for the next person

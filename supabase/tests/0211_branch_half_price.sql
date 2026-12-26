@@ -95,9 +95,11 @@ begin
   fails := fails || pg_temp.t211_is('5 half', concat_ws('/', r->>'amountPaise', r->>'description'), '74900/MettleUp Pro, 1 month, extra branch at half price');
   r := public.hq_billing_checkout_start('t211-T21102', 'pro', 'yearly', 'razorpay');
   fails := fails || pg_temp.t211_is('5 first', concat_ws('/', r->>'amountPaise', r->>'description'), '1499000/MettleUp Pro, 12 months');
+  r := public.hq_billing_checkout_start('t211-T21102', 'pro', 'monthly', 'razorpay');
+  fails := fails || pg_temp.t211_is('5 first, a month', concat_ws('/', r->>'amountPaise', r->>'description'), '149900/MettleUp Pro, 1 month');
   r := public.hq_billing_checkout_start('t211-T21104', 'pro', 'lifetime', 'razorpay', timestamptz '2027-01-05 12:00:00+05:30');
   fails := fails || pg_temp.t211_is('5 for life', concat_ws('/', r->>'amountPaise', r->>'description'), '2999900/MettleUp founding gym: Pro for life, one branch');
-  checks := checks + 3;
+  checks := checks + 4;
 
   -- 6. Starter to Pro: the difference of the half prices, for the days left (1, 15, 30 days; a year).
   fails := fails || pg_temp.t211_is('6 half', (select string_agg((public._upgrade_paise_of(c, 'monthly', ((today + d - 1) + time '23:59:59') at time zone 'Asia/Kolkata', now()) / 100)::text, '/' order by d)
@@ -142,7 +144,11 @@ begin
   fails := fails || pg_temp.t211_is('9 old payment', (select x->>'halfPrice' from jsonb_array_elements(public.owner_pay_mettleup('t211-T21104')->'payments') x where x->>'reference' = 'T211LESS01'), 'true');
   checks := checks + 4;
 
-  -- 10. The front desk may not ask; nobody outside calls the private functions.
+  -- 10. The front desk and a trainer may not ask; nobody outside calls the private functions.
+  insert into public.gym_staff(gym_id, name, phone, role) values (c, 'Trainer', '9876521160', 'trainer') returning staff_id into p_half;
+  insert into public.gym_sessions(staff_id, key_hash) values (p_half, public._hash_key('t211-trainer'));
+  fails := fails || pg_temp.t211_is('10 trainer page', pg_temp.t211_err($q$select public.owner_pay_mettleup('t211-trainer')$q$), 'OWNER_ONLY');
+  checks := checks + 1;
   fails := fails || pg_temp.t211_is('10 desk page', pg_temp.t211_err($q$select public.owner_pay_mettleup('t211-desk-T21104')$q$), 'OWNER_ONLY');
   fails := fails || pg_temp.t211_is('10 desk pays', pg_temp.t211_err($q$select public.owner_report_mettleup_payment('t211-desk-T21104', 'pro', 'monthly', 74900, 'T211DESK01', 'upi')$q$), 'OWNER_ONLY');
   fails := fails || pg_temp.t211_is('10 private', (select string_agg(f, ',') from unnest(array['public._extra_branch(uuid)', 'public._mettleup_price_of(uuid, text, text)',
