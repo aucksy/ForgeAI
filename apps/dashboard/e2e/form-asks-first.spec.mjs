@@ -41,6 +41,7 @@ async function asks(form, words) {
   await expect(question(form)).toContainText(words);
   await see(question(form).getByTestId('form-close-yes'));
   await expect(question(form).getByTestId('form-close-keep')).toBeFocused();
+  await expect(question(form).getByTestId('form-close-keep')).toHaveText(words === LOST ? 'Keep typing' : 'Stay here');
   await expect(form.locator('[inert]')).toHaveCount(1);
 }
 async function keep(form) {

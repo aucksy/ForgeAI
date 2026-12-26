@@ -37,9 +37,9 @@ describe('the question', () => {
   it('the first row that fits', () => {
     expect(closeQuestion(none)).toBeNull();
     expect(closeQuestion({ ...none, typed: true })).toEqual({ words: CLOSE_WORDS.typed });
-    expect(closeQuestion({ ...none, typed: true, savedName: 'Asha' })).toEqual({ words: CLOSE_WORDS.planMissing, vars: { name: 'Asha' } });
-    expect(closeQuestion({ ...none, mayLand: true })).toEqual({ words: CLOSE_WORDS.mayLand });
-    expect(closeQuestion(all)).toEqual({ words: CLOSE_WORDS.mayLand });
+    expect(closeQuestion({ ...none, typed: true, savedName: 'Asha' })).toEqual({ words: CLOSE_WORDS.planMissing, vars: { name: 'Asha' }, stay: 'stay' });
+    expect(closeQuestion({ ...none, mayLand: true })).toEqual({ words: CLOSE_WORDS.mayLand, stay: 'close' });
+    expect(closeQuestion(all)).toEqual({ words: CLOSE_WORDS.mayLand, stay: 'close' });
     expect(closeQuestion({ ...all, kept: true })).toBeNull();
     expect(closeQuestion({ ...all, saving: true })).toBeNull();
   });

@@ -2543,14 +2543,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Pichhla save ab bhi ho sakta hai. Yeh form band karein, phir dobara karne se pehle page dekhein.',
   'Close form': 'Form band karein',
   'Keep typing': 'Likhna jaari rakhein',
+  'Stay here': 'Yahin rahein',
 
   // R-1313: what a branch pays MettleUp (logic/payMettleUp.ts branchPriceLine, ui/BillingOnline.tsx)
-  'This is an extra branch, so it pays half price. Pay for each branch separately.': 'Yeh extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
-  'This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
-    'Yeh aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is an extra branch, so it pays half price. Pay for each branch separately.': '{branch} extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
+    '{branch} aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
   'The price for one branch. Each extra branch pays half.': 'Yeh ek branch ka price hai. Har extra branch ka price aadha hai.',
   'This is an extra branch, so it pays half price.': 'Yeh extra branch hai, isliye iska price aadha hai.',
   'Pro for life costs the same for every branch.': 'Pro for life ka price har branch ke liye same hai.',
-  'This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.':
-    'Yeh reference number pehle hi bheja ja chuka hai. Upar ki list dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
+  'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.':
+    'Yeh reference number pehle hi bheja ja chuka hai. Upar “Your payments” dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
 };

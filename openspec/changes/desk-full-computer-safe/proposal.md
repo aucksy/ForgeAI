@@ -18,7 +18,7 @@ One part of R-947: only the protection. Its three warning screens and its phone 
 
 - Right problem: yes, but rare. No gym reported it. The loss is money that the desk must write down again, so it is worth one small repair.
 - Simpler where possible: the protection was built on 9 Dec 2026 and waited behind a switch. This change repairs one gap in it and turns it on.
-- Two small parts are more than the yes named: the day in the bar, and the silent request to the browser not to empty this site. The main manager said yes to both on 26 Dec 2026, 09:29: "A. The bar names the day when the details are not from today, and the panel asks the browser to keep the page's data."
+- Two small parts are more than the yes named: the day in the bar, and the silent request to the browser not to empty this site. The main manager said yes to both on 26 Dec 2026, 09:28: "A. The bar names the day when the details are not from today, and the panel asks the browser to keep the page's data."
 - Risk: after a payment on a full computer with no internet, the offline copy is gone. If the desk then closes the page, it opens again only with internet. The payment stays on the computer all the time.
 
 ## Who sees what

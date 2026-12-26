@@ -16,6 +16,6 @@ export function useCloseAsk(state: CloseState, close: () => void): { leave: () =
       if (q) setQuestion(q);
       else close();
     },
-    ask: question ? { words: t(question.words, question.vars), onClose: close, onKeep: () => setQuestion(null) } : undefined,
+    ask: question ? { words: t(question.words, question.vars), stay: question.stay, onClose: close, onKeep: () => setQuestion(null) } : undefined,
   };
 }
