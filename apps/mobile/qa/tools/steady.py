@@ -53,7 +53,7 @@ def read_frames(video):
     """All frames (gray, WIDE wide) with their real times, and the width of the film."""
     with tempfile.TemporaryFile() as err:
         p = subprocess.run(
-            [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-nostdin", "-i", video, "-vsync", "0",
+            [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-nostdin", "-i", video, "-fps_mode", "passthrough",
              "-vf", f"showinfo,scale={WIDE}:-2,format=rgb24,format=gray", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
             stdout=subprocess.PIPE, stderr=err)
         err.seek(0)
