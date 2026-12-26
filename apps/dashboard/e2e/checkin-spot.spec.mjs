@@ -310,7 +310,7 @@ for (const look of LOOKS) {
 
       // No spot and no visit by location: the form and a running offer say nothing about location.
       const auto = page.getByRole('button', { name: 'Give the days by themselves when a member qualifies' });
-      const waits = main(page).getByText('When some of the days are by location only, the member waits under “Ready for reward” for your tap.');
+      const waits = main(page).getByText('When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.');
       server.spotServer = true;
       let before = server.calls.length;
       const spotRead = () => server.calls.slice(before).includes('owner_checkin_spot');
@@ -352,8 +352,10 @@ for (const look of LOOKS) {
       const row = offerRow(page, 'Asha Verma');
       await fresh(page, look, '/messages/offer', row);
       await expect(main(page)).toContainText('The desk gives the days with one tap. Desk, QR poster and location check-ins count.');
-      await expect(nearLine(row)).toHaveText('5 of 12 days are by location only.');
-      await expect(nearLine(offerRow(page, 'Kabir Shah'))).toHaveText('1 of 10 days is by location only.');
+      await expect(row).toContainText('12 workouts, 10 needed · desk 7 · app 5 · until ');
+      await expect(offerRow(page, 'Kabir Shah')).toContainText('10 of 10 workouts · desk 9 · app 1 · until ');
+      await expect(nearLine(row)).toHaveText('5 of the 12 workouts were checked in by location only.');
+      await expect(nearLine(offerRow(page, 'Kabir Shah'))).toHaveText('1 of the 10 workouts was checked in by location only.');
       await see(offerRow(page, 'Meera Nair').getByRole('button', { name: 'Give 3 days to Meera Nair' }));
       await expect(nearLine(offerRow(page, 'Meera Nair'))).toHaveCount(0);
       await see(offerRow(page, 'Dev Rao', 'In the offer'));
@@ -364,8 +366,8 @@ for (const look of LOOKS) {
       // The offer gives by itself: these members wait for a tap, and the days are then given as always.
       server.offers[0].autoGive = true;
       await fresh(page, look, '/messages/offer', row);
-      await expect(main(page)).toContainText('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.');
-      await expect(row).toContainText('5 of 12 days are by location only.');
+      await expect(main(page)).toContainText('The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
+      await expect(row).toContainText('5 of the 12 workouts were checked in by location only.');
       await expect(row).toContainText('Please look, then tap Give.');
       await expect(page.getByText('Please look, then tap Give.')).toHaveCount(2);
       await shot(page, look, '18-offer-gives-by-itself', row);
@@ -456,7 +458,7 @@ test('F221 front desk: no card in Settings; the desk reads the days by location 
 
   const row = offerRow(desk, 'Asha Verma');
   await fresh(desk, PHONE_LOOK, '/messages/offer', row);
-  await expect(nearLine(row)).toContainText('5 of 12 days are by location only.');
+  await expect(nearLine(row)).toContainText('5 of the 12 workouts were checked in by location only.');
   await expect(nearLine(row)).toContainText('Please look, then tap Give.');
   await shot(desk, PHONE_LOOK, '20-front-desk-offer', row);
 });

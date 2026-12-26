@@ -592,7 +592,8 @@ function SearchResult({
             ✓ Already in
           </span>
         ) : (
-          <Button onClick={onCheckIn} disabled={busy}>
+          // In by location already: the tap is not needed, so the button does not shout (R-1208).
+          <Button variant={byLocation ? 'ghost' : undefined} onClick={onCheckIn} disabled={busy}>
             {busy ? 'Saving…' : 'Check in'}
           </Button>
         )}

@@ -326,7 +326,7 @@ function StartOfferForm({
         {draft.autoGive
           ? 'When a member reaches the target, the days are added to their plan at once. You see it in the list and on their page, and you can take it back. '
           : 'When a member reaches the target, they show as “Ready for reward”. The owner or the front desk gives the days with one tap. '}
-        {draft.autoGive && location && `${t('When some of the days are by location only, the member waits under “Ready for reward” for your tap.')} `}
+        {draft.autoGive && location && `${t('When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.')} `}
         No receipt and no GST: free days are not a sale.
       </p>
 
