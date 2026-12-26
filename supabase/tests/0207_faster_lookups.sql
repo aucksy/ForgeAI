@@ -50,6 +50,9 @@ begin
     (g, 'membership', 'k2', '{"memberId":"k1","planName":"Monthly","priceP":1000,"joiningFeeP":0,"startsOn":"2026-12-01","endsOn":"2026-12-31"}', 1),
     (g, 'payment', 'k3', '{"memberId":"k1","membershipId":"k2","amountP":100,"receiptNo":"T207K-1","paidOn":"2026-12-01"}', 1);
 end $$;
+-- The rules that look at the end of a save (0021, 0212) run now: Postgres makes no index on a table while one of them waits.
+set constraints all immediate;
+set constraints all deferred;
 create temp table t207_kept(step int, cols text, recs text) on commit drop;
 create function pg_temp.t207_keep(p_step int) returns void
   language sql as $$
