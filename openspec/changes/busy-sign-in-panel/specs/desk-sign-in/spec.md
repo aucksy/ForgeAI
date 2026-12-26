@@ -22,5 +22,5 @@ The panel SHALL ask a sign-in call that the gym server answered with 429 one tim
 - **THEN** it is never sent again
 
 #### Scenario: never a save
-- **WHEN** a save, a file or a server function gets 429 from the gym server
+- **WHEN** a save, a file, a server function or a sign-out gets 429 from the gym server
 - **THEN** it is never sent again

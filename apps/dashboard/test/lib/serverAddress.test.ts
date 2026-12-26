@@ -483,8 +483,8 @@ describe('R-1318: a busy answer to a sign-in gets one second try', () => {
     }
   });
 
-  it('(e) negative: a save, a file and a function that are answered "too many" are never sent again', async () => {
-    for (const path of ['/rest/v1/rpc/crm_push', '/functions/v1/send', '/storage/v1/object/a', '/rest/v1/auth/v1/x']) {
+  it('(e) negative: a save, a file, a function and a sign-out that are answered "too many" are never sent again', async () => {
+    for (const path of ['/rest/v1/rpc/crm_push', '/functions/v1/send', '/storage/v1/object/a', '/rest/v1/auth/v1/x', '/auth/v1/logout?scope=local']) {
       const n = network(() => json({}), busy());
       expect((await send(n, path)).status).toBe(429);
       expect(n.calls).toHaveLength(1);
