@@ -7,12 +7,15 @@
  *  - the phone closed the app during "Find your gym" (Android and iPhone);
  *  - camera refused, no gym; camera refused, in a gym;
  *  - the workout summary;
- *  - still works: gym messages; join verify page, number sign-in, wrong number; check-in scanner, notification question.
+ *  - still works: gym messages; join verify page, number sign-in, wrong number; check-in scanner, notification question;
+ *  - "Try again" with no internet (the welcome page).
+ * And of openspec/changes/found-member-gets-linked (gym-link-kept): a tap needs no second message.
  */
 import { createElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CheckStatus } from '@/shop/findGym';
+import type { SignInOutcome } from '@/store/accountStore';
 
 type Camera = { granted: boolean; canAskAgain: boolean; status: string };
 const srv = vi.hoisted(() => ({
@@ -37,6 +40,12 @@ const srv = vi.hoisted(() => ({
   messages: { ok: true, data: [] } as unknown,
   messageAsks: 0,
   notificationAsks: 0,
+  /** This build can sign in with Google; and each sign-in that runs: a test answers it. */
+  accountBuild: false,
+  signIns: [] as ((o: SignInOutcome) => void)[],
+  /** The proofs that went to the gym, and its answers (a promise: the answer is still on its way). */
+  claims: [] as string[],
+  claimAnswers: [] as unknown[],
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
@@ -86,6 +95,18 @@ vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
 vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined, select: () => undefined }));
+vi.mock('@/lib/helpVideosStore', () => ({ askHelpVideos: async () => undefined }));
+// The later tries by themselves have their own tests (test/shop/gymLinkOwed.test.ts).
+vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => undefined }));
+vi.mock('@/components/ui/Screen', () => ({ useScreenBottomInset: () => 0 }));
+vi.mock('@/components/TapSelectInput', () => ({ TapSelectInput: 'TextInput' }));
+vi.mock('@/components/brand/MettleUpLogo', () => ({ MettleUpLogo: () => null }));
+vi.mock('@/components/settings/BackupFilePanels', () => ({ RestoreBackupPanel: () => null, refreshAfterRestore: async () => undefined }));
+vi.mock('@/tracker/components/SwitcherCard', () => ({ choosePendingImport: () => undefined }));
+vi.mock('@/theme/appearance', () => ({ useAppearance: (pick: (s: { scheme: string }) => unknown) => pick({ scheme: 'dark' }) }));
+vi.mock('@/cloud/config', async (orig) => ({ ...(await orig<typeof import('@/cloud/config')>()), isAccountBuild: () => srv.accountBuild }));
+vi.mock('@/cloud/drive', () => ({ isDriveConfigured: () => true, peekNewestDriveBackup: async () => null, signOutDrive: async () => undefined }));
+vi.mock('@/store/backupStore', async () => ({ useBackup: await (await import('../helpers/draw')).storePart({ busy: false }) }));
 vi.mock('@/lib/reportCaught', () => ({ reportCaught: () => undefined }));
 vi.mock('@/lib/tell', () => ({ tell: async () => undefined }));
 vi.mock('@/db', () => ({
@@ -132,6 +153,11 @@ vi.mock('@/shop/gymApi', () => {
       return srv.messages;
     },
     apiSawMessages: async () => ({ ok: true, data: null }),
+    apiMembership: async () => ({ ok: true, data: { ok: false, problem: 'NO_PHONE' } }),
+    apiClaimPhone: async (_key: string, proof: string) => {
+      srv.claims.push(proof);
+      return srv.claimAnswers.shift() ?? { ok: false, problem: 'OFFLINE' };
+    },
   };
 });
 vi.mock('@/shop/findGymApi', async (orig) => ({
@@ -143,15 +169,32 @@ vi.mock('@/shop/findGymApi', async (orig) => ({
   },
   checkStatus: async () => srv.status,
 }));
-vi.mock('@/store/accountStore', async () => ({ useAccount: await (await import('../helpers/draw')).storePart({ ready: true, configured: false, account: { userId: 'u1' } as unknown, welcomeProfile: null }) }));
+vi.mock('@/store/accountStore', async () => ({
+  useAccount: await (await import('../helpers/draw')).storePart({
+    ready: true,
+    failed: false,
+    configured: false,
+    busy: false,
+    account: { userId: 'u1' } as unknown,
+    welcomeProfile: null,
+    init: async () => undefined,
+    signIn: (o: { onPicked?: () => void }) => {
+      o.onPicked?.();
+      return new Promise<SignInOutcome>((answer) => void srv.signIns.push(answer));
+    },
+  }),
+}));
 
 import FindGymScreen from '@/app/find-gym';
 import VerifyGymScreen from '@/app/verify-gym';
 import { ACCOUNT_KEY } from '@/cloud/accountMeta';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { WelcomePhone } from '@/onboarding/components/WelcomePhone';
+import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { forgetGymFirst } from '@/onboarding/gymFirstApi';
 import { joinPathAtStart, type JoinAtStart } from '@/onboarding/joinAtStart';
+import { SIGN_FIRST_WORDS } from '@/onboarding/signFirst';
 import { forgetFound } from '@/shop/findGymApi';
 import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
@@ -165,6 +208,7 @@ import { SCAN_WORDS, takeCodeBoxAsk } from '@/shop/scanPoster';
 import { ScanPosterScreen } from '@/shop/ScanPosterScreen';
 import { setTrayForTest } from '@/shop/trayClear';
 import { useWorkoutDone } from '@/shop/workoutDone';
+import { useAccount } from '@/store/accountStore';
 
 import { draw, phone, type Drawn } from '../helpers/draw';
 
@@ -228,7 +272,12 @@ beforeEach(() => {
     messages: { ok: true, data: [] },
     messageAsks: 0,
     notificationAsks: 0,
+    accountBuild: false,
+    signIns: [],
+    claims: [],
+    claimAnswers: [],
   });
+  useAccount.setState({ configured: false, account: { userId: 'u1' } as never });
   srv.meta.set(AGREED_KEY, agreementRecord(Date.now()));
   useGymShop.setState({ link: null });
   useGymInbox.getState().clear();
@@ -508,5 +557,78 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(phone.opened).toHaveLength(2);
     expect(phone.opened[1]).toBe(phone.opened[0]);
     expect(srv.checks).toEqual([ME]);
+  });
+});
+
+describe('"Try again" with no internet, on the welcome page', () => {
+  const PRIYA = { userId: 'u1', email: null, name: 'Priya Sharma', since: 1, way: 'google' as const };
+  /** The account is known, and her saved workouts could not be read. */
+  const noAnswer = { kind: 'error', words: 'The words of Settings.', signedIn: true } as unknown as SignInOutcome;
+  it('the page says that she is signed in with no internet, and the line changes by itself when the phone is online again', async () => {
+    srv.accountBuild = true;
+    useAccount.setState({ configured: true, account: null });
+    const p = await open(createElement(WelcomeScreen));
+    await p.until(() => p.has('sign-first-google'));
+    await p.tap('join-agreement-change');
+    await p.tap('sign-first-google');
+    expect(srv.signIns).toHaveLength(1);
+    useAccount.setState({ account: PRIYA as never });
+    srv.signIns[0](noAnswer);
+    await p.settle();
+    expect(p.words()).toEqual(expect.arrayContaining([SIGN_FIRST_WORDS.notBack, 'Try again']));
+    // The internet goes, and she taps "Try again".
+    phone.setOnline(false);
+    await p.settle();
+    await p.tap('Try again');
+    expect(srv.signIns).toHaveLength(2);
+    srv.signIns[1](noAnswer);
+    await p.settle();
+    expect(p.words()).toEqual(expect.arrayContaining(['You are signed in, but there is no internet. Connect and try again.', 'Try again']));
+    await later(p, 60_000);
+    expect(p.words()).toContain(SIGN_FIRST_WORDS.retryOffline);
+    // Only the phone changes: nobody tells the page.
+    phone.setOnline(true);
+    await p.settle();
+    expect(p.words()).toEqual(expect.arrayContaining([SIGN_FIRST_WORDS.notBack, 'Try again']));
+    expect(p.text()).not.toMatch(/no internet/i);
+    expect(srv.signIns).toHaveLength(2);
+  });
+});
+
+describe('the gym gave no answer after her WhatsApp', () => {
+  it('a tap needs no second message: the page shows that it works while the gym is asked again, and then she is in', async () => {
+    inGym();
+    const p = await open(createElement(VerifyGymScreen));
+    await p.type('verify-membership-number', ME);
+    await p.tap('verify-membership-go');
+    says({ state: 'verified', proof: 'pass-1' });
+    await toWhatsAppAndBack(p);
+    await p.until(() => p.words().includes(GYM_FIRST_WORDS.keepTrying));
+    expect(srv.claims).toEqual(['pass-1']);
+    expect(phone.opened).toHaveLength(1);
+    // Her second tap; the answer of the gym is on its way.
+    let answer = (_a: unknown): void => undefined;
+    srv.claimAnswers = [new Promise((go) => (answer = go))];
+    await p.tap('verify-membership-go');
+    await p.until(() => srv.claims.length === 2);
+    expect(srv.claims).toEqual(['pass-1', 'pass-1']);
+    const works = (): void => {
+      expect(p.has('verify-membership-checking')).toBe(true);
+      expect(p.words()).toContain(GYM_FIRST_WORDS.checking);
+      expect(p.words()).not.toContain(GYM_FIRST_WORDS.keepTrying);
+      // No button is left for one more tap, and no page asks for a message.
+      expect(p.has('verify-membership-go')).toBe(false);
+      expect(p.text()).not.toMatch(/Open WhatsApp|MettleUp code/);
+    };
+    works();
+    await later(p, 5_000);
+    works();
+    expect(srv.went).toEqual([]);
+    answer({ ok: true });
+    await p.until(() => srv.went.length > 0);
+    expect(srv.went).toEqual(['replace /workout']);
+    expect(srv.claims).toHaveLength(2);
+    expect(srv.checks).toEqual([ME]);
+    expect(phone.opened).toHaveLength(1);
   });
 });
