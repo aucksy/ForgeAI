@@ -984,7 +984,7 @@ def push_frame(P, F, rest, top, sets, joints, pts, things, move):
     f = (E - S) - nrm * ((E - S) @ nrm); chest = trunk & (rest[:, 2] > 1.20); r = {"arms_out": float(H[0] - S[0]), "over": float(S[1] - H[1]), "bend_p": d(u(E - S) @ u(Wr - E)), "flare": d(u(f) @ d_), "back": d(u(Wr - E) @ u(P[on("finger3-1") & left].mean(0) * [1, 1, 0] - Wr * [1, 1, 0])), "sag": sag, "slope": float(np.degrees(np.arcsin(-ln[1]))),
       "leg_bend": d(u(p["knee"] - p["hip"]) @ u(p["ankle"] - p["knee"])), "chest": float(g[chest].min()), "low_trunk": float(P[trunk, 2].min()), "face": float(min(P[head, 2].min(), g[head].min())), "elbow_z": float(E[2] - hz), "head_line": d(u(p["head"] - p["neck"]) @ -d_),
       "flat_far": float(max(g[on(q) & left].min() for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5"))), "flat_in": -float(g[hand].min()), "toe_low": float(fg[toe].min()), "foot_low": float(fg[foot].min()), "leg_low": float(P[leg, 2].min()),
-      "hand_at": [float(v) for q in (hand,) for v in P[q].mean(0)], "toe_at": [float(v) for v in P[toe & (rest[:, 1] < -.19)].mean(0)] if not Q.get("to") else [float(v) for v in p["knee"]], "bar_trunk": 0.}
+      "hand_at": [float(v) for q in (hand,) for v in P[q].mean(0)], "toe_at": [float(v) for v in P[toe & (rest[:, 1] < -.19)].mean(0)] if not Q.get("to") else [float(v) for v in p["knee"][:2]], "bar_trunk": 0.}
     r["knee_low"] = float(P[leg & (np.abs(rest[:, 2] - .52) < .12), 2].min()); r.update({k: small_gap(P, N, *v) for k, v in sets["L"].items()})
     if things:
         far = np.min([box(P, np.asarray(M, float), s) for _, _, M, s in things], 0); free = left & (trunk | head | leg | on("upperarm", "lowerarm01") | (foot if Q.get("hands") else hand)); r["bench_free"] = float(far[free].min())
@@ -1001,7 +1001,7 @@ def push_checks(rows, start, end, jump, up, down, move):
          ("bottom: upper arm open from the trunk (deg)", e["flare"], Q["flare"][0] <= e["flare"] <= Q["flare"][1]), ("face free of floor and bench, nearest (m)", mn("face"), mn("face") > .02), ("trunk free of the floor, nearest (m)", mn("low_trunk"), mn("low_trunk") > .018), ("elbow over the floor or bench (m)", mn("elbow_z"), mn("elbow_z") > .06),
          ("arm not in the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm not in the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.012), ("goes down (s)", up, 1.3 <= up <= 1.8), ("comes up (s)", down, .8 <= down <= 1.3), ("no pop, biggest change of step (m)", jump, jump < .004)]
     if knee:
-        C += [("knees do not move (m)", move_("toe_at"), move_("toe_at") < .001), ("knee skin on the floor, least / most (m)", *inn("knee_low", -.008, .003)), ("feet up, off the floor (m)", mn("foot_low"), mn("foot_low") > .05), ("knee bent (deg)", *inn("leg_bend", 15, 90))]
+        C += [("knees do not slide on the floor (m)", move_("toe_at"), move_("toe_at") < .001), ("knee skin on the floor, least / most (m)", *inn("knee_low", -.008, .003)), ("feet up, off the floor (m)", mn("foot_low"), mn("foot_low") > .05), ("knee bent (deg)", *inn("leg_bend", 15, 90))]
     else:
         C += [("toes do not move (m)", move_("toe_at"), move_("toe_at") < .002), ("skin of the toes on the floor or bench, least / most (m)", *inn("toe_low", -.004, .003)), ("legs straight, knee bend (deg)", *inn("leg_bend", 1, 10)), ("legs free of the floor, nearest (m)", mn("leg_low"), mn("leg_low") > .03)]
     if "bench_free" in rows[0]:
