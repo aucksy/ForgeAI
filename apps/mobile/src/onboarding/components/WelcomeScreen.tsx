@@ -1171,6 +1171,9 @@ export function WelcomeScreen() {
                   setOwedWay(null);
                   const wb = welcomeBackOf(d);
                   setBack(wb);
+                  // R-1299: the answer came while she did the setup steps, and she has a saved profile with a gym: "Welcome
+                  // back" takes their place (they hid it), so she never fills in what the account knows already.
+                  if (wb) setStarted(false);
                   // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
                   // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   // F370: the setup steps (d.kind 'setup') start by themselves (stepsNow): never over a gym code that came

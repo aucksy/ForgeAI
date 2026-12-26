@@ -114,7 +114,8 @@ appId: com.mettleup.app
             id: "sign-first-continue"
           timeout: 30000
       # in-view: it stands right above the button in the same lower part
-      - assertVisible: "^You are signed in[.] We could not check for saved workouts yet[.] Try again[.]$"
+      # R-1299: this walk signs in with Apple, so the line names Apple's own button.
+      - assertVisible: '^You are signed in[.] We could not check for saved workouts yet[.] Tap "Continue with Apple" to try again[.]$'
       # in-view: it stands right under the link, in the same lower part
       - assertVisible: "^If you have saved workouts, they come in by themselves when your connection is better[.]$"
       - takeScreenshot: ios-r1298-02-try-again

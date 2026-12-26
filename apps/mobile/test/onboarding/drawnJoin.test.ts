@@ -194,10 +194,10 @@ describe('the slow sign-in answers during setup', () => {
     await p.type('Your name', 'Asha Rao');
     return p;
   };
-  const answer = async (p: Drawn): Promise<void> => {
+  const answer = async (p: Drawn, more: object = {}): Promise<void> => {
     useAccount.setState({ account: ACCOUNT as never });
     await later(p, 2_000);
-    srv.runs[0].answer(signedIn());
+    srv.runs[0].answer(signedIn(more));
     await later(p, 5_000);
   };
   it('she stays on her setup step, and her typed name stays', async () => {
@@ -215,6 +215,19 @@ describe('the slow sign-in answers during setup', () => {
     await answer(p);
     expect(p.words()).toContain(NAME_STEP);
     expect(p.value('Your name')).toBe('Asha Rao');
+  });
+  it('she has a saved profile with a gym: "Welcome back" takes the place of the questions, and her new answers are not used', async () => {
+    const p = await startMeanwhile();
+    await p.tap('onboard-next');
+    expect(p.words()).toContain(UNIT_STEP);
+    await answer(p, { setUp: false, welcomeBack: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' } });
+    expect(p.text()).toContain('Welcome back, Priya');
+    expect(p.text()).not.toMatch(new RegExp(`${NAME_STEP}|${UNIT_STEP.replace('?', '\\?')}`));
+    expect(p.has('onboard-next')).toBe(false);
+    expect(srv.setUp).toEqual([]);
+    // The answers that she had typed do not come back at the next start of the app.
+    await later(p, 1_000);
+    expect(srv.meta.get('welcome_resume') ?? '').toBe('');
   });
 });
 
