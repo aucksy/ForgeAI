@@ -56,7 +56,7 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(page.getByTestId('r1065-question')).toContainText(QUESTION);
   await expect(money).toContainText('Marked paid by your answer: ₹10,500.');
   await expect(money).toContainText('This import adds no dues.');
-  await expect(main.getByRole('button', { name: 'See who' })).toHaveCount(0);
+  await expect(page.getByTestId('r1065-see-who')).toHaveCount(0);
   await expectFitsPhone(page, 'on the import review, paid');
   await shots(page, 'r1065-phone-1-paid');
 
@@ -66,9 +66,11 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(money).toContainText('Booked, not started: ₹1,500.');
   await expect(money).not.toContainText('Marked paid');
   await expect(main).toContainText('Plans that ended more than 30 days ago are not counted as owed.');
-  await main.getByRole('button', { name: 'See who' }).tap();
+  await expect(page.getByTestId('r1065-see-who')).toHaveText('See who');
+  await page.getByTestId('r1065-see-who').tap();
   const who = page.getByTestId('r1065-who');
   await expect(who.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByTestId('r1065-show-all')).toHaveCount(0);
   await expect(who).toContainText('Bala Iyer');
   await expect(who).not.toContainText('Chetan Rao');
   await expectFitsPhone(page, 'on the import review, owing');
@@ -90,6 +92,32 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(main).not.toContainText('Fully paid');
   await expect(main.getByText('Paid', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: `${DIR}/r1065-phone-3-not-chased.png`, fullPage: true });
+});
+
+test('R-1065 on a phone: a long list of who owes opens in full with "Show all", and folds again', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const COUNT = 60;
+  const csv = testInfo.outputPath('many-owing.csv');
+  const rows = Array.from(
+    { length: COUNT },
+    (_, i) => `Member No${i + 1},98290610${String(i).padStart(2, '0')},Monthly,05/10/2026,04/11/2026,1500`,
+  );
+  await writeFile(csv, ['Name,Mobile,Plan,Plan start,Valid till,Plan price', ...rows, ''].join('\n'));
+  await freshGym(page);
+  await chooseFile(page, csv);
+  await page.getByTestId('tile-r1065-paid-owe').tap();
+  await expect(page.getByTestId('r1065-money')).toContainText('This import adds ₹90,000 in dues for 60 members.');
+  const names = page.getByTestId('r1065-who').getByRole('listitem');
+  await page.getByTestId('r1065-see-who').tap();
+  await expect(names).toHaveCount(20);
+  await expect(page.getByTestId('r1065-show-all')).toHaveText('Show all 60');
+  await page.getByTestId('r1065-show-all').tap();
+  await expect(names).toHaveCount(COUNT);
+  await expect(page.getByTestId('r1065-show-all')).toHaveCount(0);
+  await expectFitsPhone(page, 'on the import review, every name open');
+  await expect(page.getByTestId('r1065-see-who')).toHaveText('Hide who');
+  await page.getByTestId('r1065-see-who').tap();
+  await expect(names).toHaveCount(0);
 });
 
 test.describe('on a computer', () => {
@@ -126,5 +154,11 @@ test.describe('on a computer', () => {
     await expect(imported).toHaveCount(4);
     await see(imported.first());
     await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
+
+    // The member's own page says where the receipt came from.
+    await openMember(page, 'Asha Verma');
+    await see(page.getByTestId('r1065-imported'));
+    await expect(page.getByTestId('r1065-imported')).toHaveText('Imported');
+    await page.screenshot({ path: `${DIR}/r1065-phone-5-imported-receipt.png`, fullPage: true });
   });
 });
