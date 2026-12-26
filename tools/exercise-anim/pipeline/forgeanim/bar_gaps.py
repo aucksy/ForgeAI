@@ -382,7 +382,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"upright": 35, "bridge": 45, "bridge_one": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -1044,7 +1044,7 @@ def push_checks(rows, start, end, jump, up, down, move):
 # ---- hip lifts face up: glute bridge on the floor, hip thrust with the upper back on a bench (26 Dec 2026) ----
 # knee = bend at the top (deg; on the floor the trunk rises about 25 degrees, so upright shins bend the knee about 115), rise = line shoulder - knee over level at the top (deg), low = skin of the hips over the floor at the bottom (m)
 _FLOOR = dict(knee=(90, 120), rise=(15, 32), low=(-.004, .03)); _BENCH = dict(knee=(80, 100), rise=(-6, 6), low=(.005, .10), bench=True)
-THRUSTS = {"bridge": dict(_FLOOR), "thrust": dict(_BENCH, load="bar"), "bridge_bar": dict(_FLOOR, load="bar"), "thrust_db": dict(_BENCH, load="db"), "bridge_one": dict(_FLOOR, one=True), "thrust_one": dict(_BENCH, one=True)}
+THRUSTS = {"bridge": dict(_FLOOR), "thrust": dict(_BENCH, load="bar"), "bridge_bar": dict(_FLOOR, load="bar"), "thrust_db": dict(_BENCH, load="db"), "bridge_one": dict(_FLOOR, one=True), "thrust_one": dict(_BENCH, one=True, hips=True)}   # hips = the empty hands lie on the belly just over the hips
 PAD_SOFT = .022   # the soft round pad gives way at most this much where the bar lies in the fold of the hips
 
 
@@ -1066,6 +1066,9 @@ def thrust_frame(P, F, rest, top, sets, joints, pts, things, move, bar=None, c=N
         fR = on("foot", "toe") & (rest[:, 0] < 0); r.update(free_open=straight("_R"), free_knee=d(u(p["knee_R"] - p["hip_R"]) @ u(p["ankle_R"] - p["knee_R"])), free_low=float(z[fR | (leg & (rest[:, 0] < 0) & (rest[:, 2] < .7))].min()))
     if not Q.get("load"):   # flat hands on the floor (or resting on the bench)
         fl = P[hand]; r.update(hand_at=[float(v) for v in fl.mean(0)], flat_far=float(max(z[on(q) & left].min() for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5"))), flat_in=-float(z[hand].min()), hand_out=float(H[0] - S[0]), wrist_b=d(u(Wr - E) @ u(P[on("finger3-1") & left].mean(0) - Wr)))
+    if Q.get("hips"):   # empty hands on the belly: each finger near the skin (the shorts lie between), none in it, one place on the pelvis
+        near = np.asarray(F); near = near[((trunk | leg) & (rest[:, 2] > .7) & (rest[:, 2] < 1.4))[near].all(1)]; w = P[hand].mean(0) - p["hip"]
+        r.update(hip_far=max(small_gap(P, N, np.where(on(q) & left)[0], near) for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5")), hip_in=small_gap(P, N, np.where(hand)[0], near), hip_place=[float(w[0]), float(w @ front), float(w @ up)])
     if Q.get("bench"):
         M, s = next((np.asarray(M, float), s) for _, role, M, s in things if role == "seat"); g = box(P, M, s); e = np.array([M[1, 3] - s[1] / 2, M[2, 3] + s[2] / 2]); m = np.where(trunk & (rest[:, 1] > .02) & (np.abs(rest[:, 0]) < .12))[0]; k = m[np.argsort(np.hypot(P[m, 1] - e[0], P[m, 2] - e[1]))[:12]]
         r.update(edge=float(rest[k, 2].mean()), bench_in=float(g[trunk].min()), head_bench=float(g[head].min()), arm_bench=float(g[arm | hand].min()), leg_bench=float(g[leg].min()))
@@ -1095,6 +1098,9 @@ def thrust_checks(rows, start, end, jump, up, down, move):
             C += [("bar itself free of the skin (m)", min(mn("bar_trunk"), mn("bar_leg")), min(mn("bar_trunk"), mn("bar_leg")) > .010), ("bar free of the arms (m)", mn("bar_arm"), mn("bar_arm") > .004), ("plates free of the body (m)", mn("plate_body"), mn("plate_body") > .03)]
     elif not bench:
         C += [("hands do not move (m)", move_("hand_at"), move_("hand_at") < .001), ("palm and every finger on the floor, farthest (m)", mx("flat_far"), mx("flat_far") < .003), ("hand in the floor, deepest (m)", mx("flat_in"), mx("flat_in") < .003), ("hands beside the body, out from the shoulder joint (m)", *inn("hand_out", -.02, .20)), ("hands free of the hips and legs (m)", mn("hand_body"), mn("hand_body") > .01), ("elbow bend (deg)", *inn("bend_p", 3, 40)), ("wrist bend (deg)", mx("wrist_b"), mx("wrist_b") < 60)]
+    if Q.get("hips"):
+        a = np.array([r["hip_place"] for r in rows]); a = float(np.linalg.norm(a - a[0], axis=1).max())
+        C += [("palm and every finger on the belly, farthest from the skin (m)", mx("hip_far"), mx("hip_far") < .022), ("hand not in the belly or thigh, nearest to the skin (m)", mn("hip_in"), mn("hip_in") > -.003), ("hands stay at one place on the belly (m)", a, a < .008), ("elbow bend (deg)", *inn("bend_p", 40, 130)), ("wrist bend (deg)", mx("wrist_b"), mx("wrist_b") < 60)]
     if Q.get("one"):
         C += [("free leg straight, knee bend (deg)", *inn("free_knee", 0, 12)), ("top: free leg in line with the trunk, bent = + (deg)", *at(e, "free_open", -5, 10)), ("free leg off the floor (m)", mn("free_low"), mn("free_low") > .02)]
     for k, n, a, b in (("cloth_low", "shorts not in the floor, lowest (m)", -.004, 9.), ("cloth_bench", "shorts free of the bench (m)", .003, 9.), ("shoe", "sole of the standing shoe on the floor, least / most (m)", -.006, .006), ("hair", "hair on the floor or over the bench, least / most (m)", -.012, 9.)):

@@ -325,7 +325,7 @@ class Clip:
                     # keys that are not blended (hand shape, prop, frame, ...) come from the NEARER pose (13 Nov 2026:
                     # always taking them from the first pose drew the burpee's end hands with the start's shape)
                     h = dict(ha if u < 0.5 else hb)
-                    for key in ("at", "axis", "rot"):
+                    for key in ("at", "axis", "rot", "aim"):   # aim: a flat hand that turns with the body (26 Dec 2026); the older recipes have one aim for all poses
                         if key in ha and key in hb:
                             h[key] = lerp(ha[key], hb[key], u)
                     if "arm" in ha and "arm" in hb:   # joint-space interpolation: angles, not positions
