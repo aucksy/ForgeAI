@@ -149,7 +149,7 @@ export function PosterScanner({
           }}
           testID="poster-scanner-button-2"
         />
-        {noCameraAction ? <GhostButton label={noCameraAction.label} onPress={noCameraAction.onPress} /> : null}
+        {noCameraAction ? <GhostButton label={noCameraAction.label} onPress={noCameraAction.onPress} testID="poster-scanner-type-code" /> : null}
       </Card>
     );
   }

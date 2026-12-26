@@ -21,6 +21,14 @@ The app SHALL keep the sign-in page until the account's copy has answered, when 
 - **WHEN** the account is known and the server is slow
 - **THEN** the page says that it looks for her saved workouts
 
+#### Scenario: "Try again" on a very weak signal
+- **WHEN** the sign-in has no answer after 15 seconds and she taps "Try again"
+- **THEN** the wait starts again: after 15 more seconds the card with "Start a workout" comes again, and the sign-in request ends after 30 seconds, so a new one can start
+
+#### Scenario: the slow sign-in answers during setup
+- **WHEN** she tapped "Start a workout" on that card, typed her name, and the sign-in then succeeds
+- **THEN** she stays on her setup step and her typed name stays
+
 #### Scenario: the app was closed before the workouts came
 - **WHEN** she signed in with Google or Apple, the app closed before her workouts came, and she opens it again
 - **THEN** "Try again" shows, not the setup questions

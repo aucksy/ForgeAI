@@ -47,6 +47,20 @@ describe('F370: the sign-in page stays until its sign-in is over', () => {
     expect(s).toContain("if (step.kind === 'app' || (step.kind !== 'retry' && useAccount.getState().account == null)) onRunning?.(false);");
     expect(s).toMatch(/setSigning\(way\);\s*onRunning\?\.\(true\);/);
   });
+  it('"Try again" while the first sign-in still runs starts the 15 seconds again', () => {
+    const s = src('onboarding/components/SignFirst.tsx');
+    expect(s).toMatch(/setDown\(false\);\s*setLine\(null\);[^}]*countAgain\.current\?\.\(\);\s*\}\}\s*testID="sign-first-down-retry"/);
+    expect(s).toMatch(/countAgain\.current = \(\) => \{[^}]*clearTimeout\(down\.timer\);\s*down\.timer = null;\s*startDownCount\(\);/);
+    expect(s).toMatch(/inFlight\.current = false;\s*countAgain\.current = null;/);
+    expect(s).toContain('testID="sign-first-slow"');
+    expect(src('cloud/client.ts')).toContain('fetch: endsSignIn(routedFetch(');
+  });
+  it('a slow sign-in that answers during setup keeps the name she typed, and the step', () => {
+    const done = welcome.slice(welcome.indexOf('onDone={(d) => {'), welcome.indexOf("onPhone={() => goView('phone')}"));
+    expect(done).toContain('setDraft((now) => (now.name.trim() ? now : { ...now, name: known }))');
+    expect(done).not.toContain('draft.name');
+    expect(done).not.toMatch(/beginSteps|startSteps|goTo\(/);
+  });
   it('test builds: the made-up sign-in can answer in the real order', () => {
     expect(qaGoogleFrom({ answer: 'ok', first: 'Priya', then: 'back' })?.then).toBe('back');
     expect(qaGoogleFrom({ answer: 'ok', then: 'other' })?.then).toBeUndefined();

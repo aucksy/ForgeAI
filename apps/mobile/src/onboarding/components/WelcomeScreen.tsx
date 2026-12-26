@@ -1159,7 +1159,12 @@ export function WelcomeScreen() {
                 onRunning={setSignInRuns}
                 owedWay={owedWay}
                 onDone={(d) => {
-                  if (!draft.name.trim() && d.name.full) patch({ name: d.name.full });
+                  // Read at this moment: a slow sign-in can answer after she started setup and typed her own name.
+                  const known = d.name.full;
+                  if (known) {
+                    resumeTouched.current = true;
+                    setDraft((now) => (now.name.trim() ? now : { ...now, name: known }));
+                  }
                   if (d.name.first) setGoogleName({ first: d.name.first, last: d.name.last });
                   setSignFirstPassed(true);
                   setSignInRuns(false);

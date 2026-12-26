@@ -44,6 +44,8 @@ type Fetch = typeof fetch;
 export const STAMP = 'X-Forge-Proxy';
 /** A request through our address cancelled after this long counts as "our address hangs". */
 export const HANG_MS = 10_000;
+/** The sign-in request ends after this long: on a very weak signal it had no end, and no second try could start. */
+export const SIGN_IN_LIMIT_MS = 30_000;
 /** The harmless test call that proves a newer address of ours works (no key, changes nothing). */
 export const PROBE_PATH = '/auth/v1/health';
 
@@ -176,6 +178,21 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
       const aborted = !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';
       if (!aborted || now() - started >= HANG_MS) fail(active, aborted ? 'no answer in 10 s' : 'no answer', e);
       throw e;
+    }
+  }) as unknown as Fetch;
+}
+
+/** Google's or Apple's sign-in request ends after SIGN_IN_LIMIT_MS; every other request is passed on as it is. */
+export function endsSignIn(base: Fetch): Fetch {
+  const call = base as unknown as (input: unknown, init?: RequestInit) => Promise<Response>;
+  return (async (input: unknown, init?: RequestInit) => {
+    if (init?.signal || !urlOf(input).includes('/auth/v1/token?grant_type=id_token')) return call(input, init);
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), SIGN_IN_LIMIT_MS);
+    try {
+      return await call(input, { ...init, signal: stop.signal });
+    } finally {
+      clearTimeout(timer);
     }
   }) as unknown as Fetch;
 }

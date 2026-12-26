@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FALLBACK_MS, HANG_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
+import { endsSignIn, FALLBACK_MS, HANG_MS, SIGN_IN_LIMIT_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
 
 const DIRECT = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 const PROXY = 'https://forgeai.aakashpahuja.in/sb';
@@ -82,5 +82,40 @@ describe('R-55: the block-proof server address (member app)', () => {
     expect(viaOurAddress('https://example.com/p.jpg', DIRECT, PROXY)).toBe('https://example.com/p.jpg');
     expect(viaOurAddress(null, DIRECT, PROXY)).toBeNull();
     expect(viaOurAddress(logo, DIRECT, '')).toBe(logo); // no address of ours in this build: as saved
+  });
+});
+
+describe('R-1298: the sign-in request has an end', () => {
+  afterEach(() => vi.useRealTimers());
+  const TOKEN = `${PROXY}/auth/v1/token?grant_type=id_token`;
+  /** A server that never answers; only its cancel ends it. */
+  const never = (input: unknown, init?: RequestInit) =>
+    new Promise<Response>((_, no) => {
+      init?.signal?.addEventListener('abort', () => no(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+    });
+
+  it('no answer in 30 seconds: the request ends, so "Try again" can start a new one', async () => {
+    vi.useFakeTimers();
+    let ended = '';
+    void endsSignIn(never as unknown as typeof fetch)(TOKEN, { method: 'POST' }).then(
+      () => { ended = 'answer'; },
+      (e: Error) => { ended = e.name; },
+    );
+    await vi.advanceTimersByTimeAsync(SIGN_IN_LIMIT_MS - 1);
+    expect(ended).toBe('');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ended).toBe('AbortError');
+  });
+
+  it('negative: every other request is passed on as it is, and a quick answer is handed back', async () => {
+    const seen: (AbortSignal | null | undefined)[] = [];
+    const base = (async (_: unknown, init?: RequestInit) => {
+      seen.push(init?.signal);
+      return served('ok');
+    }) as unknown as typeof fetch;
+    await endsSignIn(base)(`${PROXY}/rest/v1/rpc/member_check_in`, { method: 'POST' });
+    await endsSignIn(base)(`${PROXY}/auth/v1/token?grant_type=refresh_token`, { method: 'POST' });
+    expect(seen).toEqual([undefined, undefined]);
+    expect(await (await endsSignIn(base)(TOKEN, { method: 'POST' })).text()).toBe('ok');
   });
 });

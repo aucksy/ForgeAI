@@ -107,7 +107,7 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
   ) : ended ? (
       <>
         <InlineError message={error} />
-        <PrimaryButton label={startAgainLabel} onPress={onStartAgain} />
+        <PrimaryButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-ended-start-again" />
       </>
   ) : phase === 'opening' ? (
       <>

@@ -139,6 +139,8 @@ export function SignFirst({
   const [under18, setUnder18] = useState(false);
   const [refused, setRefused] = useState<{ other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; noWorkouts: boolean } | null>(null);
   const inFlight = useRef(false);
+  /** F370: starts the 15 s again while a sign-in still runs ("Try again" on the slow card); null when none runs. */
+  const countAgain = useRef<(() => void) | null>(null);
   /** The way of the last sign-in: "Try again" (workouts did not come back) uses it again. */
   const lastWay = useRef<Way>(owedWay ?? 'google');
   const lastName = useRef<NameParts>(owedWay ? googleNameParts({ name: useAccount.getState().account?.name }) : { first: null, last: null, full: null });
@@ -328,6 +330,11 @@ export function SignFirst({
         else setSlow(true);
       }, DOWN_LIMIT_MS);
     };
+    countAgain.current = () => {
+      if (down.timer != null) clearTimeout(down.timer);
+      down.timer = null;
+      startDownCount();
+    };
     try {
       if (!retry) {
         const notAgreed = await agreement.check();
@@ -355,6 +362,7 @@ export function SignFirst({
       setSigning(null);
       setSlow(false);
       inFlight.current = false;
+      countAgain.current = null;
     }
   };
 
@@ -433,6 +441,8 @@ export function SignFirst({
                   onPress={() => {
                     setDown(false);
                     setLine(null);
+                    // The first sign-in can still run: with no new count this page said "Signing in…" for ever.
+                    countAgain.current?.();
                   }}
                   testID="sign-first-down-retry"
                 />
