@@ -166,12 +166,15 @@ def row_bar(p):
 def ez_curl(p):
     """The bent curl bar ("ez_curl", 25 Dec 2026, our own shape): one bar, a flat middle and on each side two angled grips with a short kink between and
     after them; the hands (grip_x) hold the outer grips. slope = degrees the grips rise toward the thumb; the ends (sleeves, plates) lie on the line through both
-    hands. The bends lie in the plane of X and the direction "lie" (y, z), which turns with the forearms: see lie(). Without "lie": the bar's own frame."""
+    hands. "hold": "inner" (26 Dec 2026) = the hands hold the inner grips, the outer ones stay free. "over": true = palms down: the recipe turns the bar over (slope minus, so the
+    thumb's end, now the inner one, is the higher one). The bends lie in the plane of X and the direction "lie" (y, z), which turns with the forearms: see lie(). Without "lie": the bar's own frame."""
     g, h, w, r, a = p["grip_x"], p.get("up", .062), p.get("low", .084), p.get("r", .016), math.radians(p["slope"]); c, n = math.cos(a), math.sin(a); y, z = p.get("lie", (1., 0.)); k = p.get("kink", .028)
     lo, hi = (g - w * c, -w * n), (g + h * c, h * n); x = lo[0] - k; m = p.get("middle", .02)   # the inner grip rises with the same slope from the flat middle
-    L = [(0., lo[1]), (m, lo[1]), (x, lo[1] + (x - m) * n / c), lo, hi, (hi[0] + k, 0.), (p["shaft"] / 2 + .01, 0.)]; o = []
+    L = [(0., lo[1]), (m, lo[1]), (x, lo[1] + (x - m) * n / c), lo, hi, (hi[0] + k, 0.), (p["shaft"] / 2 + .01, 0.)]; o = []; at = 3
+    if p.get("hold") == "inner":   # flat middle, the grip in the hand, kink, the free outer grip, the end
+        q = hi[0] + k; e = q + (h + w) * c; L = [(0., lo[1]), lo, hi, (q, lo[1]), (e, hi[1]), (e + k, 0.), (p["shaft"] / 2 + .01, 0.)]; at = 1
     for s in (1, -1):
-        q = [[s * u, v * y, v * z] for u, v in L]; o += [(a_, b_, r, i == 3) for i, (a_, b_) in enumerate(zip(q, q[1:]))]
+        q = [[s * u, v * y, v * z] for u, v in L]; o += [(a_, b_, r, i == at) for i, (a_, b_) in enumerate(zip(q, q[1:]))]
     return o
 
 
@@ -208,7 +211,7 @@ def grip_line(p, s="L"):
     if p["type"] == "rope":
         return [m * p["dir"][0], p["dir"][1], p["dir"][2]]
     if p["type"] == "ez_curl":
-        a = math.radians(p["slope"]); y, z = p.get("lie", (1., 0.)); return [m * math.cos(a), math.sin(a) * y, math.sin(a) * z]
+        a = math.radians(p["slope"]); y, z = p.get("lie", (1., 0.)); v = -1. if p.get("over") else 1.; return [v * m * math.cos(a), v * math.sin(a) * y, v * math.sin(a) * z]
     if p.get("neutral"):
         return [0., 1., 0.]
     if p["type"] == "v_down":
