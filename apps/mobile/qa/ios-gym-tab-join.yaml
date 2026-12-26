@@ -25,32 +25,49 @@ appId: com.mettleup.app
 # ================================================================ 1 to 4. A set-up app with no gym
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
 # in-view: the title at the top of the first screen of a new phone
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 120000
 # R-1334: the Hindi video "how to join your gym" on the first page. The made-up links are kept on the phone, so the
 # page has the row from its first draw at the next start; a page never changes while it is on the screen.
-- openLink: "mettleup://qa-videos?join=1&workout=1"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 120000
-- launchApp:
-    stopApp: true
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 120000
+# The first page shows no sign that the links are kept, and a slow machine closed the app 0.3 s after the link, before
+# they were saved (run 51852247207, 26 Dec 2026). So the app gets 8 s to save them, and link and restart come again when
+# the row is not there, 3 times at most. The strict look at the row follows the loop: without the row the test is red.
+- repeat:
+    while:
+      notVisible:
+        id: "help-video-join-first"
+    times: 3
+    commands:
+      - openLink: "mettleup://qa-videos?join=1&workout=1"
+      # TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+      - runFlow: ios-sub-open-prompt-quiet.yaml
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Get stronger every week$"
+      # in-view: the title at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 120000
+      # in-view: a pause of 8 s for the save; this page never changes while it is on the screen
+      - extendedWaitUntil:
+          visible:
+            id: "help-video-join-first"
+          timeout: 8000
+          optional: true
+      - launchApp:
+          stopApp: true
+      # in-view: the title at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 120000
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -58,15 +75,10 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1131g-00-first-page-video
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 # The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
 - runFlow:
     file: sub-see.yaml
@@ -94,10 +106,10 @@ appId: com.mettleup.app
     timeout: 60000
 # R-1334: the made-up video links; the workout video stands on the Workout tab before the first finished workout.
 - openLink: "mettleup://qa-videos?join=1&workout=1"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Gym$"
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Gym$"
@@ -108,10 +120,10 @@ appId: com.mettleup.app
       FIND: "help-video-workout-tab"
 - takeScreenshot: ios-r1131g-0a-workout-video
 - openLink: "mettleup://qa-plan?find=none"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Gym$"
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Gym$"
@@ -181,6 +193,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
 # ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
 # in-view: the bar stands on the number pad, in front of the page
@@ -219,10 +237,10 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1131g-1-which-gym
 # The made-up answer goes off; the page stays under the link. The number that she verified is kept.
 - openLink: "mettleup://qa-plan?find=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "help-video-join-find"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -370,10 +388,10 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: ios-r1131g-4-gym-tab-verify
 - openLink: "mettleup://qa-plan?mship=notlisted"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
 # in-view: the top of the Gym tab, as the link brings the app back
 - extendedWaitUntil:
     visible: "^My gym$"
@@ -405,10 +423,10 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1131g-5-gym-tab-not-on-the-list
 # R-1334: NEGATIVE: with no link there is no row, and the card is as before.
 - openLink: "mettleup://qa-videos?join=0&workout=0"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
 # in-view: the top of the Gym tab, as the link brings the app back
 - extendedWaitUntil:
     visible: "^My gym$"
@@ -426,31 +444,31 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "help-video-join-membership"
 - openLink: "mettleup://qa-videos?join=1&workout=1"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
 # in-view: the top of the Gym tab, as the link brings the app back
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
 - openLink: "mettleup://qa-plan?mship=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$|^Gym$"
 # ================================================================ 6. Find my gym for a member who has a gym
 - openLink: "mettleup://qa-plan?find=none"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$|^Gym$"
 # inside-ok: only the look of the page for a member who is in a gym; steps 1 to 4 walk the real start
 - openLink: "mettleup://find-gym"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "find-gym-phone"
 # in-view: the number box is the first field of Find my gym as it opens
 - extendedWaitUntil:
     visible:
@@ -461,6 +479,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
 - runFlow:
     file: step-ios-numpad-close.yaml
@@ -501,16 +525,16 @@ appId: com.mettleup.app
       FIND: ".*What to do when your number is not on the list.*"
 - takeScreenshot: ios-r1131g-6-find-gym-in-a-gym
 - openLink: "mettleup://qa-plan?find=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: ".*What to do when your number is not on the list.*"
 # R-1334: both videos stay in Settings, "Help and feedback".
 - openLink: "mettleup://settings/feedback"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Help and feedback$"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -529,21 +553,23 @@ appId: com.mettleup.app
     timeout: 120000
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 # The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "I'm 18 or older.*"
 - tapOn: "I'm 18 or older.*"
+# An even later question is answered here, before the sign-in button is needed.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -565,15 +591,15 @@ appId: com.mettleup.app
     timeout: 60000
 # A gym is remembered for the account on the phone (pendingGym.ts), so the stand-in account comes first.
 - openLink: "mettleup://qa-backup?lost=1"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Gym$"
 - openLink: "forgeai://j/${CODE}"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
 # in-view: the join screen opens at its top
 - extendedWaitUntil:
     visible:
@@ -631,10 +657,10 @@ appId: com.mettleup.app
       id: "gym-door-pending-verify"
     timeout: 20000
 - openLink: "mettleup://qa-plan?find=none"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "gym-door-pending-verify"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -657,6 +683,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
 - runFlow:
     file: step-ios-numpad-close.yaml
@@ -680,10 +712,10 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1131g-7b-which-gym
 # The made-up answer goes off; the page stays under the link. The number that she verified is kept.
 - openLink: "mettleup://qa-plan?find=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "find-gym-none-code"
 - runFlow:
     file: sub-see-id.yaml
     env:

@@ -13,6 +13,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -24,15 +29,12 @@ appId: com.mettleup.app
 # The real answer of the live server comes 6 seconds later (test builds only). Before the form is filled, for iOS's
 # question can come seconds after the link (TF-232) and would cover the button.
 - openLink: "mettleup://qa-plan?slow=6000"
-# in-view: iOS's own question, in front of everything
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
 # in-view: the join screen fills the screen, whatever the scroll
 - extendedWaitUntil:
     visible:
@@ -76,6 +78,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "${NUM}"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "${NUM}"
 - runFlow:
     file: sub-see-id.yaml
     env:
