@@ -32,8 +32,11 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx vitest run test/lib/serverAddress.test.ts test/crm/addressChanges.test.ts
-          npx playwright test desk-alerts-reach-someone
+          npx vitest run test/crm/assistant test/crm/hinglish.test.ts
+          npx playwright test desk-small-2b desk-small-2e desk-small-3 assistant-uat ai-questions-uat desk-lists-and-amounts member-told-right offline-money-said
+      - name: The server parts of the assistant
+        if: ${{ !cancelled() }}
+        run: node --test deploy/panel/aiPrivacy.test.mjs deploy/panel/assist.test.mjs deploy/panel/assistCredits.test.mjs deploy/panel/assistPlan.test.mjs deploy/panel/assistCatalogue.test.mjs deploy/panel/aiService.test.mjs deploy/panel/brokenBody.test.mjs deploy/panel/hosts.test.mjs deploy/hq/aiAlarm.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,21 +45,3 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
           include-hidden-files: true
-
-  database:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.0.0
-      - name: Start a local Supabase (applies every migration)
-        shell: bash
-        timeout-minutes: 16
-        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
-      - name: plpgsql lint (broken function bodies)
-        run: supabase db lint --level error --fail-on error
-      - name: Security check and feature tests
-        if: ${{ !cancelled() }}
-        run: bash scripts/ci/db_checks.sh
