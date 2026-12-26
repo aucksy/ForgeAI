@@ -799,6 +799,7 @@ test.describe('who opened WhatsApp', () => {
     await expect.poll(() => order(page, PLAN_ENDS), { timeout: 15_000 }).toEqual(first); // all three are written to
 
     // All three got the plan ending message: nobody is left, so the line goes away.
+    marks.list = []; // the newest note counts, and the empty chat opened above is newer than these
     for (const id of ['dev', 'kabir', 'meera']) wrote(marks, id, 'ending', 0);
     await today(page, marks);
     await expect(main(page).getByText(/before their plan ends|in the next 7 days/)).toHaveCount(0, { timeout: 15_000 });
