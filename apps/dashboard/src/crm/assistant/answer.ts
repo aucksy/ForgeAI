@@ -109,6 +109,8 @@ export interface AnswerRow {
 export interface StartCard {
   action: { tool: 'renew'; input: ToolInputs['renew'] } | { tool: 'record_payment'; input: ToolInputs['record_payment'] };
   memberId: string;
+  /** A payment: the plan the button is for. Its money never goes to another plan, also when it is paid by now. */
+  membershipId?: string;
 }
 
 export type FollowUp =
@@ -524,7 +526,7 @@ function paymentAsks(name: string, memberId: string, terms: readonly DueRow[]): 
   return terms.map((t) => {
     const amount = paiseToRupees(t.unpaidP);
     const paid = `${name} paid ${String(amount)}`;
-    const start: StartCard = { action: { tool: 'record_payment', input: { member: name, amount, method: 'none', note: '' } }, memberId };
+    const start: StartCard = { action: { tool: 'record_payment', input: { member: name, amount, method: 'none', note: '' } }, memberId, membershipId: t.membership.id };
     if (terms.length === 1) return { label: line('Record a payment'), request: paid, start };
     const { planName, startsOn } = t.membership;
     const twice = terms.some((x) => x !== t && x.membership.planName === planName);

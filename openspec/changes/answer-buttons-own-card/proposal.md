@@ -17,8 +17,8 @@
 
 | Who | Sees | Can do |
 | --- | --- | --- |
-| Owner, front desk with the assistant | The same buttons and cards, faster | As today |
-| Trainer, member, HQ | Nothing new | As today |
+| Owner (only the owner has the assistant) | The same buttons and cards, faster | As today |
+| Front desk, trainer, member, HQ | Nothing new | As today |
 
 ## Other side
 
@@ -37,7 +37,7 @@
 
 ## Out of scope
 
-The monthly share of questions for gyms on a trial.
+The monthly share of questions for gyms on a trial (R-1327).
 
 ## What goes away
 

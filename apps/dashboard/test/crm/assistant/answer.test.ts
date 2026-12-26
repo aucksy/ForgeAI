@@ -3,12 +3,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { answerAsk, periodRange, ROWS_MAX, type AnswerCard, type AnswerResult } from '../../../src/crm/assistant/answer';
+import { checkDraft } from '../../../src/crm/assistant/plan';
 import { ASK_TOOLS } from '../../../src/crm/assistant/answer';
 import { TOOL_KIND } from '../../../src/crm/assistant/catalogue';
-import { startedCards } from '../../../src/crm/assistant/conversation';
+import { addTurn, clearTurns, startedAlready, startedCards, updateCard, type Turn } from '../../../src/crm/assistant/conversation';
 import { buildAssistContext } from '../../../src/crm/assistant/context';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
-import { VALID_GSTIN, makeMember, makeMembership } from '../fixtures';
+import { VALID_GSTIN, makeMember, makeMembership, makePayment } from '../fixtures';
 import { answerData, fixtureGym, planData, TODAY } from './gym';
 
 const d = answerData();
@@ -67,7 +68,7 @@ describe('the ask tools', () => {
     const pooja = cardOf(answerAsk('who_owes', { member: 'Puja' }, d));
     expect(pooja.number).toBe('₹2,000');
     expect(pooja.rows[0].label).toBe('Quarterly');
-    expect(pooja.followUps[0]).toEqual({ label: { text: 'Record a payment' }, request: 'Pooja Verma paid 2000', start: { action: { tool: 'record_payment', input: { member: 'Pooja Verma', amount: 2000, method: 'none', note: '' } }, memberId: 'm_pooja' } });
+    expect(pooja.followUps[0]).toEqual({ label: { text: 'Record a payment' }, request: 'Pooja Verma paid 2000', start: { action: { tool: 'record_payment', input: { member: 'Pooja Verma', amount: 2000, method: 'none', note: '' } }, memberId: 'm_pooja', membershipId: 'ms_pooja' } });
     expect(cardOf(answerAsk('who_owes', { member: 'Preeti' }, d)).number).toBe('₹0');
     const two = answerAsk('who_owes', { member: 'Rahul' }, d);
     expect(two.kind).toBe('choose');
@@ -253,8 +254,8 @@ describe('the ask tools', () => {
     };
     const b = gymOf('Gold', 'Silver');
     const two = [
-      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Gold' } }, request: 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000, method: 'none', note: '' } }, memberId: 'm_dev' } },
-      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Silver' } }, request: 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 800, method: 'none', note: '' } }, memberId: 'm_dev' } },
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Gold' } }, request: 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000, method: 'none', note: '' } }, memberId: 'm_dev', membershipId: 'ms_one' } },
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Silver' } }, request: 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 800, method: 'none', note: '' } }, memberId: 'm_dev', membershipId: 'ms_two' } },
     ];
     const owes = cardOf(answerAsk('who_owes', { member: 'Dev' }, b));
     expect(owes.number).toBe('₹1,800');
@@ -275,7 +276,7 @@ describe('the ask tools', () => {
     const s = fixtureGym();
     s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }));
     s.memberships.push(makeMembership({ id: 'ms_one', memberId: 'm_dev', planName: 'Gold', priceP: 100_050, startsOn: '2026-11-01', endsOn: '2026-11-30' }));
-    expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000.5, method: 'none', note: '' } }, memberId: 'm_dev' } }]);
+    expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000.5, method: 'none', note: '' } }, memberId: 'm_dev', membershipId: 'ms_one' } }]);
   });
 
   it('R-1326: "Renew" and "Record a payment" make their card here, for that member and that plan, with no AI', () => {
@@ -301,6 +302,59 @@ describe('the ask tools', () => {
     expect(press(0)).toMatchObject({ tool: 'renew', memberId: 'm_dev2' });
     expect(press(1)).toMatchObject({ tool: 'record_payment', memberId: 'm_dev2', membershipId: 'ms_one', amountP: 100_000 });
     expect(press(2)).toMatchObject({ tool: 'record_payment', memberId: 'm_dev2', membershipId: 'ms_two', amountP: 80_000 });
+  });
+
+  it('R-1326: the only payment button stays with its plan when that plan is paid by now, and a booked plan is never paid instead', () => {
+    const dev = cardOf(answerAsk('who_owes', { member: 'Dev' }, bookedGym())).followUps[0];
+    if (!('request' in dev) || !dev.start) throw new Error('no card of its own');
+    // The answer still stands on the page. The desk took the ₹1,000 a moment ago; the booked Quarterly is unpaid.
+    const s = bookedGym().snapshot;
+    s.payments.push(makePayment({ id: 'p_dev', memberId: 'm_dev', membershipId: 'ms_dev', amountP: 100_000 }));
+    const now = planData({ snapshot: s });
+    const [c] = startedCards(dev.start, now, () => 'x', dev.request);
+    if (c.kind !== 'draft' || c.result.kind !== 'draft') throw new Error('no draft');
+    expect(c.result.draft).toMatchObject({ tool: 'record_payment', memberId: 'm_dev', membershipId: 'ms_dev' });
+    expect(checkDraft(c.result.draft, now).problems.map((p) => p.message.text)).toEqual([expect.stringMatching(/^Nothing is owed for this plan now/)]);
+  });
+
+  it('R-1326: a member archived after the answer gives no card, never the other person of that name', () => {
+    const s = fixtureGym();
+    s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }), makeMember({ id: 'm_dev2', fullName: 'Dev Patel', phone: '+919800000023' }));
+    s.memberships.push(
+      makeMembership({ id: 'ms_dev', memberId: 'm_dev', planName: 'Gold', priceP: 100_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }),
+      makeMembership({ id: 'ms_dev2', memberId: 'm_dev2', planName: 'Gold', priceP: 100_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }),
+    );
+    const buttons = cardOf(answerAsk('member_lookup', { member: 'Dev Patel' }, answerData({ snapshot: s }), 'm_dev2')).followUps;
+    s.members = s.members.map((m) => (m.id === 'm_dev2' ? { ...m, archived: true } : m));
+    const now = planData({ snapshot: s });
+    const own = buttons.filter((f) => 'request' in f && f.start);
+    expect(own).toHaveLength(2);
+    for (const f of own) if ('request' in f && f.start) expect(startedCards(f.start, now, () => 'x', f.request)).toEqual([]);
+  });
+
+  it('R-1326: a double tap makes one card; a new tap works after the card is done, for another member, and after other words', () => {
+    const b = planData({ snapshot: bookedGym().snapshot });
+    const ask = (who: string) => {
+      const f = cardOf(answerAsk('who_owes', { member: who }, b)).followUps[0];
+      if (!('request' in f) || !f.start) throw new Error('no card of its own');
+      return { start: f.start, request: f.request };
+    };
+    const dev = ask('Dev');
+    let n = 0;
+    const turn = (id: string, w: typeof dev): Turn => ({ id, request: w.request, spoken: false, status: 'done', cards: startedCards(w.start, b, () => `i${(n += 1)}`, w.request), note: '', fail: null });
+    clearTurns();
+    expect(startedAlready('k', dev.start, dev.request)).toBe(false);
+    const first = turn('t1', dev);
+    addTurn('k', first);
+    expect(startedAlready('k', dev.start, dev.request)).toBe(true);
+    expect(startedAlready('k', { ...dev.start, memberId: 'm_other' }, dev.request)).toBe(false);
+    expect(startedAlready('other gym', dev.start, dev.request)).toBe(false);
+    updateCard('t1', first.cards[0].id, (c) => (c.kind === 'draft' ? { ...c, status: 'done' } : c));
+    expect(startedAlready('k', dev.start, dev.request)).toBe(false);
+    addTurn('k', turn('t2', dev));
+    addTurn('k', turn('t3', ask('Pooja')));
+    expect(startedAlready('k', dev.start, dev.request)).toBe(false); // its card is not in view any more: the tap makes a new one
+    clearTurns();
   });
 
   it('R-1207: an archived member who owes is under "Fees due", and the line opens that member\'s page', () => {

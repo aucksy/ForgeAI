@@ -13,9 +13,17 @@
 - **WHEN** the answer is about one of them and the owner taps a button
 - **THEN** the card is for that one
 
+#### Scenario: the member was archived after the answer
+- **WHEN** the owner taps a button of an answer about a member who is archived by now
+- **THEN** no card opens and the line says "This member is not on your list.", also when another member has the same name
+
+#### Scenario: a double tap
+- **WHEN** the owner taps the same button again while its card stands at the end of the talk and is not saved
+- **THEN** there is still one card
+
 #### Scenario: paid in the meantime
 - **WHEN** the plan was paid before the tap
-- **THEN** the card says that nothing is owed for this plan, and the money never goes to another plan
+- **THEN** the card says that nothing is owed for this plan, and the money never goes to another plan, a booked one too
 
 #### Scenario: no question left for the day
 - **WHEN** the questions of the day are used up

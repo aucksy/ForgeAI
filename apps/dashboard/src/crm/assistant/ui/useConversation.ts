@@ -23,7 +23,7 @@ import { askAssistant, rewriteMessage, writePlan as askForPlan, type AssistFail,
 import type { StartCard } from '../answer';
 import { line } from '../catalogue';
 import { buildAssistContext } from '../context';
-import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, startedCards, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
+import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, startedAlready, startedCards, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
 import { executeTask, saveTask, type ExecuteDeps } from '../execute';
 import { aiPlanDraft, type PlanData } from '../plan';
 import { gymExerciseList, planLang, planRequestBody, writtenPlan } from '../planWriter';
@@ -153,8 +153,9 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
 
   const start = useCallback(
     (request: string, what: StartCard) => {
+      if (startedAlready(key, what, request)) return; // a double tap
       const cards = startedCards(what, data, newId, request);
-      addTurn(key, { id: newId(), request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('The AI Assistant did not understand. Say it another way.') : null });
+      addTurn(key, { id: newId(), request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('This member is not on your list.') : null });
       for (const c of cards) {
         if (c.kind === 'draft' && c.result.kind === 'draft') void saveTask(deps, { id: c.taskId, request, spoken: false, actions: [c.action] });
       }
