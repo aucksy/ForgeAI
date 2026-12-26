@@ -42,6 +42,12 @@ const h = vi.hoisted(() => ({
   plans: [] as string[],
   measuresAnswer: 'offline' as 'offline' | 'timeout' | 'server' | 'ok',
   plansAnswer: 'offline' as 'offline' | 'ok',
+  account: null as { userId: string } | null,
+  claims: [] as string[],
+  claimAnswer: { ok: true } as { ok: boolean; problem?: string },
+  /** The exercises whose best set a records rebuild read, and whether the database is busy then. */
+  records: [] as string[],
+  recordsBusy: false,
 }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
 vi.mock('@/db', () => ({
@@ -52,6 +58,11 @@ vi.mock('@/db', () => ({
       return [];
     },
     getFirstAsync: async (sql: string, args: string[] = []) => {
+      if (/FROM set_entries/.test(sql)) {
+        h.records.push(args[0]);
+        if (h.recordsBusy) throw new Error('database busy');
+        return null;
+      }
       if (/workout_sessions/.test(sql)) return h.rows.find((id) => args.includes(id)) ? { id: args[0] } : null;
       return null;
     },
@@ -87,7 +98,13 @@ vi.mock('@/shop/gymApi', () => ({
     return { ok: false, error: { kind: 'offline' } };
   },
   apiLeaveQuietly: async () => false,
+  apiMembership: async () => ({ ok: true, data: { ok: false, problem: 'NO_PHONE' } }),
+  apiPhoneAccountClaim: async (key: string) => {
+    h.claims.push(key);
+    return h.claimAnswer;
+  },
 }));
+vi.mock('@/cloud/accountMeta', async (orig) => ({ ...((await orig()) as object), getStoredAccount: async () => h.account }));
 
 // The new modules and exports arrive with the build; loaded by name so this file runs (as
 // expected-to-fail) before they exist.
@@ -123,6 +140,11 @@ beforeEach(async () => {
   h.plans.length = 0;
   h.measuresAnswer = 'offline';
   h.plansAnswer = 'offline';
+  h.account = null;
+  h.claims.length = 0;
+  h.claimAnswer = { ok: true };
+  h.records.length = 0;
+  h.recordsBusy = false;
   fakeRN.Platform.OS = 'android';
   fakeRN.AppState.currentState = 'background';
   try {
@@ -342,6 +364,154 @@ describe('row 3: a deleted workout leaves Health Connect even after a failure', 
   });
 });
 
+describe('R-1140: a Health removal waits beside a gym link', () => {
+  it('each is sent by its own rule: one that fails stays, and the other one still goes', async () => {
+    // A fresh start of the app: the real senders register in a new outbox.
+    vi.resetModules();
+    let now = T0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const o = await outbox();
+      (await import('@/lib/outboxSenders')).registerOutboxSenders();
+      const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
+      usePhonePrefs.setState({ healthConnect: true, healthUnsent: [], healthLast: null });
+      const { useGymShop } = await import('@/shop/gymStore');
+      const link = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Paradise', joinCode: 'IRONPA', name: 'Asha' };
+      await vi.waitFor(() => expect(useGymShop.persist.hasHydrated()).toBe(true));
+      useGymShop.setState({ link });
+      h.account = { userId: 'u1' };
+      const { removeWorkoutFromHealth } = await import('@/tracker/phone/healthConnect');
+      const { oweWithAccount } = await import('@/shop/gymLinkOwed');
+      const waiting = async (): Promise<string[]> => (await o.readOutbox()).map((x) => x.kind).sort();
+      const bothWait = async (id: string): Promise<void> => {
+        h.deleteOk = false;
+        await removeWorkoutFromHealth(id);
+        oweWithAccount(link, 'u1');
+        await vi.waitFor(async () => expect(await waiting()).toEqual(['gym-link', 'health-delete']));
+        h.deletes.length = 0;
+        h.claims.length = 0;
+      };
+
+      // The gym gives no answer: the workout leaves Health Connect, and the link waits for its next try.
+      await bothWait('gone1');
+      h.deleteOk = true;
+      h.claimAnswer = { ok: false, problem: 'OTHER' };
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 1, dropped: 0 });
+      expect(h.deletes).toEqual(['gone1']);
+      expect(h.claims).toEqual(['k1']);
+      expect(await waiting()).toEqual(['gym-link']);
+      h.claimAnswer = { ok: true };
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 0 });
+      expect(h.claims).toEqual(['k1', 'k1']);
+      expect(h.deletes).toEqual(['gone1']);
+
+      // The other way round: Health Connect refuses, and the link goes.
+      await bothWait('gone2');
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 1, dropped: 0 });
+      expect(h.claims).toEqual(['k1']);
+      expect((await o.readOutbox()).map((x) => [x.kind, x.data])).toEqual([['health-delete', { ids: ['gone2'] }]]);
+      h.deleteOk = true;
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 0 });
+      expect(h.claims).toEqual(['k1']);
+      expect(h.deletes).toEqual(['gone2', 'gone2']);
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('R-1140: a help rating and a records rebuild wait beside a gym link', () => {
+  it('each is sent by its own rule: what fails stays, and the other work still goes', async () => {
+    // A fresh start of the app: the real senders register in a new outbox.
+    vi.resetModules();
+    let now = T0;
+    /** What the feedback box answers; null = no answer. */
+    let box: number | null = null;
+    const ratings: { id: number; helped: string }[] = [];
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      const { id, helped } = JSON.parse(init.body) as { id: number; helped: string };
+      ratings.push({ id, helped });
+      if (box == null) throw new Error('offline');
+      return { status: box };
+    });
+    try {
+      const o = await outbox();
+      (await import('@/lib/outboxSenders')).registerOutboxSenders();
+      const { useGymShop } = await import('@/shop/gymStore');
+      const link = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Paradise', joinCode: 'IRONPA', name: 'Asha' };
+      await vi.waitFor(() => expect(useGymShop.persist.hasHydrated()).toBe(true));
+      useGymShop.setState({ link });
+      h.account = { userId: 'u1' };
+      const { oweWithAccount } = await import('@/shop/gymLinkOwed');
+      const { rateHelp } = await import('@/lib/feedback');
+      const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
+      const waiting = async (): Promise<string[]> => (await o.readOutbox()).map((x) => x.kind).sort();
+      const allWait = async (id: number, exercise: string): Promise<void> => {
+        box = null;
+        h.recordsBusy = true;
+        expect(await rateHelp(id, 'yes')).toBe(false);
+        await rebuildRecordsSoon([exercise]);
+        oweWithAccount(link, 'u1');
+        await vi.waitFor(async () => expect(await waiting()).toEqual(['gym-link', 'help-rating', 'records-rebuild']));
+        ratings.length = 0;
+        h.records.length = 0;
+        h.claims.length = 0;
+      };
+
+      // The gym gives no answer: the rating and the records go, and the link waits for its next try.
+      await allWait(7, 'e1');
+      box = 200;
+      h.recordsBusy = false;
+      h.claimAnswer = { ok: false, problem: 'OTHER' };
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 2, left: 1, dropped: 0 });
+      expect(ratings).toEqual([{ id: 7, helped: 'yes' }]);
+      expect(new Set(h.records)).toEqual(new Set(['e1']));
+      expect(h.claims).toEqual(['k1']);
+      expect(await waiting()).toEqual(['gym-link']);
+      h.records.length = 0;
+      h.claimAnswer = { ok: true };
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 0 });
+      expect(h.claims).toEqual(['k1', 'k1']);
+      expect(ratings).toHaveLength(1);
+      expect(h.records).toEqual([]);
+
+      // The other way round: the feedback box and the database fail, and the link goes.
+      await allWait(8, 'e2');
+      box = 503;
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 2, dropped: 0 });
+      expect(h.claims).toEqual(['k1']);
+      expect((await o.readOutbox()).map((x) => [x.kind, x.data]).sort()).toEqual([
+        ['help-rating', { id: 8, helped: 'yes' }],
+        ['records-rebuild', { ids: ['e2'] }],
+      ]);
+      // The box refuses this rating for good: only the rating is dropped, and the records are rebuilt.
+      box = 400;
+      h.recordsBusy = false;
+      h.records.length = 0;
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 1 });
+      expect(ratings).toEqual([{ id: 8, helped: 'yes' }, { id: 8, helped: 'yes' }]);
+      expect(new Set(h.records)).toEqual(new Set(['e2']));
+      expect(h.claims).toEqual(['k1']);
+    } finally {
+      vi.unstubAllGlobals();
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
+});
+
 describe('row 4: a "Did this solve it?" tap reaches MettleUp', () => {
   type Feedback = {
     ratingOutcome: (status: number | 'error') => 'sent' | 'retry' | 'drop';
@@ -544,7 +714,7 @@ describe('family guard: background work goes through the outbox and is never dro
 
   it('every kind has its sender, the app drains at start, and the catch-up job is defined at load', () => {
     const senders = read('lib/outboxSenders.ts');
-    for (const kind of ['health-delete', 'help-rating', 'records-rebuild']) expect(senders).toContain(`'${kind}'`);
+    for (const kind of ['health-delete', 'help-rating', 'records-rebuild', 'gym-link']) expect(senders).toContain(`'${kind}'`);
     expect(read('app/_layout.tsx')).toMatch(/startOutbox\(/);
     expect(readFileSync(resolve(SRC, '../index.js'), 'utf8')).toMatch(/catchUpTask/);
   });

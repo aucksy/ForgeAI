@@ -20,9 +20,12 @@ read a result, that test runs again. If the app changed, everything runs again, 
 | preview.yml (green owner-phone parts on the SAME commit, preview_parts_check.py) | yes | open, see tasks |
 | qa-autostart.yml (after landing, the changed flows' parts on both phones) | probably: they already ran on the branch | card for MAIN |
 | ci.yml (panel browser tests, database parts), quick check, nightly | not examined | open, see tasks |
-| Release check | no, it already works per part | not touched |
+| Release check | per part, but it did not count a landing round: one more whole round of the same app | tasks 1.11, 1.13 to 1.15 |
 
 ## Gate
 - Owner yes: "So yes to all three for number 5." (25 Dec 2026, 21:26 IST)
+- Owner yes for the release check (tasks 1.11, 1.13 to 1.15): "Yes, change it" (26 Dec 2026, 08:24 IST, MAIN chat): it does
+  not ask for the test of a page that is switched off, and it also counts the full test round that ran just before the
+  app went into the main code
 - Lane: Full (the landing robot decides what reaches main)
 - Preview: no (no app change)

@@ -16,13 +16,15 @@
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FindAnswer, type FoundGym } from './findGym';
+import { dropFindCheck } from './findGymCheck';
+import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
 const TIMEOUT_MS = 15000;
 
-async function fetchJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown } | null> {
+async function fetchJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown } | 'slow' | null> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
@@ -36,7 +38,7 @@ async function fetchJson(url: string, init?: RequestInit): Promise<{ status: num
     return { status: r.status, body };
   } catch (e) {
     console.warn('[find-gym] no answer from', url.replace(/\?.*$/, ''), e instanceof Error ? e.message : e);
-    return null;
+    return ac.signal.aborted ? 'slow' : null; // F475: our own 15 s ended the wait: the phone may well be online
   } finally {
     clearTimeout(timer);
   }
@@ -49,6 +51,7 @@ export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
+  if (r === 'slow') return { ok: false, problem: 'SLOW' };
   if (!r) return { ok: false, problem: 'OFFLINE' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
   if (start) return { ok: true, start };
@@ -60,7 +63,7 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
-  if (!r) return null;
+  if (!r || r === 'slow') return null;
   if (r.status < 200 || r.status >= 300) {
     console.warn('[find-gym] status refused', r.status);
     return r.status === 400 || r.status === 404 ? { state: 'expired' } : null;
@@ -113,7 +116,33 @@ export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = 
 
 /** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
 export function keepLooseProof(proof: string, mobile: string | null): void {
-  loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
+  // K1: a proof that is kept again keeps its own time, also when a newer proof came meanwhile (Settings).
+  const at = loose?.proof === proof ? loose.at : proofMadeAt(proof);
+  loose = mobile ? { proof, mobile, at, person: signedInAs() } : null;
+}
+
+/** How a search of "Find my gym" failed: the number check before it (numberCheckNow), or the gym server's answer. */
+export type SearchFail = 'taken' | 'no-answer' | 'OFFLINE' | 'SLOW' | Extract<FindAnswer, { ok: false }>['problem'];
+
+/**
+ * K1: her WhatsApp arrived, but the search failed. The server only looks at a proof in a search (0068), so a good proof
+ * waits for her next tap (proofForSearch). It goes when the server refused it (BAD_PROOF), when it had its 5 searches
+ * (TOO_MANY: the count is by proof), and for a number of another account ('taken').
+ */
+export function afterFailedSearch(proof: string, mobile: string | null, why: SearchFail): void {
+  if (why === 'BAD_PROOF' || why === 'TOO_MANY' || why === 'taken') dropLooseProof(proof);
+  else keepLooseProof(proof, mobile);
+}
+
+/** K1: the proof that a search with this number can use now; null = WhatsApp is needed. A made-up one never counts. */
+export function proofForSearch(mobile: string | null): string | null {
+  const l = looseProof();
+  return l && l.mobile === mobile && l.proof !== QA_PROOF ? l.proof : null;
+}
+
+/** This proof is used up, or too old (R-1140): it waits for no join any more. */
+export function dropLooseProof(proof: string): void {
+  if (loose?.proof === proof) loose = null;
 }
 
 /** The waiting proof and its number. Null after 15 minutes, and when another account (or none) is signed in now. */
@@ -195,13 +224,17 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  // J2: the running check of the page, with the number she typed.
+  void dropFindCheck();
+  forgetOwed();
   alsoForget();
 }
 
 /**
  * The gym link appeared (the join went through). If it is the gym the search found, hand the proof in once:
  * the gym's list member is linked, and the plan the search showed unlocks every paid feature now (the next
- * "My membership" answer keeps it up to date). Never throws.
+ * "My membership" answer keeps it up to date). With no clear answer the link is owed and tried again (R-1140); the
+ * number waits for her too, so a tap on a verify page needs no second WhatsApp. Never throws.
  */
 export async function claimIfJoined(link: GymLink | null): Promise<void> {
   const p = pending;
@@ -212,9 +245,20 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
     return;
   }
   try {
-    const a = await apiClaimPhone(link.memberKey, p.proof);
-    if (!a.ok) {
-      console.warn('[find-gym] number link after the join refused', a.problem);
+    // This proof is newer than the one of an owed link.
+    forgetOwed();
+    const run = owedRun();
+    const person = signedInAs();
+    const step = await tryLink(link.memberKey, () => apiClaimPhone(link.memberKey, p.proof), false);
+    // She signed out, another account came, or a newer join took over meanwhile: the late answer keeps nothing. With no
+    // account before, her own sign-in may have landed (WelcomePhone lets it go on after 20 seconds): that is still her.
+    if (step === 'again' && run === owedRun() && (person === null || person === signedInAs())) {
+      taken = { proof: p.proof, gym: p.gym };
+      loose = p.mobile ? { proof: p.proof, mobile: p.mobile, at: p.at, person: signedInAs() } : null;
+      oweWithProof({ proof: p.proof, at: p.at, link, person: signedInAs() });
+    }
+    if (step !== 'linked') {
+      console.warn('[find-gym] number link after the join refused', step);
       return;
     }
     noteFoundGym(link.memberId, link.gymName || p.gym.gymName, p.gym.pass ? null : p.gym.endsOn);
@@ -238,8 +282,10 @@ let qaFoundDone = false;
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
+ * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
+  setQaLateClaim(p.claim === 'late');
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
