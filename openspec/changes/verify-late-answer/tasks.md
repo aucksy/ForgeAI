@@ -14,7 +14,7 @@
 - [ ] 1.8 One-machine run, red on the old page and green on the new one; pictures read. Then the whole run on the commit that lands.
 
 ## 2. App (Mobile)
-- [ ] 2.1 One unit test for each of the 4 places: the first good answer lost, the second one good. No app code changes when they are green.
+- [ ] 2.1 The mobile chat does this half in R-1341: one unit test for each of the 4 places (the first good answer lost, the second one good), and the 15 minutes of a proof count from its making, not from the second answer. This change does not wait for it.
 
 ## 3. After the panel deploy
 - [ ] 3.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.

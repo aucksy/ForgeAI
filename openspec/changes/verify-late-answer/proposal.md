@@ -45,7 +45,7 @@ Good and small. Point (3) counts most: people send the message, read other chats
 ## Out of scope
 
 - The words "This took too long" in the app. They are true after this change.
-- The member app needs no new code. Its half is a test (tasks 2.1), by the mobile chat.
+- The member app: its half is R-1341, by the mobile chat (4 tests and one small repair).
 
 Nothing that users see is removed.
 
