@@ -222,6 +222,34 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t212_is('12rename', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
     '+919001212112|1|' || added || '|0 none|0|-|1');
 
+  -- 12b. As the panel does it, WITH a plan from now: the person in one save, the plan in the next. Only that person.
+  b := pg_temp.t212_app(g, 'Pari Sood', '9001212212');
+  a := pg_temp.t212_app(g, 'Omkar Sood', '9001212212');
+  perform pg_temp.t212_rec(g, 'r12c', 'Omkar Sood', '9001212212', 0);
+  perform pg_temp.t212_saved();
+  perform pg_temp.t212_plan(g, 'p12c', 'r12c', 0, 30);
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('12plan', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
+    '+919001212212|1|' || welcome || '|0 none|0|-|1');
+  -- The same in ONE save.
+  b := pg_temp.t212_app(g, 'Pari Gill', '9001212312');
+  a := pg_temp.t212_app(g, 'Omkar Gill', '9001212312');
+  perform pg_temp.t212_rec(g, 'r12d', 'Omkar Gill', '9001212312', 0);
+  perform pg_temp.t212_plan(g, 'p12d', 'r12d', 0, 30);
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('12planone', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
+    '+919001212312|1|' || welcome || '|0 none|0|-|1');
+  -- 12e. The mother asked the desk in the app; the desk puts the number of the son's record right: the son, not she.
+  perform pg_temp.t212_rec(g, 'r12e', 'Aman Bedi', '9001212913', 10);
+  perform pg_temp.t212_saved();
+  a := pg_temp.t212_app(g, 'Aman Bedi', '9001212412');
+  b := pg_temp.t212_app(g, 'Rupa Bedi', '9001212412');
+  r := public.member_ask_desk('t212-Rupa Bedi9001212412');
+  update public.crm_records set data = data || '{"phone":"9001212412"}' where gym_id = g and kind = 'member' and id = 'r12e';
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('12asked', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
+    '+919001212412|1|' || added || '|0 none|0|-|1');
+
   -- 13. Added and taken away in the same save; added as archived; another gym; a person who left; a number proved over 30
   -- days ago: nothing.
   a := pg_temp.t212_app(g, 'Ravi Sen', '9001212013');
@@ -389,12 +417,32 @@ begin
   perform pg_temp.t212_saved();
   checks := checks + 1; fails := fails || pg_temp.t212_is('30import', ((select count(*) from public.member_push_notes) - n)::text, '0');
 
-  -- 31. Nobody outside may call the two new functions.
+  -- 30b. An import in two saves, the people first. An old member of 2 years ago has the number that a stranger has today:
+  -- not linked, not told, also after the plan came. A member of this year on the same import: told when the plan came.
+  a := pg_temp.t212_app(g, 'Ravi Nath', '9001212030');
+  b := pg_temp.t212_app(g, 'Sima Nath', '9001212130');
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select g, 'member', x.id, jsonb_build_object('fullName', x.nm, 'phone', x.ph, 'createdAt', (extract(epoch from now()) * 1000)::bigint,
+           'importId', 'import-1'), 1 from (values ('r30a', 'Mohan Lal', '9001212030'), ('r30b', 'Sima Nath', '9001212130')) x(id, nm, ph);
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('30people', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b), 'none|0|-|1 none|0|-|1');
+  perform pg_temp.t212_plan(g, 'p30a', 'r30a', -760, -730);
+  perform pg_temp.t212_plan(g, 'p30b', 'r30b', -100, -10);
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('30plans', pg_temp.t212_sees(a) || ' ' || pg_temp.t212_sees(b),
+    'none|0|-|1 +919001212130|1|' || added || '|0');
+  -- 30c. Taken away again in the 30 seconds (the undo of an import): the line does not go out.
+  update public.crm_records set deleted = true where gym_id = g and kind = 'member' and id = 'r30b';
+  perform pg_temp.t212_saved();
+  checks := checks + 1; fails := fails || pg_temp.t212_is('30undo', (select count(*) from public.member_push_notes where member_id = b)::text, '0');
+
+  -- 31. Nobody outside may call the new functions.
   checks := checks + 1; fails := fails || pg_temp.t212_is('31rights',
     (select string_agg(coalesce(has_function_privilege(w, to_regprocedure(f)::oid, 'execute')::text, 'none'), ',')
        from unnest(array['anon', 'authenticated']) w,
             unnest(array['public._r1317_let_in(uuid, text, text)', 'public._r1317_saved()', 'public._r1317_plan_came(uuid, text)',
-                         'public._r1317_welcome(uuid, text)']) f), 'false,false,false,false,false,false,false,false');
+                         'public._r1317_welcome(uuid, text)', 'public._r1317_not_theirs(uuid, text, text, uuid, text)']) f),
+    'false,false,false,false,false,false,false,false,false,false');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;

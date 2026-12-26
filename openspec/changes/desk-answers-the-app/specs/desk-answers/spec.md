@@ -27,6 +27,19 @@ When a save of the desk lets in a person who waits in the app, the system SHALL 
 - **WHEN** the desk puts the number right for a person who has a running plan and a renewal that is sold already
 - **THEN** the phone says the line of "added with no plan", never "Welcome!"
 
+#### Scenario: an import with an old member's recycled number
+- **WHEN** a gym imports its list, the people in one save and their plans in the next, and a stranger waits with the number of a member whose last plan ended more than 12 months ago
+- **THEN** the stranger is not linked and gets nothing, before and after the plans came
+- **AND** a person who waits and whose own plan is not that old is linked and told when the plan came
+
+#### Scenario: taken away again at once
+- **WHEN** the desk removes or archives the record within 30 seconds
+- **THEN** the line that waited does not go out
+
+#### Scenario: two people wait with one number, and the desk sells a plan
+- **WHEN** the desk adds one of them with a plan from now, in one save or in two
+- **THEN** only that person is linked and gets "Welcome!"
+
 #### Scenario: two people wait with one number
 - **WHEN** the desk adds one of them
 - **THEN** only the person with that first name is linked and told

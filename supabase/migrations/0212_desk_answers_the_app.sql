@@ -18,18 +18,23 @@
 --     now, else "... added your number to their member list. Your membership is verified."
 --   _r1317_plan_came  The panel saves the person first and the plan in the next save. The second line waits 30 seconds, and
 --     a plan that comes in that time turns it into the "Welcome!" line: one pop-up, the same words as before this file.
+--   _r1317_not_theirs  Two people on one number: is this record NOT this app member's? One rule for all three places that let
+--     somebody in: here, 0147's _r950_joined and 0167's _r1082_number_set (both asked only for the number).
 --   triggers crm_records_r1317_added and crm_records_r1317_changed  Run when the desk's save is complete (deferred to the
 --     commit), so 0147 and 0167 answer first: they take the waiting number away, and nothing is left to do here.
---   _r1082_ask_closed (0167, with 0191's fault line)  Copied; added: a declined request with a join form tells the app member who sent it, with
---     the line of the app's own card and of the desk's WhatsApp message. Never the reason or the note.
+--   _r1082_ask_closed (0167, with 0191's fault line)  Copied; added: a declined request with a join form tells the app member
+--     who sent it, with the line of the app's own card and of the desk's WhatsApp message. Never the reason or the note.
 --
--- SAFE. No table, column, right or old answer changes. A failure is a warning only: it never stops the desk's save. A gym
---   with nobody waiting does one small look-up for each saved member or plan.
+-- SAFE. No table, column or right changes. A failure while somebody is let in is a warning only and never stops the desk's
+--   save. A gym with nobody waiting does two small look-ups for each saved member or plan.
+--   An import saves the people first and their plans later, so between the two an old member looks like a new one. A record
+--   of an import lets nobody in by itself; its plan does (0133's rule), or the app when it is opened.
 --
 -- UNDO: drop trigger crm_records_r1317_added on public.crm_records; drop trigger crm_records_r1317_changed on
 --   public.crm_records; drop function public._r1317_saved(); drop function public._r1317_let_in(uuid, text, text);
 --   drop function public._r1317_plan_came(uuid, text); drop function public._r1317_welcome(uuid, text);
---   then run 0167's _r1082_ask_closed again, with 0191's fault line in it.
+--   drop function public._r1317_not_theirs(uuid, text, text, uuid, text) after _r950_joined (0147) and
+--   _r1082_number_set, _r1082_ask_closed (0167) are run again, each with 0191's fault line in it.
 
 set lock_timeout = '3s';
 
@@ -70,11 +75,36 @@ begin
 end $$;
 revoke all on function public._r1317_welcome(uuid, text) from public, anon, authenticated;
 
+-- Two people on one number. Is this list record NOT this app member's? Yes when several people wait with the number and the
+-- first name on the record is not theirs; or when another app member already uses the record, or checks in with its old
+-- number (0167's rule). Not counted as "another": an older install of the same person that went quiet (0151's signs).
+create or replace function public._r1317_not_theirs(p_gym uuid, p_record text, p_phone10 text, p_member uuid, p_old_phone text)
+  returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select (public._first_name_key(am.name) is distinct from public._first_name_key(r.data->>'fullName')
+            and exists (select 1 from public.member_pending_phones pp join public.gym_members w on w.member_id = pp.member_id
+                         where pp.gym_id = p_gym and pp.phone = p_phone10 and pp.member_id <> am.member_id
+                           and w.gym_id = p_gym and w.left_at is null and pp.at > now() - interval '30 days'))
+        or exists (select 1 from public.gym_members o
+                    where o.gym_id = p_gym and o.left_at is null and o.member_id <> am.member_id
+                      and (o.roster_id = r.id
+                           or (p_old_phone is not null and public._norm_phone(o.checkin_phone) = p_old_phone))
+                      and not (o.joined_at < am.joined_at
+                               and coalesce(o.last_seen, o.joined_at) <= am.joined_at + interval '1 day'
+                               and public._first_name_key(o.name) = public._first_name_key(am.name)
+                               and not coalesce(r.data->'notSameAppMembers', '[]'::jsonb) ?| array[o.member_id::text, am.member_id::text]
+                               and not exists (select 1 from public.gym_member_not_twins t
+                                                where (t.older_id = o.member_id and t.newer_id = am.member_id)
+                                                   or (t.older_id = am.member_id and t.newer_id = o.member_id))))
+      from public.gym_members am, public.crm_records r
+     where am.member_id = p_member and r.gym_id = p_gym and r.kind = 'member' and r.id = p_record), true)
+$$;
+revoke all on function public._r1317_not_theirs(uuid, text, text, uuid, text) from public, anon, authenticated;
+
 create or replace function public._r1317_let_in(p_gym uuid, p_record text, p_old_phone text) returns void
   language plpgsql volatile security definer set search_path = public as $$
 declare
-  r public.crm_records; ph text; fk text; am record; gname text; hello text; note_tag text;
-  many int; named int;
+  r public.crm_records; ph text; am record; gname text; hello text; note_tag text;
   ms bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 begin
   -- The record as it stands at the end of the save.
@@ -84,41 +114,19 @@ begin
   if r.id is null then return; end if;
   ph := public._norm_phone(r.data->>'phone');
   if ph is null then return; end if;
-  fk := public._first_name_key(r.data->>'fullName');
-  select count(*), count(*) filter (where public._first_name_key(gm.name) = fk) into many, named
-    from public.member_pending_phones pp join public.gym_members gm on gm.member_id = pp.member_id
-   where pp.gym_id = p_gym and pp.phone = ph and gm.gym_id = p_gym and gm.left_at is null
-     and pp.at > now() - interval '30 days';
-  -- Nobody waits with this number; or several do and the name fits none of them: nobody can say who it is.
-  if many = 0 or (many > 1 and named = 0) then return; end if;
   -- The claim rule (0133): an old record without a new plan lets nobody in.
   if not coalesce(public._claim_recent_ok(r), false) then return; end if;
   select coalesce(nullif(btrim(name), ''), 'Your gym') into gname from public.gyms where gym_id = p_gym;
   hello := case when p_old_phone is null then public._r1317_welcome(p_gym, r.id) end;
 
-  for am in select gm.member_id, gm.name, gm.joined_at from public.member_pending_phones pp
+  for am in select gm.member_id, gm.name from public.member_pending_phones pp
               join public.gym_members gm on gm.member_id = pp.member_id
              where pp.gym_id = p_gym and pp.phone = ph and gm.gym_id = p_gym and gm.left_at is null
                and pp.at > now() - interval '30 days'
-               and (named = 0 or public._first_name_key(gm.name) = fk)
              order by gm.joined_at desc, gm.member_id loop
     begin
       if public._sure_roster(p_gym, ph, am.name, true) is distinct from r.id then continue; end if;
-      -- Another app member already uses this record, or checks in with its old number (0167's rule): the desk decides.
-      -- Not counted: the same person's older install that went quiet (0151's rule; the link joins the two).
-      if exists (select 1 from public.gym_members o
-                  where o.gym_id = p_gym and o.left_at is null and o.member_id <> am.member_id
-                    and (o.roster_id = r.id
-                         or (p_old_phone is not null and public._norm_phone(o.checkin_phone) = p_old_phone))
-                    and not (o.joined_at < am.joined_at
-                             and coalesce(o.last_seen, o.joined_at) <= am.joined_at + interval '1 day'
-                             and public._first_name_key(o.name) = public._first_name_key(am.name)
-                             and not coalesce(r.data->'notSameAppMembers', '[]'::jsonb) ?| array[o.member_id::text, am.member_id::text]
-                             and not exists (select 1 from public.gym_member_not_twins t
-                                              where (t.older_id = o.member_id and t.newer_id = am.member_id)
-                                                 or (t.older_id = am.member_id and t.newer_id = o.member_id)))) then
-        continue;
-      end if;
+      if public._r1317_not_theirs(p_gym, r.id, ph, am.member_id, p_old_phone) then continue; end if;
       perform public._r950_link(am.member_id, p_gym, ph);
       note_tag := 'let_in:' || am.member_id::text || ':' || ms;
       perform public._push_note(p_gym, am.member_id, case when hello is null then 'desk_added' else 'joined' end,
@@ -137,6 +145,24 @@ exception when others then
   perform public._fault('_r1317_let_in', sqlstate); raise warning 'R-1317 let in: %', sqlerrm;
 end $$;
 revoke all on function public._r1317_let_in(uuid, text, text) from public, anon, authenticated;
+
+-- 0147's first plan and 0167's number change asked only for the number: the second person who waits with it was let in as
+-- the first one. Both get the same question. The live text is changed, so 0191's fault lines stay.
+do $mig$
+declare d text; f record; k int;
+begin
+  for f in select * from (values
+      ('_r950_joined', 'if public._sure_roster(new.gym_id, ph, am.name, true) is distinct from r.id then continue; end if;',
+       'if public._r1317_not_theirs(new.gym_id, r.id, ph, am.member_id, null) then continue; end if;'),
+      ('_r1082_number_set', 'if public._sure_roster(new.gym_id, ph, am.name, true) is distinct from new.id then continue; end if;',
+       'if public._r1317_not_theirs(new.gym_id, new.id, ph, am.member_id, oldph) then continue; end if;')) as x(fn, old_text, more) loop
+    d := pg_get_functiondef(to_regprocedure('public.' || f.fn || '()'));
+    if position('_r1317_not_theirs' in d) > 0 then continue; end if;
+    k := (length(d) - length(replace(d, f.old_text, ''))) / length(f.old_text);
+    if k <> 1 then raise exception '0212: % has the line % times, not once', f.fn, k; end if;
+    execute replace(d, f.old_text, f.old_text || E'\n      ' || f.more);
+  end loop;
+end $mig$;
 
 -- A plan was sold to somebody whom the save before let in: the line that still waits becomes "Welcome!".
 create or replace function public._r1317_plan_came(p_gym uuid, p_record text) returns void
@@ -160,10 +186,25 @@ create or replace function public._r1317_saved() returns trigger
   language plpgsql volatile security definer set search_path = public as $$
 declare was text; is_now text;
 begin
-  if new.deleted then return null; end if;
+  if new.deleted or (new.kind = 'member' and coalesce(new.data->>'archived', 'false') = 'true') then
+    -- Taken away again before the line went out (the undo of an import): the line goes too.
+    if new.kind = 'member' and tg_op = 'UPDATE' then
+      begin
+        delete from public.member_push_notes n using public.gym_members gm
+         where n.gym_id = new.gym_id and n.done_at is null and n.kind = 'desk_added' and n.tag like 'let_in:%'
+           and gm.member_id = n.member_id and gm.gym_id = new.gym_id and gm.roster_id = new.id;
+      exception when others then
+        perform public._fault('_r1317_saved', sqlstate); raise warning 'R-1317 waiting line: %', sqlerrm;
+      end;
+    end if;
+    return null;
+  end if;
+  -- A person of an import, without their plans yet: see SAFE at the top.
+  if tg_op = 'INSERT' and new.kind = 'member' and coalesce(new.data->>'importId', '') <> '' then return null; end if;
   if new.kind = 'membership' and coalesce(new.data->>'memberId', '') <> ''
-     and exists (select 1 from public.member_push_notes n
-                  where n.done_at is null and n.gym_id = new.gym_id and n.kind = 'desk_added' and n.tag like 'let_in:%') then
+     and exists (select 1 from public.member_push_notes n join public.gym_members gm on gm.member_id = n.member_id
+                  where n.done_at is null and n.gym_id = new.gym_id and n.kind = 'desk_added' and n.tag like 'let_in:%'
+                    and gm.roster_id = new.data->>'memberId') then
     perform public._r1317_plan_came(new.gym_id, new.data->>'memberId');
   end if;
   if not exists (select 1 from public.member_pending_phones pp
