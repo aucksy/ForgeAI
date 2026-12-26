@@ -40,6 +40,7 @@ import { isOffline } from '../signFirst';
 import { tapQuestions } from '../tapQuestions';
 import { backWords, type WelcomeBack } from '../welcomeBack';
 import { verifyNumber } from '@/shop/verifyMembership';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { VerifyTapButton } from './VerifyTapButton';
 import { TextLink } from './WelcomeParts';
@@ -317,6 +318,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
   // join-one-journey B3: the verified look too: a refused or offline join comes back to it with the engine's words.
   const shownError = error ?? storeError;
+  useBackOnline(shownError, () => {
+    setError(null);
+    useGymFirst.setState({ error: null });
+  });
 
   const join = async (): Promise<void> => {
     if (working.current || wait || look.state !== 'found') return;
@@ -342,7 +347,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
       const asked = await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);
       if (asked.kind === 'closed') return;
       if (asked.kind === 'words') return setError(asked.words);
-      setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));
+      setOpens(!verified && !keep?.joined && joinAsksWhatsApp(code, number));
       if (verified) {
         const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);
         if (words) setError(words);

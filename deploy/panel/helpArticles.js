@@ -124,7 +124,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
       '3. Send the reference number. The page shows "Waiting for confirmation", and then the date that your plan is paid until. ' +
-      'If MettleUp could not confirm it, the page says why, and you can send the details again. ' +
+      'If MettleUp could not confirm it, the page says why, and you can send it again. ' +
       'An extra branch pays half. Open each branch to pay for it.',
     screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
   },

@@ -587,7 +587,7 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
 test('R-513 invite page /j/: "Become a member" opens the join page', async ({ page }) => {
   await servePage(page, GYM);
   await page.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(page.locator('#become-wrap')).toBeVisible();
+  await see(page.locator('#become-wrap'));
   await expect(page.locator('#become')).toHaveAttribute('href', '/m/QA0002');
   await expect(page.locator('#become-wrap')).toContainText('Not a member yet?');
   await page.locator('#become-wrap').scrollIntoViewIfNeeded();
@@ -597,7 +597,7 @@ test('R-513 invite page /j/: "Become a member" opens the join page', async ({ pa
 test('R-1328 invite page /j/: a gym with only a free trial shows "Become a member"; one with no plan and no trial does not', async ({ page }) => {
   await servePage(page, { ...GYM, plans: [], trial: { days: 3 } });
   await page.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(page.locator('#become-wrap')).toBeVisible();
+  await see(page.locator('#become-wrap'));
   const other = await page.context().newPage();
   await servePage(other, { ...GYM, plans: [] });
   await other.goto('https://app.mettleup.fit/j/QA0002');
@@ -639,7 +639,7 @@ test('R-1328 join page and gym link page, phone, dark: with a green, a black or 
     expect(await wordContrast(p.locator('#change')), `join page, ${name}`).toBeGreaterThanOrEqual(4.5);
     await shot(p, `r1328-dark-link-${name}-phone`);
     await p.goto('https://app.mettleup.fit/j/QA0002');
-    await expect(p.locator('#become')).toBeVisible();
+    await see(p.locator('#become'));
     expect(await wordContrast(p.locator('#become')), `gym link page, ${name}`).toBeGreaterThanOrEqual(4.5);
     await p.locator('#become').scrollIntoViewIfNeeded();
     await shot(p, `r1328-dark-gym-link-${name}-phone`);

@@ -17,6 +17,18 @@
 - [ ] 1.6 Finish the family table: qa-autostart.yml, ci.yml, quick check, nightly
 - [ ] 1.7 Fresh-eyes review done (review.md, 13 finds). Repairs and tests are written, NOT RUN: run test_only_red.py,
       test_land.py, test_flows_gate.py one at a time, mend, commit part A. Then land; read the first real repair in the robot's summary
+- [x] 1.11 `scripts/ci/phone_gate.py` landing_runs, lane_runs, judge_ios: the whole round of a landing is a base round of the
+      release check, when its commit is an ancestor of the release commit; what changed after it runs again. MAIN decided
+      it in the night of 26 Dec 2026: a robot paper moved main while bafd26af6 was in its round, so the commit that lands
+      is a join on top of the tested one, and the check would ask for one more whole round (about 2.5 hours) of the same
+      app. Proof: test_phone_gate.py, 3 tests of Verdict and 1 of IosVerdict, red on the old code
+- [x] 1.13 `scripts/ci/phone_gate.py` other_lines: finds 25 to 28 of review.md. Proof: test_phone_gate.py, 3 new tests, red
+      on the old code. It lands with 1.11, before the release tag of 0.87.0
+- [x] 1.14 `scripts/ci/phone_gate.py` CHECK_ITSELF, is_round_paperwork_path, paperwork_heads: this change lands on top of
+      9d3bb1607, whose full round of 26 Dec 2026 ran on try/release-087; without this rule the change would drop that
+      round. Proof: test_phone_gate.py, 2 tests of G5Review, the first red on the old code
+- [x] 1.15 `scripts/ci/card_ready.py` PAGE_IS_OFF: R-1112 changed words in the test of "Muscles ready", a page that is
+      switched off (R-372). Proof: test_release_items.py, test_the_flow_of_a_switched_off_page_is_no_lost_test
 ## 2. Part B (R-1294), own commit, not started
 - [x] 2.1 openspec/config.yaml, operations.apply.guidance: "Fix by family - find every other place with the same cause and
       fix it in the same change." becomes the sister-places line of the brief

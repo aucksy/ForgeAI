@@ -29,7 +29,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
-import { ACCOUNT_WORDS } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, welcomeRefusal } from '@/cloud/accountWords';
 import { RestoredUntidyError, shownBackupError } from '@/cloud/backupWords';
 import { isDriveConfigured, peekNewestDriveBackup, signOutDrive, type DriveBackupFile } from '@/cloud/drive';
 import { refreshAfterRestore } from '@/components/settings/BackupFilePanels';
@@ -45,6 +45,7 @@ import { color, space, type } from '@/theme/tokens';
 
 import { useOnboarding } from '../store/onboardingStore';
 import { foundBackupLine, replaceBody, RESTORED_NO_PROFILE, START_WORDS, welcomeGoogleShown, welcomeRestoreOutcome } from '../welcomeStart';
+import { EraseForAnother } from './EraseForAnother';
 import { GoogleG, OrangePill, OutlinePill } from './WelcomeParts';
 
 type Phase =
@@ -72,6 +73,7 @@ export function WelcomeGoogle({
   onContinue,
   small,
   agreement: sharedAgreement,
+  backupOnly = false,
 }: {
   /**
    * F203: "Continue with your phone number" is the welcome's one orange button, so Google's sits under it as an
@@ -94,6 +96,8 @@ export function WelcomeGoogle({
    * who ticked the lower box to tick the box). Omitted = this part's own box.
    */
   agreement?: TermsAgreement;
+  /** R-1296: the member joined her gym here a moment ago (WelcomePhone's backupOnly): no erase link, it would take that too. */
+  backupOnly?: boolean;
 }) {
   const configured = useAccount((s) => s.configured);
   const inGym = useGymShop((s) => s.link != null);
@@ -113,6 +117,8 @@ export function WelcomeGoogle({
     setLineNow(l);
   };
   const [error, setError] = useState<string | null>(null);
+  /** R-1296: refused, because this phone holds another person's workouts (or only data): the erase link shows. */
+  const [refused, setRefused] = useState<{ noWorkouts: boolean } | null>(null);
   const [askReplace, setAskReplace] = useState(false);
   // D7: 18 or older + the terms, ticked before Google's sign-in (remembered once given).
   const ownAgreement = useTermsAgreement();
@@ -142,7 +148,9 @@ export function WelcomeGoogle({
     if (r.kind === 'cancelled') return;
     if (r.kind === 'error') {
       thud();
-      setError(r.words);
+      const canErase = r.refused === true && !backupOnly;
+      setRefused(canErase ? { noWorkouts: r.noWorkouts === true } : null);
+      setError(canErase ? welcomeRefusal(r.noWorkouts === true) : r.words);
       return;
     }
     // D34: this older path has no welcome-back screen: the app opens as before.
@@ -177,6 +185,7 @@ export function WelcomeGoogle({
     if (working || inFlight.current) return;
     inFlight.current = true;
     setError(null);
+    setRefused(null);
     setLine(null);
     try {
       const notAgreed = await agreement.check();
@@ -316,6 +325,16 @@ export function WelcomeGoogle({
       ) : null}
       {phase.kind === 'signedIn' ? <OrangePill label={START_WORDS.next} onPress={onContinue} /> : null}
       <InlineError message={error} />
+      {refused && error ? (
+        <EraseForAnother
+          noWorkouts={refused.noWorkouts}
+          onErased={() => {
+            setRefused(null);
+            setError(null);
+          }}
+          onFailed={setError}
+        />
+      ) : null}
 
       <ConfirmSheet
         visible={askReplace}

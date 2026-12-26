@@ -26,6 +26,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
+import { useBackOnline } from './useBackOnline';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -80,6 +81,7 @@ export function VerifyMembership({
   const start = useGymFirst((s) => s.start);
   const error = useGymFirst((s) => s.error);
   const openedAt = useGymFirst((s) => s.openedAt);
+  useBackOnline(error, () => useGymFirst.setState({ error: null }));
   const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp. Only for what is drawn.
   const shownStep = here ? 'form' : step;

@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { fixClock, runClock } from './support.mjs';
+import { fixClock, runClock, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -173,13 +173,13 @@ test('L2 offline while checking: no red error, after 20 seconds "no internet" (R
   await expectChecking(page);
   await runClock(page, 21_000);
   await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
-  await expect(page.locator('#wa-open')).toBeVisible();
+  await see(page.locator('#wa-open'));
   // Back online and the message has arrived: the next ask (every 2.5 s) checks the number.
   net.offline = false;
   net.answer = 'verified';
   await runClock(page, 3_000);
   await expect(page.locator('#wa')).toBeHidden();
-  await expect(page.locator('#checked')).toBeVisible();
+  await see(page.locator('#checked'));
   // The slow line stays only inside the hidden box (the box redraws it before it shows again): nobody sees it.
   await expect(page.getByText(EN.slowTitle)).toBeHidden();
   await shot(page, 'phone-5-back-online-checked');
@@ -196,7 +196,7 @@ test('L2b (R-1328) the 10 minutes end with no internet: back online the page ask
   net.offline = false;
   net.answer = 'verified';
   await page.context().setOffline(false);
-  await expect(page.locator('#checked')).toBeVisible();
+  await see(page.locator('#checked'));
   await expect(page.locator('#phone-err')).toBeHidden();
   expect(net.errors).toEqual([]);
 });

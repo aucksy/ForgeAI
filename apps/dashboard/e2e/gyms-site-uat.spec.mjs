@@ -283,7 +283,7 @@ test('G6 R-1237: the member website names TestFlight on an iPhone only (R-1325; 
     // R-1328: what is only true on an Android phone is not on an iPhone (the lines, and "Get it on Google Play" with its steps).
     const androidOnly = page.locator('.android-only');
     await expect(androidOnly).toHaveCount(9);
-    for (const a of await androidOnly.all()) await (phone === 'android' ? expect(a).toBeVisible() : expect(a).toBeHidden());
+    for (const a of await androidOnly.all()) await (phone === 'android' ? see(a) : expect(a).toBeHidden());
     if (phone === 'android') {
       await expect(notes.first()).toBeHidden();
       await expect(page.locator('.iphone-only')).toBeHidden();
