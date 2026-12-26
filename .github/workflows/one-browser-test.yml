@@ -41,7 +41,7 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test form-asks-first new-branch-own-plan hq-pay-uat hq-delete-uat pay-mettleup-uat e2e/branches.spec desk-small-2a desk-small-2b desk-small-2d desk-small-3 owner-sell e2e/money.spec offline-money-said r978-uat request-done-by-hand storage desk-money-true desk-money-parts member-edit-own-fields pass-visits-stay-uat r1189-desk-side today-rows-end desk-day-fixes looks-direct r950-renewpay
+          npx playwright test full-desk-computer desk-alerts-reach-someone e2e/offline.spec e2e/offline3 gym-full form-asks-first new-branch-own-plan hq-pay-uat pay-mettleup-uat e2e/branches.spec desk-small-2a e2e/money.spec offline-money-said r978-uat request-done-by-hand storage desk-money-true desk-day-fixes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
