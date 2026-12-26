@@ -1,0 +1,47 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the type check, the unit tests and the browser files that one change of the
+# gym panel touches, on one machine, before a full run.
+on:
+  push:
+    branches: ['check/try/panel-two']
+
+permissions:
+  contents: read
+
+jobs:
+  one:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Unit tests of the panel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm test
+      - name: The browser files of this change
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test looks-direct pagechat-uat r950-renewpay-uat webpage-uat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-two-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
