@@ -151,7 +151,7 @@
      "why": "the Visits page, where the desk works, says \"In by location\"; a tap makes no second visit, the one visit becomes the desk's"
     },
     {
-     "screen": "Gym panel: Visits, a person in the search",
+     "screen": "Gym panel: Visits",
      "what": "With \"No membership\" on a phone, the row was 8 dots wider than the search box",
      "status": "fixed",
      "fix": "smaller gaps and a row that cannot grow; the screen test measures it"
