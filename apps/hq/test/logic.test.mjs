@@ -103,6 +103,8 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
     assert.ok(!/[A-Z]{2,}_/.test(errorWords(code)), `${code} words must not show a code`);
   }
   assert.equal(errorWords('relation does not exist'), 'Something went wrong. Try again, or tell Claude.');
+  // R-1254: this note stays for tax after the gym is deleted, so HQ asks for no names in it.
+  assert.match(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /field\('Note', why, 'Written in the log\. No names, please\.'\),\s*action\('Add AI credits'/);
   assert.equal(actionWords('support_view'), 'Looked at a gym’s records (support access)');
   assert.equal(actionWords('remove_robot_gyms'), 'Deleted fake gyms made by our test robots');
   assert.equal(actionWords('something_new'), 'something_new');

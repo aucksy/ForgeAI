@@ -5,6 +5,7 @@
 //  1. The gym is deleted and rows are left in the web database: the words say so; after the page loads again, the card
 //     "Not finished" and "Finish the delete" end it.
 //  2. The web database cannot be looked at: the page says so, and the request itself still stands there.
+//  3. The sign-in is older than 15 minutes: HQ asks for a new sign-in and comes back to this page; nothing is deleted.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
@@ -100,4 +101,18 @@ test('R-1254 HQ cannot look in the web database: the page says so and the reques
   await see(press(page));
   await expect(page.getByRole('heading', { name: /^Not finished/ })).toHaveCount(0);
   await shot(page, '05-could-not-look');
+});
+
+test('R-1254 HQ signed in too long ago: the words ask for a new sign-in, the button comes back here, and the request still stands there', async ({ page }) => {
+  await openDeletes(page, { requests: [REQUEST], webLeft: [] }, [[401, { error: 'FRESH' }]]);
+  page.on('dialog', (d) => void d.accept());
+  await see(press(page));
+  await card(page).getByPlaceholder('Type the gym code').fill('TEST01');
+  await press(page).click();
+  await see(card(page).getByText('For this, sign in again first (it must be within the last 15 minutes).', { exact: true }));
+  const again = card(page).getByRole('link', { name: 'Sign in again' });
+  await see(again);
+  await expect(again).toHaveAttribute('href', `/auth/login?fresh=1&back=${encodeURIComponent('/#deletes')}`);
+  await expect(press(page)).toBeEnabled();
+  await shot(page, '06-sign-in-again');
 });

@@ -338,9 +338,23 @@ export async function getLead(db, id) {
   return db.prepare('SELECT id, at, phone, gym, city, status, note FROM leads WHERE id = ?').bind(id).first();
 }
 
+const NOTE_MAX = 500;
+
+/** PURE. R-1254: the marks "Gym made in HQ: <code>" of a form's old and new note always stay, also when the team empties the note
+ *  or a full note has no room: the gym delete finds the form only by them. A note with every mark in it stays as typed. */
+export function keepMarks(before, note) {
+  const typed = String(note ?? '');
+  const marks = [...new Set(`${before ?? ''} ${typed}`.match(new RegExp(`${MADE_NOTE}[A-Z0-9]{6}`, 'g')) ?? [])];
+  if (marks.every((m) => typed.slice(0, NOTE_MAX).includes(m))) return typed.slice(0, NOTE_MAX);
+  const tail = marks.join(' | ');
+  const own = typed.split(' | ').filter((part) => !marks.includes(part.trim())).join(' | ').slice(0, Math.max(0, NOTE_MAX - tail.length - 3)).trim();
+  return own ? `${own} | ${tail}` : tail;
+}
+
 export async function setLeadStatus(db, id, status, note) {
   if (!Number.isInteger(id) || id < 1 || !LEAD_STATUS.includes(status)) return false;
-  const r = await db.prepare('UPDATE leads SET status = ?, note = ? WHERE id = ?').bind(status, String(note ?? '').slice(0, 500), id).run();
+  const was = await db.prepare('SELECT note FROM leads WHERE id = ?').bind(id).first();
+  const r = await db.prepare('UPDATE leads SET status = ?, note = ? WHERE id = ?').bind(status, keepMarks(was?.note, note), id).run();
   return Boolean(r && r.meta && r.meta.changes);
 }
 
