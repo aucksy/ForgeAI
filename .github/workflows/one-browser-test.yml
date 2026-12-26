@@ -4,7 +4,7 @@ name: One browser test (try-out)
 # gym panel touches, on one machine, before a full run.
 on:
   push:
-    branches: ['check/try/desk-pictures-fix']
+    branches: ['check/try/desk-pictures-fix2']
 
 permissions:
   contents: read
