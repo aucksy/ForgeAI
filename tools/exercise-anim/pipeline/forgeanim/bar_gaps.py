@@ -1007,6 +1007,8 @@ def push_checks(rows, start, end, jump, up, down, move):
         C += [("toes do not move (m)", move_("toe_at"), move_("toe_at") < .002), ("skin of the toes on the floor or bench, least / most (m)", *inn("toe_low", -.004, .003)), ("legs straight, knee bend (deg)", *inn("leg_bend", 1, 10)), ("legs free of the floor, nearest (m)", mn("leg_low"), mn("leg_low") > .03)]
     if "bench_free" in rows[0]:
         C.append(("body free of the bench, nearest (m)", mn("bench_free"), mn("bench_free") > .015))
+    if any("cloth_low" in r for r in rows):   # the shorts stand off the skin: they may lie on the floor, not go through it
+        C.append(("shorts over the floor, lowest (m)", mn("cloth_low"), mn("cloth_low") > -.003))
     if any("shoe" in r for r in rows):
         C.append(("lowest point of the shoes over the floor or bench, least / most (m)", *inn("shoe", *((.03, 9.) if knee else (-.008, .008)))))
     return C
