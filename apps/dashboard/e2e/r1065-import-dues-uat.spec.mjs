@@ -57,7 +57,7 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(page.getByTestId('r1065-question')).toContainText(QUESTION);
   await expect(money).toContainText('Marked paid by your answer: ₹10,500.');
   await expect(money).toContainText('This import adds no dues.');
-  await expect(page.getByTestId('r1065-see-who')).toHaveCount(0);
+  await expect(page.getByTestId('see-who-r1065')).toHaveCount(0);
   await expectFitsPhone(page, 'on the import review, paid');
   await shots(page, 'r1065-phone-1-paid');
 
@@ -67,11 +67,11 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(money).toContainText('Booked, not started: ₹1,500.');
   await expect(money).not.toContainText('Marked paid');
   await expect(main).toContainText('Plans that ended more than 30 days ago are not counted as owed.');
-  await expect(page.getByTestId('r1065-see-who')).toHaveText('See who');
-  await page.getByTestId('r1065-see-who').tap();
-  const who = page.getByTestId('r1065-who');
+  await expect(page.getByTestId('see-who-r1065')).toHaveText('See who');
+  await page.getByTestId('see-who-r1065').tap();
+  const who = page.getByTestId('who-r1065');
   await expect(who.getByRole('listitem')).toHaveCount(3);
-  await expect(page.getByTestId('r1065-show-all')).toHaveCount(0);
+  await expect(page.getByTestId('show-all-r1065')).toHaveCount(0);
   await expect(who).toContainText('Bala Iyer');
   await expect(who).not.toContainText('Chetan Rao');
   await expectFitsPhone(page, 'on the import review, owing');
@@ -108,16 +108,16 @@ test('R-1065 on a phone: a long list of who owes opens in full with "Show all", 
   await chooseFile(page, csv);
   await page.getByTestId('tile-r1065-paid-owe').tap();
   await expect(page.getByTestId('r1065-money')).toContainText('This import adds ₹90,000 in dues for 60 members.');
-  const names = page.getByTestId('r1065-who').getByRole('listitem');
-  await page.getByTestId('r1065-see-who').tap();
+  const names = page.getByTestId('who-r1065').getByRole('listitem');
+  await page.getByTestId('see-who-r1065').tap();
   await expect(names).toHaveCount(20);
-  await expect(page.getByTestId('r1065-show-all')).toHaveText('Show all 60');
-  await page.getByTestId('r1065-show-all').tap();
+  await expect(page.getByTestId('show-all-r1065')).toHaveText('Show all 60');
+  await page.getByTestId('show-all-r1065').tap();
   await expect(names).toHaveCount(COUNT);
-  await expect(page.getByTestId('r1065-show-all')).toHaveCount(0);
+  await expect(page.getByTestId('show-all-r1065')).toHaveCount(0);
   await expectFitsPhone(page, 'on the import review, every name open');
-  await expect(page.getByTestId('r1065-see-who')).toHaveText('Hide who');
-  await page.getByTestId('r1065-see-who').tap();
+  await expect(page.getByTestId('see-who-r1065')).toHaveText('Hide who');
+  await page.getByTestId('see-who-r1065').tap();
   await expect(names).toHaveCount(0);
 });
 
@@ -203,8 +203,8 @@ test('R-1065 on a phone: a newer file with another balance is said before Add, a
   await chooseFile(page, await file('newer.csv', '6000,0'));
   await see(page.getByTestId('other-balance-undo'));
   await expect(page.getByTestId('other-balance-undo')).toHaveText(LINE);
-  await page.getByTestId('other-balance-see-who').tap();
-  await expect(page.getByTestId('other-balance-who')).toContainText('In this file: ₹0 · In MettleUp: ₹4,000');
+  await page.getByTestId('see-who-other-balance').tap();
+  await expect(page.getByTestId('who-other-balance')).toContainText('In this file: ₹0 · In MettleUp: ₹4,000');
   await expectFitsPhone(page, 'on the import review, another balance');
   await page.screenshot({ path: `${DIR}/r1065-phone-6-other-balance.png`, fullPage: true });
   await main.getByRole('button', { name: 'Add 1 plan and payment' }).tap();

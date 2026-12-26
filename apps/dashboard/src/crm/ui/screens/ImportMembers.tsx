@@ -1859,11 +1859,11 @@ function SeeWho({ id, rows: inOrder }: { id: string; rows: readonly WhoRow[] }) 
   const rows = all ? inOrder : inOrder.slice(0, SHOW_OWING);
   return (
     <div style={{ marginTop: space.sm, maxWidth: 560 }}>
-      <Button variant="ghost" data-testid={`${id}-see-who`} onClick={() => setOpen(!open)}>
+      <Button variant="ghost" data-testid={`see-who-${id}`} onClick={() => setOpen(!open)}>
         {open ? 'Hide who' : 'See who'}
       </Button>
       {open && (
-        <ul data-testid={`${id}-who`} style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0 }}>
+        <ul data-testid={`who-${id}`} style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0 }}>
           {rows.map((o, i) => (
             <li key={i} style={{ borderTop: `1px solid ${color.border}`, padding: `${space.sm}px 0`, display: 'flex', gap: space.md, alignItems: 'baseline', fontFamily: font.body, fontSize: 14, color: color.ink }}>
               <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -1876,7 +1876,7 @@ function SeeWho({ id, rows: inOrder }: { id: string; rows: readonly WhoRow[] }) 
         </ul>
       )}
       {open && !all && inOrder.length > rows.length && (
-        <Button variant="ghost" data-testid={`${id}-show-all`} onClick={() => setAll(true)}>{`Show all ${inOrder.length}`}</Button>
+        <Button variant="ghost" data-testid={`show-all-${id}`} onClick={() => setAll(true)}>{`Show all ${inOrder.length}`}</Button>
       )}
     </div>
   );

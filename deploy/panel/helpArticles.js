@@ -257,7 +257,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
       'More sheets? Pick one under "Sheet". ' +
       '3. Under "Which column is which", check the columns. Name and mobile number are needed. ' +
-      '4. Under "Check the list", see which rows will be added or have problems. "Plans and payments" says how much they owe. If it asks "Have they paid?", pick the true answer. ' +
+      '4. Under "Check the list", see which rows will be added or have problems, and how much these members owe. If the page asks who has paid, pick the true answer. ' +
       '5. Tap the "Add ... members" button. ' +
       'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
