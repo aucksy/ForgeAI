@@ -6,11 +6,17 @@
 //      continue" the panel opens and is never asked again. The front desk is never asked.
 // J72: a server without 0033 asks nothing (the older journeys' world).
 // J74: the data agreement link opens its own page (#59).
+// J76 (R-1252): the page closed before the accept saves nothing and asks again; a second owner is not asked after the first.
 // J75 (R-445, D3, 10 Nov 2026): a gym that accepted the 24 Oct 2026 version is asked once more, told why.
+import { readFileSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-import { SIGN_IN_CODE, expectFitsPhone, fillNewPin, open, openApp, typeSignIn, openSettings, closeGymReady } from './support.mjs';
+import { SIGN_IN_CODE, expectFitsPhone, fillNewPin, open, openApp, secondPhone, see, signIn, typeSignIn, openSettings, closeGymReady } from './support.mjs';
 
+// The one constant of the version (R-1252): the words and dates below follow it.
+const VERSION = /TERMS_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/crm/auth/terms.ts', import.meta.url), 'utf8'))[1];
+const DAY = new Date(`${VERSION}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const BOX = /I agree to the MettleUp terms and the data agreement/;
 
 test('J70 Create my gym: the terms box must be ticked, and the acceptance is kept', async ({ page }) => {
@@ -36,12 +42,12 @@ test('J70 Create my gym: the terms box must be ticked, and the acceptance is kep
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await closeGymReady(page);
   const made = server.log.find((c) => c.fn === 'gym_create_online');
-  expect(made.args.p_terms_version).toBe('2026-12-12');
+  expect(made.args.p_terms_version).toBe(VERSION);
   // Not asked again: the box at "Create my gym" was the acceptance.
   await expect(page.getByText('Before you go on')).toHaveCount(0);
 
   await openSettings(page, 'Sign-in & data');
-  await expect(page.getByRole('main')).toContainText('You accepted the terms on 17 Oct 2026 (version 2026-12-12).');
+  await expect(page.getByRole('main')).toContainText(`You accepted the terms on 17 Oct 2026 (version ${VERSION}).`);
 });
 
 test('J71 an existing gym: the owner is asked once at sign-in; the desk never', async ({ page }) => {
@@ -59,14 +65,14 @@ test('J71 an existing gym: the owner is asked once at sign-in; the desk never', 
   await page.getByRole('checkbox', { name: BOX }).check();
   await page.getByRole('button', { name: 'Agree and continue' }).tap();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  expect(server.terms).toMatchObject({ version: '2026-12-12', by: 'Ramesh Sharma', how: 'sign_in' });
+  expect(server.terms).toMatchObject({ version: VERSION, by: 'Ramesh Sharma', how: 'sign_in' });
 
   // Opening the app again: not asked again.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Before you go on')).toHaveCount(0);
   await openSettings(page, 'Sign-in & data');
-  await expect(page.getByRole('main')).toContainText('You accepted the terms on 17 Oct 2026 (version 2026-12-12).');
+  await expect(page.getByRole('main')).toContainText(`You accepted the terms on 17 Oct 2026 (version ${VERSION}).`);
 });
 
 test('J71b the front desk is never asked, even before the owner accepted', async ({ page }) => {
@@ -116,7 +122,7 @@ test('J74 the data agreement link opens its own page with the version the box re
   const res = await page.goto('/data-agreement.html');
   expect(res?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('MettleUp data agreement for gyms');
-  await expect(page.locator('main')).toContainText('Version 2026-12-12.');
+  await expect(page.locator('main')).toContainText(`Version ${VERSION}.`);
   await expect(page.locator('#root')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/privacy.html');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -134,15 +140,42 @@ test('J75 a gym that accepted the old version is asked once more, and told why; 
 
   await expect(page.getByRole('heading', { name: 'Before you go on' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('main')).toContainText(
-    'We updated the MettleUp data agreement on 12 Dec 2026: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.',
+    `We updated the MettleUp terms and the data agreement on ${DAY}. They correct two things: who can reach your gym's records for work on our servers, and which records you can download. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.`,
   );
   await expect(page.getByRole('main')).not.toContainText('You do this once.');
   await expectFitsPhone(page, 'on the updated terms card');
   await page.getByRole('checkbox', { name: BOX }).check();
   await page.getByRole('button', { name: 'Agree and continue' }).tap();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  expect(server.terms).toMatchObject({ version: '2026-12-12', by: 'Ramesh Sharma', how: 'sign_in' });
+  expect(server.terms).toMatchObject({ version: VERSION, by: 'Ramesh Sharma', how: 'sign_in' });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Before you go on')).toHaveCount(0);
+});
+
+test('J76 the page is closed before the accept: nothing is saved, and it asks again; a second owner is not asked after the first', async ({ page, browser }) => {
+  const server = await openApp(page);
+  server.termsServer = true;
+  server.gym.name = 'Shakti Gym';
+  const old = { version: '2026-10-24', at: '2026-10-24T06:30:00Z', by: 'Ramesh Sharma', how: 'create' };
+  server.terms = { ...old };
+  server.addPerson({ name: 'Ramesh Sharma', phone: '9829012345', role: 'owner', code: SIGN_IN_CODE });
+  server.addPerson({ name: 'Meena Sharma', phone: '9829067890', role: 'owner', code: SIGN_IN_CODE });
+  await typeSignIn(page, '98290 12345', SIGN_IN_CODE);
+  const ask = page.getByRole('heading', { name: 'Before you go on' });
+  await see(ask, { timeout: 15_000 });
+  await page.getByRole('checkbox', { name: BOX }).check();
+  await page.reload();
+  await see(ask, { timeout: 15_000 });
+  await expect(page.getByRole('checkbox', { name: BOX })).not.toBeChecked();
+  expect(server.calls).not.toContain('owner_accept_terms');
+  expect(server.terms).toEqual(old);
+
+  await page.getByRole('checkbox', { name: BOX }).check();
+  await page.getByRole('button', { name: 'Agree and continue' }).tap();
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  const second = await secondPhone(browser, server);
+  await signIn(second, '98290 67890');
+  await expect(second.getByText('Before you go on')).toHaveCount(0);
+  expect(server.calls.filter((fn) => fn === 'owner_accept_terms')).toHaveLength(1);
 });

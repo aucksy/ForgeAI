@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../../auth/AuthProvider';
+import { t } from '../../lang/lang';
 import { formatINR } from '../../logic/money';
 import {
   PLAN_NAMES,
@@ -64,7 +65,7 @@ export function PayMettleUpCard() {
   return (
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>Your MettleUp plan</SectionTitle>
-      <p style={quiet}>Pay for MettleUp by UPI or bank transfer, and see when your payment is confirmed.</p>
+      <p style={quiet}>{t('See your MettleUp plan and how to pay for it.')}</p>
       <div style={{ marginTop: space.lg, display: 'flex', alignItems: 'center', gap: space.sm }}>
         <Button variant="ghost" needsInternet onClick={() => navigate('/settings/mettleup')}>
           Pay MettleUp
@@ -152,7 +153,7 @@ export function PayMettleUpScreen() {
   const header = (
     <PageHeader
       title="Pay MettleUp"
-      subtitle="Pay for your MettleUp plan by UPI or bank transfer"
+      subtitle={t('Your MettleUp plan and your payments')}
       actions={
         <Button variant="ghost" onClick={() => navigate('/settings')}>
           Back to Settings

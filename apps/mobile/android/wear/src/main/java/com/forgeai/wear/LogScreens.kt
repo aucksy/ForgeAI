@@ -308,6 +308,9 @@ internal object LogLayout {
    */
   const val REST_SHIFT = 14f
 
+  /** R-1274: the top of an exercise name in two lines: the first capitals stand where those of one line stand. */
+  const val REST_NAME_TWO_TOP = 97.7f
+
   /** R-368 rest screen: the countdown's line top (78 px digits centred between the name and Previous). */
   const val REST_CLOCK_TOP = 111f + REST_SHIFT
 
@@ -527,9 +530,9 @@ private fun Ring(radius: Float, stroke: Float, track: Color, color: Color, left:
   }
 }
 
-/** "Saved": the phone has the set. */
+/** The phone has the set: "Saved" on the rest page, "Saved · Next set" or "Saved · New exercise" over the boxes ([text]). */
 @Composable
-private fun SavedChip(px: Px, ink: LogInk, k: Float, height: Float, tag: String = "") {
+private fun SavedChip(px: Px, ink: LogInk, text: String, k: Float, height: Float, tag: String) {
   Row(
     Modifier
       .height(px.dp(height))
@@ -542,7 +545,7 @@ private fun SavedChip(px: Px, ink: LogInk, k: Float, height: Float, tag: String 
   ) {
     StrokeIcon(px.dp(20f), "savedIcon", "savedCheck", ink.acc) { strokeIcon(listOf(IconPath(CHECK, ink.acc)), 3f, StrokeCap.Round, StrokeJoin.Round) }
     Spacer(Modifier.width(px.dp(6f)))
-    Line(WatchCopy.SAVED, px, LogLayout.grown(20f, 18f, k), FontWeight.Bold, ink.ink, tag = tag)
+    Line(text, px, LogLayout.grown(20f, 18f, k), FontWeight.Bold, ink.ink, tag = tag)
   }
 }
 
@@ -639,6 +642,9 @@ private fun NextSetScreen(
     val isNew = LogFlow.newExercise(ui, snap)
     // R-1177: with no rest after Done, two equal sets look the same: "Saved" says that the set was taken.
     val saved = LogFlow.showSaved(ui, now)
+    // R-1274: under a name of two lines the line "New exercise" waits 2 seconds, in a line of the same height, and the chip
+    // itself says "Saved · New exercise". Asked with the weight of the bright page, so bright and dim agree.
+    val waits = saved && isNew && !fitsOneLine(card.exercise, px, 22f * k, FontWeight.ExtraBold, -0.01f, 300f)
     val lh = if (tight) 1.1f else 1.25f
     // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
     // R-1179: it gives its line to "Saving…", as Previous does, so nothing moves.
@@ -668,7 +674,9 @@ private fun NextSetScreen(
       if (card.exercise.isNotEmpty()) {
         Line(card.exercise, px, 22f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.ink, spacing = -0.01f, lineHeight = if (tight) 1f else 1.1f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "exercise", label = true, minSize = 16f / k)
       }
-      KindLine(px, isNew, kind, small, lh, if (ambient) ink.grey else ink.acc, ink.ink, ink.grey)
+      // R-1274: on the dim screen "New exercise" is as bright as "Drop set", not the grey of the previous line.
+      if (waits && kind.isEmpty()) EmptyLine(px, small, lh)
+      else KindLine(px, isNew && !waits, kind, small, lh, if (ambient) ink.ink else ink.acc, ink.ink, ink.grey)
       if (tipHere && !(saved && sub.isEmpty())) {
         // R-1179: 392 px: the letters stand highest with "Set reps first" under them, and the glass has about 407 px there.
         Line(WatchCopy.dialTip(e), px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 392f, tag = "dialTip", minSize = 14f)
@@ -678,7 +686,7 @@ private fun NextSetScreen(
         Box(contentAlignment = Alignment.Center) {
           EmptyLine(px, small, lh)
           Box(Modifier.height(0.dp).wrapContentHeight(unbounded = true)) {
-            SavedChip(px, ink, k, LogLayout.SAVED_H_SET, tag = "savedLine")
+            SavedChip(px, ink, if (waits) WatchCopy.SAVED_NEW else WatchCopy.SAVED_NEXT, k, LogLayout.SAVED_H_SET, tag = "savedLine")
           }
         }
       } else if (sub.isNotEmpty()) {
@@ -874,13 +882,21 @@ private fun RestScreen(
   val top = if (done) WatchCopy.ALL_SETS_DONE_SHORT else card.exercise
   // R-343 (owner, 5 Nov 2026: "During the rest time, it's not showing the exercise name"): the exercise the next
   // set belongs to sits above the countdown, one line; the "Saved" chip takes its place for its few seconds.
+  // R-1274: a name that does not fit in one line stands in two, narrower, so it stays clear of the digits and of −15s / +15s.
   if (!savedChip && top.isNotEmpty()) {
-    Centered(px, 82f + LogLayout.REST_SHIFT) {
-      Line(top, px, LogLayout.grown(22f, 20f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
+    val nameWeight = if (ambient) FontWeight.Medium else FontWeight.Bold
+    if (fitsOneLine(top, px, 16f, FontWeight.Bold, -0.01f, 280f)) {
+      Centered(px, 82f + LogLayout.REST_SHIFT) {
+        Line(top, px, LogLayout.grown(22f, 20f, k), nameWeight, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
+      }
+    } else {
+      Centered(px, LogLayout.REST_NAME_TWO_TOP) {
+        Line(top, px, 17f, nameWeight, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 248f, maxLines = 2, balanced = true, tag = "restExercise", minSize = 16f)
+      }
     }
   }
   if (savedChip) {
-    Centered(px, 80f + LogLayout.REST_SHIFT) { SavedChip(px, ink, k, LogLayout.SAVED_H) }
+    Centered(px, 80f + LogLayout.REST_SHIFT) { SavedChip(px, ink, WatchCopy.SAVED, k, LogLayout.SAVED_H, tag = "savedRest") }
   }
   val clock = LogMath.restClock(RestText.secondsLeft(now, rest.endsAt), ambient)
   // R-368 (owner, 5 Nov 2026: "make the timer about 15% smaller and move it up a bit"): 92 -> 78 px (76 -> 65 for

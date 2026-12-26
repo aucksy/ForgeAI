@@ -380,7 +380,7 @@ for (const look of LOOKS) {
       await page.unroute('**/assets/xlsx-*.js');
       await page.route('**/assets/xlsx-*.js', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
       await fresh(page, look, '/settings/data');
-      await main(page).getByRole('button', { name: 'Download all your gym’s data' }).tap();
+      await main(page).getByRole('button', { name: 'Download main records' }).tap();
       const note = main(page).getByText('The file was not made, because a part of this page did not load. Check the internet, reload this page, then try again.');
       await see(note);
       await see(reloadButton(page));

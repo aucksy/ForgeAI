@@ -5,11 +5,14 @@
 //
 // J19: an online import of 600 members when the internet drops after the first batch of 500. The
 // words say what was saved; importing the same file again finishes it, and nobody is added twice.
+//
+// J19b (R-1261): the internet drops when the plans and payments are saved. The page says to undo and to import again; nothing
+// of them comes in by itself, and after it each plan and receipt is there once.
 import { writeFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
-import { chooseFile, membersFile, expectFitsPhone, freshGym, open, openApp, openMember, startOnlineGym, tile, wait } from './support.mjs';
+import { chooseFile, membersFile, expectFitsPhone, freshGym, open, openApp, openMember, see, startOnlineGym, tile, wait } from './support.mjs';
 
 /** One receipt row on a member's page. */
 function paymentRow(page, receiptNo) {
@@ -92,6 +95,22 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(main).toContainText('₹6,000');
 });
 
+test('J18b R-1244 import: one member of the list is under 18; the review says it, and no row is refused', async ({ page }, testInfo) => {
+  await freshGym(page);
+  const csv = testInfo.outputPath('one-child.csv');
+  await writeFile(csv, ['Name,Mobile,Date of birth', 'Aarav Nair,9829050011,14/03/2012', 'Sita Devi,9829050012,02/06/1994', ''].join('\n'));
+  await chooseFile(page, csv);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('2 rows: 2 will be added, 0 already members or repeated, 0 with a problem.');
+  await expect(page.getByTestId('import-under-18')).toHaveText('1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.');
+  await expectFitsPhone(page, 'on the import review with a member under 18');
+  await page.getByRole('button', { name: 'Add 2 members' }).tap();
+  await expect(main).toContainText('2 added, 0 skipped');
+  // The child is on the list, and their page says that nobody was asked yet.
+  await openMember(page, 'Aarav Nair');
+  await see(main.getByText('Not asked yet. Add the name with "Edit".'));
+});
+
 test('J19 online import: the internet drops after the first 500; the words say what was saved; a retry adds nobody twice', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const server = await openApp(page);
@@ -139,4 +158,49 @@ test('J19 online import: the internet drops after the first 500; the words say w
   await page.reload();
   await open(page, 'Members');
   await expect(page.getByText('600 members', { exact: true })).toBeVisible();
+});
+
+test('J19b R-1261 online import: the internet drops at the plans and payments; undo, then the same file again: each receipt once', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  const csv = testInfo.outputPath('payments-online.csv');
+  await writeFile(
+    csv,
+    [
+      'Name,Mobile,Plan,Plan start,Valid till,Plan price,Amount paid,Payment date',
+      'Ravi Kumar,9829050001,Quarterly,01/08/2026,31/10/2026,6000,2000,01/08/2026',
+      'Ravi Kumar,9829050001,Quarterly,01/08/2026,31/10/2026,6000,4500,01/09/2026',
+      'Sita Devi,9829050002,Monthly,05/10/2026,04/11/2026,1500,1500,05/10/2026',
+      '',
+    ].join('\n'),
+  );
+  const main = page.getByRole('main');
+  await chooseFile(page, csv);
+  // The members reach the server (one save); then the internet drops for the save of the plans and payments.
+  server.dropAfterCalls('crm_push', 1);
+  await page.getByRole('button', { name: 'Add 2 members' }).tap();
+  await see(main.getByText('Members are saved, but not all their plans and payments. Can’t reach the internet. Check the connection and try again. Tap “Undo this import” below. Then import the same file again, so every payment comes in only once.'), { timeout: 30_000 });
+  await expectFitsPhone(page, 'after the plans and payments stopped');
+  expect(server.rows('member')).toHaveLength(2);
+
+  // The internet is back and the panel looks again: nothing of the plans and payments comes in by itself.
+  server.reconnect();
+  await wait(page, 16_000);
+  expect([server.rows('membership').length, server.rows('payment').length]).toEqual([0, 0]);
+
+  // What the page said: undo, then the same file again.
+  await main.getByText('Undo this import', { exact: true }).tap();
+  await page.getByRole('button', { name: 'Yes, undo it' }).tap();
+  await see(main.getByText('Import undone: 2 members, 0 plans with dates, 0 receipts and 0 plan names removed.'), { timeout: 15_000 });
+  expect(server.rows('member')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Import another file' }).tap();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose file' }).tap();
+  await (await chooser).setFiles(csv);
+  await page.getByRole('button', { name: 'Add 2 members' }).tap();
+  await expect(main).toContainText('2 plans with their dates · 3 receipts · 2 new plan names added to Plans.', { timeout: 15_000 });
+  expect(server.rows('member')).toHaveLength(2);
+  expect(server.rows('membership')).toHaveLength(2);
+  expect(server.rows('payment').map((p) => p.amountP).sort((a, b) => a - b)).toEqual([150_000, 200_000, 250_000]);
 });

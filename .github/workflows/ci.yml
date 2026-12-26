@@ -125,9 +125,10 @@ jobs:
       # flows-and-journeys gate, the card check) starts from where the branch left main, so EVERY commit of the branch
       # is checked, also on a new branch (no "before") and on the robot's dispatched re-run. Main pushes keep the push's
       # own "before". No merge base on a land branch = red (a land branch must never pass half-checked).
+      # TF-407: a run started by hand has no "before" either; it read only the newest commit and missed the names in older ones.
       - name: Push range (R-929)
         id: range
-        if: ${{ steps.checkout.outcome == 'success' && (startsWith(github.ref, 'refs/heads/land/') || (github.event.forced && github.ref != 'refs/heads/main')) }}
+        if: ${{ steps.checkout.outcome == 'success' && (startsWith(github.ref, 'refs/heads/land/') || ((github.event.forced || github.event_name == 'workflow_dispatch') && github.ref != 'refs/heads/main')) }}
         env:
           READS: ".github/workflows/ci.yml"
         run: |

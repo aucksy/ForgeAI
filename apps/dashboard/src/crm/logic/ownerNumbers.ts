@@ -455,6 +455,20 @@ export function newMemberPlanWords(state: MemberState | undefined, planName: str
   return planName ?? 'Plan running';
 }
 
+/**
+ * R-1210: where each point of a small chart stands (`y`, from the top) and if the space under the line is filled. All
+ * zero lies on the floor with no fill; the same sum each day stands in the middle; else between the lowest and the
+ * highest value (`fromZero`: the lowest is 0). PURE.
+ */
+export function trendShape(values: readonly number[], height: number, fromZero: boolean): { y: number[]; fill: boolean } {
+  const pad = 3;
+  if (values.every((v) => v === 0)) return { y: values.map(() => height - pad), fill: false };
+  const max = Math.max(...values);
+  const min = fromZero ? Math.min(...values, 0) : Math.min(...values);
+  if (max === min) return { y: values.map(() => height / 2), fill: true };
+  return { y: values.map((v) => pad + (1 - (v - min) / (max - min)) * (height - pad * 2)), fill: true };
+}
+
 // ---------------------------------------------------------------- helpers
 
 function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {

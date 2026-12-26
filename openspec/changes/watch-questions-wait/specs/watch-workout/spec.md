@@ -96,20 +96,20 @@ The number MUST count only the questions that this watch shows in this round, an
 - **THEN** that page does not come, and the numbers count one less
 
 ### Requirement: Only an answer of the member counts
-Each question MUST be asked one time. "Not now" and any answer in the watch's own box MUST count as the answer. A box that closed without an answer MUST NOT count.
+Each question MUST be asked one time by itself (R-1274). "Not now" and any answer in the watch's own box MUST count as the answer. A box that closed without an answer MUST NOT count.
 
 #### Scenario: All answered
 - **WHEN** a member allowed all, or answered every page before this version
-- **THEN** he sees none of these questions again
+- **THEN** he sees none of these questions again by itself (R-1274)
 
 #### Scenario: Not now
 - **WHEN** a member taps "Not now"
-- **THEN** that page does not come back, also after a new start
+- **THEN** that page does not come back by itself, also after a new start (R-1274: the calm page has a button for it)
 - **AND** on "Rest alerts" the "Alarms & reminders" page does not come either, as today
 
 #### Scenario: A permission is taken away later
 - **WHEN** a member allowed something on its page and takes it away in the watch's settings
-- **THEN** MettleUp does not ask again, as today
+- **THEN** MettleUp does not ask again by itself (R-1274: the calm page has a button for it)
 
 #### Scenario: A workout closes the watch's own box
 - **WHEN** the watch's own box is open after "Allow" and the phone opens MettleUp for a workout
@@ -121,7 +121,7 @@ Each question MUST be asked one time. "Not now" and any answer in the watch's ow
 
 #### Scenario: He swipes the watch's own box away
 - **WHEN** the member closes the watch's own box with a swipe
-- **THEN** it counts as "Not now", and that question does not come back
+- **THEN** it counts as "Not now", and that question does not come back by itself (R-1274)
 
 #### Scenario: A workout starts while he is in the watch's settings
 - **WHEN** he tapped "Open settings" on "Alarms & reminders" and a workout brings MettleUp to the front before he changed anything
@@ -250,7 +250,7 @@ Everything that shares a page, a message or a check with the questions MUST work
 
 #### Scenario: still works: the look of the three pages
 - **WHEN** a question shows on a small or a large watch, bright or dim
-- **THEN** only its number differs from the page of today
+- **THEN** only its number differs from the page of today (R-1274: the third page has its own title and picture)
 
 #### Scenario: still works: the picture round
 - **WHEN** the cloud picture round of the watch runs

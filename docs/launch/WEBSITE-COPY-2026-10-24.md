@@ -70,7 +70,7 @@ offline, several branches. The price table now leads with the exclusive items, e
 - Staff logins with a discount limit. Only you see the totals. (G+)
 - Several branches from one sign-in. (G+)
 - Expenses, profit, enquiries, personal-training packs and member ID cards.
-- Download all your data to Excel whenever you want. (G)
+- Download your main records to Excel whenever you want, and ask us for the rest. (G)
 
 ## 11. Your data
 - **Headline:** Your member data is safe and private. (G)
@@ -97,7 +97,7 @@ offline, several branches. The price table now leads with the exclusive items, e
 - **Then the usual rows:** members, plans, renewals and dues; GST invoices; WhatsApp messages; staff logins (all packs).
 - **Pro adds:** your shop in the app. (Pro, AI)
 - **Coming:** paying fees in the app and the entry gate (Pro, AI); AI coach for members and AI helper for you (AI).
-- **Small print:** Prices are per branch. After the free 3 months, pay by UPI or bank transfer and get a receipt. Stop any time: all your data goes to Excel in one tap.
+- **Small print:** Prices are per branch. After the free 3 months, pay by UPI or bank transfer and get a receipt. Stop any time: download your main records to Excel, and ask us for the rest.
 
 ## 13. Founding gym
 - **Headline:** Founding gym: Pro for life, one payment.

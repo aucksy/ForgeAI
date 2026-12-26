@@ -22,7 +22,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, Refusal, addMember, addPlan, expectFitsPhone, open, openApp, see, startOnlineGym } from './support.mjs';
+import { NOW, Refusal, addMember, addPlan, expectFitsPhone, open, openApp, see, settle, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -91,7 +91,7 @@ function renewPay(o) {
 }
 
 /** A pretend /api/pay (pay.js, a LIVE company connected) with the renewal payments. */
-async function payServer(page, renews) {
+async function payServer(page, renews, { on = true } = {}) {
   // loseNextRecorded: the id whose next "recorded" answer is lost on the way (B1: a retry must not save twice).
   const state = { renews, recorded: [], claimed: [], sent: [], loseNextRecorded: null };
   await page.route('**/api/pay/**', async (route) => {
@@ -101,6 +101,8 @@ async function payServer(page, renews) {
     const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     const row = state.renews.find((r) => r.id === body.id);
     if (path === 'desk') {
+      // R-1264: a gym with no company and the owner's switch off; our server still says that it has the payment part.
+      if (!on) return json({ connectOn: true, testMode: false, canManage: true, providers: [], switches: { ready: true, app: false, web: false } });
       return json({
         connectOn: true, testMode: false, canManage: true,
         providers: [{ id: 'razorpay', name: 'Razorpay', fields: [], oauth: false, connection: { provider: 'razorpay', mode: 'live', testMode: false, via: 'keys', hint: '3456', on: true, offReason: '', connectedAt: '2026-10-01T04:00:00.000Z' } }],
@@ -219,6 +221,31 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await shot('3-paid-after-approve');
     });
   }
+
+  test('R-1264 online payments are off now: a renewal that was paid earlier still shows, and the panel asks for it one time', async ({ page }) => {
+    const server = await openApp(page);
+    installPlanRequests(server);
+    await startOnlineGym(page);
+    await addMember(page, { name: 'Vikram Rao', phone: '98290 11004' });
+    const vikram = idOf(server, 'member', 'fullName', 'Vikram Rao');
+    const pay = await payServer(
+      page,
+      [renewPay({ id: 'pr_renewgone000000001', memberId: vikram, ref: REQ_GONE, status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_RENEW009', paidAt: '2026-10-17T03:00:00.000Z' })],
+      { on: false },
+    );
+    await go(page, '/');
+    await settle(page);
+    // Each opening of Today asks one time. Only what comes after this last opening is counted.
+    pay.sent.length = 0;
+    await page.reload();
+    await expect(card(page)).toContainText('Vikram Rao paid ₹1,500 online to renew Monthly', { timeout: 15_000 });
+    // Two rounds of the 5 minutes, and the page comes back to the front: not one more question.
+    await wait(page, 5 * 60_000);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await wait(page, 5 * 60_000);
+    await settle(page);
+    expect(pay.sent.filter((p) => p === 'renews')).toHaveLength(1);
+  });
 
   for (const theme of ['light', 'dark']) {
     test(`R-950 phone ${theme}: said paid by UPI before and after Approve, and money for a request taken back`, async ({ page }) => {

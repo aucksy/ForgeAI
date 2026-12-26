@@ -35,28 +35,29 @@
       "evidence": "the family search of R-1112; this line was missed there because the word comes from a date function"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Light lane: one date on one page, no design"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Light lane: one date on one page, no plan to review"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/previousNotLast.test.ts"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 6d7e46381, on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Picture read on 25 Dec 2026: the line shows \"Previous · Fri, 25 Dec\" for a workout of the same day",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Android 51690471644 (default) and 51690474456 (owner's phone settings), flow phase3-e, picture 63b; the iPhone shows the same shared line"
     },
     "G7_delivered": {
       "done": false,

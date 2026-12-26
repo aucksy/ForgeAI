@@ -12,6 +12,7 @@
  */
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
+import { saysGymFull } from '../shop/gymFull';
 import type { PriceOnlyAnswer } from './importTerms';
 import { fillBlanksPatch, planBringsBack, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
 import { bringBackAfterSale } from './selling';
@@ -71,6 +72,12 @@ export interface ImportSaveResult {
 
 export const NOT_SAVED =
   'Not saved. Saving stopped, maybe because the internet went off. Tap “Try again”, or import this file again. Members already added are skipped.';
+
+/** The gym's space on MettleUp is full: the page says so above the rows, and the internet has nothing to do with it. */
+export const NOT_SAVED_ABOVE = 'Not saved. The reason is above.'; // member-words
+
+/** Why a row was not saved, from the words that the page shows above the rows. */
+const notSavedReason = (stopped: string | null): string => (saysGymFull(stopped) ? NOT_SAVED_ABOVE : NOT_SAVED);
 
 /** After this many fills in a row fail, the rest of that branch's fills wait (the internet is gone). */
 const FILL_FAILS_IN_A_ROW = 3;
@@ -196,7 +203,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     done += adds.length;
     input.onProgress?.(Math.min(done, total), total);
     for (const r of outcome.duplicates) skipped.push({ row: r, reason: 'Already a member.', waiting: false });
-    for (const r of outcome.notSaved) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of outcome.notSaved) skipped.push({ row: r, reason: notSavedReason(outcome.stopped), waiting: true });
     result.added = outcome.added.length;
     result.lastSavedRow = outcome.added.reduce((max, r) => Math.max(max, r.rowNumber), 0);
     result.stopped = outcome.stopped;
@@ -206,7 +213,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     let failsInARow = 0;
     for (const row of fills) {
       if (failsInARow >= FILL_FAILS_IN_A_ROW) {
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
         tick(1);
         continue;
       }
@@ -223,7 +230,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
         console.warn(`[ForgeErr] import members: row ${row.rowNumber} not filled in`, e);
         failsInARow += 1;
         result.stopped ??= e instanceof Error && e.message ? e.message : 'Saving stopped.';
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
       }
       tick(1);
     }
@@ -243,7 +250,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     const termRows = list.filter((r) => r.term && r.draft && (saved.has(r) || r.existing !== null || r.sameAsRow !== null)).sort((a, b) => a.rowNumber - b.rowNumber);
     const ready = termRows.filter(inBranch);
     // A repeat row whose member was not saved waits with that member.
-    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: notSavedReason(result.stopped), waiting: true });
     if (ready.length > 0 && role === 'owner') {
       const sent = new Set(ready);
       for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSent = true;

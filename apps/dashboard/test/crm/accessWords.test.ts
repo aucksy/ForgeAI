@@ -44,8 +44,42 @@ describe('R-1224: what an owner reads about MettleUp opening the records', () =>
     expect(home).toContain('data-hi="MettleUp सपोर्ट आपकी मेंबर लिस्ट तभी खोलता है जब आप एक्सेस दें, या इमरजेंसी में, ज़्यादा से ज़्यादा 1 घंटे के लिए।"');
   });
 
-  it('the agreement already names the emergency, so its words and its version stay (a change asks each owner to accept again)', () => {
-    expect(agreement).toContain('In an emergency, such as a fault that stops your desk, we open it for up to 1 hour and write down why.');
+  it('R-1252: the agreement says how support looks, and who can reach the records on our servers', () => {
+    expect(agreement).toContain('Our support pages open your records only in a window. You open it in the admin app, in Help and feedback, under "MettleUp access", for 1 hour.');
+    expect(agreement).toContain("We can also open it ourselves for up to 1 hour: for a suspected data leak, a legal demand, a member's erase request that you cannot handle, an owner who is locked out, or another urgent reason. We then write down why, and you get an alert in the admin app at once.");
+    expect(agreement).toContain('The person who runs our servers can also reach the database itself, and its nightly backup copy, without such a window. That person can read and change records there. We do this only when it is needed: for repairs, for safety, because the law asks for it, or because you ask us (for example, to send you records or to erase a member\'s details). We never use it for anything else. This work is not in the list in the admin app.');
+    expect(agreement).not.toMatch(/Every look is recorded|We look at your records only in a window/);
+  });
+
+  it('R-1252: the privacy notice says the same, in English and Hindi', () => {
+    expect(notice).toContain('can also reach the records directly, and can read or change them. We do this only when it is needed: for repairs, for safety, because the law asks for it, or because the gym or the person asks us (for example, to send records or to erase a member\'s details). We never use it for anything else. This work is not in the list in the admin app.');
+    expect(notice).toContain('यह काम एडमिन ऐप की लिस्ट में नहीं दिखता।');
+    for (const row of ['<tr><td>"Ask MettleUp to call me" (admin app)</td><td>30 days</td></tr>', '<tr><td>"Ask MettleUp to call me" (एडमिन ऐप)</td><td>30 दिन</td></tr>']) expect(notice).toContain(row);
+  });
+
+  it('R-1252: the agreement and the terms promise only the records that the download holds', () => {
+    const terms = text('apps/dashboard/public/terms.html');
+    const sheets = [...readFileSync(resolve(__dirname, '../../src/crm/logic/gymExport.ts'), 'utf8').matchAll(/^\s+name: '([A-Z][a-z-]+)',/gm)].map((m) => m[1]);
+    expect(sheets).toEqual(['About', 'Members', 'Plans', 'Memberships', 'Payments', 'Check-ins', 'Enquiries', 'Expenses']);
+    expect(agreement).toContain('members, plans, memberships, payments, check-ins, enquiries and expenses.');
+    expect(agreement).toContain('For the rest (shop orders, staff, member photos, measurements, diet plans, messages and bookings), ask us by email or in Help and feedback.');
+    expect(agreement).toContain('Then we send the records within 30 days.');
+    // The rules themselves, without the dated line at the end that tells what was corrected.
+    const rules = terms.slice(0, terms.lastIndexOf('<p>Last updated:'));
+    expect(rules).toContain('<h3>14. Law</h3>');
+    expect(rules).not.toContain("download all of the gym's data");
+    expect(terms).toContain("The owner can download the gym's main records at any time");
+    // Each other place that speaks of the download: no page says that it holds all of the data.
+    for (const p of ['apps/dashboard/public/refund.html', 'apps/dashboard/public/about.html', 'apps/dashboard/public/home/index.html', 'apps/dashboard/src/crm/ui/GymDataActions.tsx']) {
+      expect(text(p), p).toMatch(/main records/);
+      expect(text(p), p).not.toMatch(/all your (?:gym's )?data|full copy|सारा डेटा/i);
+    }
+  });
+
+  it('R-1252: the agreement points to the section of the terms that holds the limit, and says which version counts', () => {
+    expect(text('apps/dashboard/public/terms.html')).toMatch(/B\. For gyms.*<h3>12\. Responsibility<\/h3>/);
+    expect(agreement).toContain('Section B12 of the <a href="/terms.html">terms</a> (Responsibility)');
+    expect(agreement).toContain('Until an owner accepts, the version that your gym accepted before still counts.');
   });
 
   it('no place still says that the owner is the only one who can open the records', () => {
@@ -80,8 +114,9 @@ describe('R-1237: the two websites say what is true today', () => {
     expect(memberSite).not.toMatch(/Google Drive|type your name and start/);
   });
 
-  it('the member page: an iPhone visitor reads "coming soon" until the App Store version is out (order of 24 Dec 2026)', () => {
-    expect(memberSite.split('The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.').length).toBe(3);
+  it('the member page: an iPhone visitor gets TestFlight until the App Store version is out (R-1325, 26 Dec 2026)', () => {
+    expect(memberSite.split(`MettleUp is coming to the App Store soon. Until then, get it with TestFlight, Apple's free app for test versions. <a href="https://app.mettleup.fit/app">Get it with TestFlight</a>`).length).toBe(3);
+    expect(memberSite).not.toContain('open this page on an Android phone');
   });
 });
 

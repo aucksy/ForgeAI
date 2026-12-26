@@ -335,10 +335,15 @@ export interface HeldMoney {
   receiptNo: string | null;
 }
 
-/** The payment and the plan an item carries, if any. PURE. */
+/** R-1261: this item only cancels a receipt: it takes no money and sells no plan. PURE. */
+export function isReceiptCancel(i: OutboxItem): boolean {
+  return i.kind === 'push' && i.records.length > 0 && i.records.every((r) => r.k === 'payment' && !r.x && (r.d as Payment | null)?.voided === true);
+}
+
+/** The payment and the plan an item carries, if any (the cancel of a receipt carries none). PURE. */
 function moneyIn(i: OutboxItem): { pay: Payment | undefined; plan: boolean } {
   return {
-    pay: i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined,
+    pay: isReceiptCancel(i) ? undefined : (i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined),
     plan: i.records.some((r) => r.k === 'membership' && !r.x),
   };
 }
@@ -463,7 +468,8 @@ export function waitingSummary(items: readonly OutboxItem[]): { ids: Set<string>
     }
     for (const r of i.records) {
       ids.add(r.id);
-      if (r.k === 'payment' && r.d && typeof r.d === 'object') {
+      // R-1261: the cancel of a receipt is no money that was taken here.
+      if (r.k === 'payment' && r.d && typeof r.d === 'object' && !(r.d as Payment).voided) {
         payments += 1;
         paidP += Number((r.d as Payment).amountP) || 0;
       }
@@ -488,6 +494,8 @@ export interface WaitingRow {
   /** The money on the receipt, in paise (payments and sales), else null. */
   amountP: number | null;
   receiptNo: string | null;
+  /** R-1261: it cancels this receipt. */
+  cancel?: true;
   state: 'sending' | 'waits' | 'held';
 }
 
@@ -506,6 +514,7 @@ export function waitingList(items: readonly OutboxItem[]): WaitingRow[] {
         name: mem && typeof mem.fullName === 'string' ? mem.fullName : null,
         amountP: pay && Number.isFinite(Number(pay.amountP)) ? Number(pay.amountP) : null,
         receiptNo: pay && typeof pay.receiptNo === 'string' ? pay.receiptNo : null,
+        ...(i.kind === 'push' && pay?.voided ? { cancel: true as const } : {}),
         state: stuck.has(i.id) ? 'held' : i.waitReason ? 'waits' : 'sending',
       };
     })
@@ -519,8 +528,31 @@ export function unconfirmedReceiptIds(items: readonly OutboxItem[]): Set<string>
   return out;
 }
 
-/** An online save of money: only new or changed memberships and receipts (a sale, a payment). PURE. */
+/** What the desk reads when an import that waited on this device can no longer be saved as it was (R-1261). */
+export const IMPORT_NOT_FINISHED_WORDS =
+  'An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done.';
+
+/**
+ * The save of an import: it has a new receipt or a new membership of the import. PURE.
+ * The cancel of an imported receipt is not that. A later change of an imported membership (more days, a pause, a cancel) is
+ * not that either: the import writes createdAt = updatedAt, and each later change moves updatedAt (planUndo reads the same mark).
+ */
+export function isImportSave(changes: readonly CrmRecord[]): boolean {
+  return changes.some((c) => {
+    if (c.x || !c.d) return false;
+    if (c.k === 'payment') return Boolean((c.d as Payment).importId) && !(c.d as Payment).voided;
+    if (c.k === 'membership') return Boolean((c.d as Membership).importId) && (c.d as Membership).updatedAt === (c.d as Membership).createdAt;
+    return false;
+  });
+}
+
+/**
+ * An online save of money: only new or changed memberships and receipts (a sale, a payment). PURE.
+ * R-1261: never an import. Its page tells the owner to undo it and to import the file again, so an import that sent itself
+ * later would come in twice.
+ */
 export function isMoneyPush(changes: readonly CrmRecord[]): boolean {
+  if (isImportSave(changes)) return false;
   return changes.length > 0 && changes.some((c) => c.k === 'payment' && !c.x) && changes.every((c) => (c.k === 'payment' || c.k === 'membership') && !c.x);
 }
 
@@ -607,6 +639,8 @@ function rec<T extends { id: string }>(k: CrmRecord['k'], d: T): CrmRecord {
  *  - payment / sale: always sent as made (the same id and receipt number that were printed). Only a
  *    record already on the server is left out (sent before). R-1182: a plan sold here while another desk sold one for
  *    the same days is sent too (it was really sold), and the desk is told.
+ *  - push: the same, and the cancel of a receipt (R-1261): sent when the server still has the receipt as good. An import
+ *    that an older panel kept here is not sent in part: the desk is told to import the file again.
  */
 export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { renumber?: (p: Payment, server: CrmSnapshot) => string } = {}): Replay {
   const members = new Map(server.members.map((m) => [m.id, m]));
@@ -710,6 +744,16 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
     case 'push': {
       const ms = item.records.find((x) => x.k === 'membership')?.d as Membership | undefined;
       const made = item.records.find((x) => x.k === 'payment')?.d as Payment | undefined;
+      if (item.kind === 'push' && isImportSave(item.records)) {
+        const there = item.records.every((x) => x.k !== 'payment' || server.payments.some((p) => p.id === x.id));
+        return there ? { records: [] } : { records: [], note: IMPORT_NOT_FINISHED_WORDS };
+      }
+      if (item.kind === 'push' && made?.voided) {
+        // A cancel that got no answer. Cancelled by another device meanwhile, the first reason stays; a receipt that is gone
+        // has nothing left to cancel.
+        const there = server.payments.find((x) => x.id === made.id);
+        return { records: there && !there.voided ? [rec('payment', { ...there, voided: true, voidReason: made.voidReason })] : [] };
+      }
       const out: CrmRecord[] = [];
       // As the server has it when it got there before (its answer was lost, and the desk was not told yet).
       const mine = ms ? (server.memberships.find((x) => x.id === ms.id) ?? ms) : undefined;

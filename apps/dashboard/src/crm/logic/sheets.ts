@@ -3,8 +3,10 @@
  * migration). PURE.
  *
  * A gym's export often has more than one sheet (Members, Payments, Plans, a summary). The import
- * opens the sheet that looks most like a member list (the most DIFFERENT mobile numbers: a
- * payments sheet repeats its members), and the owner can switch. Some gym software saves an HTML
+ * opens the sheet that looks most like a member list (its name, then the most DIFFERENT mobile
+ * numbers: a payments sheet repeats its members), and the owner can switch. R-1210: a list of people
+ * who are not members (enquiries, leads, staff) opens only when no other sheet has enough numbers,
+ * and is never offered as the next sheet. Some gym software saves an HTML
  * table, or an "Excel 2003 XML" file, and names it .xls: SheetJS reads both (review, 16 Oct: a
  * hand-made HTML reader froze on pages without closing tags and lost rows in nested tables).
  */
@@ -36,22 +38,49 @@ function mobiles(rows: readonly (readonly Cell[])[]): { distinct: number; repeat
 }
 
 /**
- * The sheet most like a member list: the most different mobile numbers; then the one that repeats
- * them least (a payments sheet lists a member once per payment); then the most rows; ties: first.
+ * R-1210: what the name of a sheet says. members = the member list; outside = people who are not members; about = a
+ * list about members (payments, visits); other = the name says nothing ("Sheet1"). The first rule that fits wins:
+ * "New member enquiries" and "Staff members" are outside, "Member payments" is members. PURE.
+ */
+export function sheetKind(name: string): 'members' | 'outside' | 'about' | 'other' {
+  const n = name.toLowerCase();
+  if (/enquir|inquir|prospect|(?:^|[^a-z])leads?(?![a-z])|(?:staff|team)[\s_-]*members?/.test(n)) return 'outside';
+  if (/member|client|customer|student/.test(n)) return 'members';
+  if (/walk-?in|visitor|follow|staff|trainer|employee/.test(n)) return 'outside';
+  if (/payment|receipt|collection|expense|attendance|check-?in|visit/.test(n)) return 'about';
+  return 'other';
+}
+
+/**
+ * The sheet most like a member list. A sheet stands by its name when it is 'members' or 'other' and has enough
+ * different mobile numbers: at least 3, and at least a tenth of the most in any sheet that is not 'outside' (so a small
+ * sheet never wins by its name). 'members' goes before 'other'. With no such sheet every sheet counts.
+ * Between two of the same kind: the most different mobile numbers; then the one that repeats them least (a payments
+ * sheet lists a member once per payment); then the most rows; ties: first.
  */
 export function bestSheet(sheets: readonly SheetRows[]): number {
-  let best = 0;
-  let bestScore = -1;
-  sheets.forEach((s, i) => {
+  const all = sheets.map((s, i) => {
     const filled = s.rows.filter((r) => r.some((c) => c != null && String(c).trim() !== '')).length;
     const m = mobiles(s.rows);
-    const score = m.distinct * 1e9 - m.repeats * 1e4 + filled;
-    if (score > bestScore) {
-      best = i;
-      bestScore = score;
-    }
+    return { i, kind: sheetKind(s.name), distinct: m.distinct, score: m.distinct * 1e9 - m.repeats * 1e4 + filled };
   });
+  const most = all.reduce((n, s) => (s.kind === 'outside' ? n : Math.max(n, s.distinct)), 0);
+  const enough = all.filter((s) => (s.kind === 'members' || s.kind === 'other') && s.distinct >= 3 && s.distinct >= most / 10);
+  const named = enough.filter((s) => s.kind === 'members');
+  let best = 0;
+  let bestScore = -1;
+  for (const s of named.length > 0 ? named : enough.length > 0 ? enough : all) {
+    if (s.score > bestScore) {
+      best = s.i;
+      bestScore = s.score;
+    }
+  }
   return best;
+}
+
+/** R-1210: may the last screen offer this sheet next? Never people who are not members, and never a sheet with no mobile number. PURE. */
+export function offerNext(sheet: SheetRows): boolean {
+  return sheetKind(sheet.name) !== 'outside' && mobiles(sheet.rows).distinct > 0;
 }
 
 /** Sheets with at least a header row and one more row (empty or one-line sheets are not offered). */

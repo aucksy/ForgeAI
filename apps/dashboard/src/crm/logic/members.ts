@@ -174,6 +174,9 @@ export function initials(name: string): string {
  * archived member to fix a typo silently put them back on the roster and into
  * every count. Lifecycle state is changed by its own action, never as a side
  * effect of saving a form.
+ *
+ * R-1244: `guardian` is a field name here (for the box's error), but `validateMember` never
+ * judges it: it also runs for the Excel import, which must not stop on it (logic/guardian.ts).
  */
 export type MemberFields = Omit<MemberDraft, 'archived' | 'photoUri'>;
 

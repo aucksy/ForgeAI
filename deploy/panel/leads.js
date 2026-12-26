@@ -2,7 +2,8 @@
 // `forgeai-web`, table `leads` (migrations/0002_leads.sql), not the gym server. Kept to call the gym
 // back about a demo; deleted after 12 months if no deal (the form says so). Read with
 // `python scripts/leads.py`. Bots: a hidden "website" box (filled = dropped, with a log line), 5 a
-// day per network address, 300 a day in all. The address is kept only as a salted, daily one-way hash.
+// day per network address, 300 a day in all for the demo forms and 300 for "Tell my gym", counted apart (R-1265).
+// The address is kept only as a salted, daily one-way hash.
 // 25 Oct 2026 (owner's own demo request never reached HQ): the gym name is OPTIONAL. The top form
 // ("Or we call you") has only a number box and borrowed the gym name from the coloured box at the
 // top of the page; when that was empty the page refused, jumped up to it, and nothing was sent. A
@@ -25,6 +26,10 @@ const SIZES = ['Under 100', '100-300', '300-600', 'Over 600'];
 const TODAY = ['register', 'excel', 'software', 'other', 'ggms'];
 /** Where a lead came from (F184). '' = not said: the gym found the page by itself. */
 export const SOURCES = ['member-referral', 'member-app', 'paper-en', 'paper-hi'];
+/** 1 = "Tell my gym" (the member app), 0 = a demo form: each has its own daily numbers. PURE. */
+const isApp = (v) => (v.source === 'member-app' ? 1 : 0);
+/** The live table has no `source` column yet (migration 0007 not applied). PURE. */
+const noSource = (e) => /no (such )?column|has no column/i.test(String(e && e.message));
 
 /** The checked lead, a bot (drop it), or a plain reason. PURE. */
 export function checkLead(body) {
@@ -77,18 +82,20 @@ function refused(status, words, why) {
  * 0007 not applied: the Worker can be deployed first), the lead is still saved without it, so a
  * demo request is never lost to a missing column. Logged so the missing migration can be spotted.
  * R-1195: both limits stand in the step that writes, so requests at the same moment cannot all pass.
+ * R-1265: "Tell my gym" and the demo forms are counted apart (without the column they share one count).
  * -> true = saved, false = a limit is reached.
  */
 async function saveLead(db, at, v, ipHash, dayAgo) {
   try {
     return took(await db.prepare(
       'INSERT INTO leads (at, phone, gym, city, size, today, lang, ip_hash, source) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9' +
-        ' WHERE (SELECT COUNT(*) FROM leads WHERE at > ?10) < ?11 AND (SELECT COUNT(*) FROM leads WHERE ip_hash = ?8 AND at > ?10) < ?12',
+        ' WHERE (SELECT COUNT(*) FROM leads WHERE at > ?10 AND (source = \'member-app\') = ?13) < ?11' +
+        ' AND (SELECT COUNT(*) FROM leads WHERE ip_hash = ?8 AND at > ?10 AND (source = \'member-app\') = ?13) < ?12',
     )
-      .bind(at, v.phone, v.gym, v.city, v.size, v.today, v.lang, ipHash, v.source, dayAgo, ALL_PER_DAY, PER_DAY)
+      .bind(at, v.phone, v.gym, v.city, v.size, v.today, v.lang, ipHash, v.source, dayAgo, ALL_PER_DAY, PER_DAY, isApp(v))
       .run());
   } catch (e) {
-    if (!/no (such )?column|has no column/i.test(String(e && e.message))) throw e;
+    if (!noSource(e)) throw e;
     console.warn(`[lead] table has no source column yet (apply migration 0007); saved without source '${v.source}'`);
     return took(await db.prepare(
       'INSERT INTO leads (at, phone, gym, city, size, today, lang, ip_hash) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8' +
@@ -129,7 +136,14 @@ export async function handleLead(request, env, now = new Date()) {
   const ipHash = await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, at.slice(0, 10));
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   try {
-    const row = await env.WEB.prepare('SELECT COUNT(*) AS n, SUM(ip_hash = ?) AS ip FROM leads WHERE at > ?').bind(ipHash, dayAgo).first();
+    // null = the table has no source column yet: saveLead has the limits too.
+    const row = await env.WEB.prepare("SELECT COUNT(*) AS n, SUM(ip_hash = ?1) AS ip FROM leads WHERE at > ?2 AND (source = 'member-app') = ?3")
+      .bind(ipHash, dayAgo, isApp(v))
+      .first()
+      .catch((e) => {
+        if (noSource(e)) return null;
+        throw e;
+      });
     if (row && (row.n >= ALL_PER_DAY || row.ip >= PER_DAY)) {
       return refused(429, TOO_MANY, row.n >= ALL_PER_DAY ? `${ALL_PER_DAY} a day in all reached` : `${PER_DAY} a day from one address reached`);
     }

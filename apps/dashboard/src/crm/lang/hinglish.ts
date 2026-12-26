@@ -650,8 +650,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh emergency number galat lag raha hai. 10 digit ka mobile number daalein, ya area code ke saath landline number, jaise 011 2345 6789.',
   '{name} is back on your Members list. What you typed is still here.':
     '{name} ab aapki Members list mein wapas hai. Aapne jo type kiya hai, woh abhi bhi yahin hai.',
-  '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.':
-    '{name} save ho gaya hai, lekin aapki type ki hui kuch details save nahi hui. {name} ka page kholein, Edit dabayein aur jo details baaki hain, woh wahan type karein.',
+  '{name} is saved, but these details are not: {details}. Open {name}’s page, tap Edit, and add them there.':
+    '{name} save ho gaya hai, lekin yeh details save nahi hui: {details}. {name} ka page kholein, Edit dabayein aur inhe wahan add karein.',
   'Their details stay as they are. New plans and payments in this file are still added.':
     'Unki details waisi hi rahengi. Is file ke naye plan aur payments phir bhi add honge.',
   'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
@@ -1315,6 +1315,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Cancelled. Nothing was sent or saved, and no credit was used.': 'Cancel ho gaya. Kuch bheja ya save nahi hua, aur koi credit nahi laga.',
   'Done.': 'Ho gaya.',
   '{n} without the app: send on WhatsApp': 'Bina app wale {n}: WhatsApp par bhejo',
+  'All {n} done on WhatsApp: open the list': 'WhatsApp par sab {n} ho gaye: list kholo',
   '{action} · 1 credit': '{action} · 1 credit',
   '{action} · {credits} credits': '{action} · {credits} credits',
   'Working…': 'Kaam chal raha hai…',
@@ -2236,7 +2237,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plan and payment as they paid online': 'Plan aur payment, jaise online pay kiya',
   'Step {n} of {total}': 'Step {n} / {total}',
   'Steps': 'Steps',
-  'Tap Change to fix anything.': 'Kuch theek karna ho to Change dabaiye.',
+  'Tap Change to fix anything.': 'Kuch theek karna ho to Badlo dabaiye.',
   'Tap one.': 'Ek chuniye.',
   'Total to pay is': 'Kul dena hai',
   'We use it to find them, and to send WhatsApp messages.': 'Isse unhe dhoondhte hain, aur WhatsApp message bhejte hain.',
@@ -2460,4 +2461,64 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nothing due now': 'Abhi kuch baaki nahi',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // R-1212: the Hindi help videos on Help and feedback
+  'Hindi videos for new members': 'Naye members ke liye Hindi videos',
+  'Watch a video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',
+  'Hindi video for new members': 'Naye members ke liye Hindi video',
+  'Watch the video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',
+  'How to join the gym in the app': 'App mein gym kaise join karein',
+  'How to start the first workout': 'Pehla workout kaise shuru karein',
+  'Watch on YouTube': 'YouTube par dekho',
+  'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
+  // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
+  'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',
+  'Read the reply': 'Jawab padhein',
+  // R-1244: a member under 18 (logic/guardian.ts).
+  'Parent or guardian who agreed': 'Maata-pita ya guardian, jinhone haan kaha',
+  'This member is under 18. Ask a parent or guardian, then type their name.':
+    'Yeh member 18 saal se kam hai. Maata-pita ya guardian se poochhein, phir unka naam likhein.',
+  'This member is under 18. Type the name when a parent or guardian agrees.':
+    'Yeh member 18 saal se kam hai. Jab maata-pita ya guardian haan kahein, tab unka naam likhein.',
+  'Type the name of the parent or guardian who agreed. No parent here? Add this member when a parent or guardian agrees.':
+    'Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Unki haan ke baad is member ko jodein.',
+  'Type the name of the parent or guardian who agreed. No parent here? Leave the date of birth as it was for now.':
+    'Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Janam taarikh ko abhi pehle jaisa hi rehne dein.',
+  '1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.':
+    'Is file mein 1 member 18 saal se kam hai. Unke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  '{n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member’s page.':
+    'Is file mein {n} members 18 saal se kam hain. Har ek ke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  'Parent or guardian': 'Maata-pita ya guardian',
+  '{name} agreed on {day}': '{name} ne {day} ko haan kaha',
+  'Not asked yet. Add the name with "Edit".': 'Abhi poocha nahi. "Edit" se naam likhein.',
+  'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.':
+    'Add member: agar janam taarikh 18 saal se kam ki hai, to haan kehne wale maata-pita ya guardian ka naam likhein. Member ke page par naam aur din dikhta hai.',
+
+  // R-1210
+  'Their plan was cancelled. They have no plan now.': 'Inka plan cancel ho gaya hai. Abhi inka koi plan nahi hai.',
+  'Your MettleUp plan and your payments': 'Aapka MettleUp plan aur aapke payments',
+  'See your MettleUp plan and how to pay for it.': 'Apna MettleUp plan dekhein, aur yeh bhi ki payment kaise karein.',
+  'This sheet looks like another list, not your members. Everybody you add from it becomes a member.':
+    'Yeh sheet aapke members ki nahi, kisi aur list ki lagti hai. Isse aap jise bhi add karenge, woh member ban jayega.',
+  // The names of the details that were not saved: the words of their boxes in the form.
+  Email: 'Email',
+  Gender: 'Gender',
+  'Date of birth': 'Janam taarikh',
+  Address: 'Pata',
+  'Emergency contact': 'Emergency mein kisko call karein',
+  'Emergency number': 'Emergency number',
+  Notes: 'Notes',
+  'Can train at every branch': 'Can train at every branch',
+  // The gym's space is full, or its pictures of the day are added (shop/gymFull.ts). Words: member-words.
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. Write to contact@mettleup.fit and we will add space.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. To go on, open Settings and follow “This is the demo gym”.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. Aage badhne ke liye Settings kholo aur “This is the demo gym” mein jo likha hai woh karo.',
+  'No more pictures can be added today. Everything else still saves. Try again after 24 hours, or write to contact@mettleup.fit.':
+    'Aaj aur photos nahi jod sakte. Baaki sab save hota hai. 24 ghante baad phir try karo, ya contact@mettleup.fit par likho.',
+  'An earlier payment of this member is kept on this device and goes by itself when there is space. Do not take it again. Write to contact@mettleup.fit and we will add space.':
+    'Is member ka pehle wala payment is device par rakha hai. Jagah milte hi woh apne aap chala jayega. Woh paisa dobara mat lo. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'No more member photos can be added yet. Everything else still saves. Write to contact@mettleup.fit and we will add space.':
+    'Abhi members ki aur photos nahi jod sakte. Baaki sab save hota hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'Nothing in this browser was lost. After we add space, tap “Finish going online”.':
+    'Is browser mein kuch bhi nahi khoya. Jagah badhne ke baad “Finish going online” dabao.',
 };

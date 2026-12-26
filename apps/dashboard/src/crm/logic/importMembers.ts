@@ -30,6 +30,7 @@ import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
 import { IMPORTED_PLAN_NAME, similarPlanName, termFromRow, type ImportTerm, type PriceOnlyAnswer } from './importTerms';
 import { ID_REMOVED, scrubIds } from './importIds';
+import { isUnder18 } from './guardian';
 
 // ---------------------------------------------------------------- fields
 
@@ -1653,6 +1654,18 @@ export function fillBlanksPatch(existing: Member, draft: MemberDraft): Partial<M
   const fresh = Object.entries(draft.extra ?? {}).filter(([k, v]) => v && blank(had[k]));
   if (fresh.length > 0) patch.extra = { ...had, ...Object.fromEntries(fresh) };
   return patch;
+}
+
+/**
+ * R-1244: how many people this file brings in, or fills in, with a birth date under 18: the desk asks a parent or
+ * guardian of each one after the import. Each person once (a repeat row is the same person). No row is refused. PURE.
+ */
+export function under18InFile(rows: readonly ImportRow[], dupMode: 'skip' | 'fill', today: DateISO): number {
+  return rows.filter((r) => {
+    if (!r.draft || r.sameAsRow !== null) return false;
+    if (r.status === 'add') return isUnder18(r.draft.dateOfBirth, today);
+    return dupMode === 'fill' && r.existing !== null && isUnder18(fillBlanksPatch(r.existing, r.draft).dateOfBirth, today);
+  }).length;
 }
 
 // ---------------------------------------------------------------- files out

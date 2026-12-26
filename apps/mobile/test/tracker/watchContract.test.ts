@@ -762,7 +762,7 @@ describe('(f) the watch draws the heart line only for a new number (R-1175, H1)'
 /** (f), R-1171: each function that opens the watch's own Allow box, and what it opens it with. */
 const ALLOW_BOXES = [
   ['requestAll', 'ask.launch('],
-  ['allowNotifications', 'askNotif.launch('],
+  ['askNotifications', 'askNotif.launch('],
   ['allowSteps', 'askStepsPermission.launch('],
 ] as const;
 const boxFaults = (main: string): string[] => {
