@@ -78,19 +78,19 @@
    "evidence": "Fresh code review of the sums on 27 Dec 2026: nothing serious, 5 small points repaired (review.md). The pictures were read on 27 Dec 2026 with the skills impeccable and ui-ux-pro-max: each number fits its label",
    "feel_findings": [
     {
-     "screen": "Gym panel: a sale, Payment",
+     "screen": "Gym panel: a sale, Give a discount",
      "what": "On a phone the links stood on three lines with big empty gaps",
      "status": "fixed",
      "fix": "no extra gap between the lines; each link is still 44 px high"
     },
     {
-     "screen": "Gym panel: a sale, Payment",
+     "screen": "Gym panel: a sale, Give a discount",
      "what": "\"Still due\" stood directly under the card \"Pay online\" with no space",
      "status": "fixed",
      "fix": "a space above it"
     },
     {
-     "screen": "Gym panel: a sale, Payment",
+     "screen": "Gym panel: a sale, Give a discount",
      "what": "With a person picked, two lines named a button or a reason that was not on the page",
      "status": "fixed",
      "fix": "each state has its own line"
