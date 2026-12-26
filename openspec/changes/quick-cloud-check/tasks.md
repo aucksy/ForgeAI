@@ -33,4 +33,9 @@
 - [ ] 4.6 Delete the copies check/quick-cloud-check and check/quick-cloud-fault on GitHub after the landing. Proof: `git ls-remote origin "refs/heads/check/*"` lists neither, written here for verify.md.
 - [ ] 4.7 A fresh agent runs openspec-verify-change and writes `verify.md` in this folder, one row per scenario. A cancelled run and no internet in real life stay marked as proven by tests only.
 
+## 5. The gym panel too (question 17, 26 Dec 2026)
+
+- [x] 5.1 `scripts/ci/prepush_fast.py` PANEL, needs_panel, --cloud-panel; `.github/workflows/quick-check.yml` step "Typecheck (gym panel)". Reason: runs 51862726031 and 51870917962 stopped for this and cost 52 minutes. Proof: test_quick_check.py, 3 new tests
+- [ ] 5.2 One real try of each kind on check/: the commit of run 51870917962 with this change must be red at the typecheck; a push without panel files must skip it. Write both run ids here
+
 ## Open from build
