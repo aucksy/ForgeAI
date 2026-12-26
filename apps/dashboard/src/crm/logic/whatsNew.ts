@@ -102,6 +102,15 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1329, the first panel deploy after the night version of 26 Dec 2026. If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-27',
+    lines: [
+      {
+        text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+    ],
+  },
+  {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
     // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
