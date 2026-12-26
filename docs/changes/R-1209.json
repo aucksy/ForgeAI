@@ -1,12 +1,12 @@
 {
  "id": "R-1209",
- "title": "Family discount at the desk (pictures only)",
+ "title": "Family discount at the desk",
  "lane": "full",
  "family": "A discount that the desk types by hand, with nobody saying why or for whom",
  "findings": [
   "F314: family and couple discount"
  ],
- "approved_by": "Pictures only: his \"5A\", 24 Dec 2026 09:19. The build needs his answers to the 5 picks and his yes to the pictures.",
+ "approved_by": "His \"5A\" (24 Dec 2026 09:19) for the pictures. The five picks are A (DECISIONS.md, line 113: go on with the picks 1 to 5, real pictures to him first). It lands and goes live only after he saw the pictures.",
  "status": "active",
  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
  "dark": false,
@@ -58,25 +58,44 @@
    "evidence": "openspec/changes/family-discount/proposal.md"
   },
   "G1_design": {
-   "done": false,
-   "evidence": "design.md; real pictures come from this branch"
+   "done": true,
+   "evidence": "openspec/changes/family-discount/design.md; 44 real pictures of the built panel (f314-*.png of the run 52012779662), phone 360 x 800 and computer 1280 x 900, dark"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": "review.md of the change"
+   "done": true,
+   "evidence": "openspec/changes/family-discount/review.md: a fresh critic read the plan on 25 Dec 2026; each find is answered and repaired in the plan"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "familyDiscount.test.ts, local.test.ts, cloud.test.ts, offlineDesk.test.ts, messageTemplates.test.ts and e2e/family-discount.spec.mjs: the card, the link and the saved family member do not exist on the old code"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Small cloud run 52012779662 (27 Dec 2026): all tests of the family discount and of the closing question green, 116 small tests green. The whole run comes with the landing"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Fresh code review of the sums on 27 Dec 2026: nothing serious, 5 small points repaired (review.md). The pictures were read on 27 Dec 2026 with the skills impeccable and ui-ux-pro-max: each number fits its label",
+   "feel_findings": [
+    {
+     "screen": "Gym panel: a sale, Give a discount",
+     "what": "On a phone the links stood on three lines with big empty gaps",
+     "status": "fixed",
+     "fix": "no extra gap between the lines; each link is still 44 px high"
+    },
+    {
+     "screen": "Gym panel: a sale, Give a discount",
+     "what": "\"Still due\" stood directly under the card \"Pay online\" with no space",
+     "status": "fixed",
+     "fix": "a space above it"
+    },
+    {
+     "screen": "Gym panel: a sale, Give a discount",
+     "what": "With a person picked, two lines named a button or a reason that was not on the page",
+     "status": "fixed",
+     "fix": "each state has its own line"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

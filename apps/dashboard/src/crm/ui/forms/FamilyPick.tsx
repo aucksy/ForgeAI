@@ -13,11 +13,13 @@ import { formatPhone } from '../../logic/members';
 import { formatINR } from '../../logic/money';
 import { useCrm } from '../../store';
 import type { MemberView } from '../../types';
-import { Row, TextField, TOUCH, color, font, radius, space } from '../kit';
+import { TextField, TOUCH, color, font, radius, space } from '../kit';
 import { CheckRow } from './MemberSteps';
 import type { Sale } from './SellMembershipSheet';
 
 const linkButton: React.CSSProperties = { background: 'none', border: 0, padding: 0, minHeight: TOUCH, minWidth: 0, maxWidth: '100%', textAlign: 'left', overflowWrap: 'anywhere', color: color.accentBright, fontFamily: font.body, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' };
+/** Links that go on a new line on a phone: each is 44 px high already, so the lines need no gap of their own. */
+export const linkRow: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, rowGap: 0, minWidth: 0 };
 const line: React.CSSProperties = { marginTop: space.xs, fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' };
 const amber: React.CSSProperties = { ...line, color: color.warning };
 
@@ -55,7 +57,7 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
           )}
           {sale.familyEmpty && <div style={amber}>{t('There is no amount in the discount box, so no discount is given.')}</div>}
           {sale.familyZero && <div style={amber}>{t('This discount comes to ₹0, so no discount is given.')}</div>}
-          <Row gap={space.lg}>
+          <div style={linkRow}>
             <button type="button" data-testid="family-change-person" onClick={() => setSearching(true)} style={linkButton}>
               {t('Change person')}
             </button>
@@ -70,7 +72,7 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
             >
               {t('Remove family discount')}
             </button>
-          </Row>
+          </div>
           <div data-testid="reason-private-line" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
             Only your gym sees the reason. It is not printed on the receipt.
           </div>
