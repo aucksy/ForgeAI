@@ -73,6 +73,10 @@ test('LOOKS-1 an hour on Today: at most 10 requests to our server, and none for 
   const net = await twoWays(page);
   await openApp(page, { server: net.server });
   await startOnlineGym(page);
+  // A gym with no record at all asks for "everything since 0": that is the first whole load, and it goes by our server on
+  // purpose (serverAddress.ts lookOf). So this gym has a member, as every gym has soon after its first minutes.
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await open(page, 'Today');
   // One round of every look, so the direct way is proven and the one-time reads are done.
   await wait(page, 60_000);
   await settle(page);
