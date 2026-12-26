@@ -49,7 +49,7 @@ From 27 January 2027 Google wants a form from every Android app that asks for ex
 | Member, linked and verified, 18+, not asked yet | The sheet after the first workout start | Continue; on Android also Not now |
 | Member who allowed it | One line on the summary page after the save; a row in the Gym tab | Switch it off |
 | Member in an offer that counts only the desk | The same, plus "For your workout offer, check in at the desk." | Go to the desk |
-| Owner or desk, a member earned free days | "{n} of {total} days are by location only." beside "Give" | Give, or not |
+| Owner or desk, a member earned free days | "{n} of the {total} workouts were checked in by location only." beside "Give" | Give, or not |
 | Member who allowed it one time only | The row "Your phone allowed this one time only." | Set up again |
 | Member who said no, or shares only a rough location | The row with the reason | Open settings, scan the poster |
 | Member with no gym, not verified, or whose gym has no spot | Nothing new | As today |
