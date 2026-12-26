@@ -148,12 +148,15 @@ test('J-DEMO-d a personal training session is booked in the demo and its message
   await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
   await open(page, 'Trainers');
   await page.getByRole('main').getByRole('button', { name: /^Open .* page$/ }).first().tap();
+  // The next whole week: this week has only one bookable day on a Sunday, and on a Saturday after 10:30 pm.
+  await page.getByRole('main').getByRole('button', { name: 'Next week' }).tap();
+  await see(page.getByRole('main').getByText(/^Bookings, week of /));
   await page.getByRole('main').getByRole('button', { name: /^Book with / }).tap();
   const book = sheet(page, 'Book personal training');
   const row = book.getByRole('button', { name: /10 personal-training classes left/ }).first();
   const name = (await row.locator('span').first().textContent()).trim();
   await row.tap();
-  // Tomorrow at 3 pm: no session of the demo is at that time, and it is outside the hours of both trainers.
+  // Its Tuesday at 3 pm: no session of the demo is at that time, and it is outside the hours of both trainers.
   await book.getByLabel('Day').selectOption({ index: 1 });
   await book.getByLabel('Start time').selectOption({ label: '3:00 pm' });
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
