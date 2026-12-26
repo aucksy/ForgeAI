@@ -105,7 +105,7 @@ for (const size of ['phone', 'computer']) {
       expect(copyTop).toBeLessThan(await topOf(page, 'Your gym’s records'));
       await expect(page.getByRole('heading', { name: 'Keep a copy of your data' })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Download all your gym’s data' }).tap();
+      await page.getByRole('button', { name: 'Download main records' }).tap();
       await expect(page.getByText('Last downloaded on 2 Nov 2026 from this browser.')).toBeVisible();
       await shot(page, `${size}-2-settings-data`);
     });

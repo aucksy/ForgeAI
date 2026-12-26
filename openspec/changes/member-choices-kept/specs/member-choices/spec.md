@@ -32,8 +32,8 @@ All choices are on the phone, so signed out, offline and no gym are the same.
 - **THEN** Charts and Up next stay quiet about it until its day, and Settings names it under "Muscles you asked to skip"
 
 #### Scenario: the Muscle tips switch is off
-- **WHEN** the member turned "Muscle tips" off (the owner's answer A)
-- **THEN** no tip and no Balance check show, and the text under the switch says so
+- **WHEN** the member turned "Muscle tips" off
+- **THEN** no tip shows on the Workout tab, and the Balance check on Charts stays as it was before this change (task 2.3 waits for the owner's answer)
 
 #### Scenario: still works: Settings brings back a second Not now
 - **WHEN** a member taps "Not now" on a tip for the second time

@@ -30,6 +30,8 @@ export const START_WORDS = {
   otherAccount: 'Use another Google account',
   // "Join my gym" screen.
   gymTitle: 'Join your gym',
+  /** J3: under "Join your gym" for a signed-in member with no gym: the setup questions. */
+  noGym: 'Continue without a gym',
   gymBody: "Check in, see your membership and get your trainer's plan.",
   scanTitle: 'Scan the poster at your gym',
   scanHint: 'It is on the wall near the front desk',

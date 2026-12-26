@@ -66,7 +66,7 @@ describe('apiClaimPhone: the join is gone (F475)', () => {
       h.answers.push(a);
       expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'OTHER' });
     }
-    // R-1140: a refusal in the answer that this app does not know is UNKNOWN (never tried again), and never GONE.
+    // R-1140: a refusal word that this app does not know is UNKNOWN (never tried again), and still not GONE.
     h.answers.push(ok({ error: 'BAD_KEY' }));
     expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'UNKNOWN' });
   });

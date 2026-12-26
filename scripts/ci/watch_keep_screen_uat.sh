@@ -28,6 +28,7 @@
 #
 # Usage: watch_keep_screen_uat.sh <apk> <out-dir>
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/watch_ask.sh"
 
 APK="$1"
 OUT="$2"
@@ -47,13 +48,13 @@ result() { # name PASS|FAIL|INFO text
   if [ "$2" = "FAIL" ]; then FAILS=$((FAILS + 1)); fi
 }
 front() { # the window that has the focus
-  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2 | tr -d '\r' | tr '\n' ' '
+  grep -m2 -E "mCurrentFocus|mFocusedApp" <<< "$(ask 'mCurrentFocus' window)" | tr '\n' ' '
 }
 resumed() {
   adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|ResumedActivity:" | head -2 | tr -d '\r' | tr '\n' ' '
 }
 wakefulness() {
-  adb shell dumpsys power 2>/dev/null | grep -m1 -E "mWakefulness=" | tr -d '\r' | sed 's/.*mWakefulness=//'
+  screen_state
 }
 service_fg() { # prints "fg", "bg" or "none"; ? = no answer from the watch
   # R-1170: "none" needs an answer. Android writes the line below first in each one; an empty answer is asked again.
@@ -427,7 +428,7 @@ k_quiet() { # name log-line what: nothing may open, no card may come, and the lo
   shot "$1"
   if [ "$f" = "0" ] && [ "$c" = "0" ] && [ "$n" -ge 1 ]; then
     result "$1" PASS "$3: MettleUp did not open, no \"Workout started\" card, and the log says \"$2\""
-  elif [ "$f" = "1" ] && [ "$w" != "Awake" ]; then
+  elif [ "$f" = "1" ] && is_off "$w"; then
     K_WHY="the screen went off by itself during the case ($w), and Wear OS brings an open workout back"
     k_undecided "$1" "WatchLinkTest"
   elif [ "$f" != "1" ] && [ "$c" != "1" ] && [ "$n" -ge 1 ]; then

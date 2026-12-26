@@ -1,0 +1,30 @@
+# Shared step (TF-453, 26 Dec 2026; iPhone only; called with runFlow, not a part of its own): the number just typed is
+# in its box. On a slow cloud Mac the first key can freeze the app for some seconds inside Apple's keyboard; iOS then
+# cuts the keyboard off, the box loses the focus and the number never comes (run 51910373323: the box had the focus
+# at 08:28:35 UTC, the app stood still for 7 s, the box stayed empty). So: read the box; when the number is not in it,
+# tap the box and type ONE more time, as a member does. Then the number must be there, or the flow stops here.
+# The box is read with copyTextFrom, not `when: notVisible`: that one waits up to 7 s in every run that is right.
+#   - runFlow:
+#       file: step-ios-number-typed.yaml
+#       env:
+#         BOX: "join-quiet-phone"
+#         TYPED: "9876500031"
+# The box shows only the digits (mobileInput), so TYPED is the whole text. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the box that the caller typed in right before this step
+- copyTextFrom:
+    id: "${BOX}"
+- runFlow:
+    when:
+      true: ${String(maestro.copiedText) != String(TYPED)}
+    commands:
+      # in-view: the same box
+      - tapOn:
+          id: "${BOX}"
+      - eraseText: 15
+      - inputText: "${TYPED}"
+# in-view: the number in the same box
+- assertVisible:
+    id: "${BOX}"
+    text: "^${TYPED}$"

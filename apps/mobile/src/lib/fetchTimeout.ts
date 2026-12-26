@@ -32,15 +32,17 @@ export function orStopped<T>(job: PromiseLike<T>, signal: AbortSignal): Promise<
   });
 }
 
+/** The answer with its whole text in, so nothing is left to wait for. */
+export async function wholeAnswer(res: Response): Promise<Response> {
+  const text = await res.text();
+  return new Response(text || null, { status: res.status, headers: res.headers });
+}
+
 /** fetch() that gives up after `ms`. The limit covers the whole call, also the body: the answer comes back complete. */
 export async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 15_000): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
-  const whole = async (): Promise<Response> => {
-    const res = await fetch(url, { ...init, signal: ctrl.signal });
-    const text = await res.text();
-    return new Response(text || null, { status: res.status, headers: res.headers });
-  };
+  const whole = async (): Promise<Response> => wholeAnswer(await fetch(url, { ...init, signal: ctrl.signal }));
   try {
     return await orStopped(whole(), ctrl.signal);
   } finally {

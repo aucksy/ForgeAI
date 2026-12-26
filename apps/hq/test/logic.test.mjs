@@ -20,6 +20,8 @@ import {
   codeMessage,
   confirmWords,
   leadFrom,
+  replySeenWords,
+  replyWords,
   underpaidWords,
   daysLeft,
   extendPaidUntil,
@@ -629,6 +631,29 @@ test('WhatsApp stopped: one red line in plain words, on Needs you and in the men
   assert.deepEqual(needsRose({ whatsapp: both }, { whatsapp: both }), []);
 });
 
+// R-1263: the state is deploy/hq/aiAlarm.js aiState.
+test('the AI stopped: one red line on Needs you and in the menu number, a new one rings once; none while it works', () => {
+  const since = '2026-12-25T05:24:00.000Z';
+  const ai = { why: 'assist:credit+help:credit', since };
+  assert.deepEqual(needsLines({ ai }), [{
+    key: 'ai',
+    n: 1,
+    tone: 'bad',
+    words: 'The AI does not answer in the AI Assistant and in Help since 25 Dec 2026, 10:54: its credit is used up, or a spending limit is reached. Gym owners cannot use the AI Assistant. In Help, people get no AI answer. '
+      + 'Only you can repair the credit: add credit or raise the limit on platform.claude.com.',
+    href: '#needs',
+  }]);
+  const end = (why) => needsLines({ ai: { why: `help:${why}`, since } })[0].words.split('In Help, people get no AI answer. ')[1];
+  for (const why of ['key', 'model']) assert.equal(end(why), `Tell Claude: ai alarm, ${why}.`);
+  for (const why of ['busy', 'down']) assert.equal(end(why), `This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, ${why}.`);
+  assert.equal(needsLines({ ai: { why: 'assist:key+help:busy', since } })[0].words, 'The AI does not answer in the AI Assistant and in Help since 25 Dec 2026, 10:54: the AI service does not accept our key (the AI Assistant); '
+    + 'the AI service says that it gets too many questions now (Help). Gym owners cannot use the AI Assistant. In Help, people get no AI answer. Tell Claude: ai alarm, key. This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, busy.');
+  assert.equal(needsTotal({ leadsNew: 1, ai }), 2);
+  assert.deepEqual(needsRose({}, { ai }).map((l) => l.key), ['ai']);
+  assert.deepEqual(needsRose({ ai }, { ai }), []);
+  for (const none of [undefined, null, {}, { why: 'help:other', since }, { why: 'other:key', since }, { why: 'help:key', since: null }]) assert.deepEqual(needsLines({ ai: none }), []);
+});
+
 test('WhatsApp switched off on purpose: a calm grey line, never counted', () => {
   const off = { whatsapp: { on: false } };
   assert.deepEqual(whatsappLines(off.whatsapp), [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }]);
@@ -642,7 +667,7 @@ test('the read log line stays as before beside the WhatsApp line; both are on to
   assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
   assert.equal(needsTotal(d), 2);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
+  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.aiLines\(d && d\.ai\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
 });
 
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.
@@ -682,6 +707,7 @@ test('HQ sees the waiting PIN: a moved number is a warning, no request says so, 
   assert.deepEqual(newPinLines(undefined), [], 'still works: the gym page in HQ');
   assert.equal(removedOwnerLine({ name: 'Ravi', phone: '9800000002', removedAt: '2026-12-20T08:30:00Z' }), 'Ravi (9800000002), removed on 20 Dec 2026.');
   assert.equal(actionWords('restore_owner'), 'Brought a removed owner back');
+  assert.equal(actionWords('support_signin_code'), 'Made a sign-in code for an owner in the database, without HQ'); // R-1265
 });
 
 test('HQ brings an owner back: the present owners are named first, and the desk is checked after', () => {
@@ -780,4 +806,23 @@ test('R-1248: a demo request says when it came from a pamphlet or a member', () 
   assert.equal(leadFrom('paper-en'), ' · from the English pamphlet');
   assert.equal(leadFrom('paper-hi'), ' · from the Hinglish pamphlet');
   for (const none of ['', undefined, null, 'member-app', 'constructor']) assert.equal(leadFrom(none), '');
+});
+
+test('R-1320: HQ says where the person reads the reply: the bell of the gym panel, the browser of the question, or the phone app', () => {
+  const bell = 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.';
+  const browser = 'They see it when they open Help and feedback in the browser where they asked.';
+  const panel = { source: 'admin', gym: 'IRON42' };
+  assert.equal(replySeenWords(panel), bell);
+  assert.equal(replySeenWords({ source: 'admin', gym: '' }), browser);
+  // "Delete our gym" of a signed-in owner: no code, but the reply follows the person.
+  assert.equal(replySeenWords({ source: 'admin', gym: '', signed_in: 1 }), bell);
+  assert.match(replySeenWords({ source: 'member', gym: 'IRON42' }), /^They see it the next time they open the app: newer apps show a red dot/);
+  assert.deepEqual(replyWords('no-phone', panel), { words: `Reply sent. ${bell}`, tone: 'good' });
+  assert.deepEqual(replyWords('no-phone', { source: 'admin' }), { words: `Reply sent. ${browser}`, tone: 'good' });
+  // Still works: a member's phone, with and without a pop-up.
+  assert.equal(replyWords('no-phone', { source: 'member', gym: 'IRON42' }).words, 'Sent. They see it the next time they open the app.');
+  assert.equal(replyWords('sent', { source: 'member' }).words, 'Sent. We sent a pop-up to their phone.');
+  const page = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /replySeenWords\(r\)/);
+  assert.match(page, /replyWords\(res\.pushed, r\)/);
 });

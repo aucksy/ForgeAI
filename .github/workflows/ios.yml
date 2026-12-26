@@ -858,12 +858,14 @@ jobs:
 
       # R-1099 12a A3.4: the versions this run used (Maestro, runner image + Xcode, the newest iOS runtime, as the
       # small-iPhone steps pick it) go into ios-out/versions.json and the summary; a blank never stops the run.
+      # TF-454: `sed -n 1p`, never `head -1`: head closes the pipe early, and xcodebuild then dies with "Terminating app
+      # due to uncaught exception", which read as a crash of our app.
       - name: Versions of this run
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           rt=$(xcrun simctl list runtimes -j | python3 scripts/ci/versions_note.py --ios-runtime || true)
-          python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | head -1)" --runtime "$rt" --out "$OUT/versions.json"
+          python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | sed -n 1p)" --runtime "$rt" --out "$OUT/versions.json"
 
       # R-1099 12a A1.4 (task 1.10): in a try-out round (tried flows given) the tried flows run from a softened copy
       # (scripts/ci/tryout_soften.py; git keeps them as pushed) and TRYOUT_KEEP lists the flows they lean on (IOS_NEEDS,
@@ -1892,7 +1894,7 @@ jobs:
       # no answer in 15 s ("No internet"). The simulator log shows why: the TLS handshake waited on trustd, which was
       # busy for minutes checking thousands of signatures (its revocation list update after first boot), so the
       # certificate check never came back. Not the app (a real iPhone updates that list in the background long
-      # before). So every simulator here waits until trustd is quiet before a flow that calls the server.
+      # before). So every simulator here waits until trustd is quiet AND one secure call works (TF-457: ios_wait_trust.sh).
       - name: R-917 gym join on the small and big iPhone (Maestro)
         id: r917
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r917,')
@@ -1902,17 +1904,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          # trustd quiet = no signature checks in the last 20 s (at most 8 minutes); the counts are the evidence.
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2245,16 +2237,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2321,16 +2304,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2396,16 +2370,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2476,16 +2441,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2554,16 +2510,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2606,16 +2553,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2658,16 +2596,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2711,16 +2640,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2748,20 +2668,22 @@ jobs:
           xcrun simctl terminate "$UDID" com.mettleup.app || true
           wait_trust "$UDID"
           bad=0
-          for f in ios-r1140-link-late ios-r1140-terms-first; do
-            maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
+          # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case (STEP).
+          for c in ios-r1140-link-late ios-r1140-terms-first ios-join-signin-order:back ios-join-signin-order:fail ios-join-signin-order:other ios-join-signin-order:noname; do
+            f=${c%%:*}; step=${c#*:}; n=${c/:/-}
+            maestro --device "$UDID" test -e STEP="$step" -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
               "$GITHUB_WORKSPACE/apps/mobile/qa/$f.yaml" \
-              --test-output-dir "$OUT/maestro-$f" --debug-output "$OUT/maestro-$f" > "$OUT/maestro-r1140-$f.log" 2>&1
+              --test-output-dir "$OUT/maestro-$n" --debug-output "$OUT/maestro-$n" > "$OUT/maestro-r1140-$n.log" 2>&1
             rc=$?
             export TREE_HIDE="$(printf '%s\n%s\n%s\n%s\n%s' "$code" "$code2" "$sess" "$sess2" "$key")"
-            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$f" $rc
-            tail -40 "$OUT/maestro-r1140-$f.log"
-            if [ $rc -ne 0 ]; then echo "::error::$f failed (exit $rc), see maestro-r1140-$f.log"; bad=1; fi
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$n" $rc
+            tail -40 "$OUT/maestro-r1140-$n.log"
+            if [ $rc -ne 0 ]; then echo "::error::$n failed (exit $rc), see maestro-r1140-$n.log"; bad=1; fi
           done
           set -e
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r1140-* -name 'ios-r1140-*.png' \
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r1140-* "$OUT"/maestro-ios-join-signin-order-* \( -name 'ios-r1140-*.png' -o -name 'ios-r1298-*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
-          ls -la "$OUT/shots" | grep "ios-r1140" || true
+          ls -la "$OUT/shots" | grep -E "ios-r1140|ios-r1298" || true
           exit $bad
 
       # R-1142 (slow-line-never-hangs, task 5.3): a check-in and a how-to on a line that gives no data: ios-slow-line.yaml. The
@@ -2779,16 +2701,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cat > "$RUNNER_TEMP/slow_line.py" <<'PY'
           import http.server, ipaddress, os, subprocess, threading, time
           APP = ["app.mettleup.fit", "forgeai.aakashpahuja.in"]
@@ -2929,16 +2842,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -3002,16 +2906,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")

@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 const row = (over: Partial<ReportRow> = {}): ReportRow => ({
   id: 'r1', status: 'pending', fromDay: '2026-03-10', agreed: false, createdAt: MAR14, answeredAt: null, sentAt: null,
   expiresAt: MAR14 + 30 * DAY, rosterId: 'mem_1', memberName: 'Asha Verma', requestedBy: 'Owner', workouts: null, sets: null,
-  firstDay: null, lastDay: null, ...over,
+  firstDay: null, lastDay: null, reach: null, ...over,
 });
 
 describe('reading the server (0045)', () => {
@@ -49,6 +49,13 @@ describe('reading the server (0045)', () => {
     expect(rows[0]).toMatchObject({ memberName: 'A member', workouts: 3, sets: 20, firstDay: '2026-03-10', lastDay: '2026-03-13', agreed: true });
     expect(reportRowsFrom('nope')).toEqual([]);
     expect(reportRowFrom(null)).toBeNull();
+  });
+
+  it('R-1211: reach is one of the five words of 0205; another word, or none at all, is null', () => {
+    const raw = { id: 'r1', status: 'pending', fromDay: '2026-03-10' };
+    for (const reach of ['ok', 'none', 'shared', 'no_number', 'archived'] as const) expect(reportRowFrom({ ...raw, reach })?.reach).toBe(reach);
+    for (const reach of ['popup', '', null, 3, true]) expect(reportRowFrom({ ...raw, reach })?.reach).toBeNull();
+    expect(reportRowFrom(raw)?.reach).toBeNull();
   });
 
   it('a file: the row and its text; no text, no file', () => {
@@ -70,6 +77,19 @@ describe('what the card says and offers', () => {
     expect(reportCoverLine(row())).toBe('Workouts since 10 Mar 2026, the day they joined.');
     expect(reportKeptLine(row({ status: 'sent', expiresAt: MAR14 + 30 * DAY }))).toBe('You can download it until 13 Apr 2026.');
     expect(reportKeptLine(row())).toBeNull();
+  });
+
+  it('R-1211: the waiting line says why the member cannot see the question, and what to do', () => {
+    const waiting = 'Asked on 14 Mar 2026. Waiting for the member to say yes in the app.';
+    expect(reportStatusLine(row({ reach: 'none' }))).toBe('Asked on 14 Mar 2026. We did not find this member in the MettleUp app, so nobody has seen the question yet. Ask them to join your gym in the app and to verify the mobile number that you have here.');
+    expect(reportStatusLine(row({ reach: 'shared' }))).toBe('Asked on 14 Mar 2026. More than one person on your list has this mobile number, so the app does not know who this is. Give each person their own number.');
+    expect(reportStatusLine(row({ reach: 'no_number' }))).toBe('Asked on 14 Mar 2026. There is no full mobile number here for this member, so the app cannot show them the question. Add their mobile number first.');
+    expect(reportStatusLine(row({ reach: 'archived' }))).toBe('Asked on 14 Mar 2026. This member is archived, so the app cannot show them the question. Tap “Restore member” first.');
+    expect(reportStatusLine(row({ reach: 'ok' }))).toBe(waiting);
+    expect(reportStatusLine(row({ reach: null }))).toBe(waiting);
+    // Said yes, or answered: the reach plays no part.
+    expect(reportStatusLine(row({ agreed: true, reach: 'none' }))).toBe('The member said yes. The report is on its way.');
+    expect(reportStatusLine(row({ status: 'expired', reach: 'none' }))).toBe('No report came within 30 days. You can ask again.');
   });
 
   it('buttons: ask when nothing waits; download only the newest sent report', () => {

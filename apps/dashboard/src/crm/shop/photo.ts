@@ -12,6 +12,7 @@
  * pointless on a product tile.
  */
 
+import { isPicturesToday, picturesTodayWords } from './gymFull';
 
 export const PHOTO_BUCKET = 'product-photos';
 /** The bucket's own limit (file_size_limit). */
@@ -84,6 +85,7 @@ export function uploadErrorWords(err: unknown): string {
       : typeof err === 'object' && err && 'message' in err
         ? String((err as { message: unknown }).message)
         : String(err ?? '');
+  if (isPicturesToday(msg)) return picturesTodayWords(); // before BUSY: that word stands beside it
   if (/failed to fetch|network|load failed|timed? ?out/i.test(msg)) {
     return 'Can’t reach the internet, so the photo didn’t upload. Check the connection and try again.';
   }

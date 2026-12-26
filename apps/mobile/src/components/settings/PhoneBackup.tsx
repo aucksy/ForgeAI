@@ -17,6 +17,7 @@ import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
 import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import { WithPadDone } from '@/components/NumberPadDone';
@@ -40,6 +41,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   const [phone, setPhone] = useState('');
   const [start, setStart] = useState<CheckStart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useBackOnline(error, () => setError(null)); // B13
   const [starting, setStarting] = useState(false);
   /** verify-tap-answers (D1): this tap opens WhatsApp. */
   const [opens, setOpens] = useState(false);
@@ -65,7 +67,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       if (!stillHere()) return;
       if (!r.ok) {
         warn();
-        return setError(checkProblemWords(r.problem));
+        return setError(checkProblemWords(r.problem, false));
       }
       setStart(r.start);
       openWa(r.start);

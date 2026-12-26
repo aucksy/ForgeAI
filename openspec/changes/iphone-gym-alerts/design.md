@@ -75,7 +75,7 @@
   gym: a code lets these reach this phone if you join a gym with "Messages from my gym" on and allow notifications.
   Google Firebase makes this code on Android, and Apple's push service makes it on iPhone."; the processors row for
   Apple adds "Apple's push service carries pop-ups from your gym to iPhones, showing the gym's name and the message.";
-  "What changed" adds "After 6 January 2027, gym pop-ups can reach iPhones, if you allow notifications and
+  "What changed" adds "After 12 January 2027, gym pop-ups can reach iPhones, if you allow notifications and
   "Messages from my gym". Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as
   Google Firebase does on Android." (the app's terms sheet, REASK_WORDS.changed, carries a 40-word copy under its
   per-line cap: "...carries the gym's name and message, as Google does on Android."; build, 21 Dec 2026); the Hindi
@@ -94,9 +94,9 @@
   already uses for the panel (or the repo's deploy/hq in the newest worktree). A change to his tool: built only with
   his yes on question 2.
 - D13 Order of going live (L5), all after his "release" (changed 24 Dec 2026, review find 1): (1) the panel deploy, on or
-  before 30 Dec 2026, with the advance news line, the data agreement, the notice and the help pages: all four say "after
-  6 January 2027"; (2) the HQ Worker with the Apple sender and its 2 secrets (harmless: no iPhone addresses yet);
-  (3) an internal TestFlight build, only for him and his test gym, and the live reads; (4) after 6 January 2027, never
+  before 5 Jan 2027, with the advance news line, the data agreement, the notice and the help pages: all four say "after
+  12 January 2027"; (2) the HQ Worker with the Apple sender and its 2 secrets (harmless: no iPhone addresses yet);
+  (3) an internal TestFlight build, only for him and his test gym, and the live reads; (4) after 12 January 2027, never
   before: the public TestFlight build and the App Store build; (5) the next panel deploy after step 4: the owner line that
   says "now", and the date comes out of the help pages.
 
@@ -107,9 +107,9 @@
 | Member | Apple's pop-up | Apple's own words ("MettleUp Would Like to Send You Notifications"); no app text |
 | Member | a gym pop-up | the same title and line Android shows (push.js builders, unchanged) |
 | Member | What's new (app release) | Messages from your gym now pop up on iPhones too, as they do on Android. To get them, keep "Messages from my gym" on when you join a gym, and allow notifications if the app asks. |
-| Owner | What's new, beforehand (ADMIN_NEWS, D13 step 1) | After 6 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything. |
+| Owner | What's new, beforehand (ADMIN_NEWS, D13 step 1) | After 12 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything. |
 | Owner | What's new, once it is out (ADMIN_NEWS, D13 step 5) | Your replies, offers and other messages now pop up on members' iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications. |
-| Owner | help article on replies | Your reply pops up on the member's Android phone, and on iPhones after 6 January 2027, with your gym's name, if they turned on "Messages from my gym" and allowed notifications. |
+| Owner | help article on replies | Your reply pops up on the member's Android phone, and on iPhones after 12 January 2027, with your gym's name, if they turned on "Messages from my gym" and allowed notifications. |
 
 Styled by Gemini (member-words, 18 Dec 2026); every line changed from the draft; facts checked against the code.
 | Notice | see D10 | see D10 |
@@ -213,8 +213,8 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   this change; no re-accept, no database change). My pick: B, because it keeps the promise as written with no owner
   friction. DECIDED 18 Dec 2026 (his words "F444: all my picks"): B. No re-accept, no migration.
   Changed 24 Dec 2026 (review find 1): real members also install from the public TestFlight link, so the 7 days count
-  for the public TestFlight build too, not only for the App Store build. The date is "after 6 January 2027": the panel
-  deploy goes out on or before 30 Dec 2026. A later deploy moves the date in every place named in tasks.md 5.7.
+  for the public TestFlight build too, not only for the App Store build. The date is "after 12 January 2027": the panel
+  deploy goes out on or before 5 Jan 2027. A later deploy moves the date in every place named in tasks.md 5.7.
 - R14 Notice and promises (promises A1-A6, B1-B4): data-flows.json row `gym-popups-fcm` (668-687) adds
   api.push.apple.com and api.sandbox.push.apple.com, `deploy/hq/apns.js` in `in`, platform "server, Android, iPhone",
   Apple's hold (up to 6 hours if the phone is off) and the `APNS_*` secrets; row `member-push-token` "what" becomes
@@ -253,7 +253,7 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
 - R21 After one failed read of Apple's address, the app asks the iPhone's own module: the library repeats the failure
   until the app restarts.
 - **R22. The switch (25 Dec 2026).** This change lands with the other night work, but gym owners were told that iPhones get
-  pop-ups after 6 January 2027, and he has not tried them on his iPhone yet. So the iPhone part is in the code and
+  pop-ups after 12 January 2027, and he has not tried them on his iPhone yet. So the iPhone part is in the code and
   switched off in every normal build: `apps/mobile/src/shop/iphoneGymAlerts.ts`, `iphoneGymAlertsOn()`. While off, an
   iPhone works as before this change: no question for gym messages, no address read or saved, no banner, no "Reminders"
   row, no "messages" choice in the joins and the terms sheet. A choice that is not shown is saved off, as before, so

@@ -209,3 +209,8 @@ appId: com.mettleup.app
           visibilityPercentage: 100
           optional: true
       - takeScreenshot: rel-r1134-25-online-button
+      # B13 (R-1298): the red line of the tap with no internet went by itself. It stood at this button before.
+      # in-view: the look above brought the button into view
+      - assertVisible:
+          id: "join-quiet-go"
+      - assertNotVisible: "^No internet[.] Connect and try again[.]$"

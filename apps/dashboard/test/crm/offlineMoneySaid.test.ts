@@ -179,6 +179,14 @@ describe('what counts as not saved (D1)', () => {
     expect(waitingList(items).map((r) => r.state)).toEqual(['held', 'held', 'sending']);
   });
 
+  it('R-1261: a refused cancel of a receipt is not money that was taken', () => {
+    const paid = payRec('p1', 'm1', 200_000);
+    const cancel = { ...paid, d: { ...(paid.d as object), voided: true, voidReason: 'Typed twice' } } as typeof paid;
+    const items = [item('1', 'push', 'm1', [cancel], { held: 'no' })];
+    expect([...stuckIds(items)]).toEqual(['1']);
+    expect(heldMoneyOf(items)).toEqual([]);
+  });
+
   it('a new member that only waits holds nothing back', () => {
     const items = [item('1', 'member', 'm9', [memRec('m9', 'Ravi')]), item('2', 'sale', 'm9', [planRec('s1', 'm9'), payRec('p1', 'm9', 200_000)])];
     expect(stuckIds(items).size).toBe(0);

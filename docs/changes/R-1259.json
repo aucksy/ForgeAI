@@ -1,0 +1,79 @@
+{
+  "id": "R-1259",
+  "title": "\"Numbers to confirm\" says when the name in the app is not the name of the member",
+  "lane": "standard",
+  "family": "A person must see a difference that the program already knows",
+  "findings": [
+    "FN-L19-panel-ui-shell-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/poster-checkin-visit.spec.mjs",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/phoneLinks.ts",
+    "apps/dashboard/src/crm/ui/PhoneLinksCard.tsx",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
+    "apps/dashboard/test/crm/phoneLinks.test.ts",
+    "docs/changes/R-1259.json",
+    "openspec/changes/numbers-to-confirm-names",
+    "supabase/migrations/0204_poster_alert_names.sql",
+    "supabase/tests/0204_poster_alert_names.sql"
+  ],
+  "screens": [
+    "Today"
+  ],
+  "neighbour_screens": [
+    "Member page",
+    "Visits",
+    "Bell"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/numbers-to-confirm-names/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design: one more line of words in a row that the card has already (openspec/changes/numbers-to-confirm-names/design.md)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/numbers-to-confirm-names/review.md: 4 finds, all repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/phoneLinks.test.ts, block R-1259: written; the function did not exist before"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51879995802 on commit 84c74adf7: green, all jobs"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/numbers-to-confirm-names/review.md: a fresh critic; a second fresh reader, 26 Dec 2026: no find to repair first. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: poster-checkin-r1259-another-name (360 wide)",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "a fresh reader proved each scenario against code and test, 26 Dec 2026: 8 of 8 PASS; all named tests green in run 51879995802. The live look is G7"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

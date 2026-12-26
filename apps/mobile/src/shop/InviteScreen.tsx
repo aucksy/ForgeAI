@@ -69,6 +69,7 @@ import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type Pe
 import { useGymShop } from './gymStore';
 import { openInvite, OPEN_READ_MS, verifiedMeanwhile } from './inviteLanding';
 import { under18Stop } from './under18Stop';
+import { useBackOnline } from './useBackOnline';
 import { readKeptMembership } from './membershipKept';
 import { showVerifiedNote, useVerifiedNote, verifiedShown } from './verifiedNote';
 import { shownNumber } from './verifyMembership';
@@ -157,6 +158,8 @@ export function InviteScreen() {
   useEffect(() => {
     void ask();
   }, [ask]);
+  // B13: the gym could not be asked with no internet: it is asked again by itself when the internet is back.
+  useBackOnline(look.state === 'failed' ? look.words : null, () => void ask());
 
   // The name the gym's desk sees: the member's own, from the gym they are in or the profile.
   useEffect(() => {

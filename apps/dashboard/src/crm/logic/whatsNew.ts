@@ -103,13 +103,59 @@ export interface AdminNewsEntry {
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the
-    // data agreement promises. This deploy goes out on or before 30 Dec 2026; later: move the date in every place named in
+    // data agreement promises. This deploy goes out on or before 5 Jan 2027; later: move the date in every place named in
     // tasks.md 5.7. This id becomes the deploy day; until then it is the day of the privacy
-    // notice, above the evening deploy of 25 Dec. It tells of a new company, not of something that works now, so it needs no phone proof.
+    // notice. It tells of a new company, not of something that works now, so it needs no phone proof.
+    id: '2027-01-01',
+    lines: [
+      {
+        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
+      },
+    ],
+  },
+  {
+    // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
+    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
     lines: [
       {
-        text: 'After 6 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        text: 'When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send.',
+      },
+      {
+        text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
+      },
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+      {
+        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+      },
+      {
+        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+      {
+        text: 'The terms and the data agreement for gyms are new (24 Dec 2026). They now say who can reach your gym’s records for work on our servers. One owner accepts them once for the whole business. Staff are not asked.',
+      },
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
       },
     ],
   },
@@ -1135,19 +1181,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
       {
         text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
-      },
-    ],
-  },
-  {
-    // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
-    // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
-    id: 'pending-receipt-link',
-    lines: [
-      {
-        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
-      },
-      {
-        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
       },
     ],
   },

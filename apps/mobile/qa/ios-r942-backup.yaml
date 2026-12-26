@@ -7,6 +7,11 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week|^Profile$"
 # in-view: the first screen of a fresh install, or the tab bar (always on screen)
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week|^Profile$"
@@ -16,6 +21,7 @@ appId: com.mettleup.app
       visible: "^Skip$|Get stronger every week"
     commands:
       - runFlow: ios-sub-welcome.yaml
+      # removed-check: this is one more check, for a fresh phone only; the check for every phone stands below, as on main
       # in-view: the card would be the first thing on Home. A fresh phone must not show it, before any test link.
       - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 # in-view: the tab bar is always on screen
@@ -25,10 +31,12 @@ appId: com.mettleup.app
 # TF-444: a first try that stops half way leaves the sign-in marked as lost, and then a second try could never pass.
 # Clear it, so each try starts from the same state. (A fresh phone is checked above, before this link.)
 - openLink: "mettleup://qa-backup?lost=0"
-# in-view: Apple's "Open in MettleUp?" question, a system pop-up that never scrolls
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402, TF-459: the first link of its kind, and the page stays: iOS asked "Open in MettleUp?" up to 25 s later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
 # in-view: the tab bar is always on screen
 - extendedWaitUntil:
     visible: "^Profile$"
@@ -41,9 +49,28 @@ appId: com.mettleup.app
 # in-view: the card is the first thing on Home, above the fold even at the largest text
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# The tab bar is always on screen; iOS's question hides it. The card itself can stand above the view (TF-459).
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
+# TF-462: on a slow Mac iOS gave this link to the app 48 s after the tap on "Open", and only after the test had stopped
+# looking (run 51960950842). So: 5 s with no look at the screen, then one short look UP, at most 12 times (about 100 s).
+# It ends as soon as the card is there; the strict look follows.
+# in-view: the pause goes on until the card shows; the look UP inside this loop finds it when the page stands lower
+- repeat:
+    while:
+      # in-view: the look UP inside this loop finds the card when the page stands lower
+      notVisible: "^Your workouts are not being backed up(, .*)?$"
+    times: 12
+    commands:
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 5000) {} return 1; })()}"
+      - scrollUntilVisible:
+          element: "^Your workouts are not being backed up(, .*)?$"
+          direction: UP
+          timeout: 3000
+          optional: true
 # TF-444: the card is the first thing on Home; the page can stand lower on a small iPhone, so look UP for it.
 - scrollUntilVisible:
     element: "^Your workouts are not being backed up(, .*)?$"
@@ -81,9 +108,28 @@ appId: com.mettleup.app
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - takeScreenshot: ios-r942-03-not-now-${TAG}
 - openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# The tab bar is always on screen; iOS's question hides it. The card itself can stand above the view (TF-459).
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
+# TF-462: on a slow Mac iOS gave this link to the app 48 s after the tap on "Open", and only after the test had stopped
+# looking (run 51960950842). So: 5 s with no look at the screen, then one short look UP, at most 12 times (about 100 s).
+# It ends as soon as the card is there; the strict look follows.
+# in-view: the pause goes on until the card shows; the look UP inside this loop finds it when the page stands lower
+- repeat:
+    while:
+      # in-view: the look UP inside this loop finds the card when the page stands lower
+      notVisible: "^Your workouts are not being backed up(, .*)?$"
+    times: 12
+    commands:
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 5000) {} return 1; })()}"
+      - scrollUntilVisible:
+          element: "^Your workouts are not being backed up(, .*)?$"
+          direction: UP
+          timeout: 3000
+          optional: true
 # TF-444: the card is the first thing on Home; the page can stand lower on a small iPhone, so look UP for it.
 - scrollUntilVisible:
     element: "^Your workouts are not being backed up(, .*)?$"
@@ -116,6 +162,8 @@ appId: com.mettleup.app
     timeout: 15000
 - takeScreenshot: ios-r947-storage-full
 - openLink: "mettleup://qa-backup?lost=0"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# No question may stay over the phone for the flow behind this one.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "Backup and restore|^Profile$"

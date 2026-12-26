@@ -47,14 +47,14 @@ beforeEach(() => {
 
 describe('the start of the check', () => {
   it('no answer: the phone says if it has internet', async () => {
-    expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'NO_ANSWER' });
+    expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'SLOW' });
     h.connected = false;
     expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'OFFLINE' });
   });
 
   it('a fault of our server is "no answer"; its own refusals stay', async () => {
     h.web = { status: 503, body: {} };
-    expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'NO_ANSWER' });
+    expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'SLOW' });
     h.web = { status: 429, body: { error: 'TOO_MANY' } };
     expect(await startCheck('9876543210')).toEqual({ ok: false, problem: 'TOO_MANY' });
   });
@@ -64,20 +64,20 @@ describe('the search on the gym server', () => {
   it('Find my gym: no server reached, no answer in time, a slow server', async () => {
     h.answers.push(lost, slow, serverSlow);
     expect(await apiFindGyms('proof', 'Asha')).toEqual({ ok: false, problem: 'OFFLINE' });
-    expect(await apiFindGyms('proof', 'Asha')).toEqual({ ok: false, problem: 'NO_ANSWER' });
-    expect(await apiFindGyms('proof', 'Asha')).toEqual({ ok: false, problem: 'NO_ANSWER' });
+    expect(await apiFindGyms('proof', 'Asha')).toEqual({ ok: false, problem: 'SLOW' });
+    expect(await apiFindGyms('proof', 'Asha')).toEqual({ ok: false, problem: 'SLOW' });
   });
 
   it('the sign-in with a number: the same', async () => {
     h.answers.push(lost, slow, { data: null, error: { message: 'NEW_WORD' }, status: 400 });
     expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'OFFLINE' });
-    expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'NO_ANSWER' });
+    expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'SLOW' });
     expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'OTHER' });
   });
 
   it('an older gym server: the old search that gets no answer in time is "no answer" too', async () => {
     h.answers.push(noSuchFunction, slow, noSuchFunction, lost);
-    expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'NO_ANSWER' });
+    expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'SLOW' });
     expect(await apiPhoneSignIn('proof', 'Asha')).toEqual({ ok: false, problem: 'OFFLINE' });
     expect(h.fns).toEqual(['phone_sign_in_find', 'member_find_gyms', 'phone_sign_in_find', 'member_find_gyms']);
   });

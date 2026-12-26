@@ -700,7 +700,11 @@ class TermsGoLiveInOrder(unittest.TestCase):
             except OSError:
                 return None
         paths = {"supabase/migrations/" + f for f in os.listdir(os.path.join(root, "supabase", "migrations"))}
-        self.assertEqual(cc.terms_problems(read, paths, read(cc.LIVE_DB_FILE)), [])
+        # The code may land before its database change is live, but only when that change waits by name in live-db.json.
+        # The deploy gate still says no until the change is written as live.
+        out = cc.terms_problems(read, paths, read(cc.LIVE_DB_FILE))
+        waits = json.loads(read(cc.LIVE_DB_FILE)).get("not_live_known") or {}
+        self.assertTrue(out == [] or (len(out) == 1 and any(f"database change {n} " in out[0] for n in waits)), out)
 
 
 if __name__ == "__main__":

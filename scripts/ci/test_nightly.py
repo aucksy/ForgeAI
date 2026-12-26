@@ -1,5 +1,6 @@
 """R-1044 nightly release tests: which runs belong to which lane, the morning table, and the never-cancel and
 never-repeat rules of the nightly start (scripts/ci/nightly.py, scripts/ci/qa_dispatch.py --nightly)."""
+import datetime as dt
 import os
 import sys
 import unittest
@@ -128,6 +129,81 @@ class NotWorkingList(unittest.TestCase):
     def test_the_morning_run_has_the_whole_history(self):
         with open(os.path.join(n.HERE, "..", "..", ".github", "workflows", "red-flows.yml"), encoding="utf-8") as f:
             self.assertIn("fetch-depth: 0", f.read())
+
+
+class WaitsForANewerVersion(unittest.TestCase):
+    """26 Dec 2026: the night started on the old main while the release version was in its full round."""
+    MAIN, NEW = "a" * 40, "b" * 40
+    NOW = dt.datetime(2026, 12, 26, 20, 11)
+
+    def night(self, day, profile="default", conclusion="success", title=None):
+        title = title or {"default": "Device QA (Android emulator)", "owner": "Device QA (owner phone, api 34)"}[profile]
+        return run(100 + day, DEV, title, sha="d" * 40, conclusion=conclusion, created=f"2026-12-{day}T20:11:00Z")
+
+    def round(self, title="Device QA (owner phone, api 34)", sha=None, status="in_progress", branch="try/release-087"):
+        return dict(run(9, DEV, title, sha=sha or self.NEW, status=status, conclusion=None), head_branch=branch)
+
+    def test_which_round_makes_the_night_wait(self):
+        holds = lambda a, b: (a, b) == (self.MAIN, self.NEW)
+        for r, waits in ((self.round(), True), (self.round(status="queued"), True),
+                         (self.round("Device QA (Android emulator) [land f0d7071bfd4b]"), True),
+                         (self.round(status="completed"), False), (self.round(sha="c" * 40), False),
+                         (self.round(sha=self.MAIN), False),
+                         (self.round("Device QA (partial u728, api 34, profile owner)"), False)):
+            got = [n.newer_in_test([r], self.MAIN, holds, p) is not None for p in ("default", "owner")]
+            self.assertEqual(any(got), waits, r)
+            self.assertFalse(all(got), "a round of one phone never holds the other phone")
+
+    def start(self, runs, is_ancestor, nights=()):
+        posts, phones = [], []
+
+        class Pg:
+            REPO, JOURNEY_WORKFLOW = "o/r", "qa-journeys.yml"
+            api = staticmethod(lambda p: {"sha": "a" * 40} if "/commits/" in p else
+                               {"workflow_runs": [] if "qa-device.yml" not in p else
+                                list(nights) if "branch=main" in p else runs})
+            api_post = staticmethod(lambda path, body: posts.append(path))
+        Pg.is_ancestor = staticmethod(is_ancestor)
+        with mock.patch.object(n, "_setup", lambda: Pg), mock.patch.object(qd, "main", lambda a: phones.append(a) or 0), \
+                mock.patch.object(n, "_summary", lambda x: None), mock.patch("builtins.print"):
+            code = n.start("main", now=self.NOW)
+        return code, len(posts), [a[a.index("--profile") + 1] for a in phones]
+
+    REST = 1 + len(n.IOS_NIGHT)  # the journeys and the iPhone night sets: a phone round tests none of them
+
+    def test_only_the_phone_in_that_round_waits(self):
+        both = [self.round(), self.round("Device QA (Android emulator)")]
+        last = [self.night(25), self.night(25, "owner")]
+        yes = lambda a, b: True
+        self.assertEqual(self.start(both, yes, last), (0, self.REST, []))
+        self.assertEqual(self.start([self.round()], yes, last), (0, self.REST, ["default"]))
+        self.assertEqual(self.start([], yes, last), (0, self.REST, ["default", "owner"]))
+
+    def test_no_phone_waits_two_nights_in_a_row(self):
+        yes, both = (lambda a, b: True), [self.round(), self.round("Device QA (Android emulator)")]
+        for last in ([], [self.night(24), self.night(24, "owner")],
+                     [self.night(25, conclusion="cancelled"), self.night(25, "owner", conclusion="cancelled")],
+                     [self.night(25, title="Device QA (partial u728, api 34)")]):
+            self.assertEqual(self.start(both, yes, last), (0, self.REST, ["default", "owner"]), last)
+        self.assertEqual(self.start(both, yes, [self.night(25), self.night(24, "owner")]), (0, self.REST, ["owner"]))
+
+    def test_the_morning_table_names_a_phone_without_a_night(self):
+        for last, red in ((self.night(26), False), (self.night(25), False), (self.night(24), True),
+                          (self.night(26, conclusion="cancelled"), True)):
+            old = [] if last["conclusion"] == "success" else [self.night(23)]
+            lines, got = n.report_rows([last, *old, self.night(26, "owner")], "d" * 40,
+                                       now=dt.datetime(2026, 12, 27, 2, 30))
+            self.assertEqual(got, red, last)
+            self.assertEqual("no finished night for 2 days" in "\n".join(lines), red, last)
+        lines, got = n.report_rows([self.night(26)], "d" * 40, now=dt.datetime(2026, 12, 27, 2, 30))
+        self.assertTrue(got)
+        self.assertIn("owner's phone (Android 14): no finished night for 2 days (none found)", "\n".join(lines))
+
+    def test_when_github_does_not_answer_the_night_runs(self):
+        def broken(a, b):
+            raise OSError("no answer")
+        self.assertEqual(self.start([self.round()], broken, [self.night(25), self.night(25, "owner")]),
+                         (0, self.REST, ["default", "owner"]))
 
 
 class NeverCancelNeverRepeat(unittest.TestCase):

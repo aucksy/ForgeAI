@@ -8,8 +8,8 @@ R-1099 (openspec/changes/faster-release-check; owner, 23 Dec 2026). The verdict 
     touched part that has not finished, the build check (ci.yml) and its database job;
   - every other red never blocks by itself: it goes on the owner's list (not_working.py), and a tag needs his line
     "Go with known problems <version> [<code of the list>]: ..." when that list is not empty.
-Each phone starts from its NEWEST finished whole round on an ancestor, green or red. Its unproven parts, and the parts
-the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
+Each phone starts from its NEWEST finished whole round on an ancestor, green or red: a round on main, or the round of a
+landing (R-1293: the same parts, on the commit that landed). Its unproven parts, and the parts the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
 it). The iPhone check does the same for each name of ios.yml, from its newest result (judge_ios).
 A red must-pass or item part needs a cause row in docs/qa/test-faults.jsonl (read from origin/main), also when it
 then passed. Manual runs may skip the gate (skip_phone_gate=true); a tag never can.
@@ -259,8 +259,10 @@ def only_paperwork(base, head, build_check=False):
     too, the list of those files is returned instead of True; cover() then asks for a green partial run of
     the fixed parts on the release commit itself.
     R-898 build_check=True: the stricter list for the build check (is_build_paperwork_path; phone-test files,
-    unit tests and CI scripts are NOT paperwork there, because ci.yml checks them)."""
-    paperwork = is_build_paperwork_path if build_check else is_paperwork_path
+    unit tests and CI scripts are NOT paperwork there, because ci.yml checks them). build_check="round": that list and
+    the files of this check itself (is_round_paperwork_path), only for the question which rounds still count."""
+    paperwork = (is_round_paperwork_path if build_check == "round" else
+                 is_build_paperwork_path if build_check else is_paperwork_path)
     cmp = api(f"/repos/{REPO}/compare/{base}...{head}")
     if cmp.get("status") != "ahead" or not (1 <= (cmp.get("ahead_by") or 0) <= MAX_WALK):
         say(f"tested commit -> tag is not a short straight line (status {cmp.get('status')}, ahead_by {cmp.get('ahead_by')})")
@@ -539,11 +541,29 @@ def main_runs(kind):
     return out
 
 
+LAND_PAGES = int(os.environ.get("LAND_PAGES", "2"))  # 200 runs of a workflow on all branches: about 5 days
+
+
+def landing_runs(kind):
+    """The newest runs of this workflow on land/ branches (R-1293, 26 Dec 2026). A landing round tests the whole commit
+    that then goes onto main, but on its own branch; before this, each release asked for one more whole round on main
+    (about 2.5 hours) on the same code. The caller asks is_ancestor, so a round of a commit that never landed, or that
+    was rebased, counts nowhere; release_scope names what changed after it, also what a join with main brought in."""
+    out = []
+    for page in range(1, LAND_PAGES + 1):
+        rs = run_list(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?per_page=100&page={page}")
+        out += [r for r in rs if (r.get("head_branch") or "").startswith("land/")]
+        if len(rs) < 100:
+            break
+    return out
+
+
 def lane_runs(lane):
-    """Whole runs of this lane on main, newest first."""
+    """Whole runs of this lane on main or of a landing, newest first."""
     _here()
     import nightly
-    return sorted((r for r in main_runs(lane) if nightly.lane_of(r) == lane), key=lambda r: r.get("created_at") or "", reverse=True)
+    return sorted((r for r in main_runs(lane) + landing_runs(lane) if nightly.lane_of(r) == lane),
+                  key=lambda r: r.get("created_at") or "", reverse=True)
 
 
 _ANC = {}
@@ -572,11 +592,24 @@ def plain_green(run):
 _HEADS = {}
 
 
+# R-1293 (his yes, 26 Dec 2026 08:24): the full round that ran just before the app went into the main code counts, also
+# when a change of this check itself landed on top of it. Only these files: no phone run and no build reads them.
+CHECK_ITSELF = frozenset({"scripts/ci/phone_gate.py", "scripts/ci/card_ready.py", "scripts/ci/test_phone_gate.py",
+                          "scripts/ci/test_release_items.py"})
+
+
+def is_round_paperwork_path(name):
+    """What a round never needs to see again: the build paperwork and the files of this check. ci.yml still tests them:
+    ci_ancestor keeps the stricter list."""
+    return is_build_paperwork_path(name) or name in CHECK_ITSELF
+
+
 def paperwork_heads(sha):
     """[sha, then each first-parent ancestor with only notes, cards or the version line after it] (G5 review:
     release.py adds a card-fill commit and a version-only bump, and fix-me.yml commits its list to main, so a
     partial or journeys run on the commit just before them still proves the release). Same strict test as the
-    build check (only_paperwork(build_check=True)); the walk stops at the first commit that is not."""
+    build check (only_paperwork(build_check=True)), plus the files of this check (CHECK_ITSELF); the walk stops at the
+    first commit that is not."""
     if sha not in _HEADS:
         out, cur = [sha], sha
         for _ in range(MAX_WALK):
@@ -584,7 +617,7 @@ def paperwork_heads(sha):
             if len(parents) != 1:
                 break
             cur = parents[0]
-            if only_paperwork(cur, sha, build_check=True) is not True:
+            if only_paperwork(cur, sha, build_check="round") is not True:
                 break
             out.append(cur)
         _HEADS[sha] = out
@@ -1098,14 +1131,32 @@ def judge(sha, lane, strict, rows):
             whole.append(f"round {base['id']} is red outside its pieces (its report job names no cause this check "
                          "knows, or the evidence did not reach it); start a new run, never 'Re-run failed jobs'")
     else:
-        whole.append("no finished whole round on main covers this commit")
+        whole.append("no finished whole round on main or of a landing covers this commit")
     for r, info in cut:
         got = round_records(r, info)[0] if info else []
+        if info and (r.get("head_branch") or "").startswith("land/") and not red_in(got) and not any(x["finds"] for x in got):
+            say(f"{lane}: round {r['id']} was stopped by a newer push of its landing, and nothing was red in it")
+            continue
         recs += got
-        again |= set(qa_shards.CANARY.split()) | {p for x in got for p, s in x["states"].items() if s == "red"} & strict
+        again |= set(qa_shards.CANARY.split()) | red_in(got) & strict
+
+    def one(r):
+        jobs, matrix, logs = round_reader(r)
+        why, pieces = round_pieces(jobs, matrix, r)
+        return None if why else round_records(r, (pieces, matrix, logs))[0]
+
+    try:
+        got = other_lines(rounds.values(), base, sha, one) if base else []
+    except Exception as e:  # noqa: BLE001 as in newest_round: a round that cannot be read is never skipped
+        v["unread"] = True
+        v["need"].append(f"{lane}: an older round on another line could not be read ({type(e).__name__}: {e}); run the "
+                         "release check again")
+        return v
+    recs += got
+    again |= red_in(got) & strict
     gone = rs.RETIRED_PARTS | {"uat", "none"}
     known = set(ftc.expected_order())
-    want = ({p for r in recs for p, s in r["states"].items() if s != "none" or r["why"] != CUT} | touched | again | strict) & known - gone
+    want = ({p for r in recs for p, s in r["states"].items() if s != "none" or r["why"] not in (CUT, LINE)} | touched | again | strict) & known - gone
     for r in here:
         if partial_kind(r.get("display_title")) == lane:
             recs += partial_records(r)
@@ -1129,6 +1180,36 @@ def judge(sha, lane, strict, rows):
     else:
         say(f"{lane}: every must-pass and release-item part is proven, and every touched part has finished")
     return v
+
+
+LINE = "a newer round that was made without this one is the base"
+
+
+def other_lines(runs, base, sha, read):
+    """The records of the older rounds that are in the release and not in the base (R-1293, review of 26 Dec 2026). A
+    landing round can be newer than a red round on main and not hold it: that red may not get lost. Only the newest
+    round of each line; its reds count (a cause row, and a strict part runs again), its greens prove nothing. The walk
+    ends at the first round that the base holds. read(run) -> its records, or None when the run says nothing."""
+    out, held = [], []
+    for r in sorted(runs, key=round_order, reverse=True):
+        at = r.get("head_sha")
+        if r["id"] == base["id"] or round_order(r) > round_order(base) or not finished(r) or not is_ancestor(at, sha):
+            continue
+        if is_ancestor(at, base["head_sha"]):
+            break
+        got = None if any(is_ancestor(at, x) for x in held) else read(r)
+        if got is None:
+            continue
+        if r["conclusion"] != "cancelled":
+            held.append(at)
+        for x in got:
+            x["states"], x["why"] = reds_only(x["states"]), LINE
+        out += got
+    return out
+
+
+def red_in(recs):
+    return {p for x in recs for p, s in x["states"].items() if s == "red"}
 
 
 _CUT_RED = {}
@@ -1243,6 +1324,7 @@ def ios_groups_from_log(text):
 
 
 # R-1067: a trial the landing robot started ends with " [land <key>]"; the names never include it.
+LAND_KEY = re.compile(r" \[land [0-9a-f]{12}\]$")
 IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+?)(?: \[land [0-9a-f]{12}\])?$")
 # The lines of a group job (ios.yml). Its verdict step prints one line for each name after its own title. An "ok" line
 # before that title is one flow FILE (run 50984956156: "ok      ios-rest-alert", and the name was red): it proves nothing.
@@ -1328,15 +1410,16 @@ def ios_asks(names):
 
 def judge_ios(sha, strict, rows):
     """The verdict of the iPhone, in the shape of judge(). Each name starts from its newest result: the newest whole
-    run on main, the newest run of each night trial (nightly.IOS_NIGHT) and every run on the release commit."""
+    run and the newest run of each night trial (nightly.IOS_NIGHT), on main or of a landing, and every run on the
+    release commit."""
     _here()
     import flows_to_check as ftc
     import nightly
     v = {"fix": [], "need": [], "runs": [], "soft": []}
-    heads, recs, bases, cut, scopes, main_whole = paperwork_heads(sha), [], {}, {}, {}, None
+    heads, recs, bases, cut, scopes, main_whole, line = paperwork_heads(sha), [], {}, {}, {}, None, {}
     here = runs_on(heads, "iphone")
-    runs = sorted({r["id"]: r for r in main_runs("iphone") + here if finished(r)}.values(), key=round_order,
-                  reverse=True)
+    runs = sorted({r["id"]: r for r in main_runs("iphone") + landing_runs("iphone") + here if finished(r)}.values(),
+                  key=round_order, reverse=True)
 
     def read(r, whole):
         why, got = ios_records(r, whole)
@@ -1358,12 +1441,16 @@ def judge_ios(sha, strict, rows):
     try:
         for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
             whole = title == nightly.IOS_WHOLE_TITLE
-            base = next((r for r in runs if r.get("display_title") == title and is_ancestor(r.get("head_sha"), sha)
-                         and read(r, whole)), None)
+            base = next((r for r in runs if LAND_KEY.sub("", r.get("display_title") or "") == title
+                         and is_ancestor(r.get("head_sha"), sha) and read(r, whole)), None)
             if base:
                 say(f"iPhone: newest finished run of '{title}': {base['id']} on {base['head_sha'][:12]} "
                     f"({base.get('html_url')})")
                 main_whole = base if whole else main_whole
+                got = other_lines([r for r in runs if LAND_KEY.sub("", r.get("display_title") or "") == title], base, sha,
+                                  lambda r: (lambda why, recs: None if why else recs)(*ios_records(r, whole)))
+                recs.extend(got)
+                line.update({p: x["sha"] for x in got for p in red_in([x])})
         for r in here:
             t = r.get("display_title") or ""
             if r["id"] not in {x["run"] for x in recs} and (t == nightly.IOS_WHOLE_TITLE or IOS_TRIAL_TITLE.match(t)):
@@ -1378,14 +1465,15 @@ def judge_ios(sha, strict, rows):
         if b["id"] not in scopes:
             scopes[b["id"]] = {} if b["head_sha"] in heads else release_scope_of(b["head_sha"], sha)
     first = scopes[main_whole["id"]] if main_whole else {}
-    whole = first.get("ios_whole") or [] if main_whole else ["no finished whole run on main covers this commit"]
+    whole = first.get("ios_whole") or [] if main_whole else ["no finished whole run on main or of a landing covers this commit"]
     in_whole = {p for r in recs if main_whole and r["run"] == main_whole["id"] for p in r["states"]}
     ask = {}
     for p in sorted(strict | (set(bases) | set(first.get("ios") or [])) & set(ftc.IOS_TRIAL)):
         base = bases.get(p)
         sc = scopes[base["id"]] if base else first
         touched = {p} if sc.get("ios_whole") or p in (sc.get("ios") or []) else set()
-        again = {p} if p in strict and p in cut and (not base or round_order(cut[p]) > round_order(base)) else set()
+        again = {p} if p in strict and (p in cut and (not base or round_order(cut[p]) > round_order(base)) or p in line
+                                        and not (base and is_ancestor(line[p], base["head_sha"]))) else set()
         why = part_open(p, recs, base and base["id"], heads, strict, touched, again, crashed)
         if why and (p in strict or p in touched or p in crashed):
             ask.setdefault(why, []).append(p)

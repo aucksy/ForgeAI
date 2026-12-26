@@ -6,6 +6,9 @@
  * F209 (owner 14 Nov 2026): the Help page also sends this device's sign-in key (header X-Forge-Key), so the gym pays
  * for the AI answer from its AI credits (20 questions = 1 credit). With no credit left the box answers from the help
  * pages instead (`credits` says why). Other senders (a delete request) send no key and are never counted.
+ *
+ * R-1320: with a sign-in key the question also carries the gym's code (HQ sees which gym asks), and syncHelp brings the
+ * person's own questions and our replies to every device where they sign in.
  */
 
 import { isDemoLocked } from '../../lib/demoLock';
@@ -13,11 +16,16 @@ import { newOnceAction, onceIdOf } from '../../lib/onceId';
 import { readCloudGym, type CloudGym } from '../shop/cloudGym';
 import {
   addQuestion,
+  anyWaiting,
+  joinServerList,
   keysToAsk,
-  markRepliesSeen,
+  markReplySeen,
   mergeServer,
+  mineItemsFrom,
   parseHistory,
   rateQuestion,
+  readMark,
+  replyFresh,
   serverItemsFrom,
   settleQuestion,
   type HelpQuestion,
@@ -88,6 +96,21 @@ export function feedbackAnswer(status: number, body: unknown): FeedbackResult {
  */
 const SENDER_PREFIX = 'mettleup_feedback_sender';
 const HISTORY_PREFIX = 'mettleup_help_questions';
+/**
+ * R-1320: the browser's random number from before the person's own number, until the server has moved every question of
+ * this browser to the person. It starts with SENDER_PREFIX, so a sign-out clears it too.
+ */
+const OLD_SENDER_PREFIX = `${SENDER_PREFIX}_old`;
+/**
+ * R-1320: the replies that were read in this browser: a list of '<id>:<time of the reply>', no words and no person. A
+ * sign-out does NOT clear it (its name starts with neither prefix), so a reply read at the desk is not "New" again.
+ */
+const READ_KEY = 'mettleup_help_read';
+const READ_KEEP = 60;
+/** R-1320: "Your questions" of this browser changed; listeners only read the saved list (readHistory). */
+export const HELP_CHANGED_EVENT = 'forgeai:help-changed';
+/** How often a sign-out cleared the questions on this page: a list that comes after it is not written. */
+let cleared = 0;
 
 type Store = (Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>) | null;
 /** The demo gym keeps its questions for this tab only, so they never mix with a real gym's (R-119). */
@@ -154,7 +177,10 @@ export function forgetHelpCopy(stores: readonly ListStore[] = bothStores()): voi
     }
   }
   helpOpen.clear();
+  cleared += 1;
 }
+
+const isSender = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(v);
 
 /** A random id for this person on this browser, so only they can answer "Did this solve it?" for their own message. */
 export function senderId(store: Store = browserStore(), scope: string = helpScope()): string {
@@ -162,7 +188,7 @@ export function senderId(store: Store = browserStore(), scope: string = helpScop
     dropOldKeys(store);
     const key = `${SENDER_PREFIX}:${scope}`;
     const saved = store?.getItem(key);
-    if (saved && /^[A-Za-z0-9-]{8,64}$/.test(saved)) return saved;
+    if (isSender(saved)) return saved;
     const id = crypto.randomUUID();
     store?.setItem(key, id);
     return id;
@@ -203,14 +229,44 @@ export function readHistory(store: Store = browserStore(), scope: string = helpS
 
 export function saveHistory(items: readonly HelpQuestion[], store: Store = browserStore(), scope: string = helpScope()): void {
   try {
-    store?.setItem(`${HISTORY_PREFIX}:${scope}`, JSON.stringify(items));
+    const key = `${HISTORY_PREFIX}:${scope}`;
+    const text = JSON.stringify(items);
+    if (!store || store.getItem(key) === text) return;
+    store.setItem(key, text);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(HELP_CHANGED_EVENT));
   } catch (e) {
     console.warn('[help] could not keep your questions in this browser', e);
   }
 }
 
-/** R-946: once-only action ids and reply secrets of questions not sent yet, by what they say (cleared on success). */
-const helpOpen = new Map<string, { action: string; replyKey: string }>();
+/** R-1320: the replies read in this browser ([] when none, or when it cannot be read; logged). */
+function readMarks(store: Store): string[] {
+  try {
+    const list: unknown = JSON.parse(store?.getItem(READ_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
+  } catch (e) {
+    console.warn('[help] could not read which replies were read in this browser', e instanceof Error ? e.name : '');
+    return [];
+  }
+}
+
+/** Keep the seen replies of this list as read. Older than 14 days needs no mark: such a reply is never "New" again. */
+function keepReadMarks(list: readonly HelpQuestion[], store: Store): void {
+  const had = readMarks(store);
+  const add = list.flatMap((q) => (q.id !== null && q.reply && q.replySeen && replyFresh(q.replyAt, Date.now()) ? [readMark(q.id, q.replyAt)] : [])).filter((m) => !had.includes(m));
+  if (add.length === 0) return;
+  try {
+    store?.setItem(READ_KEY, JSON.stringify([...had, ...add].slice(-READ_KEEP)));
+  } catch (e) {
+    console.warn('[help] could not keep which replies were read in this browser', e);
+  }
+}
+
+/**
+ * R-946: once-only action ids and reply secrets of questions not sent yet, by whose list and what they say (cleared on
+ * success). R-1320: and the number of the first try: the once-only store knows a question by that number.
+ */
+const helpOpen = new Map<string, { action: string; replyKey: string; sender: string }>();
 
 /** A fresh secret for one question: only this browser can read its answer and reply. '' when none. */
 function newHelpKey(): string {
@@ -254,9 +310,63 @@ export async function refreshHistory(fetcher: typeof fetch = fetch, store: Store
   }
 }
 
-/** Every reply counts as opened (the Help page showed them). */
-export function markHistorySeen(store: Store = browserStore()): HelpQuestion[] {
-  const next = markRepliesSeen(readHistory(store));
+/**
+ * R-1320: the signed-in person's own questions and our replies from the server (POST /api/help/mine), joined into this
+ * browser's list. Returns the list. Without a sign-in key (a gym without sign-in, the demo gym) nothing is asked.
+ * - All secrets of this browser go with it: the server then knows which questions are this browser's own.
+ * - The old random number goes with it until the server returned every question of this browser: the server moves those
+ *   questions to the person, so a sign-out does not lose them. Not while a question is on its way.
+ * - The answer comes later: after a sign-out, or in another gym or branch, nothing is written.
+ */
+export async function syncHelp(forgeKey: string, fetcher: typeof fetch = fetch, store: Store = browserStore()): Promise<HelpQuestion[]> {
+  const scope = helpScope();
+  const list = readHistory(store, scope);
+  // The key must be the key of the gym whose list this is (a branch switch changes the two one after the other).
+  if (!forgeKey || !store || readCloudGym()?.ownerKey !== forgeKey) return list;
+  const numberKey = `${SENDER_PREFIX}:${scope}`;
+  const oldKey = `${OLD_SENDER_PREFIX}:${scope}`;
+  const before = cleared;
+  try {
+    const own = store.getItem(numberKey);
+    const old = store.getItem(oldKey) ?? own;
+    const sender = isSender(old) && !old.startsWith('p-') && !anyWaiting(list, Date.now()) ? old : '';
+    const res = await fetcher('/api/help/mine', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forge-Key': forgeKey },
+      body: JSON.stringify({ sender, keys: keysToAsk(list) }),
+    });
+    if (res.status !== 200) {
+      console.warn('[help] your questions answered', res.status);
+      return readHistory(store);
+    }
+    const body = (await res.json()) as { sender?: unknown } | null;
+    const person = body?.sender;
+    if (cleared !== before || helpScope() !== scope) return readHistory(store);
+    const now = Date.now();
+    const mine = readHistory(store, scope);
+    if (!isSender(person) || !person.startsWith('p-')) return mine;
+    const items = mineItemsFrom(body);
+    keepReadMarks(mine, store);
+    const next = joinServerList(mine, items, now, readMarks(store));
+    saveHistory(next, store, scope);
+    if (!anyWaiting(mine, now)) {
+      const was = store.getItem(numberKey);
+      if (isSender(was) && !was.startsWith('p-')) store.setItem(oldKey, was);
+      store.setItem(numberKey, person);
+      const back = new Set(items.map((i) => i.key));
+      if (keysToAsk(mine).every((k) => back.has(k))) store.removeItem?.(oldKey);
+    }
+    return next;
+  } catch (e) {
+    console.warn('[help] could not ask for your questions', e instanceof Error ? e.name : '');
+    return readHistory(store);
+  }
+}
+
+/** The newest reply of the question `key` was on the screen of the Help page: from now on it is read. */
+export function markHistorySeen(key: string, store: Store = browserStore()): HelpQuestion[] {
+  const next = markReplySeen(readHistory(store), key);
+  keepReadMarks(next, store);
   saveHistory(next, store);
   return next;
 }
@@ -274,16 +384,20 @@ export async function sendFeedback(
   // R-946: the same question sent again before it went through (a lost answer, a second tap) keeps its once id AND
   // its reply secret, so the help box saves it once (and asks the AI once) and the answer stays readable here.
   const content = JSON.stringify([clean.slice(0, FEEDBACK_MAX), screen]);
-  const open = helpOpen.get(content) ?? { action: newOnceAction(), replyKey: newHelpKey() };
-  helpOpen.set(content, open);
+  // R-850: the list it started in also gets its result, when the owner switches branch before the answer comes.
+  const scope = helpScope();
+  const place = `${scope} ${content}`;
+  const open = helpOpen.get(place) ?? { action: newOnceAction(), replyKey: newHelpKey(), sender: senderId(store, scope) };
+  helpOpen.set(place, open);
   const once = onceIdOf(open.action, content);
   // R-319 item 10: kept in "Your questions" at once, waiting for its answer.
   const replyKey = open.replyKey;
-  // R-850: the list it started in also gets its result, when the owner switches branch before the answer comes.
-  const scope = helpScope();
   if (replyKey) saveHistory(addQuestion(readHistory(store, scope), replyKey, clean.slice(0, FEEDBACK_MAX), Date.now()), store, scope);
-  const result = await sendToBox(clean, screen, fetcher, replyKey, store, forgeKey, once);
-  if (result.ok) helpOpen.delete(content);
+  const result = await sendToBox(clean, screen, fetcher, replyKey, open.sender, forgeKey, once);
+  if (result.ok) {
+    helpOpen.delete(place);
+    keepOldNumber(open.sender, store, scope);
+  }
   if (replyKey) {
     saveHistory(
       settleQuestion(
@@ -299,22 +413,38 @@ export async function sendFeedback(
   return result.reply ? { ok: true, reply: result.reply } : { ok: true };
 }
 
+/**
+ * R-1320: a question sent again keeps the number of its first try. When the person's number took its place in between, the
+ * question lies under the old number: that number is kept, so the next look moves the question to the person.
+ */
+function keepOldNumber(sender: string, store: Store, scope: string): void {
+  try {
+    const now = store?.getItem(`${SENDER_PREFIX}:${scope}`);
+    if (isSender(sender) && !sender.startsWith('p-') && now?.startsWith('p-')) store?.setItem(`${OLD_SENDER_PREFIX}:${scope}`, sender);
+  } catch (e) {
+    console.warn('[help] could not keep the old number of this browser', e);
+  }
+}
+
 async function sendToBox(
   clean: string,
   screen: string,
   fetcher: typeof fetch,
   replyKey: string,
-  store: Store,
+  sender: string,
   forgeKey = '',
   once = '',
 ): Promise<FeedbackResult & { covered?: boolean }> {
+  // R-1320: HQ sees which gym asks; only with a sign-in key, and only the gym's code.
+  const gym = forgeKey ? readCloudGym()?.joinCode : '';
   const body = {
     source: 'admin',
     text: clean.slice(0, FEEDBACK_MAX),
     app: 'admin',
     device: typeof navigator === 'undefined' ? '' : navigator.userAgent.slice(0, 120),
     screen,
-    sender: senderId(store),
+    sender,
+    ...(gym ? { gym } : {}),
     // R-319 item 10: this question's secret (only its hash is kept); an older box ignores it.
     ...(replyKey ? { replyKey } : {}),
     // R-946: the once-only id: the help box and the plain box save this question once (older boxes ignore it).

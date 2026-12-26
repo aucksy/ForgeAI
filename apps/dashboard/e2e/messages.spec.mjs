@@ -277,6 +277,8 @@ test('the message "Couple and family" is not offered', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancel Couple and family offer' }).tap();
   await expect.poll(() => cancelled).toEqual(['old-1']);
   await expect(page.getByRole('button', { name: 'Cancel Couple and family offer' })).toHaveCount(0);
+  await expect(page.getByRole('main')).toContainText('It was planned for 18 Oct 2026, 9:00 am. It will not go out.');
+  await expect(page.getByRole('main')).not.toContainText('Goes out 18 Oct 2026, 9:00 am');
 
   // An old address of the hidden message: the page opens, with nothing picked.
   await page.evaluate(() => {
