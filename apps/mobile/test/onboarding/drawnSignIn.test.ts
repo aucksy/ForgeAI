@@ -223,6 +223,16 @@ describe('the copy of the workouts does not come', () => {
     await p.settle();
     expect(done).toEqual([{ kind: 'setup', skipName: true, name: { first: 'Priya', last: 'Sharma', full: 'Priya Sharma' } }]);
   });
+  it('signed in, then the internet goes before the workouts come: the line says that there is no internet', async () => {
+    const { p, go } = open();
+    await go();
+    useAccount.setState({ account: ACCOUNT });
+    phone.online = false;
+    srv.runs[0].answer(signedIn({ copyFailed: true, note: copyFailureWords('offline') }));
+    await p.settle();
+    expect(p.words()).toEqual(expect.arrayContaining([W.retryOffline, 'Try again', 'Continue without waiting']));
+    expect(p.words()).not.toContain(W.notBack);
+  });
   it('with no internet too: the line says why, and changes when the internet is back', async () => {
     const { p, offline } = await noCopy(false);
     expect(p.words()).toEqual(expect.arrayContaining(['You are signed in, but there is no internet. Connect and try again.', 'Try again', 'Continue without waiting']));

@@ -71,7 +71,9 @@ vi.mock('@/cloud/client', () => ({
       },
       updateUser: async () => ({ data: null, error: null }),
       getSession: async () => ({ data: { session: { user: { id: 'user-1' } } }, error: null }),
+      verifyOtp: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
     },
+    functions: { invoke: async () => ({ data: { ok: true, token_hash: 'test-hash' }, error: null }) },
   }),
   hasSupabase: () => false,
 }));
@@ -210,4 +212,48 @@ describe('"Continue without waiting": saved workouts come in by themselves', () 
       expect(await (await import('@/db')).getMeta('cloud_copy_merge_pending')).not.toBe('1');
     });
   }
+});
+
+describe('a sign-in with her WhatsApp number: her saved profile stays the one that counts', () => {
+  const signIn = async (): Promise<typeof import('@/store/accountStore')> => {
+    h.os = 'android';
+    await oldPhone();
+    await newPhone();
+    srv.puts = 0;
+    const store = await import('@/store/accountStore');
+    const r = await store.useAccount.getState().signIn({ phone: { proof: 'test-proof', firstName: 'Asha', mobile10: '9876500101' } } as never);
+    expect(r.kind).toBe('signed-in');
+    await new Promise((done) => setTimeout(done, 1_000));
+    expect([names(), workouts(), srv.puts]).toEqual([[], ['w-1', 'w-2'], 0]);
+    return store;
+  };
+  const pending = async (): Promise<string | null | undefined> => (await import('@/db')).getMeta('cloud_copy_merge_pending');
+
+  it('the app closed before the setup was ready: new answers do not take its place', async () => {
+    const { useAccount } = await signIn();
+    const saved = rows.get('u:me')?.data;
+    // A closed app forgets what was only in memory.
+    useAccount.setState({ welcomeProfile: null });
+    const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
+    await useOnboarding.getState().complete({ ...SAVED, name: 'New Answers' });
+    news(true);
+    await vi.waitFor(() => expect(names()).toEqual(['Saved Name']), { timeout: 15_000, interval: 100 });
+    await new Promise((done) => setTimeout(done, 1_500));
+    expect([names(), workouts(), rows.get('u:me')?.data]).toEqual([['Saved Name'], ['w-1', 'w-2'], saved]);
+    expect(await pending()).not.toBe('1');
+  });
+
+  it('STILL WORKS: the saved profile sets the app up, the bring-back ends, and a later change goes up', async () => {
+    const { useAccount } = await signIn();
+    const kept = useAccount.getState().welcomeProfile;
+    expect(kept?.name).toBe('Saved Name');
+    const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
+    await useOnboarding.getState().complete(kept!);
+    await useAccount.getState().takeSavedProfile();
+    expect(await pending()).not.toBe('1');
+    expect(names()).toEqual(['Saved Name']);
+    db.raw.run("UPDATE user_profile SET name = 'Changed Later'");
+    await (await import('@/cloud/copySync')).copyNow('test', { force: true });
+    expect(rows.get('u:me')?.data).toContain('Changed Later');
+  });
 });

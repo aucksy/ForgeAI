@@ -356,6 +356,7 @@ export function WelcomeScreen() {
           // R-1299: closed while "Welcome back" took the place of the setup questions: the kept answers do not win.
           resumeTouched.current = true;
           setStarted(false);
+          setDraft(welcomeDraft());
           void saveWelcomeResume(null);
         }
         setBackHold('none');

@@ -506,8 +506,8 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
       }
       if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
-        // A backup was restored while the details were read, or the saved profile waits for the setup (R-1299): the full
-        // bring-back is still to come, before anything is sent.
+        // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        // R-1299: or the saved profile waits for the setup.
         console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
         return;
       }
