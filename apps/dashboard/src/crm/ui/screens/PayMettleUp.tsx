@@ -21,6 +21,7 @@ import {
   PLAN_NAMES,
   amountFromText,
   amountText,
+  branchPriceLine,
   cleanReference,
   mettleUpUpiLink,
   payErrorWords,
@@ -90,7 +91,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 export function PayMettleUpScreen() {
-  const extraBranch = isExtraBranch(useBranches().branches);
+  const { branches } = useBranches();
+  const extraBranch = isExtraBranch(branches);
   const key = useOwnerKey();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [plan, setPlan] = useState<PayPlan>('pro');
@@ -147,7 +149,10 @@ export function PayMettleUpScreen() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const price = priceOf(plan, billing) ?? 0;
+  // R-1313: the server says if this branch pays half; the UPI code, the title and the amount box all use this price.
+  const half = load.state === 'ready' ? load.data.halfPrice : null;
+  const price = priceOf(plan, billing, half === true) ?? 0;
+  const priceLine = branchPriceLine(half, branches.length);
   // The amount box follows the picked plan until the owner types in it.
   useEffect(() => {
     if (!amountTouched) setAmount(amountText(price));
@@ -221,7 +226,7 @@ export function PayMettleUpScreen() {
   const send = async () => {
     const rErr = referenceError(reference, method);
     const amountP = amountFromText(amount);
-    const aErr = amountP === null ? 'Type the amount you paid, in rupees, like 1499.' : null;
+    const aErr = amountP === null ? `Type the amount you paid, in rupees, like ${amountText(price)}.` : null;
     setRefError(rErr);
     setAmountError(aErr);
     setSendError(null);
@@ -236,7 +241,7 @@ export function PayMettleUpScreen() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e: unknown) {
       console.warn('[ForgeErr] pay mettleup: owner_report_mettleup_payment failed', e);
-      setSendError(payErrorWords(e) ?? errorWords(e));
+      setSendError(t(payErrorWords(e) ?? errorWords(e)));
     } finally {
       setSending(false);
     }
@@ -317,14 +322,20 @@ export function PayMettleUpScreen() {
                   {trialLine}
                 </p>
               )}
-              <p data-testid="pay-branch-line" style={extraBranch ? { ...quiet, color: color.ink } : small}>
-                {extraBranch
-                  ? 'This is an extra branch, so it pays half price. Before you pay, write to MettleUp from '
-                  : 'The price for one branch. More than one branch? Write to MettleUp from '}
-                <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
-                  Help and feedback
-                </Link>
-                {extraBranch ? ' for your amount.' : ' for your total before you pay.'}
+              <p data-testid="pay-branch-line" style={extraBranch || half ? { ...quiet, color: color.ink } : small}>
+                {priceLine !== null ? (
+                  t(priceLine)
+                ) : (
+                  <>
+                    {extraBranch
+                      ? 'This is an extra branch, so it pays half price. Before you pay, write to MettleUp from '
+                      : 'The price for one branch. More than one branch? Write to MettleUp from '}
+                    <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
+                      Help and feedback
+                    </Link>
+                    {extraBranch ? ' for your amount.' : ' for your total before you pay.'}
+                  </>
+                )}
               </p>
             </div>
           </Card>

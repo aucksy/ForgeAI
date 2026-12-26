@@ -1,7 +1,8 @@
 // R-1310 (openspec new-branch-own-plan): a new branch has its own MettleUp plan. The words an owner reads before the tap on
 // "Add branch" and on the branch's own Pay MettleUp page, against the pretend server of e2e/branchNet.mjs.
 // The gym is made on the config's phone; then 360 x 800 (dark) and 1280 x 800 (light). Made-up people only.
-// Pictures go to e2e/.results/uat/r1310-*.png (CI keeps them as "dashboard-uat-pictures").
+// R-1313: with the database step 0211 the page itself asks the right price: half for an extra branch.
+// Pictures go to e2e/.results/uat/r1310-*.png and r1313-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
@@ -19,7 +20,7 @@ const LOOKS = [
   { size: 'computer', theme: 'light', width: 1280, height: 800 },
 ];
 const main = (page) => page.getByRole('main');
-const TAIL = 'After that it needs its own MettleUp plan, at half price. Write to MettleUp for your amount before you pay.';
+const TAIL = 'After that it needs its own MettleUp plan, at half price.';
 
 async function openGym(page) {
   const net = new BranchNetwork();
@@ -45,11 +46,11 @@ async function fresh(page, look, path) {
   await see(page.getByRole('heading', { level: 1 }).first(), { timeout: 15_000 });
 }
 
-async function shot(page, look, name, at) {
+async function shot(page, look, name, at, card = 'r1310') {
   await see(at);
   if (look.size === 'phone') await expectFitsPhone(page, `(${name})`);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.screenshot({ path: `${DIR}/r1310-${look.size}-${name}.png`, animations: 'disabled' });
+  await page.screenshot({ path: `${DIR}/${card}-${look.size}-${name}.png`, animations: 'disabled' });
 }
 
 /** Opens "Add a branch" in Settings. */
@@ -104,4 +105,79 @@ test('R1310-2 Pay MettleUp of a new branch says half price; the first branch kee
   }
   await main(page).getByTestId('pay-branch-line').getByRole('link', { name: 'Help and feedback' }).click();
   await expect(page).toHaveURL(/#\/feedback$/);
+});
+
+/** The price of the page in all its places: under the plan, in the title, in the UPI code and in the amount box. */
+async function pageAsks(page, rupees, shown) {
+  await expect(main(page).getByTestId('pay-amount')).toContainText(shown);
+  await see(main(page).getByText(`2. Pay ${shown}`, { exact: true }));
+  await expect(main(page).getByTestId('pay-upi-link')).toHaveAttribute('href', new RegExp(`&am=${rupees}\\.00&`));
+  await expect(main(page).getByLabel('Amount paid')).toHaveValue(String(rupees));
+}
+
+test('R1313-1 with 0211 an extra branch pays half in every place of the page, and the first branch pays the full price', async ({ page }) => {
+  const net = await openGym(page);
+  const pay = { upiId: 'test@upi', payeeName: 'Test Payee', accountName: 'Test Account', accountNumber: '000000000000', ifsc: 'TEST0000000', bankName: 'Test Bank' };
+  Object.assign(net.servers[0], { payServer: true, payTo: pay, halfPrice: false });
+  const line = main(page).getByTestId('pay-branch-line');
+
+  // One branch.
+  await fresh(page, LOOKS[0], '/settings/mettleup');
+  await expect(line).toHaveText('The price for one branch. Each extra branch pays half.');
+  await pageAsks(page, 1499, '₹1,499');
+  await shot(page, LOOKS[0], 'one-branch', line, 'r1313');
+
+  // A second branch, opened: half, for each plan and each time.
+  await fresh(page, LOOKS[0], '/settings');
+  const s = await openSheet(page);
+  await s.getByLabel('Branch name').fill('Shakti Gym, Vaishali');
+  await s.getByRole('button', { name: 'Add branch' }).click();
+  await expect(s).toBeHidden();
+  Object.assign(net.servers[1], { payServer: true, payTo: pay, halfPrice: true });
+  await main(page).getByTestId('branch-open-new').click();
+  await see(page.getByRole('heading', { name: 'Staff & sign-in', exact: true }), { timeout: 15_000 });
+  for (const look of LOOKS) {
+    await fresh(page, look, '/settings/mettleup');
+    await expect(line).toHaveText('This is an extra branch, so it pays half price. Pay for each branch separately.');
+    await pageAsks(page, 749, '₹749');
+    await shot(page, look, 'extra', line, 'r1313');
+  }
+  const pick = (group, name) => main(page).getByRole('group', { name: group }).getByRole('button', { name }).click();
+  await pick('Pay for', '1 year');
+  await pageAsks(page, 7495, '₹7,495');
+  await pick('Plan', 'Starter');
+  await pageAsks(page, 4995, '₹4,995');
+  await pick('Pay for', '1 month');
+  await pageAsks(page, 499, '₹499');
+  await pick('Plan', 'Pro');
+
+  // The example in the refusal is this branch's price. The payment goes out with ₹749.
+  await main(page).getByLabel('Reference number (UTR)').fill('123456789012');
+  await main(page).getByLabel('Amount paid').fill('');
+  await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
+  await expect(main(page)).toContainText('Type the amount you paid, in rupees, like 749.');
+  await main(page).getByLabel('Amount paid').fill('749');
+  await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
+  await expect(main(page).getByTestId('pay-status').first()).toContainText('₹749 for Pro, monthly, reference 123456789012');
+  expect(net.servers[1].mettlePayments[0]).toMatchObject({ plan: 'pro', billing: 'monthly', pricePaise: 74900, amountPaise: 74900 });
+  await main(page).getByLabel('Reference number (UTR)').fill('123456789012');
+  await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
+  const again = main(page).getByText('This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.');
+  await shot(page, LOOKS[1], 'same-reference', again, 'r1313');
+
+  // Hinglish.
+  await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
+  await fresh(page, LOOKS[0], '/settings/mettleup');
+  await expect(line).toHaveText('Yeh extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.');
+  await shot(page, LOOKS[0], 'extra-hinglish', line, 'r1313');
+
+  // Back in the first branch: the full price, and who pays what.
+  await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
+  await fresh(page, LOOKS[0], '/');
+  await page.getByRole('banner').getByRole('combobox', { name: 'Branch' }).selectOption({ label: 'Shakti Gym' });
+  await expect(page.getByRole('banner').getByRole('combobox', { name: 'Branch' })).toHaveValue('g-online');
+  await fresh(page, LOOKS[0], '/settings/mettleup');
+  await expect(line).toHaveText('This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
+  await pageAsks(page, 1499, '₹1,499');
+  await shot(page, LOOKS[0], 'first-of-two', line, 'r1313');
 });

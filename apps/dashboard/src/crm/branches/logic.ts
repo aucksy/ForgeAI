@@ -44,7 +44,7 @@ export interface BranchList {
 /** The line in "Add a branch" about the free trial, the plan and the price. PURE. */
 export function newBranchPlanWords(endsOn: DateISO | undefined): string {
   const trial = endsOn ? `Its free trial ends on ${formatDay(endsOn)}.` : 'Its free trial ends when your first branch’s does.';
-  return `${trial} After that it needs its own MettleUp plan, at half price. Write to MettleUp for your amount before you pay.`;
+  return `${trial} After that it needs its own MettleUp plan, at half price.`;
 }
 
 /**

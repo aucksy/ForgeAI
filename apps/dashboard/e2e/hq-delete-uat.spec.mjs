@@ -44,7 +44,7 @@ async function openDeletes(page, state, answers) {
         }
       } else if (url.pathname === '/api/me') answer = [200, { email: 'hq@test.example' }];
       else if (url.pathname === '/api/needs') answer = [200, { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null }];
-      else if (url.pathname === '/api/gyms') answer = [200, { gyms: [], groups: [] }];
+      else if (url.pathname === '/api/gyms') answer = [200, { gyms: [], groups: state.groups ?? [] }];
       else if (url.pathname === '/api/delete-requests') answer = [200, { requests: state.requests, waiting: [], webLeft: state.webLeft }];
       await route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify(answer[1]) });
       return;
@@ -100,4 +100,30 @@ test('R-1254 HQ cannot look in the web database: the page says so and the reques
   await see(press(page));
   await expect(page.getByRole('heading', { name: /^Not finished/ })).toHaveCount(0);
   await shot(page, '05-could-not-look');
+});
+
+test('R-1313 HQ deletes the first of two branches: the page and the question say that the next one pays the full price', async ({ page }) => {
+  const words = 'This is the first branch. After it is gone, the next branch pays the full price. Tell the owner first.';
+  const branch = (gymId, name) => ({ gymId, name, joinCode: 'TEST01', receiptPrefix: null, membersRegister: 1, membersApp: 0 });
+  const other = '99999999-2222-4333-8444-555555555555';
+  const groups = (first, second) => [{ groupId: 'g', name: 'Test Fitness', branches: [branch(first, 'One'), branch(second, 'Two')] }];
+  const asked = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    void d.dismiss();
+  });
+  const state = { requests: [REQUEST], webLeft: [], groups: groups(REQUEST.gymId, other) };
+  const posted = await openDeletes(page, state, []);
+  await see(card(page).getByText(words, { exact: true }));
+  await shot(page, '06-first-branch');
+  await card(page).getByPlaceholder('Type the gym code').fill('TEST01');
+  await press(page).click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe(`Delete Test Fitness for ever? Every member, receipt and record of this gym is erased. This cannot be undone. ${words}`);
+  expect(posted).toEqual([]);
+  // The second branch: no such words.
+  state.groups = groups(other, REQUEST.gymId);
+  await page.reload();
+  await see(press(page));
+  await expect(page.getByText(words)).toHaveCount(0);
 });

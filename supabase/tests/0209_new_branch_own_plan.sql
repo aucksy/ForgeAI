@@ -79,6 +79,15 @@ begin
   fails := fails || pg_temp.t209_is('5 the desk gets the list', jsonb_array_length(public.owner_branches('t209-desk-1')->'branches')::text, '3');
   checks := checks + 2;
 
+  -- 5b. R-1313: a new branch gets the highest number + 1, also when an older branch in between is gone.
+  r := public.owner_add_branch('t209-owner-3', 'T209 Branch 3C', false);
+  perform set_config('forgeai.hq', 'on', true);
+  delete from public.gyms where group_id = (select group_id from public.gyms where gym_id = g3) and branch_no = 2;
+  perform set_config('forgeai.hq', 'off', true);
+  r := public.owner_add_branch('t209-owner-3', 'T209 Branch 3D', false);
+  fails := fails || pg_temp.t209_is('5b number', concat_ws('/', r->>'receiptPrefix', (select branch_no from public.gyms where gym_id = (r->>'gymId')::uuid)), 'B4/4');
+  checks := checks + 1;
+
   -- 6. HQ can put a plan on the branch.
   perform set_config('forgeai.hq', 'on', true);
   update public.gyms set plan = 'starter', billing = 'monthly', paid_until = now() + interval '1 month' where gym_id = b;

@@ -1196,6 +1196,11 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Settings', path: '/settings' },
       },
       {
+        // R-1313.
+        text: '“Pay MettleUp” now shows the right price for each branch. Your first branch pays the full price, and each extra branch pays half.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      {
         text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
       },
       {

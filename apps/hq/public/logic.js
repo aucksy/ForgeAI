@@ -812,6 +812,12 @@ export function branchOf(groups) {
   return out;
 }
 
+/** R-1313: what HQ must know before it deletes the first of several branches; '' for each other gym. PURE. */
+export function firstBranchDeleteWords(groups, gymId) {
+  const b = branchOf(groups).get(gymId);
+  return b && b.branchNo === 1 && b.branches > 1 ? 'This is the first branch. After it is gone, the next branch pays the full price. Tell the owner first.' : '';
+}
+
 /** Groups with 2 or more branches, biggest first, each branch joined to its HQ gym row when known. PURE. */
 export function groupCards(groups, gyms) {
   const byId = new Map((Array.isArray(gyms) ? gyms : []).map((g) => [g.gymId, g]));
@@ -1328,8 +1334,9 @@ const PAY_METHOD_WORDS = { upi: 'UPI', bank: 'bank transfer' };
 /** One payment's facts in words: "Pro, monthly · ₹1,499 by UPI · reference 123456789012 · sent 6 Nov 2026". PURE. */
 export function paymentWords(p) {
   const plan = `${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing}`;
+  const half = p.halfPrice === true ? ', half price (extra branch)' : '';
   const off = p.pricePaise && p.amountPaise !== p.pricePaise ? ` (the price is ${rupees(p.pricePaise)})` : '';
-  return `${plan} · ${rupees(p.amountPaise)} by ${PAY_METHOD_WORDS[p.method] || p.method}${off} · reference ${p.reference} · sent ${dateWords(p.reportedAt)}`;
+  return `${plan}${half} · ${rupees(p.amountPaise)} by ${PAY_METHOD_WORDS[p.method] || p.method}${off} · reference ${p.reference} · sent ${dateWords(p.reportedAt)}`;
 }
 
 /**
@@ -1339,6 +1346,12 @@ export function paymentWords(p) {
 export function underpaidWords(p) {
   if (!Number.isInteger(p.pricePaise) || !Number.isInteger(p.amountPaise) || p.amountPaise >= p.pricePaise) return '';
   return `Underpaid: ${rupees(p.pricePaise - p.amountPaise)} less than the price of ${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing} (${rupees(p.pricePaise)}).`;
+}
+
+/** A payment above the price, in words: our terms promise that it is given back (R-1313). '' otherwise. PURE. */
+export function overpaidWords(p) {
+  if (!Number.isInteger(p.pricePaise) || !Number.isInteger(p.amountPaise) || p.pricePaise <= 0 || p.amountPaise <= p.pricePaise) return '';
+  return `Overpaid: ${rupees(p.amountPaise - p.pricePaise)} more than the price of ${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing} (${rupees(p.pricePaise)}). Give it back.`;
 }
 
 /** What Confirm will do, in words, before the tap. PURE. */

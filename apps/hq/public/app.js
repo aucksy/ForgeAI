@@ -61,6 +61,8 @@ import {
   outcomeWords,
   paymentWords,
   underpaidWords,
+  overpaidWords,
+  firstBranchDeleteWords,
   megabytes,
   planPickValue,
   planWords,
@@ -1463,8 +1465,9 @@ async function leadsPage() {
 // ------------------------------------------------------------------ Delete requests
 async function deletesPage() {
   loading();
-  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache }) : api('/api/gyms')]);
+  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache, groups: groupsCache }) : api('/api/gyms')]);
   gymsCache = gyms.gyms;
+  groupsCache = Array.isArray(gyms.groups) ? gyms.groups : [];
   const out = h('div');
   const waiting = (d.waiting || []).map((w) => {
     const gym = w.joinCode ? gymByCode(gymsCache, w.joinCode) : null;
@@ -1520,6 +1523,7 @@ async function deletesPage() {
 function requestCard(r) {
   const out = h('div');
   const left = daysLeft(r);
+  const firstBranch = r.kind === 'gym' ? firstBranchDeleteWords(groupsCache, r.gymId) : '';
   const step = (s, words, tone) => action(words, async () => { await api('/api/delete-requests/step', { requestId: r.requestId, step: s }); await deletesPage(); }, { out, tone });
   const typed = h('input', { maxlength: '6', placeholder: 'Type the gym code', autocomplete: 'off' });
   const cancelWhy = h('input', { maxlength: '300', placeholder: 'Why it is cancelled' });
@@ -1533,11 +1537,13 @@ function requestCard(r) {
         ? h('li', {}, r.remindedAt ? `Reminded them to download their data ✓ (${when(r.remindedAt)})` : step('reminded', 'I reminded them to download their data first'))
         : h('li', {}, 'Open support access on the gym, find the member, and erase their details by hand (receipts stay: the law keeps them). Then:', ' ', step('member_done', 'Done: the member is erased')),
       r.kind === 'gym'
-        ? h('li', {}, 'Delete: nothing can be brought back after this.', h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
+        ? h('li', {}, 'Delete: nothing can be brought back after this.', firstBranch ? note(firstBranch, 'warn') : null, h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
+            // The next look reads the gyms again: the first branch of a business can be another one now.
+            gymsCache = [];
             const said = deletedWords(res);
             out.replaceChildren(note(said.words, said.tone));
-          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })))
+          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.${firstBranch ? ` ${firstBranch}` : ''}` })))
         : null),
     h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {
       await api('/api/delete-requests/step', { requestId: r.requestId, step: 'cancel', note: cancelWhy.value });
@@ -1685,7 +1691,7 @@ function paymentCard(p, status) {
   const out = h('div');
   const why = h('input', { maxlength: '300', placeholder: 'Why not (the gym owner reads this): for example, no payment with this reference arrived' });
   const noteBox = h('input', { maxlength: '300', placeholder: 'Note for the log (optional)' });
-  const under = p.status === 'pending' ? underpaidWords(p) : '';
+  const under = p.status === 'pending' ? underpaidWords(p) || overpaidWords(p) : '';
   return h('div', { class: 'card' },
     h('p', {}, h('strong', {}, p.gymName || 'Gym'), p.gymCode ? ` · ${p.gymCode}` : '', p.gymId ? [' · ', h('a', { href: `#gym/${p.gymId}` }, 'Open gym')] : null),
     h('p', {}, paymentWords(p)),

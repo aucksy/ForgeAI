@@ -12,7 +12,7 @@
  * PURE: no React, no network.
  */
 
-import { PACK_PRICES, packName } from '@forgeai/theme';
+import { PACK_PRICES, extraBranchRupees, packName } from '@forgeai/theme';
 
 import { formatINR, rupeesToPaise, type Paise } from './money';
 import { upiPayLink, validUpiId } from './upiPay';
@@ -72,6 +72,8 @@ export interface PayOverview {
   billing: string | null;
   paidUntil: string | null;
   trialEndsAt: string | null;
+  /** R-1313 (0211): this gym is an extra branch and pays half. null: a server that does not say it. */
+  halfPrice: boolean | null;
   /** Newest first. */
   payments: MettleUpPayment[];
 }
@@ -81,10 +83,22 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const iso = (v: unknown): string | null => (typeof v === 'string' && v && !Number.isNaN(Date.parse(v)) ? v : null);
 const paise = (v: unknown): Paise => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
-/** The price of a plan; null for anything not on sale here. PURE. */
-export function priceOf(plan: string, billing: string): Paise | null {
-  const p = (PRICES as Record<string, Record<string, Paise> | undefined>)[plan];
-  return p?.[billing] ?? null;
+/** The price of a plan; half: for an extra branch (0211). null for anything not on sale here. PURE. */
+export function priceOf(plan: string, billing: string, half = false): Paise | null {
+  const p = (PRICES as Record<string, Record<string, Paise> | undefined>)[plan]?.[billing] ?? null;
+  return half && p !== null ? rupeesToPaise(extraBranchRupees(p / 100)) : p;
+}
+
+/**
+ * The line under the price: who pays what (R-1313). null when the server does not say it (no 0211); the page then asks the
+ * owner to write to MettleUp first. PURE.
+ */
+export function branchPriceLine(half: boolean | null, branches: number): string | null {
+  if (half === null) return null;
+  if (half) return 'This is an extra branch, so it pays half price. Pay for each branch separately.';
+  return branches > 1
+    ? 'This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.'
+    : 'The price for one branch. Each extra branch pays half.';
 }
 
 /** MettleUp's details as the server sent them; null when there is nothing usable (no UPI, no full bank account). PURE. */
@@ -142,6 +156,7 @@ export function overviewFromRow(raw: unknown): PayOverview {
     billing: str(r.billing) || null,
     paidUntil: iso(r.paidUntil),
     trialEndsAt: iso(r.trialEndsAt),
+    halfPrice: typeof r.halfPrice === 'boolean' ? r.halfPrice : null,
     payments,
   };
 }
@@ -241,7 +256,9 @@ export function planNow(o: Pick<PayOverview, 'plan' | 'billing' | 'paidUntil' | 
 export function payErrorWords(err: unknown): string | null {
   const t = typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err ?? '');
   if (/\bNOT_OPEN\b/.test(t)) return 'Paying here is not available yet. To pay, write to MettleUp from Help and feedback.';
-  if (/\bDUPLICATE_REFERENCE\b/.test(t)) return 'This reference number was already sent. Check the list above.';
+  if (/\bDUPLICATE_REFERENCE\b/.test(t)) {
+    return 'This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.';
+  }
   if (/\bTOO_MANY\b/.test(t)) return 'You have 3 payments waiting for confirmation. Wait for MettleUp to check them first.';
   if (/\bBAD_REFERENCE\b/.test(t)) return 'That reference number does not look right. Copy it from your UPI app or bank.';
   if (/\bBAD_AMOUNT\b/.test(t)) return 'Type the amount you paid, in rupees.';

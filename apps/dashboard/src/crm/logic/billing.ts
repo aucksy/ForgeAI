@@ -9,7 +9,7 @@
  * PURE: no React, no network.
  */
 
-import { PACK_PRICES, packName, RECEIPT_GST_LINE, shownPack } from '@forgeai/theme';
+import { PACK_PRICES, extraBranchRupees, packName, RECEIPT_GST_LINE, shownPack } from '@forgeai/theme';
 
 import { formatINR, type Paise } from './money';
 import { payDate } from './payMettleUp';
@@ -39,6 +39,8 @@ export interface BillingInfo {
   daysLeft: number | null;
   /** A cheaper plan bought while the dearer one is still paid for: it starts on `from`. */
   scheduled: { plan: string; from: string } | null;
+  /** R-1313 (0211): this gym is an extra branch and pays half. */
+  halfPrice: boolean;
   /** Starter with paid days left: what moving to Pro now costs. */
   upgrade: { amountPaise: Paise; daysLeft: number } | null;
   founding: { open: boolean; left: number };
@@ -101,6 +103,7 @@ export function billingFromRow(raw: unknown): BillingInfo {
     paidUntil: iso(r.paidUntil),
     trialEndsAt: iso(r.trialEndsAt),
     daysLeft: int(r.daysLeft),
+    halfPrice: r.halfPrice === true,
     scheduled: sch && schFrom && str(sch.plan) ? { plan: str(sch.plan), from: schFrom } : null,
     upgrade: upAmount > 0 && upDays !== null && upDays > 0 ? { amountPaise: upAmount, daysLeft: upDays } : null,
     founding: { open: fd?.open === true, left: Math.max(0, int(fd?.left) ?? 0) },
@@ -138,11 +141,12 @@ export function receiptFromRow(raw: unknown): Receipt | null {
 
 // ---------------------------------------------------------------- words
 
-/** "Pro, 1 month · ₹1,499" for a buy button. PURE. */
-export function buyLabel(plan: BuyPlan, billing: 'monthly' | 'yearly'): string {
+/** "Pro, 1 month · ₹1,499" for a buy button; half: an extra branch, "· ₹749". PURE. */
+export function buyLabel(plan: BuyPlan, billing: 'monthly' | 'yearly', half = false): string {
   const name = plan === 'pro' ? 'Pro' : 'Starter';
-  const rupees = PACK_PRICES[plan][billing] * 100;
-  return `${name}, ${billing === 'yearly' ? '1 year' : '1 month'} · ${formatINR(rupees)}`;
+  const list = PACK_PRICES[plan][billing];
+  const amountP = (half ? extraBranchRupees(list) : list) * 100;
+  return `${name}, ${billing === 'yearly' ? '1 year' : '1 month'} · ${formatINR(amountP)}`;
 }
 
 /** "Move to Pro now · ₹250 for 15 days". PURE. */

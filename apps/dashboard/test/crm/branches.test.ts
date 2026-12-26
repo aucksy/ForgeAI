@@ -133,10 +133,10 @@ describe('the branch list and this device’s keys', () => {
     // 20:00 UTC is the next day in India.
     expect(read('2027-03-13T20:00:00+00:00')).toBe('2027-03-14');
     expect(newBranchPlanWords('2027-03-14')).toBe(
-      'Its free trial ends on 14 Mar 2027. After that it needs its own MettleUp plan, at half price. Write to MettleUp for your amount before you pay.',
+      'Its free trial ends on 14 Mar 2027. After that it needs its own MettleUp plan, at half price.',
     );
     // An older server, the desk (null) and a broken day: the same line with no date.
-    for (const none of [undefined, null, 'soon', 5]) expect(newBranchPlanWords(read(none))).toMatch(/^Its free trial ends when your first branch’s does\. After that it needs its own MettleUp plan, at half price\./);
+    for (const none of [undefined, null, 'soon', 5]) expect(newBranchPlanWords(read(none))).toMatch(/^Its free trial ends when your first branch’s does\. After that it needs its own MettleUp plan, at half price\.$/);
   });
 
   it('R-1310 the oldest branch pays the full price, also when the first one is gone', () => {

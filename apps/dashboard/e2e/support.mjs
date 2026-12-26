@@ -227,6 +227,8 @@ export class FakeServer {
     this.payServer = false;
     /** 0060 platform_payment_details as owner_pay_mettleup sends it (null = not set). Fake values only. */
     this.payTo = null;
+    /** R-1313 (0211): true = an extra branch (half price), false = the first or only one; undefined = a server without 0211. */
+    this.halfPrice = undefined;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
     /**
@@ -731,14 +733,15 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z',
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }
       case 'owner_report_mettleup_payment': {
         this.ownerOnly(args.p_key);
         const prices = { 'starter/monthly': 99900, 'starter/yearly': 999000, 'pro/monthly': 149900, 'pro/yearly': 1499000 };
-        const price = prices[`${args.p_plan}/${args.p_billing}`];
+        const list = prices[`${args.p_plan}/${args.p_billing}`];
+        const price = this.halfPrice ? Math.floor(list / 200) * 100 : list;
         const ref = String(args.p_reference ?? '').replace(/[\s-]/g, '').toUpperCase();
         if (!price) throw new Refusal('BAD_PLAN');
         if (!/^[A-Z0-9]{6,30}$/.test(ref)) throw new Refusal('BAD_REFERENCE');

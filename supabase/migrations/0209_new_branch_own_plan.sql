@@ -70,7 +70,8 @@ begin
   end if;
   -- One business, one free trial: the first branch's HQ status and trial dates. Never its MettleUp plan.
   select * into first from public.gyms where gym_id = ids[1];
-  i := 2;
+  -- The highest number + 1, never a free number in between: a new branch never stands before an older one.
+  select greatest(coalesce(max(branch_no), 1), 1) + 1 into i from public.gyms where group_id = grp;
   loop
     px := 'B' || i;
     exit when not exists (select 1 from public.gyms where group_id = grp and receipt_prefix = px);

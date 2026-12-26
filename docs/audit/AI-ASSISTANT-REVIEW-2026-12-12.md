@@ -189,3 +189,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
   gym. No test question is sent. No new data goes to any AI.
 - 25 Dec 2026, R-1210: a card that sends the owner to the member's page now has a button to it.
+- 26 Dec 2026, R-1313: the help article "How to pay MettleUp for your gym plan" says who pays what with more than one branch. Help reads the
+  articles, so it can now answer that question. The AI's tools, the credits and what goes to the AI are the same. No new data goes to any AI.
