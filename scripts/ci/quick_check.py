@@ -46,7 +46,7 @@ TARGETS = ("land/", "try/", "build/", "lab/")
 TITLE = "quick-check proof"
 NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
 TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-GIVE_UP = 15 * 60  # seconds without an answer
+GIVE_UP = 20 * 60  # seconds without an answer: longer than the job's own limit (18 minutes)
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
 
@@ -224,15 +224,23 @@ def git(*args):
 
 
 def failed_part(log):
-    """PURE. The part of the job's log that names the faults (the times in front of each line and the colours are cut)."""
+    """PURE. The parts of the job's log that name the faults (the times in front of each line and the colours are cut):
+    the end of each red step before the quick checks (the gym panel's), then the faults of the quick checks."""
     log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log)
     lines = [re.sub(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ", "", ln) for ln in log.splitlines()]
     at = next((i for i, ln in enumerate(lines) if "the push is stopped" in ln or "CRASHED" in ln), None)
+    steps, start = [], 0
+    for i, ln in enumerate(lines[:at]):
+        if ln.startswith("##[error]Process completed"):
+            steps += lines[max(start, i - 40):i + 1]
+            start = i + 1
     if at is not None:
         # Not the first "##[error]": GitHub writes a step's own "::error::" line like that too, and it names a fault.
         end = next((i for i in range(at, len(lines)) if lines[i].startswith("##[error]Process completed")), len(lines))
         more = [f"({end - at - 120} more lines are in the run's log)"] if end - at > 120 else []
-        return "\n".join(lines[at:end][:120] + more)
+        return "\n".join(steps + lines[at:end][:120] + more)
+    if steps:
+        return "\n".join(steps)
     err = next((i for i, ln in enumerate(lines) if ln.startswith("##[error]")), len(lines))
     return "\n".join(lines[max(0, err - 30):err + 1])
 

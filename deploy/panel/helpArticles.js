@@ -14,6 +14,10 @@
 // the help library) until its feature is switched on at release; then delete its `unreleased` line in that release.
 // SWITCHED: an article with `onlyWhen: '<Worker switch>'` (switches.js) is in the live help only while that switch is
 // "live" (helpArticlesFor(env)), so it appears with its feature, with no release. HELP_ARTICLES leaves it out.
+// VIDEOS: the article with `onlyVideos` is in the live help only while a Hindi help video is ready (helpVideos.js, R-1334);
+// helpArticlesFor writes the links of the ready videos after its text.
+
+import { videosNow } from './helpVideos.js';
 
 export const ALL_HELP_ARTICLES = [
   // ------------------------------------------------------------------ gym owners and front desk
@@ -23,11 +27,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Use the Today page',
     text:
       'Today shows what to do. ' +
-      '"Change buttons" on top sets "Quick actions". ' +
+      '"Change buttons" sets the quick buttons of your gym. ' +
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". "See all" opens full lists. ' +
+      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". ' +
       'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
@@ -47,18 +51,11 @@ export const ALL_HELP_ARTICLES = [
     text: 'Until you save changed gym timings, members still see the old times.',
   },
   {
-    // R-1201: its own article, because today-page has 118 of its 120 words.
-    id: 'pause-on-a-day-with-no-plan',
-    who: 'owner',
-    title: 'A pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved.',
-  },
-  {
-    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    // Two short rules in one article (R-1208), because their own pages have no words left: the pause rule (R-1201), and R-1201 part B (check-in-at-the-desk has all of its words).
     id: 'member-on-a-freeze',
     who: 'owner',
-    title: 'A member on a freeze',
-    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    title: 'A member on a freeze, and a pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -99,11 +96,13 @@ export const ALL_HELP_ARTICLES = [
       'If many people join in one hour, the alerts come together every 10 minutes.',
   },
   {
-    // R-1200: the open page is quiet too after this tap.
+    // R-1200: the open page is quiet too after this tap. R-1315: the first sentence.
     id: 'alerts-on-shared-computer',
     who: 'owner',
     title: 'Alerts on a shared computer',
-    text: 'To make a device quiet, open Settings and tap Turn off on this device.',
+    text:
+      'On a shared computer, alerts start again when the next person from your gym signs in. ' +
+      'To make it quiet, open Settings and tap Turn off on this device.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -124,8 +123,9 @@ export const ALL_HELP_ARTICLES = [
     title: 'How to pay MettleUp for your gym plan',
     text:
       'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
-      '3. Send the reference number. The page shows "Waiting for confirmation". When MettleUp confirms the payment, you see the date that your plan is paid until. ' +
-      'If MettleUp could not confirm it, your plan does not change. The page says why, and you can send the details again.',
+      '3. Send the reference number. The page shows "Waiting for confirmation", and then the date that your plan is paid until. ' +
+      'If MettleUp could not confirm it, the page says why, and you can send it again. ' +
+      'An extra branch pays half. Open each branch to pay for it.',
     screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
   },
   {
@@ -135,13 +135,23 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type their mobile number, then their name, with an optional photo under it. ' +
+      '2. Type their mobile number, then their name. ' +
       '3. Pick a plan, or tap "No plan now". On "Payment", type what they paid in "Received now". ' +
-      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and more are under "More details". ' +
+      '4. On "Check and save", tap "Change" to fix a part. Batch, email and more are under "More details". ' +
       '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
-      'A number already on your list under another name asks "Is this the same person?" first. ' +
-      'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
+      // R-1317: when two people wait with one number, the server goes by the first name (migration 0212).
+      'A number on your list asks "Is this the same person?" For a family with one number, tap "No, this is someone else", and write the first name as in their app. ' +
+      'To find someone, type in "Search name or mobile number", or tap "Filter members", such as "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
+  },
+  {
+    // R-1244: words of openspec/changes/child-at-the-desk-and-join-record/design.md, part D.
+    id: 'add-a-member-under-18',
+    who: 'owner',
+    title: 'How to add a member under 18',
+    text:
+      'In "Add member", open "More details" and type the date of birth. If they are under 18, ask a parent or guardian, then type the name in "Parent or guardian who agreed". ' +
+      'Already on your list? Open their page, tap "Edit".',
   },
   {
     id: 'renew-or-take-payment',
@@ -205,7 +215,6 @@ export const ALL_HELP_ARTICLES = [
       'If you sent it to a wrong number, correct the number on the member\'s page: the old link stops at once. ' +
       'Send receipts from a computer that only your gym uses, because the link stays in its browser history.',
     screens: ['apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
-    unreleased: 'db 0177: F484, the link works only after 0177 is live; delete this line in the panel deploy after that step.',
   },
   {
     id: 'check-in-at-the-desk',
@@ -245,10 +254,11 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
-      '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. This step also shows each new plan with its length. ' +
+      'More sheets? Pick one under "Sheet". ' +
+      '3. Under "Which column is which", check the columns. Name and mobile number are needed. ' +
+      '4. Under "Check the list", see which rows will be added or have problems, and how much these members owe. If the page asks who has paid, pick the true answer. ' +
       '5. Tap the "Add ... members" button. ' +
-      'Aadhaar and PAN numbers are never imported, and they are not in the skipped-rows file. A wrong file can be taken back with "Undo this import" on the same page.',
+      'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
   },
   {
@@ -309,7 +319,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Open Enquiries (on a phone, under More). ' +
       '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
-      'The list shows who to call today. After you tap Call or WhatsApp, pick a day to call again. ' +
+      'After you tap Call or WhatsApp, pick a day to call again. ' +
       'When they join, tap "Add as member". Not joining? Tap "Not interested". ' +
       'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
       '"Where enquiries came from" counts where people heard about your gym. ' +
@@ -333,7 +343,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
       'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
-      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
+      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". Or "Call later" or "Decline".',
   },
   {
     // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).
@@ -426,7 +436,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Type the "Plan name". Tap "+ Add a meal" for each meal: its time and the food, one per line. Calories, protein and notes are optional. ' +
       '4. Tap "Save plan". ' +
       '5. Tap "Send" and choose who gets it. ' +
-      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back.',
+      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back. Changes in 30 minutes go in one pop-up.',
     screens: ['apps/dashboard/src/crm/ui/screens/DietPlans.tsx'],
   },
   {
@@ -434,11 +444,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Trainer pages and personal-training bookings',
     text:
-      'Open Trainers (on a phone, under More). Each trainer ticked "Trainer" in Staff & sign-in has a card. ' +
-      'Tap "Open page" to see their working hours and their personal-training members with classes left. "Edit page" adds a photo, what they teach and their hours (the owner for anyone, a trainer for themself). ' +
+      'Open Trainers (on a phone, under More). Each person ticked "Trainer" in Staff & sign-in has a card. ' +
+      '"Open page" shows their hours and members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
       'To book: under "Personal training this week", pick the day, tap "Free" next to the time, pick the member and tap "Book". ' +
-      'A member with no classes left, or a trainer or member already booked then, is refused. Outside working hours, tap "Book anyway". ' +
-      'Tap a booking to cancel it. Booking does not use up a class.',
+      'A member needs classes left, and the time must be free. Outside working hours, tap "Book anyway". ' +
+      'Tap a booking to cancel it. Booking does not use a class. ' +
+      'After you book or cancel, a message for the member opens. Tap "Send on WhatsApp", or "Done". Nothing is sent by itself.',
     screens: ['apps/dashboard/src/crm/ui/screens/Trainers.tsx'],
   },
   {
@@ -537,7 +548,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put up the join poster so members join in the app',
     text:
-      '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
+      '1. Tap the invite button at the bottom right. It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link, tap "Send on WhatsApp" or "Copy link". ' +
       'Members scan the poster, get the MettleUp app, and tap Join. ' +
@@ -565,9 +576,9 @@ export const ALL_HELP_ARTICLES = [
     title: 'Change your gym details and admin settings',
     text:
       'Open Settings (on a phone, under More). ' +
-      '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
+      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own MettleUp plan. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
@@ -1042,7 +1053,7 @@ export const ALL_HELP_ARTICLES = [
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" says if you slept under 6 hours. ' +
+      '"Sleep and workouts" shows your sleep after a lighter workout. ' +
       'Not every phone has every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
@@ -1162,9 +1173,17 @@ export const ALL_HELP_ARTICLES = [
       'Type, or tap Speak and talk in Hindi or English, then tap Send. ' +
       'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
       'Admin app: tap More, then "Help and feedback". ' +
-      'A question may get an answer at once. Every message is read. ' +
+      'A question may get an answer at once. ' +
       'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
+  },
+  {
+    id: 'watch-in-hindi',
+    // R-1334: only while a video is ready; helpArticlesFor adds the links (helpVideos.js).
+    onlyVideos: true,
+    who: 'both',
+    title: 'Help videos in Hindi (हिंदी वीडियो)',
+    text: 'Short videos in Hindi on YouTube show how to use the MettleUp app.',
   },
   {
     id: 'replies-from-the-team',
@@ -1175,7 +1194,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
+      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Each login has its own list.',
   },
 ];
 
@@ -1185,14 +1204,27 @@ export const ALL_HELP_ARTICLES = [
  * member or a gym could ask about it.
  */
 /**
- * The live help with every switch off: every article except the ones marked `unreleased` or `onlyWhen`. The AI help
+ * The live help with every switch off: every article except the ones marked `unreleased`, `onlyWhen` or `onlyVideos`. The AI help
  * and the help library read helpArticlesFor(env), which adds the switched articles whose switch is on.
  */
-export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen);
+export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen && !a.onlyVideos);
 
-/** The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live". PURE. */
-export function helpArticlesFor(env) {
-  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')));
+/** The help videos that are ready, each with its link, as one text. PURE. */
+function videoLines({ join, workout }) {
+  return [
+    join && `How to join your gym in the app (जिम कैसे जॉइन करें): ${join}`,
+    workout && `How to do your first workout and make a routine (पहला वर्कआउट कैसे करें): ${workout}`,
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live", plus the article of the
+ * Hindi help videos while one is ready. PURE.
+ */
+export function helpArticlesFor(env, videos = videosNow()) {
+  const lines = videoLines(videos);
+  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')) && (!a.onlyVideos || lines))
+    .map((a) => (a.onlyVideos ? { ...a, text: `${a.text}\n${lines}` } : a));
 }
 
 export const NO_HELP_SCREENS = {

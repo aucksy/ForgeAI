@@ -1,7 +1,7 @@
 // Switches that open a built feature to everyone at once (the owner's hard rule "show a feature only when it is on":
 // no menu row, step, label, assistant page or help article for something that does not work yet).
 // Each is a var of this Worker (wrangler.jsonc vars, or the Cloudflare dashboard). A new value takes effect on the next
-// request; the admin app asks GET /api/switches when it opens, when it comes back to the front and every 5 minutes
+// request; the admin app asks GET /api/switches when it opens and at most once an hour after that (R-1264)
 // (apps/dashboard/src/crm/gympage/pagesOpen.ts), so everything appears together with no reload.
 //
 // GYM_PAGES = "live": F207 gym web pages are open to visitors (join.mettleup.fit/<gym>, gymPageServe.js). The same

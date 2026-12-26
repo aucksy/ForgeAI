@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, LATE_MS, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -159,7 +159,7 @@ test('start: an id, a 6-digit code, the wa.me number and text, 10 minutes; nothi
   assert.equal((await statusOf(s, 'nope')).status, 400);
 }));
 
-test('verified: the right code from the typed number (91…, +91, spaces all match), then the proof ONCE', quiet(async () => {
+test('verified: the right code from the typed number (91…, +91, spaces all match), then ONE proof, the same one for 2 minutes', quiet(async () => {
   const s = setup();
   const r = await startFor(s, '90000 00001', 'pin');
   const lines = await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`, { now: T0 + 5000 });
@@ -178,9 +178,72 @@ test('verified: the right code from the typed number (91…, +91, spaces all mat
   assert.deepEqual(parts.slice(0, 3), ['v1', 'pin', OWNER]);
   assert.equal(Number(parts[3]), Math.floor((T0 + 6000) / 1000) + 15 * 60);
   assert.equal(parts[5], await hmacHex(SECRET, parts.slice(0, 5).join('.')));
-  // Second ask: verified, no proof; the number is gone from D1.
-  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 9000 })).body, { ok: true, state: 'verified' });
-  assert.equal(s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box, null);
+  // R-1325: the first answer got lost on the way? The same id gets the SAME proof (same end time), never a second one.
+  const box = () => s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box;
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 9000 })).body, got.body);
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 6000 + AGAIN_MS })).body, got.body, 'the last moment of the 2 minutes');
+  assert.ok(box() && !box().includes(OWNER) && !box().includes(parts[5]), 'the kept proof is encrypted');
+  // After 2 minutes: verified, no proof; the number and the proof are gone from D1.
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 6001 + AGAIN_MS })).body, { ok: true, state: 'verified' });
+  assert.equal(box(), null);
+}));
+
+test('R-1325: two questions at the same moment get one and the same proof', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
+  const both = await Promise.all([statusOf(s, r.body.id, { now: T0 + 1000 }), statusOf(s, r.body.id, { now: T0 + 1001 })]);
+  assert.ok(both[0].body.proof, 'a proof came');
+  assert.equal(both[1].body.proof, both[0].body.proof, 'no second proof is made');
+  assert.equal(both[1].body.expiresAt, both[0].body.expiresAt);
+}));
+
+test('R-1325 negative: the proof comes again only to the one who holds the id of that check, never to someone who knows the number', quiet(async () => {
+  const s = setup();
+  const mine = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${mine.body.code}`);
+  const got = await statusOf(s, mine.body.id, { now: T0 + 1000 });
+  assert.ok(got.body.proof);
+  // Inside the 2 minutes, a stranger on another network types the same number and starts a check of their own.
+  const other = await startFor(s, OWNER, 'join', { now: T0 + 2000, ip: '10.0.0.9' });
+  assert.equal(other.status, 200);
+  assert.notEqual(other.body.id, mine.body.id);
+  assert.deepEqual((await statusOf(s, other.body.id, { now: T0 + 3000, ip: '10.0.0.9' })).body, { ok: true, state: 'waiting', expiresAt: T0 + 2000 + 10 * 60_000 }, 'their own check waits; no proof');
+  // An id that nobody was given, and the number itself in place of an id, bring nothing.
+  assert.deepEqual((await statusOf(s, '0b7c6f0e-1111-4222-8333-944455556666', { now: T0 + 3000 })).body, { ok: true, state: 'expired' });
+  assert.equal((await statusOf(s, OWNER, { now: T0 + 3000 })).status, 400);
+  // The first phone still gets its own answer again.
+  assert.equal((await statusOf(s, mine.body.id, { now: T0 + 4000 })).body.proof, got.body.proof);
+}));
+
+test('R-1325: the 10-minute job empties a given proof after 2 minutes, and nothing that still waits', quiet(async () => {
+  const s = setup();
+  const given = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${given.body.code}`);
+  await statusOf(s, given.body.id, { now: T0 + 1000 });
+  const waiting = await startFor(s, OTHER, 'join', { ip: '10.0.0.2' });
+  await metaSays(s, '919000000002', `MettleUp code ${waiting.body.code}`);
+  const boxes = () => s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_inbound WHERE sender_box IS NOT NULL').get().n;
+  assert.equal(await emptyGivenProofs(s.WEB, T0 + 1000 + AGAIN_MS), 0, 'still inside the 2 minutes');
+  assert.equal(boxes(), 2);
+  assert.equal(await emptyGivenProofs(s.WEB, T0 + 1001 + AGAIN_MS), 1);
+  assert.equal(boxes(), 1, 'the verified number that was not fetched yet stays');
+  assert.deepEqual((await statusOf(s, given.body.id, { now: T0 + 2000 + AGAIN_MS })).body, { ok: true, state: 'verified' });
+  assert.ok((await statusOf(s, waiting.body.id, { now: T0 + 2000 + AGAIN_MS })).body.proof, 'the other person still gets the proof');
+}));
+
+test('R-1325: a verified number that nobody comes back for is emptied 5 minutes after the end of its code, not before', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
+  const box = () => s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box;
+  const end = s.WEB.sqlite.prepare('SELECT expires_at FROM phone_inbound').get().expires_at;
+  assert.ok(end + LATE_MS + 10 * 60_000 <= T0 + 30 * 60_000, 'with the 10-minute job it is inside the 30 minutes of the privacy notice');
+  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS), 0, 'a person who comes back a little late still gets the proof');
+  assert.ok(box());
+  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS + 1), 1);
+  assert.equal(box(), null, 'the number is gone');
+  assert.deepEqual((await statusOf(s, r.body.id, { now: end + LATE_MS + 2 })).body, { ok: true, state: 'verified' }, 'no proof any more');
 }));
 
 test('replay: the same message again verifies nothing new; a used code cannot be used for a new tap', quiet(async () => {

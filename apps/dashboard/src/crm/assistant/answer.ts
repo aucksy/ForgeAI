@@ -15,7 +15,7 @@ import { inTile, isBirthdayToday } from '../logic/homeTiles';
 import { attendanceSummary, awayFacts, hourLabel, registerFor, visitDays } from '../logic/attendance';
 import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
-import { methodLabel } from '../logic/payments';
+import { methodLabel, takenHere } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
 import { bookedP, coverageStartsOn } from '../logic/membership';
@@ -105,9 +105,20 @@ export interface AnswerRow {
   memberId?: string;
 }
 
+/** A card that the panel makes itself: the member is known, so the AI is not asked. */
+export interface StartCard {
+  action: { tool: 'renew'; input: ToolInputs['renew'] } | { tool: 'record_payment'; input: ToolInputs['record_payment'] };
+  memberId: string;
+  /** A payment: the plan the button is for. Its money never goes to another plan, also when it is paid by now. */
+  membershipId?: string;
+}
+
 export type FollowUp =
-  /** Sends this sentence to the assistant, as if typed. */
-  | { label: Line; request: string }
+  /**
+   * Sends this sentence to the assistant, as if typed. With `start` the sentence is only shown: the card opens at once,
+   * with no AI and no question of the day, and the member's name stays here.
+   */
+  | { label: Line; request: string; start?: StartCard }
   /** Opens this page. */
   | { label: Line; path: string };
 
@@ -511,10 +522,12 @@ function bookedRows(v: MemberView): AnswerRow[] {
  * R-1207: one payment button for each unpaid plan, oldest first, each with that plan's own amount (paise kept).
  * With one plan the request is short, as before. With more, it names the plan, so the card knows which one it is for.
  */
-function paymentAsks(name: string, terms: readonly DueRow[]): FollowUp[] {
+function paymentAsks(name: string, memberId: string, terms: readonly DueRow[]): FollowUp[] {
   return terms.map((t) => {
-    const paid = `${name} paid ${String(paiseToRupees(t.unpaidP))}`;
-    if (terms.length === 1) return { label: line('Record a payment'), request: paid };
+    const amount = paiseToRupees(t.unpaidP);
+    const paid = `${name} paid ${String(amount)}`;
+    const start: StartCard = { action: { tool: 'record_payment', input: { member: name, amount, method: 'none', note: '' } }, memberId, membershipId: t.membership.id };
+    if (terms.length === 1) return { label: line('Record a payment'), request: paid, start };
     const { planName, startsOn } = t.membership;
     const twice = terms.some((x) => x !== t && x.membership.planName === planName);
     return {
@@ -522,6 +535,7 @@ function paymentAsks(name: string, terms: readonly DueRow[]): FollowUp[] {
         ? line('Record a payment for {plan} from {day}', { plan: planName, day: formatDay(startsOn) })
         : line('Record a payment for {plan}', { plan: planName }),
       request: `${paid} of what they owe ${owedFor(t.membership)}`,
+      start,
     };
   });
 }
@@ -551,7 +565,7 @@ function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string
   }
   const rows = mine.terms.map((t) => plainRow(t.membership.id, t.membership.planName, line('{amount} · from {day}', { amount: formatINR(t.unpaidP), day: formatDay(t.membership.startsOn) })));
   rows.push(...bookedRows(v));
-  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), paymentAsks(v.member.fullName, mine.terms));
+  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), paymentAsks(v.member.fullName, v.member.id, mine.terms));
 }
 
 // ------------------------------------------------------------------ money_summary
@@ -567,7 +581,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const planOf = new Map(s.memberships.map((m) => [m.id, m.planName]));
       const byPlan = new Map<string, Paise[]>();
       for (const p of paymentsInRange(s.payments, r)) {
-        if (p.voided) continue;
+        if (!takenHere(p)) continue;
         const name = (p.membershipId && planOf.get(p.membershipId)) || '—';
         byPlan.set(name, [...(byPlan.get(name) ?? []), p.amountP]);
       }
@@ -706,13 +720,13 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   if (batch) rows.push(plainRow('batch', 'Batch', line('{batch}', { batch: batch.name })));
   rows.push(plainRow('phone', 'Mobile', line('{phone}', { phone: v.member.phone })));
   const name = v.member.fullName;
-  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}` }];
+  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}`, start: { action: { tool: 'renew', input: { member: name, plan: '', months: 0, amount_paid: 0, method: 'none' } }, memberId: v.member.id } }];
   // R-1186: the money that is due now; the booked money only when nothing else is owed (the card said "Owes" that sum).
   const terms =
     owedListOn(s.members, s.memberships, s.payments, today).find((r) => r.member.id === v.member.id)?.terms ??
     duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === v.member.id)?.terms ??
     [];
-  followUps.push(...paymentAsks(name, terms));
+  followUps.push(...paymentAsks(name, v.member.id, terms));
   followUps.push({ label: line('Open their page'), path: page('member-profile', v.member.id) ?? '/members' });
   return card('member_lookup', line('{name}', { name }), null, rows, page('member-profile', v.member.id), followUps);
 }

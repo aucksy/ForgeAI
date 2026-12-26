@@ -214,11 +214,22 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
-/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply. PURE. */
-export function replyWords(pushed) {
+/** R-1320: where and when the person reads a reply that gets no pop-up. `r`: the question (source, gym, signed_in). PURE. */
+export function replySeenWords(r) {
+  if (r.source !== 'admin') return 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.';
+  // The gym panel sends the gym's code only when the person is signed in: only then the reply follows the person.
+  // "Delete our gym" sends no code, but its question carries the number of the signed-in person (deploy/hq/web.js).
+  return r.gym || r.signed_in
+    ? 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.'
+    : 'They see it when they open Help and feedback in the browser where they asked.';
+}
+
+/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply; `r`: the question. PURE. */
+export function replyWords(pushed, r = {}) {
   if (pushed === 'sent') return { words: 'Sent. We sent a pop-up to their phone.', tone: 'good' };
   if (pushed === 'dead') return { words: 'Your reply is saved. No pop-up went out: they probably removed the app from that phone.', tone: 'warn' };
   if (pushed === 'retry') return { words: 'Your reply is saved, but the pop-up did not go out. Press \u201cSend reply\u201d to try the pop-up again.', tone: 'warn' };
+  if (r.source === 'admin') return { words: `Reply sent. ${replySeenWords(r)}`, tone: 'good' };
   return { words: 'Sent. They see it the next time they open the app.', tone: 'good' };
 }
 
@@ -248,6 +259,7 @@ const ACTIONS = {
   restore_gym: 'Un-paused a gym',
   create_gym: 'Made a gym',
   reset_owner_signin: 'Made a new sign-in code for an owner',
+  support_signin_code: 'Made a sign-in code for an owner in the database, without HQ',
   restore_owner: 'Brought a removed owner back',
   sign_out_gym: 'Signed a gym out everywhere',
   delete_request_added: 'Wrote down a delete request',
@@ -800,6 +812,12 @@ export function branchOf(groups) {
   return out;
 }
 
+/** R-1313: what HQ must know before it deletes the first of several branches; '' for each other gym. PURE. */
+export function firstBranchDeleteWords(groups, gymId) {
+  const b = branchOf(groups).get(gymId);
+  return b && b.branchNo === 1 && b.branches > 1 ? 'This is the first branch. After it is gone, the next branch pays the full price. Tell the owner first.' : '';
+}
+
 /** Groups with 2 or more branches, biggest first, each branch joined to its HQ gym row when known. PURE. */
 export function groupCards(groups, gyms) {
   const byId = new Map((Array.isArray(gyms) ? gyms : []).map((g) => [g.gymId, g]));
@@ -911,7 +929,7 @@ export function needsLines(d, now = Date.now()) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone, subject]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}), ...(subject ? { subject: subject(Number(n)) } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...aiLines(d && d.ai), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
 }
 
 /** R-1245: an alert that the push company took longer ago than this says nothing about this browser any more. */
@@ -946,6 +964,41 @@ export function outageLines(o) {
     n: 1,
     tone: 'bad',
     words: `MettleUp is down since ${when(o.since)}: ${o.names}. Members or gyms may not be able to use it now. Tell Claude: outage, ${o.keys.join(', ')}.`,
+    href: '#needs',
+  }];
+}
+
+// R-1263: the AI service stopped (deploy/hq/aiAlarm.js, which also tells the owner).
+const AI_WHY = {
+  credit: 'its credit is used up, or a spending limit is reached',
+  key: 'the AI service does not accept our key',
+  model: 'the AI service does not know the AI model that we use',
+  busy: 'the AI service says that it gets too many questions now',
+  down: 'the AI service has a fault or does not answer in time',
+};
+
+const AI_PART = {
+  assist: { name: 'the AI Assistant', hurt: 'Gym owners cannot use the AI Assistant.' },
+  help: { name: 'Help', hurt: 'In Help, people get no AI answer.' },
+};
+const aiWait = (cause) => `This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, ${cause}.`;
+const AI_NEXT = { credit: 'Only you can repair the credit: add credit or raise the limit on platform.claude.com.', busy: aiWait('busy'), down: aiWait('down') };
+
+/** The AI's line for the top of every HQ page and for Needs you, from /api/needs ai { why: "assist:key+help:busy", since }; none while it works. PURE. */
+export function aiLines(a) {
+  const list = String((a && a.why) || '').split('+').map((w) => w.split(':'));
+  if (!list.every(([part, cause]) => Object.hasOwn(AI_PART, part) && Object.hasOwn(AI_WHY, cause)) || !when(a.since)) return [];
+  const causes = [...new Set(list.map(([, cause]) => cause))];
+  const why = causes.length > 1 ? list.map(([part, cause]) => `${AI_WHY[cause]} (${AI_PART[part].name})`) : [AI_WHY[causes[0]]];
+  return [{
+    key: 'ai',
+    n: 1,
+    tone: 'bad',
+    words: [
+      `The AI does not answer in ${list.map(([part]) => AI_PART[part].name).join(' and in ')} since ${when(a.since)}: ${why.join('; ')}.`,
+      ...list.map(([part]) => AI_PART[part].hurt),
+      ...causes.map((c) => AI_NEXT[c] || `Tell Claude: ai alarm, ${c}.`),
+    ].join(' '),
     href: '#needs',
   }];
 }
@@ -1238,7 +1291,7 @@ export function roomSystemLines(record) {
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
   return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, aiLines(d.ai).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -1253,7 +1306,7 @@ export function needsRose(before, now) {
   if (!before || !now) return [];
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'ai', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ calls: 'callsWaiting', mails: 'mailsWaiting', 'mail-full': 'mailFull', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.key !== 'mail-quiet' && l.n > was(l.key));
 }
@@ -1281,8 +1334,9 @@ const PAY_METHOD_WORDS = { upi: 'UPI', bank: 'bank transfer' };
 /** One payment's facts in words: "Pro, monthly · ₹1,499 by UPI · reference 123456789012 · sent 6 Nov 2026". PURE. */
 export function paymentWords(p) {
   const plan = `${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing}`;
+  const half = p.halfPrice === true ? ', half price (extra branch)' : '';
   const off = p.pricePaise && p.amountPaise !== p.pricePaise ? ` (the price is ${rupees(p.pricePaise)})` : '';
-  return `${plan} · ${rupees(p.amountPaise)} by ${PAY_METHOD_WORDS[p.method] || p.method}${off} · reference ${p.reference} · sent ${dateWords(p.reportedAt)}`;
+  return `${plan}${half} · ${rupees(p.amountPaise)} by ${PAY_METHOD_WORDS[p.method] || p.method}${off} · reference ${p.reference} · sent ${dateWords(p.reportedAt)}`;
 }
 
 /**
@@ -1292,6 +1346,12 @@ export function paymentWords(p) {
 export function underpaidWords(p) {
   if (!Number.isInteger(p.pricePaise) || !Number.isInteger(p.amountPaise) || p.amountPaise >= p.pricePaise) return '';
   return `Underpaid: ${rupees(p.pricePaise - p.amountPaise)} less than the price of ${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing} (${rupees(p.pricePaise)}).`;
+}
+
+/** A payment above the price, in words: our terms promise that it is given back (R-1313). '' otherwise. PURE. */
+export function overpaidWords(p) {
+  if (!Number.isInteger(p.pricePaise) || !Number.isInteger(p.amountPaise) || p.pricePaise <= 0 || p.amountPaise <= p.pricePaise) return '';
+  return `Overpaid: ${rupees(p.amountPaise - p.pricePaise)} more than the price of ${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing} (${rupees(p.pricePaise)}). Give it back.`;
 }
 
 /** What Confirm will do, in words, before the tap. PURE. */

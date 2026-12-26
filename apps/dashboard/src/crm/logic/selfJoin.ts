@@ -125,6 +125,16 @@ export function waitingOnlineJoins(enquiries: readonly Enquiry[] | null | undefi
   return out.sort((a, b) => b.join.at - a.join.at || a.enquiry.id.localeCompare(b.enquiry.id));
 }
 
+/**
+ * F592: does this request stand on Today now? "Call later" takes it away until that day. Not when money came in (paid, or
+ * they say so: `moneyIn`), and not while a free trial still runs: the desk must see until when to let them in. PURE.
+ */
+export function waitsOnToday({ enquiry, join }: OnlineJoin, today: DateISO, moneyIn: boolean): boolean {
+  if (typeof enquiry.followUpOn !== 'string' || enquiry.followUpOn <= today) return true;
+  const trial = trialState(join, today);
+  return join.paid || moneyIn || (trial !== null && trial.kind !== 'ended');
+}
+
 /** The plan to open Sell membership on: the one they picked, while the gym still sells it. PURE. */
 export function sellPlanFor(join: EnquirySelfJoin | null, plans: readonly Plan[]): string | undefined {
   // F210: a free trial picked no plan (planId '').

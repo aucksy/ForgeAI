@@ -24,8 +24,10 @@ import {
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
 import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { notChasedLine, oldPlanPrice } from '../../logic/importTerms';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
+import { GUARDIAN_WORDS, isUnder18 } from '../../logic/guardian';
 import { memberBatch } from '../../logic/batches';
 import { methodLabel, savedPaymentWords } from '../../logic/payments';
 import {
@@ -59,7 +61,6 @@ import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
-import { WorkoutCodeCheckSheet } from '../WorkoutCodeCheckSheet';
 import { memberCardFacts } from '../../logic/memberCard';
 import { plansForMember, withoutMember } from '../../logic/workoutPlans';
 import { NOT_ONLINE_YET, SendPlanSheet, WorkoutPlanSheet } from './WorkoutPlans';
@@ -161,9 +162,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [movingStart, setMovingStart] = useState<Membership | null>(null);
   /** R-893 G5: the plan whose pay-by day is being set or moved. */
   const [movingDue, setMovingDue] = useState<Membership | null>(null);
-  // #49 step 1: the workout offer's claim code, and a reward given from it (opens on Gift, 3 days).
-  const [checkingCode, setCheckingCode] = useState(false);
-  const [rewardDays, setRewardDays] = useState<number | undefined>(undefined);
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // R-995 item 1: right after the one form sold a plan, the Saved screen shows first (until "Open {name}’s page").
@@ -433,7 +431,10 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const laterP = bookedP(view);
   // R-1207, line 11: "Fully paid" only with a plan that stands, and no cancelled plan that was not fully paid.
   const mine = snapshot.memberships.filter((m) => m.memberId === memberId);
-  const allPaid = mine.some((m) => !m.cancelled) && !mine.some((m) => m.cancelled && unpaidForMembership(m, snapshot.payments) > 0);
+  // R-1065: nor with an imported plan that is not chased: nobody knows that it was paid.
+  const allPaid =
+    mine.some((m) => !m.cancelled) &&
+    !mine.some((m) => (m.cancelled && unpaidForMembership(m, snapshot.payments) > 0) || notChasedLine(m.notes) !== null);
   if (joined.saved && joined.done) {
     return (
       <>
@@ -560,6 +561,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                   {/* R-1186: the next plan is booked, after any gap; the last day above stays true. */}
                   {view.renewsOn && ` · renewed, starts ${formatDay(view.renewsOn)}`}
                 </>
+              ) : view.state === 'cancelled' ? (
+                t('Their plan was cancelled. They have no plan now.')
               ) : (
                 'No membership yet.'
               )}
@@ -589,7 +592,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       <Grid min={150}>
         <StatTile
           label="Dues"
-          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : '—'}
+          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : passCompany ? '—' : formatINR(0)}
           tone={view.dueNowP > 0 ? 'warn' : undefined}
           sub={
             view.dueNowP > 0
@@ -660,11 +663,6 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <Card style={{ marginBottom: space.lg }}>
           <SectionTitle>Training pattern</SectionTitle>
           <AttendanceStrip profile={profile} today={today} />
-          <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={() => setCheckingCode(true)}>
-              Check workout code
-            </Button>
-          </div>
         </Card>
       )}
 
@@ -790,6 +788,13 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           <Detail label="Mobile" value={formatPhone(member.phone)} />
           <Detail label="Email" value={member.email} />
           <Detail label="Date of birth" value={member.dateOfBirth ? formatDay(member.dateOfBirth) : null} />
+          {/* R-1244: a member under 18: who agreed and when, or that nobody was asked yet. */}
+          {isUnder18(member.dateOfBirth, today) && (
+            <Detail
+              label={t(GUARDIAN_WORDS.pageLabel)}
+              value={member.guardian ? t(GUARDIAN_WORDS.pageYes, { name: member.guardian.name, day: formatDay(member.guardian.on) }) : t(GUARDIAN_WORDS.pageEmpty)}
+            />
+          )}
           <Detail label="Address" value={member.address} />
           <Detail
             label="Emergency contact"
@@ -925,28 +930,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       {extending && (
         <ExtendMembershipSheet
           membership={extending}
-          gift={rewardDays}
-          onClose={() => {
-            setExtending(null);
-            setRewardDays(undefined);
-          }}
+          onClose={() => setExtending(null)}
           onDone={(days) => flash(`Plan moved ${countOf(days, 'day')} later.`)}
-        />
-      )}
-      {checkingCode && (
-        <WorkoutCodeCheckSheet
-          visits={memberVisits}
-          today={today}
-          onGive={
-            canFreeze && extendTarget
-              ? () => {
-                  setCheckingCode(false);
-                  setRewardDays(3);
-                  setExtending(extendTarget);
-                }
-              : undefined
-          }
-          onClose={() => setCheckingCode(false)}
         />
       )}
       {voiding && (
@@ -1408,7 +1393,10 @@ function MembershipRow({
           {membership.notes
             .trim()
             .split('\n')
-            .map(historyLine)
+            .map((line) => {
+              const price = oldPlanPrice(line);
+              return price === null ? historyLine(line) : t('Old plan, price {price}. Not counted as owed.', { price });
+            })
             .join('\n')}
         </div>
       )}
@@ -1443,6 +1431,8 @@ function MembershipRow({
               {formatINR(unpaid)}{' '}
               {booked ? 'booked, not started' : chased ? 'due' : 'unpaid · not in dues'}
             </span>
+          ) : notChasedLine(membership.notes) !== null ? (
+            <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t('Nothing due now')}</span>
           ) : (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.goodText }}>Paid</span>
           )}
@@ -1533,6 +1523,9 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
           </span>
         </Link>
         <WaitingPill id={payment.id} />
+        {payment.importId ? (
+          <div data-testid="r1065-imported" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>Imported</div>
+        ) : null}
         {payment.voided && (
           // Colour + strikethrough alone is invisible to a screen reader, which
           // would read a cancelled receipt as a normal one.

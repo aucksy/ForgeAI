@@ -12,6 +12,8 @@
  */
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
+import { saysGymFull } from '../shop/gymFull';
+import type { PriceOnlyAnswer } from './importTerms';
 import { fillBlanksPatch, planBringsBack, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
 import { bringBackAfterSale } from './selling';
 
@@ -53,6 +55,11 @@ export interface SkippedRow {
   reason: string;
   /** Not saved because something failed: "Try again" sends it. False = left out on purpose. */
   waiting: boolean;
+  /**
+   * R-1065: only its blank details wait. Its plan and payment were sent once with the whole file and are
+   * not sent again: saved, or failed, and then the page asks for "Undo this import" and a new import.
+   */
+  termSent?: boolean;
 }
 
 export interface ImportSaveResult {
@@ -65,6 +72,12 @@ export interface ImportSaveResult {
 
 export const NOT_SAVED =
   'Not saved. Saving stopped, maybe because the internet went off. Tap “Try again”, or import this file again. Members already added are skipped.';
+
+/** The gym's space on MettleUp is full: the page says so above the rows, and the internet has nothing to do with it. */
+export const NOT_SAVED_ABOVE = 'Not saved. The reason is above.'; // member-words
+
+/** Why a row was not saved, from the words that the page shows above the rows. */
+const notSavedReason = (stopped: string | null): string => (saysGymFull(stopped) ? NOT_SAVED_ABOVE : NOT_SAVED);
 
 /** After this many fills in a row fail, the rest of that branch's fills wait (the internet is gone). */
 const FILL_FAILS_IN_A_ROW = 3;
@@ -109,6 +122,8 @@ export interface SaveImportInput {
   dupMode: 'skip' | 'fill';
   role: 'owner' | 'staff';
   importId: string;
+  /** R-1065: the owner's answer for the plans with a price and nothing about paying. */
+  priceOnlyAnswer?: PriceOnlyAnswer;
   /** The store for a branch ('' or the open branch's id = the open branch). Rejects when it can't be opened. */
   saverFor: (gymId: string) => Promise<ImportSaver>;
   /** A branch's name, for the reasons. */
@@ -188,7 +203,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     done += adds.length;
     input.onProgress?.(Math.min(done, total), total);
     for (const r of outcome.duplicates) skipped.push({ row: r, reason: 'Already a member.', waiting: false });
-    for (const r of outcome.notSaved) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of outcome.notSaved) skipped.push({ row: r, reason: notSavedReason(outcome.stopped), waiting: true });
     result.added = outcome.added.length;
     result.lastSavedRow = outcome.added.reduce((max, r) => Math.max(max, r.rowNumber), 0);
     result.stopped = outcome.stopped;
@@ -198,7 +213,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     let failsInARow = 0;
     for (const row of fills) {
       if (failsInARow >= FILL_FAILS_IN_A_ROW) {
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
         tick(1);
         continue;
       }
@@ -215,7 +230,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
         console.warn(`[ForgeErr] import members: row ${row.rowNumber} not filled in`, e);
         failsInARow += 1;
         result.stopped ??= e instanceof Error && e.message ? e.message : 'Saving stopped.';
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
       }
       tick(1);
     }
@@ -235,11 +250,13 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     const termRows = list.filter((r) => r.term && r.draft && (saved.has(r) || r.existing !== null || r.sameAsRow !== null)).sort((a, b) => a.rowNumber - b.rowNumber);
     const ready = termRows.filter(inBranch);
     // A repeat row whose member was not saved waits with that member.
-    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: notSavedReason(result.stopped), waiting: true });
     if (ready.length > 0 && role === 'owner') {
+      const sent = new Set(ready);
+      for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSent = true;
       try {
         result.terms = await saver.importTerms(
-          ready.map((r) => ({ phone: r.draft!.phone, term: r.term! })),
+          ready.map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: input.priceOnlyAnswer } })),
           importId,
         );
       } catch (e) {
@@ -300,5 +317,5 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
 
 /** The rows "Try again" sends: every row that waits. PURE. */
 export function rowsToRetry(result: ImportSaveResult): ImportRow[] {
-  return result.skipped.filter((s) => s.waiting).map((s) => s.row);
+  return result.skipped.filter((s) => s.waiting).map((s) => (s.termSent ? { ...s.row, term: null } : s.row));
 }

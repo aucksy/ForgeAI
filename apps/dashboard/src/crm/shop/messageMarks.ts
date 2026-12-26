@@ -9,15 +9,16 @@
  *  - Not online, the demo gym, or a server without these functions: no lines and no error.
  * WhatsApp itself never waits for any of this.
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { isDemoLocked } from '../../lib/demoLock';
 import { newOnceAction } from '../../lib/onceId';
 import { useAuth } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
-import { MARK_KEEP_MS, newestMarks, type MarkKind, type MessageMark } from '../logic/messageMarks';
+import { MARK_KEEP_MS, newestMarks, ORDER_AWAY_MS, ORDER_IDLE_MS, type MarkKind, type MessageMark } from '../logic/messageMarks';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { isNoSuchFunction } from '../logic/workoutOffer';
+import { HANDS } from '../ui/landOn';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
 import * as api from './api';
 
@@ -191,6 +192,49 @@ export function useMessageMarks(): { markOf: (memberId: string) => MessageMark |
     [key, name],
   );
   return { markOf, noteOpened };
+}
+
+/** The members with a line of the last 3 days, for the gym on screen. */
+const writtenNow = (key: string | null): string[] => {
+  const now = Date.now();
+  return key !== null && state.key === key ? [...state.newest.values()].filter((m) => now - m.at < MARK_KEEP_MS).map((m) => m.memberId) : [];
+};
+
+/**
+ * F592: the members to put at the end of a list on Today (logic/messageMarks.ts writtenLast). A row never moves under a
+ * finger: the set changes with a reading only when nobody touched the page for a minute (a page that just opened was not
+ * touched yet). Coming back from WhatsApp is a touch too; coming back after 10 minutes is a new visit.
+ */
+export function useWrittenOrder(): ReadonlySet<string> {
+  const key = useMarksKey();
+  const s = useSyncExternalStore(subscribe, read, read);
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set(writtenNow(key)));
+  const touchedAt = useRef(-Infinity);
+  useEffect(() => {
+    let awaySince: number | null = null;
+    const touch = () => {
+      touchedAt.current = Date.now();
+    };
+    const look = () => {
+      if (document.visibilityState === 'hidden') awaySince = Date.now();
+      else if (awaySince !== null) {
+        touchedAt.current = Date.now() - awaySince < ORDER_AWAY_MS ? Date.now() : -Infinity;
+        awaySince = null;
+      }
+    };
+    for (const e of HANDS) window.addEventListener(e, touch, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      for (const e of HANDS) window.removeEventListener(e, touch, true);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  useEffect(() => {
+    if (Date.now() - touchedAt.current < ORDER_IDLE_MS) return;
+    const next = writtenNow(key);
+    setIds((old) => (next.length === old.size && next.every((id) => old.has(id)) ? old : new Set(next)));
+  }, [key, s]);
+  return ids;
 }
 
 /** For one row: the line that the page's reading brought. It never reads by itself. */

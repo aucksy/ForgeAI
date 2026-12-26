@@ -1,0 +1,103 @@
+{
+  "id": "R-1311",
+  "title": "Each row on Today says how it ends and stays away when it is done (F592)",
+  "lane": "full",
+  "family": "A person did the job, and the row stays or nobody can end it",
+  "findings": [
+    "today-rows-end"
+  ],
+  "approved_by": "25 Dec 2026, the main chat: \"F592 four desk repairs, all 4\". The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/member-told-right.spec.mjs",
+    "apps/dashboard/e2e/today-rows-end.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/messageMarks.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/selfJoin.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/messageMarks.ts",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/messageMarks.test.ts",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/selfJoin.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1311.json",
+    "docs/system-map/features.json"
+  ],
+  "screens": [
+    "Today: Needs you, Joined online, Messages to send",
+    "Enquiries, Follow up"
+  ],
+  "neighbour_screens": [
+    "Alerts, a tap on a request",
+    "Messages"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/review.md: a fresh critic (12 points) and a fresh reader of the code (6 finds), each answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/messageMarks.test.ts, needsYou.test.ts, selfJoin.test.ts and e2e/today-rows-end.spec.mjs: \"Call later\", \"Decline\", the line of the people to call and the numbers that count down do not exist on the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5. The two small repairs after it (1fa131d2a, db1303eaa): try-outs 51989444244 (74 of 74 browser tests) and 51994882426 (75 browser tests and 23 unit tests, all green), 27 Dec 2026."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/review.md: a fresh critic (12 points) and a fresh reader of the code (6 finds). 19 pictures rows-end-*.png of the real screens, phone and computer, read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; the new pictures of the day box read again on 27 Dec 2026 (run 51994882426).",
+      "feel_findings": [
+        {
+          "screen": "Today: Needs you, Joined online, Messages to send",
+          "what": "\"Call later\" opened with today's date filled in, and \"Save date\" then changed nothing",
+          "status": "fixed",
+          "fix": "the box starts empty (1fa131d2a), and today's date picked by hand says \"Pick a day after today.\" (db1303eaa)"
+        },
+        {
+          "screen": "Today: Needs you, Joined online, Messages to send",
+          "what": "When the panel cannot read the online payments, the row says \"Not paid yet\", and \"Make member\" does not read the payments first. Older than this change",
+          "status": "not_a_problem",
+          "why": "no gym can take online payments from its members today (only test mode), so there is no paid person that the row can miss. Tracker row R-1113 holds the repair, and it must be done before online payments go on (decision of 26 Dec 2026, 21:29)"
+        },
+        {
+          "screen": "Enquiries, Follow up",
+          "what": "The words when another desk answered first stand under the date box, as if the date were wrong",
+          "status": "not_a_problem",
+          "why": "the words name the real reason, nothing is saved, and it is the same place as every other answer of this box"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/verify.md, written by a fresh helper on 27 Dec 2026: 25 of 25 scenarios PASS on the built panel (runs 51994882426 and 51997559577; whole run of the joined code 51995607016, all green). The dated look at the live panel stands in G7"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "15c2403e5",
+    "7b5dc539e"
+  ]
+}

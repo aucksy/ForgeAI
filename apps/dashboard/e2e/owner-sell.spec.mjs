@@ -57,6 +57,7 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   // R-978 steps: Back to Plan, where Cancel is.
   await s.getByTestId('r978-back').tap();
   await s.getByTestId('sell-cancel').tap();
+  await s.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(s).toBeHidden();
   await expect(page.getByRole('main')).toContainText('No membership yet.');
 

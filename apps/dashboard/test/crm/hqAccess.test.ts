@@ -70,6 +70,8 @@ describe('MettleUp access list (#51)', () => {
 
   it('other MettleUp actions in plain words', () => {
     expect(actionLine({ at: at('10:00'), action: 'suspend_gym', reason: 'Unpaid for 3 months' })).toBe('23 Oct, 10:00: MettleUp paused your gym. Reason: Unpaid for 3 months');
+    // R-1265: a sign-in code that support made: what it is, how long it works, and what to do.
+    expect(actionLine({ at: at('10:00'), action: 'support_signin_code', reason: null })).toBe('23 Oct, 10:00: MettleUp support made a new sign-in code for the owner. The code works once and ends after 30 minutes. If nobody at your gym asked for it, tell us in Help and feedback.');
     expect(actionLine({ at: at('10:00'), action: 'something_new', reason: null })).toBe('23 Oct, 10:00: MettleUp made a change to your gym.');
   });
 

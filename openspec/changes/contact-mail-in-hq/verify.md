@@ -12,7 +12,7 @@ Short names: `worker` and `reader` = deploy/mail/worker.test.mjs and reader.test
 
 A Python test and a vitest file show only as a count in the log, not by the name of each test. The pictures of the browser tests were not looked at for this list.
 
-Counts: 45 scenarios: PASS 34, PARTLY 8, WAITS 3, FAIL 0.
+Counts: 45 scenarios: PASS 35, PARTLY 7, WAITS 3, FAIL 0. (26 Dec 2026: the live privacy page was read.)
 
 ## Mail to contact@ goes to Gmail (today)
 
@@ -83,7 +83,7 @@ Counts: 45 scenarios: PASS 34, PARTLY 8, WAITS 3, FAIL 0.
 | --- | --- | --- |
 | an old email marked "Not real" | hq: `an old email marked "Not real": there for 30 more days, and can be put back` | PASS |
 | nobody looked | hq: `nobody looked: on day 31 robots are gone; a person and a failed sender stay until 1 year` | PASS |
-| the privacy page | legalPages.test.ts: `R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages` (file green, 11 tests) | PARTLY: the words are in the built page in both languages. The live page, before the rule is changed, is not read (5.1) |
+| the privacy page | legalPages.test.ts: `R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages` (file green, 11 tests) | PASS: the live page https://mettleup.fit/privacy read on 26 Dec 2026, 04:02: its text is the same, letter for letter, as the page of c29d09e51; the lines on emails and on the call stand there in English and in Hindi |
 
 ## The neighbours stay as they are
 

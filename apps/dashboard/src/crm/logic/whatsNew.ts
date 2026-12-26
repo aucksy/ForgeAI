@@ -102,6 +102,52 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
+    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-26',
+    lines: [
+      {
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        text: 'When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send.',
+      },
+      {
+        text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
+      },
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+      {
+        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+      },
+      {
+        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+      {
+        text: 'The terms and the data agreement for gyms are new (24 Dec 2026). They now say who can reach your gym’s records for work on our servers. One owner accepts them once for the whole business. Staff are not asked.',
+      },
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
     // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
     id: '2026-12-25',
@@ -209,7 +255,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       // R-1190 (F586)
       {
-        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        text: 'Every page now has a button at the bottom right: “Invite & QR poster” on a computer, and a small round button with a QR sign on a phone. It opens your gym’s invite link and QR poster.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
       },
       // R-1189 (F582, F583)
@@ -1099,15 +1145,18 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
-    // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
-    id: 'pending-receipt-link',
+    // R-1065: moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
+    id: 'pending-import-dues',
     lines: [
       {
-        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+        text: 'When you import members from Excel, you now see how much they owe before you add them. Tap "See who" to read every name.',
+        go: { label: 'Open Import members', path: '/members/import' },
       },
       {
-        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+        text: 'If your file has a price but does not say who has paid, the import page asks you once. Members do not show as owing money by mistake.',
+      },
+      {
+        text: '"Collected" now counts only the money you took in MettleUp. Payments from your old records stay on the member\'s page, marked "Imported".',
       },
     ],
   },
@@ -1131,6 +1180,62 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
+  {
+    // R-1314 (audit L9-forms-01): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-form-asks',
+    lines: [
+      {
+        text: 'If you typed something in a member, payment or enquiry form, the panel asks before it closes the form.',
+      },
+    ],
+  },
+  {
+    // R-1315 (audit FN-B-alerts-panel-shop-a-01): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-alerts-start-again',
+    lines: [
+      {
+        text: 'On a shared computer, alerts now start again when the next person from your gym signs in. If the admin app is open all day on your desk, reload the page once now.',
+      },
+    ],
+  },
+  {
+    // F592 (today-rows-end, 25 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-today-rows-end',
+    lines: [
+      {
+        text: '"Change buttons" on Today now sets the quick buttons for every phone and computer of your gym. Open it once and tap "Done" to share your buttons.',
+      },
+      {
+        text: 'On Today, a person under “Joined online” now has “Call later” and “Decline”. With “Call later” you pick a day, and the person is back on Today on that day.',
+      },
+      {
+        text: '“Needs you” on Today now tells you how many people to call today. Tap the line to see them.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        // R-1259: live since the panel of 26 Dec 2026, which had no line for it.
+        text: '“Numbers to confirm” on Today now tells you when the name in the app is not the name on your member list. Before you tap “Yes, it’s theirs”, ask this person for their full name.',
+      },
+      {
+        // R-1310.
+        text: 'A new branch is free until your first branch’s free trial ends, and for at least 7 days. After that it needs its own MettleUp plan, at half price. “Add a branch” now shows the day.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        // R-1313.
+        text: '“Pay MettleUp” now shows the right price for each branch. Your first branch pays the full price, and each extra branch pays half.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      {
+        text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
+      },
+      {
+        // R-1210 line 4: the round invite button.
+        text: 'On a phone, the invite button is now a small round button with a QR sign, so it covers less of the page.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
       },
     ],
   },

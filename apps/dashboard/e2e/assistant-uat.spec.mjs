@@ -993,12 +993,15 @@ test.describe('R-1253 at 360 wide', () => {
     // Already sent on WhatsApp: said here, also after another reload.
     await messagesPage();
     await see(main.getByText('1 of 1 done on WhatsApp. This counts only what was sent from this phone or computer.'));
-    await shots(page, 'r1253-03-done', false, button);
+    await expect(button).toHaveCount(0);
+    const allDone = main.getByRole('button', { name: `All 1 done on WhatsApp: open the list: ${title}`, exact: true });
+    await see(allDone);
+    await shots(page, 'r1253-03-done', false, allDone);
 
     // Cancelled: the button goes at once.
     page.once('dialog', (dialog) => dialog.accept());
     await main.getByRole('button', { name: `Cancel ${title}`, exact: true }).tap();
-    await expect(button).toHaveCount(0);
+    await expect(allDone).toHaveCount(0);
 
     // The next day (it went out this morning), an old one, and a group picked on another phone.
     const row = (id, words, createdAt, over = {}) => ({ id, kind: 'closed', title: words, body: '', createdAt, recipients: 1, seen: 0, withdrawn: false, sendAt: null, toGroup: false, quiet: false, ...over });

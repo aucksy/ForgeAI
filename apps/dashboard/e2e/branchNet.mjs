@@ -20,6 +20,8 @@ export class BranchNetwork {
     /** One FakeServer per branch, first branch first. Each has `.prefix` (null for the first). */
     this.servers = [this.newServer({ gymId: 'g-online', joinCode: 'QA0002', prefix: null })];
     this.groupName = null;
+    /** 0209: the end of the free trial that a branch made now would have. Null = a server without 0209. */
+    this.newBranchTrialEndsAt = null;
     this.log = [];
   }
 
@@ -54,6 +56,7 @@ export class BranchNetwork {
       groupId: this.servers.length > 1 ? 'grp-qa' : null,
       groupName: this.groupName ?? this.first.gym.name,
       canOpen,
+      ...(canOpen && this.newBranchTrialEndsAt ? { newBranchTrialEndsAt: this.newBranchTrialEndsAt } : {}),
       branches: this.servers.map((s, i) => ({
         gymId: s.gym.gymId, name: s.gym.name, joinCode: s.gym.joinCode, receiptPrefix: s.prefix, branchNo: i + 1, isThis: s === here,
       })),

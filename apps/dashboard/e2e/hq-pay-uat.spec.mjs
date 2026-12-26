@@ -217,3 +217,32 @@ test('T79 HQ: payments waiting, confirm (plan + paid until move on), not confirm
   // Online buying is off: the page never asked for anything of it beyond the one "not ready" answer.
   expect(hq.calls.filter((c) => c.includes('/api/billing-checks/done'))).toEqual([]);
 });
+
+test('R-1313 HQ: an extra branch pays half; a payment above the price is said at the card and before Confirm', async ({ page }) => {
+  const hq = new FakeHq();
+  Object.assign(hq.payments[0], { pricePaise: 74900, amountPaise: 74900, halfPrice: true });
+  Object.assign(hq.payments[1], { plan: 'pro', billing: 'monthly', pricePaise: 74900, amountPaise: 149900, halfPrice: true, extendsTo: MONTH_ON });
+  await hq.attach(page);
+  const asked = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    void d.dismiss();
+  });
+  await fixClock(page, NOW);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`${HQ}/#payments`);
+  const cards = page.locator('#main .card').filter({ hasText: 'Test Fitness' });
+  const right = cards.filter({ hasText: '123456789012' });
+  const more = cards.filter({ hasText: 'UTRBANK000000000001' });
+  await expect(right).toContainText('Pro, monthly, half price (extra branch) · ₹749 by UPI · reference 123456789012');
+  await expect(right.getByRole('status')).toHaveCount(0);
+  const over = 'Overpaid: ₹750 more than the price of Pro, monthly (₹749). Give it back.';
+  await expect(more.getByRole('status')).toHaveText(over);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(360);
+  await shot(page, 'r1313-hq-payments');
+  await more.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe(`${over} Confirm sets Pro, monthly, paid until 17 Nov 2026. Only confirm when the money is in the bank. Go ahead?`);
+  // The answer was no: nothing is sent.
+  expect(hq.calls.filter((c) => c === 'POST /api/payments/confirm')).toEqual([]);
+});

@@ -1,0 +1,85 @@
+{
+  "id": "R-1212",
+  "title": "The gym panel shows two Hindi help videos that the desk can open or send to a member (panel part of R-1334)",
+  "lane": "standard",
+  "family": "New members do not understand how to join and start, and the front desk cannot explain it in English",
+  "findings": [
+    "openspec/changes/help-videos-in-panel"
+  ],
+  "approved_by": "\"in the next release I do want placement of these buttons that will take them to YouTube to watch it, because the new members are struggling big time\" (25 Dec 2026, 12:43 IST, Marketing chat). A yes to build. The panel deploy needs its own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/help-videos-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/helpVideos.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/HelpVideosCard.tsx",
+    "apps/dashboard/src/crm/ui/icons.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/test/crm/helpVideos.test.ts",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/changes/R-1212.json",
+    "docs/system-map/**",
+    "openspec/changes/help-videos-in-panel/**"
+  ],
+  "screens": [
+    "Help and feedback"
+  ],
+  "neighbour_screens": [
+    "More",
+    "What's new"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, mentor view and impact map"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; one small card in the look of its page, no new design"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 25 Dec 2026: 4 A, 5 B, 3 C, all answered in openspec/changes/help-videos-in-panel/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/helpVideos.test.ts and e2e/help-videos-uat.spec.mjs: the card, its links and its states do not exist on the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51749375347, all jobs green on b759d46df"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "pictures read; screen-critic: no P1; review.md",
+      "feel_findings": [
+        {
+          "screen": "Help and feedback",
+          "what": "No sign on the YouTube button",
+          "status": "fixed",
+          "fix": "a play sign"
+        },
+        {
+          "screen": "Help and feedback",
+          "what": "Plural words with one video",
+          "status": "fixed",
+          "fix": "own words for one video"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/help-videos-in-panel/verify.md: a fresh reader, 26 Dec 2026, 14 cases on run 51879995802: 10 PASS, 4 in part, none failed. Three of the four are closed by new tests in run 51901782148 on commit e5ac31b43 (a trainer sees the card; a tap opens WhatsApp with the message; an error of the address shows nothing). The fourth is a written limit: \"no link is set\" cannot run while both links are set. The live look at both buttons is G7"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

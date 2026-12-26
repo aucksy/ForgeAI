@@ -375,7 +375,7 @@ test('Claude fails or answers nothing usable: 502, counted as failed, the key ne
     assert.equal((await result.json()).reason, 'failed');
     assert.ok(!lines.includes(CLAUDE), 'key in a log line');
     assert.ok(!lines.includes('9876543210') && !lines.includes('Diwali'), "the owner's words in a log line");
-    assert.equal(e.WEB.sqlite.prepare('SELECT failed FROM assist_usage').get().failed, 1);
+    assert.equal(e.WEB.sqlite.prepare("SELECT failed FROM assist_usage WHERE month = '2026-11'").get().failed, 1);
     assert.equal(e.WEB.sqlite.prepare("SELECT failed FROM ai_usage WHERE kind = 'assist'").get().failed, 1);
   }
 });

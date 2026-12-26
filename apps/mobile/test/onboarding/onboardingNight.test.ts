@@ -149,7 +149,9 @@ describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a los
   });
   it('wiring: the sign-in findGym answer opens the setup steps; the layout asks the rule; no Connect your gym call', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toMatch(/if \(d\.kind === 'findGym'\) beginSteps\(/);
+    // F370: the steps start by themselves once the sign-in page let go (stepsNow), on both phones.
+    expect(w).toContain('if (stepsNow) beginSteps(draft.name.trim().length > 0);');
+    expect(w).toContain('setSignFirstPassed(true);');
     const l = src('app/_layout.tsx');
     expect(l).toContain('void joinPathAtStart({');
     expect(l).not.toContain('connectGymAfterWelcome(');

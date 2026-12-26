@@ -28,7 +28,8 @@ import { navigate } from './router';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 
-function SendLink({ href, onSent, disabled }: { href: string; onSent?: () => void; disabled?: boolean }) {
+/** The green button that opens the desk's own WhatsApp with the words typed (also PtTellSheet.tsx). */
+export function SendLink({ href, onSent, disabled }: { href: string; onSent?: () => void; disabled?: boolean }) {
   if (disabled) return null;
   return (
     <a

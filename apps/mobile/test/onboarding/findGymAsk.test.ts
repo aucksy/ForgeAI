@@ -25,6 +25,7 @@ import { mem, resetFakes } from './eraseFakes';
 import { findGymAskDue, FIND_GYM_ASK_MS } from '@/onboarding/connectGym';
 import { clearFindGymAsk, FIND_GYM_ASK_KEY, forgetFindGymAsk, hasSignInPassed, noteSignInPassed } from '@/onboarding/findGymAsk';
 import { joinPathAtStart, type JoinAtStart } from '@/onboarding/joinAtStart';
+import { FIND_CHECK_KEY } from '@/shop/findGymCheck';
 
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 const PAGE = '/find-gym?from=iphonecode';
@@ -65,6 +66,29 @@ describe('findGymAskDue (pure)', () => {
     expect(findGymAskDue({ ...next, savedAskAt: NOW - 1, inGym: true })).toBe(false);
     expect(findGymAskDue({ ...next, savedAskAt: NOW - 1, codeWaiting: true })).toBe(false);
     expect(findGymAskDue({ ...next, savedAskAt: NOW - 1, iphone: false })).toBe(false);
+  });
+});
+
+describe('M4: the phone closed the app while she was in WhatsApp for "Find your gym"', () => {
+  const check = (person: string | null, left = 5 * 60_000): void =>
+    void mem.set(FIND_CHECK_KEY, JSON.stringify({ start: { id: '0a1b2c3d-0000-4000-8000-000000000001', code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + left }, mobile: '9876500100', first: 'Asha', person }));
+  it('the page opens again, on Android too', async () => {
+    check('u1');
+    expect(await joinPathAtStart({ ...NEXT_START, iphone: false })).toBe('/find-gym');
+  });
+  it.each([
+    ['another account', 'u2', {}, null],
+    ['she is in a gym now', 'u1', {}, { joinCode: 'IRONPA' }],
+    ['a gym link was tapped', 'u1', { onLink: true }, null],
+    ['a join page is open', 'u1', { onJoinPage: true }, null],
+  ] as const)('never: %s', async (_name, person, change, link) => {
+    check(person);
+    on.link = link;
+    expect(await joinPathAtStart({ ...NEXT_START, iphone: false, ...change })).toBeNull();
+  });
+  it('never: the check is too old', async () => {
+    check('u1', -60 * 60_000);
+    expect(await joinPathAtStart({ ...NEXT_START, iphone: false })).toBeNull();
   });
 });
 

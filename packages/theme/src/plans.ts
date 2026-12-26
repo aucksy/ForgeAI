@@ -200,15 +200,21 @@ export function upgradeDaysLeft(paidUntilIso: string | null | undefined, nowMs: 
   return indiaDayNumber(pu) - indiaDayNumber(nowMs) + 1;
 }
 
+/** What an extra branch pays, in whole rupees: half of the list price, rounded down (0211 _mettleup_price_of). PURE. */
+export function extraBranchRupees(rupees: number): number {
+  return Math.floor(rupees / 2);
+}
+
 /**
  * What moving from Starter up to Pro costs now, in paise: the price difference per day for the days
  * left, rounded UP to a whole rupee, never under Rs 1. null when there are no days left. PURE.
- * Same sum as the server's _upgrade_paise (0063).
+ * Same sum as the server's _upgrade_paise (0063); half: an extra branch, as _upgrade_paise_of (0211).
  */
-export function upgradePaise(billing: 'monthly' | 'yearly', paidUntilIso: string | null | undefined, nowMs: number): number | null {
+export function upgradePaise(billing: 'monthly' | 'yearly', paidUntilIso: string | null | undefined, nowMs: number, half = false): number | null {
   const days = upgradeDaysLeft(paidUntilIso, nowMs);
   if (days <= 0) return null;
-  const diffPaise = (PACK_PRICES.pro[billing] - PACK_PRICES.starter[billing]) * 100;
+  const price = (pack: SoldPack) => (half ? extraBranchRupees(PACK_PRICES[pack][billing]) : PACK_PRICES[pack][billing]);
+  const diffPaise = (price('pro') - price('starter')) * 100;
   // One division of two whole numbers: exact when the answer is whole, so ceil never adds a rupee by mistake.
   const rupees = Math.ceil((diffPaise * days) / (PERIOD_DAYS[billing] * 100));
   return Math.max(1, rupees) * 100;

@@ -13,11 +13,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../../auth/AuthProvider';
+import { useBranches } from '../../branches/context';
+import { isExtraBranch } from '../../branches/logic';
+import { t } from '../../lang/lang';
 import { formatINR } from '../../logic/money';
 import {
   PLAN_NAMES,
   amountFromText,
   amountText,
+  branchPriceLine,
   cleanReference,
   mettleUpUpiLink,
   payErrorWords,
@@ -64,7 +68,7 @@ export function PayMettleUpCard() {
   return (
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>Your MettleUp plan</SectionTitle>
-      <p style={quiet}>Pay for MettleUp by UPI or bank transfer, and see when your payment is confirmed.</p>
+      <p style={quiet}>{t('See your MettleUp plan and how to pay for it.')}</p>
       <div style={{ marginTop: space.lg, display: 'flex', alignItems: 'center', gap: space.sm }}>
         <Button variant="ghost" needsInternet onClick={() => navigate('/settings/mettleup')}>
           Pay MettleUp
@@ -87,6 +91,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 export function PayMettleUpScreen() {
+  const { branches } = useBranches();
+  const extraBranch = isExtraBranch(branches);
   const key = useOwnerKey();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [plan, setPlan] = useState<PayPlan>('pro');
@@ -143,7 +149,10 @@ export function PayMettleUpScreen() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const price = priceOf(plan, billing) ?? 0;
+  // R-1313: the server says if this branch pays half; the UPI code, the title and the amount box all use this price.
+  const half = load.state === 'ready' ? load.data.halfPrice : null;
+  const price = priceOf(plan, billing, half === true) ?? 0;
+  const priceLine = branchPriceLine(half, branches.length);
   // The amount box follows the picked plan until the owner types in it.
   useEffect(() => {
     if (!amountTouched) setAmount(amountText(price));
@@ -152,7 +161,7 @@ export function PayMettleUpScreen() {
   const header = (
     <PageHeader
       title="Pay MettleUp"
-      subtitle="Pay for your MettleUp plan by UPI or bank transfer"
+      subtitle={t('Your MettleUp plan and your payments')}
       actions={
         <Button variant="ghost" onClick={() => navigate('/settings')}>
           Back to Settings
@@ -217,10 +226,12 @@ export function PayMettleUpScreen() {
   const send = async () => {
     const rErr = referenceError(reference, method);
     const amountP = amountFromText(amount);
-    const aErr = amountP === null ? 'Type the amount you paid, in rupees, like 1499.' : null;
+    const aErr = amountP === null ? `Type the amount you paid, in rupees, like ${amountText(price)}.` : null;
     setRefError(rErr);
     setAmountError(aErr);
     setSendError(null);
+    // "Sent" of the send before must not stand next to a refusal of this one.
+    setToast(null);
     if (rErr || aErr || amountP === null) return;
     setSending(true);
     try {
@@ -232,7 +243,7 @@ export function PayMettleUpScreen() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e: unknown) {
       console.warn('[ForgeErr] pay mettleup: owner_report_mettleup_payment failed', e);
-      setSendError(payErrorWords(e) ?? errorWords(e));
+      setSendError(t(payErrorWords(e) ?? errorWords(e)));
     } finally {
       setSending(false);
     }
@@ -313,12 +324,20 @@ export function PayMettleUpScreen() {
                   {trialLine}
                 </p>
               )}
-              <p style={small}>
-                The price for one branch. More than one branch? Write to MettleUp from{' '}
-                <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
-                  Help and feedback
-                </Link>{' '}
-                for your total before you pay.
+              <p data-testid="pay-branch-line" style={extraBranch || half || branches.length > 1 ? { ...quiet, color: color.ink } : small}>
+                {priceLine !== null ? (
+                  t(priceLine, { branch: branches.find((b) => b.isCurrent)?.name ?? '' })
+                ) : (
+                  <>
+                    {extraBranch
+                      ? 'This is an extra branch, so it pays half price. Before you pay, write to MettleUp from '
+                      : 'The price for one branch. More than one branch? Write to MettleUp from '}
+                    <Link to="/feedback" style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline' }}>
+                      Help and feedback
+                    </Link>
+                    {extraBranch ? ' for your amount.' : ' for your total before you pay.'}
+                  </>
+                )}
               </p>
             </div>
           </Card>

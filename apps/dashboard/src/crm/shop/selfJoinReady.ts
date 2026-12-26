@@ -1,7 +1,7 @@
 /**
  * R-513 Join online: is the gym's "Become a member" page working? Every way in (the share button, the join link, the
  * poster) stays hidden until the gym server answers self_join_preview (supabase 0077) for this gym, open and with a
- * plan to pick. Before 0077 is applied, when the gym is paused, or with no internet, nothing shows, so no one is
+ * plan or a free trial to pick (R-1328: the join page's own rule). Before 0077 is applied, when the gym is paused, or with no internet, nothing shows, so no one is
  * handed a link that does not work. One question per gym code per page load.
  *
  * F210: the same answer says whether the gym server has the free trial (supabase 0088): an open gym's answer then always
@@ -14,8 +14,8 @@ import { call } from './api';
 /** The server's answer, read as "the page works for this gym". */
 export function selfJoinOpen(answer: unknown): boolean {
   if (!answer || typeof answer !== 'object') return false;
-  const a = answer as { gymName?: unknown; closed?: unknown; plans?: unknown };
-  return typeof a.gymName === 'string' && a.closed === false && Array.isArray(a.plans) && a.plans.length > 0;
+  const a = answer as { gymName?: unknown; closed?: unknown; plans?: unknown; trial?: unknown };
+  return typeof a.gymName === 'string' && a.closed === false && ((Array.isArray(a.plans) && a.plans.length > 0) || !!a.trial);
 }
 
 /** F210: does this answer come from a gym server with 0088 (the free trial)? An open gym with the `trial` key. PURE. */

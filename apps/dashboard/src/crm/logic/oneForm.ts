@@ -8,6 +8,7 @@
  * went to, and what to ask when the number is already on the list.
  */
 
+import { t } from '../lang/lang';
 import type { Member, PaymentMethod } from '../types';
 import { validUpiId } from './upiPay';
 
@@ -91,7 +92,7 @@ export const ONE_FORM_WORDS = {
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
   // R-1207 line 3: after "Bring them back", and when a detail of a person who was on the list could not be saved.
   broughtBack: '{name} is back on your Members list. What you typed is still here.', // member-words
-  detailsNotSaved: '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.', // member-words
+  detailsNotSaved: '{name} is saved, but these details are not: {details}. Open {name}’s page, tap Edit, and add them there.', // member-words
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
   // The plan got no answer from the gym server: data/cloud.ts keeps it on this device and sends it (STUCK_WORDS).
   planWaits: '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.', // member-words
@@ -103,6 +104,30 @@ export const ONE_FORM_WORDS = {
   deskAsk: '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
   deskAskNoName: 'This person asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
 } as const;
+
+/** R-1210: the details of a person, in the words of their boxes in the form. The order is the order of the line. */
+export const DETAIL_LABEL: Readonly<Record<string, string>> = {
+  email: 'Email', // member-words
+  gender: 'Gender', // member-words
+  dateOfBirth: 'Date of birth', // member-words
+  guardian: 'Parent or guardian who agreed', // member-words
+  address: 'Address', // member-words
+  emergencyName: 'Emergency contact', // member-words
+  emergencyPhone: 'Emergency number', // member-words
+  batch: 'Batch', // member-words
+  notes: 'Notes', // member-words
+  joinedOn: 'Joining date', // member-words
+  passCompany: 'Pass company', // member-words
+  allBranches: 'Can train at every branch', // member-words
+};
+
+/** The words of these details in the panel's language, in the order of DETAIL_LABEL: "Address, Notes". */
+export function detailNames(keys: readonly string[]): string {
+  return Object.keys(DETAIL_LABEL)
+    .filter((k) => keys.includes(k))
+    .map((k) => t(DETAIL_LABEL[k]!))
+    .join(', ');
+}
 
 /**
  * Which UPI ID the money went to (his decision 2, 10 Dec 2026: the desk sees it, the member's receipt does not).

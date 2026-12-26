@@ -1,8 +1,8 @@
 /**
- * Settings → Your data → "Download all your gym's data" (launch plan D8, 21 Oct 2026). The privacy
- * notice and the gym agreement promise a gym can take everything with it. One Excel file, one sheet
+ * Settings → Your data → "Download main records" (launch plan D8, 21 Oct 2026). Section 8 of the
+ * data agreement names these sheets (R-1252); the rest comes on request. One Excel file, one sheet
  * per kind of record, with plain column names, money in rupees and every member's name next to their
- * rows, so it opens in Excel or Google Sheets and moves to any other software. Plus the full copy as
+ * rows, so it opens in Excel or Google Sheets and moves to any other software. Plus the same records as
  * JSON (exactly what MettleUp holds) for a move that wants every field. PURE except `downloadGymData`.
  */
 import type { CrmSnapshot } from '../data/adapter';
@@ -57,10 +57,12 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
       name: 'Members',
       rows: [
         // #47: the gym's own extra details (from an import) follow, one column each, when there are any.
-        ['Member id', 'Name', 'Mobile', 'Email', 'Gender', 'Date of birth', 'Address', 'Emergency contact', 'Emergency mobile', 'Joined on', 'Batch', 'Notes', 'Archived', 'Uses the app', ...extraLabels],
+        ['Member id', 'Name', 'Mobile', 'Email', 'Gender', 'Date of birth', 'Address', 'Emergency contact', 'Emergency mobile', 'Joined on', 'Batch', 'Notes', 'Archived', 'Uses the app', 'Guardian who agreed', 'Guardian agreed on', ...extraLabels],
         ...s.members.map((m) => [
           m.id, m.fullName, m.phone, m.email, m.gender, m.dateOfBirth, m.address, m.emergencyName, m.emergencyPhone,
           m.joinedOn, m.batch ?? null, m.notes, m.archived, Boolean(m.appUserId),
+          // R-1244: the parent or guardian who agreed, for a member under 18.
+          m.guardian?.name ?? null, m.guardian?.on ?? null,
           ...extraLabels.map((k) => m.extra?.[k] ?? null),
         ]),
       ],
@@ -86,9 +88,9 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
     {
       name: 'Payments',
       rows: [
-        ['Receipt no', 'Member', 'Member id', 'Paid on', 'Amount (Rs)', 'Method', 'Reference', 'Note', 'Membership id', 'Collected by', 'Voided', 'Why voided'],
+        ['Receipt no', 'Member', 'Member id', 'Paid on', 'Amount (Rs)', 'Method', 'Reference', 'Note', 'Membership id', 'Collected by', 'Voided', 'Why voided', 'Imported'],
         ...s.payments.map((p) => [
-          p.receiptNo, name(p.memberId), p.memberId, p.paidOn, rupees(p.amountP), p.method, p.reference, p.note, p.membershipId, p.collectedBy, p.voided, p.voidReason,
+          p.receiptNo, name(p.memberId), p.memberId, p.paidOn, rupees(p.amountP), p.method, p.reference, p.note, p.membershipId, p.collectedBy, p.voided, p.voidReason, Boolean(p.importId),
         ]),
       ],
     },
@@ -116,12 +118,12 @@ export function exportFileBase(gymName: string, now: Date = new Date()): string 
   return `${safe} data ${dateISOFromEpoch(now.getTime())}`;
 }
 
-/** Saves the Excel file and the full JSON copy. */
+/** Saves the Excel file and the JSON file. */
 export async function downloadGymData(s: CrmSnapshot, saveText: (name: string, text: string, mime: string) => void): Promise<void> {
   const XLSX = await loadPart(() => import('xlsx'));
   const book = XLSX.utils.book_new();
   for (const sheet of gymExportSheets(s)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
   const base = exportFileBase(s.gym.name);
   XLSX.writeFile(book, `${base}.xlsx`, { compression: true });
-  saveText(`${base} (full copy).json`, JSON.stringify(s, null, 1), 'application/json');
+  saveText(`${base} (for other software).json`, JSON.stringify(s, null, 1), 'application/json');
 }

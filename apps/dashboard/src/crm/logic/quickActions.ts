@@ -2,7 +2,8 @@
  * Quick action buttons at the top of Today (owner backlog, Planned; built 21 Oct 2026): big icon
  * buttons for the desk's most common jobs, which the owner picks and puts in order. Each button is a
  * link to a page that already does the job (two open their "add" form straight away). The choice is
- * kept in this browser per gym; a person only sees buttons for pages they may open. PURE.
+ * kept with the gym (R-1211), so each device shows the same buttons; until the owner picks for the gym, a device shows its
+ * own old choice. A person only sees buttons for pages they may open. PURE.
  */
 import type { IconName } from '../ui/icons';
 
@@ -40,6 +41,24 @@ export function normalizeQuick(saved: unknown): QuickActionId[] {
     if (out.length === MAX_QUICK) break;
   }
   return out;
+}
+
+/** R-1211: the gym's own list when the owner picked one (also an empty one), else what this device had, else the default. */
+export function quickFor(gym: string[] | null | undefined, device: unknown): QuickActionId[] {
+  return normalizeQuick(Array.isArray(gym) ? gym : device);
+}
+
+/** Same buttons in the same order? */
+export function sameQuick(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+/**
+ * R-1211: the list to save when the sheet closes; null = nothing to save. "Done" with nothing changed still shares this
+ * device's buttons the first time (the gym has no list yet); closing in another way then sends nothing.
+ */
+export function quickToSave(shown: readonly QuickActionId[], opened: readonly QuickActionId[], gymHas: boolean, how: 'done' | 'close'): QuickActionId[] | null {
+  return !sameQuick(shown, opened) || (how === 'done' && !gymHas) ? [...shown] : null;
 }
 
 /** The buttons to draw, in order, leaving out pages this person may not open. */

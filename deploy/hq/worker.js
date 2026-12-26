@@ -34,6 +34,7 @@ import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
 import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
 import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
+import { aiAlarmDue, aiAlarmOn, runAiAlarm } from './aiAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { roomStatus, runRoom } from './room.js';
 import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
@@ -369,6 +370,9 @@ async function minuteJobs(env, deps, firstSpent) {
   // F565: every 10 minutes, does somebody wait for MettleUp? (needsMail.js: it emails the owner). After the pop-ups too.
   const needs = needsMailDue(feedDeps.now) && needsMailOn(env);
   if (needs) spent += NEEDS_CALLS + ALARM_CALLS;
+  // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
+  const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
+  if (ai) spent += ALARM_CALLS;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -376,6 +380,7 @@ async function minuteJobs(env, deps, firstSpent) {
     return run;
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
+    if (ai) await runAiAlarm(env, feedDeps);
     if (alarm) {
       try {
         await runWhatsappAlarm(env, feedDeps);

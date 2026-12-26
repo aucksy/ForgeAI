@@ -30,6 +30,13 @@ export interface GymScoped {
 
 export type Gender = 'male' | 'female' | 'other';
 
+/** R-1244: the parent or guardian who agreed that a member under 18 joins: the name, the day, who at the desk asked. */
+export interface Guardian {
+  name: string;
+  on: DateISO;
+  by: string | null;
+}
+
 /**
  * A person the gym does business with. `archived` hides someone from day-to-day
  * lists without destroying their payment history — gyms need the record for
@@ -102,6 +109,11 @@ export interface Member extends GymScoped {
   appMemberId?: string | null;
   /** R-916: app entries the desk said are NOT this person ("Not the same person"); the panel never asks again. */
   notSameAppMembers?: string[] | null;
+  /**
+   * R-1244 (24 Dec 2026): the yes of a parent or guardian for a member under 18 (logic/guardian.ts). Kept inside the
+   * member record like `passCompany`: no gym-database change. Absent or null = nobody asked, or 18 and over.
+   */
+  guardian?: Guardian | null;
   archived: boolean;
   /** Set once the member installs the app and links; null for everyone else. */
   appUserId: string | null;
@@ -194,6 +206,12 @@ export interface Membership extends GymScoped {
   endsOn: DateISO;
   cancelled: boolean;
   notes: string | null;
+  /**
+   * R-1065: later imports gave a balance for a plan that was "Not chased", so it is owed again. `line`
+   * is the note line that was taken away. Each balance keeps its import, the price it set and the
+   * imports whose receipts are inside that price. "Undo this import" takes away only its own.
+   */
+  owedAgain?: { line: string; balances: { importId: string; priceP: Paise; counts: string[] }[] };
   /** Who sold it — a staff member id, or null in single-operator gyms. */
   soldBy: string | null;
   /** Admin audit C7-12: that person's name when it was sold (the server stamps both, 0019). */

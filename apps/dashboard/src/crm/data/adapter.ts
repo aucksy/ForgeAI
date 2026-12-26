@@ -74,6 +74,11 @@ export interface GymRecord {
    * owner ticks or unticks it, true or false. Not the web page's "Show my phone number" switch.
    */
   phoneWhatsApp?: boolean | null;
+  /**
+   * R-1211: the quick buttons on Today for the whole gym, in order (logic/quickActions.ts). Absent or null = the owner
+   * has not picked for the gym, so each device shows its own; an empty list = no buttons, on purpose.
+   */
+  quickButtons?: string[] | null;
   createdAt: number;
 }
 
@@ -155,6 +160,8 @@ export interface ImportTermsResult {
   payments: number;
   /** Already in the gym (same member, plan, start and end) or the member was not found. */
   skipped: number;
+  /** R-1065: members with a new plan the owner's answer applies to (left out when none). Read only by the preview. */
+  priceOnlyMemberIds?: string[];
   /**
    * R-1207 line 4: archived members who got a new plan that ends today or later; `startsOn` = the first day of the latest
    * of these plans. Left out when there is nobody.

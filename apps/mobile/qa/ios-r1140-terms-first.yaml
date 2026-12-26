@@ -1,0 +1,139 @@
+# iPhone only. R-1140 (found-member-gets-linked, task 3.3; design D8, D9; F348): "We've updated our terms" comes first. A gym's link
+# that comes while it is open waits, and its page opens one time, after the terms page has closed.
+# Run by ios.yml, name ios-r1140, with two fresh online test gyms (CODE / TGYM, CODE2 / TGYM2).
+# Pictures ios-r1140-03 and -04. It starts from its own new phone and joins the first gym for real.
+# NEGATIVE: the join page never opens over the terms page, and after "Stay at" no second join page comes.
+# On the code before R-1140 part 2 the check after the second gym's link is red (the join page covers the terms page).
+# The number is made up, and no server is asked about it. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. A new phone joins the first gym
+- launchApp:
+    clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Sign in to join ${TGYM}$"
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+- runFlow:
+    file: ios-sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "9876500184"
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 60000
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+# ================================================================ 2. The second gym's link while the terms page is open
+- openLink: "mettleup://terms-changed"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^We've updated our terms$"
+# in-view: the page opens at its top, where its title is
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 30000
+- openLink: "mettleup://j/${CODE2}"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-459: a late "Open in MettleUp?" question is answered until the page behind it is there.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^We've updated our terms$"
+# Nothing shows when a link waits, so this looks for 15 seconds at whether another page covers the terms page.
+- extendedWaitUntil:
+    notVisible: "^We've updated our terms$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We've updated our terms$"
+- assertNotVisible: "^Gym code ${CODE2}$"
+- assertNotVisible:
+    id: "join-this-gym"
+- takeScreenshot: ios-r1140-03-terms-page-first
+# ================================================================ 3. Back closes the terms page, and the join page opens
+# The iPhone has no Back key: the arrow at the top of the page.
+# in-view: the page did not move, so its top with the arrow is on screen
+- tapOn: "^Go back$"
+# in-view: the gym's name and code are the top of the join page
+- extendedWaitUntil:
+    visible: "^Gym code ${CODE2}$"
+    timeout: 60000
+- assertNotVisible: "^We've updated our terms$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Switch to ${TGYM2}$"
+- takeScreenshot: ios-r1140-04-then-the-join-page
+# ================================================================ 4. "Stay at": the Gym tab, and no second join page
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-stay"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Stay at ${TGYM}$"
+# in-view: the button was brought into view by the two looks above
+- tapOn:
+    id: "join-stay"
+# in-view: the row at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# A second page would come by itself: it gets 5 seconds, and then it must not be there.
+# in-view: the code stands at the top of a join page that has just opened
+- extendedWaitUntil:
+    visible: "^Gym code ${CODE2}$"
+    timeout: 5000
+    optional: true
+- assertNotVisible: "^Gym code ${CODE2}$"
+- assertNotVisible:
+    id: "join-this-gym"
+- assertNotVisible: "^We've updated our terms$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My gym$"

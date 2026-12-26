@@ -1,5 +1,5 @@
 // The panel's Worker (14 Oct 2026). Since MettleUp (R-105) it runs first for every path but the
-// hashed /assets/ files, and first sends each address where it belongs (hosts.js: mettleup.fit is
+// hashed /assets/ files and (R-1264) the small files named in wrangler.jsonc run_worker_first, and first sends each address where it belongs (hosts.js: mettleup.fit is
 // the member page, gyms.mettleup.fit the gym landing page (F184), app.mettleup.fit the admin app, the old address stays for good). Everything
 // else is still the static panel (apps/dashboard/dist), except the paths that need server work:
 //  - /api/moved, /api/move  the old address's admin app moving a desk to app.mettleup.fit (hosts.js).
@@ -28,9 +28,11 @@
 //               app.mettleup.fit, which keeps serving them for good.
 //  - /api/links  R-539: {join}: the address the admin app and the member app make those two links with (hosts.js
 //               joinOrigin: join.mettleup.fit once the var JOIN_HOST says so, else app.mettleup.fit).
+//  - /api/videos  R-1334: {join, workout}: the YouTube links of the Hindi help videos, "" until one is ready (helpVideos.js).
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
 //  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
+//  - /api/help/mine  R-1320: a signed-in person of a gym: their own questions and our replies, on every device (help.js).
 //  - /api/feedback/voice  a spoken feedback clip -> text, via Groq Whisper (voice.js, R-206). Clip not kept.
 //  - /api/crash     both apps' uncaught errors, no personal data (crash.js, #34 alerts).
 //  - /api/hq-news   messages from MettleUp HQ for the admin app's bell (hqNews.js, R-243).
@@ -60,7 +62,7 @@ import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
 import { handleCallMe } from './callMe.js';
 import { handleFeedback } from './feedback.js';
-import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
+import { handleHelp, handleHelpMine, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
 import { handleLead } from './leads.js';
 import { countPaperVisit } from './paperVisits.js';
@@ -77,12 +79,13 @@ import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
-import { deleteOldInbound } from './phoneInbound.js';
+import { deleteOldInbound, emptyGivenProofs } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
+import { videosAnswer, videosNow } from './helpVideos.js';
 import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
@@ -165,18 +168,20 @@ export default {
     if (storeArt) return playBundle(request, storeArt[1], storeArt[2], 'image/png');
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
     if (url.pathname === '/api/call-me') return handleCallMe(request, env);
-    if (url.pathname === '/api/help') return handleHelp(request, env);
+    if (url.pathname === '/api/help') return handleHelp(request, env, undefined, { later: (job) => ctx?.waitUntil(job) });
     if (url.pathname === '/api/help/rate') return handleHelpRate(request, env);
     // R-319 item 10: the answer and the team's reply, for the app that asked (its install id + secret).
     if (url.pathname === '/api/help/replies') return handleHelpReplies(request, env);
+    // R-1320: a signed-in person's own questions to MettleUp and our replies, on every device.
+    if (url.pathname === '/api/help/mine') return handleHelpMine(request, env);
     if (url.pathname === '/api/feedback/voice') return handleVoice(request, env);
     if (url.pathname === '/api/crash') return handleCrash(request, env);
     if (url.pathname === '/api/hq-news') return handleHqNews(request, env);
     if (url.pathname === '/api/ai/match-columns') return handleMatchColumns(request, env);
-    if (url.pathname === '/api/assist') return handleAssist(request, env);
-    if (url.pathname === '/api/assist/rewrite') return handleAssistRewrite(request, env);
+    if (url.pathname === '/api/assist') return handleAssist(request, env, { later: (job) => ctx?.waitUntil(job) });
+    if (url.pathname === '/api/assist/rewrite') return handleAssistRewrite(request, env, { later: (job) => ctx?.waitUntil(job) });
     if (url.pathname === '/api/assist/voice') return handleAssistVoice(request, env);
-    if (url.pathname === '/api/assist/plan') return handleAssistPlan(request, env);
+    if (url.pathname === '/api/assist/plan') return handleAssistPlan(request, env, { later: (job) => ctx?.waitUntil(job) });
     // F79 (R-328): online payments for gyms (pay.js). Off ("not switched on yet") until 0011 is applied.
     if (url.pathname.startsWith('/api/pay/')) return handlePay(request, env, url);
     // Billing step 3: a gym owner buys a MettleUp plan online; forwarded to the HQ Worker (billing.js). Off until HQ is set up.
@@ -193,6 +198,8 @@ export default {
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
     if (url.pathname === '/api/switches') return switchesAnswer(env);
+    // R-1334: the Hindi help videos on YouTube, for the member app and the gym panel (helpVideos.js).
+    if (url.pathname === '/api/videos') return videosAnswer(request);
     if (url.pathname === '/api/lead') return env.LANDING === 'live' ? handleLead(request, env) : new Response('Not found', { status: 404 });
     // Launch I2: the landing page goes public only when the owner says yes (wrangler.jsonc vars.LANDING).
     if (url.pathname === '/home' || url.pathname.startsWith('/home/') || url.pathname === '/member-site' || url.pathname.startsWith('/member-site/')) {
@@ -212,6 +219,15 @@ export default {
           (e) => console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error'),
         ),
       );
+      // R-1325: a proof that was given stays 2 minutes for a lost answer; here the ones nobody asked for again are emptied.
+      if (env.WEB) {
+        ctx.waitUntil(
+          emptyGivenProofs(env.WEB).then(
+            (n) => n && console.log('[phone-inbound] given proofs emptied', n),
+            (e) => console.warn('[phone-inbound] given proofs not emptied (D1 migration 0013 applied?)', e instanceof Error ? e.message : 'error'),
+          ),
+        );
+      }
       return;
     }
     if (!env.WEB) {
@@ -300,7 +316,9 @@ async function preview(code, ctx, fn = 'gym_preview') {
     if (!r.ok) return undefined;
     const gym = await r.json();
     const value = gym && gym.gymName ? gym : null;
-    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': 'max-age=300' } })));
+    // R-1328: a join page that says "no" is asked again after 30 seconds: the owner may have just switched it on.
+    const saysNo = fn === 'self_join_preview' && value && (value.closed || (!(value.plans || []).length && !value.trial));
+    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': `max-age=${saysNo ? 30 : 300}` } })));
     return value;
   } catch {
     return undefined;
@@ -338,6 +356,8 @@ export function selfJoinDesc(g, env) {
   if (g.closed) return `${g.gymName} is not taking sign-ups online right now.`;
   // F210 (supabase 0088): the owner's free trial is said first, only when it is on.
   const days = g.trial && Number.isInteger(g.trial.days) && g.trial.days > 0 ? g.trial.days : 0;
+  // R-1325: nothing to pick (no plan, no free trial): the page itself sends them to the desk, so the preview says the same.
+  if (!days && Array.isArray(g.plans) && g.plans.length === 0) return `${g.gymName} is not taking sign-ups online right now.`;
   const pick = days
     ? `You can try ${g.gymName} free for ${days} ${days === 1 ? 'day' : 'days'}, or pick a plan and send your details.` // owner yes 15 Nov 2026 ("yes to the trial words")
     : `Pick a plan and send your details to ${g.gymName}.`;
@@ -364,6 +384,9 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const byDevice = kind === JOIN || kind === CHECKIN;
   const ua = request.headers.get('User-Agent');
   if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });
+  // R-1334: the gym link page shows "how to join" in Hindi, once that video is on YouTube.
+  const video = kind === JOIN ? videosNow().join : '';
+  if (video) rw = rw.on('head', { element: (e) => e.append(`<script>window.__VIDEO__=${JSON.stringify(video)};</script>`, { html: true }) });
   if (gym !== undefined) {
     // Inside a <script>: "<" escaped so a gym name can never close the tag.
     const json = JSON.stringify(gym).replace(/</g, '\\u003c');

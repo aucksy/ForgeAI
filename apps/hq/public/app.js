@@ -61,6 +61,8 @@ import {
   outcomeWords,
   paymentWords,
   underpaidWords,
+  overpaidWords,
+  firstBranchDeleteWords,
   megabytes,
   planPickValue,
   planWords,
@@ -71,6 +73,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  replySeenWords,
   replyWords,
   ringWords,
   testWords,
@@ -83,6 +86,7 @@ import {
   webPageWords,
   outageLines,
   whatsappLines,
+  aiLines,
   webTotalWords,
   when,
   cleanMobile,
@@ -211,13 +215,13 @@ function loading() {
 }
 
 // R-601: the read log's red warning, the logs key reminder, or the grey "off" line, on top of every page.
-// F551: above it, WhatsApp's red line (or its grey "switched off" line).
+// F551: above it, WhatsApp's red line (or its grey "switched off" line). R-1263: between them, the red line of the AI.
 // Filled from /api/needs (every minute, refreshNeeds).
 const banner = document.createElement('div');
 banner.className = 'banner';
 banner.hidden = true;
 function renderBanner(d) {
-  const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)];
+  const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...aiLines(d && d.ai), ...readLogLines(d && d.readLog)];
   banner.replaceChildren(...lines.map((l) => (l.tone === 'muted' ? h('p', { class: 'muted' }, l.words) : note(l.words, l.tone))));
   banner.hidden = lines.length === 0;
 }
@@ -1000,24 +1004,24 @@ function feedbackCard(r, after = null) {
   const card = h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
     h('p', { class: 'muted' },
       r.needsReply ? h('span', { class: 'flag bad' }, 'Needs reply') : null, r.needsReply ? ' ' : null,
-      `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
+      `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · ${r.source === 'admin' ? 'says it is ' : ''}gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
     h('p', { class: 'quote' }, r.text),
     r.answer ? h('div', { class: 'ai-answer' }, h('p', { class: 'muted' }, 'AI answer:'), h('p', {}, r.answer)) : null,
     ai ? h('p', { class: 'muted' }, ai) : null,
     replySent,
     // Only messages sent from the help box can be replied to (they carry the app's reply secret).
     r.covered ? h('div', { class: 'stack' },
-      field(r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
+      field(after?.text ? 'Your reply is saved. The same words again send only the pop-up; other words go as a new reply.' : r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
           ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
-          : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
+          : replySeenWords(r)),
       englishTools(r, box, replyOut),
       action('Send reply', async () => {
         const text = box.value;
         const res = await api('/api/feedback/reply', { id: r.id, reply: text });
         // The words stay only when the pop-up can be tried again; the note he was typing stays too.
         const next = afterReply({ ...r, note: nt.value }, text.trim(), res, new Date().toISOString());
-        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed), text: res.pushed === 'retry' ? text : '' }));
+        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed, r), text: res.pushed === 'retry' ? text : '' }));
         void refreshNeeds();
       }, { out: replyOut, tone: 'primary' }),
       replyOut) : null,
@@ -1388,7 +1392,7 @@ function drawTest() {
   else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
-const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system', ai: 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1461,8 +1465,9 @@ async function leadsPage() {
 // ------------------------------------------------------------------ Delete requests
 async function deletesPage() {
   loading();
-  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache }) : api('/api/gyms')]);
+  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache, groups: groupsCache }) : api('/api/gyms')]);
   gymsCache = gyms.gyms;
+  groupsCache = Array.isArray(gyms.groups) ? gyms.groups : [];
   const out = h('div');
   const waiting = (d.waiting || []).map((w) => {
     const gym = w.joinCode ? gymByCode(gymsCache, w.joinCode) : null;
@@ -1518,9 +1523,12 @@ async function deletesPage() {
 function requestCard(r) {
   const out = h('div');
   const left = daysLeft(r);
+  const firstBranch = r.kind === 'gym' ? firstBranchDeleteWords(groupsCache, r.gymId) : '';
   const step = (s, words, tone) => action(words, async () => { await api('/api/delete-requests/step', { requestId: r.requestId, step: s }); await deletesPage(); }, { out, tone });
   const typed = h('input', { maxlength: '6', placeholder: 'Type the gym code', autocomplete: 'off' });
   const cancelWhy = h('input', { maxlength: '300', placeholder: 'Why it is cancelled' });
+  const row = h('div', { class: 'row' });
+  const cancelRow = h('div', { class: 'row' });
   return h('div', { class: `card ${left <= 5 ? 'bad' : ''}` },
     h('p', {}, h('strong', {}, `${r.gymName} (${r.joinCode})`), ` · ${r.kind === 'gym' ? 'delete the whole gym' : `erase a member: ${r.memberRef || ''}`}`),
     h('p', {}, `Asked ${when(r.requestedAt)} · day ${r.day} of 30 · ${left > 0 ? `${left} days left` : left === 0 ? 'last day' : `${-left} days late`}`),
@@ -1531,16 +1539,20 @@ function requestCard(r) {
         ? h('li', {}, r.remindedAt ? `Reminded them to download their data ✓ (${when(r.remindedAt)})` : step('reminded', 'I reminded them to download their data first'))
         : h('li', {}, 'Open support access on the gym, find the member, and erase their details by hand (receipts stay: the law keeps them). Then:', ' ', step('member_done', 'Done: the member is erased')),
       r.kind === 'gym'
-        ? h('li', {}, 'Delete: nothing can be brought back after this.', h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
+        ? h('li', {}, 'Delete: nothing can be brought back after this.', firstBranch ? note(firstBranch, 'warn') : null, (row.append(typed, action('Delete the gym for ever', async () => {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
+            // The next look reads the gyms again: the first branch of a business can be another one now.
+            gymsCache = [];
             const said = deletedWords(res);
             out.replaceChildren(note(said.words, said.tone));
-          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })))
+            row.replaceChildren(h('strong', {}, 'Deleted \u2713')); // R-1323: a second press, or "Cancel the request", would wipe what is said below
+            cancelRow.remove();
+          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.${firstBranch ? ` ${firstBranch}` : ''}` })), row))
         : null),
-    h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {
+    (cancelRow.append(cancelWhy, action('Cancel the request', async () => {
       await api('/api/delete-requests/step', { requestId: r.requestId, step: 'cancel', note: cancelWhy.value });
       await deletesPage();
-    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })),
+    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })), cancelRow),
     out);
 }
 
@@ -1683,7 +1695,7 @@ function paymentCard(p, status) {
   const out = h('div');
   const why = h('input', { maxlength: '300', placeholder: 'Why not (the gym owner reads this): for example, no payment with this reference arrived' });
   const noteBox = h('input', { maxlength: '300', placeholder: 'Note for the log (optional)' });
-  const under = p.status === 'pending' ? underpaidWords(p) : '';
+  const under = p.status === 'pending' ? underpaidWords(p) || overpaidWords(p) : '';
   return h('div', { class: 'card' },
     h('p', {}, h('strong', {}, p.gymName || 'Gym'), p.gymCode ? ` · ${p.gymCode}` : '', p.gymId ? [' · ', h('a', { href: `#gym/${p.gymId}` }, 'Open gym')] : null),
     h('p', {}, paymentWords(p)),

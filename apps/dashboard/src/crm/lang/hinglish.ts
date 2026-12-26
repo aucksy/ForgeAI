@@ -542,6 +542,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send wishes': 'Wish bhejo',
   '1 plan ends in the next 7 days': 'Agle 7 din mein 1 plan khatam ho raha hai',
   '{n} plans end in the next 7 days': 'Agle 7 din mein {n} plan khatam ho rahe hain',
+  // F592 (today-rows-end): who is left to write to, and a join request that waits until a day.
+  '1 more member to remind before their plan ends': 'Plan khatam hone se pehle 1 aur member ko yaad dilana hai',
+  '{n} more members to remind before their plan ends': 'Plan khatam hone se pehle {n} aur members ko yaad dilana hai',
+  '1 more birthday wish to send today': 'Aaj 1 aur birthday wish bhejni hai',
+  '{n} more birthday wishes to send today': 'Aaj {n} aur birthday wish bhejni hain',
+  'Call later': 'Baad mein call karo',
+  'Call {name} later': '{name} ko baad mein call karo',
+  'Until that day, {name} is not on Today. The request stays in Enquiries.': 'Us din tak {name} Today par nahi dikhenge. Request Enquiries mein rahegi.',
+  'Pick a day after today.': 'Aaj ke baad ka din chuno.',
+  '{name} is back on Today on {date}.': '{name} {date} ko Today par wapas dikhenge.',
   'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',
   Message: 'Message karo',
@@ -650,13 +660,22 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh emergency number galat lag raha hai. 10 digit ka mobile number daalein, ya area code ke saath landline number, jaise 011 2345 6789.',
   '{name} is back on your Members list. What you typed is still here.':
     '{name} ab aapki Members list mein wapas hai. Aapne jo type kiya hai, woh abhi bhi yahin hai.',
-  '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.':
-    '{name} save ho gaya hai, lekin aapki type ki hui kuch details save nahi hui. {name} ka page kholein, Edit dabayein aur jo details baaki hain, woh wahan type karein.',
+  '{name} is saved, but these details are not: {details}. Open {name}’s page, tap Edit, and add them there.':
+    '{name} save ho gaya hai, lekin yeh details save nahi hui: {details}. {name} ka page kholein, Edit dabayein aur inhe wahan add karein.',
   'Their details stay as they are. New plans and payments in this file are still added.':
     'Unki details waisi hi rahengi. Is file ke naye plan aur payments phir bhi add honge.',
   'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
   'Plans added: {plans}.': 'Plan add hue: {plans}.',
   'Everything in this file was here already.': 'Is file ka sab kuch yahan pehle se tha.',
+  'No new plans or payments were added.': 'Koi naya plan ya payment add nahi hua.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. To use the balance from this file, first undo the earlier import.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ka balance lene ke liye, pehle purana import undo karein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. To use the balances from this file, first undo the earlier import.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ke balance lene ke liye, pehle purana import undo karein.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change this by hand on the member’s page.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to ise member ke page par khud badlein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change these by hand on the member’s page.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to inhe member ke page par khud badlein.',
   '{name} was archived and is back on your Members list, because this file has a new plan for them.':
     '{name} archived the. Is file mein unka naya plan hai, isliye woh aapki Members list mein wapas aa gaye hain.',
   '{n} archived members are back on your Members list, because this file has new plans for them: {names}.':
@@ -1315,6 +1334,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Cancelled. Nothing was sent or saved, and no credit was used.': 'Cancel ho gaya. Kuch bheja ya save nahi hua, aur koi credit nahi laga.',
   'Done.': 'Ho gaya.',
   '{n} without the app: send on WhatsApp': 'Bina app wale {n}: WhatsApp par bhejo',
+  'All {n} done on WhatsApp: open the list': 'WhatsApp par sab {n} ho gaye: list kholo',
   '{action} · 1 credit': '{action} · 1 credit',
   '{action} · {credits} credits': '{action} · {credits} credits',
   'Working…': 'Kaam chal raha hai…',
@@ -2236,7 +2256,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plan and payment as they paid online': 'Plan aur payment, jaise online pay kiya',
   'Step {n} of {total}': 'Step {n} / {total}',
   'Steps': 'Steps',
-  'Tap Change to fix anything.': 'Kuch theek karna ho to Change dabaiye.',
+  'Tap Change to fix anything.': 'Kuch theek karna ho to Badlo dabaiye.',
   'Tap one.': 'Ek chuniye.',
   'Total to pay is': 'Kul dena hai',
   'We use it to find them, and to send WhatsApp messages.': 'Isse unhe dhoondhte hain, aur WhatsApp message bhejte hain.',
@@ -2341,6 +2361,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This device now gets the alerts of your gym.': 'Ab is device par aapke gym ke alerts aayenge.',
   'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
     'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'Alerts start again on this device when somebody from your gym signs in here.': 'Aapke gym ka koi is device par sign in karega, toh alerts phir chalu ho jaayenge.',
   'While the admin app is open, this device still makes a sound for new alerts.':
     'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
   '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
@@ -2458,6 +2479,93 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody owes money now.': 'Abhi kisi ka paisa baaki nahi hai.',
   'Members who still have to pay will show here.': 'Jin members ke paise baaki hain, woh yahan dikhenge.',
   'Nothing due now': 'Abhi kuch baaki nahi',
+  'Old plan, price {price}. Not counted as owed.': 'Purana plan, price {price}. Isse baaki mein nahi gina gaya.',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // R-1212: the Hindi help videos on Help and feedback
+  'Hindi videos for new members': 'Naye members ke liye Hindi videos',
+  'Watch a video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',
+  'Hindi video for new members': 'Naye members ke liye Hindi video',
+  'Watch the video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',
+  'How to join the gym in the app': 'App mein gym kaise join karein',
+  'How to start the first workout': 'Pehla workout kaise shuru karein',
+  'Watch on YouTube': 'YouTube par dekho',
+  'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
+  // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
+  'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',
+  'The MettleUp team replied to you': 'MettleUp team ne aapko jawab diya hai',
+  'Questions you send to MettleUp show here, with their answers.': 'Aap MettleUp ko jo sawal bhejte hain, woh yahan jawab ke saath dikhte hain.',
+  'Questions you send from this browser show here, with their answers.': 'Is browser se bheje gaye sawal yahan jawab ke saath dikhte hain.',
+  'Read the reply': 'Jawab padhein',
+  // R-1244: a member under 18 (logic/guardian.ts).
+  'Parent or guardian who agreed': 'Maata-pita ya guardian, jinhone haan kaha',
+  'This member is under 18. Ask a parent or guardian, then type their name.':
+    'Yeh member 18 saal se kam hai. Maata-pita ya guardian se poochhein, phir unka naam likhein.',
+  'This member is under 18. Type the name when a parent or guardian agrees.':
+    'Yeh member 18 saal se kam hai. Jab maata-pita ya guardian haan kahein, tab unka naam likhein.',
+  'Type the name of the parent or guardian who agreed. No parent here? Add this member when a parent or guardian agrees.':
+    'Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Unki haan ke baad is member ko jodein.',
+  'Type the name of the parent or guardian who agreed. No parent here? Leave the date of birth as it was for now.':
+    'Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Janam taarikh ko abhi pehle jaisa hi rehne dein.',
+  '1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.':
+    'Is file mein 1 member 18 saal se kam hai. Unke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  '{n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member’s page.':
+    'Is file mein {n} members 18 saal se kam hain. Har ek ke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  'Parent or guardian': 'Maata-pita ya guardian',
+  '{name} agreed on {day}': '{name} ne {day} ko haan kaha',
+  'Not asked yet. Add the name with "Edit".': 'Abhi poocha nahi. "Edit" se naam likhein.',
+  'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.':
+    'Add member: agar janam taarikh 18 saal se kam ki hai, to haan kehne wale maata-pita ya guardian ka naam likhein. Member ke page par naam aur din dikhta hai.',
+
+  // R-1210
+  'Their plan was cancelled. They have no plan now.': 'Inka plan cancel ho gaya hai. Abhi inka koi plan nahi hai.',
+  'Your MettleUp plan and your payments': 'Aapka MettleUp plan aur aapke payments',
+  'See your MettleUp plan and how to pay for it.': 'Apna MettleUp plan dekhein, aur yeh bhi ki payment kaise karein.',
+  'This sheet looks like another list, not your members. Everybody you add from it becomes a member.':
+    'Yeh sheet aapke members ki nahi, kisi aur list ki lagti hai. Isse aap jise bhi add karenge, woh member ban jayega.',
+  // The names of the details that were not saved: the words of their boxes in the form.
+  Email: 'Email',
+  Gender: 'Gender',
+  'Date of birth': 'Janam taarikh',
+  Address: 'Pata',
+  'Emergency contact': 'Emergency mein kisko call karein',
+  'Emergency number': 'Emergency number',
+  Notes: 'Notes',
+  'Can train at every branch': 'Can train at every branch',
+  // The gym's space is full, or its pictures of the day are added (shop/gymFull.ts). Words: member-words.
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. Write to contact@mettleup.fit and we will add space.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. To go on, open Settings and follow “This is the demo gym”.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. Aage badhne ke liye Settings kholo aur “This is the demo gym” mein jo likha hai woh karo.',
+  'No more pictures can be added today. Everything else still saves. Try again after 24 hours, or write to contact@mettleup.fit.':
+    'Aaj aur photos nahi jod sakte. Baaki sab save hota hai. 24 ghante baad phir try karo, ya contact@mettleup.fit par likho.',
+  'An earlier payment of this member is kept on this device and goes by itself when there is space. Do not take it again. Write to contact@mettleup.fit and we will add space.':
+    'Is member ka pehle wala payment is device par rakha hai. Jagah milte hi woh apne aap chala jayega. Woh paisa dobara mat lo. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'No more member photos can be added yet. Everything else still saves. Write to contact@mettleup.fit and we will add space.':
+    'Abhi members ki aur photos nahi jod sakte. Baaki sab save hota hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'Nothing in this browser was lost. After we add space, tap “Finish going online”.':
+    'Is browser mein kuch bhi nahi khoya. Jagah badhne ke baad “Finish going online” dabao.',
+
+  // R-1211: one set of quick buttons for the whole gym
+  'Every phone and computer of this gym shows these buttons.': 'Is gym ke har phone aur computer par yehi buttons dikhenge.',
+  'Your change may still be saved when the internet is back.': 'Internet wapas aane par aapka badlaav save ho sakta hai.',
+
+  // R-1314: a form with typed words asks before it closes (logic/formTyped.ts). Words: member-words.
+  'Close this form? What you typed and did not save will be lost.': 'Form band karein? Jo aapne likha aur save nahi kiya, woh chala jayega.',
+  '{name} is saved. The plan is not. Close this form?': '{name} save ho gaye. Plan save nahi hua. Form band karein?',
+  'The last save may still go through. Close this form, then look at the page before you do it again.':
+    'Pichhla save ab bhi ho sakta hai. Yeh form band karein, phir dobara karne se pehle page dekhein.',
+  'Close form': 'Form band karein',
+  'Keep typing': 'Likhna jaari rakhein',
+  'Stay here': 'Yahin rahein',
+
+  // R-1313: what a branch pays MettleUp (logic/payMettleUp.ts branchPriceLine, ui/BillingOnline.tsx)
+  '{branch} is an extra branch, so it pays half price. Pay for each branch separately.': '{branch} extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
+    '{branch} aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
+  'The price for one branch. Each extra branch pays half.': 'Yeh ek branch ka price hai. Har extra branch ka price aadha hai.',
+  'This is an extra branch, so it pays half price.': 'Yeh extra branch hai, isliye iska price aadha hai.',
+  'Pro for life costs the same for every branch.': 'Pro for life ka price har branch ke liye same hai.',
+  'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.':
+    'Yeh reference number pehle hi bheja ja chuka hai. Upar “Your payments” dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
 };

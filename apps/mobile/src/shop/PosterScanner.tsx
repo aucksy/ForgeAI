@@ -52,7 +52,10 @@ export function PosterScanner({
   /** R-878: a way back when the camera cannot be used (the welcome step has its own close button). */
   onClose?: () => void;
   closeLabel?: string;
-  /** R-878 G5: the way forward on the no-camera card, above the close (the join scanner: "Type a gym code"). */
+  /**
+   * R-878 G5: the way forward on the no-camera card, above the close (the join scanner: "Type a gym code"). K3: also the
+   * second button when the camera is not allowed.
+   */
   noCameraAction?: { label: string; onPress: () => void };
   /** R-878 G5: told once when the panel lands on the no-camera card (the welcome step then keeps it, no scan box). */
   onNoCamera?: () => void;
@@ -146,6 +149,7 @@ export function PosterScanner({
           }}
           testID="poster-scanner-button-2"
         />
+        {noCameraAction ? <GhostButton label={noCameraAction.label} onPress={noCameraAction.onPress} testID="poster-scanner-type-code" /> : null}
       </Card>
     );
   }
