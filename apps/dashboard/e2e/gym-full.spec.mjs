@@ -99,7 +99,9 @@ test('the space is full: one line, no second payment, and Refresh sends all of i
   await c.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c).toContainText(PAID_BEFORE, { timeout: 15_000 });
   await shot(page, '02-no-second-payment');
+  // R-1314: the amount is typed and not saved, so the form asks first.
   await page.keyboard.press('Escape');
+  await c.getByTestId('form-close-yes').tap();
   await expect(c).toBeHidden();
 
   // A new plan online: not saved, with the reason.

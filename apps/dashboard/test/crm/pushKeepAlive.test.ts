@@ -17,6 +17,7 @@ import {
   deviceWants,
   forgetDevice,
   gymOffHere,
+  personOffHere,
   keepAliveRun,
   keepPushAlive,
   keyTag,
@@ -229,7 +230,7 @@ describe('R-1200 D1: what the device remembers', () => {
     for (let i = 0; i < 12; i += 1) rememberDevice({ key: 'k', gym: `g${i}`, endpoint: OLD_EP, fails: 0 }, s);
     rememberDevice({ key: 'k', gym: 'g5', endpoint: OLD_EP, fails: 0 }, s);
     expect(JSON.parse(s.getItem(PUSH_DEVICE_KEY) ?? '')).toEqual(['g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g5']);
-    for (let i = 0; i < 12; i += 1) setAlertsOff(`g${i}`, SIGN_IN, s);
+    for (let i = 0; i < 12; i += 1) setAlertsOff(`g${i}`, SIGN_IN, null, s);
     expect(JSON.parse(s.getItem(PUSH_OFF_KEY) ?? '')).toHaveLength(10);
     expect(gymOffHere('g1', s)).toBe(false);
     expect(gymOffHere('g11', s)).toBe(true);
@@ -246,8 +247,8 @@ describe('R-1200 D1: what the device remembers', () => {
 
   it('"Turn off" counts for the sign-in that tapped; the gym knows that somebody tapped', () => {
     const s = openStore();
-    setAlertsOff(GYM, SIGN_IN, s);
-    setAlertsOff(GYM, SIGN_IN, s);
+    setAlertsOff(GYM, SIGN_IN, null, s);
+    setAlertsOff(GYM, SIGN_IN, null, s);
     expect(JSON.parse(s.getItem(PUSH_OFF_KEY) ?? '')).toEqual([{ gym: GYM, key: keyTag(SIGN_IN) }]);
     expect(s.getItem(PUSH_OFF_KEY)).not.toContain(SIGN_IN);
     expect(alertsOffHere(GYM, SIGN_IN, s)).toBe(true);
@@ -255,12 +256,32 @@ describe('R-1200 D1: what the device remembers', () => {
     expect(alertsOffHere('gym-2', SIGN_IN, s)).toBe(false);
     expect(gymOffHere(GYM, s)).toBe(true);
     expect(gymOffHere('gym-2', s)).toBe(false);
-    setAlertsOff(GYM, OTHER_SIGN_IN, s);
-    setAlertsOff('gym-2', SIGN_IN, s);
-    clearAlertsOff(GYM, s);
+    setAlertsOff(GYM, OTHER_SIGN_IN, null, s);
+    setAlertsOff('gym-2', SIGN_IN, null, s);
+    clearAlertsOff(GYM, SIGN_IN, null, s);
     expect(gymOffHere(GYM, s)).toBe(false);
     expect(alertsOffHere(GYM, OTHER_SIGN_IN, s)).toBe(false);
     expect(gymOffHere('gym-2', s)).toBe(true);
+  });
+
+  it('R-1315: "off" is for the person: a colleague who turns alerts on leaves it, and it counts at the next sign-in', () => {
+    const s = openStore();
+    setAlertsOff(GYM, SIGN_IN, 'ravi', s);
+    setAlertsOff(GYM, OTHER_SIGN_IN, 'asha', s);
+    clearAlertsOff(GYM, OTHER_SIGN_IN, 'asha', s);
+    expect(personOffHere(GYM, OTHER_SIGN_IN, 'asha', s)).toBe(false);
+    expect(personOffHere(GYM, 'ravis-new-sign-in-key', 'ravi', s)).toBe(true);
+    expect(personOffHere('gym-2', SIGN_IN, 'ravi', s)).toBe(false);
+    // Off again at the new sign-in: one entry for the person. On again there: it is gone.
+    setAlertsOff(GYM, 'ravis-new-sign-in-key', 'ravi', s);
+    expect(JSON.parse(s.getItem(PUSH_OFF_KEY) ?? '')).toHaveLength(1);
+    clearAlertsOff(GYM, 'ravis-third-key', 'ravi', s);
+    expect(gymOffHere(GYM, s)).toBe(false);
+    // An entry that does not say whose it is (an old one) counts for everybody, until somebody turns alerts on.
+    setAlertsOff(GYM, SIGN_IN, null, s);
+    expect(personOffHere(GYM, OTHER_SIGN_IN, 'asha', s)).toBe(true);
+    clearAlertsOff(GYM, OTHER_SIGN_IN, 'asha', s);
+    expect(personOffHere(GYM, OTHER_SIGN_IN, 'asha', s)).toBe(false);
   });
 
   it('a damaged value gives false, and the next write repairs it', () => {
@@ -271,7 +292,7 @@ describe('R-1200 D1: what the device remembers', () => {
       expect(deviceWants(GYM, s), bad).toBe(false);
       expect(gymOffHere(GYM, s), bad).toBe(false);
       expect(alertsOffHere(GYM, SIGN_IN, s), bad).toBe(false);
-      setAlertsOff(GYM, SIGN_IN, s);
+      setAlertsOff(GYM, SIGN_IN, null, s);
       rememberDevice({ key: 'k', gym: GYM, endpoint: OLD_EP, fails: 0 }, s);
       expect(alertsOffHere(GYM, SIGN_IN, s), bad).toBe(true);
       expect(deviceWants(GYM, s), bad).toBe(true);
@@ -282,8 +303,8 @@ describe('R-1200 D1: what the device remembers', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     rememberDevice({ key: 'k', gym: GYM, endpoint: OLD_EP, fails: 0 }, BLOCKED);
     forgetDevice(GYM, BLOCKED);
-    setAlertsOff(GYM, SIGN_IN, BLOCKED);
-    clearAlertsOff(GYM, BLOCKED);
+    setAlertsOff(GYM, SIGN_IN, null, BLOCKED);
+    clearAlertsOff(GYM, SIGN_IN, null, BLOCKED);
     releaseAlertsOf(SIGN_IN, BLOCKED);
     expect(deviceWants(GYM, BLOCKED)).toBe(false);
     expect(gymOffHere(GYM, BLOCKED)).toBe(false);
@@ -354,7 +375,7 @@ describe('R-1200 D1: a browser with an address and no marker', () => {
 
   it('this sign-in turned alerts off: the open branch is not asked, the kept keys are', async () => {
     const s = openStore();
-    setAlertsOff(GYM, SIGN_IN, s);
+    setAlertsOff(GYM, SIGN_IN, null, s);
     const e = env({ store: s, otherSignIns: () => [{ gymId: BRANCH_A, key: KEY_A }] });
     expect(await run(e)).toBe('skip');
     expect(e.isOn).toHaveBeenCalledTimes(1);
@@ -492,7 +513,7 @@ describe('R-1200 D1: alerts are turned off while a check runs', () => {
     const e = env({ store: s, serverHas: null, stillIn: () => true, ...over });
     const answer = e[name] as unknown as (...a: unknown[]) => Promise<unknown>;
     (e as unknown as Record<string, unknown>)[name] = vi.fn(async (...a: unknown[]) => {
-      setAlertsOff(GYM, SIGN_IN, s);
+      setAlertsOff(GYM, SIGN_IN, null, s);
       clearPushMarker(s);
       return answer(...a);
     });
@@ -616,7 +637,7 @@ describe('R-1315: alerts start again for the next person of the same gym', () =>
 
   it('somebody of the gym turned alerts off here -> "skip"; the wish of another gym does not count', async () => {
     const off = left();
-    setAlertsOff(GYM, SIGN_IN, off);
+    setAlertsOff(GYM, SIGN_IN, null, off);
     for (const s of [off, left(openStore(), 'gym-2')]) {
       const e = env({ store: s, serverHas: null });
       expect(await run(e)).toBe('skip');
@@ -704,7 +725,7 @@ describe('R-1315: alerts start again for the next person of the same gym', () =>
     expect(says(on(), { permission: () => 'denied' })).toBe(false);
     expect(says(on(), { support: () => 'no' as const })).toBe(false);
     const off = on();
-    setAlertsOff(GYM, OTHER_SIGN_IN, off);
+    setAlertsOff(GYM, OTHER_SIGN_IN, null, off);
     expect(says(off), 'somebody turned them off here').toBe(false);
     // A start that did not work yet: only while the device remembers the wish.
     const waits = left();
