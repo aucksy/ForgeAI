@@ -215,7 +215,6 @@ export const ALL_HELP_ARTICLES = [
       'If you sent it to a wrong number, correct the number on the member\'s page: the old link stops at once. ' +
       'Send receipts from a computer that only your gym uses, because the link stays in its browser history.',
     screens: ['apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
-    unreleased: 'db 0177: F484, the link works only after 0177 is live; delete this line in the panel deploy after that step.',
   },
   {
     id: 'check-in-at-the-desk',

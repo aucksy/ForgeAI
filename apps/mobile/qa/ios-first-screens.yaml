@@ -48,13 +48,25 @@ appId: com.mettleup.app
     optional: true
 # Workout tab: "Start empty workout" is on no other screen.
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+# TF-452 (run 51920515698): the look below began 3 s after the tap, before a slow Mac had drawn the tab. It scrolled past
+# the button, which sits near the top, and never came back. Now the tab is there first, and the look also goes up.
+# in-view: the tab just opened at its top, where the "Up next" card and the body-part card sit.
+- extendedWaitUntil:
+    visible: "Up next: .*|Start empty workout|Train by body part"
+    timeout: 90000
+    optional: true
 - scrollUntilVisible:
     element: "Start empty workout"
     timeout: 15000
     optional: true
+- scrollUntilVisible:
+    element: "Start empty workout"
+    direction: UP
+    timeout: 20000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout"
-    timeout: 90000
+    timeout: 30000
     optional: true
 - runFlow:
     when:

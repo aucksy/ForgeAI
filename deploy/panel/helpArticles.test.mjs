@@ -235,11 +235,10 @@ test('R-1207: help says how people really join and pay, with part payment, branc
   assert.ok(text('send-messages-to-members').includes('App limits: 10 messages a day'));
 });
 
-// F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
-test('no help that is live names the private link of a receipt before it works', () => {
-  assert.ok(ALL_HELP_ARTICLES.some((a) => a.id === 'send-a-receipt'), 'delete this test when the article goes live');
-  for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
-  assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
+// F484: the link of a receipt works since 0177 went live (26 Dec 2026, 22:25 IST), so the help and the AI answer name it.
+test('the help and the AI answer name the private link of a receipt', () => {
+  assert.match(HELP_ARTICLES.find((a) => a.id === 'send-a-receipt')?.text ?? '', /private link that opens this receipt/);
+  assert.match(helpSystem(), /private link that opens this receipt/);
 });
 
 // R-1274: what got "Not now" on the watch can be turned on again; every other fact of the article stays.
