@@ -111,8 +111,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Full run 51905900480 (ci.yml, started by hand) green on a6a7239f9, 26 Dec 2026: scope, database, panel, mobile, journeys 1, 2 and 3, watch tests, check. After it only one browser test was added (0af4292a3, no app code). OPEN AGAIN 26 Dec 2026: the finds of the fresh reader were repaired after this run; the whole run of the joined next panel proves them.",
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13).",
       "checks": {
         "iphone_build": "none: admin panel web page only, no phone app file changed.",
         "plan_match": "Plan section 4 against the built page: question, both answers, start answer, the line under No, the four money lines, See who, Nothing due now, Imported on the receipt: all there, read in the pictures and checked by r1065-import-dues-uat.spec.mjs. Newest rules (sections 16 to 25): importDues.test.ts. Added beyond the board: Booked, not started (plan section 4) and Show all under a long list. Left for later cards: listed in STATE-r1065.md."
@@ -139,8 +139,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "r1065-import-dues-uat.spec.mjs: three tests in the full run 51905900480, all four on one machine in run 51909594668 (26 Dec 2026). Not on live yet: goes with the next panel update. OPEN AGAIN 26 Dec 2026: the finds of the fresh reader were repaired after this run; the whole run of the joined next panel proves them.",
+      "done": true,
+      "evidence": "r1065-import-dues-uat.spec.mjs (5 green) and import.spec.mjs (4 green) on the real screens in run 51966961749, after the repairs of the fresh reader. Not live yet: goes with the next panel update.",
       "checks": {
         "life_events": "Run 51909594668: a changed column keeps the answer; another sheet or file starts it again; a reload before Add brings nothing in. Two branches, a file saved in parts and Undo: unit tests importBranches and importDues, run 51905900480.",
         "regression_30d": "Joined with both panel versions of 26 Dec (main 4c10531ee); all panel unit and browser tests green in run 51905900480.",

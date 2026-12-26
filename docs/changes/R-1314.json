@@ -73,8 +73,8 @@
       "evidence": "e2e/form-asks-first.spec.mjs: the question does not exist on the old code; run 51890897014 on 400b5c688 (26 Dec 2026): 4,520 unit tests, 243 browser tests and the database part green; red only the help test, repaired in 2d8ce35f6"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. Small test 4, run 51900757184 on fcfbbc3c8: 59 of 60 browser tests green; the last one and one database test were wrong tests, repaired in 43c5eb2d9 and 8314824f7. The whole run follows before it lands"
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
     },
     "G5_review": {
       "done": true,
@@ -107,8 +107,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "form-asks-first.spec.mjs: 5 green on the real screens, phone and computer, in run 51966961749. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
       "done": false,

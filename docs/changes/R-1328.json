@@ -59,8 +59,8 @@
       "evidence": "run 51908186860: the 3 new page tests are red on the old pages (last step) and green on the new ones; L2 and L2b in r658-life-uat.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
     },
     "G5_review": {
       "done": true,

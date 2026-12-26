@@ -46,8 +46,8 @@
       "evidence": "answer.test.ts (4 cases R-1326) and e2e/desk-small-2b.spec.mjs read buttons and cards that do not exist on the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Not closed before the whole run. Small test 6, run 51904609451 (26 Dec 2026): types, 204 unit tests, 120 browser tests and the server parts of the assistant green. The last small repairs came after it"
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
     },
     "G5_review": {
       "done": true,
@@ -55,8 +55,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "desk-small-2b.spec.mjs (7 green) and member-told-right.spec.mjs (29 green) on the real screens in run 51966961749: each button under an answer opens its own card. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
       "done": false,

@@ -36,8 +36,8 @@
       "evidence": "apps/dashboard/test/lib/serverAddress.test.ts, R-1318: (a), (b) and (c) need two calls, the old code makes one"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13). Its own tests: apps/dashboard/test/lib/serverAddress.test.ts, also green in the small run 51903021110."
     },
     "G5_review": {
       "done": false,
@@ -45,8 +45,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen changes. The tests of the sign-in path (busy one time, busy two times, no answer, a wrong sign-in is never sent again) are green in run 51966961749, and all sign-in browser tests with them. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
       "done": false,

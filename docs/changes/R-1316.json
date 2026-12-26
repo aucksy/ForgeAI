@@ -48,8 +48,8 @@
       "evidence": "test/crm/offlinePayments.test.ts and e2e/full-desk-computer.spec.mjs: on the old code a full device refused the payment, because the copy of the gym took the room"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. Small test 4, run 51900757184 on fcfbbc3c8: 59 of 60 browser tests green; the last one and one database test were wrong tests, repaired in 43c5eb2d9 and 8314824f7. The whole run follows before it lands"
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
     },
     "G5_review": {
       "done": true,
@@ -70,8 +70,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "full-desk-computer.spec.mjs (4 green), gym-full (1) and offline-money-said (13) on the real screens in run 51966961749. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
       "done": false,
