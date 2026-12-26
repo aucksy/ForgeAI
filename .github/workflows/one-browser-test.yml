@@ -1,0 +1,65 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the changed test files on their own, before a whole run.
+on:
+  push:
+    branches: ['check/try/late-answer-2']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [new, old]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 40
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The join page as it was before the last repair
+        if: matrix.page == 'old'
+        run: |
+          git checkout 8f587944c -- apps/dashboard/public/join-online.html
+          git diff --cached --stat
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Server tests
+        if: matrix.page == 'new'
+        run: node --test deploy/hq/hq.test.mjs deploy/panel/phoneInbound.test.mjs
+      - name: New page, both files
+        if: ${{ !cancelled() && matrix.page == 'new' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs --retries=0
+      - name: New page, the new cases 4 times more
+        if: ${{ !cancelled() && matrix.page == 'new' }}
+        working-directory: apps/dashboard
+        run: npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs --grep "another number is typed|given|back late" --retries=0 --repeat-each=4
+      - name: Old page, the changed number only (2 red is right)
+        if: matrix.page == 'old'
+        continue-on-error: true
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/selfjoin-uat.spec.mjs --grep "another number is typed" --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: late-answer-2-${{ matrix.page }}
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
