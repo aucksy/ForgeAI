@@ -378,7 +378,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
         )}
 
         {viewing && query.trim() && (
-          <div style={{ marginTop: space.md, display: 'grid', gap: space.sm }}>
+          <div style={{ marginTop: space.md, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
             {results.length === 0 ? (
               <EmptyState
                 title="Nobody matches that"
@@ -421,7 +421,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
             {batchList.length === 0 ? (
               <EmptyState title="Nobody in this batch" />
             ) : (
-              <div style={{ display: 'grid', gap: space.sm }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
                 {batchList.map((v) => (
                   <SearchResult
                     key={v.member.id}
@@ -563,7 +563,7 @@ function SearchResult({
         background: color.surfaceSunken,
       }}
     >
-      <Row gap={space.md} wrap={false}>
+      <Row gap={space.sm} wrap={false}>
         {/* F107: the member's photo when the desk took one, so the desk knows who is who. */}
         <MemberAvatar memberId={member.id} name={member.fullName} size={44} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -593,7 +593,7 @@ function SearchResult({
           </span>
         ) : (
           // In by location already: the tap is not needed, so the button does not shout (R-1208).
-          <Button variant={byLocation ? 'ghost' : undefined} onClick={onCheckIn} disabled={busy}>
+          <Button data-testid="visits-check-in" variant={byLocation ? 'ghost' : undefined} onClick={onCheckIn} disabled={busy}>
             {busy ? 'Saving…' : 'Check in'}
           </Button>
         )}
