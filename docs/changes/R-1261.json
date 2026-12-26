@@ -44,8 +44,8 @@
       "evidence": "openspec/changes/import-never-sends-itself-later/proposal.md, Root cause"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No new design: one line and its two answers in parts the desk has already (openspec/changes/import-never-sends-itself-later/design.md)"
     },
     "G2_goldfish": {
       "done": true,

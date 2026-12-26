@@ -86,8 +86,8 @@
       "evidence": "openspec/changes/help-videos-in-hindi/review.md (11 finds, all taken in)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/lib/helpVideos.test.ts, helpVideosStore.test.ts, helpVideoPlaces.test.ts were written red first (openspec/changes/help-videos-in-hindi/tasks.md 1.1, 1.2, 2.1); green in run 51879995802"
     },
     "G4_build": {
       "done": true,
