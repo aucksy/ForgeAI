@@ -798,9 +798,12 @@ test.describe('who opened WhatsApp', () => {
     await wait(page, 5 * MINUTE + 1_000);
     await expect.poll(() => order(page, PLAN_ENDS), { timeout: 15_000 }).toEqual(first); // all three are written to
 
-    // One is left and has no full mobile number: WhatsApp cannot reach them, so the line goes away.
-    wrote(marks, 'dev', 'ending', 0);
-    wrote(marks, 'kabir', 'ending', 0);
+    // All three got the plan ending message: nobody is left, so the line goes away.
+    for (const id of ['dev', 'kabir', 'meera']) wrote(marks, id, 'ending', 0);
+    await today(page, marks);
+    await expect(main(page).getByText(/before their plan ends|in the next 7 days/)).toHaveCount(0, { timeout: 15_000 });
+
+    // One is left and has no full mobile number: WhatsApp cannot reach them, so the line stays away.
     marks.list = marks.list.filter((m) => m.kind === 'ending' && m.memberId !== 'meera');
     const meera = server.records.get('member:meera').d;
     put(server, 'member', 'meera', { ...meera, phone: '' });
@@ -861,6 +864,24 @@ test.describe('who opened WhatsApp', () => {
     await settle(page);
     await expect(mark(page)).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
+    expect([marks.reads, marks.tries.length]).toEqual([0, 0]);
+
+    // F592: "Messages to send" and the lists on Today are as before: a tap on "Message" changes no number and no order.
+    await goTo(page, '/');
+    const send = main(page).getByText(/(plans? ends?|birthdays?) (in the next 7 days|today)$/);
+    await see(send.first(), { timeout: 15_000 });
+    const lines = await send.allTextContents();
+    const talk = main(page).getByTestId('today-message');
+    const people = () => talk.evaluateAll((all) => all.map((a) => a.href));
+    const before = await people();
+    expect(before.length).toBeGreaterThan(1);
+    await opensWhatsApp(page, talk.first());
+    await goTo(page, '/members');
+    await goTo(page, '/');
+    await see(send.first(), { timeout: 15_000 });
+    expect(await send.allTextContents()).toEqual(lines);
+    expect(await people()).toEqual(before);
+    await expect(main(page).getByText(/more (members?|birthday)/)).toHaveCount(0);
     expect([marks.reads, marks.tries.length]).toEqual([0, 0]);
     expect(errors).toEqual([]);
   });
