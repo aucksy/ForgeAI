@@ -87,21 +87,21 @@
       "evidence": "openspec/changes/child-at-the-desk-and-join-record/review.md; the finds of both critics are answered in the plan (6582c11cb)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "the tests are written: apps/dashboard/test/crm/guardian.test.ts, importMembers.test.ts, gymExport.test.ts, apps/dashboard/e2e/r978-uat.spec.mjs, supabase/tests/0194_join_record_12_months.sql. Open: no cloud run has shown them red or green yet"
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/guardian.test.ts, importMembers.test.ts, gymExport.test.ts, apps/dashboard/e2e/r978-uat.spec.mjs, supabase/tests/0194_join_record_12_months.sql; the database test is red without the file; a run on the old code was not made in the cloud for the others: their fields do not exist there; green in run 51879995802"
     },
     "G4_build": {
       "done": true,
       "evidence": "tasks 1.1 to 1.8: c8110b3b3 (the desk), 0bbfed413 (the database file), and the commit that adds this card (words and map)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader of plan and code, 25 Dec 2026: 1 find to repair first, repaired in 5aee15639 (\"Same person\" asks for the parent). pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1244-01 to 05",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader proved each scenario against code and test, 25 Dec 2026: 18 PASS, 1 repaired (5aee15639), the offline yes has its own test since 735e8f17a; all named tests green in run 51879995802"
     },
     "G7_delivered": {
       "done": false,

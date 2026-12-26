@@ -66,21 +66,21 @@
       "evidence": "openspec/changes/full-space-said-at-the-desk/review.md: two fresh critics, 25 Dec 2026, 10 and 8 finds, 17 settled, 1 accepted"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/gymFull.test.ts: the money cases were red first on the laptop (26 Dec 2026), then green; green in run 51879995802"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51879995802 on commit 84c74adf7: green, all jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader, 26 Dec 2026: no way found that a payment, a sale or a member is lost or taken twice; two finds repaired in 23f3a7f04 and 253a70604. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: gym-full-01 to 04",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader, 26 Dec 2026: 6 of 8 PASS; \"space added\" and \"offline work\": gym-full.spec.mjs green in run 51879995802, pictures gym-full-01 to 04"
     },
     "G7_delivered": {
       "done": false,
