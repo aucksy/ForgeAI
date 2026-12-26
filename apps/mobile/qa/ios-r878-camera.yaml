@@ -66,6 +66,12 @@ appId: com.mettleup.app
     element: "^Start training$"
     timeout: 10000
 - tapOn: "^Start training$"
+# TF-444 (small iPhone, run 51879628308): the look below swiped before the page was drawn, so its top was out of sight.
+# Wait for the page first.
+- extendedWaitUntil:
+    visible: "Which body parts do you want to train[?]|Start empty workout|Train by body part|Up next: .*|^Join your gym$"
+    timeout: 30000
+    optional: true
 # in-view: the top of the first page after the welcome. Prototype (setup step 2): "Start training" opens the Gym tab
 # when she has no gym (its door, "Join your gym"), else the Workout tab.
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
