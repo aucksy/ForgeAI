@@ -11,7 +11,9 @@
 #  3. 2:00 is picked for the routine: the row reads 2:00.
 #  4. Dumbbell Pullover (no rest of its own) is added: its row says "Default" (spoken "default, 1:30") and its
 #     picker says "Now: 1:30, the default", never "this exercise's usual". The default cell is tapped (rest stays
-#     Default). The routine is deleted again.
+#     Default).
+#  5. R-1133: Rear Delt Fly, Barbell Row and Hip Adduction Machine are added; their rows say "Rear shoulders", "Upper
+#     back" and "Inner thighs", as in the workout. The routine is deleted again.
 # Pictures rel-700-*.png (qa-out/uat-release/). Picture 01 is taken before the checks, so a run on the old code
 # still shows what the member saw.
 appId: com.mettleup.app
@@ -194,6 +196,26 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Rest for Dumbbell Pullover: default, .*'
+# ---------------------------------------------------------------- 5. the body part of a row (R-1133)
+# The row names the same body part as the workout. The longest names stand on one line, in full (pictures).
+- runFlow:
+    file: sub-r1133-row-tag.yaml
+    env:
+      EX: "Rear Delt Fly"
+      TAG: "Rear shoulders"
+      PIC: rel-700-05-tag-rear-shoulders
+- runFlow:
+    file: sub-r1133-row-tag.yaml
+    env:
+      EX: "Barbell Row"
+      TAG: "Upper back"
+      PIC: rel-700-06-tag-upper-back
+- runFlow:
+    file: sub-r1133-row-tag.yaml
+    env:
+      EX: "Hip Adduction Machine"
+      TAG: "Inner thighs"
+      PIC: rel-700-07-tag-inner-thighs
 # Tidy up (best effort; the checks are done): the routine goes again, so later flows see the demo's routines only.
 - tapOn:
     text: "^More for this routine$"

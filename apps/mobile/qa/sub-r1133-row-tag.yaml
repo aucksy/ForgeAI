@@ -1,0 +1,32 @@
+# Used by uat-rel-r700-routine-rest.yaml (part u637). R-1133: adds one exercise to the routine that is open in the editor
+# and takes a picture of its row. EX = the exercise as the library names it, TAG = its body part as the workout names it,
+# PIC = the picture's name.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " ${EX}"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add ${EX}$"
+- tapOn:
+    text: "^Add ${EX}$"
+    index: 0
+# in-view: the editor is back on top with the exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TAG}$"
+- takeScreenshot: ${PIC}
