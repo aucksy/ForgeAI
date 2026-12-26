@@ -101,6 +101,16 @@ test('R-1248: the 7 articles that were hidden are in the live help, with the wor
   }
 });
 
+// F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
+test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
+  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
+    assert.ok(a.text.includes(w), `the article misses ${w}`);
+  }
+  assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
+  if (a.unreleased) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
+});
+
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
   assert.deepEqual(coverageProblems(screensOnDisk(), ALL_HELP_ARTICLES, NO_HELP_SCREENS), []);
 });
@@ -235,16 +245,6 @@ test('R-1207: help says how people really join and pay, with part payment, branc
   assert.ok(text('gym-settings-admin').includes('you can add a branch'));
   assert.ok(text('branding-logo-colours').includes('Each branch has its own look.'));
   assert.ok(text('send-messages-to-members').includes('App limits: 10 messages a day'));
-});
-
-// F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
-test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
-  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
-  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
-    assert.ok(a.text.includes(w), `the article misses ${w}`);
-  }
-  assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
-  if (a.unreleased) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
 // F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
