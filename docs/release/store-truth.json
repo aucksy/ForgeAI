@@ -1,8 +1,8 @@
 {
   "api_reason": null,
   "package": "com.mettleup.app",
-  "phone_live": "0.86.0",
-  "phone_live_proven_at": "2026-12-26T02:22:00Z",
+  "phone_live": "0.81.0",
+  "phone_live_proven_at": "2026-12-10T03:17:29Z",
   "phone_live_source": "api only",
   "phone_production_completed": "0.86.0",
   "phone_production_rollout": null,

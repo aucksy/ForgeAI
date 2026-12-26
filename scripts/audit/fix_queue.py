@@ -494,8 +494,15 @@ def live_refs(root):
             truth = json.load(f)
     except (OSError, ValueError):
         truth = {}
-    if truth.get("phone_live"):
-        refs["phone"] = "v" + str(truth["phone_live"])
+    # The public Play page shows no version number any more, so the store read cannot prove a newer one. A backlog row
+    # moved by hand after a look at Google Play ("Published in vX", store_truth.py HAND_MOVE) proves it too, up to the
+    # newest version that Play's production holds.
+    num = lambda v: tuple(int(x) for x in str(v or "0").split("."))  # noqa: E731
+    rows = re.findall(r"\| Live \| Published in v?(\d+\.\d+\.\d+)", read_text(os.path.join(root, INBOX)))
+    seen = [v for v in rows if num(v) <= num(truth.get("phone_production_completed"))]
+    phone = max(seen + [str(truth.get("phone_live") or "0")], key=num)
+    if phone != "0":
+        refs["phone"] = "v" + phone
     if truth.get("wear_production"):
         refs["watch"] = "v" + str(truth["wear_production"])
     for part, pat in (("panel", "deploy-panel-*"), ("hq", "deploy-hq-*")):
