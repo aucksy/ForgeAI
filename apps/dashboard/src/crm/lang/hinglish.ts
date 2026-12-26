@@ -2574,13 +2574,13 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'In by location': 'Location se aaye',
   'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
   // Workout offer: how many of the days are by location only.
-  '1 of {total} days is by location only.': '{total} mein se 1 din sirf location se hai.',
-  '{n} of {total} days are by location only.': '{total} mein se {n} din sirf location se hain.',
+  '1 of the {total} workouts was checked in by location only.': '{total} workouts mein se 1 ka check-in sirf location se hua.',
+  '{n} of the {total} workouts were checked in by location only.': '{total} workouts mein se {n} ka check-in sirf location se hua.',
   'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
-  'When some of the days are by location only, the member waits under “Ready for reward” for your tap.':
-    'Agar kuch din sirf location se hain, to member “Ready for reward” mein aapke tap ka intezaar karega.',
-  'The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.':
-    'Member ka target poora hone par din apne aap mil jaate hain. Agar kuch din sirf location se hain, to aap ek tap se din dete hain.',
+  'When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.':
+    'Agar kisi workout ka check-in sirf location se hua, to member “Ready for reward” mein aapke tap ka intezaar karega.',
+  'The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
+    'Member ka target poora hone par din apne aap mil jaate hain. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
   'Desk, QR poster and location': 'Desk, QR poster aur location',
   'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
 

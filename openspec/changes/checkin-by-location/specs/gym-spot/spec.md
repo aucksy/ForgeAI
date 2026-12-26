@@ -124,7 +124,7 @@ A visit by location SHALL count wherever a QR visit counts, and the panel SHALL 
 
 #### Scenario: free days with days by location
 - **WHEN** a member earned an offer with 12 days, 5 of them by location only
-- **THEN** the owner and the desk read "5 of 12 days are by location only." beside "Give"; with no such day there is no line
+- **THEN** the owner and the desk read "5 of the 12 workouts were checked in by location only." beside "Give"; with no such day there is no line
 
 #### Scenario: an offer that gives the days by itself
 - **WHEN** the owner chose "Give the days by themselves" and one or more of the earned days are by location only

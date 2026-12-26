@@ -159,15 +159,16 @@ describe("each member's state", () => {
 
   it('F221: the line beside "Give" counts out of all days, also when they are more than the goal', () => {
     const m = parsed({ counted: 12, byLocation: 5, earnedAt: '2026-11-01T10:00:00Z' });
-    expect(byLocationLine(m.byLocation, m.counted)).toBe('5 of 12 days are by location only.');
-    expect(byLocationLine(1, 12)).toBe('1 of 12 days is by location only.');
+    expect(byLocationLine(m.byLocation, m.counted)).toBe('5 of the 12 workouts were checked in by location only.');
+    expect(byLocationLine(1, 12)).toBe('1 of the 12 workouts was checked in by location only.');
     expect(byLocationLine(0, 12)).toBeNull();
-    // What the member reads as progress stays "10 of 10".
-    expect(progressLine(m, { workouts: 10 })).toMatch(/^10 of 10 workouts/);
+    // Above the goal the line says all of them, so desk and app add up to the first number; at the goal it stays "10 of 10".
+    expect(progressLine(parsed({ counted: 12, deskDays: 7, appDays: 5 }), { workouts: 10 })).toBe('12 workouts, 10 needed · desk 7 · app 5 · until 21 Nov 2026');
+    expect(progressLine(parsed({ counted: 10, deskDays: 9, appDays: 1 }), { workouts: 10 })).toMatch(/^10 of 10 workouts · desk 9 · app 1/);
   });
 
   it('F221: an offer that gives by itself says when the owner has to tap, only where check-in by location is in use', () => {
-    expect(modeWords(true, true)).toBe('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.');
+    expect(modeWords(true, true)).toBe('The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
     expect(modeWords(true, false)).toBe('The days are given by themselves when a member qualifies.');
     expect(modeWords(false, true)).toBe('The desk gives the days with one tap.');
     expect(modeWords(false, false)).toBe('The desk gives the days with one tap.');

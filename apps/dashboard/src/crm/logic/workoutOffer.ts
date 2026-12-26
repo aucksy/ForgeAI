@@ -230,21 +230,24 @@ export function canGive(m: OfferMember, owner: boolean): boolean {
   return m.earnedAt !== null && m.givenAt === null && (m.undoneAt === null || owner);
 }
 
-/** "6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026". PURE. */
+/**
+ * "6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026"; above the goal "12 workouts, 10 needed · desk 7 · app 5 · …", so
+ * that desk and app always add up to the first number (R-1208). PURE.
+ */
 export function progressLine(m: OfferMember, o: Pick<WorkoutOffer, 'workouts'>): string {
-  const parts = [`${Math.min(m.counted, o.workouts)} of ${countOf(o.workouts, 'workout')}`];
+  const parts = [m.counted > o.workouts ? `${countOf(m.counted, 'workout')}, ${o.workouts} needed` : `${m.counted} of ${countOf(o.workouts, 'workout')}`];
   if (m.counted > 0) parts.push(`desk ${m.deskDays}`, `app ${m.appDays}`);
   parts.push(`until ${formatDay(m.windowEndsOn)}`);
   return parts.join(' · ');
 }
 
 /**
- * F221: "5 of 12 days are by location only.", beside "Give"; null at 0. `total` = the member's `counted`, also when it is
+ * F221: "5 of the 12 workouts were checked in by location only.", beside "Give"; null at 0. `total` = the member's `counted`, also when it is
  * more than the offer asks for. PURE.
  */
 export function byLocationLine(n: number, total: number): string | null {
   if (n <= 0) return null;
-  return n === 1 ? t('1 of {total} days is by location only.', { total }) : t('{n} of {total} days are by location only.', { n, total });
+  return n === 1 ? t('1 of the {total} workouts was checked in by location only.', { total }) : t('{n} of the {total} workouts were checked in by location only.', { n, total });
 }
 
 /** "Extended free by 3 days (reward) · automatic · new last day 3 Dec 2026". PURE. */
@@ -266,7 +269,7 @@ export function modeWords(autoGive: boolean, location: boolean): string {
   if (!autoGive) return 'The desk gives the days with one tap.';
   // F221: the server never gives days by itself when one of them is by location only (0208, BY_LOCATION).
   return location
-    ? t('The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.')
+    ? t('The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.')
     : 'The days are given by themselves when a member qualifies.';
 }
 

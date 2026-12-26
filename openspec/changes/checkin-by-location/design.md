@@ -164,12 +164,12 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - Outside India: "This spot is not in India. Please copy the two numbers again."
 - Failed: "Could not save. Check your internet, then tap again." Not loaded: "We could not load this. Check your internet." with "Try again"
 
-**Desk:** pill beside the member on the Visits page: "In by location".
+**Desk:** pill beside the member on the Visits page: "In by location". The button "Check in" stays (D4: the desk can take the visit over, for an offer that counts the desk only), but it is the quiet button, not the orange one.
 
-**Free days** (workout offer, beside "Give"; {total} = `counted` of the member, also when it is more than the goal): "1 of {total} days is by location only." / "{n} of {total} days are by location only." No line at 0. On an offer that gives the days by itself, under it: "Please look, then tap Give."
+**Free days**: when a member has more workouts than the offer asks for, the line above says all of them, "12 workouts, 10 needed · desk 7 · app 5", so desk and app add up to the first number; at or under the goal it stays "10 of 10 workouts". (workout offer, beside "Give"; {total} = `counted` of the member, also when it is more than the goal): "1 of the {total} workouts was checked in by location only." / "{n} of the {total} workouts were checked in by location only." No line at 0. On an offer that gives the days by itself, under it: "Please look, then tap Give."
 - **Only when check-in by location is in use at this gym** (`locationInUse` in logic/checkinSpot.ts): the spot is on, or a visit has `how` 'near', or a member of an offer has a day by location only. The owner's page reads the spot once; a failed read counts as "not on". The front desk may not read the spot and goes by the visits and the members. Not in use: every sentence of the offer page is as before this change ("Desk and QR poster", "Desk and QR poster check-ins count.", "The days are given by themselves when a member qualifies.").
-- shop/OffersSection.tsx:298, after "the days are added to their plan at once": a new sentence "When some of the days are by location only, the member waits under "Ready for reward" for your tap."
-- logic/workoutOffer.ts:252: "The days are given by themselves when a member qualifies. With days by location only, you give them with one tap."
+- shop/OffersSection.tsx:298, after "the days are added to their plan at once": a new sentence "When a workout was checked in by location only, the member waits under "Ready for reward" for your tap."
+- logic/workoutOffer.ts:252: "The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap."
 - shop/OffersSection.tsx:399 and the choice at :287: "Desk and QR poster check-ins count." becomes "Desk, QR poster and location check-ins count."
 
 **App sheet**
@@ -224,7 +224,7 @@ The same as in proposal.md, with the place of each thing.
 | Owner, spot set | The gym's name, the day it was saved, the visits by location of 7 days, a map link | Set again, turn off, turn on | D12 |
 | Owner with more than one branch | The card with one sentence: for gyms with one branch for now | Nothing new | D14 |
 | Front desk | No card; the tag "Location" on a visit, "In by location" beside the member | "Check in" (the visit becomes the desk's), undo a visit | D3, D4, D13 |
-| Owner or desk, a member earned free days | "{n} of {total} days are by location only." beside "Give" | Give, or not | D2, Words |
+| Owner or desk, a member earned free days | "{n} of the {total} workouts were checked in by location only." beside "Give" | Give, or not | D2, Words |
 
 ## Other side
 | Action | Who must know | What their screen shows | How told | How fast |
