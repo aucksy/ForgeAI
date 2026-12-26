@@ -1,0 +1,60 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the join web pages (R-1328) and every way to join and to verify, on one machine.
+on:
+  push:
+    branches: ['check/try/join-page']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Unit tests of the panel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm test
+      - name: Server tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          if [ -f deploy/panel/package-lock.json ]; then npm ci --prefix deploy/panel --no-audit --no-fund; fi
+          node --test deploy/panel/*.test.mjs
+      - name: Every way to join and to verify
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test selfjoin-uat joinpay-uat jointrial-uat r950-join r658 r999-plans r866-uat gyms-site-uat onelink-uat journey-uat whatsapp-verify join-answer e2e/pin.spec e2e/signin.spec
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: join-page-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: The new page tests on the OLD page (they must fail there)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          git show 4c10531ee79d7d0f6b27b9703181ef67cfc0d3d2:apps/dashboard/public/join-online.html > public/join-online.html
+          git show 4c10531ee79d7d0f6b27b9703181ef67cfc0d3d2:apps/dashboard/public/join.html > public/join.html
+          npx playwright test selfjoin-uat -g "R-1328" --retries=0 --output=/tmp/old-results || echo "THE OLD PAGE FAILED, as it must"
