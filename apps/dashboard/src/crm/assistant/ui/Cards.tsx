@@ -382,7 +382,7 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
   return (
     <div style={{ display: 'grid', gridTemplateColumns: list.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: 10 }}>
       {list.map((f, i) => (
-        <Button key={`${f.label.text}-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => (!('request' in f) ? ctl.go(f.path) : f.start ? ctl.start(f.request, f.start) : ctl.ask(f.request))}>
+        <Button key={`${f.label.text}-${i}`} data-testid={`answer-button-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => (!('request' in f) ? ctl.go(f.path) : f.start ? ctl.start(f.request, f.start) : ctl.ask(f.request))}>
           {say(f.label)}
         </Button>
       ))}
