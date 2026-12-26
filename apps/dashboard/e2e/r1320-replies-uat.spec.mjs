@@ -99,6 +99,16 @@ async function signOut(page) {
   await see(page.getByText('You are signed out of this device.'));
 }
 
+/**
+ * The person scrolls to the reply and reads it: the reply stands in the middle of the screen. see() stops as soon as the
+ * reply is inside the window, and on a small phone its words can then still be behind the bar at the bottom; the panel is
+ * right not to count that as read (26 Dec 2026).
+ */
+async function readReply(reply) {
+  await see(reply);
+  await reply.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+}
+
 /** The bell has no dot, no number and no line about a reply. */
 async function bellIsQuiet(page) {
   await bellSays(page, 'Notifications');
@@ -304,7 +314,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     box.reply(OWNERS, REPLY);
     await openToday(page);
     await openHelp(page, box);
-    await see(page.getByTestId('team-reply').filter({ hasText: REPLY }));
+    await readReply(page.getByTestId('team-reply').filter({ hasText: REPLY }));
     await bellIsQuiet(page); // it was on the screen, so it is read
 
     // The next person at this computer: nothing of the owner, and a quiet bell.
@@ -352,7 +362,7 @@ test('R-1320 the reply is not on the screen: the bell keeps its dot until the pe
   await bellSays(page, `Notifications${SAID}`);
   await expect(newsDot(page)).toHaveCount(1);
   // Seen now: the dot goes, and "New" stays while the page is open.
-  await see(reply);
+  await readReply(reply);
   await bellIsQuiet(page);
   await expect(newTags(page)).toHaveCount(1);
 });
