@@ -438,6 +438,13 @@ export function draw(element: ReactElement): Drawn {
       return f.props;
     },
     tap: async (idOrLabel) => {
+      // TF-464: a part whose own module still loads stands there with its name and no tap yet (Apple's button). A person
+      // taps when it answers. One that never answers is still an error, from `find`.
+      const deaf = (): boolean => hosts().some((f) => f.props.testID === idOrLabel) && !hosts().some((f) => f.props.testID === idOrLabel && typeof f.props.onPress === 'function');
+      for (let i = 0; i < 500 && deaf(); i += 1) {
+        await new Promise<void>((go) => void realTimeout(go, 10));
+        await settle();
+      }
       const { props } = find(idOrLabel, 'onPress');
       if (props.disabled === true) throw new Error(`draw: "${idOrLabel}" is off`);
       (props.onPress as () => void)();

@@ -13,6 +13,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
 # A fresh install opens slowly: wait for the first page before the welcome steps.
 - extendedWaitUntil:
     visible: "^Skip$|^Other ways to start$|Get stronger every week"

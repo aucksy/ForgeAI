@@ -1,13 +1,14 @@
 # Sub-flow (called with runFlow; not a part of its own). TF-251 (23 Dec 2026): iOS asks "Open in MettleUp?" for the first
 # link of a kind, some seconds after openLink, and keeps the question over every app until it is answered. Call this
 # right after openLink with WAIT = words of the page the link opens: it taps Open whenever the question is up, until
-# that page shows (about 60 s), and then the page must be there. No `env:` default here (trap 22).
+# that page shows (about 100 s; it ends as soon as the page is there), and then the page must be there. For the first link
+# of a kind that opens no page of its own, ios-sub-open-prompt-quiet.yaml comes before it. No `env:` default (trap 22).
 appId: com.mettleup.app
 ---
 - repeat:
     while:
       notVisible: "${WAIT}"
-    times: 7
+    times: 45
     commands:
       # in-view: iOS's own question, a system alert in front of everything
       - tapOn:

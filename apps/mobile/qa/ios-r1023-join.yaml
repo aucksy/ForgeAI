@@ -16,6 +16,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -23,9 +28,10 @@ appId: com.mettleup.app
 - stopApp
 # The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Sign in to join QA Invite Gym$|^Try again$"
 # ================================================================ 1. the sign-in screen first
 # in-view: the top of the sign-in screen as the link opens the app (F382: or its offline card)
 - extendedWaitUntil:
@@ -162,6 +168,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "98765"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "98765"
 - runFlow:
     file: sub-see-id.yaml
     env:
