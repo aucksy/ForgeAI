@@ -1,0 +1,56 @@
+name: Desk answers (try-out)
+
+# Only on a check/try/ branch, never landed: 0212 put on by hand, taken away with its undo file, and put on again.
+on:
+  push:
+    branches: ['check/try/desk-answers']
+
+permissions:
+  contents: read
+
+jobs:
+  on-off-on:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Take 0212 out
+        run: mv supabase/migrations/0212_desk_answers_the_app.sql "$RUNNER_TEMP/0212.sql"
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: On, on again, off, off again, on
+        shell: bash
+        run: |
+          set -eu
+          run() { psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$1"; }
+          look() { psql "$DB_URL" -X -A -t -f scripts/try212/raw.sql > "$1"; echo "== $1"; cat "$1"; }
+          look before.txt
+          echo "fault look before: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
+          time run "$RUNNER_TEMP/0212.sql"; look after.txt
+          run "$RUNNER_TEMP/0212.sql"; look after2.txt; diff after.txt after2.txt
+          echo "fault look after: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
+          run scripts/try212/undo.sql; look undone.txt; diff before.txt undone.txt
+          echo "fault look undone: $(psql "$DB_URL" -X -A -t -f scripts/try212/fault.sql)"
+          run scripts/try212/undo.sql; look undone2.txt; diff before.txt undone2.txt
+      - name: After the undo, only the tests of 0212 may fail
+        shell: bash
+        run: |
+          bash scripts/ci/db_checks.sh > out.txt 2>&1 || true
+          grep '^FAIL' out.txt | sed 's/^FAIL  //; s/:$//' | sort > failed.txt
+          echo "failed after the undo:"; cat failed.txt; grep -c '^ok' out.txt
+          grep -q 'tests/0212_desk_answers_the_app.sql' failed.txt
+          ! grep -v -E 'tests/(0212_desk_answers_the_app|0167_desk_ask|0191_failed_alerts).sql' failed.txt
+      - name: On again, and every test passes
+        shell: bash
+        run: |
+          set -eu
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/0212.sql"
+          psql "$DB_URL" -X -A -t -f scripts/try212/raw.sql > again.txt; diff after.txt again.txt
+          bash scripts/ci/db_checks.sh
