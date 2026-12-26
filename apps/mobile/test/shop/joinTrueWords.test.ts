@@ -110,7 +110,7 @@ describe('K3: the scanner with the camera refused', () => {
   it('[source-text check] the refused card has the second button, and only the join scanner passes it', () => {
     const panel = read('shop/PosterScanner.tsx');
     const refused = panel.slice(panel.indexOf("if (view !== 'live' && permission)"), panel.indexOf('<CameraView'));
-    expect(refused).toContain('{noCameraAction ? <GhostButton label={noCameraAction.label} onPress={noCameraAction.onPress} /> : null}');
+    expect(refused).toContain('{noCameraAction ? <GhostButton label={noCameraAction.label} onPress={noCameraAction.onPress} testID="poster-scanner-type-code" /> : null}');
     const screen = read('shop/ScanPosterScreen.tsx');
     expect(screen).toContain('scanToJoinWords(inGym) ??');
     expect(screen).toContain('noCameraAction={noCamera.typeCode ? {');

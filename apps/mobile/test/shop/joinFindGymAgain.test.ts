@@ -121,6 +121,7 @@ describe('row 8: an ended check', () => {
   it('the card then has "Start again" as its one big button, and no code and no "Open WhatsApp"', () => {
     const v = src('onboarding/components/WaCheckWaiting.tsx');
     expect(v).toContain('const ended = checkEnded(error);');
+    expect(v).toContain('onPress={onStartAgain} testID="wa-check-ended-start-again"');
     const at = v.indexOf(') : ended ? (');
     const card = v.slice(at, v.indexOf(") : phase === 'opening' ? ("));
     expect(at).toBeGreaterThan(0);
