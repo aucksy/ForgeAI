@@ -21,6 +21,8 @@ Who could misuse it: a person needs the id (a random UUID that only the page or 
 
 ## Words elsewhere
 
+- `apps/dashboard/public/member-site/index.html`, the two notes for iPhone: new words, English and Hindi, and a link to `app.mettleup.fit/app`, which sends an iPhone to TestFlight now and to the App Store later. The line "iPhone and Apple Watch, coming soon" stays: it is true. (The words before were an order of the main chat of 24 Dec 2026, changed by it on 26 Dec 2026, 09:39.)
+- `join-online.html`: 6 pixels less room at the sides of the three gender boxes, so "Female" fits at 360 wide.
 - `selfJoinDesc` (link preview): the same sentence as the card for a gym with nothing to pick.
 - Privacy notice, English and Hindi, section 4D: the locked number stays at most 15 minutes after the verification.
 

@@ -323,6 +323,9 @@ test('R-1325 page, phone: a slow answer and a lost answer do not stop a verified
   await page.waitForTimeout(3000);
   await see(page.locator('#checked'));
   await expect(page.locator('#phone-err')).toBeHidden();
+  // "Female" stands on one line on a 360 wide phone (it broke into "Femal" and "e").
+  const [male, female] = await page.locator('.opts.three span').evaluateAll((s) => s.map((x) => x.offsetHeight));
+  expect(female).toBe(male);
   await shot(page, 'r1325-slow-answer-verified-phone');
   await page.locator('input[name=gender][value=male]').check();
   await page.locator('#next1').click();

@@ -13,6 +13,9 @@
     "deploy/panel/phoneInbound.test.mjs",
     "deploy/panel/worker.js",
     "deploy/panel/phoneInboundTimer.test.mjs",
+    "apps/dashboard/public/member-site/index.html",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
     "deploy/panel/switches.test.mjs",
     "apps/dashboard/public/join-online.html",
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
@@ -25,7 +28,8 @@
     "openspec/changes/join-page-true"
   ],
   "screens": [
-    "Gym join page (web)"
+    "Gym join page (web)",
+    "Member website (mettleup.fit)"
   ],
   "neighbour_screens": [
     "Gym link page (web)",
@@ -55,8 +59,8 @@
       "evidence": "openspec/changes/join-page-true/review.md: 3 must-fix finds, all repaired (26 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51896615211: 4 of the 5 new page tests red on the old page, all 5 green on the new page; the same-proof server tests hold what the old test of the server said the other way round"
     },
     "G4_build": {
       "done": false,
