@@ -53,6 +53,23 @@ appId: com.mettleup.app
     file: ios-sub-open-prompt.yaml
     env:
       WAIT: "^Profile$"
+# TF-462: on a slow Mac iOS gave this link to the app 48 s after the tap on "Open", and only after the test had stopped
+# looking (run 51960950842). So: 5 s with no look at the screen, then one short look UP, at most 12 times (about 100 s).
+# It ends as soon as the card is there; the strict look follows.
+# in-view: the pause goes on until the card shows; the look UP inside this loop finds it when the page stands lower
+- repeat:
+    while:
+      # in-view: the look UP inside this loop finds the card when the page stands lower
+      notVisible: "^Your workouts are not being backed up(, .*)?$"
+    times: 12
+    commands:
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 5000) {} return 1; })()}"
+      - scrollUntilVisible:
+          element: "^Your workouts are not being backed up(, .*)?$"
+          direction: UP
+          timeout: 3000
+          optional: true
 # TF-444: the card is the first thing on Home; the page can stand lower on a small iPhone, so look UP for it.
 - scrollUntilVisible:
     element: "^Your workouts are not being backed up(, .*)?$"
@@ -95,6 +112,23 @@ appId: com.mettleup.app
     file: ios-sub-open-prompt.yaml
     env:
       WAIT: "^Profile$"
+# TF-462: on a slow Mac iOS gave this link to the app 48 s after the tap on "Open", and only after the test had stopped
+# looking (run 51960950842). So: 5 s with no look at the screen, then one short look UP, at most 12 times (about 100 s).
+# It ends as soon as the card is there; the strict look follows.
+# in-view: the pause goes on until the card shows; the look UP inside this loop finds it when the page stands lower
+- repeat:
+    while:
+      # in-view: the look UP inside this loop finds the card when the page stands lower
+      notVisible: "^Your workouts are not being backed up(, .*)?$"
+    times: 12
+    commands:
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 5000) {} return 1; })()}"
+      - scrollUntilVisible:
+          element: "^Your workouts are not being backed up(, .*)?$"
+          direction: UP
+          timeout: 3000
+          optional: true
 # TF-444: the card is the first thing on Home; the page can stand lower on a small iPhone, so look UP for it.
 - scrollUntilVisible:
     element: "^Your workouts are not being backed up(, .*)?$"
