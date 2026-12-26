@@ -9,6 +9,7 @@ import { Button, Card, ErrorText, TextField } from './ui';
  * Shown when a signed-in owner has no gym yet. Calls the create_gym RPC (SECURITY
  * DEFINER) which makes the gym + sets this account as its owner, then triggers a
  * reload so the dashboard appears with the new join code to share with members.
+ * Not shown anywhere. create_gym is closed since 0206 (R-1265).
  */
 export function Onboarding({ email, onCreated }: { email: string; onCreated: () => void }) {
   const [name, setName] = useState('');
