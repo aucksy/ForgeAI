@@ -1,33 +1,60 @@
 #!/usr/bin/env bash
-# Try-out only, never landed. MODE = steps (the 9 steps of 26 Dec go in between the two measures) or same (nothing goes in).
+# Try-out only, never landed. Three builds of the same database: A = before the 9 steps of 26 Dec 2026, B = after them,
+# C = after them and the 4 steps that wait for the evening of 27 Dec. ORDER = the builds to measure, one after the other.
 set -euo pipefail
-DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 DB=supabase_db_forgeai
+DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+BOSS_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres
 q() { psql "$DB_URL" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 eval "$(supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY|PUBLISHABLE_KEY)=')"
 export API_URL ANON_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
-sudo swapon --show || true; free -m; docker ps --format '{{.Names}}'
-cg() { local id; id=$(docker inspect -f '{{.Id}}' $DB); echo "/sys/fs/cgroup/system.slice/docker-$id.scope"; }
+VOL=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' $DB)
+IMG=$(docker inspect -f '{{.Config.Image}}' $DB)
+echo "volume $VOL"
+# the same slow swap file on each machine (some machines have a fast one in memory)
+sudo swapoff -a || true
+sudo fallocate -l 3G /mnt/tryswap && sudo chmod 600 /mnt/tryswap && sudo mkswap /mnt/tryswap > /dev/null && sudo swapon /mnt/tryswap
+swapon --show; free -m; lsblk -dn -o NAME,MAJ:MIN,SIZE
+cg() { echo "/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' $DB).scope"; }
 facts() { # label
   local c; c=$(cg)
-  echo "MEM $1 now $(($(cat $c/memory.current)/1048576)) swap $(($(cat $c/memory.swap.current)/1048576)) $(grep -E '^(anon|shmem|pgmajfault|workingset_refault_anon|pswpin) ' $c/memory.stat | tr '\n' ' ') io $(grep -oE 'rbytes=[0-9]+|rios=[0-9]+' $c/io.stat | tr '\n' ' ')"
-  docker exec $DB bash -c 'n=0; a=0; w=0; for p in /proc/[0-9]*; do if tr "\0" " " < $p/cmdline 2>/dev/null | grep -q "authenticator"; then r=$(awk "/^RssAnon/{print \$2}" $p/status); s=$(awk "/^VmSwap/{print \$2}" $p/status); n=$((n+1)); a=$((a+r)); w=$((w+s)); fi; done; [ $n -gt 0 ] && echo "BACKENDS '"$1"' count $n mean_private_kB $((a/n)) mean_swap_kB $((w/n))"' || true
+  echo "MEM $1 now $(($(cat $c/memory.current)/1048576)) swap $(($(cat $c/memory.swap.current)/1048576)) $(grep -E '^(anon|shmem|pgmajfault|pswpin) ' $c/memory.stat | tr '\n' ' ')" || true
 }
-restart() { docker restart $DB > /dev/null; until q -c 'select 1' > /dev/null 2>&1; do sleep 1; done
-  docker update --memory "${MEMORY}m" --memory-swap 3000m $DB > /dev/null
-  docker restart supabase_rest_forgeai > /dev/null; sleep 12; q -c "select extensions.pg_stat_statements_reset()" > /dev/null; }
-measure() { restart; facts "$1-start"; node scripts/try/slow_load.mjs load /tmp/gyms.json "$1" "$SECS" "$OPENS" 7; facts "$1-end"
-  q -c "select 'TOTAL $1 calls ' || sum(calls) || ' exec_ms_per_call ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' blocks_per_call ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_call%' or query like '%pgrst_source%'"; }
-q -c "alter system set shared_buffers = '224MB'" -c "alter system set work_mem = '2184kB'"
+up() { until q -c 'select 1' > /dev/null 2>&1; do sleep 1; done; }
+copy() { docker run --rm -u 0 --entrypoint sh -v "$1:/from:ro" -v "$2:/to" "$IMG" -c 'rm -rf /to/* /to/.[!.]* 2>/dev/null; cp -a /from/. /to/'; }
+keep() { docker stop -t 60 $DB > /dev/null; docker volume create "try-$1" > /dev/null; copy "$VOL" "try-$1"; docker start $DB > /dev/null; up; echo "kept build $1"; }
+measure() { # build label memory seconds
+  docker update --memory 3000m --memory-swap 6000m $DB > /dev/null
+  docker stop -t 60 $DB > /dev/null; copy "try-$1" "$VOL"; sync; docker start $DB > /dev/null; up
+  q -c "select extensions.pg_stat_statements_reset()" > /dev/null
+  docker restart supabase_rest_forgeai > /dev/null; sleep 10
+  docker update --cpus 1 --memory "$3m" --memory-swap 3000m $DB > /dev/null
+  local d; for d in $(lsblk -dn -o MAJ:MIN,TYPE | awk '$2=="disk"{print $1}'); do echo "$d rbps=$RBPS riops=$RIOPS wbps=$RBPS wiops=$RIOPS" | sudo tee "$(cg)/io.max" > /dev/null || echo "no disk limit on $d"; done
+  node scripts/try/slow_load.mjs load /tmp/gyms.json "$2" "$4" "$OPENS" 7
+  facts "$2"
+  q -c "select 'TOTAL $2 calls ' || sum(calls) || ' exec_ms_per_call ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' longest_ms ' || round(max(max_exec_time)::numeric) || ' blocks_per_call ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_call%' or query like '%pgrst_source%'"
+}
+put() { local n f; for n in "$@"; do for f in /tmp/later/${n}_*.sql; do echo "step $f"; psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null; done; done; }
+
+psql "$BOSS_URL" -X -q -v ON_ERROR_STOP=1 -c "alter system set shared_buffers = '224MB'" -c "alter system set work_mem = '2184kB'"
+docker restart $DB > /dev/null; up; docker restart supabase_rest_forgeai > /dev/null; sleep 10
+echo "shared_buffers $(q -c 'show shared_buffers') work_mem $(q -c 'show work_mem')"
 node scripts/try/slow_load.mjs seed /tmp/gyms.json
-MEMORY=3000 SECS=120 measure free-1
-MEMORY=$LOW measure low-1
-put() { for n in "$@"; do for f in /tmp/later/${n}_*.sql; do echo "step $f"; psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null; done; done; q -c "notify pgrst, 'reload schema'"; }
-# the 9 steps of 26 December, in the order they went live
-[ "$MODE" = steps ] && put 0205 0194 0203 0204 0206 0207 0177 0202 0212
-MEMORY=3000 SECS=120 measure free-2
-MEMORY=$LOW measure low-2
-# the 4 steps that wait for the evening of 27 December, in their planned order
-[ "$MODE" = steps ] && put 0211 0215 0208 0209
-MEMORY=3000 SECS=120 measure free-3
-MEMORY=$LOW measure low-3
+q -c "vacuum analyze" || true
+keep A
+put 0205 0194 0203 0204 0206 0207 0177 0202 0212
+keep B
+put 0211 0215 0208 0209
+keep C
+# How small must the memory be, so that build A has about as many slow calls as the live server before the steps (1 %)?
+LOW=0
+for m in $LEVELS; do
+  measure A "try-$m" "$m" 60 | tee /tmp/one.txt
+  LOW=$m
+  s=$(awk '/^RESULT/{for(i=1;i<=NF;i++){if($i=="n")n=$(i+1); if($i=="over1000")o=$(i+1)}} END{print int(1000*o/n)}' /tmp/one.txt)
+  echo "LEVEL $m slow per 1000 calls: $s"
+  if [ "$s" -ge 5 ]; then break; fi
+done
+echo "MEMORY $LOW"
+n=0
+for b in $ORDER; do n=$((n+1)); measure "$b" "$b-$n" "$LOW" "$SECS"; done

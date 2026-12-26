@@ -13,10 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [steps, same]
-        round: [1, 2]
+        order: ['A B C C B A', 'B C A A C B', 'C A B B A C', 'A C B B C A']
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,13 +38,15 @@ jobs:
         run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Measure
         env:
-          MODE: ${{ matrix.mode }}
-          LOW: 270
-          SECS: 300
-          OPENS: 60
+          ORDER: ${{ matrix.order }}
+          LEVELS: 340 300 270 240 210
+          RBPS: 20000000
+          RIOPS: 1000
+          SECS: 240
+          OPENS: 30
         run: |
           set -o pipefail
           bash scripts/try/slow_server.sh 2>&1 | tee /tmp/out.txt
       - name: The short answer
         if: always()
-        run: grep -E "^(RESULT|MEM|BACKENDS|TOTAL|BAD)" /tmp/out.txt || true
+        run: grep -E "^(RESULT|MEM|LEVEL|MEMORY|TOTAL|BAD|FN)" /tmp/out.txt || true
