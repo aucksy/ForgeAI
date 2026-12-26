@@ -149,10 +149,13 @@ export interface Begun {
   opened: boolean;
 }
 
-/** Start: get the code, and on a phone open WhatsApp straight away. Throws PhoneCodeFailure. */
-export async function beginInbound(ten: string, purpose: CodePurpose, phone: boolean, website = ''): Promise<Begun> {
+/**
+ * Start: get the code, and on a phone open WhatsApp straight away. Throws PhoneCodeFailure. R-1329: `wanted` false = the person
+ * went on without this start ("Use a different number", or the old code counted): WhatsApp stays closed.
+ */
+export async function beginInbound(ten: string, purpose: CodePurpose, phone: boolean, website: string, wanted: () => boolean): Promise<Begun> {
   const start = await startInbound(ten, purpose, website, getLang());
-  return { ten, start, opened: phone ? openWhatsApp(start) : false };
+  return { ten, start, opened: phone && wanted() ? openWhatsApp(start) : false };
 }
 
 function WhatsAppMark() {

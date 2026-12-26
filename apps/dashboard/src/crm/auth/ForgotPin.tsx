@@ -168,7 +168,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     setBusy(true);
     setError(null);
     try {
-      const next = await beginInbound(ten, 'pin', phoneScreen, trap);
+      const next = await beginInbound(ten, 'pin', phoneScreen, trap, () => my === turn.current);
       if (my !== turn.current) return;
       setBegun(next);
     } catch (e) {

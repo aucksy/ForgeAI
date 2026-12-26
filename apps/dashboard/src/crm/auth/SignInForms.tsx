@@ -238,7 +238,7 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
     setBusy(true);
     setError(null);
     try {
-      const next = await beginInbound(ten, 'signup', phoneScreen, trap);
+      const next = await beginInbound(ten, 'signup', phoneScreen, trap, () => my === turn.current);
       if (my !== turn.current) return;
       setBegun(next);
     } catch (err) {

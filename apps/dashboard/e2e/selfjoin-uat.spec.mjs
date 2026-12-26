@@ -31,6 +31,7 @@ import {
   requestOpensAt,
   toCheck,
   openPageAfterSave,
+  runClock,
   wait,
 } from './support.mjs';
 
@@ -72,7 +73,7 @@ const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', st
  * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
  * `refuse`: refusals of the start of the WhatsApp check, used up first. R-1325: `hold`: how long each status answer takes
  * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives; `codeMs`: how long the code lives.
- * R-1329: `answer(q)` says each status answer instead of `checks`: a state, 'lost' (it never reaches the page), or a promise
+ * R-1329: `answer(q)` says each status answer instead of `checks`: a state, 'lost' (it never reaches the page), '503', or a promise
  * of one (held). q: `n` = which start it asks about (1, 2, ...), `late` = asked after the end of that code. `startAnswer(n)`
  * does the same for start n: 'ok', 'lost', or a promise. `pageClock`: every time comes from the page's own clock (a test
  * that moves it with clockTo). With `answer`, `asks` holds the questions; `ends[n]` = the end of code n.
@@ -113,6 +114,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       q.late = at >= ends[n];
       const state = await answer(q);
       if (state === 'lost') return route.abort('internetdisconnected').catch(() => {});
+      if (state === '503') return json(503, { error: 'TRY_AGAIN' }).catch(() => {});
       const proof = state === 'verified' ? { proof: PROOF, expiresAt: at + proofMs } : { expiresAt: ends[n] };
       return json(200, { ok: true, state, ...proof }).catch(() => {});
     }
@@ -469,6 +471,7 @@ const waInFront = (page, hidden, ...also) =>
     for (const name of names) window.dispatchEvent(new Event(name));
   }, [hidden, also]);
 
+const askedAt = (page) => page.evaluate(() => window.__left);
 const pageTo = (page, ms) => clockTo(page, new Date(ms).toISOString());
 
 /** The page with a code that waits for its message. `end` = the end of the code on the page's own clock. */
@@ -476,6 +479,15 @@ async function codeWaits(page, answers) {
   await page.setViewportSize(HIS_PHONE);
   await fixClock(page, null);
   const served = await servePage(page, GYM, { pageClock: true, ...answers });
+  // When each question left, on the page's own clock (a slow computer changes only when it arrives here).
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.__left = [];
+    window.fetch = (...a) => {
+      if (String(a[0]).includes('/inbound/status')) window.__left.push(Date.now());
+      return real.apply(window, a);
+    };
+  });
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#verify').click();
@@ -499,24 +511,73 @@ test('R-1329 page, phone: the phone loaded the page again in minute 26: it asks 
   await page.screenshot({ path: `${DIR}/r1329-join-minute-26-phone.png`, fullPage: true, animations: 'disabled' });
 });
 
-for (const minutes of [1, 3]) {
-  // Old page: one late question only; when its answer was lost, a return asked nothing.
-  test(`R-1329 page, phone: the first late answer is lost, back again ${minutes} min later: the person is verified`, async ({ page }) => {
-    let good = false;
-    const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? (good ? 'verified' : 'lost') : 'waiting') });
-    await waInFront(page, true);
-    await pageTo(page, end + MIN);
-    const before = asks.length;
-    await waInFront(page, false);
-    await expect.poll(() => asks.length).toBeGreaterThan(before);
-    await waInFront(page, true);
-    await pageTo(page, end + (1 + minutes) * MIN);
-    good = true;
-    await waInFront(page, false);
-    await see(page.locator('#checked'));
-    await expect(page.locator('#phone-err')).toBeHidden();
+// Old page: one late question only; when it was lost, a return asked nothing. The limit: the server gives the same proof for 2
+// minutes only. So this helps a question that never reached the server (here); when only the answer was lost, the proof is gone.
+test('R-1329 page, phone: the late question never reached the server, back again 3 min later: the person is verified', async ({ page }) => {
+  let good = false;
+  const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? (good ? 'verified' : 'lost') : 'waiting') });
+  await waInFront(page, true);
+  await pageTo(page, end + MIN);
+  const before = asks.length;
+  await waInFront(page, false);
+  await expect.poll(() => asks.length).toBeGreaterThan(before);
+  await waInFront(page, true);
+  await pageTo(page, end + 4 * MIN);
+  good = true;
+  await waInFront(page, false);
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+});
+
+// The next two: the page stays open and nothing happens to it (no return, no "online"). Old page: one late question, then silence.
+test('R-1329 page, phone: the page is open: a fault of the server, then a lost answer, then the proof: verified', async ({ page }) => {
+  const late = ['503', 'lost', 'verified'];
+  const { end } = await codeWaits(page, { answer: (q) => (q.late ? late.shift() ?? 'verified' : 'waiting') });
+  await pageTo(page, end + 1000);
+  await see(page.locator('#checked'), { timeout: 40_000 });
+  await expect(page.locator('#phone-err')).toBeHidden();
+  const left = (await askedAt(page)).filter((at) => at >= end);
+  expect(left).toHaveLength(3);
+  for (const i of [1, 2]) expect(left[i] - left[i - 1], '5 seconds between two late questions (less a few ms: the page reads its clock twice)').toBeGreaterThan(4900);
+});
+
+test('R-1329 page, phone: the page is open, no late answer comes: "Time ran out", questions for 2 minutes, then none; the words come again after a reload', async ({ page }) => {
+  const { end } = await codeWaits(page, { answer: (q) => (q.late ? 'lost' : 'waiting') });
+  await pageTo(page, end + 1000);
+  await expect(page.locator('#phone-err')).toHaveText(TIME_OUT, { timeout: 20_000 });
+  const atWords = (await askedAt(page)).length;
+  await runClock(page, MIN);
+  expect((await askedAt(page)).length, 'the questions go on').toBeGreaterThan(atWords);
+  await runClock(page, MIN);
+  const after2 = (await askedAt(page)).length;
+  await runClock(page, MIN);
+  expect(await askedAt(page), 'silence after 2 minutes').toHaveLength(after2);
+  // Loaded again in the late time: the words are said again after 5 seconds.
+  await page.reload();
+  await expect(page.locator('#phone-err')).toHaveText(TIME_OUT, { timeout: 20_000 });
+  await see(page.locator('#phone-err'));
+});
+
+// Old page (and the first build of R-1329): the red line of the old code stood above the new code until its first answer.
+test('R-1329 page, phone: "Time ran out" comes back while a new start is on its way: the new code shows with no red line', async ({ page }) => {
+  const fresh = gate();
+  const { started, end } = await codeWaits(page, {
+    answer: (q) => (q.n === 2 ? new Promise(() => {}) : q.late ? 'lost' : 'waiting'), // the first answer about the new code never comes
+    startAnswer: (n) => (n === 2 ? fresh.promise : 'ok'),
   });
-}
+  await waInFront(page, true);
+  await pageTo(page, end + 2 * MIN);
+  await waInFront(page, false);
+  await page.locator('#verify').click();
+  await expect.poll(() => started.length).toBe(2);
+  // Away and back during the start: the 5 seconds begin again, also on a slow computer, so the line surely comes back.
+  await waInFront(page, true);
+  await waInFront(page, false);
+  await expect(page.locator('#phone-err')).toHaveText(TIME_OUT, { timeout: 20_000 });
+  fresh.open('ok');
+  await see(page.locator('#wa'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+});
 
 for (const state of ['expired', 'waiting']) {
   // 'waiting' is red on the old page: the internet that came back asked again. 'expired' guards an existing behaviour.

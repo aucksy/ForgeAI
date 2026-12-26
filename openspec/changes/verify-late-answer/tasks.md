@@ -30,13 +30,17 @@
   - the same tap with no internet: the card with the button stays, and a good old answer still opens the next card (both);
   - the new code is there already, then a late answer for the old code: nothing changes;
   - 18 minutes after the end (new gym) and 11 minutes after the end (PIN): "This code has run out", 0 questions.
-- [x] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return after 1 minute and after 3 minutes; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
+- [x] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the late question never reached the server and then a return after 3 minutes; the page stays open: a 503, a lost answer, then the proof; no late answer: 2 minutes of questions, then none, and the words again after a reload; "Time ran out" back during a new start; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
 - [x] 1.8 `docs/system-map/entities.json`: 17 and 10 minutes. `docs/system-map/promises.json` lines P-A7-legal-2-01 and P-A7-phone-watch-1-60: the proof stays 2 minutes more, at most about 12; the number that nobody fetched at most 29. The privacy notice stays.
 - [x] 1.9 ADMIN_NEWS: the text of the design, through the member-words skill.
 - [ ] 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.
 
 ## 2. After the panel and HQ deploy
 - [ ] 2.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.
+
+## Later, not in this change
+- A start that hangs has no time limit. An end after 15 seconds can lead to "too soon" when the server did take the start, so it needs its own plan.
+- HQ can miss a stopped 10-minute job in a narrow case.
 
 ## Open from build
 None.

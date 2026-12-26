@@ -1190,7 +1190,7 @@
       if (lateFrom === 0) {
         lateFrom = lateAt = now;
         clearTimeout(lateTimer);
-        lateTimer = setTimeout(function () { if (S.wa && S.wa.id === id && S.waState !== 'expired') timeUp(); }, 5000);
+        lateTimer = setTimeout(function () { if (S.wa && S.wa.id === id) timeUp(); }, 5000);
       } else if (now - lateFrom >= LATE_TRY_MS) { stopPolling(); return; }
       else if (now - lateAt < 5000) return;
       else lateAt = now;
@@ -1264,6 +1264,7 @@
           S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
           S.waState = 'waiting'; save();
           waStartAgain();
+          unsay('phone-err'); // R-1329: "Time ran out" of the old code can come back while the start is on its way
           drawVerify();
           startPolling();
           $('wa-open').focus();

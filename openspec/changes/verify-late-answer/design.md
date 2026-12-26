@@ -26,7 +26,7 @@ Why Forgot PIN has the shorter time: the desk computer is often shared. The one 
 6. When 5 seconds pass after the first late question with no real answer, "expired" shows. (A return in minute 12 first shows "Verifying your number…", never "run out" at once. On a computer that line can say "0:00 more minutes" for these 5 seconds: accepted.) The questions of rule 4 go on in silence behind it.
 7. A question that left before `end` is not a late question: its answer "waiting" never ends the asking. The next question is then the late one. So the card never stands at 0:00 with nothing on the way.
 
-The server gives the same proof for 2 minutes (R-1325), so the second question gets it when the first answer is lost.
+The server gives the same proof for 2 minutes (R-1325), so the second question gets it when the first answer is lost. The limit: a return later than these 2 minutes helps only when the question never reached the server. When the server answered and only the answer was lost, the proof is gone, and the person starts again. The 2 minutes stay (the 30 minutes of the privacy notice).
 
 ## Server: `deploy/panel/phoneInbound.js`
 
@@ -59,7 +59,7 @@ The server gives the same proof for 2 minutes (R-1325), so the second question g
 ## Panel: `ForgotPin.tsx` `verify()` and `SignInForms.tsx` `beginCheck()`
 
 - New `const turn = useRef(0)`. The start: `const my = ++turn.current;`; after the `await`, in the good and in the bad case, `if (my !== turn.current) return;`. The end: `finally { if (my === turn.current) setBusy(false); }`.
-- `onVerified`: `turn.current++` and `setBusy(false)` first, then as today. So when the old good answer lands while a new start runs, the good answer wins, and the new start changes nothing. The person sends no second message. (On a phone WhatsApp can still open; back on the page the next card is there.)
+- `onVerified`: `turn.current++` and `setBusy(false)` first, then as today. So when the old good answer lands while a new start runs, the good answer wins, and the new start changes nothing. The person sends no second message. `beginInbound` looks at the turn (`wanted()`) before it opens WhatsApp: a start that is not wanted any more opens nothing.
 - A failed start keeps the old `begun` (the `setBegun(null)` in the catch goes when a `begun` is there): the card with "This code has run out" and its button stay, and the reason stands under it.
 - `onChangeNumber`: `turn.current++` and `setBusy(false)` too.
 
@@ -70,6 +70,7 @@ The server gives the same proof for 2 minutes (R-1325), so the second question g
 - The answer: `r.ok` and `a.ok === true`, else it is no answer (the next tick asks again). A real answer in the late time that is not a proof goes the way of `expired`: `stopPolling(); S.wa = null; S.waState = ''`, and the words. So a return asks nothing more.
 - A question that left before the end and says "waiting" changes nothing in the late time.
 - Return to the page and `online`: the late time comes FIRST, before the old `if (timer)`: `if (S.wa && S.wa.expiresAt <= Date.now()) { lateFrom = 0; startPolling(); return; }` (`check()` itself looks at the 17 minutes). Then the old lines. In the return handler only when the page is visible. A new start (`waStartAgain`) sets `lateFrom = 0; lateAt = 0`.
+- The new code takes the red line away at once (`unsay('phone-err')`). The 5-second words come also on a page that was loaded again in the late time.
 - The answer of `/inbound/start` and its `catch`: first line `if (proofOk()) return;`. When the old good answer came first, the green tick stays alone: no new code, no error under it. The button is made free as today.
 - On a return in minute 12 the button "Verify with WhatsApp" shows for up to 5 seconds, not "Verifying your number…" (as today, accepted: the waiting look needs a code that still runs). A good answer replaces it with the green tick.
 - The comments that say 5 minutes say 17.

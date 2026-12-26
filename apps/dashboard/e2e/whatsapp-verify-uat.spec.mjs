@@ -501,9 +501,18 @@ for (const form of [PIN, NEW_GYM]) {
     await picture(page, `r1329-${form.file}-new-code-computer`);
   });
 
-  // Old page: the buttons said "Please wait…" until the hanging start ended.
-  test(`R-1329 panel, ${form.name}: "Use a different number" while a new start hangs: the button works at once`, async ({ page }) => {
-    const { w, card, end, verify, waiting, ranOut } = await begin(page, form);
+  // Old page: the buttons said "Please wait…" until the hanging start ended, and then WhatsApp opened with the old number's message.
+  test(`R-1329 panel, phone, ${form.name}: "Use a different number" while a new start hangs: the button works at once, no WhatsApp opens`, async ({ page }) => {
+    const { w, card, end, verify, waiting, ranOut } = await begin(page, form, { phone: true });
+    await page.evaluate(() => {
+      const real = window.open;
+      window.__opens = 0;
+      window.open = (...a) => {
+        window.__opens += 1;
+        return real.apply(window, a);
+      };
+    });
+    const opens = () => page.evaluate(() => window.__opens);
     await to(page, end + 1000);
     await see(ranOut);
     const hanging = gate();
@@ -518,10 +527,12 @@ for (const form of [PIN, NEW_GYM]) {
     hanging.open('ok');
     await wait(page, 3000);
     await expect(waiting).toHaveCount(0);
+    expect(await opens(), 'the dropped start opens nothing').toBe(0);
     await see(verify);
     await verify.click();
     await expect.poll(() => w.starts.length).toBe(3);
     await see(waiting);
+    expect(await opens(), 'a start that is wanted opens WhatsApp').toBe(1);
   });
 
   // Old page: no late question, so the good answer never came.
@@ -614,7 +625,9 @@ test('R-1329 panel: focus and the return come in the same moment, the first late
   expect(late, 'two events, one question; then the second one').toBe(2);
 });
 
-test('R-1329 panel: the late answers are lost, back again 3 minutes later: it asks at once', async ({ page }) => {
+// The limit: the server gives the same proof for 2 minutes only. So this helps a question that never reached the server (here);
+// when the server answered and only its answer was lost, the proof is gone after 2 minutes and the person starts again.
+test('R-1329 panel: the late questions never reached the server, back again 3 minutes later: it asks at once', async ({ page }) => {
   const { w, end, ranOut, next } = await begin(page, PIN);
   let good = false;
   w.answer = () => (good ? 'verified' : 'lost');

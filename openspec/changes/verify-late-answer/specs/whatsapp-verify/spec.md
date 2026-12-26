@@ -61,8 +61,9 @@ The page SHALL ask when the code's 10 minutes are over. After a real answer it S
 - **THEN** the card shows the new code at once, and "This code has run out" is gone before the first answer
 
 #### Scenario: away for more than 2 minutes in the late time
-- **WHEN** the first late answer was lost, and the person comes back to the page 3 minutes later, still in the 17 minutes
+- **WHEN** the first late question never reached the server, and the person comes back to the page 3 minutes later, still in the 17 minutes
 - **THEN** the page asks at once, and a good answer lets the person go on
+- **LIMIT** when the server did answer and only its answer was lost, the proof is gone after 2 minutes: the page says that the code has run out, and the person starts again
 
 #### Scenario: a tap on the button while the late question runs
 - **WHEN** "This code has run out" shows, the owner taps "Verify with WhatsApp", and the old good answer comes before the new code
@@ -71,6 +72,14 @@ The page SHALL ask when the code's 10 minutes are over. After a real answer it S
 #### Scenario: the same tap with no internet
 - **WHEN** the new start fails
 - **THEN** the card with "Verify with WhatsApp" stays with the reason, and a good answer for the old code still opens the next card
+
+#### Scenario: a start that is not wanted any more
+- **WHEN** a new start hangs on a phone, the owner taps "Use a different number", and then the start answers
+- **THEN** WhatsApp does not open, and the screen does not change
+
+#### Scenario: join page, a new code after "Time ran out"
+- **WHEN** "Time ran out" shows while a new start is on its way, and the start succeeds
+- **THEN** the new code shows, and the red line is gone at once
 
 #### Scenario: back late, no message
 - **WHEN** no message arrived and the 10 minutes are over
