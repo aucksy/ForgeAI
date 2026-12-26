@@ -8,7 +8,8 @@ import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ demo: false }));
+const h = vi.hoisted(() => ({ demo: false, membership: async (): Promise<unknown> => ({ ok: false }) }));
+vi.mock('@/shop/gymApi', () => ({ apiMembership: () => h.membership() }));
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ demo: h.demo }) } }));
 // The gym store saves to the phone: an in-memory stand-in.
 vi.mock('@react-native-async-storage/async-storage', () => {
@@ -29,10 +30,12 @@ import { useGymShop } from '@/shop/gymStore';
 import {
   VERIFIED_NOTE,
   closeVerifiedNote,
+  readVerifiedUnsure,
   resetVerifiedNoteForTests,
   seeVerifiedMembership,
   showVerifiedNote,
   useVerifiedNote,
+  verifiedLine,
 } from '@/shop/verifiedNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -64,7 +67,7 @@ describe('the words', () => {
   });
   it('the card draws the line with the gym name and the two links with their testIDs', () => {
     const card = read('shop/VerifiedNoteCard.tsx');
-    expect(card).toContain('{VERIFIED_NOTE.line(gymName)}');
+    expect(card).toContain('{verifiedLine(gymName, unsure)}');
     expect(card).toContain('testID="workout-verified-note"');
     expect(card).toContain('testID="workout-verified-see"');
     expect(card).toContain('testID="workout-verified-close"');
@@ -125,5 +128,37 @@ describe('the Workout tab', () => {
     const line = tab.slice(at, tab.indexOf(';', at));
     expect(line).not.toContain('restNoticesToday');
     expect(line).not.toContain('noticeClosed');
+  });
+});
+
+describe('J4: two members with one phone number', () => {
+  const link = { gymId: 'g', gymName: 'Iron Den', memberId: 'm1', memberKey: 'k', joinCode: 'AAA111', name: 'Priya' };
+  beforeEach(() => {
+    useGymShop.setState({ link: link as never });
+    useVerifiedNote.setState({ gymName: 'Iron Den', unsure: null });
+  });
+  const line = (): string => verifiedLine('Iron Den', useVerifiedNote.getState().unsure);
+  it('the card says what the Gym tab says, and who can help', async () => {
+    h.membership = async () => ({ ok: true, data: { ok: false, problem: 'SHARED_NUMBER', gymName: 'Iron Den' } });
+    await readVerifiedUnsure();
+    expect(line()).toBe(VERIFIED_NOTE.shared('Iron Den'));
+  });
+  it('another name on the gym list', async () => {
+    h.membership = async () => ({ ok: true, data: { ok: false, problem: 'NAME_MISMATCH', gymName: 'Iron Den' } });
+    await readVerifiedUnsure();
+    expect(line()).toBe(VERIFIED_NOTE.otherName('Iron Den'));
+  });
+  it('negative: a clear yes, any other answer, no answer or an error keep "verified"', async () => {
+    h.membership = async () => ({ ok: true, data: { ok: true } });
+    await readVerifiedUnsure();
+    h.membership = async () => ({ ok: true, data: { ok: false, problem: 'NO_PHONE', gymName: 'Iron Den' } });
+    await readVerifiedUnsure();
+    h.membership = async () => ({ ok: false, error: { kind: 'offline' } });
+    await readVerifiedUnsure();
+    h.membership = async () => {
+      throw new Error('down');
+    };
+    await readVerifiedUnsure();
+    expect(line()).toBe('Your Iron Den membership is verified.');
   });
 });

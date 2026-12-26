@@ -48,6 +48,7 @@ import {
   dropHeldJoin,
   holdSwitch,
   joinedPageClosed,
+  keepTryingShown,
   letGoIfGone,
   keptProof,
   keptProofEnds,
@@ -67,6 +68,7 @@ import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { openInvite, OPEN_READ_MS, verifiedMeanwhile } from './inviteLanding';
+import { useBackOnline } from './useBackOnline';
 import { readKeptMembership } from './membershipKept';
 import { showVerifiedNote, useVerifiedNote, verifiedShown } from './verifiedNote';
 import { shownNumber } from './verifyMembership';
@@ -155,6 +157,8 @@ export function InviteScreen() {
   useEffect(() => {
     void ask();
   }, [ask]);
+  // B13: the gym could not be asked with no internet: it is asked again by itself when the internet is back.
+  useBackOnline(look.state === 'failed' ? look.words : null, () => void ask());
 
   // The name the gym's desk sees: the member's own, from the gym they are in or the profile.
   useEffect(() => {
@@ -374,6 +378,8 @@ export function InviteScreen() {
       // F475: off the "no longer joined" card: the phone lets that gym go, as "Skip for now" does.
       if (mine && !redrawn) letGoIfGone();
       if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+      // R-1140: the join is finished and only the link is owed: it ends here as with Back, and the tries go on.
+      if (mine && !redrawn && keepTryingShown()) clearJoined();
     };
   }, [code]);
 

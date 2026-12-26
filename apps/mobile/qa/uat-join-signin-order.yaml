@@ -1,0 +1,159 @@
+# The join faults F370, J1 and J3 (26 Dec 2026, card R-1298): what a new or returning member sees right after the sign-in.
+# The test build's sign-in works in the real order (mettleup://qa-google?...&then=): the app knows the account at once, and
+# 3 seconds later the answer comes. Before the repair the setup questions started in these 3 seconds. One case for each call:
+#  STEP=back   a returning member with a saved gym: "Welcome back" (before: the setup questions, for good).
+#  STEP=fail   the workouts did not come: "Try again" and "Continue without waiting", which goes on (before: never shown).
+#  STEP=other  "Not your gym? Other ways to start" on the join page: "Join your gym" opens, and "Continue without a gym"
+#              goes on to the setup questions (before: the questions came with no way to choose).
+#  STEP=noname a sign-in that gives no name, then "Verify later": the name is asked, and nothing says "You joined"
+#              (before: "You joined . We could not finish setting up the app").
+# Run by part u1140 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM).
+# Pictures rel-r1298-*. No server is asked but the gym's name for its code. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back"
+- runFlow:
+    when:
+      true: ${STEP == 'fail'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=fail"
+- runFlow:
+    when:
+      true: ${STEP == 'other'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=new"
+- runFlow:
+    when:
+      true: ${STEP == 'noname'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&then=new"
+- runFlow:
+    when:
+      true: ${STEP == 'other' || STEP == 'noname'}
+    commands:
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the title at the top, as the gym's name arrives
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      # in-view: the title at the top of the page that comes after the sign-in
+      - extendedWaitUntil:
+          visible: "^Welcome back, Priya$"
+          timeout: 30000
+      - assertVisible: "^Your 12 workouts are back on this phone[.].*"
+      - takeScreenshot: rel-r1298-01-welcome-back
+- runFlow:
+    when:
+      true: ${STEP == 'fail'}
+    commands:
+      # A pause of 3 seconds is the made-up wait; then the link stands under the buttons.
+      # in-view: the line and the link stand in the pinned lower part of the sign-in page
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first-continue"
+          timeout: 30000
+      # in-view: it stands right above the button in the same lower part
+      - assertVisible: "^You are signed in[.] We could not check for saved workouts yet[.] Try again[.]$"
+      # in-view: it stands right under the link, in the same lower part
+      - assertVisible: "^If you have saved workouts, they come in by themselves when your connection is better[.]$"
+      - takeScreenshot: rel-r1298-02-try-again
+      # in-view: seen a moment ago, on the picture
+      - tapOn:
+          id: "sign-first-continue"
+      # in-view: the question at the top of the units step
+      - extendedWaitUntil:
+          visible: "^Kilograms or pounds[?]$"
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'other' || STEP == 'noname'}
+    commands:
+      # in-view: the join form opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 45000
+- runFlow:
+    when:
+      true: ${STEP == 'other'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-other-ways"
+      - tapOn:
+          id: "join-quiet-other-ways"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: "^Join your gym$"
+          timeout: 15000
+      - takeScreenshot: rel-r1298-03-other-ways
+      # Back: her gym's join page again; then the same link one more time.
+      # in-view: the Back row is the first line of the page
+      - tapOn:
+          id: "welcome-gym-back"
+      # in-view: the join form opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 30000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-other-ways"
+      - tapOn:
+          id: "join-quiet-other-ways"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: "^Join your gym$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "welcome-gym-none"
+      - takeScreenshot: rel-r1298-04-without-a-gym
+      - tapOn:
+          id: "welcome-gym-none"
+      # in-view: the question at the top of the units step
+      - extendedWaitUntil:
+          visible: "^Kilograms or pounds[?]$"
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'noname'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - tapOn:
+          id: "join-quiet-later"
+      # in-view: the title at the top of the first setup step
+      - extendedWaitUntil:
+          visible: "^Welcome to MettleUp$"
+          timeout: 30000
+      - assertNotVisible: ".*You joined.*"
+      - takeScreenshot: rel-r1298-05-name-asked

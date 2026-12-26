@@ -32,12 +32,13 @@ import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
-import { checkStatus, startCheck } from '@/shop/findGymApi';
+import { afterFailedSearch, checkStatus, dropLooseProof, proofForSearch, startCheck } from '@/shop/findGymApi';
 import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
 import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
@@ -151,6 +152,7 @@ export function WelcomePhone({
   const [phone, setPhone] = useState('');
   const [name, setName] = useState(() => firstNameOf(initialName));
   const [error, setError] = useState<string | null>(null);
+  useBackOnline(error, () => setError(null)); // B13
   // The 18+ words are drawn under the 18+ box, not by the button a screen below it.
   const [tickError, setTickError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -253,10 +255,13 @@ export function WelcomePhone({
     setStep({ kind: 'checking' });
     const a = await findMe(proof, first);
     if (!a.ok) {
+      // M1: her WhatsApp arrived and only the search failed: the proof waits for her next tap (goOnce).
+      afterFailedSearch(proof, mobile10(typedPhone.current), a.problem);
       setError(signInFindWords(a.problem));
       setStep({ kind: 'form' });
       return;
     }
+    dropLooseProof(proof);
     setError(null);
     const found = straightInMatch(a.matches);
     // R-917 A5: never straight into a gym other than the one whose code waits; the member's tap decides.
@@ -307,6 +312,13 @@ export function WelcomePhone({
           return;
         }
         setStep(stand.length > 0 ? { kind: 'found', matches: stand, proof: null } : { kind: 'none' });
+        return;
+      }
+      const kept = proofForSearch(mobile);
+      if (kept) {
+        await backUp(kept, first);
+        if (backupOnly) return onSetUp(name.trim());
+        await search(kept, first);
         return;
       }
       setOpens(true);

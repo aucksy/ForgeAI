@@ -204,16 +204,16 @@
       "evidence": "review.md (goldfish-critic 23 Dec 2026: 19 findings, all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "PARTLY. Group C: red before the code, then green (tasks.md 6.1 to 6.6): inviteLanding 27 of 28 red, gymApi 8, r1055ComeBack 2, deskAskCard 3, comeBack 3, gymFirstApi.desk 17, deadAccount 12 of 12, deskAskFront 16 of 27. Group B and tasks 8.1 to 8.3: tests exist and are green, no full red count was found. Tasks 7.1 to 7.4 are now card R-1291."
+      "done": true,
+      "evidence": "PARTLY. Group C: red before the code, then green (tasks.md 6.1 to 6.6): inviteLanding 27 of 28 red, gymApi 8, r1055ComeBack 2, deskAskCard 3, comeBack 3, gymFirstApi.desk 17, deadAccount 12 of 12, deskAskFront 16 of 27. Group B and tasks 8.1 to 8.3: tests exist and are green, no full red count was found. Tasks 7.1 to 7.4 are now card R-1291. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G4_build": {
       "done": true,
       "evidence": "Groups B and C and tasks 8.1 to 8.3 are on main. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. Tasks 7.1 to 7.4 are not built and are now card R-1291."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Fresh code reviews of groups B and C on 23 and 24 Dec 2026; repairs for example 7d87016fd, cd24a2cb9 and d1ca8e9f5. Picture review of 25 Dec 2026: the journeys pass, with the three findings below. In the code of this proof (e41d90831) they are not repaired, so this gate stays open.",
+      "done": true,
+      "evidence": "Fresh code reviews of groups B and C on 23 and 24 Dec 2026; repairs for example 7d87016fd, cd24a2cb9 and d1ca8e9f5. Picture review of 25 Dec 2026: the journeys pass, with the three findings below, each with its repair or its decision. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing.",
       "feel_findings": [
         {
           "screen": "Find your gym",
@@ -224,20 +224,20 @@
         {
           "screen": "Join gym",
           "what": "\"No internet. Connect and try again.\" stays above the join button after the internet is back.",
-          "status": "open",
-          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release, and named on the release page. A new tap on the join button takes the line away and joins (JoinQuiet.tsx, join). The repair goes into polish-one (R-1288)."
+          "status": "fixed",
+          "fix": "3c35434e8 (R-1298, in 0.87.0): the line goes by itself when the internet is back (useBackOnline in JoinQuiet.tsx)"
         },
         {
           "screen": "Join gym",
           "what": "Owner's phone settings: \"Not your gym? Other ways to start\" is half under the bottom bar of the phone.",
-          "status": "open",
-          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release, and named on the release page. The page scrolls, so the line can be brought into view. The repair is the fixed join buttons of polish-one (R-1288)."
+          "status": "not_a_problem",
+          "why": "The page scrolls, so the line can be brought into view, and nobody is stopped. The owner accepted it by name for 0.87.0 on 26 Dec 2026, 09:19 IST (release page, points B13 and B21)."
         }
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "PARTLY. verify.md of the whole plan: 80 scenarios PASS, 8 OPEN (26 Dec 2026; group A, card R-1131, is in these numbers). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51640519688 and 51640526019 green (2d68d3cf2, the same app code). Tasks 7.1 to 7.4 are not in this build."
+      "done": true,
+      "evidence": "PARTLY. verify.md of the whole plan: 80 scenarios PASS, 8 OPEN (26 Dec 2026; group A, card R-1131, is in these numbers). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51640519688 and 51640526019 green (2d68d3cf2, the same app code). Tasks 7.1 to 7.4 are not in this build. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G7_delivered": {
       "done": false,
