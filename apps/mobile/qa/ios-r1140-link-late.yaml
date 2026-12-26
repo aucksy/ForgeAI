@@ -86,6 +86,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "9876500183"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "9876500183"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml): JoinQuiet puts a
 # "Done" bar over it (testID join-quiet-done, iPhone only). Android closes its keyboard as before (it is open here, so
 # this is not Android's Back).
