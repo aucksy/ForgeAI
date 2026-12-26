@@ -319,7 +319,8 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
 
 # curls whose hand or trunk does not stay as in a standing curl (26 Dec 2026, recipe "check": {"curl": name}); limits set before measuring. top = hand over the shoulder joint, fwd / side = the elbow moves
 # at most, out = elbow out from the shoulder joint, arc = the distance that must not change ("reach_" = in space), upright = upper arm off upright at the start (deg, at most), across = hand past the middle of the body at the top (m, at least)
-CURL_KINDS = {"cross": dict(top=(-.20, .02), fwd=.12, side=.05, out=(-.04, .09), arc="reach_", across=0.)}
+CURL_KINDS = {"cross": dict(top=(-.20, .02), fwd=.12, side=.05, out=(-.04, .09), arc="reach_", across=0.),
+              "incline": dict(fwd=.05, upright=8)}
 
 
 def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR", reach=.008, kind=None):
@@ -339,7 +340,8 @@ def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="L
                 ("hand stays on its arc round the elbow, distance changes (m)", span(q["arc"]), span(q["arc"]) < reach), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)] + \
-           ([("hand past the middle of the body at the top, least (m)", x, x > q["across"]) for x in [min(max(r["hand_past_" + a] for r in rows) for a in s)]] if "across" in q else [])
+           ([("hand past the middle of the body at the top, least (m)", x, x > q["across"]) for x in [min(max(r["hand_past_" + a] for r in rows) for a in s)]] if "across" in q else []) + \
+           ([("upper arms hang upright at the start, off by (deg)", x, x < q["upright"]) for x in [max(float(np.degrees(np.arctan2(abs(rows[start]["el_fwd_" + a]), -rows[start]["el_up_" + a]))) for a in s)]] if "upright" in q else [])
 
 
 def seat_frame(P, part, things, weights):
@@ -348,6 +350,9 @@ def seat_frame(P, part, things, weights):
     r = {}; body = part["trunk"] | part["leg"]; far = 9.; near = 9.; W = np.concatenate([weight_points(np.asarray(m, float)) for m in weights]); arms = part["arm"] | part["hand"]
     for _, role, M, s in things:
         q = box(P, M, s); near = min(near, float(box(W, M, s).min())); r["arm_bench"] = min(r.get("arm_bench", 9.), float(q[arms].min()))
+        if role == "back":   # a leaning pad (26 Dec 2026): both halves of the trunk on it, the head just off it, its angle
+            y = ((P - np.asarray(M, float)[:3, 3]) @ np.asarray(M, float)[:3, :3])[:, 1]; t = part["trunk"] & (q < .10); m = (y[t].min() + y[t].max()) / 2
+            r["back_up"], r["back_low"] = (float(q[t & h].min()) for h in (y >= m, y < m)); r["head_back"] = float(q[part["head"]].min()); r["back_deg"] = float(abs(np.degrees(np.arctan2(M[2, 1], M[1, 1]))))
         if role in ("seat", "back"): r["on_" + role] = float(q[body if role == "seat" else part["trunk"]].min())
         elif role == "chest":   # lies on it face down (26 Dec 2026): chest = the half of the pad toward the head (its own -y), belly = the other half
             y = ((P - np.asarray(M, float)[:3, 3]) @ np.asarray(M, float)[:3, :3])[:, 1]; r["on_chest"], r["on_belly"] = (float(q[part["trunk"] & h].min()) for h in (y < 0, y >= 0)); r["head_pad"] = float(q[part["head"]].min()); r["leg_pad"] = float(q[part["leg"]].min())
@@ -360,7 +365,9 @@ def seat_checks(rows):
     """limits as for the other seated clips, set before measuring"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4))
     return [(f"body on the {n}, least / most (m)", two(k), -.012 < mn(k) and mx(k) < .002) for k, n in (("on_seat", "seat"), ("on_back", "back pad"), ("on_chest", "pad: chest"), ("on_belly", "pad: belly"), ("leg_pad", "pad: thighs")) if k in rows[0] and (k != "leg_pad" or mn(k) < 0)] + \
-           [("body to the bench's frame, nearest (m)", mn("body_frame"), mn("body_frame") > .01), ("dumbbells to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("arms and hands to the bench, nearest (m)", mn("arm_bench"), mn("arm_bench") > .005)]
+           [("body to the bench's frame, nearest (m)", mn("body_frame"), mn("body_frame") > .01), ("dumbbells to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("arms and hands to the bench, nearest (m)", mn("arm_bench"), mn("arm_bench") > .005)] + \
+           ([("upper back on the pad, least / most (m)", two("back_up"), -.012 < mn("back_up") and mx("back_up") < .002), ("lower back and hips on the pad, least / most (m)", two("back_low"), -.012 < mn("back_low") and mx("back_low") < .002),
+             ("skin of the head to the pad (hair between), least / most (m)", two("head_back"), .002 < mn("head_back") and mx("head_back") < .012), ("back pad, degrees from level", mx("back_deg"), 42 <= mn("back_deg") and mx("back_deg") <= 48)] if "back_up" in rows[0] else [])
 
 
 def post_frame(P, posts, hand, fingers, body, weights):
