@@ -126,7 +126,7 @@
   },
   "G4_build": {
    "done": true,
-   "evidence": "Whole run 51995607016 on 9df1ee97c (27 Dec 2026), joined with the next panel: all green: 4,711 panel unit tests, all server and database tests, 1,141 browser tests"
+   "evidence": "Whole run 52004121133 on 0b790e1f8 (27 Dec 2026, 02:31), joined with the next panel and main's tested code: all green: 4,711 panel unit tests, 831 + 573 server tests, 169 database test files, 1,141 browser tests"
   },
   "G5_review": {
    "done": true,
@@ -153,8 +153,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/checkin-by-location/verify-panel.md, a fresh helper on 27 Dec 2026: 35 of 37 cases of the gym panel and the server PASS; 1 is the app's part, 1 can only be seen after the deploy (the desk camera). The app's own cases are in the card of the app"
   },
   "G7_delivered": {
    "done": false,
