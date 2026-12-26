@@ -45,3 +45,23 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "${FIND}"
     timeout: 15000
+# TF-455: Android can put two pop-ups of the app in one closed bundle. Each one is then one short line, and a tap on it
+# only opens the app, not the page of that pop-up. One pull down on the line opens the bundle, as a member does it.
+- runFlow:
+    when:
+      visible:
+        id: "com.android.systemui:id/notification_text"
+        text: "${FIND}"
+    commands:
+      - swipe:
+          from:
+            id: "com.android.systemui:id/notification_text"
+            text: "${FIND}"
+          direction: DOWN
+          duration: 700
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # in-view: the bundle just opened at the same place
+      - extendedWaitUntil:
+          visible: "${FIND}"
+          timeout: 10000
