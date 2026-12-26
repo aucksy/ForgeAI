@@ -166,6 +166,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
       'pending-checkin-by-location',
+      // family-discount (F314): waits only for its own panel deploy.
+      'pending-family-discount',
       // R-1065: the dues an import adds; waits for its own panel deploy.
       'pending-import-dues',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.

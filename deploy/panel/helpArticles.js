@@ -37,18 +37,13 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {
-    // R-1202: its own article, so that it can wait for its deploy without hiding the settings article.
+    // Two short facts in one article (R-1209), because the library is full: an update of the admin app, and unsaved gym timings (both R-1202).
     id: 'admin-app-was-updated',
     who: 'owner',
-    title: 'MettleUp was updated while the admin app was open',
-    text: 'When we update MettleUp while the admin app is open, a line at the top says so. Save your work, then tap the button in that line.',
-  },
-  {
-    // R-1202: the same, for the gym timings article.
-    id: 'gym-timings-not-saved-yet',
-    who: 'owner',
-    title: 'Gym timings that are not saved yet',
-    text: 'Until you save changed gym timings, members still see the old times.',
+    title: 'MettleUp was updated, or gym timings are not saved yet',
+    text:
+      'When we update MettleUp while the admin app is open, a line at the top says so. Save your work, then tap the button in that line. ' +
+      'Until you save changed gym timings, members still see the old times.',
   },
   {
     // Two short rules in one article (R-1208), because their own pages have no words left: the pause rule (R-1201), and R-1201 part B (check-in-at-the-desk has all of its words).
@@ -289,6 +284,17 @@ export const ALL_HELP_ARTICLES = [
       'To stop selling a plan without deleting it, tap "Edit" and set "For sale?" to "Not for sale". ' +
       'A "PT plan" is for personal training, with a number of classes and an optional trainer.',
     screens: ['apps/dashboard/src/crm/ui/screens/Plans.tsx'],
+  },
+  {
+    id: 'family-discount',
+    who: 'owner',
+    title: 'Give a family discount',
+    text:
+      'Open Plans. Under your plans, "Family discount" sets one discount for families: a percent or an amount in rupees. ' +
+      'When you sell or renew a gym plan, tap "Family discount" on the Payment step and pick the family member who is on your list. ' +
+      'It is not taken off the joining fee or a PT plan. ' +
+      'For a request from the app, "Approve" uses the plan price. For a family discount, sell with "Renew" instead, and the request closes by itself. ' +
+      'To end the discount, pick "Off" on Plans.',
   },
   {
     id: 'send-messages-to-members',

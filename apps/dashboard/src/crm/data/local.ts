@@ -446,7 +446,7 @@ export class LocalCrmData implements CrmData {
       const done = input.requestId ? db.memberships.find((m) => m.requestId === input.requestId) : undefined;
       if (done) {
         const paid = db.payments.find((p) => p.membershipId === done.id && p.requestId === input.requestId) ?? null;
-        if (done.planId !== input.planId || done.priceP !== input.priceP || (paid?.amountP ?? 0) !== input.collectNowP) {
+        if (done.planId !== input.planId || done.priceP !== input.priceP || (paid?.amountP ?? 0) !== input.collectNowP || (done.familyWith ?? null) !== (input.familyWith ?? null)) {
           throw new Error(alreadySavedWords(paid?.receiptNo ?? null));
         }
         return { membership: { ...done }, payment: paid ? { ...paid } : null };
@@ -504,6 +504,8 @@ export class LocalCrmData implements CrmData {
         ...(input.requestId ? { requestId: input.requestId } : {}),
         // R-893: only when given, so a sale from anywhere else is exactly what it always was.
         ...(input.discountReason ? { discountReason: input.discountReason.trim().slice(0, 60) } : {}),
+        // F314: who the family discount is for: only with a discount, and never the buyer.
+        ...(input.familyWith && input.familyWith !== input.memberId && input.priceP < listPriceP ? { familyWith: input.familyWith } : {}),
         ...(input.dueOn && input.priceP + input.joiningFeeP - input.collectNowP > 0 ? { dueOn: input.dueOn, dueSetBy: input.soldBy, dueSetByName: input.soldByName ?? null, dueSetAt: ts, dueMoves: 0 } : {}),
         // PT snapshot, like the name and price: editing the plan later never changes this pack.
         // A gym plan gets no PT fields at all, so its row is exactly what it always was.
