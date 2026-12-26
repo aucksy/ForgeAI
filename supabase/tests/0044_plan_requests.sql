@@ -107,6 +107,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t44_is('4roster',
     (select string_agg(distinct roster_id, ',') from public.gym_plan_requests where gym_id = gid), 'm-asha');
 
+  -- The pause was asked first. One transaction has one clock, so both rows had the same time and their order was luck.
+  update public.gym_plan_requests set created_at = created_at - interval '1 second' where gym_id = gid and kind = 'freeze';
+
   -- 5. The desk sees both, with the member's name; the other gym's key sees none of them.
   r := public.owner_plan_requests(ks);
   checks := checks + 1; fails := fails || pg_temp.t44_is('5n', jsonb_array_length(r)::text, '2');
