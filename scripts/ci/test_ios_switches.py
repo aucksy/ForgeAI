@@ -5,6 +5,7 @@ Spec "Each phone's app key covers everything that builds that app" (a trial swit
 """
 import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
