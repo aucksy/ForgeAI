@@ -292,14 +292,15 @@ def needs_js(files):
 
 
 # His yes, 26 Dec 2026 (question 17): two big tests stopped (runs 51862726031 and 51870917962) because parts of the gym
-# panel did not fit together. What the panel's typecheck reads: its tsconfig files take src, test and the config files;
-# the browser tests (e2e, e2e-live) are not in it.
-PANEL = re.compile(r"^(?:apps/dashboard/(?!e2e(?:-live)?/).+\.(?:[cm]?tsx?|[cm]?js|json)|packages/.+\.(?:[cm]?tsx?|[cm]?js|json)"
-                   r"|deploy/panel/[^/]+\.js|package(?:-lock)?\.json)$")
+# panel did not fit together. What the panel's typecheck and unit tests read: src, test, the pages and the config files,
+# and the worker's files; of the browser tests (e2e, e2e-live) only the shared support file. A database or phone file
+# that one of its unit tests reads does not start them here: the big check does that.
+PANEL = re.compile(r"^(?:apps/dashboard/(?!e2e(?:-live)?/).+\.(?:[cm]?tsx?|[cm]?js|json|html)|apps/dashboard/e2e/support\.mjs"
+                   r"|packages/.+\.(?:[cm]?tsx?|[cm]?js|json)|deploy/panel/[^/]+\.(?:js|d\.ts|jsonc)|package(?:-lock)?\.json)$")
 
 
 def needs_panel(files):
-    """PURE. True when these changed (also removed or renamed) files can break the typecheck of the gym panel."""
+    """PURE. True when these changed (also removed or renamed) files can break the gym panel's typecheck or unit tests."""
     return any(PANEL.match(f) for f in files)
 
 

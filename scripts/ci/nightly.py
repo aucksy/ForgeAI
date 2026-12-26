@@ -13,10 +13,12 @@ tests run every night on main, so a test broken by an app change shows up the ne
           journeys follow the same two rules here. The iPhone whole run already runs daily by itself (ios.yml,
           03:17 UTC = 08:47 IST) and is not started here,
             - the iPhone tests that the whole iPhone run leaves out (IOS_NIGHT, R-1099 D7), one run per line.
-          Nothing starts while a newer version that holds main is in its own whole round (newer_in_test).
+          A phone waits while a newer version that holds main is in its own whole round on that phone
+          (newer_in_test), but never two nights in a row (had_a_night). The journeys and the iPhone sets never wait.
   report  (a step of .github/workflows/red-flows.yml, 02:30 UTC = 08:00 IST): one table in that run's summary with
           the newest whole run on main of each of the four, its result, commit and start time (IST). The step (and so
-          the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list.
+          the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list. It also
+          turns red when a phone had no finished night on main for 2 days.
           Under the table: what is not working on main, in plain words (R-1099 D13, not_working.py), ready before
           the owner asks for a release.
 
@@ -95,17 +97,30 @@ def journeys_decision(runs, sha):
     return True, "started"
 
 
-def newer_in_test(runs, sha, contains):
-    """PURE. The running whole phone round of a newer version that holds `sha` (a landing, or the full round of a
-    release), or None. That round tests all of main's code and more, so the night waits: on 26 Dec 2026 it started two
-    times on the old main, took 14 machines and stood before the release (owner's words of 08:41 that day: a rule may
+def newer_in_test(runs, sha, contains, lane):
+    """PURE. The running whole round on this phone of a newer version that holds `sha` (a landing, or the full round of
+    a release), or None. That round tests all of main's code and more, so this phone's night waits: on 26 Dec 2026 the
+    night started on the old main and took 14 machines from the release (owner's words of 08:41 that day: a rule may
     change for speed when the quality stays the same). contains(a, b) = a is b or an ancestor of b."""
     import qa_dispatch as qd
     for r in runs:
-        if (lane_of(r) in ("default", "owner") and r.get("status") in qd.RUNNING and r.get("head_sha") != sha
+        if (lane_of(r) == lane and r.get("status") in qd.RUNNING and r.get("head_sha") != sha
                 and contains(sha, r.get("head_sha"))):
             return r
     return None
+
+
+def last_night(runs, lane):
+    """PURE. The start (UTC) of the newest finished whole run of this phone, or None. A stopped run is no night."""
+    done = [r["created_at"] for r in runs if lane_of(r) == lane and r.get("status") == "completed"
+            and r.get("conclusion") not in ("cancelled", "skipped") and r.get("created_at")]
+    return dt.datetime.strptime(max(done), "%Y-%m-%dT%H:%M:%SZ") if done else None
+
+
+def had_a_night(runs, lane, now, hours):
+    """PURE. True when this phone's newest finished whole run on the branch is not older than `hours`."""
+    last = last_night(runs, lane)
+    return last is not None and now - last <= dt.timedelta(hours=hours)
 
 
 def night_title(only):
@@ -136,8 +151,9 @@ def ist(stamp):
     return f"{t.day} {t.strftime('%b %H:%M')} IST"
 
 
-def report_rows(runs, head):
-    """PURE. (markdown lines, any_red) for the newest run of each lane. `head` = the branch's head commit now."""
+def report_rows(runs, head, now=None):
+    """PURE. (markdown lines, any_red) for the newest run of each lane. `head` = the branch's head commit now. With
+    `now` (UTC) a phone without a finished night for 2 days is red too."""
     lines = ["| Test | Result | Commit | Started | Run |", "|---|---|---|---|---|"]
     red = False
     rows = [(name, newest(runs, lane)) for lane, name, _ in LANES]
@@ -162,6 +178,13 @@ def report_rows(runs, head):
         lines += ["", "A red run on main needs its row in docs/qa/test-faults.jsonl before the next release "
                       "(`python3 scripts/ci/test_faults.py scan` prints it ready to fill; the iPhone run is not in "
                       "that log). Fix the test or the app on main; the next night tests it again."]
+    for lane, name, _ in LANES[:2]:
+        if now and not had_a_night(runs, lane, now, 48):
+            last = last_night(runs, lane)
+            when = f"the last one: {ist(last.strftime('%Y-%m-%dT%H:%M:%SZ'))}" if last else "none found"
+            lines += ["", f"**{name}: no finished night for 2 days ({when}).** Look at why the night did not start "
+                          "or was stopped (runs of 'Nightly release tests')."]
+            red = True
     return lines, red
 
 
@@ -185,25 +208,30 @@ def _summary(lines):
             f.write("\n".join(lines) + "\n")
 
 
-def start(ref):
+def start(ref, now=None):
     import qa_dispatch as qd
+    now = now or dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     pg = _setup()
     head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(ref, safe='')}")["sha"]
     out = [f"## Nightly release tests started on {ref} ({head[:9]}) (R-1044)", ""]
+    newer = {}
     try:
-        got = pg.api(f"/repos/{pg.REPO}/actions/workflows/qa-device.yml/runs?per_page=100").get("workflow_runs", [])
-        newer = newer_in_test(got, head, pg.is_ancestor)
+        phones = f"/repos/{pg.REPO}/actions/workflows/qa-device.yml/runs?"
+        got = pg.api(phones + "per_page=100").get("workflow_runs", [])
+        nights = pg.api(phones + f"branch={urllib.parse.quote(ref, safe='')}&per_page=60").get("workflow_runs", [])
+        for profile in ("default", "owner"):
+            if had_a_night(nights, profile, now, 30):  # last night's run, so this is the first night it waits
+                newer[profile] = newer_in_test(got, head, pg.is_ancestor, profile)
     except Exception as e:  # noqa: BLE001 not readable = the night runs, as before
         print(f"could not look for a newer version in test ({e}); the night runs")
-        newer = None
-    if newer:
-        out.append(f"- Nothing started: {newer.get('head_branch')} ({newer['head_sha'][:9]}) holds this commit and is in "
-                   f"its whole round now (run {newer['id']}). When it does not land, the next night tests {ref}.")
-        print("\n".join(out))
-        _summary(out)
-        return 0
+        newer = {}
     bad = False
     for profile in ("default", "owner"):
+        r = newer.get(profile)
+        if r:
+            out.append(f"- Whole phone run, profile {profile}: skipped: {r.get('head_branch')} ({r['head_sha'][:9]}) holds "
+                       f"this commit and is in its whole round now (run {r['id']}). The next night does not wait.")
+            continue
         try:
             rc = qd.main(["--ref", ref, "--profile", profile, "--nightly"])
         except Exception as e:  # noqa: BLE001 one phone's error must not stop the other runs
@@ -256,7 +284,7 @@ def report(ref):
     runs = []
     for wf in sorted({w for _, _, w in LANES}):
         runs += pg.api(f"/repos/{pg.REPO}/actions/workflows/{wf}/runs?branch={b}&per_page=60").get("workflow_runs", [])
-    lines, red = report_rows(runs, head)
+    lines, red = report_rows(runs, head, dt.datetime.now(dt.timezone.utc).replace(tzinfo=None))
     out = [f"## Last night's release tests on {ref} (R-1044)", ""] + lines + not_working_lines(head, pg)
     print("\n".join(out))
     _summary(out)

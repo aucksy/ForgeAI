@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_quick_check.py'
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -237,7 +238,8 @@ class Cloud(unittest.TestCase):
     def test_the_panel_typecheck_runs_only_for_what_it_reads(self):
         for f in ("apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx", "apps/dashboard/test/crm/a.test.ts",
                   "apps/dashboard/tsconfig.app.json", "packages/theme/src/index.ts", "deploy/panel/gymPage.js",
-                  "package-lock.json"):
+                  "package-lock.json", "deploy/panel/gymPage.d.ts", "deploy/panel/wrangler.jsonc",
+                  "apps/dashboard/public/join.html", "apps/dashboard/e2e/support.mjs"):
             self.assertTrue(pf.needs_panel(["docs/x.md", f]), f)
         self.assertFalse(pf.needs_panel(["apps/dashboard/e2e/a.spec.ts", "apps/dashboard/e2e-live/b.mjs", "docs/a.json",
                                          "apps/dashboard/README.md", "apps/mobile/src/a.ts", "scripts/ci/test_a.py",
@@ -393,6 +395,33 @@ class Command(unittest.TestCase):
         long = qc.failed_part("the push is stopped\n" + "x\n" * 200 + "##[error]Process completed")
         self.assertTrue(long.endswith("(81 more lines are in the run's log)"), long[-60:])
         self.assertIn("npm broke", qc.failed_part("npm broke\n##[error]exit 1\nPost job"))
+
+    def test_a_red_panel_check_is_shown_with_the_red_quick_checks(self):
+        end = "\n##[error]Process completed with exit code 1."
+        got = qc.failed_part("src/a.ts(3,1): error TS2322" + end + "\nFAIL test/crm/a.test.ts" + end
+                             + "\nthe push is stopped\n- Words" + end + "\nPost job")
+        for part in ("error TS2322", "FAIL test/crm/a.test.ts", "- Words"):
+            self.assertIn(part, got)
+        self.assertNotIn("Post job", got)
+        self.assertNotIn("ok quick", qc.failed_part("error TS1" + end + "\nok quick" ))
+        both = qc.failed_part("error TS1" + end + "\nFAIL test/b.test.ts" + end + "\nok quick")
+        self.assertIn("error TS1", both)
+        self.assertIn("FAIL test/b.test.ts", both)
+
+    def test_the_command_waits_longer_than_the_job_may_take(self):
+        with open(os.path.join(ROOT, *qc.WORKFLOW.split("/")), encoding="utf-8") as f:
+            limit = int(re.search(r"timeout-minutes: (\d+)", f.read()).group(1))
+        self.assertGreater(qc.GIVE_UP, (limit + 1) * 60)
+
+    def test_the_panel_steps_run_only_for_a_panel_change_and_never_hide_the_quick_checks(self):
+        import yaml
+        with open(os.path.join(ROOT, *qc.WORKFLOW.split("/")), encoding="utf-8") as f:
+            steps = {s.get("name"): s for s in yaml.safe_load(f)["jobs"]["quick"]["steps"]}
+        for name in ("Install JS dependencies", "Typecheck (gym panel)", "Unit tests (gym panel)"):
+            self.assertIn("steps.range.outputs.panel == 'true'", steps[name]["if"], name)
+        for name in ("Unit tests (gym panel)", "The quick checks"):
+            self.assertIn("!cancelled()", steps[name]["if"], name)
+        self.assertFalse([n for n, s in steps.items() if s.get("continue-on-error")])
 
 
 class UploadLog(unittest.TestCase):
