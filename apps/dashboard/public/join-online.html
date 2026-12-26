@@ -1101,15 +1101,15 @@
       return;
     }
     // R-1325: nothing to pick here (no plan, no free trial): say so before they type and verify.
-    // A send whose answer got lost (R-946) keeps its form, so it can go again.
-    if (!(gym.plans || []).length && !gym.trial && !S.onceAct) { forgetPerson(); save(); only('closed'); drawWords(); return; }
+    if (!(gym.plans || []).length && !gym.trial) { forgetPerson(); save(); only('closed'); drawWords(); return; }
     only('form');
     drawWords();
     var step = S.step === 'P' || S.step === 2 || S.step === 3 ? S.step : 1;
     if (step !== 1 && !proofOk()) step = 1;
     if ((step === 'P' || step === 3) && !picked()) step = 2;
     goStep(step, false);
-    if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) {
+    // R-1325: and up to 5 minutes after the end of the code: check() then asks one more time.
+    if (!proofOk() && S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
       // still waiting after a reload means they came back: "Verifying your number…", never the send look again.
       if (S.waState === 'waiting') waCameBack();
@@ -1246,7 +1246,7 @@
     if (!partOk('first')) { say('first-err', 'BAD_FIRST'); bad = true; }
     if (!partOk('last')) { say('last-err', 'BAD_LAST'); bad = true; }
     if (!/^[6-9]\d{9}$/.test(digitsOf($('phone').value))) { say('phone-err', 'BAD_PHONE'); bad = true; }
-    else if (!proofOk()) { drawVerify(); say('phone-err', 'NEED_CHECK'); bad = true; }
+    else if (!proofOk()) { drawVerify(); say('phone-err', S.proof ? 'PROOF_AGAIN' : 'NEED_CHECK'); bad = true; } // R-1325: "again" when it had worked and is too old now
     if (bad) { (!partOk('first') ? $('first') : !partOk('last') ? $('last') : $('phone')).focus(); return; }
     S.first = tidy($('first').value); S.last = tidy($('last').value);
     S.name = (S.first + ' ' + S.last).slice(0, 80); save();

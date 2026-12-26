@@ -100,6 +100,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       if (wait === 'never') return undefined;
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
       if (state === 'verified') return json(200, { ok: true, state, proof: PROOF, expiresAt: Date.now() + proofMs });
+      if (state === 'no_code') return json(200, { ok: true, state: 'waiting', hint: 'no_code', expiresAt: Date.now() + 600000 }); // as phoneInbound.js says it
       return json(200, { ok: true, state, expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/self-join') {
@@ -359,7 +360,7 @@ test('R-1325 page, phone: when the proof has ended, the green tick goes and the 
   await aboutYou(page);
   await page.waitForTimeout(9000);
   await page.locator('#next1').click();
-  await expect(page.locator('#phone-err')).toHaveText('Verify your number with WhatsApp first.');
+  await expect(page.locator('#phone-err')).toHaveText('Please verify your number with WhatsApp again.');
   await expect(page.locator('#checked')).toBeHidden();
   await see(page.locator('#verify'));
   await expect(page.locator('#step2')).toBeHidden();
@@ -399,6 +400,41 @@ test('R-1325 page, phone: back from WhatsApp after the 10 minutes: the page asks
   await see(page.locator('#checked'));
   await expect(page.locator('#phone-err')).toBeHidden();
   expect(asks).toHaveLength(before + 1);
+});
+
+test('R-1325 page, phone: the phone loaded the page again after the 10 minutes: it asks one more time', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  const checks = ['waiting'];
+  const { asks } = await servePage(page, GYM, { checks, codeMs: 6000 });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await see(page.locator('#wa'));
+  // WhatsApp is in front and the phone throws the page away; the message arrives, the code ends, then the page loads new.
+  await page.goto('about:blank');
+  checks.length = 0;
+  checks.push('verified');
+  await page.waitForTimeout(7000);
+  const before = asks.length;
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+  expect(asks).toHaveLength(before + 1);
+});
+
+test('R-1325 page, phone: a message without the code is said, the page goes on waiting, and the right message counts', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  const checks = ['waiting', 'no_code'];
+  await servePage(page, GYM, { checks });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await expect(page.locator('#phone-err')).toHaveText('We got your message, but the code was missing. Tap "Open WhatsApp again" and send the message without changes.');
+  await see(page.locator('#wa-open'));
+  await shot(page, 'r1325-no-code-phone');
+  checks.push('verified');
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
 });
 
 test('R-1325 page, phone: a gym with no plan and no free trial says so at the start, before anyone types or verifies', async ({ page }) => {

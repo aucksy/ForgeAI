@@ -1376,7 +1376,7 @@
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp; Meta carries it",
       "why": "prove the number (sign-in, start a gym, reset a PIN, phone account); MettleUp's number writes back after the check",
-      "keep_for": "2 days; the number itself is held encrypted only until the check finishes and at most 15 minutes after (inside the proof, 2 minutes plus the 10-minute job)",
+      "keep_for": "2 days; the number itself is held encrypted only until the check finishes and at most 30 minutes after (the code's 10 minutes, 5 minutes for a late return, the 10-minute job)",
       "how_deleted": "nightly clean-up",
       "switch": "Worker var PHONE_CODES and secrets WHATSAPP_TOKEN, PHONE_CODE_SECRET",
       "live_or_test": "live",

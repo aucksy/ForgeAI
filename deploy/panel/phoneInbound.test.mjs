@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { AGAIN_MS, INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, LATE_MS, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -230,6 +230,20 @@ test('R-1325: the 10-minute job empties a given proof after 2 minutes, and nothi
   assert.equal(boxes(), 1, 'the verified number that was not fetched yet stays');
   assert.deepEqual((await statusOf(s, given.body.id, { now: T0 + 2000 + AGAIN_MS })).body, { ok: true, state: 'verified' });
   assert.ok((await statusOf(s, waiting.body.id, { now: T0 + 2000 + AGAIN_MS })).body.proof, 'the other person still gets the proof');
+}));
+
+test('R-1325: a verified number that nobody comes back for is emptied 5 minutes after the end of its code, not before', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
+  const box = () => s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box;
+  const end = s.WEB.sqlite.prepare('SELECT expires_at FROM phone_inbound').get().expires_at;
+  assert.ok(end + LATE_MS + 10 * 60_000 <= T0 + 30 * 60_000, 'with the 10-minute job it is inside the 30 minutes of the privacy notice');
+  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS), 0, 'a person who comes back a little late still gets the proof');
+  assert.ok(box());
+  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS + 1), 1);
+  assert.equal(box(), null, 'the number is gone');
+  assert.deepEqual((await statusOf(s, r.body.id, { now: end + LATE_MS + 2 })).body, { ok: true, state: 'verified' }, 'no proof any more');
 }));
 
 test('replay: the same message again verifies nothing new; a used code cannot be used for a new tap', quiet(async () => {

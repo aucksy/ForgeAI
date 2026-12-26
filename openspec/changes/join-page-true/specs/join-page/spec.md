@@ -31,7 +31,11 @@ The join page SHALL count a good verification also when its answer is slow or ge
 
 #### Scenario: back from WhatsApp after the 10 minutes
 - **WHEN** the message arrived in time and the person comes back to the page after the code's 10 minutes
-- **THEN** the page asks one more time and shows the green tick
+- **THEN** the page asks one more time and shows the green tick, also when the phone loaded the page new, up to 5 minutes after the end of the code
+
+#### Scenario: nobody comes back
+- **WHEN** a number was verified and nobody opens the page again
+- **THEN** our store does not hold the number any more 30 minutes later
 
 #### Scenario: WhatsApp is in front
 - **WHEN** the page is hidden
@@ -43,7 +47,7 @@ The join page SHALL count a good verification also when its answer is slow or ge
 
 #### Scenario: the verification has ended
 - **WHEN** the verification is too old and the person taps Next on step 1, or goes Back to step 1
-- **THEN** the tick is gone and "Verify with WhatsApp" is there, and a new verification lets them go on
+- **THEN** the tick is gone and "Verify with WhatsApp" is there, Next says "Please verify your number with WhatsApp again.", and a new verification lets them go on
 
 ### Requirement: A gym with nothing to pick says so at the start
 The join page SHALL send the person to the gym desk before they type anything when the gym has no plan and no free trial.
@@ -55,10 +59,6 @@ The join page SHALL send the person to the gym desk before they type anything wh
 #### Scenario: the link preview of such a gym
 - **WHEN** the link is shared on WhatsApp
 - **THEN** its line says that the gym is not taking sign-ups online right now
-
-#### Scenario: a send whose answer got lost
-- **WHEN** the person's send got no answer and the page is opened again
-- **THEN** the form stays, so they can send again
 
 #### Scenario: only a free trial
 - **WHEN** the gym has a free trial and no plan

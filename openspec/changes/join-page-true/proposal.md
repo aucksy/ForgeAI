@@ -10,7 +10,7 @@ Five small repairs on the web pages for a new member, four of them on the gym's 
 |---|---|---|
 | Person who joins, slow internet after WhatsApp | the green tick, as they should | goes on to the plans |
 | Person who joins, 4th try for one number in an hour | "Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk." | waits, or goes to the desk |
-| Person who joins, verification older than 15 minutes | no tick; "Verify your number with WhatsApp first." and the button | verifies again |
+| Person who joins, verification older than 15 minutes | no tick; "Please verify your number with WhatsApp again." and the button | verifies again |
 | Person at a gym with no plan and no free trial | the card "... is not taking sign-ups online right now. Please join at the gym desk." | goes to the desk |
 | Person who already sent the form | no change: "sent" stays | no change |
 | Person with a new PIN, a new gym, or the member app (same server part) | no change in what they see; a lost answer no longer costs them a new try | as before |
