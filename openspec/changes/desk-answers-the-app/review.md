@@ -27,3 +27,13 @@ Checked and right: no save of the desk can be lost or stay old for ever; an impo
 | P3 | A record that is removed within 30 seconds still sent its line | Repaired. Test 30undo |
 | P3 | Two comments said too much | Repaired |
 | Open | The app itself links the second person when they open it, because only one record has the number (0105, `member_relink`) | Not in this change: a row of its own |
+
+## Third fresh reader, 26 Dec 2026 (read only, at aea278f73)
+
+No serious find: nobody wrong is let in or told, no act gives two pop-ups, no right is too wide.
+
+| No | Find | Answer |
+|---|---|---|
+| P2 | For each plan of an import, the gym's plans were read before anybody looked for a waiting number (the repair before took that stop away) | Repaired: the look for the waiting number comes first |
+| P2 | One person waits with two installs and the desk writes another form of the name (Sam, Samuel): the older install counted as another person, so nobody was told | Repaired: only somebody with another first name counts. Test 12twice |
+| P3 | A record is archived by mistake and brought back within 30 seconds: the line does not come again | Stays as it is: very rare, and the app is right when it is opened |

@@ -75,8 +75,8 @@ begin
 end $$;
 revoke all on function public._r1317_welcome(uuid, text) from public, anon, authenticated;
 
--- Two people on one number. Is this list record NOT this app member's? Yes when several people wait with the number and the
--- first name on the record is not theirs; or when another app member already uses the record, or checks in with its old
+-- Two people on one number. Is this list record NOT this app member's? Yes when somebody with another first name waits with
+-- the number too and the first name on the record is not theirs (one person with two installs is one person); or when another app member already uses the record, or checks in with its old
 -- number (0167's rule). Not counted as "another": an older install of the same person that went quiet (0151's signs).
 create or replace function public._r1317_not_theirs(p_gym uuid, p_record text, p_phone10 text, p_member uuid, p_old_phone text)
   returns boolean language sql stable security definer set search_path = public as $$
@@ -84,6 +84,7 @@ create or replace function public._r1317_not_theirs(p_gym uuid, p_record text, p
     select (public._first_name_key(am.name) is distinct from public._first_name_key(r.data->>'fullName')
             and exists (select 1 from public.member_pending_phones pp join public.gym_members w on w.member_id = pp.member_id
                          where pp.gym_id = p_gym and pp.phone = p_phone10 and pp.member_id <> am.member_id
+                           and public._first_name_key(w.name) is distinct from public._first_name_key(am.name)
                            and w.gym_id = p_gym and w.left_at is null and pp.at > now() - interval '30 days'))
         or exists (select 1 from public.gym_members o
                     where o.gym_id = p_gym and o.left_at is null and o.member_id <> am.member_id
@@ -114,6 +115,9 @@ begin
   if r.id is null then return; end if;
   ph := public._norm_phone(r.data->>'phone');
   if ph is null then return; end if;
+  -- Nobody waits with this number: stop before the gym's plans are read (an import of 1,000 people with their plans).
+  if not exists (select 1 from public.member_pending_phones
+                  where gym_id = p_gym and phone = ph and at > now() - interval '30 days') then return; end if;
   -- The claim rule (0133): an old record without a new plan lets nobody in.
   if not coalesce(public._claim_recent_ok(r), false) then return; end if;
   select coalesce(nullif(btrim(name), ''), 'Your gym') into gname from public.gyms where gym_id = p_gym;
