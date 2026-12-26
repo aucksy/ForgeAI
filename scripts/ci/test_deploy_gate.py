@@ -163,6 +163,15 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(self.run_gate(["panel"], first_seen="2026-12-01")[0], 1)
         self.assertEqual(self.run_gate(["panel"], cards=1)[0], 1)
 
+    def test_it_names_each_open_news_step_whose_words_are_not_in_the_news(self):
+        plan = ("- [x] 1 `whatsNew.ts`: \"This line is done, so nobody has to look at it any more.\"\n"
+                "- [ ] 2 ADMIN_NEWS, on the day: \"In \u201cMessages\u201d, each message now has a button for your gym\u2019s members.\"\n"
+                "- [ ] 3 `whatsNew.ts`,\n  the second line: \"Every winner of a challenge now gets a notification.\"\n"
+                "- [ ] 4 The help page: \"This sentence belongs to the help and not to the news.\"\n")
+        news = "text: 'In \u201cMessages\u201d, each message now has a button for your gym\\'s members.',"
+        self.assertEqual(G.news_not_in({"a-plan": plan}, news), ["a-plan: Every winner of a challenge now gets a notification."])
+        self.assertEqual(G.news_not_in({"a-plan": plan}, news + " Every winner of a challenge now gets a notification."), [])
+
     def test_a_wrong_day_or_name_is_refused(self):
         for argv in (["--rehearse"], ["--rehearse", "post"], ["--rehearse", "panel", "30 Dec"],
                      ["--rehearse", "panel", "2026-02-30"], ["panel", "2026-12-30"], ["panel", "--rehearse"]):
