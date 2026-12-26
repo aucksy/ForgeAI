@@ -122,8 +122,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Verify.md, 43 scenarios PASS, 3 OPEN. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings). The two iPhone pictures are from 51547602494, which ended red in two other tests; its job \"gym\" is green."
+      "done": true,
+      "evidence": "openspec/changes/alerts-and-changes-in-time/verify.md: 46 scenarios PASS, 0 OPEN. The last three were closed by a fresh checker on 26 Dec 2026. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings). The two iPhone pictures are from 51547602494, which ended red in two other tests; its job \"gym\" is green."
     },
     "G7_delivered": {
       "done": false,

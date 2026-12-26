@@ -1,0 +1,84 @@
+{
+  "id": "R-1325",
+  "title": "The gym join page: a good WhatsApp verification always counts, and the page says what is true",
+  "lane": "full",
+  "family": "an answer that comes late or not at all",
+  "findings": [],
+  "approved_by": "\"Yes but proper regression should be done\" (owner, 26 Dec 2026, 09:37 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/worker.js",
+    "deploy/panel/phoneInboundTimer.test.mjs",
+    "apps/dashboard/public/member-site/index.html",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "deploy/panel/switches.test.mjs",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/test/crm/r950Join.test.ts",
+    "docs/legal",
+    "docs/system-map/promises.json",
+    "docs/system-map/entities.json",
+    "docs/changes/R-1325.json",
+    "openspec/changes/join-page-true"
+  ],
+  "screens": [
+    "Gym join page (web)",
+    "Member website (mettleup.fit)"
+  ],
+  "neighbour_screens": [
+    "Gym link page (web)",
+    "Forgot PIN (gym panel)",
+    "New gym (gym panel)",
+    "My gym (member app)"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web page and web server only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/review.md: 3 must-fix finds, all repaired (26 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "run 51896615211: 4 of the 5 new page tests red on the old page, all 5 green on the new page; the same-proof server tests hold what the old test of the server said the other way round"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
