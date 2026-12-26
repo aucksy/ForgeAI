@@ -86,8 +86,8 @@
       "evidence": "openspec/changes/help-videos-in-hindi/review.md (11 finds, all taken in)"
     },
     "G3_tests_first": {
-      "done": true,
-      "evidence": "apps/mobile/test/lib/helpVideos.test.ts, helpVideosStore.test.ts, helpVideoPlaces.test.ts were written red first (openspec/changes/help-videos-in-hindi/tasks.md 1.1, 1.2, 2.1); green in run 51879995802"
+      "done": false,
+      "evidence": "PARTLY. The tests are green; no kept red run from before the code was found (fresh checker, 26 Dec 2026)."
     },
     "G4_build": {
       "done": true,
@@ -137,7 +137,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. openspec/changes/help-videos-in-hindi/verify.md: 9 lines OPEN on 26 Dec 2026: six cases of a member with no run or picture (the same page after the video, the phone closed the app, no YouTube app, iPhone light look, the first finished workout, a new phone with old workouts), the landing round, and the two live reads that need the panel of 26 Dec. The try-out of e3d14c913 is green on both phones."
     },
     "G7_delivered": {
       "done": false,
