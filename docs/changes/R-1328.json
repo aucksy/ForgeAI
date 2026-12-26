@@ -55,16 +55,16 @@
       "evidence": "fresh reader of plan and code, 26 Dec 2026: openspec/changes/join-ways-agree/review.md; all finds repaired"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51908186860: the 3 new page tests are red on the old pages (last step) and green on the new ones; L2 and L2b in r658-life-uat.spec.mjs"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh reader: openspec/changes/join-ways-agree/review.md. Pictures of run 51908186860 read on 26 Dec 2026: r658-life-phone-4-offline-slow, r1328-dark-gym-link-green, -navy, r1328-dark-link-black, r1328-member-iphone-get-en, -hi, r1237-member-iphone-en, -hi",
       "feel_findings": []
     },
     "G6_proven": {
