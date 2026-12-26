@@ -355,7 +355,7 @@ export function SignFirst({
       onRunning?.(true);
       lastWay.current = way;
       const answer = await ask(way, startDownCount);
-      const offlineNow = answer.kind === 'error' ? await readOffline() : false;
+      const offlineNow = answer.kind === 'error' || (answer.kind === 'signed-in' && answer.copyFailed) ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
       if (answer.kind === 'signed-in') setDown(false);
       // join-one-journey A3: the app's first screen reads it ("Find your gym" on iPhone).

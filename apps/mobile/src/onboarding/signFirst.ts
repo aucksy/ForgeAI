@@ -240,7 +240,7 @@ export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow
       if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words, ...(a.noWorkouts ? { noWorkouts: true as const } : {}) };
       return { kind: 'down', line: a.words };
     case 'signed-in':
-      if (a.copyFailed) return { kind: 'retry', line: a.note ?? SIGN_FIRST_WORDS.notBack };
+      if (a.copyFailed) return { kind: 'retry', line: ctx.offlineNow ? SIGN_FIRST_WORDS.retryOffline : SIGN_FIRST_WORDS.notBack };
       if (a.welcomeBack) return { kind: 'welcomeBack', back: a.welcomeBack };
       if (!a.setUp) return { kind: 'app' };
       if (ctx.gymCode) return { kind: 'join' };

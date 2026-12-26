@@ -5,7 +5,8 @@
   "family": "the page after a slow sign-in says or asks the wrong thing",
   "findings": [
     "openspec/changes/join-no-dead-ends: verify row \"the copy of the workouts does not come\" and row 5 of the second code review (26 Dec 2026)",
-    "first-time reader of the pictures, points 5 and 6 (26 Dec 2026)"
+    "first-time reader of the pictures, points 5 and 6 (26 Dec 2026)",
+    "fresh code reader of this change (26 Dec 2026): 2 finds of grade A, 1 of B, 3 of C"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
   "status": "active",
@@ -16,6 +17,8 @@
     "apps/mobile/src/onboarding/components/SignFirst.tsx",
     "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
     "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/test/onboarding/signFirst.test.ts",
+    "apps/mobile/src/cloud/copySync.ts",
     "apps/mobile/test/cloud/comeByThemselves.test.ts",
     "apps/mobile/test/onboarding/drawnSignIn.test.ts",
     "apps/mobile/test/onboarding/drawnJoin.test.ts",
@@ -44,7 +47,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Every line and page after a sign-in whose workouts did not come: 1. the line over the Google button: right (the button says Try again). 2. The line over the Apple button: repaired. 3. The line with no internet names no button: right. 4. Continue without waiting: a line now says what happens with the workouts. 5. A late answer during the setup steps: a new member stays on her step; a saved profile with no gym opens the app by itself; a saved profile with a gym was hidden behind the questions: repaired"
+      "evidence": "Every line and page after a sign-in whose workouts did not come: 1. the line over the Google button: right (the button says Try again). 2. The line over the Apple button: repaired. 3. The line with no internet names no button: right. 4. Continue without waiting: a line now says what happens with the workouts. 5. A late answer during the setup steps: a new member stays on her step; a saved profile with no gym opens the app by itself; a saved profile with a gym was hidden behind the questions: repaired. 6. The workouts came in before the setup was ready: the saved profile was left out and the new answers could take its place: repaired in the copy itself, for each way of signing in. 7. The app was closed at the moment of Welcome back: repaired"
     },
     "G1_design": {
       "done": true,
@@ -56,7 +59,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "drawnJoin.test.ts, the case with a saved profile and a gym: red on the old code (13 of 14), green after (14 of 14). drawnSignIn.test.ts: 2 new cases. comeByThemselves.test.ts: real database, Android with Google and iPhone with Apple, 2 of 2"
+      "evidence": "Red on the old code, green after: drawnJoin.test.ts (a saved profile with a gym; the app closed at that moment), drawnSignIn.test.ts (the line of the page with the note that the real sign-in sends, Google and Apple), signFirst.test.ts, comeByThemselves.test.ts (real database; the internet comes back before Start training, Android with Google and iPhone with Apple). Neighbours green: cloudCopy 49, copyHaltWait 4, deadAccount 15, phoneAccount 20, r942 16, slowJobsStop 32, keptProof 125, drawnJoinMore 26"
     },
     "G4_build": {
       "done": true,

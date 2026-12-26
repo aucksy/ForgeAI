@@ -69,6 +69,7 @@ vi.mock('@/store/accountStore', async () => ({
   }),
 }));
 
+import { copyFailureWords } from '@/cloud/accountWords';
 import { SignFirst, type SignFirstDone } from '@/onboarding/components/SignFirst';
 import { WelcomeGoogle } from '@/onboarding/components/WelcomeGoogle';
 import { DOWN_LIMIT_MS, SIGN_FIRST_WORDS as W } from '@/onboarding/signFirst';
@@ -206,7 +207,7 @@ describe('the copy of the workouts does not come', () => {
     await o.go();
     useAccount.setState({ account: ACCOUNT });
     phone.online = online;
-    srv.runs[0].answer(online ? signedIn({ copyFailed: true }) : failed({ signedIn: true }));
+    srv.runs[0].answer(online ? signedIn({ copyFailed: true, note: copyFailureWords('offline') }) : failed({ signedIn: true }));
     await o.p.settle();
     return o;
   };
@@ -262,10 +263,16 @@ describe('the copy of the workouts does not come', () => {
     expect(p.has('sign-first-google')).toBe(false);
     await p.tap('sign-first-apple');
     expect(srv.runs[0].opts.way).toBe('apple');
+    // The copy does not come again, with the note that the real sign-in sends: the line still names Apple's button.
+    srv.runs[0].answer(signedIn({ copyFailed: true, note: copyFailureWords('offline') }));
+    await p.settle();
+    expect(p.words()).toContain(W.notBackApple);
+    expect(p.text()).not.toMatch(/safe on this phone/i);
   });
   it('R-1299: under "Continue without waiting" a line says that saved workouts come in by themselves; not before', async () => {
     const { p } = await noCopy(true);
     expect(p.words()).toContain('If you have saved workouts, they come in by themselves when your connection is better.');
+    expect(p.has('sign-first-come-by-themselves')).toBe(true);
     expect(open().p.words()).not.toContain(W.comeByThemselves);
   });
 });

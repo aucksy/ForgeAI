@@ -181,5 +181,33 @@ describe('"Continue without waiting": saved workouts come in by themselves', () 
       await new Promise((done) => setTimeout(done, 500));
       expect(rows.get('u:me')?.data).toBe(saved);
     });
+
+    it(`${os}: the internet comes back while she still answers the questions: her saved profile stays the one that counts`, async () => {
+      h.os = 'android';
+      await oldPhone();
+      h.os = os;
+      await newPhone();
+      Object.assign(srv, { down: true, puts: 0 });
+      const saved = rows.get('u:me')?.data;
+      const { useAccount } = await import('@/store/accountStore');
+      expect(await useAccount.getState().signIn({ fromWelcome: true, way })).toMatchObject({ kind: 'signed-in', copyFailed: true });
+      await vi.waitFor(() => expect(h.net.length).toBeGreaterThan(0), { timeout: 5_000 });
+      news(false);
+      srv.down = false;
+      news(true);
+      // Her workouts are in; this phone has no profile yet, so the saved one waits and nothing goes out.
+      await vi.waitFor(() => expect(workouts()).toEqual(['w-1', 'w-2']), { timeout: 10_000, interval: 100 });
+      await new Promise((done) => setTimeout(done, 1_000));
+      expect([names(), srv.puts]).toEqual([[], 0]);
+      // Now she taps "Start training" with new answers.
+      const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
+      await useOnboarding.getState().complete({ ...SAVED, name: 'New Answers' });
+      news(true);
+      await vi.waitFor(() => expect(names()).toEqual(['Saved Name']), { timeout: 15_000, interval: 100 });
+      await new Promise((done) => setTimeout(done, 1_500));
+      expect([names(), workouts(), rows.get('u:me')?.data]).toEqual([['Saved Name'], ['w-1', 'w-2'], saved]);
+      // The bring-back ended: a later change of hers goes up again.
+      expect(await (await import('@/db')).getMeta('cloud_copy_merge_pending')).not.toBe('1');
+    });
   }
 });

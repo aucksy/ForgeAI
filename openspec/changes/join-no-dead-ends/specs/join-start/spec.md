@@ -37,13 +37,21 @@ The app SHALL keep the sign-in page until the account's copy has answered, when 
 - **WHEN** the sign-in succeeds while she does the setup steps, and her account holds a profile that names a gym
 - **THEN** "Welcome back" takes the place of the questions, and her new answers are not used
 
+#### Scenario: the app was closed when "Welcome back" came
+- **WHEN** the app closed at the moment that "Welcome back" took the place of the questions, and she opens it again
+- **THEN** "Welcome back" shows, not the answers that she had typed
+
 #### Scenario: she continues without waiting
 - **WHEN** the copy of her workouts did not come, she taps "Continue without waiting" and answers the setup questions
 - **THEN** a line under the button said that saved workouts come in by themselves; when the internet is back they come in with no tap, on Android and iPhone, her saved profile stays the one that counts, and nothing of this phone was sent before
 
+#### Scenario: the internet comes back while she still answers the questions
+- **WHEN** she tapped "Continue without waiting", and her workouts come in before she taps "Start training"
+- **THEN** nothing is sent; after "Start training" her saved profile takes the place of the new answers, here and in the account
+
 #### Scenario: the iPhone line names the button of the page
-- **WHEN** she signed in with Apple and the copy of her workouts did not come
-- **THEN** the line says: Tap "Continue with Apple" to try again
+- **WHEN** she signed in with Apple and the copy of her workouts did not come, at the first try or after "Try again"
+- **THEN** the line says: Tap "Continue with Apple" to try again; with no internet it says so
 
 #### Scenario: the app was closed before the workouts came
 - **WHEN** she signed in with Google or Apple, the app closed before her workouts came, and she opens it again

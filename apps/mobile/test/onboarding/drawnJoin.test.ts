@@ -229,6 +229,20 @@ describe('the slow sign-in answers during setup', () => {
     await later(p, 1_000);
     expect(srv.meta.get('welcome_resume') ?? '').toBe('');
   });
+  it('the app was closed at that moment: it opens on "Welcome back", not on the kept answers', async () => {
+    const { welcomeDraft } = await import('@/onboarding/form');
+    const { saveWelcomeResume, readWelcomeResume } = await import('@/onboarding/welcomeResume');
+    const { saveWelcomeBack } = await import('@/onboarding/welcomeBackMark');
+    await saveWelcomeResume({ step: 1, units: null, draft: { ...welcomeDraft(), name: 'Asha Rao' } });
+    expect(await readWelcomeResume()).not.toBeNull();
+    await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: {} as never });
+    useAccount.setState({ account: ACCOUNT as never });
+    const p = await open();
+    await later(p, 1_000);
+    expect(p.text()).toContain('Welcome back, Priya');
+    expect(p.text()).not.toMatch(new RegExp(`${NAME_STEP}|${UNIT_STEP.replace('?', '\\?')}`));
+    expect(await readWelcomeResume()).toBeNull();
+  });
 });
 
 describe('the setup questions open after the answer', () => {

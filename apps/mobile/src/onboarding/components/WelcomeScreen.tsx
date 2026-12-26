@@ -352,6 +352,12 @@ export function WelcomeScreen() {
             setSignInRuns(true);
           }
         }
+        if (mark) {
+          // R-1299: closed while "Welcome back" took the place of the setup questions: the kept answers do not win.
+          resumeTouched.current = true;
+          setStarted(false);
+          void saveWelcomeResume(null);
+        }
         setBackHold('none');
       })
       .catch((e: unknown) => {
@@ -1173,7 +1179,10 @@ export function WelcomeScreen() {
                   setBack(wb);
                   // R-1299: the answer came while she did the setup steps, and she has a saved profile with a gym: "Welcome
                   // back" takes their place (they hid it), so she never fills in what the account knows already.
-                  if (wb) setStarted(false);
+                  if (wb) {
+                    setStarted(false);
+                    scrollRef.current?.scrollTo({ y: 0, animated: false });
+                  }
                   // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
                   // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   // F370: the setup steps (d.kind 'setup') start by themselves (stepsNow): never over a gym code that came
