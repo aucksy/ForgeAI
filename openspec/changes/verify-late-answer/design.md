@@ -71,6 +71,7 @@ The server gives the same proof for 2 minutes (R-1325), so the second question g
 - A question that left before the end and says "waiting" changes nothing in the late time.
 - Return to the page and `online`: the late time comes FIRST, before the old `if (timer)`: `if (S.wa && S.wa.expiresAt <= Date.now()) { lateFrom = 0; startPolling(); return; }` (`check()` itself looks at the 17 minutes). Then the old lines. In the return handler only when the page is visible. A new start (`waStartAgain`) sets `lateFrom = 0; lateAt = 0`.
 - The answer of `/inbound/start` and its `catch`: first line `if (proofOk()) return;`. When the old good answer came first, the green tick stays alone: no new code, no error under it. The button is made free as today.
+- On a return in minute 12 the button "Verify with WhatsApp" shows for up to 5 seconds, not "Verifying your number…" (as today, accepted: the waiting look needs a code that still runs). A good answer replaces it with the green tick.
 - The comments that say 5 minutes say 17.
 
 ## News for the gym owners (ADMIN_NEWS), the words

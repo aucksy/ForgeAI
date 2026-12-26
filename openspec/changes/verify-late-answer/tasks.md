@@ -17,7 +17,7 @@
 - [x] 1.3 `deploy/hq/cleanupWatch.js` with its test: a box of 61 minutes = old; a box of 59 minutes and an empty box = not old. Design, "HQ".
 - [x] 1.4 `apps/dashboard/test/crm/phoneInbound.test.ts`: a question that never ends gives `TRY_AGAIN` after 15 seconds (made-up clock); a body that never ends too; a failed fetch gives `OFFLINE`; the times in `WhatsAppVerify.tsx` and `join-online.html` are 17, 10 and 2 minutes, the same as in `phoneInbound.js` (read from the 3 files).
 - [x] 1.5 `phoneCode.ts`, `WhatsAppVerify.tsx`, `ForgotPin.tsx`, `SignInForms.tsx`, `join-online.html`: design.
-- [ ] 1.6 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`, new cases, each on "Forgot your PIN?" and on "Set up a new gym" where the row says both. The old case "no asking after the code ran out" stays as it is.
+- [x] 1.6 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`, new cases, each on "Forgot your PIN?" and on "Set up a new gym" where the row says both. The old case "no asking after the code ran out" stays as it is.
   - back late, message in time (both);
   - the question that crosses the end: it leaves 0.1 second before the end, "waiting" comes 0.2 second after it, then the late question brings the proof (both);
   - the first late answer is lost, the second one brings the proof; once with the page open, once after `focus` and `visibilitychange` in the same moment;
@@ -30,7 +30,7 @@
   - the same tap with no internet: the card with the button stays, and a good old answer still opens the next card (both);
   - the new code is there already, then a late answer for the old code: nothing changes;
   - 18 minutes after the end (new gym) and 11 minutes after the end (PIN): "This code has run out", 0 questions.
-- [ ] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return after 1 minute and after 3 minutes; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
+- [x] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return after 1 minute and after 3 minutes; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
 - [x] 1.8 `docs/system-map/entities.json`: 17 and 10 minutes. `docs/system-map/promises.json` lines P-A7-legal-2-01 and P-A7-phone-watch-1-60: the proof stays 2 minutes more, at most about 12; the number that nobody fetched at most 29. The privacy notice stays.
 - [x] 1.9 ADMIN_NEWS: the text of the design, through the member-words skill.
 - [ ] 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.

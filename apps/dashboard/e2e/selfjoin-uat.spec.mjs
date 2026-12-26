@@ -19,7 +19,9 @@ import {
   TODAY,
   addMember,
   addPlan,
+  clockTo,
   expectFitsPhone,
+  fixClock,
   openApp,
   see,
   sell,
@@ -29,6 +31,7 @@ import {
   requestOpensAt,
   toCheck,
   openPageAfterSave,
+  wait,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -69,12 +72,18 @@ const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', st
  * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
  * `refuse`: refusals of the start of the WhatsApp check, used up first. R-1325: `hold`: how long each status answer takes
  * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives; `codeMs`: how long the code lives.
+ * R-1329: `answer(q)` says each status answer instead of `checks`: a state, 'lost' (it never reaches the page), or a promise
+ * of one (held). q: `n` = which start it asks about (1, 2, ...), `late` = asked after the end of that code. `startAnswer(n)`
+ * does the same for start n: 'ok', 'lost', or a promise. `pageClock`: every time comes from the page's own clock (a test
+ * that moves it with clockTo). With `answer`, `asks` holds the questions; `ends[n]` = the end of code n.
  */
-async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [], hold = [], proofMs = 15 * 60000, codeMs = 600_000 } = {}) {
+async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [], hold = [], proofMs = 15 * 60000, codeMs = 600_000, answer = null, startAnswer = null, pageClock = false } = {}) {
   const sent = [];
   const started = [];
   const asks = [];
+  const ends = {};
   let polls = 0;
+  const nowThere = async () => (pageClock ? page.evaluate(() => Date.now()) : Date.now());
   // The invite page /j/ asks the gym server itself whether "Become a member" works (0077 applied, gym open).
   await page.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview', (r) =>
     has0077
@@ -88,9 +97,24 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
     if (url.pathname === '/api/phone-code/inbound/start') {
       const b = route.request().postDataJSON();
       started.push(b);
+      const n = started.length;
       polls = 0;
       if (refuse.length > 0) return json(429, { error: refuse.shift() });
-      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + codeMs });
+      if (startAnswer && (await startAnswer(n)) === 'lost') return route.abort('internetdisconnected');
+      ends[n] = (await nowThere()) + codeMs;
+      return json(200, { ok: true, id: `0b7c6f0e-1111-4222-8333-${String(n).padStart(12, '0')}`, code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: ends[n] });
+    }
+    if (url.pathname === '/api/phone-code/inbound/status' && answer) {
+      const n = Number(String(url.searchParams.get('id')).slice(-12));
+      const q = { n, late: false };
+      asks.push(q);
+      // quiet (both): the page can close, or load new, while a question is on its way.
+      const at = await nowThere().catch(() => 0);
+      q.late = at >= ends[n];
+      const state = await answer(q);
+      if (state === 'lost') return route.abort('internetdisconnected').catch(() => {});
+      const proof = state === 'verified' ? { proof: PROOF, expiresAt: at + proofMs } : { expiresAt: ends[n] };
+      return json(200, { ok: true, state, ...proof }).catch(() => {});
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       const state = checks[Math.min(polls, checks.length - 1)];
@@ -125,7 +149,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
   await page.addInitScript((g) => {
     window.__GYM__ = g;
   }, gym);
-  return { sent, started, asks };
+  return { sent, started, asks, ends };
 }
 
 /** R-1226: Ravi Kumar, as the page could still hold him. */
@@ -422,6 +446,142 @@ test('R-1325 page, phone: the phone loaded the page again after the 10 minutes: 
   expect(asks).toHaveLength(before + 1);
 });
 
+// ---------------------------------------------------------------------------------------------------------------------
+// R-1329: back at the join page after the 10 minutes of the code. A message that came in time counts for 17 minutes, a lost
+// answer is asked again, a real answer is final. `clockTo` moves the page's clock and the test itself says when an answer
+// comes, so nothing here depends on how fast the computer is. "Old page" = the join page before 49c1c1852.
+
+const MIN = 60_000;
+const TIME_OUT = 'Time ran out. Tap "Verify with WhatsApp" again.';
+
+/** An answer that comes when the test says so: `promise` for servePage, `open(answer)` for the test. */
+function gate() {
+  let open;
+  const promise = new Promise((done) => (open = done));
+  return { promise, open };
+}
+
+/** WhatsApp is in front (true), or the person is back on the page (false). `also`: more window events in the same moment. */
+const waInFront = (page, hidden, ...also) =>
+  page.evaluate(([h, names]) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+    for (const name of names) window.dispatchEvent(new Event(name));
+  }, [hidden, also]);
+
+const pageTo = (page, ms) => clockTo(page, new Date(ms).toISOString());
+
+/** The page with a code that waits for its message. `end` = the end of the code on the page's own clock. */
+async function codeWaits(page, answers) {
+  await page.setViewportSize(HIS_PHONE);
+  await fixClock(page, null);
+  const served = await servePage(page, GYM, { pageClock: true, ...answers });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await see(page.locator('#wa'));
+  return { ...served, end: served.ends[1] };
+}
+
+// Old page: it asked only until 5 minutes after the end of the code, so here it asked nothing.
+test('R-1329 page, phone: the phone loaded the page again in minute 26: it asks one more time and the person is verified', async ({ page }) => {
+  let came = false;
+  const { asks, end } = await codeWaits(page, { answer: () => (came ? 'verified' : 'waiting') });
+  // Another page of the same site stands in for "the phone threw the page away" (it keeps the moved clock).
+  await page.goto('https://app.mettleup.fit/privacy');
+  came = true;
+  await pageTo(page, end + 16 * MIN);
+  const before = asks.length;
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+  expect(asks).toHaveLength(before + 1);
+  await page.screenshot({ path: `${DIR}/r1329-join-minute-26-phone.png`, fullPage: true, animations: 'disabled' });
+});
+
+for (const minutes of [1, 3]) {
+  // Old page: one late question only; when its answer was lost, a return asked nothing.
+  test(`R-1329 page, phone: the first late answer is lost, back again ${minutes} min later: the person is verified`, async ({ page }) => {
+    let good = false;
+    const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? (good ? 'verified' : 'lost') : 'waiting') });
+    await waInFront(page, true);
+    await pageTo(page, end + MIN);
+    const before = asks.length;
+    await waInFront(page, false);
+    await expect.poll(() => asks.length).toBeGreaterThan(before);
+    await waInFront(page, true);
+    await pageTo(page, end + (1 + minutes) * MIN);
+    good = true;
+    await waInFront(page, false);
+    await see(page.locator('#checked'));
+    await expect(page.locator('#phone-err')).toBeHidden();
+  });
+}
+
+for (const state of ['expired', 'waiting']) {
+  // 'waiting' is red on the old page: the internet that came back asked again. 'expired' guards an existing behaviour.
+  test(`R-1329 page, phone: a real late answer ("${state}") is final: "Time ran out", and a return asks nothing more`, async ({ page }) => {
+    const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? state : 'waiting') });
+    await waInFront(page, true);
+    await pageTo(page, end + 2 * MIN);
+    const before = asks.length;
+    await waInFront(page, false);
+    await expect(page.locator('#phone-err')).toHaveText(TIME_OUT);
+    await see(page.locator('#verify'));
+    await wait(page, 10_000);
+    expect(asks).toHaveLength(before + 1);
+    await waInFront(page, true);
+    await waInFront(page, false, 'online');
+    await wait(page, 10_000);
+    expect(asks).toHaveLength(before + 1);
+    await expect(page.locator('#phone-err')).toHaveText(TIME_OUT);
+  });
+}
+
+for (const start of ['ok', 'lost']) {
+  // Old page: the new start won: a new code (or a red line) came over the green tick, and the page asked on.
+  test(`R-1329 page, phone: the old good answer comes before the new start (${start === 'ok' ? 'a new code' : 'no internet'}): the green tick stays alone`, async ({ page }) => {
+    const old = gate();
+    const fresh = gate();
+    const { asks, started, end } = await codeWaits(page, {
+      answer: (q) => (q.n === 1 && q.late ? old.promise : 'waiting'),
+      startAnswer: (n) => (n === 2 ? fresh.promise : 'ok'),
+    });
+    await waInFront(page, true);
+    await pageTo(page, end + 2 * MIN);
+    await waInFront(page, false);
+    await expect(page.locator('#phone-err')).toHaveText(TIME_OUT, { timeout: 20_000 }); // 5 seconds with no answer
+    await page.locator('#verify').click();
+    await expect.poll(() => started.length).toBe(2);
+    old.open('verified');
+    await see(page.locator('#checked'));
+    fresh.open(start);
+    await wait(page, 3000); // the page has read the answer of the new start
+    const before = asks.length;
+    await wait(page, 10_000);
+    await see(page.locator('#checked'));
+    await expect(page.locator('#wa')).toBeHidden();
+    await expect(page.locator('#phone-err')).toBeHidden();
+    expect(asks, 'no more questions').toHaveLength(before);
+    expect(asks.filter((q) => q.n === 2), 'no question about the new code').toHaveLength(0);
+    await page.screenshot({ path: `${DIR}/r1329-join-tick-alone-${start}-phone.png`, fullPage: true, animations: 'disabled' });
+  });
+}
+
+// Old page: it asked one question here.
+test('R-1329 page, phone: back 18 minutes after the end of the code: "Time ran out" and no question', async ({ page }) => {
+  const { asks, end } = await codeWaits(page, { answer: (q) => (q.late ? 'verified' : 'waiting') });
+  await waInFront(page, true);
+  await pageTo(page, end + 18 * MIN);
+  const before = asks.length;
+  await waInFront(page, false);
+  await expect(page.locator('#phone-err')).toHaveText(TIME_OUT);
+  await see(page.locator('#verify'));
+  await wait(page, 10_000);
+  expect(asks).toHaveLength(before);
+  await expect(page.locator('#checked')).toBeHidden();
+});
+
 test('R-1325 page, phone: a message without the code is said, the page goes on waiting, and the right message counts', async ({ page }) => {
   await page.setViewportSize(HIS_PHONE);
   const checks = ['waiting', 'no_code'];
@@ -475,7 +635,7 @@ test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry
   await page.locator('#back2').click();
   await expect(page.locator('#first')).toHaveValue('Ravi');
   await expect(page.locator('#last')).toHaveValue('Kumar');
-  await expect(page.locator('#checked')).toBeVisible();
+  await see(page.locator('#checked'));
   await page.locator('#next1').click();
   await page.locator('#next2').click();
   // R-950: the photo step (recommended, never required) comes before "Agree and send".
@@ -577,7 +737,7 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
   const other = await page.context().newPage();
   await servePage(other, null);
   await other.goto('https://app.mettleup.fit/m/ZZZZ99');
-  await expect(other.locator('#none')).toBeVisible();
+  await see(other.locator('#none'));
   await expect(other.locator('#title')).toHaveText('This gym link does not work.');
   await expect(other.getByText('This gym link does not work.'), 'R-1328: said one time').toHaveCount(1);
   await expect(other.locator('#form')).toBeHidden();
