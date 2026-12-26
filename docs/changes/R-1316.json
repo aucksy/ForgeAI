@@ -44,16 +44,30 @@
       "evidence": "openspec/changes/desk-full-computer-safe/review.md: goldfish-critic, 26 Dec 2026, 11 finds, all worked in"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "test/crm/offlinePayments.test.ts and e2e/full-desk-computer.spec.mjs: on the old code a full device refused the payment, because the copy of the gym took the room"
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. The whole run follows before it lands"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "pictures of run 51897008050 read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; fresh code review: no P1, its finds repaired in cff2acab2 (r1316-*.png)",
+      "feel_findings": [
+        {
+          "screen": "The bar at the top: Offline",
+          "what": "The bar gave only a time when the details were from another day",
+          "status": "fixed",
+          "fix": "the bar names the day"
+        },
+        {
+          "screen": "Collect payment",
+          "what": "The note \"Payment saved on this device\" covers a button for some seconds",
+          "status": "not_a_problem",
+          "why": "every note of the panel stands there and goes by itself; the money buttons are at the top"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

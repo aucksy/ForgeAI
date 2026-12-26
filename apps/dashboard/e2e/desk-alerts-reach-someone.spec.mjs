@@ -18,12 +18,14 @@ import {
   WEB_PUSH_FNS,
   addDeskPerson,
   addMember,
+  addPlan,
   fixClock,
   installAlertInbox,
   open,
   openApp,
   openMember,
   see,
+  sell,
   settle,
   sheet,
   signIn,
@@ -448,6 +450,28 @@ test.describe('the next person on a shared computer', () => {
     await b.click();
     const s = sheet(page, 'Sign out of this device?');
     await see(s.getByRole('button', { name: 'Sign out', exact: true }));
+    await expect(s).not.toContainText(N3);
+  });
+
+  test('alerts are on and a payment waits to be sent: the sign-out question speaks only of the payment', async ({ page }) => {
+    const { server } = await onlineGym(page);
+    await turnOnInSettings(page);
+    await addPlan(page, { name: 'Monthly', price: '1500' });
+    await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+    await sell(page, { received: '500' });
+    server.disconnect();
+    await wait(page, 16_000);
+    await see(page.getByRole('status').filter({ hasText: 'Offline: ' }), { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Collect payment' }).click();
+    const pay = sheet(page, 'Collect payment');
+    await pay.getByLabel('Amount received').fill('700');
+    await pay.getByRole('button', { name: 'Save payment' }).click();
+    await expect(pay).toBeHidden({ timeout: 15_000 });
+    await open(page, 'Staff & sign-in');
+    await page.getByRole('button', { name: 'Sign out of this device' }).click();
+    const s = sheet(page, 'Sign out of this device?');
+    await expect(s).toContainText('1 saved on this device is still waiting to send.');
+    await expect(s.getByRole('button', { name: 'Sign out', exact: true })).toBeDisabled();
     await expect(s).not.toContainText(N3);
   });
 

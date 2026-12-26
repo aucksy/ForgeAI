@@ -137,6 +137,12 @@ test('R-1314 phone: a payment, a renewal and an enquiry ask once each; taps alon
   await pay.getByRole('button', { name: 'Cancel', exact: true }).click();
   await asks(pay, LOST);
   await shot(page, 'phone-collect-payment');
+  // At the question the cross keeps the form too.
+  await cross(pay).click();
+  await expect(question(pay)).toHaveCount(0);
+  await expect(pay.getByLabel('Amount received')).toHaveValue('700');
+  await cross(pay).click();
+  await asks(pay, LOST);
   await keep(pay);
   await expect(pay.getByLabel('Amount received')).toHaveValue('700');
   await expect(pay.getByLabel('Amount received')).toBeFocused();
@@ -144,11 +150,12 @@ test('R-1314 phone: a payment, a renewal and an enquiry ask once each; taps alon
   await cross(pay).click();
   await expect(pay).toBeHidden();
 
-  // "Full" is a tap: nothing typed is lost.
+  // A plan, "Full" and a way to pay are taps: nothing typed is lost.
   await page.getByRole('button', { name: 'Renew', exact: true }).first().click();
   const sale = sheet(page, /^(Renew|Sell) membership$/);
   await sellTo(sale, 'payment');
   await sale.getByTestId('sale-full').click();
+  await sale.getByTestId('tile-sale-paid-by-upi').click();
   await cross(sale).click();
   await expect(sale).toBeHidden();
 

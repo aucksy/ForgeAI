@@ -74,11 +74,11 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. The whole run follows before it lands"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "pictures of run 51897008050 read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; fresh code review: no P1, its finds repaired in cff2acab2 (form-asks-*.png)",
       "feel_findings": [
         {
           "screen": "Sell or renew a membership",

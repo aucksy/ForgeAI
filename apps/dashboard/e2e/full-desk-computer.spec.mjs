@@ -2,6 +2,8 @@
 // keeps its data on the disk (a normal test page keeps it in memory), and whose room Chrome's own test door cuts down.
 //  1. The internet is gone and the computer is full: money that the desk takes is kept. The offline copy of the gym gives
 //     way, the payment waits on the computer, reaches the gym server once, and the copy comes back when there is room.
+//     1b. Even that is not enough room: the form stays open and says that nothing was saved, and with room again the
+//     offline copy comes back.
 //  2. The new offline copy does not fit: the copy of before stays, and the panel still opens with no internet.
 //  3. The same as 1 on a REAL disk with no byte left (cloud only). Chrome may keep the payment or not; the desk is told the
 //     truth, and nothing is lost in silence.
@@ -137,6 +139,38 @@ test('a full computer with no internet: the payment is kept, and it reaches the 
     await wait(page, 16_000);
     await expect.poll(() => kept(page), { timeout: 20_000 }).toEqual({ copy: server.version, waiting: [] });
     expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toHaveLength(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('even the room of the offline copy is not enough: the form says that nothing was saved, and the copy comes back later', async ({}, testInfo) => {
+  test.setTimeout(260_000);
+  const { context, page, log } = await diskBrowser(testInfo);
+  try {
+    const server = await bigGym(page);
+    await goOffline(page, server);
+    const { usage } = await (await context.newCDPSession(page)).send('Storage.getUsageAndQuota', { origin: new URL(page.url()).origin });
+    await room(context, page, 1 - Math.round(usage)); // one byte for the whole site
+
+    await page.getByRole('button', { name: 'Collect payment' }).tap();
+    const collect = sheet(page, 'Collect payment');
+    await collect.getByLabel('Amount received').fill('2000');
+    await collect.getByRole('button', { name: 'Save payment' }).tap();
+    await expect(collect.getByRole('alert')).toContainText('Nothing was saved: this device is out of space. Free up space, or try again when the internet is back.', { timeout: 30_000 });
+    await expect(collect.getByLabel('Amount received')).toHaveValue('2000');
+    expect((await kept(page)).waiting).toEqual([]);
+    console.log(`[full] one byte: ${JSON.stringify(await kept(page))} ${JSON.stringify(log)}`);
+    await page.screenshot({ path: `${DIR}/r1316-nothing-was-saved.png`, animations: 'disabled' });
+
+    // Room again, still no internet: the copy comes back by itself, and the same tap keeps the payment.
+    await room(context, page, null);
+    await chromeLooksAgain();
+    await wait(page, 16_000);
+    await expect.poll(async () => (await kept(page)).copy, { timeout: 30_000 }).toBe(server.version);
+    await collect.getByRole('button', { name: 'Save payment' }).tap();
+    await expect(collect).toBeHidden({ timeout: 15_000 });
+    expect((await kept(page)).waiting).toEqual(['payment']);
   } finally {
     await context.close();
   }
