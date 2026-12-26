@@ -146,7 +146,7 @@ for f in range(n):
             sh_ = None
             if ch.get("shoes") is not None and f % 3 == 0:
                 ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); sh_ = {"L": H[H[:, 0] > 0], "R": H[H[:, 0] < 0]}
-            g_.update(BG.calf_frame(P, FACES, rest, code >= 0, FOOT, *solids[0][1:], [tuple(W(b)) for b in ("upperarm01.L", "upperleg01.L", "lowerleg01.L", "foot.L")], c[1], MOVE, spec["defaults"]["feet"]["L"]["rot"][2], sh_))
+            g_.update(BG.calf_frame(P, FACES, rest, code >= 0, FOOT, *(BG.FLOOR if BG.CALVES[MOVE].get("floor") else solids[0][1:]), [tuple(W(b)) for b in ("upperarm01.L", "upperleg01.L", "lowerleg01.L", "foot.L")], c[1], MOVE, spec["defaults"]["feet"]["L"]["rot"][2], sh_))
         if MOVE in BG.SPLITS:
             LG = {s: part["leg"] & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}; FO = {s: np.where(sw("foot", "toe") & LG[s])[0] for s in R.SIDES}
             e_ = (ctl["foot.R"].matrix_world.to_quaternion() @ clip.foot_rest["R"].inverted()).to_matrix().to_euler("XYZ"); g_.update(BG.split_frame(P, FACES, part, LG, FO, {s: tuple(np.array(W(f"{b}.{s}")) for b in ("upperleg01", "lowerleg01", "foot")) for s in R.SIDES}, (0, deg(e_.z), (deg(e_.x) + 90) % 360 - 90), WM or {}, [t[1:] for t in solids]))

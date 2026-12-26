@@ -456,7 +456,9 @@ HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_mornin
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 # standing calf raises on a low block (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring: the heel travels 7 to 10 cm in all, from clearly under the block's top (light stretch) to well over it; knees nearly straight and
 # still; the body goes straight up and down (no swing over 2 cm); ball and toes stay on the block; the ankle does not roll out; the weight of body and load stands over the block all the time (kg = load: a pair of dumbbells or the bar, body 75)
-CALVES = {"calf_free": dict(kg=0), "calf_db": dict(kg=30), "calf_bar": dict(kg=50)}
+CALVES = {"calf_free": dict(kg=0), "calf_db": dict(kg=30), "calf_bar": dict(kg=50, floor=True)}
+# floor = True: flat on the floor, no block (the app's step for the barbell calf raise; set 26 Dec 2026 before measuring): the soles lie on the floor at the start, the heels only rise from there, 7 to 9 cm; the weight stands over the ball of the foot
+FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]), [3., 3., .1])   # the floor as a flat box, its top at 0
 FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
 HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
 
@@ -466,8 +468,12 @@ def calf_frame(P, F, rest, skin, foot, M, size, joints, load_y, move, toe, shoes
     top = M[2][3] + size[2] / 2; edge = M[1][3] + size[1] / 2; q, r0 = P[foot], rest[foot]; z = q[:, 2] - top; low = r0[:, 2] < .012; heel = low & (r0[:, 1] > .02); ball = low & (r0[:, 1] < -.14) & (r0[:, 1] > -.17); toes = low & (r0[:, 1] <= -.17)
     S, H, K, A = (np.asarray(v, float) for v in joints); side = np.array([np.cos(np.radians(toe)), np.sin(np.radians(toe)), 0])
     T = F[skin[F].all(1)]; T = np.concatenate([T[:, [0, 1, 2]], T[:, [0, 2, 3]]]); a, b, c = (P[T[:, i]] - H for i in range(3)); v = np.einsum("ij,ij->i", a, np.cross(b, c)); y = float((v * (a + b + c)[:, 1]).sum() / (4 * v.sum()) + H[1]); kg = CALVES[move]["kg"]
+    if CALVES[move].get("floor"):
+        edge = float(q[ball][:, 1].mean()) + .012   # where the ball still carries, as the block's edge
     r = {"heel_up": float(z[heel].mean()), "ball_low": float(z[ball].min()), "ball_all": float(np.median((z - r0[:, 2])[ball])), "toes_low": float(z[toes].min()), "toes_all": float(np.median((z - r0[:, 2])[toes])), "foot_block": float(box(P[foot], np.asarray(M, float), size).min()),
          "on_block": float((edge - q[:, 1].min()) / (q[:, 1].max() - q[:, 1].min())), "weight_y": (75 * y + kg * load_y) / (75 + kg), "edge": float(edge), "toe_tip": float(q[toes][:, 1].min()), "sh_y": float(S[1]), "hip_y": float(H[1]), "hip_z": float(H[2]), "roll": float((A - q[ball].mean(0)) @ side)}
+    if CALVES[move].get("floor"):
+        r["heel_all"] = float(np.median((z - r0[:, 2])[heel]))
     for s, X in (shoes or {}).items():   # the shoe bends at the toes: nothing of it in the block, its front part on it
         d = box(X, np.asarray(M, float), size); f = X[X[:, 1] < edge - .03]; r["shoe_in_" + s] = float(d.min()); r["shoe_on_" + s] = float(f[:, 2].min() - top)
     return r
@@ -483,6 +489,9 @@ def calf_checks(rows, start, end, jump, up, down, move):
          ("weight over the block: in front of its edge / behind the tips of the toes, least (m)", (round(min(r["edge"] - r["weight_y"] for r in rows), 4), round(min(r["weight_y"] - r["toe_tip"] for r in rows), 4)), min(r["edge"] - r["weight_y"] for r in rows) > .005 and min(r["weight_y"] - r["toe_tip"] for r in rows) > .02),
          ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > (-.020 if bar else -.012)), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
          ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+    if CALVES[move].get("floor"):
+        C = [c for c in C if not c[0].startswith(("heels under", "heels over", "way of the heel", "share of the foot"))]; C = [(n.replace("on the block", "on the floor").replace("in the block", "in the floor").replace("over the block: in front of its edge", "over the ball of the foot: in front of its rear edge"), *c) for n, *c in C]
+        C += [("heels flat on the floor at the start (m off their rest)", A["heel_all"], abs(A["heel_all"]) < .003), ("heels never under the floor (m)", mn("heel_all"), mn("heel_all") > -.003), ("heels rise from the floor (m)", way, .07 < way < .09)]
     if not bar:
         lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); C += [("arms hang long, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 20), ("arms still, elbow and hand against the shoulder (m)", max(span("hand_fwd_L"), span("hand_up_L")), max(span("hand_fwd_L"), span("hand_up_L")) < .004)]
     if move == "calf_free":
