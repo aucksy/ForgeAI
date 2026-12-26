@@ -291,6 +291,18 @@ def needs_js(files):
     return any(NODE_TEST.match(f) or VITEST.match(f) or f in HELP_FILES for f in files)
 
 
+# His yes, 26 Dec 2026 (question 17): two big tests stopped (runs 51862726031 and 51870917962) because parts of the gym
+# panel did not fit together. What the panel's typecheck reads: its tsconfig files take src, test and the config files;
+# the browser tests (e2e, e2e-live) are not in it.
+PANEL = re.compile(r"^(?:apps/dashboard/(?!e2e(?:-live)?/).+\.(?:[cm]?tsx?|[cm]?js|json)|packages/.+\.(?:[cm]?tsx?|[cm]?js|json)"
+                   r"|deploy/panel/[^/]+\.js|package(?:-lock)?\.json)$")
+
+
+def needs_panel(files):
+    """PURE. True when these changed (also removed or renamed) files can break the typecheck of the gym panel."""
+    return any(PANEL.match(f) for f in files)
+
+
 # ---------------------------------------------------------------- doing it
 
 def git(*args, cwd=ROOT, timeout=60):
@@ -1005,6 +1017,11 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD").splitlines()
         print("true" if needs_js(files) else "false")
+        return 0
+    if "--cloud-panel" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        print("true" if needs_panel(files) else "false")
         return 0
     if "--cloud" in argv:
         return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())

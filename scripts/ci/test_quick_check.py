@@ -234,6 +234,27 @@ class Cloud(unittest.TestCase):
             self.assertTrue(pf.needs_js(["docs/x.md", f]), f)
         self.assertFalse(pf.needs_js(["apps/mobile/src/a.ts", "scripts/ci/test_a.py"]))
 
+    def test_the_panel_typecheck_runs_only_for_what_it_reads(self):
+        for f in ("apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx", "apps/dashboard/test/crm/a.test.ts",
+                  "apps/dashboard/tsconfig.app.json", "packages/theme/src/index.ts", "deploy/panel/gymPage.js",
+                  "package-lock.json"):
+            self.assertTrue(pf.needs_panel(["docs/x.md", f]), f)
+        self.assertFalse(pf.needs_panel(["apps/dashboard/e2e/a.spec.ts", "apps/dashboard/e2e-live/b.mjs", "docs/a.json",
+                                         "apps/dashboard/README.md", "apps/mobile/src/a.ts", "scripts/ci/test_a.py",
+                                         "deploy/panel/test/a.test.mjs", "apps/mobile/package.json"]))
+
+    def test_a_removed_or_renamed_panel_file_starts_it_too(self):
+        asked = []
+        def git(*a, **k):
+            asked.append(a)
+            return BASE if a[0] == "merge-base" else "apps/dashboard/src/gone.ts"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(pf, "must_git", git):
+            self.assertEqual(pf.main(["--cloud-panel"]), 0)
+        self.assertEqual(out.getvalue().strip(), "true")
+        self.assertIn("--no-renames", asked[-1])
+        self.assertFalse([x for x in asked[-1] if "diff-filter" in x], asked[-1])
+
     def test_more_changed_tests_run_alone_in_the_cloud(self):
         files = [f"apps/mobile/test/{i}.test.ts" for i in range(8)]
         self.assertEqual(len(pf.alone_plan(files, True, True)["run"]), 1)
@@ -276,6 +297,17 @@ class Workflow(unittest.TestCase):
             self.assertNotIn("continue-on-error", s)
             self.assertNotIn("|| true", s.get("run", ""))
         self.assertIn("prepush_fast.py --cloud ", self.wf["jobs"][qc.JOB]["steps"][-1]["run"])
+
+    def test_the_panel_checks_are_the_ones_of_the_big_check(self):
+        import yaml
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = [s for j in yaml.safe_load(f)["jobs"].values() for s in j.get("steps", [])]
+        for name in ("Typecheck", "Unit tests"):
+            step = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == f"{name} (gym panel)")
+            same = next(s for s in big if s.get("name") == f"{name} (dashboard/CRM)")
+            self.assertEqual([step[k] for k in ("run", "working-directory")],
+                             [same[k] for k in ("run", "working-directory")])
+            self.assertIn("steps.range.outputs.panel == 'true'", step["if"])
 
 
 class Command(unittest.TestCase):
