@@ -14,7 +14,8 @@ export const PARTS = ['server', 'web', 'keep', 'door', 'ai', 'tests', 'codes'];
 
 /**
  * The panel's own clean-up runs in another Worker (deploy/panel/worker.js), so HQ looks at its RESULT: crash reports are kept 90 days
- * and WhatsApp codes 2 days. Rows older than that plus 2 days = that clean-up does not work. { old } or { error: 'failed' }. Never throws.
+ * and WhatsApp codes 2 days. Rows older than that plus 2 days = that clean-up does not work. R-1329: a locked number goes within 30
+ * minutes (phoneInbound.js), so one still there 60 minutes after its message says the same. { old } or { error: 'failed' }. Never throws.
  */
 export async function panelLeftovers(db, now = new Date()) {
   const day = 24 * 60 * 60 * 1000;
@@ -23,7 +24,8 @@ export async function panelLeftovers(db, now = new Date()) {
     const crash = await db.prepare("SELECT 1 AS x FROM feedback WHERE status = 'crash' AND at < ? LIMIT 1").bind(new Date(t - 92 * day).toISOString()).first();
     const code = await db.prepare('SELECT 1 AS x FROM phone_codes WHERE created_at < ? LIMIT 1').bind(t - 4 * day).first();
     const tap = await db.prepare('SELECT 1 AS x FROM phone_inbound WHERE created_at < ? LIMIT 1').bind(t - 4 * day).first();
-    return { old: Boolean(crash || code || tap) };
+    const box = await db.prepare('SELECT 1 AS x FROM phone_inbound WHERE sender_box IS NOT NULL AND verified_at < ? LIMIT 1').bind(t - 60 * 60 * 1000).first();
+    return { old: Boolean(crash || code || tap || box) };
   } catch (e) {
     console.error('[hq-cron] the panel clean-up could not be read', why(e));
     return { error: 'failed' };

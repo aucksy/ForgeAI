@@ -21,9 +21,10 @@
 // and Meta's webhook subscribed to the "messages" field.
 //
 // PRIVACY, as phoneCode.js: D1 keeps keyed hashes of the number, the code and the id, never the number or the
-// code. Only a verified row holds the number, encrypted, until the proof is handed out. Then the row holds that proof (it has
-// the number in it), encrypted, for 2 minutes (R-1325: the first answer can get lost), and is emptied: at the next question or by
-// the 10-minute job.
+// code. Only a verified row holds the number, encrypted, until the proof is handed out, at most 17 minutes (a new PIN: 10) after the
+// message arrived (R-1329). Then the row holds that proof (it has the number in it), encrypted, for 2 minutes (R-1325: the first
+// answer can get lost), and is emptied: at the next question, at the next start of anybody, or by the 10-minute job. Together
+// 17 + 2 + 10 = 29 minutes with the job on time.
 // Logs never hold the number (only its last 2 digits), the code or the message text.
 // LIMITS (the numbers of phoneCode.js LIMITS, counted in phone_code_asks): per number AND network address together, for
 // each purpose, 1 a minute, 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with
@@ -103,8 +104,10 @@ export function inboundConfigured(env) {
 
 /** R-1325: this long the same id gets its proof again (a lost answer). The proof itself lives 15 minutes, as before. */
 export const AGAIN_MS = 2 * 60_000;
-/** R-1325: how long after the code's end a person can still come back for a verification that was done in time. */
-export const LATE_MS = 5 * 60_000;
+/** R-1329: how long after the message arrived a person can still come back. The pages wait the same time (WhatsAppVerify.tsx, join-online.html). */
+export const KEEP_MS = 17 * 60_000;
+/** R-1329: the same for a new PIN: a shared desk computer. */
+export const KEEP_PIN_MS = 10 * 60_000;
 
 export const idKey = (secret, id) => hmacHex(secret, `inbound-id:${id}`);
 export const inboundCodeKey = (secret, code) => hmacHex(secret, `inbound-code:${code}`);
@@ -260,6 +263,12 @@ async function start(request, env, now) {
     await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
       .run();
+    // R-1329: each start empties old boxes too, for the case that the 10-minute job stands still. A fault here never stops the start.
+    try {
+      await emptyGivenProofs(env.WEB, now);
+    } catch (e) {
+      console.warn('[phone-inbound] old boxes could not be emptied', e instanceof Error ? e.message : e);
+    }
     console.log(`[phone-inbound] started purpose=${purpose}`);
     return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
   } catch (e) {
@@ -310,6 +319,14 @@ async function status(env, id, now) {
   // answer can get lost on a phone that comes back from WhatsApp. So the row keeps that proof, encrypted, in place of the number.
   if (row.proof_at != null) return sameProof(env, secret, key, row, now);
   if (!row.sender_box) return answer(200, { ok: true, state: 'verified' });
+  // R-1329: too late to come back. The number goes now, also when the 10-minute job is late.
+  const keep = row.purpose === 'pin' ? KEEP_PIN_MS : KEEP_MS;
+  if (now - Number(row.verified_at) > keep) {
+    const emptied = await env.WEB.prepare('UPDATE phone_inbound SET sender_box = NULL WHERE id_key = ? AND proof_at IS NULL').bind(key).run();
+    if (Number(emptied?.meta?.changes ?? 0) === 1) return answer(200, { ok: true, state: 'verified' });
+    // Another question made the proof in the same moment: this one gets the same.
+    return sameProof(env, secret, key, await env.WEB.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').bind(key).first(), now);
+  }
   let phone;
   try {
     phone = await openPhone(secret, key, row.sender_box);
@@ -473,14 +490,15 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
 }
 
 /**
- * R-1325: empties the kept proofs that nobody asked for again, and the verified numbers that nobody came back for (LATE_MS
- * after the code's end). The 10-minute job of worker.js runs it. So a locked number goes within 30 minutes: 10 (the code) + 5 +
- * 10 (the job). The privacy notice, section 4D, says these 30 minutes.
+ * R-1325: empties the kept proofs that nobody asked for again, and the verified numbers that nobody came back for (R-1329:
+ * KEEP_MS after the message arrived). The 10-minute job of worker.js runs it, and each start(). So a locked number goes within
+ * 30 minutes: 17 (KEEP_MS) + 2 (AGAIN_MS) + 10 (the job). The privacy notice, section 4D, says these 30 minutes. When the job
+ * stands still, HQ tells us (deploy/hq/cleanupWatch.js).
  */
 export async function emptyGivenProofs(db, nowMs = Date.now()) {
   const r = await db
-    .prepare('UPDATE phone_inbound SET sender_box = NULL WHERE sender_box IS NOT NULL AND (proof_at < ? OR (proof_at IS NULL AND expires_at < ?))')
-    .bind(nowMs - AGAIN_MS, nowMs - LATE_MS)
+    .prepare('UPDATE phone_inbound SET sender_box = NULL WHERE sender_box IS NOT NULL AND (proof_at < ? OR (proof_at IS NULL AND verified_at < ?))')
+    .bind(nowMs - AGAIN_MS, nowMs - KEEP_MS)
     .run();
   return Number(r?.meta?.changes ?? 0);
 }

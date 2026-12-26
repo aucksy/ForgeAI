@@ -983,6 +983,12 @@ test('R-1236: the clean-up of the panel is seen by its result: crash reports, co
   assert.deepEqual(await seen(crash(93)), { old: true });
   assert.deepEqual(await seen(crash(93).replace("'crash')", "'new')")), { old: false }, 'normal feedback has its own time');
   assert.deepEqual(await quiet(() => seen('DROP TABLE phone_codes')), { error: 'failed' });
+  // R-1329: a locked number goes within 30 minutes; one that is still there after 60 minutes = the 10-minute job stands still.
+  const box = (minutes, sealed) => `INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${ago(0) - 70 * 60_000}, ${ago(0) - 60 * 60_000}, 'verified', ${ago(0) - minutes * 60_000}, ${sealed})`;
+  assert.deepEqual(await seen(box(61, "'locked'")), { old: true });
+  assert.deepEqual(await seen(box(59, "'locked'")), { old: false });
+  assert.deepEqual(await seen(box(61, 'NULL')), { old: false }, 'an empty box holds no number');
   // It counts on its own, also when the clean-up of the gym server fails.
   assert.deepEqual(failedParts({ ok: true }, {}, { old: true }), ['codes']);
   assert.deepEqual(failedParts({ ok: true }, {}, { old: false }), []);

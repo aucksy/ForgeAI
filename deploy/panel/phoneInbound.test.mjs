@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { AGAIN_MS, INBOUND_PURPOSES, LATE_MS, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -232,18 +232,112 @@ test('R-1325: the 10-minute job empties a given proof after 2 minutes, and nothi
   assert.ok((await statusOf(s, waiting.body.id, { now: T0 + 2000 + AGAIN_MS })).body.proof, 'the other person still gets the proof');
 }));
 
-test('R-1325: a verified number that nobody comes back for is emptied 5 minutes after the end of its code, not before', quiet(async () => {
-  const s = setup();
-  const r = await startFor(s, OWNER, 'join');
+/** R-1329: a verified number, its message in minute 0; `box` reads what the store holds, `min` is a minute after the message. */
+const min = (n) => T0 + n * 60_000;
+async function verifiedAt0(purpose = 'join', s = setup()) {
+  const r = await startFor(s, OWNER, purpose);
   await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
-  const box = () => s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box;
-  const end = s.WEB.sqlite.prepare('SELECT expires_at FROM phone_inbound').get().expires_at;
-  assert.ok(end + LATE_MS + 10 * 60_000 <= T0 + 30 * 60_000, 'with the 10-minute job it is inside the 30 minutes of the privacy notice');
-  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS), 0, 'a person who comes back a little late still gets the proof');
+  const box = () => s.WEB.sqlite.prepare("SELECT sender_box FROM phone_inbound WHERE state = 'verified'").get().sender_box;
+  assert.ok(box(), 'the number is locked in the store');
+  return { s, id: r.body.id, box };
+}
+const NO_PROOF = { ok: true, state: 'verified' };
+
+test('R-1329: a verified number that nobody comes back for is emptied 17 minutes after its message, not before', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.equal(await emptyGivenProofs(s.WEB, min(17)), 0, 'a person who comes back late still gets the proof');
   assert.ok(box());
-  assert.equal(await emptyGivenProofs(s.WEB, end + LATE_MS + 1), 1);
+  assert.equal(await emptyGivenProofs(s.WEB, min(17) + 1), 1);
   assert.equal(box(), null, 'the number is gone');
-  assert.deepEqual((await statusOf(s, r.body.id, { now: end + LATE_MS + 2 })).body, { ok: true, state: 'verified' }, 'no proof any more');
+  assert.deepEqual((await statusOf(s, id, { now: min(17) + 2 })).body, NO_PROOF, 'no proof any more');
+}));
+
+test('R-1329: back after 16 minutes, and the 10-minute job ran just before: the proof comes', quiet(async () => {
+  const { s, id } = await verifiedAt0();
+  await emptyGivenProofs(s.WEB, min(16));
+  assert.ok((await statusOf(s, id, { now: min(16.5) })).body.proof);
+}));
+
+test('R-1329: back after 18 minutes, and the job did not run: no proof, and the number is gone', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.deepEqual((await statusOf(s, id, { now: min(18) })).body, NO_PROOF);
+  assert.equal(box(), null);
+}));
+
+test('R-1329: a new PIN has 10 minutes after the message (a shared desk computer)', quiet(async () => {
+  const early = await verifiedAt0('pin');
+  assert.ok((await statusOf(early.s, early.id, { now: min(9) })).body.proof);
+  const late = await verifiedAt0('pin');
+  assert.deepEqual((await statusOf(late.s, late.id, { now: min(11) })).body, NO_PROOF);
+  assert.equal(late.box(), null);
+}));
+
+test('R-1329: the start of any person empties an old number; when that part fails, the start still works', quiet(async () => {
+  const { s, box } = await verifiedAt0();
+  assert.equal((await startFor(s, OTHER, 'join', { now: min(18), ip: '10.0.0.2' })).status, 200);
+  assert.equal(box(), null);
+
+  const bad = await verifiedAt0();
+  const prepare = bad.s.WEB.prepare;
+  let failed = 0;
+  bad.s.WEB.prepare = (sql) => {
+    if (!sql.startsWith('UPDATE phone_inbound SET sender_box = NULL')) return prepare(sql);
+    failed += 1;
+    throw new Error('D1 is away');
+  };
+  const r = await startFor(bad.s, OTHER, 'join', { now: min(18), ip: '10.0.0.2' });
+  assert.equal(r.status, 200);
+  assert.match(r.body.code, /^\d{6}$/);
+  assert.equal(failed, 1, 'the part was tried');
+  assert.ok(bad.box(), 'the old box waits for the next start or job');
+}));
+
+test('R-1329: two questions in one moment, at minute 17 and one second later: the proof that was made stays', quiet(async () => {
+  // Both read the row before a proof is there. `first` says whose write comes first.
+  for (const first of ['proof', 'empty']) {
+    const { s, id, box } = await verifiedAt0();
+    const prepare = s.WEB.prepare;
+    let open;
+    // A server that never sends the other write would hold the test for ever: after 1 second the gate opens itself.
+    const gate = new Promise((ok) => {
+      const hold = setTimeout(ok, 1000);
+      open = () => {
+        clearTimeout(hold);
+        ok();
+      };
+    });
+    const isProof = (sql) => sql.startsWith('UPDATE phone_inbound SET proof_at');
+    const isEmpty = (sql) => sql.startsWith('UPDATE phone_inbound SET sender_box = NULL');
+    s.WEB.prepare = (sql) => {
+      if (!isProof(sql) && !isEmpty(sql)) return prepare(sql);
+      const goes = isProof(sql) === (first === 'proof');
+      return {
+        bind: (...a) => ({
+          run: async () => {
+            if (!goes) await gate;
+            const out = await prepare(sql).bind(...a).run();
+            if (goes) open();
+            return out;
+          },
+        }),
+      };
+    };
+    const [inTime, late] = await Promise.all([statusOf(s, id, { now: min(17) }), statusOf(s, id, { now: min(17) + 1000 })]);
+    s.WEB.prepare = prepare;
+    assert.ok(inTime.body.proof, `${first}: the question in time gets its proof`);
+    assert.deepEqual(late.body, first === 'proof' ? inTime.body : NO_PROOF, first);
+    assert.ok(box(), `${first}: the proof stays in the store for its 2 minutes`);
+    assert.deepEqual((await statusOf(s, id, { now: min(18) })).body, inTime.body, `${first}: a lost answer comes again`);
+  }
+}));
+
+test('R-1329: the longest time in our store: 17 (come back) + 2 (the same proof) + 10 (the job) is not more than 30 minutes', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.ok((await statusOf(s, id, { now: min(17) })).body.proof, 'the last moment to come back');
+  assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2)), 0);
+  assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2) + 1), 1, 'the first job later than minute 19 empties it');
+  assert.equal(box(), null);
+  assert.ok(17 + 2 + 10 <= 30, 'the privacy notice, section 4D');
 }));
 
 test('replay: the same message again verifies nothing new; a used code cannot be used for a new tap', quiet(async () => {
