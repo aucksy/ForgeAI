@@ -103,6 +103,8 @@ export function inboundConfigured(env) {
 
 /** R-1325: this long the same id gets its proof again (a lost answer). The proof itself lives 15 minutes, as before. */
 export const AGAIN_MS = 2 * 60_000;
+/** R-1325: how long after the code's end a person can still come back for a verification that was done in time. */
+export const LATE_MS = 5 * 60_000;
 
 export const idKey = (secret, id) => hmacHex(secret, `inbound-id:${id}`);
 export const inboundCodeKey = (secret, code) => hmacHex(secret, `inbound-code:${code}`);
@@ -470,9 +472,16 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
   return 'none';
 }
 
-/** R-1325: empties the kept proofs that nobody asked for again. The 10-minute job of worker.js runs it. */
+/**
+ * R-1325: empties the kept proofs that nobody asked for again, and the verified numbers that nobody came back for (LATE_MS
+ * after the code's end). The 10-minute job of worker.js runs it. So a locked number goes within 30 minutes: 10 (the code) + 5 +
+ * 10 (the job). The privacy notice, section 4D, says these 30 minutes.
+ */
 export async function emptyGivenProofs(db, nowMs = Date.now()) {
-  const r = await db.prepare('UPDATE phone_inbound SET sender_box = NULL WHERE proof_at < ? AND sender_box IS NOT NULL').bind(nowMs - AGAIN_MS).run();
+  const r = await db
+    .prepare('UPDATE phone_inbound SET sender_box = NULL WHERE sender_box IS NOT NULL AND (proof_at < ? OR (proof_at IS NULL AND expires_at < ?))')
+    .bind(nowMs - AGAIN_MS, nowMs - LATE_MS)
+    .run();
   return Number(r?.meta?.changes ?? 0);
 }
 

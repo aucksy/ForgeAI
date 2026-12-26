@@ -78,7 +78,7 @@ describe('R-950 join page', () => {
     expect(page).toContain("if (e === 'NO_GYM') { forgetPerson(); save(); $('title')");
     expect(page).toContain('if (S.done) { forgetPerson(); save(); }\n  drawWords();');
     expect(page).toContain("if (gym.closed) { forgetPerson(); save(); only('closed'); drawWords(); return; }");
-    expect(page).toContain("if (!(gym.plans || []).length && !gym.trial && !S.onceAct) { forgetPerson(); save(); only('closed'); drawWords(); return; }");
+    expect(page).toContain("if (!(gym.plans || []).length && !gym.trial) { forgetPerson(); save(); only('closed'); drawWords(); return; }");
     expect(page.split('forgetPerson();').length - 1).toBe(7);
   });
 
