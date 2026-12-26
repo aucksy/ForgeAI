@@ -4,8 +4,8 @@
 //  1. phone, owner, no AI Assistant: the button stands above the bottom bar; one tap opens Invite members, where it is
 //     gone, and Back brings it back;
 //  2. the AI Assistant on: the button stands above it, 12 px apart, never over it; both still take a tap;
-//  3. it is on Members, Money, More and Staff & sign-in too; it shrinks to the QR square while the page scrolls down,
-//     the words come back on the way up, and the end of a page is never under it;
+//  3. it is on Members, Money, More and Staff & sign-in too, always the small round button on a phone,
+//     and the end of a page is never under it;
 //  4. a sheet and the phone's keyboard hide it;
 //  5. a computer: the full words; the AI side panel hides it, closing the panel brings it back;
 //  6. the front desk has it, with no AI button, in the AI button's place; the demo gym does not have it.
@@ -94,8 +94,10 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await see(heading(page, 'Today'));
   await expect(ai).toHaveCount(0);
   await expect(invite).toBeVisible(); // in-view: it floats over the page
-  await expect(invite).toHaveText('Invite poster');
+  await expect(invite).toHaveText('');
+  await expect(invite).toHaveAccessibleName('Invite poster');
   let box = await invite.boundingBox();
+  expect([Math.round(box.width), Math.round(box.height)], 'small and round, 48 by 48').toEqual([48, 48]);
   expect(Math.round(PHONE_SIZE.width - (box.x + box.width)), 'from the right edge').toBe(16);
   expect(Math.round(PHONE_SIZE.height - (box.y + box.height)), 'above the bottom bar').toBe(90);
   await expectOnTop(invite, 'on Today');
@@ -110,28 +112,6 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await page.goBack();
   await see(heading(page, 'Today'));
   await expect(invite).toBeVisible(); // in-view: it floats
-  // F596: with a tile of Today under its words, it is the small square; the tile can be tapped. Over free space the words are back.
-  const tile = page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link').last();
-  const under = await tile.evaluate((el) => el.getBoundingClientRect().top + window.scrollY + el.getBoundingClientRect().height / 2);
-  // The page is made long enough, so the tile can stand at the button's height (686 px from the top). Down first, then up
-  // to the tile: on the way up the words come back, so the square is there for the tile and not for the scroll.
-  await page.evaluate((y) => {
-    document.querySelector('main').style.paddingBottom = '900px';
-    document.querySelector('main').style.paddingTop = '900px';
-    window.scrollTo(0, y + 500);
-  }, under);
-  await page.waitForTimeout(400);
-  await page.evaluate((y) => window.scrollTo(0, y + 900 - 686), under);
-  await page.waitForTimeout(400);
-  await expect(invite, 'on a tile: the small square').toHaveText('');
-  await expect(invite).toHaveAccessibleName('Invite poster');
-  await shot(page, 'phone-today-on-a-tile');
-  await page.evaluate(() => {
-    document.querySelector('main').style.paddingTop = '';
-    document.querySelector('main').style.paddingBottom = '';
-    window.scrollTo(0, 0);
-  });
-  await expect(invite, 'over free space: the words').toHaveText('Invite poster');
   // The quick button on Today still opens the same page: put it on Today, then tap it.
   await page.getByRole('button', { name: 'Change buttons' }).click();
   const quick = page.getByRole('dialog', { name: 'Quick buttons' });
@@ -159,7 +139,8 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await expectOnTop(ai, 'under the invite button');
   await shot(page, 'phone-today-ai');
   await pickInTopBar(page, 'Hinglish');
-  await expect(invite).toHaveText('Invite poster');
+  await expect(invite).toHaveText('');
+  await expect(invite).toHaveAccessibleName('Invite poster');
   await expectNothingPastScreen(page, 'on Today in Hinglish');
   await shot(page, 'phone-today-ai-hinglish');
   await pickInTopBar(page, 'English');
@@ -174,7 +155,8 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await go(page, '/more');
   await see(heading(page, 'More'));
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(invite).toHaveText('Invite poster');
+  await expect(invite).toHaveText('');
+  await expect(invite).toHaveAccessibleName('Invite poster');
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect(invite).toHaveText('');
   await expect(invite).toHaveAccessibleName('Invite poster');
@@ -183,7 +165,8 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   expect([Math.round(box.width), Math.round(box.height)], 'a square to tap, 48 by 48').toEqual([48, 48]);
   await shot(page, 'phone-more-scrolled');
   await page.evaluate(() => window.scrollTo(0, 200));
-  await expect(invite).toHaveText('Invite poster');
+  await expect(invite).toHaveText('');
+  await expect(invite).toHaveAccessibleName('Invite poster');
 
   // 4. A sheet and the keyboard hide it.
   await go(page, '/members');

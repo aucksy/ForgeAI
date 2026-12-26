@@ -136,10 +136,10 @@ export interface CrmCloudApi {
 }
 
 /** The gym's own details that live in a record (name, join code and created date are the server's). */
-type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp'>;
+type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp' | 'quickButtons'>;
 
 /** The keys of the gym record this version reads; every other stored key is kept as it is (`GymRow.kept`). */
-const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp']);
+const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp', 'quickButtons']);
 
 /**
  * The gym record as pulled. Fresh-eyes review (15 Nov 2026): saving gym details writes the whole record, so a
@@ -212,6 +212,8 @@ export function applyRecords(rows: Rows, records: readonly CrmRecord[]): boolean
           joinTrialDays: d.joinTrialDays === 1 || d.joinTrialDays === 3 || d.joinTrialDays === 7 ? d.joinTrialDays : null,
           // R-950: "This number is on WhatsApp" (supabase 0147 reads the same key): true or false once set, else unset.
           phoneWhatsApp: typeof d.phoneWhatsApp === 'boolean' ? d.phoneWhatsApp : null,
+          // R-1211: the gym's quick buttons on Today; an empty list is a choice, so it stays an empty list.
+          quickButtons: Array.isArray(d.quickButtons) ? d.quickButtons.filter((x): x is string => typeof x === 'string').slice(0, 12) : null,
         };
       }
       continue;
@@ -244,6 +246,7 @@ export function buildSnapshot(rows: Rows, gym: CloudGymRow): CrmSnapshot {
       friendRewardDays: rows.gym?.friendRewardDays ?? null,
       joinTrialDays: rows.gym?.joinTrialDays ?? null,
       phoneWhatsApp: rows.gym?.phoneWhatsApp ?? null,
+      quickButtons: rows.gym?.quickButtons ?? null,
       createdAt: gym.createdAt,
     },
     members: byTime(list<Member>(rows.member), (m) => m.createdAt ?? 0).map(normalizeMember),
@@ -270,6 +273,8 @@ function gymDetails(g: GymRecord): GymDetails {
   if (g.joinTrialDays) out.joinTrialDays = g.joinTrialDays;
   // R-950: only once the owner ticks or unticks "This number is on WhatsApp"; false is kept (it overrides the page's).
   if (typeof g.phoneWhatsApp === 'boolean') out.phoneWhatsApp = g.phoneWhatsApp;
+  // R-1211: only once the owner picks for the gym; an empty list is kept (no buttons, on purpose).
+  if (Array.isArray(g.quickButtons)) out.quickButtons = g.quickButtons;
   return out;
 }
 
@@ -1566,6 +1571,9 @@ export class CloudCrmData implements CrmData {
     // The join code is the server's; a patch to it (old "Start demo" path) changes nothing here.
     const { joinCode: _ignored, ...rest } = patch;
     void _ignored;
+    // R-1211: the same list saved twice does no harm, so a save that lands late never stops the next "Done".
+    const keys = Object.keys(rest);
+    if (keys.length === 1 && keys[0] === 'quickButtons') return this.run((d) => d.updateGym(rest), { lateSaveIsSafe: true });
     return this.run((d) => d.updateGym(rest));
   }
   /** Step 3: offline, a new member is kept here (the mobile is checked against the copy first). */

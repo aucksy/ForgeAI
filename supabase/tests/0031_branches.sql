@@ -44,7 +44,7 @@ begin
     (ga, 'membership', 't31-ms1', jsonb_build_object('memberId', 't31-m1', 'startsOn', '2020-01-01', 'endsOn', day, 'cancelled', false), 1),
     (ga, 'member', 't31-m3', '{"id":"t31-m3","fullName":"Gita Gone","phone":"+919876531103","archived":false,"allBranches":true,"createdAt":3}', 1),
     (ga, 'gym', 'gym', '{"name":"T31 Iron Temple","gstin":"08AAAAA0000A1Z5"}', 1);
-  -- HQ has checked the first branch and put it on a plan (a new branch takes the same: one business).
+  -- HQ has checked the first branch and put it on a plan (a new branch takes the check and the trial, 0209: not the plan).
   perform set_config('forgeai.hq', 'on', true);
   update public.gyms set status = 'active', plan = 'pro', billing = 'monthly', paid_until = now() + interval '1 month',
                          trial_ends_at = now() + interval '40 days'
@@ -100,10 +100,10 @@ begin
   r := public.owner_add_branch(kb2, 'T31 Branch Three', false);
   gc := (r->>'gymId')::uuid;
   kc := r->>'sessionKey';
-  fails := fails || pg_temp.t31_is('2 HQ status, plan and trial copied',
+  fails := fails || pg_temp.t31_is('2 HQ status and trial copied, no plan',
     (select string_agg(status || '/' || coalesce(plan, '-') || '/' || coalesce(billing, '-') || '/' || (trial_ends_at = now() + interval '40 days')
-                       || '/' || (paid_until = now() + interval '1 month'), ',') from public.gyms where gym_id = gb),
-    'active/pro/monthly/true/true');
+                       || '/' || coalesce(paid_until::text, '-'), ',') from public.gyms where gym_id = gb),
+    'active/-/-/true/-');
   fails := fails || pg_temp.t31_is('2 GST number copied as a start', (select data->>'gstin' from public.crm_records where gym_id = gb and kind = 'gym'), '08AAAAA0000A1Z5');
   checks := checks + 2;
   fails := fails || pg_temp.t31_is('2 next prefix', r->>'receiptPrefix', 'B3');

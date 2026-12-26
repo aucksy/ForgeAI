@@ -542,6 +542,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send wishes': 'Wish bhejo',
   '1 plan ends in the next 7 days': 'Agle 7 din mein 1 plan khatam ho raha hai',
   '{n} plans end in the next 7 days': 'Agle 7 din mein {n} plan khatam ho rahe hain',
+  // F592 (today-rows-end): who is left to write to, and a join request that waits until a day.
+  '1 more member to remind before their plan ends': 'Plan khatam hone se pehle 1 aur member ko yaad dilana hai',
+  '{n} more members to remind before their plan ends': 'Plan khatam hone se pehle {n} aur members ko yaad dilana hai',
+  '1 more birthday wish to send today': 'Aaj 1 aur birthday wish bhejni hai',
+  '{n} more birthday wishes to send today': 'Aaj {n} aur birthday wish bhejni hain',
+  'Call later': 'Baad mein call karo',
+  'Call {name} later': '{name} ko baad mein call karo',
+  'Until that day, {name} is not on Today. The request stays in Enquiries.': 'Us din tak {name} Today par nahi dikhenge. Request Enquiries mein rahegi.',
+  '{name} is back on Today on {date}.': '{name} {date} ko Today par wapas dikhenge.',
   'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',
   Message: 'Message karo',
@@ -2521,4 +2530,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Abhi members ki aur photos nahi jod sakte. Baaki sab save hota hai. contact@mettleup.fit par likho, hum jagah badha denge.',
   'Nothing in this browser was lost. After we add space, tap “Finish going online”.':
     'Is browser mein kuch bhi nahi khoya. Jagah badhne ke baad “Finish going online” dabao.',
+
+  // R-1211: one set of quick buttons for the whole gym
+  'Every phone and computer of this gym shows these buttons.': 'Is gym ke har phone aur computer par yehi buttons dikhenge.',
+  'Your change may still be saved when the internet is back.': 'Internet wapas aane par aapka badlaav save ho sakta hai.',
 };

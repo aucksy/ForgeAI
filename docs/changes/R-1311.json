@@ -1,0 +1,83 @@
+{
+  "id": "R-1311",
+  "title": "Each row on Today says how it ends and stays away when it is done (F592)",
+  "lane": "full",
+  "family": "A person did the job, and the row stays or nobody can end it",
+  "findings": [
+    "today-rows-end"
+  ],
+  "approved_by": "25 Dec 2026, the main chat: \"F592 four desk repairs, all 4\". The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/member-told-right.spec.mjs",
+    "apps/dashboard/e2e/today-rows-end.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/messageMarks.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/selfJoin.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/messageMarks.ts",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/messageMarks.test.ts",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/selfJoin.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1311.json",
+    "docs/system-map/features.json"
+  ],
+  "screens": [
+    "Today: Needs you, Joined online, Messages to send",
+    "Enquiries, Follow up"
+  ],
+  "neighbour_screens": [
+    "Alerts, a tap on a request",
+    "Messages"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/today-rows-end/review.md: a fresh critic (12 points) and a fresh reader of the code (6 finds), each answered"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "15c2403e5",
+    "7b5dc539e"
+  ]
+}

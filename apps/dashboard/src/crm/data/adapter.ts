@@ -74,6 +74,11 @@ export interface GymRecord {
    * owner ticks or unticks it, true or false. Not the web page's "Show my phone number" switch.
    */
   phoneWhatsApp?: boolean | null;
+  /**
+   * R-1211: the quick buttons on Today for the whole gym, in order (logic/quickActions.ts). Absent or null = the owner
+   * has not picked for the gym, so each device shows its own; an empty list = no buttons, on purpose.
+   */
+  quickButtons?: string[] | null;
   createdAt: number;
 }
 

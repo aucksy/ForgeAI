@@ -8,6 +8,8 @@
  *  - F210 free trial (supabase 0088): "Free trial, 3 days · 20 Nov to 22 Nov" and "Let them in until 22 Nov · Nothing
  *    paid" (after the last day: "Trial ended on 22 Nov · Not a member yet"). They are not members, so the desk lets them
  *    in; "Make member" as for any request, and the desk picks the plan in Sell membership.
+ * F592: a row with "Make member" also has "Call later" (the row is away until that day; logic/selfJoin.ts waitsOnToday) and
+ * "Decline" (the same question as in Enquiries).
  * Hidden when nobody is waiting. Owner and desk (both may add members and sell plans). Rules: logic/selfJoin.ts,
  * logic/joinPay.ts. The join page's payments are asked every 2 minutes while Today is in view and a row is waiting.
  */
@@ -25,26 +27,28 @@ import { formatDay, formatDayShort } from '../logic/dates';
 import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, joinSince, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
 import { findDuplicatePhone, formatPhone } from '../logic/members';
 import { formatINR } from '../logic/money';
-import { selfJoinOf, trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
+import { selfJoinOf, trialState, waitingOnlineJoins, waitsOnToday, type OnlineJoin } from '../logic/selfJoin';
 import { startRenewLooks } from '../logic/renewLooks';
 import { cancelRequest, checkBeforeApprove, claimReceipt, joinPays, markRecorded, type JoinPay } from '../pay/payApi';
-import { useDeskPay } from '../pay/useDeskPay';
+import { payStateKnown, useDeskPay } from '../pay/useDeskPay';
 import { useCrm } from '../store';
 import type { Enquiry, EnquirySelfJoin, Member, MemberDraft } from '../types';
 import { journeySale, saveMemberJourney, type JourneyResult } from '../logic/memberJourney';
-import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
+import { Button, Card, ErrorBanner, Row, SectionTitle, UndoBar, color, font, space } from './kit';
 import { navigate } from './router';
 import { joinOpenStep } from '../logic/openRequest';
 import { HANDS } from './landOn';
 import { useOffline } from './offlineContext';
 import { formIsOpen, type JoinToOpen } from './openRequest';
-import { closeJoinPays, PaidSummary, RequestSheet, sellAlsoAfterDesk } from './forms/MemberSheet';
-import { MakeMemberFlow } from './screens/Enquiries';
-import { DECLINE_WORDS, moneyToGiveBack } from '../logic/decline';
+import { closeJoinPays, DeclineFlow, PaidSummary, RequestSheet, sellAlsoAfterDesk } from './forms/MemberSheet';
+import { FollowUpSheet, MakeMemberFlow } from './screens/Enquiries';
+import { DECLINE_WORDS, firstName, isAlreadyDone, moneyToGiveBack } from '../logic/decline';
 
 const EVERY_MS = 2 * 60_000;
 /** R-1124: after this long a form no longer opens by itself. */
 const OPEN_MS = 8_000;
+/** F592: "Undo" after "Call later" stays this long, as on Enquiries. */
+const UNDO_MS = 8_000;
 
 /**
  * The row's money line. Payment sweep (R-542): a paid row says what was REALLY paid (the server's paid amount), never
@@ -84,13 +88,17 @@ export function approveWords(ask: NonNullable<ReturnType<typeof approveQuestion>
   return t('{name} paid {paid}, but the plan is {total}. Approve saves {paid} as paid; the rest stays due.', { name, paid: formatINR(ask.paidP), total: formatINR(ask.askedP) });
 }
 
-/** `open`: the request a tap on its alert opened (RequestLander.tsx); its form opens as if its button were tapped. */
-export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } = {}) {
+/**
+ * `open`: the request a tap on its alert opened (RequestLander.tsx); its form opens as if its button were tapped.
+ * `show` (F592): the request an alert asks for: its row is drawn whatever its day is, before the page goes to it.
+ */
+export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOpen | null; show?: JoinToOpen | null } = {}) {
   const crm = useCrm();
   const { snapshot } = crm;
   const session = useAuth().session;
   const { state, key } = useDeskPay();
-  const rows = useMemo(() => waitingOnlineJoins(snapshot.enquiries), [snapshot.enquiries]);
+  /** Every open request, also one that was moved to a later day: its payment is still read, and its alert still opens it. */
+  const all = useMemo(() => waitingOnlineJoins(snapshot.enquiries), [snapshot.enquiries]);
   // Kept while the flow runs: the row itself goes away as soon as the member is saved.
   const [making, setMaking] = useState<Enquiry | null>(null);
   // R-978: a paid request opens the one member form with Plan and Payment locked (Approve keeps the money path).
@@ -98,6 +106,20 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
   const [error, setError] = useState<string | null>(null);
   const [pays, setPays] = useState<JoinPay[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  // F592: were the join payments read? Until then nobody knows who paid.
+  const [paysRead, setPaysRead] = useState<{ key: string; ok: boolean } | null>(null);
+  const [later, setLater] = useState<Enquiry | null>(null);
+  const [declining, setDeclining] = useState<OnlineJoin | null>(null);
+  const [moved, setMoved] = useState<{ enquiry: Enquiry; to: string } | null>(null);
+  // A request that an alert asks for shows whatever its day is, until the desk moves it to a later day here.
+  const [sentAway, setSentAway] = useState<JoinToOpen | null>(null);
+  // The payments could not be read: a request with a later day shows too, because it may be paid.
+  const payOk = paysRead !== null && paysRead.key === key && paysRead.ok;
+  const unread = key !== null && !payOk && state !== null && (state.on ? paysRead?.key === key : !payStateKnown(state));
+  const rows = useMemo(
+    () => all.filter((r) => unread || (r.enquiry.id === show?.id && show !== sentAway) || waitsOnToday(r, crm.today, canApprove(joinPayFor(r.enquiry.id, pays)))),
+    [all, unread, show, sentAway, crm.today, pays],
+  );
   const payOn = state?.on === true && Boolean(key);
   // R-555: while join payments are held (the Worker's JOIN_PAY off) nobody can pay on the join page, so the card does
   // not talk about approving online payments. One already paid (made while it was on) still says it, with Approve.
@@ -111,8 +133,10 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
     try {
       const got = await joinPays(key);
       setPays(got);
+      setPaysRead({ key, ok: true });
       return got;
     } catch (e) {
+      setPaysRead((r) => (r?.key === key && r.ok ? r : { key, ok: false }));
       // An older server (no /api/pay/joins) or no internet: the rows show "pay at the desk", as before.
       console.warn('[join-pay] payments on the join page not read; trying again later', e instanceof Error ? e.message : e);
       return null;
@@ -164,13 +188,66 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
   // answer came. The owner's own switch does not count: makeMember trusts this list, and an older payment can still come in.
   const askAgain = joinPay || pays.some((p) => p.status === 'open');
   useEffect(() => {
-    if (!payOn || rows.length === 0) return;
+    if (!payOn || all.length === 0) return;
     return startRenewLooks(async () => (await load()) !== null, askAgain, EVERY_MS);
-  }, [payOn, rows.length, load, askAgain]);
+  }, [payOn, all.length, load, askAgain]);
   // R-561: the top bar's Refresh reads the join payments again too.
   usePanelRefresh(async () => {
     await load();
-  }, payOn && rows.length > 0);
+  }, payOn && all.length > 0);
+
+  useEffect(() => {
+    if (!moved) return undefined;
+    const timer = window.setTimeout(() => setMoved(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [moved]);
+  /** This gym may take online payments: the server says so, or it did not answer. */
+  const mayPay = key !== null && !(state !== null && !state.on && payStateKnown(state));
+  /** The money that came in for a request. On the page itself (`join.paid`), or a payment as it was read last. */
+  const moneyOf = ({ enquiry, join }: OnlineJoin, list: readonly JoinPay[]) => moneyToGiveBack(join, join.paid || join.trial ? { kind: 'desk' } : joinPayFor(enquiry.id, list));
+  /**
+   * "Call later" and "Decline" start only when it is known who paid: a person who paid must not leave the page as "not
+   * paid". `fresh`: read again now (a Decline), because the last reading can be 2 minutes old.
+   */
+  const whenPaysKnown = async ({ enquiry, join }: OnlineJoin, fresh: boolean, go: () => void) => {
+    setError(null);
+    let known: readonly JoinPay[] = pays;
+    if (mayPay && (fresh || !payOk)) {
+      let got: readonly JoinPay[] | null = null;
+      setBusy(enquiry.id);
+      try {
+        got = await load();
+      } finally {
+        setBusy(null);
+      }
+      if (!got) {
+        setError(t('Could not check their online payment. Check your internet and try again.'));
+        return;
+      }
+      known = got;
+    }
+    if (!join.paid && !join.trial && canApprove(joinPayFor(enquiry.id, known))) return; // they paid: the row shows "Approve" now
+    go();
+  };
+  /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
+  const beforeDecline = async (row: OnlineJoin, shown: boolean) => {
+    if (!mayPay) return;
+    const got = await load();
+    if (!got) throw new Error(t('Could not check their online payment. Check your internet and try again.'));
+    if (!shown && moneyOf(row, got)) throw new Error(t(DECLINE_WORDS.paidJustNow, { name: firstName(row.enquiry.name) }));
+    await closeJoinPays(key, row.enquiry, got);
+  };
+  const undoLater = async (m: { enquiry: Enquiry }) => {
+    setMoved(null);
+    if (show?.id === m.enquiry.id) setSentAway(null);
+    setError(null);
+    const was = m.enquiry.followUpOn;
+    try {
+      await crm.updateEnquiry(m.enquiry.id, { followUpOn: was && was > crm.today ? was : crm.today, onlyIfOpen: true });
+    } catch (e) {
+      setError(isAlreadyDone(e) ? t(DECLINE_WORDS.already) : e instanceof Error ? e.message : t('Could not save. Check your internet and try again.'));
+    }
+  };
 
   /**
    * R-978: Approve in the one member form (the person may be edited; Plan and Payment are locked). Errors go back to
@@ -222,7 +299,7 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
     setMaking(enquiry);
   };
 
-  if (rows.length === 0 && !making && !paidRequest && !error) return null;
+  if (rows.length === 0 && !making && !paidRequest && !error && !later && !declining && !moved) return null;
   const ap = paidRequest && canApprove(paidRequest.s) ? { row: paidRequest.row, s: paidRequest.s } : null;
   const makingJoin = making ? selfJoinOf(making) : null;
 
@@ -292,6 +369,36 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
                     </Button>
                   )}
                 </Row>
+                {/* F592: a person who never came, or said no. A trial that still runs has only "let them in". */}
+                {!one && (!trial || trial.kind === 'ended') ? (
+                  <div style={{ marginTop: space.sm }}>
+                  <Row gap={space.sm}>
+                    {join.paid ? null : (
+                      <Button
+                        variant="ghost"
+                        needsInternet
+                        disabled={busy !== null}
+                        onClick={() => void whenPaysKnown(row, false, () => setLater(enquiry))}
+                        data-testid="join-later"
+                        ariaLabel={t('Call {name} later', { name: enquiry.name })}
+                      >
+                        {t('Call later')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      tone="danger"
+                      needsInternet
+                      disabled={busy !== null}
+                      onClick={() => void whenPaysKnown(row, true, () => setDeclining(row))}
+                      data-testid="join-decline"
+                      ariaLabel={t('Decline {name}’s request', { name: enquiry.name })}
+                    >
+                      {t(DECLINE_WORDS.button)}
+                    </Button>
+                  </Row>
+                  </div>
+                ) : null}
                 </div>
               );
             })}
@@ -328,6 +435,38 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
             setError(m);
             setMaking(null);
           }}
+        />
+      ) : null}
+      {later ? (
+        <FollowUpSheet
+          enquiry={later}
+          note={t('Until that day, {name} is not on Today. The request stays in Enquiries.', { name: later.name })}
+          onSaved={(to) => {
+            // Money that came in while the box was open keeps the row on Today, so nothing says that it is away.
+            const away = to > crm.today && !canApprove(joinPayFor(later.id, pays));
+            setMoved(away ? { enquiry: later, to } : null);
+            if (away && show?.id === later.id) setSentAway(show);
+          }}
+          onlyIfOpen
+          onClose={() => setLater(null)}
+        />
+      ) : null}
+      {declining ? (
+        <DeclineFlow
+          enquiry={declining.enquiry}
+          money={moneyOf(declining, pays)}
+          beforeDecline={() => beforeDecline(declining, moneyOf(declining, pays) !== null)}
+          onKeep={() => setDeclining(null)}
+          onDone={() => {
+            setDeclining(null);
+            void load();
+          }}
+        />
+      ) : null}
+      {moved ? (
+        <UndoBar
+          message={t('{name} is back on Today on {date}.', { name: moved.enquiry.name, date: formatDay(moved.to) })}
+          onUndo={() => void undoLater(moved)}
         />
       ) : null}
     </>
