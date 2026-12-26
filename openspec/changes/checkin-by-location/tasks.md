@@ -55,6 +55,8 @@ Read design.md first; "Google's new rule", D1 to D14, "Words" and "Store forms" 
 
 ## Open from build
 The ticks of sections 1 and 2 mean: written on the branch. The cloud run that proves them comes later.
+- A fresh reader (27 Dec): "Visits by location in 7 days" goes down when the desk also taps "Check in", because the visit is then the desk's. Answer: kept. The line says the truth, it is no warning, and D4 wants one visit that belongs to the desk.
+- The same reader: the member's own page leaves "Check in" open and does not say "In by location". Answer: kept. The Visits page, where the desk works, says it, and a tap makes no second visit.
 - The new table also needs a line in `keep_rules` (0136), or the database test 0136 goes red. Answer: added, kind 'linked': the spot lives as long as the gym.
 - A paused gym is read-only (0027), and the plan did not say it for the spot. Answer: the table has the same trigger as its neighbours; the owner's save then gets SUSPENDED, and the card shows the panel's own words for a paused gym.
 - One private function more than the plan names: `_checkin_spot_json(gym)`, the answer that all three owner functions give. Answer: private like the others, in the undo and in the rights test.

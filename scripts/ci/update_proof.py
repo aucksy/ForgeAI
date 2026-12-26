@@ -188,6 +188,15 @@ def crash_line(crash_log, pkg):
     return None
 
 
+def frozen_other_app(windows, pkg):
+    """The app whose "isn't responding" box is on the screen (`dumpsys window`), or None. Never `pkg` itself: that box
+    would be a finding about our app, so it stays. PURE."""
+    for name in re.findall(r"Application Not Responding: ([A-Za-z0-9_.]+)", windows or ""):
+        if name != pkg:
+            return name
+    return None
+
+
 def judge_old(running, crash, saved):
     """[(check, level, text)] for the previous release: without a saved workout nothing can be proved. PURE."""
     out = []
@@ -385,11 +394,24 @@ def alive():
     return code == 0 and pid.strip() != ""
 
 
+def clear_other_box():
+    """A slow cloud phone's home screen can freeze, and its box then covers our app for the whole flow (release run
+    51970145849, TF-463). Stops that app, so the box goes; the home screen starts again by itself. The same step as
+    clear_anr in apps/mobile/qa/run-conditions.sh."""
+    other = frozen_other_app(adb("shell", "dumpsys", "window")[1], PKG)
+    if other:
+        report("cloud-phone", "INFO", f"the box \"{other} isn't responding\" was over the app: {other} stopped so the box goes")
+        adb("shell", "am", "force-stop", other)
+        time.sleep(3)
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
+
+
 def flow(name, folder, out_dir, label, before_retry=None):
     """Runs one Maestro flow, a second time when it fails (a slow cloud phone; a workout that is gone fails both)."""
     for n in (1, 2):
         shots = os.path.abspath(os.path.join(out_dir, f"{label}-{n}"))
         os.makedirs(shots, exist_ok=True)
+        clear_other_box()
         try:
             p = subprocess.run(["maestro", "test", "--test-output-dir", shots, os.path.join(os.path.abspath(folder), name)],
                                cwd=shots, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=FLOW_LIMIT_S)

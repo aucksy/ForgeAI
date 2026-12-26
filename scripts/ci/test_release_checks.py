@@ -482,6 +482,27 @@ class UpdateKeepsTheWorkoutTests(unittest.TestCase):
         self.assertIsNone(up.crash_line(SOLOADER_CRASH.replace("com.mettleup.app", "com.android.bluetooth"), "com.mettleup.app"))
         self.assertIsNone(up.crash_line("", "com.mettleup.app"))
 
+    def test_only_another_apps_frozen_box_is_cleared(self):
+        # The window list of a phone whose home screen froze over our app (release run 51970145849, TF-463).
+        box = "  Window #7 Window{3f1 u0 Application Not Responding: %s}:\n  Window #6 Window{a2 u0 com.mettleup.app/com.forgeai.app.MainActivity}:\n"
+        launcher = "com.google.android.apps.nexuslauncher"
+        self.assertEqual(up.frozen_other_app(box % launcher, "com.mettleup.app"), launcher)
+        self.assertIsNone(up.frozen_other_app(box % "com.mettleup.app", "com.mettleup.app"))  # ours: a finding, it stays
+        self.assertIsNone(up.frozen_other_app("  Window #6 Window{a2 u0 com.mettleup.app}:", "com.mettleup.app"))
+        self.assertIsNone(up.frozen_other_app(None, "com.mettleup.app"))
+
+    def test_the_box_is_cleared_before_each_try(self):
+        import tempfile
+        from unittest import mock
+        order = []
+        ran = mock.Mock(returncode=1, stdout="", stderr="")
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(up, "adb", return_value=(0, "")), \
+                mock.patch.object(up, "clear_other_box", side_effect=lambda: order.append("clear")), \
+                mock.patch.object(up.subprocess, "run", side_effect=lambda *a, **k: order.append("flow") or ran):
+            self.assertFalse(up.flow("x.yaml", tmp, tmp, "save"))
+        self.assertEqual(order, ["clear", "flow", "clear", "flow"])
+
     def test_the_arm_libraries_are_unpacked_only_where_the_emulator_needs_them(self):
         arm = {"armeabi-v7a", "arm64-v8a"}
         self.assertEqual(up.libs_to_unpack(["x86_64", "arm64-v8a"], arm), "arm64-v8a")

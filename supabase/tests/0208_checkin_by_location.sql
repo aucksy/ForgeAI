@@ -328,6 +328,15 @@ begin
   fails := fails || pg_temp.t208_is('6 desk first, one', pg_temp.t208_visits(g, 'c'), t0 || ' desk -');
   fails := fails || pg_temp.t208_is('6 desk first, same',
     (select (c.data || jsonb_build_object('v', c.version) = before)::text from public.crm_records c where c.gym_id = g and c.id = 'm-c:' || t0), 'true');
+  -- The entry machine came first (0058 writes the same id as the desk): one visit, the machine's, no word changed.
+  perform pg_temp.t208_member(g, 'machine', '+919820208013');
+  perform pg_temp.t208_visit(g, 'machine', 0, false, 'machine');
+  select c.data || jsonb_build_object('v', c.version) into before from public.crm_records c where c.gym_id = g and c.id = 'm-machine:' || t0;
+  checks := checks + 3;
+  fails := fails || pg_temp.t208_is('6 machine first', pg_temp.t208_near('machine', 0, 'T208G01'), 'already:true');
+  fails := fails || pg_temp.t208_is('6 machine first, one', pg_temp.t208_visits(g, 'machine'), t0 || ' machine -');
+  fails := fails || pg_temp.t208_is('6 machine first, same',
+    (select (c.data || jsonb_build_object('v', c.version) = before)::text from public.crm_records c where c.gym_id = g and c.id = 'm-machine:' || t0), 'true');
   -- By location first, then a QR scan: already in, still by location.
   checks := checks + 2;
   fails := fails || pg_temp.t208_is('6 QR after', public.member_check_in('t208-ended', 'T208G01')->>'alreadyIn', 'true');

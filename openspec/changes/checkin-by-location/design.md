@@ -140,7 +140,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - **"We could not load this" needs a mark.** The first good answer sets a small mark on this device (localStorage `mettleup.checkinSpot.seen.v1`, one for all gyms); a server without the calls takes it away. With no mark, a failed first read keeps the card hidden, because the device cannot know if the server has the calls.
 - **Read again after a lost answer.** When a save, "Turn on" or "Turn off" fails with no clear refusal (BRANCHES, NOT_EXACT, BAD_SPOT, SUSPENDED), the card reads the spot once more, with its buttons locked. The server has what was asked (the spot is on and both numbers are equal within 0.000001; or on / off as asked): the card shows it as done, with no error. If not: the card shows the server's answer, when there is one, with the "Failed" words.
 
-**D13. Tags.** `visitSourceTag` gets the whole visit: `how: 'near'` = "Location", title "Checked in by location with the MettleUp app". The gym's Excel file writes "location" in the column "How". A workout code matches such a day like a QR day, and the desk reads how many of the days are by location only. branches/VisitorsCard.tsx stays as it is, because a gym with branches has no visits by location in this part.
+**D13. Tags.** `visitSourceTag` gets the whole visit: `how: 'near'` = "Location", title "Checked in by location with the MettleUp app". The gym's Excel file writes "location" in the column "How". (The workout code left the panel on 26 Dec 2026, R-1321, so nothing is needed there.) branches/VisitorsCard.tsx stays as it is, because a gym with branches has no visits by location in this part.
 
 **D14. Gyms with more than one branch are left out of this part.** Two branches can lie 200 m apart: a member of one who trains at the other would get a visit at the wrong branch, and the other branch's desk would only read "already in" (0031_branches.sql:493-499). For such an owner the card shows one sentence, the server refuses a spot, and members see nothing new. When an owner opens a second branch later, the spot stops by itself. On that one day a visit by location can still be there; the desk of that gym takes it over as in D4.
 
@@ -164,7 +164,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - Outside India: "This spot is not in India. Please copy the two numbers again."
 - Failed: "Could not save. Check your internet, then tap again." Not loaded: "We could not load this. Check your internet." with "Try again"
 
-**Desk:** pill beside the member on the Visits page: "In by location". Workout code: "1 of these days is by location only." / "{n} of these days are by location only."
+**Desk:** pill beside the member on the Visits page: "In by location".
 
 **Free days** (workout offer, beside "Give"; {total} = `counted` of the member, also when it is more than the goal): "1 of {total} days is by location only." / "{n} of {total} days are by location only." No line at 0. On an offer that gives the days by itself, under it: "Please look, then tap Give."
 - **Only when check-in by location is in use at this gym** (`locationInUse` in logic/checkinSpot.ts): the spot is on, or a visit has `how` 'near', or a member of an offer has a day by location only. The owner's page reads the spot once; a failed read counts as "not on". The front desk may not read the spot and goes by the visits and the members. Not in use: every sentence of the offer page is as before this change ("Desk and QR poster", "Desk and QR poster check-ins count.", "The days are given by themselves when a member qualifies.").
@@ -252,7 +252,6 @@ The same as in proposal.md, with the place of each thing.
 | `finish()` of a workout (called, not changed) | streaks | still works: streaks | test/tracker/history.test.ts and test/tracker/phase3Numbers.test.ts, not edited |
 | `finish()` of a workout (called, not changed) | the watch | still works: the watch | test/tracker/watchWorkoutSaved.test.ts, not edited |
 | app/session/finish.tsx, one line | the summary page | still works: the summary page | a picture with and without the line |
-| `checkClaim` | workout code | still works: the workout code | claimMatch.test.ts, new rows |
 | Visit records | Losing the habit | still works: Losing the habit | attendance.test.ts, one new row |
 | Visit records | busy hours | still works: busy hours | attendance.test.ts, one new row |
 | Visit records | the member's number of days at the gym this month | still works: the member's own number of days | 0023 test and the new SQL test, one row |

@@ -1,0 +1,72 @@
+{
+  "id": "R-1317",
+  "title": "The desk's answer always reaches the phone of a person who waits in the app (database file 0212)",
+  "lane": "full",
+  "family": "An answer has several ways, and only one way tells the other person (F582's family)",
+  "findings": [
+    "desk side of joining, 26 Dec 2026: finds 1 and 2"
+  ],
+  "approved_by": "Owner, 26 Dec 2026, 09:19:14 IST: \"ensure onboarding journey has no issues left whatsoever\". The live step needs his own yes that names 0212.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0212_desk_answers_the_app.sql",
+    "supabase/tests/0212_desk_answers_the_app.sql",
+    "supabase/tests/0167_desk_ask.sql",
+    "supabase/tests/0191_failed_alerts.sql",
+    "docs/changes/R-1317.json",
+    "openspec/changes/desk-answers-the-app"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Add member",
+    "Joined online"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "database only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/desk-answers-the-app/proposal.md: every way in which the desk can answer, in one table"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/desk-answers-the-app/review.md: fresh critic of plan and code, 26 Dec 2026, 1 P1 and 5 P2, all repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0212_desk_answers_the_app.sql is red without the file and green with it, run 51901030489 (26 Dec 2026, two machines)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51903021110 on 0ab495093 (26 Dec 2026): the file as it is now, 55 checks, and all other database tests green"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "No screen. Three fresh readers, 26 Dec 2026 (review.md): the third found nobody wrong let in or told and no second pop-up; its two small finds are repaired in 047b39e33",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/desk-answers-the-app/verify.md: 18 scenarios, 16 PASS, 2 in part (archiving within 30 seconds was read, not run; a member who is in is not looked at one by one), none failed; test 12twice of run 51903021110 closes the last find. A look on a real phone is G7"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Live in the database 26 Dec 2026, 22:29 IST, read back: 10 of 10 parts as the file says (8 functions, 2 triggers), no function hides an error. His yes: \"Yes to both\" (26 Dec 2026, 13:04:28 IST). Open: the pop-up on a real phone."
+    }
+  },
+  "escapes": []
+}
