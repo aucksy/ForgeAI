@@ -1815,6 +1815,8 @@ describe('R-1140: the gym did not answer the link', () => {
       expect(await waiting()).toEqual(['gym-link']);
       const link = useGymShop.getState().link;
       expect(useGymFirst.getState().triedNumber === NUMBER || useGymFirst.getState().number === NUMBER).toBe(true);
+      // The app really holds the proof before she goes, so "nothing is left" below is not empty talk.
+      expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
       await run();
       await vi.waitFor(() => expect(useGymFirst.getState()).toMatchObject({ number: '', triedNumber: '', error: null }));
       if (way !== 'signOut') expect(useGymShop.getState().link).toBeNull();
@@ -1829,13 +1831,29 @@ describe('R-1140: the gym did not answer the link', () => {
       signedInAs('u1');
       useGymShop.setState({ link });
       expect(looseProof()).toBeNull();
-      if (way !== 'signOut') expect(keptProof('IRONPA')).toBeNull();
+      if (way === 'signOut') expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
+      else expect(keptProof('IRONPA')).toBeNull();
       Object.assign(srv, { claim: { ok: true }, claims: [], cards: [] });
       later(MIN);
       expect(await drainOutbox({ force: true })).toMatchObject({ sent: 0, left: 0 });
       expect(await sendGymLink(owed())).toBe('drop');
       expect(srv.claims).toEqual([]);
       expect(srv.cards).toEqual([]);
+      later(15 * MIN);
+      expect(keptProof('IRONPA')).toBeNull();
     }
+  });
+
+  it('she signs out and the app starts again: her number was only in memory, so it is gone for her too', async () => {
+    signedInAs('u1');
+    await lost();
+    await settle();
+    expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
+    await useAccount.getState().signOut();
+    vi.resetModules();
+    const again = await import('@/onboarding/gymFirstApi');
+    (await import('@/store/accountStore')).useAccount.setState({ account: { userId: 'u1' } as never });
+    expect(again.keptProof('IRONPA')).toBeNull();
+    expect((await import('@/shop/findGymApi')).looseProof()).toBeNull();
   });
 });
