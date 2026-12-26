@@ -117,11 +117,15 @@ describe('R-917 the verify screen', () => {
     // R-950: one more claim only when member_not_on_list answers CLAIMABLE (the desk added the number a moment ago);
     // a NOT_ON_ROSTER claim never uses the proof, so it is still unused then.
     expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(2);
-    expect(api).toMatch(/a\.problem === 'CLAIMABLE'\) \{[^}]*await apiClaimPhone\(/);
+    // R-1341: the one more claim stands in readList, which also reads the list again after a lost answer.
+    expect(api).toMatch(/a\.problem === 'CLAIMABLE' && \(await afterClaim\(await apiClaimPhone\(/);
   });
   it('the check signs in before the claim, never longer than 20 s, waiting for the R-680 question', () => {
     const api = read('onboarding/gymFirstApi.ts');
-    expect(api.indexOf('await signInWithProof(')).toBeLessThan(api.indexOf('await apiClaimPhone('));
+    // The first claim after the WhatsApp check is in onProof (R-1341 moved the second one, readList, above it).
+    const onProof = api.slice(api.indexOf('async function onProof('), api.indexOf('function goneAfterProof('));
+    expect(onProof.indexOf('await signInWithProof(')).toBeGreaterThan(0);
+    expect(onProof.indexOf('await signInWithProof(')).toBeLessThan(onProof.indexOf('await apiClaimPhone('));
     expect(api).toContain('const BACKUP_WAIT_MS = 20_000;');
     expect(api).toContain('if (useRestoreAsk.getState().open) await done;');
     expect(api).toContain('signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })');
