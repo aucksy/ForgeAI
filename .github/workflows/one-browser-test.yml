@@ -31,11 +31,11 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test family-discount checkin-spot messages
+          npx playwright test checkin-spot offers
       - name: The small tests of this change
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: apps/dashboard
-        run: npx vitest run test/crm/familyDiscount.test.ts test/crm/local.test.ts test/crm/messageTemplates.test.ts test/crm/offlineDesk.test.ts test/crm/cloud.test.ts test/crm/whatsNew.test.ts test/crm/hinglish.test.ts
+        run: npx vitest run test/crm/workoutOffer.test.ts test/crm/checkinSpot.test.ts test/crm/hinglish.test.ts test/crm/whatsNew.test.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
