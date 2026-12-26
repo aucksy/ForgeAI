@@ -59,13 +59,13 @@
       "evidence": "this commit"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader looked at each place on the welcome where a refused sign-in shows (six places, 26 Dec 2026): the sentence and the erase link are right on five, and on \"Sign in to back up\" the link is left out on purpose. The page is drawn by test/onboarding/drawnSignIn.test.ts",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "test r1057SignIn.test.ts in the code check 51920083887 of 66f92b20d; the drawn page with a refused answer, three cases, in the code check 51920083887. Also the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture)"
     },
     "G7_delivered": {
       "done": false,
