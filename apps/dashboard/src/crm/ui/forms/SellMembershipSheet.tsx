@@ -52,7 +52,7 @@ import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
 import { formatPhone } from '../../logic/members';
-import { FamilyCheckRow, FamilyLink, FamilyPick } from './FamilyPick';
+import { FamilyCheckRow, FamilyLink, FamilyPick, linkRow } from './FamilyPick';
 
 /** R-893: the quick pay-by chips, each written out in full (the plural guard). */
 const QUICK_DUE: readonly (readonly [number, string])[] = [
@@ -516,7 +516,7 @@ export function SalePaymentFields({
     <section>
       {!stepped && <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>}
       {stepped && (
-        <Row gap={space.lg}>
+        <div style={linkRow}>
           {!showDiscount && (
             <button type="button" data-testid="sale-give-discount" onClick={() => setDiscountOpen(true)} style={textButton}>
               {t('Give a discount')}
@@ -533,7 +533,7 @@ export function SalePaymentFields({
               Change price
             </button>
           )}
-        </Row>
+        </div>
       )}
       {stepped && <FamilyPick sale={sale} searching={familySearch} setSearching={setFamilySearch} />}
       {stepped && !feeOffered && (plan?.joiningFeeP ?? 0) > 0 && (
@@ -836,17 +836,23 @@ export function SalePaymentFields({
       ))}
 
       {totalP !== null && (sale.otherDueP > 0 || sale.otherBookedP > 0) ? (
-        <OtherPlansDue sale={sale} />
+        <div style={{ marginTop: space.md }}>
+          <OtherPlansDue sale={sale} />
+        </div>
       ) : dueNeeded ? (
+        <div style={{ marginTop: space.md }}>
         <Row>
           <span style={{ fontFamily: font.body, fontSize: 13, color: color.warning, fontWeight: 700, flex: 1 }}>Still due</span>
           <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: color.warning }}>{formatINR(balanceP!)}</span>
         </Row>
+        </div>
       ) : totalP !== null && totalP > 0 && balanceP === 0 ? (
+        <div style={{ marginTop: space.md }}>
         <Row>
           <span style={{ fontFamily: font.body, fontSize: 13, color: color.goodText, fontWeight: 700, flex: 1 }}>{t(SALE_WORDS.paidInFull)}</span>
           <span style={{ fontFamily: font.mono, fontSize: 14, fontWeight: 700, color: color.goodText }}>{t(SALE_WORDS.nothingDue)}</span>
         </Row>
+        </div>
       ) : null}
 
       {dueNeeded && <DueReminder sale={sale} appUser={appUser} />}
