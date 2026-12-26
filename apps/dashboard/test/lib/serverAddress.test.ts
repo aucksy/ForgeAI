@@ -433,3 +433,61 @@ describe('R-1264: a save is sent again only when Cloudflare refused it before ou
     expect(n.calls).toEqual(['ours owner_talk_reply', 'direct owner_talk_reply']);
   });
 });
+
+describe('R-1318: a busy answer to a sign-in gets one second try', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const busy = (status = 429) => () => oursSays({ message: 'busy' }, status);
+  const REFRESH = '/auth/v1/token?grant_type=refresh_token';
+  const send = (n: ReturnType<typeof network>, path: string, init: RequestInit = {}) => n.f(`${PROXY}${path}`, { method: 'POST', body: '{"a":1}', ...init });
+
+  it('(a) the second try goes to the direct address, one time, with the same body, and its answer counts', async () => {
+    const n = network(() => json({ access_token: 'new' }), busy());
+    const res = await send(n, REFRESH);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ access_token: 'new' });
+    expect(n.calls).toEqual(['ours token?grant_type=refresh_token', 'direct token?grant_type=refresh_token']);
+    expect(n.bodies[1]).toBe(n.bodies[0]);
+  });
+
+  it('(b) busy there too: that is the answer, there is no third try, and our address stays the first one', async () => {
+    const n = network(() => json({ message: 'busy' }, 429), busy());
+    expect((await send(n, REFRESH)).status).toBe(429);
+    expect(n.calls).toHaveLength(2);
+    await n.ask('crm_push');
+    expect(n.calls[2]).toBe('ours crm_push');
+  });
+
+  it('(c) no answer there, or silence for 8 seconds: the first answer stands', async () => {
+    const n = network(noAnswer, busy());
+    expect((await send(n, REFRESH)).status).toBe(429);
+    expect(n.calls).toHaveLength(2);
+    const quiet = network(hangs, busy());
+    const waits = send(quiet, REFRESH);
+    await vi.advanceTimersByTimeAsync(DIRECT_WHOLE_MS + 1);
+    expect((await waits).status).toBe(429);
+    expect(quiet.calls).toHaveLength(2);
+  });
+
+  it('(d) negative: a wrong sign-in is never sent again', async () => {
+    for (const status of [400, 401, 422, 500]) {
+      const n = network(() => json({}), busy(status));
+      expect((await send(n, REFRESH)).status).toBe(status);
+      expect(n.calls).toHaveLength(1);
+    }
+  });
+
+  it('(e) negative: a save, a file and a function that are answered "too many" are never sent again', async () => {
+    for (const path of ['/rest/v1/rpc/crm_push', '/functions/v1/send', '/storage/v1/object/a', '/rest/v1/auth/v1/x']) {
+      const n = network(() => json({}), busy());
+      expect((await send(n, path)).status).toBe(429);
+      expect(n.calls).toHaveLength(1);
+    }
+  });
+});

@@ -145,7 +145,8 @@ begin
   checks := checks + 4;
 
   -- 10. The front desk and a trainer may not ask; nobody outside calls the private functions.
-  insert into public.gym_staff(gym_id, name, phone, role) values (c, 'Trainer', '9876521160', 'trainer') returning staff_id into p_half;
+  insert into public.gym_staff(gym_id, name, phone, role) values (c, 'Trainer', '9876521160', 'staff') returning staff_id into p_half;
+  insert into public.gym_trainers(staff_id, gym_id) values (p_half, c);
   insert into public.gym_sessions(staff_id, key_hash) values (p_half, public._hash_key('t211-trainer'));
   fails := fails || pg_temp.t211_is('10 trainer page', pg_temp.t211_err($q$select public.owner_pay_mettleup('t211-trainer')$q$), 'OWNER_ONLY');
   checks := checks + 1;
