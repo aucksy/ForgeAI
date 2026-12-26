@@ -446,7 +446,7 @@ for m_ in ("reverse_lunge", "lunge"):
     SPLITS[m_ + "_bar"] = dict(SPLITS[m_], bar=True, lean=(0, 20), foot=(-.04, .04), press=-.020); WRISTS[m_ + "_bar"] = 42
 # EMPTY hands (26 Dec 2026, prop "free"): "waist" = the open hands lie on the sides of the waist the whole time (hand_on: deepest point, and the part of the hand that is farthest off, m);
 # "front" = the arms hang at the start and are level in front of the shoulders at the bottom. Limits set before measuring. Wrist: hands on the hips bend back, a healthy wrist reaches about 70
-FREE = {"lunge_free": "waist", "air_squat": "front"}
+FREE = {"lunge_free": "waist", "air_squat": "level"}   # level: in front of the shoulders from the start to the end (the app's step; 26 Dec 2026, set before measuring)
 SPLITS["lunge_free"] = dict(SPLITS["lunge"], bar=True, free=True); WRISTS["lunge_free"] = 60
 HANGS["air_squat"] = HANGS["db_squat"]; DBS["air_squat"] = dict(DBS["db_squat"], free=True)
 # Bulgarian split squat with the bar on the back (26 Dec 2026): over = the bar between the front ankle (0) and the back foot (1): nearly all the weight is on the front leg
@@ -535,6 +535,9 @@ def free_checks(rows, start, end, move):
     if FREE[move] == "waist":
         return [("hands on the waist: no part deeper in trunk or thighs than (m)", mn("hand_near"), mn("hand_near") > -.004), ("hands on the waist: palm and every finger touch, farthest part (m)", mx("hand_far"), mx("hand_far") < .006)]
     arms = [k for k in ("bend_L", "bend_R") if k in A]; hi = [min(r[k] for k in arms) for r in rows], [max(r[k] for k in arms) for r in rows]   # the laptop kit measures one side of a move that is the same on both
+    if FREE[move] == "level":
+        return [("hands free of the trunk, nearest (m)", mn("hand_near"), mn("hand_near") > .01), ("hands apart from each other, nearest (m)", mn("hands_apart"), mn("hands_apart") > .05), ("arms long, elbow bend least / most (deg)", (min(hi[0]), max(hi[1])), 4 < min(hi[0]) and max(hi[1]) < 25),
+                ("hands level with the shoulders in every frame, over (+) or under them (m)", (mn("hand_up_L"), mx("hand_up_L")), max(abs(mn("hand_up_L")), abs(mx("hand_up_L"))) < .10), ("hands far in front in every frame (m)", mn("hand_fwd_L"), mn("hand_fwd_L") > .45)]
     return [("hands free of the trunk, nearest (m)", mn("hand_near"), mn("hand_near") > .01), ("hands apart from each other, nearest (m)", mn("hands_apart"), mn("hands_apart") > .05), ("arms long, elbow bend least / most (deg)", (min(hi[0]), max(hi[1])), 4 < min(hi[0]) and max(hi[1]) < 25),
             ("standing: hands beside the legs, under the shoulders, in front by (m)", A["hand_fwd_L"], -.05 < A["hand_fwd_L"] < .16 and A["hand_up_L"] < -.5), ("bottom: hands level with the shoulders, over (+) or under them (m)", Z["hand_up_L"], abs(Z["hand_up_L"]) < .10 and Z["hand_fwd_L"] > .45)]
 
