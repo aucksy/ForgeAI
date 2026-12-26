@@ -119,7 +119,7 @@ export function PayOnline({ ownerKey }: { ownerKey: string }) {
                   <p style={small}>{UPGRADE_NOTE}</p>
                 </div>
               )}
-              <p data-testid="pay-online-branch" style={info.halfPrice ? { ...quiet, color: color.ink } : small}>
+              <p style={info.halfPrice ? { ...quiet, color: color.ink } : small}>
                 {info.halfPrice ? t('This is an extra branch, so it pays half price.') : 'The price for one branch.'}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>

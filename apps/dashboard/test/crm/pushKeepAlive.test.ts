@@ -29,6 +29,7 @@ import {
   rememberDevice,
   setAlertsOff,
   setPushMarker,
+  startsAgainHere,
   clearPushMarker,
   PUSH_DEVICE_KEY,
   PUSH_MARKER_KEY,
@@ -564,6 +565,153 @@ describe('R-1200 D1: alerts are turned off while a check runs', () => {
     });
     expect(await run(env({ store: s, isOn, otherSignIns: () => [{ gymId: BRANCH_A, key: KEY_A }] }))).toBe('skip');
     expect(readPushMarker(s)?.gym).toBe(GYM);
+  });
+});
+
+describe('R-1315: alerts start again for the next person of the same gym', () => {
+  const NEXT = 'session-key-of-ravi-000000000002';
+  const run = (e: KeepAliveEnv, key = NEXT) => keepPushAlive({ key, gymId: GYM }, e);
+  /** Alerts were on here for `gym`; then its person signed out (AuthProvider: read, clear, remember). */
+  const left = (s = openStore(), gym = GYM) => {
+    setPushMarker(SIGN_IN, gym, OLD_EP, s);
+    const was = readPushMarker(s);
+    clearPushMarker(s);
+    rememberDevice(was, s);
+    return s;
+  };
+
+  it('the reported case: the browser still has its address -> one save for the next person, and the wish is used up', async () => {
+    const s = left();
+    const e = env({ store: s, serverHas: null });
+    expect(await run(e)).toBe('saved');
+    expect(e.save).toHaveBeenCalledTimes(1);
+    expect(e.save).toHaveBeenCalledWith(NEXT, { endpoint: OLD_EP, p256dh: P256, auth: AUTH });
+    expect(e.subscribe).not.toHaveBeenCalled();
+    expect(readPushMarker(s)).toEqual({ key: keyTag(NEXT), gym: GYM, endpoint: OLD_EP, fails: 0 });
+    expect(deviceWants(GYM, s)).toBe(false);
+  });
+
+  it('the browser lost its address -> a new one, saved for the next person', async () => {
+    const s = left();
+    const e = env({ store: s, now: null, serverHas: null });
+    expect(await run(e)).toBe('saved');
+    expect(e.subscribe).toHaveBeenCalledTimes(1);
+    expect(readPushMarker(s)?.endpoint).toBe(NEW_EP);
+  });
+
+  it('a sign-in that ended by itself left its marker -> the next person takes over', async () => {
+    const s = left();
+    s.setItem(PUSH_MARKER_KEY, JSON.stringify({ key: keyTag(SIGN_IN), gym: GYM, endpoint: OLD_EP, fails: 0 }));
+    expect(await run(env({ store: s }))).toBe('saved');
+    expect(readPushMarker(s)?.key).toBe(keyTag(NEXT));
+  });
+
+  it('nobody had alerts here -> "skip", nothing written', async () => {
+    const s = openStore();
+    const e = env({ store: s, now: null });
+    expect(await run(e)).toBe('skip');
+    expect(e.subscribe).not.toHaveBeenCalled();
+    expect(s.all()).toEqual({});
+  });
+
+  it('somebody of the gym turned alerts off here -> "skip"; the wish of another gym does not count', async () => {
+    const off = left();
+    setAlertsOff(GYM, SIGN_IN, off);
+    for (const s of [off, left(openStore(), 'gym-2')]) {
+      const e = env({ store: s, serverHas: null });
+      expect(await run(e)).toBe('skip');
+      expect(e.save).not.toHaveBeenCalled();
+      expect(readPushMarker(s)).toBeNull();
+    }
+  });
+
+  it('two gyms in turn on one device: each one starts for its own people', async () => {
+    const s = left(left(), 'gym-2');
+    expect(await run(env({ store: s, serverHas: null }))).toBe('saved');
+    expect(deviceWants('gym-2', s)).toBe(true);
+    expect(readPushMarker(s)?.gym).toBe(GYM);
+  });
+
+  it("the marker is another gym's -> 'skip', it stays", async () => {
+    const s = left();
+    setPushMarker(KEY_A, BRANCH_A, OLD_EP, s);
+    const e = env({ store: s });
+    expect(await run(e)).toBe('skip');
+    expect(e.save).not.toHaveBeenCalled();
+    expect(readPushMarker(s)?.gym).toBe(BRANCH_A);
+  });
+
+  it("the browser asks first, or blocks alerts -> 'skip', and the wish stays", async () => {
+    for (const perm of ['default', 'denied']) {
+      const s = left();
+      const e = env({ store: s, permission: vi.fn(() => perm) });
+      expect(await run(e)).toBe('skip');
+      expect(e.subscribe).not.toHaveBeenCalled();
+      expect(deviceWants(GYM, s)).toBe(true);
+    }
+  });
+
+  it('the server refuses once -> Today says "off" at once, the wish stays; the next good save puts it right', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = left();
+    expect(await run(env({ store: s, serverHas: null, save: vi.fn(async () => { throw new Error('busy'); }) }))).toBe('failed');
+    const m = readPushMarker(s);
+    expect(m).toMatchObject({ endpoint: '', fails: 2 });
+    expect(pushLostLine({ support: 'yes', marker: m, fits: markerFits(m, NEXT, GYM), permission: 'granted' })).toBe('off');
+    expect(deviceWants(GYM, s)).toBe(true);
+    // He signs out before it worked: the device still knows it for the person after him.
+    clearPushMarker(s);
+    rememberDevice(m, s);
+    expect(deviceWants(GYM, s)).toBe(true);
+    expect(await run(env({ store: s, serverHas: null }))).toBe('saved');
+    expect(readPushMarker(s)?.fails).toBe(0);
+    warn.mockRestore();
+  });
+
+  it('no internet at that moment -> not counted, no "off" line; it starts at the next return to the front', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = left();
+    expect(await run(env({ store: s, serverHas: null, save: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) }))).toBe('failed');
+    expect(readPushMarker(s)?.fails).toBe(1);
+    expect(pushLostLine({ support: 'yes', marker: readPushMarker(s), fits: true, permission: 'granted' })).toBeNull();
+    expect(await run(env({ store: s, serverHas: null }))).toBe('saved');
+    warn.mockRestore();
+  });
+
+  it('he signs out while the save waits -> "skip", and the wish stays', async () => {
+    const s = left();
+    let inside = true;
+    const save = vi.fn(async () => {
+      inside = false;
+      clearPushMarker(s);
+    });
+    expect(await run(env({ store: s, serverHas: null, save, stillIn: () => inside }))).toBe('skip');
+    expect(readPushMarker(s)).toBeNull();
+    expect(deviceWants(GYM, s)).toBe(true);
+  });
+
+  it('the sign-out question says so only when it is true', () => {
+    const says = (s: ReturnType<typeof openStore>, over: Partial<KeepAliveEnv> = {}, key = SIGN_IN, gym = GYM) => startsAgainHere(key, gym, env({ store: s, ...over }));
+    const on = () => {
+      const s = openStore();
+      setPushMarker(SIGN_IN, GYM, OLD_EP, s);
+      return s;
+    };
+    expect(says(on())).toBe(true);
+    expect(says(openStore()), 'alerts are not on here').toBe(false);
+    expect(says(on(), {}, NEXT), 'the alerts of another sign-in').toBe(false);
+    expect(says(on(), {}, SIGN_IN, 'gym-2')).toBe(false);
+    expect(says(on(), { permission: () => 'denied' })).toBe(false);
+    expect(says(on(), { support: () => 'no' as const })).toBe(false);
+    const off = on();
+    setAlertsOff(GYM, OTHER_SIGN_IN, off);
+    expect(says(off), 'somebody turned them off here').toBe(false);
+    // A start that did not work yet: only while the device remembers the wish.
+    const waits = left();
+    waits.setItem(PUSH_MARKER_KEY, JSON.stringify({ key: keyTag(NEXT), gym: GYM, endpoint: '', fails: 1 }));
+    expect(says(waits, {}, NEXT)).toBe(true);
+    forgetDevice(GYM, waits);
+    expect(says(waits, {}, NEXT)).toBe(false);
   });
 });
 

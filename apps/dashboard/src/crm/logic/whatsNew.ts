@@ -1177,6 +1177,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1315 (audit FN-B-alerts-panel-shop-a-01): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-alerts-start-again',
+    lines: [
+      {
+        text: 'On a shared computer, alerts now start again when the next person from your gym signs in. If the admin app is open all day on your desk, reload the page once now.',
+      },
+    ],
+  },
+  {
     // F592 (today-rows-end, 25 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
     id: 'pending-today-rows-end',
     lines: [

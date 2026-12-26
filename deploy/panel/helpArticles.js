@@ -31,7 +31,7 @@ export const ALL_HELP_ARTICLES = [
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". "See all" opens full lists. ' +
+      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". ' +
       'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
@@ -103,11 +103,13 @@ export const ALL_HELP_ARTICLES = [
       'If many people join in one hour, the alerts come together every 10 minutes.',
   },
   {
-    // R-1200: the open page is quiet too after this tap.
+    // R-1200: the open page is quiet too after this tap. R-1315: the first sentence.
     id: 'alerts-on-shared-computer',
     who: 'owner',
     title: 'Alerts on a shared computer',
-    text: 'To make a device quiet, open Settings and tap Turn off on this device.',
+    text:
+      'On a shared computer, alerts start again when the next person from your gym signs in. ' +
+      'To make it quiet, open Settings and tap Turn off on this device.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -324,7 +326,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Open Enquiries (on a phone, under More). ' +
       '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
-      'The list shows who to call today. After you tap Call or WhatsApp, pick a day to call again. ' +
+      'After you tap Call or WhatsApp, pick a day to call again. ' +
       'When they join, tap "Add as member". Not joining? Tap "Not interested". ' +
       'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
       '"Where enquiries came from" counts where people heard about your gym. ' +
@@ -581,7 +583,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Change your gym details and admin settings',
     text:
       'Open Settings (on a phone, under More). ' +
-      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it, add a branch. After its trial it needs its own MettleUp plan. ' +
+      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own MettleUp plan. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
@@ -1178,7 +1180,7 @@ export const ALL_HELP_ARTICLES = [
       'Type, or tap Speak and talk in Hindi or English, then tap Send. ' +
       'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
       'Admin app: tap More, then "Help and feedback". ' +
-      'A question may get an answer at once. Every message is read. ' +
+      'A question may get an answer at once. ' +
       'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },

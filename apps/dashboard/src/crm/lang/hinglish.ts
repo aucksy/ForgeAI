@@ -2351,6 +2351,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This device now gets the alerts of your gym.': 'Ab is device par aapke gym ke alerts aayenge.',
   'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
     'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'Alerts start again on this device when somebody from your gym signs in here.': 'Aapke gym ka koi is device par sign in karega, toh alerts phir chalu ho jaayenge.',
   'While the admin app is open, this device still makes a sound for new alerts.':
     'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
   '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
