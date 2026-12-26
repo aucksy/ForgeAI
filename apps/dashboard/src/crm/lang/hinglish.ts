@@ -2534,4 +2534,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // R-1211: one set of quick buttons for the whole gym
   'Every phone and computer of this gym shows these buttons.': 'Is gym ke har phone aur computer par yehi buttons dikhenge.',
   'Your change may still be saved when the internet is back.': 'Internet wapas aane par aapka badlaav save ho sakta hai.',
+
+  // R-1314: a form with typed words asks before it closes (logic/formTyped.ts). Words: member-words.
+  'Close this form? What you typed and did not save will be lost.': 'Form band karein? Jo aapne likha aur save nahi kiya, woh chala jayega.',
+  '{name} is saved. The plan is not. Close this form?': '{name} save ho gaye. Plan save nahi hua. Form band karein?',
+  'The last save may still go through. Close this form, then look at the page before you do it again.':
+    'Pichhla save ab bhi ho sakta hai. Yeh form band karein, phir dobara karne se pehle page dekhein.',
+  'Close form': 'Form band karein',
+  'Keep typing': 'Likhna jaari rakhein',
 };

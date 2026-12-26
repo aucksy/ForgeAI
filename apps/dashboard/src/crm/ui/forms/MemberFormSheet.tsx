@@ -54,6 +54,8 @@ import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
+import { formTyped, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { earlierPassVisits, isPassMember, moveBackFrom, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX, samePass } from '../../logic/passMembers';
 import { DayField } from '../DayField';
@@ -180,6 +182,9 @@ export function MemberFormSheet({
   // F123: comes with a pass (FITPASS, cultpass...): no plan, no dues, each visit counts for the company.
   const [pass, setPass] = useState(() => (editing ? isPassMember(editing) : false));
   const [passCompany, setPassCompany] = useState(() => (editing ? (passCompanyOf(editing) ?? '') : ''));
+  // R-1314: the form as it opened, and whether the last save may still land. Nothing sets the second back.
+  const [first] = useState(() => ({ ...form, passCompany, guardian: guardianTyped }));
+  const [mayLand, setMayLand] = useState(false);
   const [passError, setPassError] = useState<string | null>(null);
   // R-829: the owner may say that the old company was picked by mistake: its earlier visits then move to the new one too.
   // Only when one company is changed to another (after an untick a move could never be undone), and only for owners.
@@ -423,6 +428,7 @@ export function MemberFormSheet({
         }
         onClose();
       } catch (e) {
+        if (saveMayLand(e)) setMayLand(true);
         // The number is on the list already: this tap sent nothing.
         if (e instanceof DuplicatePhoneError) {
           tried.current = sentBefore;
@@ -494,6 +500,7 @@ export function MemberFormSheet({
       onSaved?.(done.member, done);
       onClose();
     } catch (e) {
+      if (saveMayLand(e)) setMayLand(true);
       if (e instanceof JourneyPlanError) {
         // R-978: the person stays saved; the button sells to them on the next press (never a second member).
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
@@ -569,6 +576,17 @@ export function MemberFormSheet({
     if (addedNoPhoto) onSaved?.(addedNoPhoto, null);
     onClose();
   };
+  // R-1314: typed words, or a photo taken here, are not lost by one tap on the cross, Escape or Cancel.
+  const closeAsk = useCloseAsk(
+    {
+      typed: formTyped(first, { ...form, passCompany, guardian: guardianTyped }) || (photo !== null && photoTouched.current) || sale.typed,
+      saving: saving || addedNoPhoto !== null,
+      kept: false,
+      mayLand,
+      savedName: savedMember && withSale ? savedMember.fullName : null,
+    },
+    close,
+  );
 
   // The camera takes the form's place while it is open (never a sheet on a sheet: Escape would close
   // both). Everything typed stays: it lives in this component, not in the sheet.
@@ -857,11 +875,12 @@ export function MemberFormSheet({
     return (
       <Sheet
         title={t('Edit member')}
-        onClose={close}
+        onClose={closeAsk.leave}
+        ask={closeAsk.ask}
         wide
         footer={
           <>
-            <Button variant="ghost" onClick={onClose} data-testid="member-form-edit-cancel">
+            <Button variant="ghost" onClick={closeAsk.leave} data-testid="member-form-edit-cancel">
               {t('Cancel')}
             </Button>
             <Button onClick={save} disabled={saving} data-testid="member-form-save">
@@ -950,14 +969,15 @@ export function MemberFormSheet({
   return (
     <Sheet
       title={mode === 'request' ? formTitle(mode, form.fullName) : t(formTitle(mode))}
-      onClose={close}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       wide
       steps
       footer={
         addedNoPhoto ? (
           <Button onClick={close} data-testid="member-form-photo-done">{pageNext ? t('Open their page') : FORM_PHOTO_WORDS.done}</Button>
         ) : asking ? (
-          <Button variant="ghost" onClick={onClose} data-testid="member-form-close">
+          <Button variant="ghost" onClick={closeAsk.leave} data-testid="member-form-close">
             {t('Cancel')}
           </Button>
         ) : (
@@ -975,7 +995,7 @@ export function MemberFormSheet({
                 {t('Back')}
               </Button>
             ) : (
-              <Button variant="ghost" onClick={onClose} data-testid="member-form-close">
+              <Button variant="ghost" onClick={closeAsk.leave} data-testid="member-form-close">
                 {t(oneForm?.closeWords ?? 'Cancel')}
               </Button>
             )}

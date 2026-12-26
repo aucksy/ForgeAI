@@ -1,0 +1,92 @@
+{
+  "id": "R-1314",
+  "title": "A form with typed words asks before it closes, and no message names the price of a plan that is switched off",
+  "lane": "standard",
+  "family": "One wrong tap loses work, or a message promises what the desk cannot sell",
+  "findings": [
+    "form-asks-first",
+    "L9-forms-01"
+  ],
+  "approved_by": "25 Dec 2026, the main chat: \"form asks before it closes = A. Message for a switched-off plan without price and pay link = A.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-money-parts.spec.mjs",
+    "apps/dashboard/e2e/desk-money-true.spec.mjs",
+    "apps/dashboard/e2e/desk-small-2a.spec.mjs",
+    "apps/dashboard/e2e/form-asks-first.spec.mjs",
+    "apps/dashboard/e2e/member-edit-own-fields.spec.mjs",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "apps/dashboard/e2e/offline-money-said.spec.mjs",
+    "apps/dashboard/e2e/owner-sell.spec.mjs",
+    "apps/dashboard/e2e/pass-visits-stay-uat.spec.mjs",
+    "apps/dashboard/e2e/r1189-desk-side.spec.mjs",
+    "apps/dashboard/e2e/r978-uat.spec.mjs",
+    "apps/dashboard/e2e/request-done-by-hand.spec.mjs",
+    "apps/dashboard/e2e/storage.spec.mjs",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/formTyped.ts",
+    "apps/dashboard/src/crm/logic/renewOffer.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/ui/closeAsk.ts",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/test/crm/formTyped.test.ts",
+    "apps/dashboard/test/crm/gymFull.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/changes/R-1314.json"
+  ],
+  "screens": [
+    "Add member and Edit member",
+    "Sell or renew a membership",
+    "Collect payment",
+    "Add enquiry"
+  ],
+  "neighbour_screens": [
+    "WhatsApp message to a member",
+    "Membership request"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/form-asks-first/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/form-asks-first/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/desk-day-fixes/review.md: two rounds of a fresh critic on 24 Dec 2026, with this part in them"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -141,6 +141,7 @@ async function leaveSale(sale) {
     await see(sale.getByTestId(`r978-step-body-${step}`));
   }
   await sale.getByTestId('sell-cancel').click();
+  await sale.getByTestId('form-close-yes').click(); // R-1314: words were typed
   await expect(sale).toBeHidden();
 }
 

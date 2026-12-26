@@ -14,23 +14,25 @@ function gymPlan(p: Plan): boolean {
   return p.active && !(p.ptSessions && p.ptSessions > 0);
 }
 
-/** The plan this member would renew: their current plan when it still exists, else null. PURE. */
+/** The plan this member would renew: their current plan while the gym still sells it (R-1314), else null. PURE. */
 export function renewPlanOf(v: MemberView, plans: readonly Plan[] | undefined): Plan | null {
   const id = v.current?.planId;
   if (!id || !plans) return null;
   const p = plans.find((x) => x.id === id);
-  return p && !(p.ptSessions && p.ptSessions > 0) ? p : null;
+  return p && gymPlan(p) ? p : null;
 }
 
 /**
  * What renewing costs: the plan's price today (the gym may have changed it since the sale), else
- * the price list it was sold at. Null for a PT pack or no plan. PURE.
+ * the price list it was sold at. Null for a PT pack, no plan, or a plan the gym switched off (R-1314): the desk cannot
+ * sell it, so no message names its price. PURE.
  */
 export function renewAmountP(v: MemberView, plans: readonly Plan[] | undefined): Paise | null {
   const p = renewPlanOf(v, plans);
   if (p && p.priceP > 0) return p.priceP;
   const c = v.current;
   if (!c || (c.ptSessions && c.ptSessions > 0)) return null;
+  if (plans?.some((x) => x.id === c.planId && !x.active)) return null;
   const list = c.listPriceP > 0 ? c.listPriceP : c.priceP;
   return list > 0 ? list : null;
 }

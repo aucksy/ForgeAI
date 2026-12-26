@@ -169,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
+      // R-1314: a form with typed words asks before it closes; waits only for its own panel deploy.
+      'pending-form-asks',
       // F592: a job that is done leaves Today; waits only for its own panel deploy.
       'pending-today-rows-end',
       // R-950's phone step went out with the 10 Dec 2026 deploy.

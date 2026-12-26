@@ -11,6 +11,7 @@ import { authErrorCode, authErrorWords } from '../../src/crm/auth/signin';
 import { brandErrorWords } from '../../src/crm/brand/brandLogic';
 import type { RecordPaymentInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, GYM_FULL_WAIT_MS, STILL_SENDING_WORDS, STUCK_CANCEL_WORDS, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { saveMayLand } from '../../src/crm/logic/formTyped';
 import { newRequestId } from '../../src/crm/data/local';
 import { NOT_SAVED, NOT_SAVED_ABOVE, saveImport, type ImportSaver, type ImportSaveResult } from '../../src/crm/logic/importSave';
 import type { ImportRow } from '../../src/crm/logic/importMembers';
@@ -394,6 +395,35 @@ describe('the waiting list when the gym’s space is full', () => {
     expect(server.asked).toHaveLength(1);
     expect(paid(server)).toEqual([]);
     expect(desk.deskState()).toMatchObject({ waiting: 3, held: [], waits: [] });
+  });
+});
+
+describe('R-1314: what a form says when it closes after a save that failed', () => {
+  const failed = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => e as Error);
+
+  it('no answer: a new member may still land, and lands at the next refresh; a payment is kept on the device instead', async () => {
+    const { server, desk, asha } = await threeWaiting();
+    await desk.refresh();
+    server.down = true;
+    const member = await failed(desk.createMember(draft('Dev Mehta', '+919829033333')));
+    expect(member?.message).toMatch(/internet/);
+    expect(saveMayLand(member)).toBe(true);
+    server.down = false;
+    await desk.refresh();
+    expect(server.list<{ fullName: string }>('member').filter((m) => m.fullName === 'Dev Mehta')).toHaveLength(1);
+    server.down = true;
+    const money = await failed(desk.recordPayment(pay(asha.id, asha.membershipId, 50_000)));
+    expect(money?.message).toBe(STUCK_WORDS);
+    expect(saveMayLand(money)).toBe(false);
+  });
+
+  it('a refused save never lands', async () => {
+    const { server, desk } = await threeWaiting();
+    await desk.refresh();
+    server.refuse = () => 'INVALID';
+    const e = await failed(desk.createMember(draft('Dev Mehta', '+919829033333')));
+    expect(e).toBeInstanceOf(Error);
+    expect(saveMayLand(e)).toBe(false);
   });
 });
 

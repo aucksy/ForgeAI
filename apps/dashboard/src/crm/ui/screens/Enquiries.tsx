@@ -43,6 +43,8 @@ import {
 import { friendReward, invitedAgainOf, invitedAgainWords, referralOf, rewardLineFor, type ByHand, type FriendReward } from '../../logic/referrals';
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
+import { formTyped, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
 import { LATE_SAVE_WORDS, deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
 import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
@@ -962,6 +964,7 @@ const linkButton: CSSProperties = {
 function AddEnquirySheet({ onClose }: { onClose: () => void }) {
   const { snapshot, today, createEnquiry } = useCrm();
   const [form, setForm] = useState<EnquiryFormDraft>(() => emptyEnquiryForm(today));
+  const [first] = useState(form);
   const [fieldError, setFieldError] = useState<{ field: EnquiryField; message: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -969,6 +972,10 @@ function AddEnquirySheet({ onClose }: { onClose: () => void }) {
   const [requestId] = useState(newRequestId);
   // Launch audit 3 Nov 2026: where they heard about the gym (optional).
   const [source, setSource] = useState('');
+  // R-1314: a name, a number or a wish that is typed is not lost by one tap on the cross.
+  const [mayLand, setMayLand] = useState(false);
+  const words = (f: EnquiryFormDraft) => ({ name: f.name, phone: f.phone, interest: f.interest });
+  const closeAsk = useCloseAsk({ typed: formTyped(words(first), words(form)), saving, kept: false, mayLand, savedName: null }, onClose);
 
   const set = (key: EnquiryField) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -995,6 +1002,7 @@ function AddEnquirySheet({ onClose }: { onClose: () => void }) {
       await createEnquiry({ ...result.value, requestId, source: asSource(source) });
       onClose();
     } catch (e) {
+      if (saveMayLand(e)) setMayLand(true);
       setFormError(e instanceof Error ? e.message : 'Could not save this enquiry.');
     } finally {
       setSaving(false);
@@ -1010,10 +1018,11 @@ function AddEnquirySheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Add enquiry"
-      onClose={onClose}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={closeAsk.leave}>
             Cancel
           </Button>
           <Button onClick={save} disabled={saving}>

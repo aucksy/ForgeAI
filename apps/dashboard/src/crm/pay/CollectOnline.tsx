@@ -52,6 +52,8 @@ export interface CollectOnlineProps {
   phone?: string | null;
   /** The QR is on screen, or a UPI request went to their app: the sheet switches "Paid by" to UPI. */
   onUpiShown?: () => void;
+  /** R-1314: the amount went out (a payment link, or a request in the member's app), so closing the form loses nothing. */
+  onAsked?: () => void;
   /** R-978 redesign: Paid by UPI in the step form shows the QR at once (no "Show UPI QR" tap). */
   autoUpi?: boolean;
   /** Paid online: save the receipt (method, amount, reference) and return its number. */
@@ -163,6 +165,7 @@ export function CollectOnline(p: CollectOnlineProps) {
       // R-1199: an old note ("close the request of this plan") must not close this new request.
       forgetFeeAsk(gym.gymId, p.kind, p.payRef);
       setReq(made.request);
+      if (!online || made.request.url) p.onAsked?.();
       if (online) {
         setShown('link');
         if (!made.request.url) {

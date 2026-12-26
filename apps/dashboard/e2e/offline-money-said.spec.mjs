@@ -473,6 +473,7 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
   await see(add.getByTestId('r978-step-body-name')); // not stopped
   await add.getByTestId('r978-back').tap();
   await add.getByTestId('member-form-close').tap();
+  await add.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(add).toBeHidden();
 
   // Nothing holds up "Sign out".

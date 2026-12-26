@@ -222,6 +222,7 @@ for (const look of LOOKS) {
     await bringBack(form);
     await expect(form.getByTestId('r978-linked')).toContainText(BACK);
     await form.getByTestId('member-form-close').click();
+    await form.getByTestId('form-close-yes').click(); // R-1314: words were typed
     await expect(form).toHaveCount(0);
     expect(memberOf(server, ARJUN.id)).toMatchObject({ archived: false, address: null });
     expect(server.rows('membership')).toHaveLength(0);

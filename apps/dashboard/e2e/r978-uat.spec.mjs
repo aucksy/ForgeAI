@@ -334,6 +334,7 @@ for (const size of ['phone', 'computer']) {
 
       // Again, and this time it IS Rahul: the form links to him (no second member, his name kept).
       await tap(add.getByTestId('member-form-close'));
+      await tap(add.getByTestId('form-close-yes')); // R-1314: words were typed
       await expect(add).toHaveCount(0);
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       await add.getByLabel('Mobile number').fill('98290 41155');

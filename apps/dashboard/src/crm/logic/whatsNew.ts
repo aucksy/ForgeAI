@@ -1168,6 +1168,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1314 (audit L9-forms-01): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-form-asks',
+    lines: [
+      {
+        text: 'If you typed something in a member, payment or enquiry form, the panel asks before it closes the form.',
+      },
+    ],
+  },
+  {
     // F592 (today-rows-end, 25 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
     id: 'pending-today-rows-end',
     lines: [

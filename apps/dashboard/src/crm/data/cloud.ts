@@ -1327,8 +1327,10 @@ export class CloudCrmData implements CrmData {
     }
     // R-1261: a stopped import (plans, with or without receipts) is undone and done again by hand (its page says so), so it never sends itself later, and it
     // never stands in front of the desk's next payment.
-    if (!isImportSave(changes)) this.pending = { base, changes, pushId };
-    throw plainError(last);
+    if (isImportSave(changes)) throw plainError(last);
+    this.pending = { base, changes, pushId };
+    // R-1314: a form that closes now must not say "lost": the next refresh sends this save.
+    throw Object.assign(plainError(last), { mayLand: true });
   }
 
   load(): Promise<CrmSnapshot> {
