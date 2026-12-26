@@ -1,10 +1,12 @@
 package com.forgeai.wear
 
 import android.content.Context
+import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -144,7 +146,8 @@ object AmbientDiag {
 
   private fun stamp(t: Long): String = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(t))
 
-  /** Adds one line (never throws). */
+  /** Adds one line (never throws). R-1270: one at a time with [forget], or it could save the forgotten lines again. */
+  @Synchronized
   fun note(ctx: Context, event: String, detail: String = "") {
     try {
       val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -208,6 +211,20 @@ object AmbientDiag {
     req.dataMap.putString("log", "")
     req.dataMap.putLong("at", at)
     return req
+  }
+
+  /** R-1270: the phone's data was erased: the diary goes, here and its copy in the Data Layer. Never throws. */
+  @Synchronized
+  fun forget(ctx: Context) {
+    val app = ctx.applicationContext
+    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).commit()
+    lastPush = 0L
+    try {
+      val uri = Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(PATH).build()
+      Wearable.getDataClient(app).deleteDataItems(uri).addOnFailureListener { e -> Log.w(TAG, "diag copy not deleted", e) }
+    } catch (e: Exception) {
+      Log.w(TAG, "diag copy not deleted", e)
+    }
   }
 
   /** Copies the diary to the Data Layer (/forge/diag), at most once per [PUSH_EVERY_MS]. */

@@ -373,6 +373,20 @@ function deviceSteps(): EraseStep[] {
   ];
 }
 
+/** R-1270: the watch's own copy (times, the gym's colour, its screen diary, a set that waits). Nothing on an iPhone, or with an older native part. */
+const WATCH_STEP: EraseStep = {
+  name: 'watch',
+  run: async () => {
+    const { clearWatch } = await import('@/tracker/services/restCard');
+    clearWatch();
+  },
+};
+
+/** R-1270: the watch forgets its copy. Not in `deviceSteps`: it must come after the rest and the workout are reset. Never throws. */
+export async function eraseWatchCopy(): Promise<string[]> {
+  return runEraseSteps([WATCH_STEP]);
+}
+
 /** Google's call that drops the pop-up address, given at most 8 seconds so an erase offline never hangs. */
 async function dropPushAddress(): Promise<void> {
   const n = await import('expo-notifications');
@@ -644,7 +658,9 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
     let steps: string[] = [];
     if (left.steps.length > 0) {
       if (await phoneStillEmpty(opts.hasProfile, left)) {
-        const all = [...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
+        // R-1270: the watch first, right after the check: a slow step before it could give the member time to start a
+        // workout, and a "forget" that is made then would close it on the watch.
+        const all = [WATCH_STEP, ...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
         steps = await runEraseSteps(all.filter((s) => left.steps.includes(s.name)));
       } else {
         console.warn(`[ForgeErr] erase: dropped ${left.steps.join(', ')}: someone new uses this phone now`);

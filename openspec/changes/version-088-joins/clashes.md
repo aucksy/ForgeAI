@@ -58,3 +58,12 @@ openspec/changes/found-member-gets-linked/tasks.md, openspec/changes/join-one-jo
 | docs/system-map/features.json | card numbers and new facts | new facts in two rows | One row for each id, with the facts of both |
 | PROGRESS.md | its waiting lines | its two waiting lines | Both |
 | docs/qa/test-faults.jsonl, docs/TIME-LOST/time-lost-to-faulty-tests.md | the row TF-464 and later rows | the row TF-464 | N: the row stands one time |
+
+## The third join: 6d3a8a9d4 (R-1270, "Erase all data" also clears the watch)
+
+36 files, 2 clashes, both in papers, no real choice. build/small-repairs (R-1342, R-1343) joined before it with no clash.
+
+| File | Side N | Side W | What stays |
+|---|---|---|---|
+| PROGRESS.md | the waiting lines of this version | one waiting line | Both |
+| docs/system-map/features.json | another card number in the row of the start-up error screen | "the watch forgets its copy too" in the row of the erase | W's row of the erase, N's row of the error screen |

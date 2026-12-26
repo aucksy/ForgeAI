@@ -48,6 +48,7 @@ Every quote was looked up in the chat where he typed it (27 Dec 2026). Times are
 | Pounds and gym name on a new phone (R-1340, F485) | apps/mobile | new-phone-keeps-units-and-gym | Y1, launch problems; Y8 |
 | A lost answer from the gym says so (R-1341) | apps/mobile | join-lost-answer-says-so | Y1, join problems; Y8 |
 | A new screen opens its own link; the backup card changes at once (R-1342, R-1343) | apps/mobile | small-true-repairs | Y1, open data problems; Y9 for R-1342 |
+| "Erase all data" on the phone also clears the watch (R-1270, TF-353) | apps/mobile, the phone module and the watch app | erase-clears-the-watch | Y1, audit list; Y9 |
 | The line about the hourly count in the privacy notice (R-1265) | docs/legal, apps/dashboard | card R-1265, text only, a236177b6 | Y1. It says what the server does; no member agrees again for it |
 | Test and cloud tools (F614, R-1281, R-1284, R-1285, R-1286, R-1334) | .github, scripts, apps/mobile/qa, apps/mobile/test | quick-cloud-check and cards; nobody sees them | Y7 for the quick check; Y1 for the test repairs of the fixes |
 | Plans only, no code (R-1137, R-1138) | openspec, docs | share-always-names-gym, other-whatsapp-number | not needed for a plan; the code comes later under its own words |

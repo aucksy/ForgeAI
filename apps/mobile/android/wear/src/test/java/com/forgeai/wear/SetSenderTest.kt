@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.wearable.DataMap
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -389,6 +390,35 @@ class SetSenderTest {
     assertNull(ui.held)
     assertFalse(LogBus.waiting)
     assertTrue("no \"Not saved\"", whyNot.isEmpty())
+  }
+
+  /** R-1270, E2: he erases his data on the phone during the question; its "forget" comes before the closed workout. */
+  @Test
+  fun anEraseDuringTheQuestion() {
+    askedOnSetTwo()
+    assertTrue("the set is kept", onStorage())
+    after(2_000L)
+    val m = DataMap()
+    m.putLong("upTo", phone.seq)
+    m.putString("upToLink", phone.link)
+    m.putLong("at", System.currentTimeMillis())
+    m.putString("link", phone.link)
+    WatchSync.clear(ctx, m, 1_000_000L)
+    assertFalse("the storage lets it go at once", onStorage())
+    assertFalse(snap().workoutActive)
+    LogBus.waiting = true
+    after(4_000L)
+    sender.send(8.0)
+    assertTrue("nothing is sent", phone.sent.isEmpty())
+    assertTrue("no rest", rests.isEmpty())
+    assertEquals("the question is gone", LogPhase.IDLE, ui.phase)
+    assertNull(ui.held)
+    assertFalse(LogBus.waiting)
+    assertTrue("no \"Not saved\"", whyNot.isEmpty())
+    assertNull("nothing stays for the next start", kept())
+    // The next start of the app finds nothing to send.
+    newSender().resume(kept())
+    assertTrue(phone.sent.isEmpty())
   }
 
   /** D10, with a phone app that names the workout's start and with an older one, where only the row names it. */

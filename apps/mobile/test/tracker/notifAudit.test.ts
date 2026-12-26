@@ -149,6 +149,21 @@ describe('C8: a tick that skips the running rest posts the fresh words at once',
     vi.advanceTimersByTime(500);
     expect(calls.at(-1)?.text).toBe('Set 2 of 3 · 72.5 kg × 10');
   });
+
+  it('R-1270: "Erase all data" in a rest: the rest ends, the workout is thrown away, and no card follows (the watch is told to forget after it)', () => {
+    stop = startWorkoutPresence();
+    vi.advanceTimersByTime(1000);
+    holds = true;
+    useRestTimer.setState({ endsAt: Date.now() + 90_000 });
+    expect(calls.at(-1)?.fn).toBe('hide');
+    holds = false;
+    useRestTimer.getState().skip();
+    useActiveWorkout.setState({ active: false, exercises: [] } as never);
+    expect(calls.at(-1)).toEqual({ fn: 'clear' });
+    const n = calls.length;
+    vi.advanceTimersByTime(2000);
+    expect(calls.length).toBe(n);
+  });
 });
 
 describe('R-1143: a new machine step reaches the watch at once', () => {
