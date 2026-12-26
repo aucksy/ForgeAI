@@ -47,21 +47,21 @@
       "evidence": "openspec/changes/desk-answers-the-app/review.md: fresh critic of plan and code, 26 Dec 2026, 1 P1 and 5 P2, all repaired"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "supabase/tests/0212_desk_answers_the_app.sql is red without the file and green with it, run 51901030489 (26 Dec 2026, two machines)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51903021110 on 0ab495093 (26 Dec 2026): the file as it is now, 55 checks, and all other database tests green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No screen. Three fresh readers, 26 Dec 2026 (review.md): the third found nobody wrong let in or told and no second pop-up; its two small finds are repaired in 047b39e33",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/desk-answers-the-app/verify.md: 18 scenarios, 16 PASS, 2 in part (archiving within 30 seconds was read, not run; a member who is in is not looked at one by one), none failed; test 12twice of run 51903021110 closes the last find. A look on a real phone is G7"
     },
     "G7_delivered": {
       "done": false,
