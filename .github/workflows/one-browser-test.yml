@@ -1,0 +1,38 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: runs one red browser test file of the gym panel again after its repair.
+on:
+  push:
+    branches: ['check/try/replies-read']
+
+permissions:
+  contents: read
+
+jobs:
+  one:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: The replies test
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/r1320-replies-uat.spec.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replies-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
