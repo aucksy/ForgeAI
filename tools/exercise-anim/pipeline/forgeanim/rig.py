@@ -168,11 +168,11 @@ def measure_grip(rig, side):
     return W.inverted() @ G
 
 
-def fit_grip(rig, fit):
+def fit_grip(rig, fit, sides=SIDES):
     """Recipe "grip_fit": {"angles": {finger: [joint 1, 2, 3]}, "c": bar centre, "axis": bar direction}, all in the LEFT
     wrist bone's space (handfit.py). The right hand is the exact mirror. Returns the grip frames like measure_grip()."""
     G = {}
-    for s in SIDES:
+    for s in sides:
         k = 1 if s == "L" else -1
         for f, js in fit["angles"].items():
             for j, a in enumerate(js, 1):

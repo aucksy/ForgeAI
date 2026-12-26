@@ -43,6 +43,7 @@ for i, t in enumerate(top):
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
+ONE = bool(BG.BENTS.get(MOVE, {}).get("one"));   # one knee and one flat hand on a bench, see kneel_frame
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
@@ -64,7 +65,7 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
         if pt["shape"] != "box":
             continue
         M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
-        if BENCH or SEATED:
+        if BENCH or SEATED or ONE:
             machine.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), M, pt["size"]))
         if pt.get("role") == "pad":
             pads.append((M, pt["size"]))
@@ -85,6 +86,8 @@ def grip(s):
     """where the hand must be on THIS frame. A dumbbell itself moves; clip.lever_grip only knows the last frame that was baked (25 Dec 2026)"""
     if ROPE:
         return clip.lever_ob.matrix_world.translation + Vector((bar["grip_x"] * (1 if s == "L" else -1), 0, 0))
+    if ONE and s == "R":   # it never moves
+        return Vector(clip.hand_goal["R"])
     if not DB:
         return clip.lever_grip(s)
     return clip.hand_obs[s].matrix_world.translation.copy() if s in clip.hand_obs else (rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]).translation
@@ -140,6 +143,10 @@ for f in range(n):
         if HINGE:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], (WM or {}).get("L"))); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+        if ONE:
+            g_.update(BG.kneel_frame(P, part, rest, top, machine, J, (W("upperleg01.L"), W("upperleg01.R"), W("lowerleg01.R")), WM.values()))
+            if ch.get("shoes") is not None and f % 3 == 0:   # the kneeling foot's shoe
+                ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); H = H[H[:, 2] > .25]; g_["shoe_pad"] = min(float(BG.box(H, M_, s_).min()) for _, _, M_, s_ in machine)
         if BG.LIFTS.get(MOVE, {}).get("rest"):
             g_.update(BG.rest_frame(P, c, bar, code >= 0, part["hand"], solids))
         if MOVE in BG.FREE:
@@ -221,6 +228,8 @@ elif CURL:
     CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.pull_checks(*q, MOVE)) if PULL else (lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
     if FREE:   # nothing in the hands: the rules for a handle say nothing
         CHECKS = [q for q in CHECKS if not q[0].startswith(("hands on the bar", "grip line", "fingers and thumb", "skin inside"))]
+    if ONE and any("shoe_pad" in r for r in rows):
+        CHECKS.append(("kneeling foot's shoe to the bench, nearest (m)", mn("shoe_pad"), mn("shoe_pad") > -.004))
     if SEATED:
         CHECKS += BG.seat_checks(rows)
     if posts:
@@ -247,7 +256,7 @@ if pads:
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and MOVE not in BG.CALVES and not HANGING:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
-           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
+           ("wrist off straight, worst (deg)", mx("wrist_L") if ONE else both("wrist"), (mx("wrist_L") if ONE else both("wrist")) < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
            ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
 for nm, val, good in CHECKS:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)

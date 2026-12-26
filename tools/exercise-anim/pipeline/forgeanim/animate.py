@@ -205,6 +205,8 @@ class Clip:
         self.G = {s: R.measure_grip(self.rig, s) for s in R.SIDES}
         if self.spec.get("grip_fit"):   # a hand fitted round THIS handle in numbers (24 Dec 2026): palm, fingers and thumb touch it
             self.G = R.fit_grip(self.rig, self.spec["grip_fit"])
+        if self.spec.get("grip_fit_R"):   # the right hand has another shape: flat on a bench (26 Dec 2026, one-arm row)
+            self.G.update(R.fit_grip(self.rig, self.spec["grip_fit_R"], ("R",)))
         self.Gphi = {s: R.grip_forearm_angle(self.rig, s, self.G[s]) for s in R.SIDES}
 
     def calm_armpits(self, cfg):
