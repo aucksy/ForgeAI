@@ -52,8 +52,11 @@ export interface Conversation {
   ask: (text: string, spoken: boolean) => Promise<void>;
   /** R-593: an idea's "See who": its member list, worked out here (no AI, no credit). */
   show: (request: string, list: ShowList) => void;
-  /** The "Renew" or "Record a payment" button under an answer: its card, worked out here (no AI, no question of the day). */
-  start: (request: string, start: StartCard) => void;
+  /**
+   * The "Renew" or "Record a payment" button under an answer: its card, worked out here (no AI, no question of the day).
+   * False = that card is there already, last in the talk (a double tap).
+   */
+  start: (request: string, start: StartCard) => boolean;
   confirm: (turnId: string, card: DraftCard) => Promise<void>;
   /** `want`: Hindi or Both was tapped on a message with no Hindi words (R-501): the AI writes them from `words`. */
   rewrite: (turnId: string, card: DraftCard, how: string, want?: { lang: 'hi' | 'both'; words: MessageWords }) => Promise<void>;
@@ -153,12 +156,13 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
 
   const start = useCallback(
     (request: string, what: StartCard) => {
-      if (startedAlready(key, what, request)) return; // a double tap
+      if (startedAlready(key, what, request)) return false;
       const cards = startedCards(what, data, newId, request);
       addTurn(key, { id: newId(), request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('This member is not on your list.') : null });
       for (const c of cards) {
         if (c.kind === 'draft' && c.result.kind === 'draft') void saveTask(deps, { id: c.taskId, request, spoken: false, actions: [c.action] });
       }
+      return true;
     },
     [key, data, deps],
   );

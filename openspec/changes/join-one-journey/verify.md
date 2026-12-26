@@ -13,13 +13,13 @@ How to read it. "Test" = a test with a fitting title in a file that is green in 
 
 **Split, 25 Dec 2026, about 20:32 IST.** Tasks 7.1 to 7.4 (welcome back) are not built. "still works: Welcome back for a real account" goes with them as their neighbour. "reset or erased on the welcome, came by the QR" goes too: its erase part has a test (joinReferrerStep) and a phone flow (uat-join-start-play), its reset part is not built. The 23 open scenarios of these parts are now in card R-1291, word for word. Nobody proved them. This list holds only the scenarios of code that is on main.
 
-Count: 74 PASS, 14 OPEN.
+Count: 80 PASS, 8 OPEN (26 Dec 2026).
 
 ## join-start
 
 | Scenario | Proof | Result |
 |---|---|---|
-| still works: join on the welcome | iPhone: picture ios-42, the Workout tab with "membership is verified". No Android proof was found. | OPEN |
+| still works: join on the welcome | iPhone: picture ios-42, the Workout tab with "membership is verified". Android: picture rel-r1023-a-5-workout-verified of runs 51804348408 and 51804350916, both phones: "Your QA Test Gym membership is verified." | PASS |
 | still works: a found gym joins without a second WhatsApp | Test: keptProof, group B3: "one tap joins and links, one time" | PASS |
 | still works: find my gym from the Gym tab | Pictures rel-r1131g-1 (Android, both phones) and ios-r1131g-1 (51640519688). Test: r1060GymDoor. | PASS |
 | still works: scan the QR again | Test: inviteLanding, "a card that was open before the scan moves nothing" and "nothing waits: in keeps Check in now" iPhone picture ios-43. | PASS |
@@ -66,14 +66,14 @@ Count: 74 PASS, 14 OPEN.
 | under 18 | Tests cover the desk card and the ask (gymFirstApi.desk, deskAskCard). No test of the stopped join itself was matched. | OPEN |
 | too many people on the gym's Wi-Fi (F465) | Test: findGym, "F465: a busy network has its own words" No picture. The web page: its own test (phoneInbound), not read again. | PASS |
 | still works: other refusals keep their words | Test: findGym, "F465 negative" | PASS |
-| still works: the owner's limit is unchanged | The batch table names a server test (phoneInbound); it was not read again for this row. | OPEN |
+| still works: the owner's limit is unchanged | deploy/panel/phoneInbound.test.mjs, "F465 still works: owner PIN reset and gym sign-up keep 10 an hour per address" (CI 51804265253) | PASS |
 | closed in WhatsApp, app already set up | Card R-1131. Test: heldAppResume, the same title Flow uat-join-start-killed (part u1131). | PASS |
 | closed, and the message was never sent | Card R-1131. Test: heldAppResume, the same title | PASS |
 | a switch was held | Card R-1131. Test: heldAppResume, "she stays in the old gym, nothing changed" | PASS |
 | a member joins from the Gym tab | The desk side belongs to another plan. No proof was read here. | OPEN |
-| the member asks the desk at once | The desk side belongs to another plan. No proof was read here. | OPEN |
-| the old proof is refused | Written in tasks.md 3.1. The run of this check was not read here. | OPEN |
-| still works: today's flows pass the lint | Written in tasks.md 3.1. The run of this check was not read here. | OPEN |
+| the member asks the desk at once | supabase/tests/0189_one_alert_for_a_new_person.sql, check 4ask, "RESULT PASS (61 checks)" (CI 51804265253) | PASS |
+| the old proof is refused | scripts/ci/test_flow_fault_lint.py, "test_the_old_proofs_of_s06_are_refused_by_name" and "test_the_old_proof_of_s02_is_refused_by_name" (CI 51804265253) | PASS |
+| still works: today's flows pass the lint | CI 51804265253, job check: "phone-test fault lint: 0 findings"; also "test_the_real_table_passes" | PASS |
 | the account cannot be read | Test: accountWait, 13 cases; accountStuck, 4 cases No picture. | PASS |
 | iPhone number pad | iPhone picture ios-r1131g-1a in 51640519688: the "Done" bar is there (it was missing in 51547634224 and was repaired in b698e1532). Seen on Find my gym only. Test: numberPadDone. | PASS |
 | skip for now after a join on the welcome | Test: g27SkipForNow, "Skip for now shows no wrong note" | PASS |
@@ -97,7 +97,7 @@ Count: 74 PASS, 14 OPEN.
 | Gym tab card | Test: deskAskCard, 3 cases with F475; deskAskFront, "the Gym tab card" Pictures r1131c-21 to -25. | PASS |
 | still works: join form sent | Test: comeBack, "still works: the join page come-back (Request sent)" | PASS |
 | still works: under 18 verifies again | Test: gymFirstApi.desk, "under 18: linked goes in; not added verifies again; each failed read says its reason" | PASS |
-| still works: workouts stay when a gym lets go | The batch table names gymFirstApi.desk and gymApi; no case with this title was found in them. | OPEN |
+| still works: workouts stay when a gym lets go | slowGymStop, "every workout stays, with its sets and the routine of the gym; only the label of the plan changes", and its negative (test on build/night-apps-3, green in cloud run 51834730081; the code it tests is the same in bafd26af6 (fresh checker, 26 Dec 2026)) | PASS |
 | desk adds the member, app open on the invite page (owner's case F477) | Pictures rel-r1131c-17 (Android, both phones) and ios-r1131c-17 (51640526019). Test: inviteLanding. The answer of the desk is made up by the test build. | PASS |
 | app closed while the request waits, the desk added the member | Pictures rel-r1131c-26 (Android, both phones) and ios-r1131c-26 (51640526019). Test: inviteLanding, "the verified end". | PASS |
 | app closed while the request waits, the desk has not answered | Test: inviteLanding, "the desk has not answered: the Gym tab with its waiting card" | PASS |

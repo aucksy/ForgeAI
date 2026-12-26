@@ -74,21 +74,21 @@
       "evidence": "openspec/changes/replies-reach-the-person/review.md: a fresh critic, 25 Dec 2026, 14 finds, 13 repaired, 1 decided"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "deploy/panel/help.test.mjs and apps/dashboard tests of the bell and the inbox: the address /api/help/mine does not exist in the code before this change; apps/dashboard/e2e/r1320-replies-uat.spec.mjs was RED in run 51873464002 (9 tests: the bell kept its dot after the reply was read) and is green after the repair 3f9eb36e8; apps/dashboard/test/crm/elementRefs.test.ts red before it, green after; green in run 51879995802"
     },
     "G4_build": {
       "done": true,
       "evidence": "sections 1 and 2 of openspec/changes/replies-reach-the-person/tasks.md; small tests on the laptop green (help, helpArticles, feedback, helpHistory, hinglish, whatsNew, legalPages, bellGroups); no cloud run yet (task 3.1)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader of the code, 25 Dec 2026: no leak between persons, branches or gyms; 2 finds repaired in 12aaf49b1, one more in 3f9eb36e8. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1320-phone-*, r1320-computer-*",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader, 25 Dec 2026: 22 of 24 and 5 of 5 neighbours PASS, 1 repaired (12aaf49b1); r1320-replies-uat.spec.mjs 15 of 15 green in run 51879995802. The gym code on the HQ page is a live look (G7)"
     },
     "G7_delivered": {
       "done": false,

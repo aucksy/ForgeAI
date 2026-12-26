@@ -60,21 +60,21 @@
       "evidence": "openspec/changes/web-rows-go-with-the-gym/review.md: 15 finds; 10 repaired, 3 tied to a switch that is off, 2 known gaps"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "deploy/hq/hq.test.mjs, 25 Dec 2026, 00:25: with the old files the 8 tests of R-1254 are red, with the new files all 8 are green (tasks.md 5.1); supabase/tests/0201_deleted_gym_payments_stay.sql is red without the file; green in run 51879995802"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51879995802 on commit 84c74adf7: green, all jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader of the code, 25 Dec 2026: nothing to repair first; small later points are on the list. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1254-04, r1254-05",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader, 25 Dec 2026: 28 of 31 PASS; the card on the screen and the \"could not look\" line: hq-delete-uat.spec.mjs; all green in run 51879995802. The words \"No names, please.\" are read in the code only"
     },
     "G7_delivered": {
       "done": false,

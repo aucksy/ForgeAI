@@ -89,21 +89,21 @@
       "evidence": "openspec/changes/agreement-says-who-can-reach-records/review.md: 14 finds, all answered"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/terms.test.ts, accessWords.test.ts, legalPages.test.ts, apps/dashboard/e2e/terms.spec.mjs (J75, J76) read the new words; a run on the old code was not made in the cloud; green in run 51879995802"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51879995802 on commit 84c74adf7: green, all jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader of plan and code, 25 Dec 2026: finds repaired in 5aee15639 and 99305a26a. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r861-terms-card-after",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader, 25 Dec 2026: 17 PASS, 1 repaired (e5b270a12); page closed before the accept and second owner: terms.spec.mjs J76; all green in run 51879995802. The live look is G7"
     },
     "G7_delivered": {
       "done": false,

@@ -286,7 +286,8 @@ export function startedAlready(key: string, start: StartCard, said: string): boo
   return end.cards.some((c) => {
     if (c.kind !== 'draft' || c.result.kind !== 'draft' || (c.status !== 'open' && c.status !== 'saving')) return false;
     const dr = c.result.draft;
-    return (dr.tool === 'renew' || dr.tool === 'record_payment') && dr.tool === start.action.tool && dr.memberId === start.memberId;
+    if (dr.tool === 'renew') return start.action.tool === 'renew' && dr.memberId === start.memberId;
+    return dr.tool === 'record_payment' && start.action.tool === 'record_payment' && dr.memberId === start.memberId && dr.membershipId === start.membershipId;
   });
 }
 

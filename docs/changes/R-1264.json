@@ -6,7 +6,7 @@
   "findings": [
     "openspec/changes/fewer-calls-from-a-desk"
   ],
-  "approved_by": "\"I think the calls are higher because we are doing too much work [...] there should not be these many calls, right? 100,000 is too much.\" (owner, 25 Dec 2026, 19:59 IST); live after the panel of 27 December with its own yes",
+  "approved_by": "\"I think the calls are higher because we are doing too much work [...] there should not be these many calls, right? 100,000 is too much.\" (owner, 25 Dec 2026, 19:59 IST); live in the night of 26 December: \"Yes\" (owner, 25 Dec 2026, 22:37 IST)",
   "status": "active",
   "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
   "dark": false,
@@ -73,21 +73,21 @@
       "evidence": "openspec/changes/fewer-calls-from-a-desk/review.md: 13 finds, all answered in the plan"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/test/lib/serverAddress.test.ts, test/crm/requestBudget.test.ts, paymentAtTheLimit.test.ts, swKeeps.test.ts, gymPagesOpen.test.ts, deploy/panel/wranglerFiles.test.mjs, e2e/looks-direct.spec.mjs. The functions did not exist before; no cloud run of the tests alone was made (task 1.8). Case 1.2 (j2) was seen red on the laptop. Green in run 51882560265"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51882560265 on commit fb38fe915: green, all jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/fewer-calls-from-a-desk/review.md: a fresh critic (13 finds) and a fresh code review (8 finds), all repaired in dad3c3526. No screen and no word changes, so no picture; the browser tests of all pages are green in run 51882560265",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader proved 52 cases against code and test, 26 Dec 2026: 46 PASS, no serious find. 1 case is an exception that the plan names now (the open sheet of a payment request goes on to ask on a hidden page, so the receipt is made at once). 5 are not fully proven: the limit day of HQ, of the assistant and of online payment (a real limit day cannot be made), the headers of small files and the page of a paused gym: live looks and later points. LOOKS-1 to LOOKS-4 green in run 51882560265. The number of requests is counted after the deploy (G7)"
     },
     "G7_delivered": {
       "done": false,
