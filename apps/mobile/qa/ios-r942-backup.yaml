@@ -30,7 +30,7 @@ appId: com.mettleup.app
 # TF-444: a first try that stops half way leaves the sign-in marked as lost, and then a second try could never pass.
 # Clear it, so each try starts from the same state. (A fresh phone is checked above, before this link.)
 - openLink: "mettleup://qa-backup?lost=0"
-# TF-402, TF-460: the first link of its kind, and the page stays: iOS asked "Open in MettleUp?" up to 25 s later.
+# TF-402, TF-459: the first link of its kind, and the page stays: iOS asked "Open in MettleUp?" up to 25 s later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
     file: ios-sub-open-prompt.yaml

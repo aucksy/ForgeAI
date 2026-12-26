@@ -1,8 +1,8 @@
 # Sub-flow (called with runFlow; not a part of its own), iPhone. For the FIRST link of a kind (mettleup:// or forgeai://)
 # after an install, when that link opens no page of its own (mettleup://qa-google, qa-plan, qa-videos: the page behind it
 # stays). ios-sub-open-prompt.yaml cannot help there: its page is on the screen at once, so its loop ends before iOS asks
-# "Open in MettleUp?". On a slow Mac the question came 9 s and more than 16 s after the link (run 51804353429). So this
-# waits for the question itself, at most 30 s, and taps "Open"; it ends as soon as iOS asked. iOS asks once for each kind:
+# "Open in MettleUp?". On a slow Mac the question came 9 s, more than 16 s (run 51804353429) and 25 s after the link
+# (run 51920176392, TF-459). So this waits for the question itself, at most 45 s, and taps "Open"; it ends as soon as iOS asked. iOS asks once for each kind:
 # a later link needs only ios-sub-open-prompt.yaml. Always follow this with ios-sub-open-prompt.yaml (WAIT = words of the
 # page that stayed): it answers a question that comes even later. No `env:` here (trap 22).
 appId: com.mettleup.app
@@ -10,7 +10,7 @@ appId: com.mettleup.app
 # in-view: iOS's own question, a system alert in front of everything
 - extendedWaitUntil:
     visible: "^Open$"
-    timeout: 30000
+    timeout: 45000
     optional: true
 # in-view: iOS's own question, a system alert in front of everything
 - tapOn:

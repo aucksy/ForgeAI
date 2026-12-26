@@ -56,6 +56,21 @@ class IosFlowSteps(unittest.TestCase):
         self.assertEqual(bad, [], "iPhone flows use steps the iPhone simulator ignores (they test nothing there):\n"
                          + "\n".join(bad))
 
+    def test_a_late_open_question_is_answered_by_the_shared_steps(self):
+        # TF-459: iOS asks "Open in MettleUp?" up to 25 s after a link on a slow Mac. One look or one tap comes too early,
+        # and the question then stands over the app. So a flow that opens a link calls ios-sub-open-prompt(-id, -quiet).yaml,
+        # or answers in a loop of its own.
+        bad = []
+        for p in ios_flows():
+            name = os.path.basename(p)
+            with open(p, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            if name.startswith("ios-sub-open-prompt") or not any("openLink:" in l for l in lines):
+                continue
+            bad += ["%s:%d" % (name, i + 1) for i, l in enumerate(lines)
+                    if '"^Open$"' in l and not any("repeat:" in x for x in lines[max(0, i - 10):i])]
+        self.assertEqual(bad, [], "a link's question is looked for one time only: use ios-sub-open-prompt.yaml")
+
     def test_a_typed_phone_number_is_read_back(self):
         # TF-453: a slow Mac can lose the number; every iPhone flow that types one reads the box and types ONE more time.
         types = re.compile(r'(?:find-gym-phone|join-quiet-phone|welcome-phone-number|Your mobile number)"\n(?:    index: 1\n)?'
