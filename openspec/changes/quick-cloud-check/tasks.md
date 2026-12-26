@@ -37,6 +37,6 @@
 
 - [x] 5.1 `scripts/ci/prepush_fast.py` PANEL, needs_panel, --cloud-panel; `.github/workflows/quick-check.yml` step "Typecheck (gym panel)". Reason: runs 51862726031 and 51870917962 stopped for this and cost 52 minutes. Proof: test_quick_check.py, 3 new tests
 - [x] 5.3 The same workflow, step "Unit tests (gym panel)" (Websites, 26 Dec 2026: 2 red unit tests in 4618c698f showed only in a big run). The job may take 18 minutes. Proof: test_quick_check.py
-- [ ] 5.2 Two real tries of `.github/workflows/quick-check.yml` on check/: (a) commit f8cf6d2e6 (the red one of run 51870917962) plus this change, on check/quick-panel-bad: red at "Typecheck (gym panel)"; (b) this branch, no panel file changed: both panel steps are skipped and the job is green. Proof: both run ids, written on this line
+- [x] 5.2 Two real tries of `.github/workflows/quick-check.yml` on check/: (a) commit f8cf6d2e6 (the red one of run 51870917962) plus this change, on check/quick-panel-bad: red at "Typecheck (gym panel)"; (b) this branch, no panel file changed: both panel steps are skipped and the job is green. Proof: both run ids, written on this line. Done 26 Dec 2026: (a) run 51891858381 (f7bf90d44) is red at "Typecheck (gym panel)" with the real fault (gymFull.test.ts 490, setMemberArchived is missing), 1 minute 48 seconds after its start, and the other steps still ran; (b) run 51891858747, second try (c8b60abad), is green in 53 seconds and skipped both panel steps
 
 ## Open from build
