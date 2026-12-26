@@ -1,0 +1,38 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the browser tests of R-1065 on one machine.
+on:
+  push:
+    branches: ['check/try/r1065-answer']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Browser tests of R-1065
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test r1065-import-dues-uat --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1065-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
