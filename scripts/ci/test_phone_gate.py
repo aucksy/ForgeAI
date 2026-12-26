@@ -827,8 +827,31 @@ class G5Review(unittest.TestCase):
     def test_paperwork_heads_walk_stops_at_the_first_code_commit(self):
         parents = {"R": "V", "V": "C", "C": "X"}
         pg.api = lambda path: {"parents": [{"sha": parents[path.rsplit("/", 1)[-1]]}]}
-        pg.only_paperwork = lambda base, head, build_check=False: build_check and base in ("V",)
+        pg.only_paperwork = lambda base, head, build_check=False, paperwork=None: build_check and base in ("V",)
         self.assertEqual(pg.paperwork_heads("R"), ["R", "V"])
+
+    def heads_over(self, *files):
+        """The release R on top of the tested commit T, with these files changed between them."""
+        def api(path):
+            if "/compare/" in path:
+                base = path.rsplit("/", 1)[-1].split("...")[0]
+                return {"status": "ahead", "ahead_by": 1, "files": [
+                    {"filename": f, "status": "modified"} for f in (files if base == "T" else ("apps/mobile/src/a.ts",))]}
+            return {"parents": [{"sha": {"R": "T", "T": "old"}[path.rsplit("/", 1)[-1]]}]}
+        pg.api = api
+        return pg.paperwork_heads("R")
+
+    def test_a_change_of_this_check_keeps_the_round_before_it(self):
+        """26 Dec 2026: the check changed on top of 9d3bb1607, and its full round of that morning would count nowhere."""
+        self.assertEqual(self.heads_over(*pg.CHECK_ITSELF, "docs/LANDING.md"), ["R", "T"])
+        self.assertFalse(any(pg.is_build_paperwork_path(f) for f in pg.CHECK_ITSELF), "ci.yml must still test them")
+
+    def test_any_other_script_or_app_file_beside_it_drops_the_round(self):
+        for f in ("scripts/ci/release_scope.py", "scripts/ci/qa_shards.py", "scripts/ci/release_areas.json",
+                  "apps/mobile/qa/run-device-qa.sh", "apps/mobile/src/a.ts", "apps/mobile/android/app/build.gradle",
+                  ".github/workflows/qa-device.yml", "apps/mobile/test/a.test.ts"):
+            pg._HEADS.clear()
+            self.assertEqual(self.heads_over("scripts/ci/phone_gate.py", f), ["R"], f)
 
 
 class PlansArePaperwork(unittest.TestCase):
@@ -1315,6 +1338,86 @@ class Verdict(Fakes):
         pg.lane_runs = lambda lane: [r] if r else []
         return self.judge()
 
+    # R-1293 task 1.11 (26 Dec 2026): the round of a landing is a base too. That night a robot paper moved main while
+    # bafd26af6 was in its round, so the commit that landed was a join on top of the tested one.
+    def landed(self, branch="land/watch-small-faults-3"):
+        self.asked = []
+        round_ = {**self.round, "head_branch": branch, "path": ".github/workflows/qa-device.yml",
+                  "display_title": DEFAULT + " [land f0d7071bfd4b]"}
+        self.swap_runs(lambda path: [] if "branch=main" in path else [round_])
+        return self.judge()
+
+    def swap_runs(self, answer):
+        for name, fake in (("lane_runs", LANE_RUNS), ("run_list", lambda path: self.asked.append(path) or answer(path))):
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+
+    def test_the_whole_round_of_a_landing_is_the_base(self):
+        self.all_green()
+        v = self.landed()
+        self.assertEqual((v["fix"], v["need"], v["runs"]), ([], [], []), v)
+        self.assertEqual(sum("branch=main" not in a for a in self.asked), 1, "a short first page is the last one")
+        self.scope["parts"] = ["u942"]
+        self.assertEqual(self.judge()["runs"], ["u942"], "what changed after the round runs again")
+
+    def test_a_red_landing_round_keeps_its_red(self):
+        v = self.landed()
+        self.assertEqual(v["runs"], ["u1014"], v)
+        self.assertIn("u1014 was red in run 51010032162", v["fix"][0])
+
+    def two_lines(self, holds=()):
+        """Main is red at A (u1014 and clip); the newer landing round at B is green. holds: the commits that hold A."""
+        red, green = dict(self.logs), {s: log_of(ps) for s, ps in self.PIECES.items()}
+        red["9-uat-f"] = log_of("u942 u439", reds="clip")
+        at = lambda t: {"head_commit": {"timestamp": t}, "path": ".github/workflows/qa-device.yml"}
+        a = {**self.round, "id": 40, "head_sha": "A", "head_branch": "main", **at("2026-12-22T01:00:00Z")}
+        b = {**self.round, "id": 41, "head_sha": "B", "head_branch": "land/x", "conclusion": "success",
+             **at("2026-12-22T02:00:00Z")}
+        self.fixes["A"] = ["S", "A", *holds]
+        real = self.read_round
+
+        def reader(run):
+            self.logs = red if run["id"] == 40 else green
+            return real(run)
+
+        self.asked = []
+        self.swap_runs(lambda path: [a] if "branch=main" in path else [b])
+        pg.round_reader = reader
+        return self.judge()
+
+    def test_a_red_on_main_that_a_newer_landing_round_does_not_hold_stays_red(self):
+        v = self.two_lines()
+        self.assertEqual((v["runs"], [x["part"] for x in v["soft"]]), (["u1014"], ["clip"]), v)
+        self.assertIn("u1014 was red in run 40", v["fix"][0])
+        self.partial(5, "u1014", log_of("u1014"))
+        self.rows = [row("WRONG_TEST", 40, "u1014 tapped too early")]
+        v = self.judge()
+        self.assertEqual((v["fix"], v["need"]), ([], []), v)
+
+    def test_a_landing_round_that_holds_the_red_commit_is_the_newer_answer(self):
+        v = self.two_lines(holds=["B"])
+        self.assertEqual((v["fix"], v["need"], v["soft"]), ([], [], []), v)
+
+    def test_a_stopped_landing_round_with_no_red_asks_for_nothing(self):
+        import qa_shards
+        self.addCleanup(setattr, qa_shards, "CANARY", qa_shards.CANARY)
+        qa_shards.CANARY = "u942"  # a part that these small rounds have
+        self.all_green()
+        cut = {**self.round, "id": 90, "head_sha": "Q", "conclusion": "cancelled", "head_branch": "land/x",
+               "created_at": "2026-12-22T20:00:00Z"}
+        pg.lane_runs = lambda lane: [cut, self.round]
+        self.assertEqual(self.judge()["runs"], [])
+        cut["head_branch"] = "main"
+        self.assertEqual(self.judge()["runs"], ["u942"], "on main nobody stops a round, so its canary was red")
+
+    def test_a_round_that_did_not_land_or_of_another_branch_is_no_base(self):
+        self.all_green()
+        self.fixes["R"] = []  # R is no ancestor of the release
+        self.assertIn("no finished whole round", self.landed()["need"][0])
+        del self.fixes["R"]
+        for branch in ("check/watch-small-faults-3", "build/x", "lab/land/x", None):
+            self.assertIn("no finished whole round", self.landed(branch)["need"][0], branch)
+
     # Review 23 Dec 2026, finding 5: a cancelled run shows its reds and proves nothing
     def test_a_cancelled_newer_round_keeps_its_reds_and_proves_no_green(self):
         self.all_green()
@@ -1544,6 +1647,9 @@ class Verdict(Fakes):
         self.assertEqual((self.gate()[0], len(naps)), (0, 1))
 
 
+LANE_RUNS = pg.lane_runs  # the real one; Fakes puts a list in its place
+
+
 class IosVerdict(Fakes):
     """ios_gate() with fake runs: the whole run on R, the three night trials on R, the release is S."""
 
@@ -1563,6 +1669,7 @@ class IosVerdict(Fakes):
             self.run_ios(i, only)
         self.scope = {"ios_whole": [], "ios": []}
         fakes = {"must_pass": MUST_PASS, "main_runs": lambda kind: [r["run"] for r in self.ios.values() if r["main"]],
+                 "landing_runs": lambda kind: [r["run"] for r in self.ios.values() if r["run"]["head_branch"] != "main"],
                  "runs_on": lambda heads, kind: [r["run"] for r in self.ios.values() if r["run"]["head_sha"] in heads],
                  "run_jobs": lambda rid: self.ios[rid]["jobs"], "job_log": self.ios_job_log, "_IOS": {}}
         for name, fake in fakes.items():
@@ -1748,13 +1855,36 @@ class IosVerdict(Fakes):
             self.run_ios(i, only, sha="S", at="2026-12-23T01:00:00Z")
         self.assertEqual(self.check(), (0, ""))
 
+    def test_the_runs_of_a_landing_count_when_their_commit_is_in_the_release(self):
+        for r in self.ios.values():  # R-1293 task 1.11: the same runs, made on the land/ branch, with the robot's key
+            r["main"], r["run"]["head_branch"] = False, "land/x"
+            if r["run"]["display_title"].startswith("iPhone trial"):
+                r["run"]["display_title"] += " [land f0d7071bfd4b]"
+        self.assertEqual(self.check(), (0, ""))
+        self.red_in_whole("join", "ios-r866")
+        self.assertIn("ios-r866 is red", self.check()[1])
+        self.fixes["R"] = []  # its commit never landed
+        self.assertIn("no finished whole run on main or of a landing covers this commit", self.check()[1])
+
+    def test_a_red_on_main_that_a_newer_landing_run_does_not_hold_stays_red(self):
+        self.red_in_whole("join", "ios-r866")
+        self.ios[80]["run"]["head_commit"] = {"timestamp": "2026-12-22T01:00:00Z"}
+        self.run_ios(85, None, {g: ios_log(ns) for g, ns in self.WHOLE.items()}, self.WHOLE, "B", main=False)
+        self.ios[85]["run"].update(head_branch="land/x", head_commit={"timestamp": "2026-12-22T02:00:00Z"})
+        self.fixes["R"] = ["S", "R"]
+        rc, said = self.check()
+        self.assertIn("part ios-r866", said)
+        self.assertIn("`only` = ios-r866", said)
+        self.fixes["R"].append("B")
+        self.assertEqual(self.check(), (0, ""), "the landing run holds the red commit, so it is the newer answer")
+
     def test_no_whole_run_a_failed_build_and_an_unreadable_run(self):
         # 17 Dec 2026, run 50024339001: a build that did not pass has no log (HTTP 404); the run is passed over.
         self.run_ios(95, None, {g: ios_log() for g in self.WHOLE}, self.WHOLE, at="2026-12-22T20:00:00Z", build="cancelled")
         self.assertEqual(self.check(), (0, ""))
         self.assertTrue(any("passed over run 95: its build job did not pass" in s for s in self.said))
         del self.ios[80]
-        self.assertIn("no finished whole run on main covers this commit", self.check()[1])
+        self.assertIn("no finished whole run on main or of a landing covers this commit", self.check()[1])
         pg.job_log = lambda jid: (_ for _ in ()).throw(OSError("HTTP Error 500"))
         self.assertIn("could not be read (OSError: HTTP Error 500)", self.check()[1])
 

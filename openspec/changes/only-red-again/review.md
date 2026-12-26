@@ -38,6 +38,14 @@ taken by qa_shards.matrix, partial_kind and partial_parts; (i) Android part name
 | 16 | preview_parts_check.older_proof | No test of its own; two wrong changes stayed green | yes | OlderProof |
 | 17 | preview_parts_check.decide | On the SAME commit a newer red does not beat an older green (older than this change) | yes | left open |
 
+## Fourth fresh review (26 Dec 2026, commit 29fc38d58, task 1.11): MAY LAND, 4 finds
+| # | Place | Fault | Proven | Repair |
+|---|---|---|---|---|
+| 25 | phone_gate.newest_round, judge_ios | A landing round can be newer than a red round on main and not hold it: that red was never read | on the function | other_lines: its reds need a row and run again; 2 tests (Android, iPhone) |
+| 26 | phone_gate.judge | A landing round that the robot stopped for a newer push asked for the canary part again | read | with nothing red in it, it asks for nothing; 1 test |
+| 27 | test_phone_gate.py | No test had two rounds on two lines | yes | the tests of 25 |
+| 28 | phone_gate, two messages | They said "on main" when a landing counts too | yes | "on main or of a landing" |
+
 ## Left open, for MAIN
 - change_key (the key in the run names, older than this change) has fault 6 too: a push that changes only a picture or a
   space keeps the old pass. Not touched: a new key makes every waiting branch run again.
