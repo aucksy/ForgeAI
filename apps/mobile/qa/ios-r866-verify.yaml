@@ -35,6 +35,12 @@ appId: com.mettleup.app
 - tapOn:
     id: "welcome-phone-number"
 - inputText: "${NUM}"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "welcome-phone-number"
+      TYPED: "${NUM}"
 - runFlow:
     file: step-ios-numpad-close.yaml
     env:
