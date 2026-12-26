@@ -5,7 +5,7 @@
 - [x] 0.2 A second short read by a fresh critic (`review.md`, 26 Dec 2026, 11 finds); the plan is repaired. No third read is needed.
 
 ## 1. Server, HQ and web (Websites)
-- [ ] 1.1 `deploy/panel/phoneInbound.test.mjs`, red on the old server first. Plain numbers, no import of `KEEP_MS`:
+- [x] 1.1 `deploy/panel/phoneInbound.test.mjs`, red on the old server first. Plain numbers, no import of `KEEP_MS`:
   - message in minute 0, job at minute 16, question at minute 16.5: the proof comes (the old job empties it at minute 15);
   - message in minute 0, first question at minute 18, no job: "verified" with no proof, and the box is empty (the old server gives a proof);
   - `pin`: message in minute 0, question at minute 9: proof; at minute 11: no proof;
@@ -13,10 +13,10 @@
   - two questions in the same moment at minute 17 and at 17 minutes 1 second: a proof that was made stays;
   - 17 + 2 + 10 is not more than 30.
   The old test "emptied 5 minutes after the end of its code" changes to the new time. `phoneInboundTimer.test.mjs` stays green.
-- [ ] 1.2 `deploy/panel/phoneInbound.js`: design, "Server".
-- [ ] 1.3 `deploy/hq/cleanupWatch.js` with its test: a box of 61 minutes = old; a box of 59 minutes and an empty box = not old. Design, "HQ".
-- [ ] 1.4 `apps/dashboard/test/crm/phoneInbound.test.ts`: a question that never ends gives `TRY_AGAIN` after 15 seconds (made-up clock); a body that never ends too; a failed fetch gives `OFFLINE`; the times in `WhatsAppVerify.tsx` and `join-online.html` are 17, 10 and 2 minutes, the same as in `phoneInbound.js` (read from the 3 files).
-- [ ] 1.5 `phoneCode.ts`, `WhatsAppVerify.tsx`, `ForgotPin.tsx`, `SignInForms.tsx`, `join-online.html`: design.
+- [x] 1.2 `deploy/panel/phoneInbound.js`: design, "Server".
+- [x] 1.3 `deploy/hq/cleanupWatch.js` with its test: a box of 61 minutes = old; a box of 59 minutes and an empty box = not old. Design, "HQ".
+- [x] 1.4 `apps/dashboard/test/crm/phoneInbound.test.ts`: a question that never ends gives `TRY_AGAIN` after 15 seconds (made-up clock); a body that never ends too; a failed fetch gives `OFFLINE`; the times in `WhatsAppVerify.tsx` and `join-online.html` are 17, 10 and 2 minutes, the same as in `phoneInbound.js` (read from the 3 files).
+- [x] 1.5 `phoneCode.ts`, `WhatsAppVerify.tsx`, `ForgotPin.tsx`, `SignInForms.tsx`, `join-online.html`: design.
 - [ ] 1.6 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`, new cases, each on "Forgot your PIN?" and on "Set up a new gym" where the row says both. The old case "no asking after the code ran out" stays as it is.
   - back late, message in time (both);
   - the question that crosses the end: it leaves 0.1 second before the end, "waiting" comes 0.2 second after it, then the late question brings the proof (both);

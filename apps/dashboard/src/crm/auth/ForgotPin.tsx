@@ -15,7 +15,7 @@
  * NewPinWaiting.tsx in place of signing in.
  */
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
@@ -30,7 +30,7 @@ import { PickGymError, type GymChoice } from './gymPick';
 import { NewPinWaiting, type Waiting } from './NewPinWaiting';
 import { PhoneCodeFailure, askNewPin, phoneCodeMode, phoneCodeWords, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
 import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
-import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
+import { LATE_PIN_MS, NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 
 /** Which WhatsApp way is on: 'off' until the Worker says otherwise (asked once per screen). */
 export function usePhoneCodeMode(): PhoneCodeMode {
@@ -158,18 +158,25 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // R-1329: the newest start. An older one, or one that a good answer or "Use a different number" overtook, changes nothing.
+  const turn = useRef(0);
+
   const verify = async () => {
     const ten = normalizeMobile(phone);
     if (!ten) return setError(t('Type a 10-digit mobile number, like 98290 12345.'));
+    const my = ++turn.current;
     setBusy(true);
     setError(null);
     try {
-      setBegun(await beginInbound(ten, 'pin', phoneScreen, trap));
+      const next = await beginInbound(ten, 'pin', phoneScreen, trap);
+      if (my !== turn.current) return;
+      setBegun(next);
     } catch (e) {
-      setBegun(null);
+      if (my !== turn.current) return;
+      // The old card stays: its message may still count.
       setError(inboundWords(e));
     } finally {
-      setBusy(false);
+      if (my === turn.current) setBusy(false);
     }
   };
 
@@ -267,16 +274,22 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
         </>
       ) : begun ? (
         <WhatsAppWaiting
+          key={begun.start.id}
           begun={begun}
           phone={phoneScreen}
           busy={busy}
+          lateMs={LATE_PIN_MS}
           onVerified={(proof) => {
+            turn.current++;
+            setBusy(false);
             setChecked({ ten: begun.ten, proof });
             setBegun(null);
             setError(null);
           }}
           onRestart={() => void verify()}
           onChangeNumber={() => {
+            turn.current++;
+            setBusy(false);
             setBegun(null);
             setError(null);
           }}

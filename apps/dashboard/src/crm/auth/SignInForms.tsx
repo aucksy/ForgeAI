@@ -4,7 +4,7 @@
  * on it at once — fewer steps for owners and desk staff who are not at home with apps.
  */
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
@@ -22,7 +22,7 @@ import { useAuth } from './AuthProvider';
 import { BotTrap, ForgotPinForm, ForgotPinOther, usePhoneCodeMode } from './ForgotPin';
 import { phoneCodeWords, sendPhoneCode, verifyPhoneCode } from './phoneCode';
 import { PinFields } from './PinForms';
-import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
+import { LATE_MS, NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 import { rememberAskPin, shouldOfferNewPin, shouldOfferPin } from './pinPrompt';
 import {
   authErrorCode,
@@ -230,16 +230,23 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
     }
   };
 
+  // R-1329: the newest start, as in ForgotPin.tsx.
+  const turn = useRef(0);
+
   const beginCheck = async (ten: string) => {
+    const my = ++turn.current;
     setBusy(true);
     setError(null);
     try {
-      setBegun(await beginInbound(ten, 'signup', phoneScreen, trap));
+      const next = await beginInbound(ten, 'signup', phoneScreen, trap);
+      if (my !== turn.current) return;
+      setBegun(next);
     } catch (err) {
-      setBegun(null);
+      if (my !== turn.current) return;
+      // The old card stays: its message may still count.
       setError(inboundWords(err));
     } finally {
-      setBusy(false);
+      if (my === turn.current) setBusy(false);
     }
   };
 
@@ -344,16 +351,22 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
       {checkedHere && proof && <NumberChecked ten={proof.phone} />}
       {waitingForMessage && begun && (
         <WhatsAppWaiting
+          key={begun.start.id}
           begun={begun}
           phone={phoneScreen}
           busy={busy}
+          lateMs={LATE_MS}
           onVerified={(p) => {
+            turn.current++;
+            setBusy(false);
             setProof({ phone: begun.ten, proof: p });
             setBegun(null);
             setError(null);
           }}
           onRestart={() => void beginCheck(begun.ten)}
           onChangeNumber={() => {
+            turn.current++;
+            setBusy(false);
             setBegun(null);
             setError(null);
           }}

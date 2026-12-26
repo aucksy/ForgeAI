@@ -7,8 +7,9 @@
  *
  *  - On a phone the green button opens WhatsApp (wa.me) with the message typed in.
  *  - On a computer it shows a QR code of the same link, to scan with the phone that has the number.
- *  - Then this screen asks the Worker every 2.5 seconds, pauses while the tab is hidden, asks at once when the
- *    tab comes back, and stops when the code runs out (10 minutes).
+ *  - Then this screen asks the Worker every 2.5 seconds, pauses while the tab is hidden, and asks at once when the
+ *    tab comes back. When the code has run out (10 minutes) it asks one more time: the message may have arrived in
+ *    time (R-1329). Only when no answer comes it asks again, for 2 minutes and after each return.
  * Used by "Forgot your PIN?" (ForgotPin.tsx) and "Set up a new gym" (SignInForms.tsx).
  */
 
@@ -34,6 +35,15 @@ import {
 import { formatMobile } from './signin';
 
 export const POLL_MS = 2500;
+
+/** R-1329: how long after the end of the code a return still counts, as the server keeps it (deploy/panel/phoneInbound.js KEEP_MS). */
+export const LATE_MS = 17 * 60_000;
+/** R-1329: the same for a new PIN (KEEP_PIN_MS): a shared desk computer. */
+export const LATE_PIN_MS = 10 * 60_000;
+/** R-1329: a late question with no answer is asked again for this long; each return to the page starts it again. */
+export const LATE_TRY_MS = 120_000;
+/** R-1329: the time between two late questions, and the time until "This code has run out" shows. */
+const LATE_GAP_MS = 5_000;
 
 /**
  * R-448 (owner, 10 Nov 2026): after Send in WhatsApp nothing happened there (Meta refuses our reply while 131042
@@ -245,6 +255,7 @@ export function WhatsAppWaiting({
   begun,
   phone,
   busy,
+  lateMs,
   onVerified,
   onRestart,
   onChangeNumber,
@@ -253,6 +264,8 @@ export function WhatsAppWaiting({
   /** true on a phone (opens WhatsApp); false on a computer (QR code). */
   phone: boolean;
   busy?: boolean;
+  /** R-1329: how long after the end of the code a return still counts: LATE_MS, or LATE_PIN_MS for a new PIN. */
+  lateMs: number;
   onVerified: (proof: string) => void;
   /** "Verify with WhatsApp" again after the code ran out (same number). */
   onRestart: () => void;
@@ -272,28 +285,50 @@ export function WhatsAppWaiting({
   useEffect(() => {
     let live = true;
     let finished = false;
-    let asking = false;
+    // The question on the way; `late` = it left after the end of the code.
+    let running: { ctl: AbortController; at: number; late: boolean } | null = null;
+    // The first late question since the last return to the page; 0 = none has left yet.
+    let lateFrom = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let ranOut: ReturnType<typeof setTimeout> | undefined;
     const stop = () => {
       if (timer !== undefined) clearTimeout(timer);
       timer = undefined;
     };
     const schedule = () => {
       stop();
-      if (live && !finished && !document.hidden) timer = setTimeout(() => void ask().catch(fail), POLL_MS);
+      if (!live || finished || document.hidden) return;
+      let ms = POLL_MS;
+      if (Date.now() >= start.expiresAt) {
+        if (lateFrom === 0) ms = 0;
+        else if (Date.now() - lateFrom < LATE_TRY_MS) ms = LATE_GAP_MS;
+        else return;
+      }
+      timer = setTimeout(() => void ask().catch(fail), ms);
     };
     const fail = (e: unknown) => console.error('[phone-inbound] status check failed', e);
     const ask = async () => {
-      if (!live || finished || asking) return;
-      if (Date.now() >= start.expiresAt) {
+      if (!live || finished || running) return;
+      const at = Date.now();
+      if (at >= start.expiresAt + lateMs) {
         finished = true;
         setStatus({ state: 'expired' });
         return;
       }
-      asking = true;
+      const late = at >= start.expiresAt;
+      if (late && lateFrom === 0) {
+        lateFrom = at;
+        // No real answer in 5 seconds: say that the code has run out, and go on asking in silence.
+        clearTimeout(ranOut);
+        ranOut = setTimeout(() => {
+          if (!finished) setStatus({ state: 'expired' });
+        }, LATE_GAP_MS);
+      }
+      const mine = { ctl: new AbortController(), at, late };
+      running = mine;
       try {
-        const s = await inboundStatus(start.id);
-        if (!live) return;
+        const s = await inboundStatus(start.id, mine.ctl.signal);
+        if (!live || running !== mine) return;
         setOffline(false);
         if (s.state === 'verified') {
           finished = true;
@@ -301,19 +336,25 @@ export function WhatsAppWaiting({
             console.info('[phone-inbound] number verified');
             verified.current(s.proof);
           } else {
-            // The proof went out already (another tab?): start again.
+            // The proof went out already (another tab?), or it is too late: start again.
             setStatus({ state: 'expired' });
           }
           return;
         }
-        setStatus(s);
         if (s.state === 'expired' || s.state === 'too_many') finished = true;
+        else if (mine.late) {
+          // R-1329: a real answer in the late time is final: no message came in time.
+          finished = true;
+          setStatus({ state: 'expired' });
+          return;
+        }
+        setStatus(s);
       } catch (e) {
-        if (!live) return;
+        if (!live || running !== mine) return;
         if (e instanceof PhoneCodeFailure && e.code === 'OFFLINE') setOffline(true);
         else console.warn('[phone-inbound] status refused; asking again', e);
       } finally {
-        asking = false;
+        if (running === mine) running = null;
       }
       schedule();
     };
@@ -333,6 +374,11 @@ export function WhatsAppWaiting({
         console.info('[phone-inbound] back on the page: verifying the message');
         setBackAt(Date.now());
       }
+      // R-1329: focus, visibility and online come together: one question is enough. An older one may hang: end it.
+      if (running && Date.now() - running.at < 1000) return;
+      lateFrom = 0;
+      running?.ctl.abort();
+      running = null;
       stop();
       void ask().catch(fail);
     };
@@ -345,13 +391,14 @@ export function WhatsAppWaiting({
     return () => {
       live = false;
       stop();
+      clearTimeout(ranOut);
       clearInterval(tick);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('blur', leave);
       window.removeEventListener('focus', wake);
       window.removeEventListener('online', wake);
     };
-  }, [start.id, start.expiresAt]);
+  }, [start.id, start.expiresAt, lateMs]);
 
   const ended = status.state === 'expired' || status.state === 'too_many';
   const number = formatWaNumber(start.waNumber);

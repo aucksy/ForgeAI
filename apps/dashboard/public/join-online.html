@@ -1120,8 +1120,8 @@
     if (step !== 1 && !proofOk()) step = 1;
     if ((step === 'P' || step === 3) && !picked()) step = 2;
     goStep(step, false);
-    // R-1325: and up to 5 minutes after the end of the code: check() then asks one more time.
-    if (!proofOk() && S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) {
+    // R-1325, R-1329: and up to 17 minutes after the end of the code: check() then asks one more time.
+    if (!proofOk() && S.wa && S.wa.expiresAt + LATE_MS > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
       // still waiting after a reload means they came back: "Verifying your number…", never the send look again.
       if (S.waState === 'waiting') waCameBack();
@@ -1157,7 +1157,10 @@
   function onComputer() {
     return !!(window.matchMedia && window.matchMedia('(min-width:720px) and (hover:hover) and (pointer:fine)').matches);
   }
-  function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); }
+  // R-1329: how long after the end of the code a return still counts, as the server keeps it (phoneInbound.js KEEP_MS), and how long
+  // a late question with no answer is asked again. lateFrom = the first late question since the last return (0 = none), lateAt = the last.
+  var LATE_MS = 17 * 60000, LATE_TRY_MS = 120000, lateFrom = 0, lateAt = 0, lateTimer = null;
+  function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); lateFrom = 0; lateAt = 0; }
   function waCameBack() {
     waAway = false;
     waBackAt = Date.now();
@@ -1176,18 +1179,26 @@
   function timeUp() { S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); }
   // R-1325. Two questions can be on the way at once (a slow phone back from WhatsApp): the server gives both the same proof.
   // While WhatsApp is in front the page asks nothing: a phone may stop it in the middle and lose the answer; it asks when it is
-  // back. And when the 10 minutes are over it asks one more time: the message may have arrived in time.
+  // back. And when the 10 minutes are over it asks one more time: the message may have arrived in time. R-1329: a real answer to
+  // that question is final. With no answer it asks again every 5 seconds for 2 minutes, and again after each return to the page.
   function check() {
     if (!S.wa) { stopPolling(); return; }
     if (document.visibilityState === 'hidden') return;
-    var id = S.wa.id, late = S.wa.expiresAt <= Date.now();
+    var now = Date.now(), id = S.wa.id, late = S.wa.expiresAt <= now;
     if (late) {
-      stopPolling();
-      setTimeout(function () { if (S.wa && S.wa.id === id && S.waState !== 'expired') timeUp(); }, 5000);
+      if (now >= S.wa.expiresAt + LATE_MS) { stopPolling(); S.wa = null; timeUp(); return; }
+      if (lateFrom === 0) {
+        lateFrom = lateAt = now;
+        clearTimeout(lateTimer);
+        lateTimer = setTimeout(function () { if (S.wa && S.wa.id === id && S.waState !== 'expired') timeUp(); }, 5000);
+      } else if (now - lateFrom >= LATE_TRY_MS) { stopPolling(); return; }
+      else if (now - lateAt < 5000) return;
+      else lateAt = now;
     }
     fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(id), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.json().then(function (a) { return r.ok && a && a.ok === true ? a : null; }); })
       .then(function (a) {
+        if (!a) return; // R-1329: a fault of the server is no answer: the next tick asks again
         if (!S.wa || S.wa.id !== id) return; // R-1325: an answer about an older code
         var st = a && a.state;
         if (st === 'verified' && a.proof) {
@@ -1203,9 +1214,9 @@
           say('phone-err', st === 'too_many' ? 'too_many' : 'expired');
           return;
         }
-        if (S.waState === 'expired') return; // "Time ran out" is said already; only a good answer changes that
-        if (late) { timeUp(); return; }
-        var shown = st === 'wrong_number' ? 'wrong_number' : a && a.hint === 'no_code' ? 'no_code' : 'waiting';
+        if (late) { stopPolling(); S.wa = null; S.waState = ''; save(); drawVerify(); say('phone-err', 'expired'); return; }
+        if (S.wa.expiresAt <= Date.now()) return; // R-1329: it left before the end of the code; the late question decides
+        var shown = st === 'wrong_number' ? 'wrong_number' : a.hint === 'no_code' ? 'no_code' : 'waiting';
         if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
         if (shown === 'waiting') unsay('phone-err'); else say('phone-err', shown, { phone: phoneWords(S.wa.phone) });
       })
@@ -1213,16 +1224,26 @@
   }
   // R-1328: the internet goes or comes back while we wait: the words say so at once, and the page asks at once. A message that
   // was sent with no internet leaves WhatsApp only now, so the slow look first gives it the 20 quiet seconds again. When the
-  // 10 minutes ended with no internet, the page asks one more time (the server keeps a message that came in time for 5 minutes more).
+  // 10 minutes ended with no internet, the page asks again (R-1329: the server keeps a message that came in time for 17 minutes).
   window.addEventListener('offline', function () { if (timer) drawVerify(); });
+  // R-1329: after the end of the code each return to the page, and the internet, start the late questions again. True when it did.
+  function askLate() {
+    if (!S.wa || S.wa.expiresAt > Date.now()) return false;
+    lateFrom = 0; startPolling();
+    return true;
+  }
   window.addEventListener('online', function () {
+    if (askLate()) return;
     if (timer) {
       if (waPhase() === 'slow' && document.visibilityState === 'visible') waCameBack(); else drawVerify();
       check();
-    } else if (S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) check();
+    } else if (S.wa && S.wa.expiresAt + LATE_MS > Date.now()) check();
   });
   // Coming back from WhatsApp: ask at once, not at the next tick.
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || askLate()) return;
+    if (timer) check();
+  });
 
   $('verify').addEventListener('click', function () {
     clearErrors();
@@ -1237,6 +1258,7 @@
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {
+        if (proofOk()) return; // R-1329: the good answer for the old code came first: the green tick stays alone
         var b = a.body || {};
         if (a.status === 200 && b.ok && b.id) {
           S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
@@ -1255,7 +1277,7 @@
         else if (e === 'NOT_AVAILABLE' || a.status === 503 || a.status === 404) say('phone-err', 'V_OFF');
         else say('phone-err', 'START_AGAIN');
       })
-      .catch(function () { say('phone-err', 'START_AGAIN'); })
+      .catch(function () { if (proofOk()) return; say('phone-err', 'START_AGAIN'); })
       .then(function () { btn.disabled = false; });
   });
 
