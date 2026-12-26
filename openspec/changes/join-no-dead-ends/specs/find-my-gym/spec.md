@@ -22,7 +22,7 @@ The app SHALL go on with a running check after the phone closed the app, for the
 
 #### Scenario: the phone closes the app during WhatsApp
 - **WHEN** she opens "Find my gym" again before the check ends
-- **THEN** the waiting page shows with her number
+- **THEN** the waiting page shows, the same check goes on for her number, and "Start again" shows the form with her number in it
 
 #### Scenario: another person on the phone
 - **WHEN** she signed out, erased the phone or another account signed in

@@ -189,7 +189,9 @@ describe('afterSignIn: what follows a Google answer (note 3d, 3e)', () => {
 
   it('signed in but the workouts did not come back: stay, with Try again (never on to the join screen)', () => {
     const r = afterSignIn({ ...signed, copyFailed: true, note: 'Could not reach MettleUp. Your workouts come back when you try again.' }, { ...ctx, gymCode: true });
-    expect(r).toEqual({ kind: 'retry', line: 'Could not reach MettleUp. Your workouts come back when you try again.' });
+    // R-1299: the page's own line (it names the button), not the note of the copy, which the sign-in always sends.
+    expect(r).toEqual({ kind: 'retry', line: SIGN_FIRST_WORDS.notBack });
+    expect(afterSignIn({ ...signed, copyFailed: true, note: 'x' }, { ...ctx, offlineNow: true })).toEqual({ kind: 'retry', line: SIGN_FIRST_WORDS.retryOffline });
   });
 
   it("new account with a gym code: today's join screen", () => {

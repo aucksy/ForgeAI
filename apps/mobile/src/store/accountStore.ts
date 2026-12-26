@@ -180,7 +180,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     try {
       // The profile was skipped by the first bring-back (none on the phone yet); now it is applied in full, so the
       // next copy never sends the shorter one over it (review, 25 Nov 2026).
-      const again = await bringBackCopy();
+      const again = await bringBackCopy(Date.now, undefined, { settles: true });
       if (!again.ok) await setMeta(MERGE_PENDING_KEY, '1');
     } catch (e) {
       console.warn('[account] the saved profile could not be applied; tried again before the next copy', e);
@@ -299,6 +299,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       }
       let broughtBack = first.result.workouts;
       let setUp = false;
+      let profileWaits = false;
       if (opts.fromWelcome) {
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         const profile = profileIn(pulled.data);
@@ -330,10 +331,15 @@ export const useAccount = create<AccountState>()((set, get) => ({
         // F237: the welcome goes on to the gym; it uses the saved profile when it sets the app up.
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         const profile = profileIn(pulled.data);
-        if (profile && !(await hasMemberProfile())) set({ welcomeProfile: onboardingFromProfile(profile) });
+        if (profile && !(await hasMemberProfile())) {
+          // R-1299: only the memory holds it now. "Bring back first" stays until takeSavedProfile (or, after a closed app,
+          // the first copy after the setup), so new answers never go up over the saved profile.
+          profileWaits = true;
+          set({ welcomeProfile: onboardingFromProfile(profile) });
+        }
       }
       // The server copy is in: from now on the phone's newer edits may go up.
-      await settleBringBack(sitting);
+      if (!profileWaits) await settleBringBack(sitting);
       await refreshScreens();
       const note = setUp && broughtBack === 0 ? ACCOUNT_WORDS.welcomeNothing : ACCOUNT_WORDS.broughtBack(broughtBack);
       set({ note });

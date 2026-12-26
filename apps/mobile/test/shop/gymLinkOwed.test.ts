@@ -70,6 +70,8 @@ vi.mock('@/shop/gymStore', () => ({
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => w.stored }));
 vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => void (w.started += 1) }));
 
+import { membershipView } from '@/shop/membership';
+
 const MIN = 60_000;
 const OK = { ok: true, gymName: 'Iron Paradise' };
 const no = (problem: string) => ({ ok: false, problem });
@@ -264,6 +266,27 @@ describe('what is kept', () => {
     expect(r).toEqual({ sent: 0, left: 0, dropped: 1 });
     expect(w.calls).toEqual([]);
     expect(w.over).toEqual([]);
+  });
+});
+
+describe('the app is closed before the repeat', () => {
+  it('after the restart no proof is left, the kept work goes with no claim, and the Gym tab shows "Verify your membership"', async () => {
+    await owe({ proof: 'proof-9876500101' });
+    expect(await box.readOutbox()).toHaveLength(1);
+    await open();
+    w.now += MIN;
+    expect(await box.drainOutbox({ force: true })).toEqual({ sent: 0, left: 0, dropped: 1 });
+    expect(await box.readOutbox()).toEqual([]);
+    expect([...w.mem.values()].join('')).not.toContain('9876500101');
+    expect(g.owedFor('m1')).toBe(false);
+    // The Gym tab asks the gym for her membership, and draws the answer with this.
+    w.membership = [{ ok: true, data: { ok: false, problem: 'NO_PHONE', gymName: 'Iron Paradise' } }];
+    const { apiMembership } = await import('@/shop/gymApi');
+    const m = await apiMembership('k1');
+    if (!m.ok) throw new Error('the made-up gym always answers');
+    expect(membershipView(m.data)).toMatchObject({ title: 'Verify your membership', action: 'verify', when: null });
+    expect(w.calls).toEqual(['read k1']);
+    expect(w.linked).toEqual([]);
   });
 });
 
