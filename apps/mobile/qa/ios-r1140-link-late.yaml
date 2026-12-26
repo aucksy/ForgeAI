@@ -12,25 +12,28 @@ appId: com.mettleup.app
 # ================================================================ 1. A new phone, up to the join form
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
 # in-view: the title at the top of the first screen of a new phone
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 120000
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 10000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 - openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&claim=late"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 - openLink: "mettleup://j/${CODE}"
 - runFlow:
     file: ios-sub-open-prompt.yaml
@@ -86,6 +89,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "9876500183"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "9876500183"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml): JoinQuiet puts a
 # "Done" bar over it (testID join-quiet-done, iPhone only). Android closes its keyboard as before (it is open here, so
 # this is not Android's Back).

@@ -5,7 +5,7 @@ Free tier, Mumbai region. One-time owner steps to bring the cloud online.
 ## 1. Apply the schema
 Supabase Dashboard → **SQL Editor** → paste all of `migrations/0001_init.sql` → **Run**.
 Creates `gyms`, `profiles`, `member_summary`, RLS policies, the version guard, and
-the `create_gym` / `join_gym_by_code` / `delete_my_cloud_data` RPCs.
+the `join_gym_by_code` / `delete_my_cloud_data` RPCs (`create_gym` is closed since 0206).
 
 ## 2. Beta auth setting (important)
 Dashboard → **Authentication → Providers → Email** → **turn OFF "Confirm email"** for
@@ -19,8 +19,8 @@ SQL Editor (run as the owner — or just insert directly for testing):
 insert into public.gyms(name, join_code) values ('Iron Temple Fitness', 'IRON01');
 ```
 Members enter **`IRON01`** in the app (Settings → Gym sync) to connect.
-_(In production the owner calls `select public.create_gym('My Gym');` after signing in,
-which returns a random `join_code`.)_
+_(In production a gym is made in the admin app: "Set up a new gym" calls `gym_create_online`,
+which returns a random join code.)_
 
 ## 4. Verify it works
 - In the app: Settings → **Gym sync** → Create account (email + password) + code `IRON01`
