@@ -17,6 +17,7 @@ appId: com.mettleup.app
 # in-view: the top of the page just opened
 # Run 47485913177: at the largest text the page top shows "Your plan" and the Basic card; the Plus card title reads
 # "MettleUp Plus, Active" lower down, so the page header counts as the page being open too.
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 - extendedWaitUntil:
     visible: "^Your plan$|^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
     # 60 s: the small iPhone opened the page just after 30 s (run 47584670611).

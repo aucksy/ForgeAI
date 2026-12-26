@@ -114,6 +114,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^Contact the front desk$"
 # Home 8 s and back: the same card
 - pressKey: Home
+# removed-check: only a 3 s pause near the start is gone (it looked for nothing); this step is as on main
 - extendedWaitUntil:
     visible: "^__never__$"
     timeout: 8000

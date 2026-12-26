@@ -75,6 +75,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1131g-00-first-page-video
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
@@ -553,6 +554,7 @@ appId: com.mettleup.app
     timeout: 120000
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:

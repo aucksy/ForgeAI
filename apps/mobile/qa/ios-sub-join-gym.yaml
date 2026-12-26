@@ -9,6 +9,7 @@ appId: com.mettleup.app
 ---
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-402: a question that comes even later is answered by the loop below.
 - runFlow:
     file: ios-sub-open-prompt.yaml

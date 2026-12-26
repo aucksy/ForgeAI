@@ -21,6 +21,7 @@ appId: com.mettleup.app
       visible: "^Skip$|Get stronger every week"
     commands:
       - runFlow: ios-sub-welcome.yaml
+      # removed-check: this is one more check, for a fresh phone only; the check for every phone stands below, as on main
       # in-view: the card would be the first thing on Home. A fresh phone must not show it, before any test link.
       - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 # in-view: the tab bar is always on screen

@@ -28,6 +28,7 @@ appId: com.mettleup.app
     timeout: 120000
 # The made-up answer: a new account.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-232, TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later and then hides the page.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
@@ -153,6 +154,7 @@ appId: com.mettleup.app
     timeout: 120000
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-232, TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later and then hides the page.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
@@ -229,17 +231,20 @@ appId: com.mettleup.app
     commands:
       # in-view: the offline card's button sits where the screen's top was
       - tapOn: "^Try again$"
+      # removed-check: this look is as on main; the tool pairs it with the optional wait that moved into the shared step
       # in-view: the title at the top of the sign-in screen as the retry answers
       - extendedWaitUntil:
           visible: "^Sign in to join QA Invite Gym$"
           timeout: 30000
           optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # in-view: the title at the top of the sign-in screen
 - extendedWaitUntil:
     visible: "^Sign in to join QA Invite Gym$"
     timeout: 30000
 # The made-up answer: this account has a profile and no gym.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-232, TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later and then hides the page.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:

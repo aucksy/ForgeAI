@@ -18,6 +18,7 @@ appId: com.mettleup.app
     when:
       platform: iOS
     commands:
+      # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
           file: ios-sub-open-prompt-id.yaml

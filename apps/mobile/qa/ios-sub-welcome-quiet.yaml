@@ -30,6 +30,7 @@ appId: com.mettleup.app
           optional: true
       # in-view: the offline card's button sits where the screen's top was
       - tapOn: "^Try again$"
+      # removed-check: this look is as on main; the tool pairs it with the optional wait that moved into the shared step
       # in-view: the top of the screen as the retry answers
       - extendedWaitUntil:
           visible: "^Sign in to join QA Invite Gym$|^Verify your gym membership$"
@@ -48,6 +49,7 @@ appId: com.mettleup.app
           optional: true
       # in-view: the offline card's button sits where the screen's top was
       - tapOn: "^Try again$"
+      # removed-check: this look is as on main; the tool pairs it with the optional wait that moved into the shared step
       # in-view: the top of the screen as the retry answers
       - extendedWaitUntil:
           visible: "^Sign in to join QA Invite Gym$|^Verify your gym membership$"

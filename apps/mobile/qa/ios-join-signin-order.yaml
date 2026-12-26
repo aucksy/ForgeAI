@@ -27,6 +27,7 @@ appId: com.mettleup.app
       true: ${STEP == 'back'}
     commands:
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back"
+      # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
@@ -38,6 +39,7 @@ appId: com.mettleup.app
       true: ${STEP == 'fail'}
     commands:
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=fail"
+      # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
@@ -49,6 +51,7 @@ appId: com.mettleup.app
       true: ${STEP == 'other'}
     commands:
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=new"
+      # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
@@ -60,6 +63,7 @@ appId: com.mettleup.app
       true: ${STEP == 'noname'}
     commands:
       - openLink: "mettleup://qa-google?answer=ok&then=new"
+      # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:

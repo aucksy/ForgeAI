@@ -30,6 +30,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-80-link-opens-fresh-app
 # The made-up WhatsApp answer (the app is open on the welcome, which takes the link without leaving the screen).
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:

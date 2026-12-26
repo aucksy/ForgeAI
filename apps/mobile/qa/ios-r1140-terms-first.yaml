@@ -20,6 +20,7 @@ appId: com.mettleup.app
     visible: "^Get stronger every week$"
     timeout: 120000
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
@@ -63,6 +64,7 @@ appId: com.mettleup.app
     timeout: 10000
 # ================================================================ 2. The second gym's link while the terms page is open
 - openLink: "mettleup://terms-changed"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
@@ -72,6 +74,7 @@ appId: com.mettleup.app
     visible: "^We've updated our terms$"
     timeout: 30000
 - openLink: "mettleup://j/${CODE2}"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-459: a late "Open in MettleUp?" question is answered until the page behind it is there.
 - runFlow:
     file: ios-sub-open-prompt.yaml

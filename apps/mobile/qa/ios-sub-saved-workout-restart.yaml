@@ -5,6 +5,7 @@
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://qa-draft?reads=fail"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-251, TF-402: iOS can ask "Open in MettleUp?" many seconds after the link. The link has no page of its own (it goes
 # straight back to the workout), so first a look for the question itself, then until the workout is in front.
 - runFlow: ios-sub-open-prompt-quiet.yaml

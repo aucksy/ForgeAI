@@ -29,6 +29,7 @@ appId: com.mettleup.app
 # The real answer of the live server comes 6 seconds later (test builds only). Before the form is filled, for iOS's
 # question can come seconds after the link (TF-232) and would cover the button.
 - openLink: "mettleup://qa-plan?slow=6000"
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
