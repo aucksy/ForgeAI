@@ -1,0 +1,54 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the changed test files on their own, before a whole run.
+on:
+  push:
+    branches: ['check/try/small-tests']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 40
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Unit and server tests
+        run: |
+          (cd apps/dashboard && npx vitest run test/crm/legalPages.test.ts test/legal/dataFlows.test.ts)
+          node --test deploy/panel/help.test.mjs
+      - name: The page date and the app's tick
+        if: ${{ !cancelled() }}
+        working-directory: apps/mobile
+        run: npx vitest run test/shop/termsReask.test.ts
+      - name: The new tests, 3 times each
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/r1320-replies-uat.spec.mjs e2e/hq-reply-limit-uat.spec.mjs --grep "gym without sign-in|the demo gym|R-1320 HQ" --retries=0 --repeat-each=3
+      - name: The repaired tests, 5 times each
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx playwright test e2e/invite-button-uat.spec.mjs e2e/r526-uat.spec.mjs e2e/desk-request-parts.spec.mjs --retries=0 --repeat-each=5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: small-tests
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
