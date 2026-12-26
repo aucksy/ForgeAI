@@ -4153,7 +4153,7 @@ part_u1208d() {
     # Longitude first. The emulator repeats it to every app that asks.
     adb emu geo fix 72.8777 19.0760 >/dev/null 2>&1 || log "U1208D: the emulator took no place"
     # A stand-in member is signed in: a made-up Google answer leaves no account on the phone.
-    inv_open "mettleup://qa-backup?room=show"
+    inv_open "mettleup://qa-backup?member=1"
     for s in sheet lost far here saved ended offline off phone; do
       uat_flow "u1208d_$s" u1208d-near.yaml -e STAGE="$s" || rc=1
     done

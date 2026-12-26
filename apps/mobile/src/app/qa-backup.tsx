@@ -7,6 +7,7 @@
  * R-1054 B: reinstall=1 also deletes the install mark, so the next launch is a phone restored from Android's backup
  * (a stored account, no sign-in, no mark): the restore screen "Welcome back" shows before Home. Store and GitHub release builds ignore it. Goes straight back to where
  * the member was (a Redirect stacks a second copy of the tabs, R-336).
+ * R-1208: member=1 only stores the stand-in account when none is stored, for pages that need a signed-in member.
  */
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
@@ -29,12 +30,22 @@ function hasBackupStandIn(): boolean {
 
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string; reinstall?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; member?: string }>();
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
   const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
+  const member = Array.isArray(params.member) ? params.member[0] : params.member;
   useEffect(() => {
     void (async () => {
-      if (hasBackupStandIn()) {
+      if (hasBackupStandIn() && member === '1') {
+        try {
+          await enqueueWrite(async () => {
+            if ((await getStoredAccount()) == null) await setStoredAccount({ userId: QA_USER, email: null, name: null, since: Date.now(), phoneEnd: '43' });
+          });
+          console.log('[QA] a stand-in member is signed in');
+        } catch (e) {
+          console.warn('[QA] the stand-in member could not be stored', e);
+        }
+      } else if (hasBackupStandIn()) {
         try {
           await enqueueWrite(async () => {
             await setMeta(NEEDS_SIGN_IN_KEY, lost === '1' ? '1' : '');
@@ -55,6 +66,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost, reinstall]);
+  }, [router, lost, reinstall, member]);
   return null;
 }

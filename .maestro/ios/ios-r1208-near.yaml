@@ -18,7 +18,7 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-near-open.yaml
     env:
-      LINK: "mettleup://qa-backup?room=show"
+      LINK: "mettleup://qa-backup?member=1"
 # ---------------------------------------------------------------- our sheet, and the row before it
 - runFlow:
     when:

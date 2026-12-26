@@ -8,8 +8,8 @@
  * the root layout holds every screen-opening step until the gate opens, draws the restore screen, and never flashes
  * Home first. The module is loaded inside each test so a missing module fails the test, not the whole file.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { StoredAccount } from '@/cloud/accountMeta';
@@ -344,5 +344,19 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     const q = src('app/qa-backup.tsx');
     expect(q).toMatch(/if \(reinstall === '1'\) await SecureStore\.deleteItemAsync\(RESTORE_MARK_KEY\)/);
     expect(q.indexOf("reinstall === '1'")).toBeGreaterThan(q.indexOf('if (hasBackupStandIn())'));
+  });
+
+  // TF-467: a phone test used a word of this link that only another branch had, so no member was signed in.
+  it('every word the phone tests put into the qa-backup link is read by the page', () => {
+    const app = resolve(__dirname, '../..');
+    const folders = [join(app, 'qa'), join(app, '../../.maestro/ios')];
+    const files = folders.flatMap((d) => readdirSync(d).filter((n) => /\.(yaml|sh)$/.test(n)).map((n) => join(d, n)));
+    const used = new Set<string>();
+    for (const f of files) {
+      for (const link of readFileSync(f, 'utf8').matchAll(/qa-backup\?([\w=&]+)/g)) for (const w of link[1].split('&')) used.add(w.split('=')[0]);
+    }
+    expect([...used].sort()).toEqual(expect.arrayContaining(['lost', 'member', 'reinstall']));
+    const page = src('app/qa-backup.tsx');
+    expect([...used].filter((w) => !page.includes(`params.${w}`))).toEqual([]);
   });
 });
