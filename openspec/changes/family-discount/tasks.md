@@ -60,7 +60,7 @@ desk-small-2 (D36, tasks 36.1 to 36.4) plans the same hiding in another way. Onl
 ## 5. Going live
 
 - [ ] 5.1 Push to land/family-discount and read the CI result. Proof: the run id.
-- [ ] 5.2 A fresh code review of the sums (read only): no wrong total or QR sum, no discount off the joining fee, no name on a receipt, no name saved without a discount. Proof: its report in review.md.
+- [x] 5.2 A fresh code review of the sums (read only): no wrong total or QR sum, no discount off the joining fee, no name on a receipt, no name saved without a discount. Proof: its report in review.md.
 - [ ] 5.3 One yes line for the panel deploy in READY-FOR-MY-YES.md: "Put the family discount live in the gym panel. It is off for each gym until the owner sets a number. No price changes by itself." After his yes: deploy.
 - [ ] 5.4 Live proof on Crispy Curves with made-up test members, with date and time: a front desk sign-in sells with the family discount, and the server takes it (this proves that no database change is needed); the owner sees the name and who sold it; the receipt link has no "Family" and no name. Then the setting goes back to what it was.
 - [ ] 5.5 A fresh agent runs openspec-verify-change and writes verify.md, one row for each scenario. Proof: verify.md.

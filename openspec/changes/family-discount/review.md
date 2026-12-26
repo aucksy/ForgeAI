@@ -62,3 +62,15 @@ Not changed, with the reason:
 - The row "Discount" of the total keeps its old word; "= ₹150" stands under the box.
 
 Length: English and Hindi together may have 300 letters, so the message is short: 289 with ₹1,500, 297 with ₹10,00,000 (the first longer words failed the length test in run 51830648257).
+
+## Fresh code review of the sums (27 Dec 2026, read only, commit a60c2ddc7)
+
+A fresh reader read the code against the plan. No serious fault: the discount comes off the plan price only, the joining fee and the receipt are untouched, no name is saved without a discount, no sale is saved twice, and only the owner sets the number. Five small faults, all repaired with a test in family-discount.spec.mjs:
+
+1. After a plan that is too cheap, the box stayed empty also on a plan that fits. REPAIRED: the panel remembers that it emptied the box itself, and fills it again (g).
+2. With a person picked, "nobody found" named the button "Give a discount", which is not on the page then. REPAIRED: its own line (e).
+3. With a person picked, the owner's "Change price" asked for a reason that has no place there. REPAIRED: its own line (h).
+4. A sum that rounds down to ₹0 said that the box is empty. REPAIRED: its own line (g).
+5. One tap on the link counted as typing when the form was closed. REPAIRED (h).
+
+Kept on purpose: when the owner changes the number while a sale is open, that sale keeps its sum (design.md, "Edge cases"), and the desk sees the sum on the bill before it saves.

@@ -149,10 +149,13 @@ English is exact. {…} is filled in. Each line with a Hinglish text goes throug
 | Search, status | Plan starts {day} | Plan {day} se shuru |
 | Search, status | No plan now | Abhi koi plan nahi |
 | Search, nobody | Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself. | List mein koi nahi mila. Spelling dekhiye, ya khud discount likhne ke liye “Discount dijiye” dabaiye. |
+| Search, nobody, when a person is already picked | Nobody on your list matches. Check the spelling, or tap “Close search” to keep the person you picked. | List mein koi nahi mila. Spelling dekhiye, ya pehle chune hue member ko rakhne ke liye “Search band karein” dabaiye. |
 | Search, close | Close search | Search band karein |
 | Picked; member's page | Family discount with {name} | {name} ke saath family discount |
 | Picked, amber | {name} has no plan now. To take the discount off, tap “Remove family discount”. | {name} ka abhi koi plan nahi hai. Discount hatane ke liye “Family discount hataiye” dabaiye. |
 | Picked, empty box | There is no amount in the discount box, so no discount is given. | Discount box mein koi rakam nahi hai, isliye koi discount nahi milega. |
+| Picked, a sum that rounds down to ₹0 | This discount comes to ₹0, so no discount is given. | Yeh discount ₹0 banta hai, isliye koi discount nahi milega. |
+| Picked, owner's "Change price" box | Leave this box blank to keep the plan price. If you type a lower price, it counts as the family discount. | Plan ki keemat wahi rakhni hai to yeh box khaali chhodiye. Kam keemat likhenge to woh family discount maana jayega. |
 | Picked, link | Change person | Member badliye |
 | Picked, link | Remove family discount | Family discount hataiye |
 | Check and save | {amount} · Family discount with {name} | {amount} · {name} ke saath family discount |
@@ -213,9 +216,10 @@ The number: the gym's own record. The link: the sold plan. Names and plan days: 
 | No internet, setting | The button on Plans needs the internet, as the other Plans buttons |
 | The owner changes the number while a sale is open | The sum in the box stays. The bill shows what is saved |
 | The setting goes off while a sale is open | The sum in the box stays and can be saved; the reason and the link are saved too |
-| The discount box is emptied | The person stays picked and a line says that no discount is given. Nothing of it is saved. A sum typed again is with that person. Another plan leaves the box empty |
+| The discount box is emptied | The person stays picked and a line says that no discount is given. Nothing of it is saved. A sum typed again is with that person. Another plan leaves the box empty when the desk emptied it. When the panel emptied it (the number did not fit that plan), a plan that fits gets the gym's number again |
 | Rupees above the plan price | No link and no filled box; a line says why. The total and the QR stay right |
-| The discount rounds down to ₹0 (1% of ₹99, a plan of ₹0) | No link |
+| The discount rounds down to ₹0 (1% of ₹99, a plan of ₹0) | No link. A person already picked stays, and a line says that the discount comes to ₹0 |
+| One tap on the link, then the form is closed | No question "What you typed will be lost": nothing was typed |
 | A discount by hand, then the link | The gym's number and "Family discount" take its place; "Received now" and the UPI tick are cleared |
 | Add member: the picked person turns out to be the buyer | The family discount is taken away |
 | A second press after a lost answer, with another family member | "Already saved" words of today; the saved sale stays |

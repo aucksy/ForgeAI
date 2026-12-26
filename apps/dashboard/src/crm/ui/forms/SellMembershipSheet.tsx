@@ -149,6 +149,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const [otherReason, setOtherReason] = useState('');
   // F314: the member the family discount is for (an id). He stays picked while the discount box is empty.
   const [familyWith, setFamilyWith] = useState<string | null>(null);
+  // F314: the panel filled or emptied the discount box, not the desk: another plan may fill it again, and it is not typing.
+  const [boxByPanel, setBoxByPanel] = useState(false);
   const [dueOn, setDueOn] = useState(addDays(today, 7));
   const [joiningText, setJoiningText] = useState('');
   // null = never typed: blank, as live Sell (R-978 parity row 19: the same default on every way in).
@@ -222,7 +224,9 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const fit = familyRate !== null && baseP !== null && plan && !isPtPlan(plan) && !ownLower ? familyFit(familyRate, baseP) : null;
   const familyOffered = !familyOn && fit === 'ok';
   const familyTooHigh = fit === 'above' && (!familyOn || discountText.trim() === '');
-  const familyEmpty = familyOn && !ownLower && discountP === 0 && !familyTooHigh;
+  const familyNothing = familyOn && !ownLower && discountP === 0 && !familyTooHigh;
+  const familyEmpty = familyNothing && !typedDiscount;
+  const familyZero = familyNothing && !familyEmpty;
   const familyPrev = useMemo(() => familyAgain(o.memberId, snapshot.memberships, memberViews), [o.memberId, snapshot.memberships, memberViews]);
   // R-978 (decision 2): money taken at the desk by UPI went to the gym's UPI ID shown on the form right now.
   const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
@@ -242,6 +246,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
       const box = familyBox(familyRate);
       setPercent(box.percent);
       setDiscountText(box.text);
+      setBoxByPanel(true);
       setReasonChip('');
       setOtherReason('');
       setCollectTyped(null);
@@ -254,6 +259,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const removeFamily = () => {
     setFamilyWith(null);
     setDiscountText('');
+    setBoxByPanel(false);
     setPercent(false);
     setReasonChip('');
     setOtherReason('');
@@ -341,14 +347,17 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     setPlanId: (v: string) => {
       setPlanId(v);
       setPriceText('');
-      // F314: with a family member picked, the gym's number comes off the new price when it fits; an emptied box stays empty.
+      // F314: with a family member picked, the gym's number comes off the new price when it fits;
+      // a box that the desk emptied stays empty.
       const next = plans.find((p) => p.id === v);
+      const refill = familyOn && (boxByPanel || discountText.trim() !== '');
       const box =
-        familyOn && discountText.trim() !== '' && familyRate !== null && next && !isPtPlan(next) && familyFit(familyRate, next.priceP) === 'ok'
+        refill && familyRate !== null && next && !isPtPlan(next) && familyFit(familyRate, next.priceP) === 'ok'
           ? familyBox(familyRate)
           : null;
       if (box) setPercent(box.percent);
       setDiscountText(box ? box.text : '');
+      setBoxByPanel(refill && !(next && isPtPlan(next)));
       if (next && isPtPlan(next)) setFamilyWith(null);
       setJoiningText('');
       setCollectTyped(null);
@@ -361,15 +370,15 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     },
     startsOnOverride,
     priceOpen, setPriceOpen, priceText, setPriceText: (v: string) => { setPriceText(v); changed(); },
-    discountText, setDiscountText: (v: string) => { setDiscountText(v); changed(); },
-    percent, setPercent: (v: boolean) => { setPercent(v); changed(); },
+    discountText, setDiscountText: (v: string) => { setDiscountText(v); setBoxByPanel(false); changed(); },
+    percent, setPercent: (v: boolean) => { setPercent(v); if (discountText.trim() !== '') setBoxByPanel(false); changed(); },
     pickedChip, setReasonChip: (v: string) => { setReasonChip(v); changed(); },
     otherReason, setOtherReason: (v: string) => { setOtherReason(v.slice(0, DISCOUNT_REASON_MAX)); changed(); },
     reasonOptions, needsReason,
     joiningText, setJoiningText: (v: string) => { setJoiningText(v); changed(); },
     collectText, setCollectText: (v: string, byHand = false) => { setCollectTyped(v); setAmountTyped(byHand && v.trim() !== ''); setProblem(null); },
-    /** R-1314: words that closing the form would lose. A tap on a plan, a day or a way to pay is not typing. */
-    typed: amountTyped || anyText(priceText, discountText, joiningText, notes, reference, otherReason),
+    /** R-1314: words that closing the form would lose. A tap on a plan, a day, a way to pay or the family discount is not typing. */
+    typed: amountTyped || anyText(priceText, boxByPanel ? '' : discountText, joiningText, notes, reference, otherReason),
     // A number typed for one way of paying never moves to another (card digits saved as a UPI number).
     method, setMethod: (next: PaymentMethod) => { if (next !== method) setReference(''); setMethod(next); }, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
     dueOn, setDueOn: (v: string) => { setDueOn(v); setProblem(null); },
@@ -378,7 +387,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
     baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
     payNowP, live, upiTo, problem, setProblem, warned, check, input,
-    buyerId: o.memberId, familyRate, familyOn, familyView: familyWith === null ? null : viewFor(familyWith), familyPrev, familyOffered, familyTooHigh, familyEmpty, pickFamily, removeFamily,
+    buyerId: o.memberId, familyRate, familyOn, familyView: familyWith === null ? null : viewFor(familyWith), familyPrev, familyOffered, familyTooHigh, familyEmpty, familyZero, pickFamily, removeFamily,
   };
 }
 
@@ -644,7 +653,11 @@ export function SalePaymentFields({
           onChange={sale.setPriceText}
           inputMode="decimal"
           placeholder={plan ? formatINR(plan.priceP) : ''}
-          hint="Leave this box blank to keep the plan price. If you type a lower price, it counts as a discount and you must pick a reason below."
+          hint={
+            sale.familyOn
+              ? t('Leave this box blank to keep the plan price. If you type a lower price, it counts as the family discount.')
+              : t('Leave this box blank to keep the plan price. If you type a lower price, it counts as a discount and you must pick a reason below.')
+          }
         />
       )}
 

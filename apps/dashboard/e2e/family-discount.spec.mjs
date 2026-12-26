@@ -193,6 +193,10 @@ const inRupees = (s) => s.getByRole('group', { name: 'Discount in' }).getByRole(
 const action = (at, name) => at.getByRole('button', { name, exact: true });
 const EMPTY_BOX = 'There is no amount in the discount box, so no discount is given.';
 const NOBODY = 'Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself.';
+const NOBODY_ELSE = 'Nobody on your list matches. Check the spelling, or tap “Close search” to keep the person you picked.';
+const ZERO = 'This discount comes to ₹0, so no discount is given.';
+const cross = (s) => s.getByRole('button', { name: 'Close', exact: true });
+const question = (s) => s.getByTestId('form-close-ask');
 
 async function typeName(s, text) {
   await see(search(s));
@@ -644,6 +648,10 @@ for (const look of LOOKS) {
     await tall(action(picked(s), 'Change person'));
     await expect(picked(s).getByTestId('family-change-person')).toHaveCount(1);
     await action(picked(s), 'Change person').click();
+    // "Give a discount" is not on the page now, so the line does not name it.
+    await typeName(s, 'Zubin');
+    await see(exact(s, NOBODY_ELSE));
+    await expect(s).not.toContainText(NOBODY);
     await typeName(s, 'Sita');
     await tapHit(s, SITA);
     // The sum and the money typed stay; only the name is new.
@@ -756,6 +764,19 @@ for (const look of LOOKS) {
     await expect(total(s)).toHaveText('₹600');
     await action(s, 'Show UPI QR for ₹600').click();
     await qrAsksFor(s, 600, 'Meena, Weekly');
+    // The panel emptied the box, not the desk: back on the Monthly plan the gym's number is there again.
+    await changePlan(s, 'monthly');
+    await expect(discountBox(s)).toHaveValue('500');
+    await see(exact(picked(s), 'Family discount with Ravi Kumar'));
+    await expect(total(s)).toHaveText('₹1,500');
+    // 1% typed on a plan of ₹99: a sum stands in the box, but it comes to nothing.
+    await changePlan(s, 'trial');
+    await s.getByRole('group', { name: 'Discount in' }).getByRole('button', { name: '%', exact: true }).click();
+    await discountBox(s).fill('1');
+    await see(exact(picked(s), ZERO));
+    await expect(picked(s)).not.toContainText(EMPTY_BOX);
+    await expect(total(s)).toHaveText('₹99');
+    await shot(page, look, 'picked-comes-to-zero', exact(picked(s), ZERO));
 
     // 1% of ₹99 is nothing in whole rupees: no link and no line. On the Monthly plan it is ₹15.
     setFamily(server, { percent: 1 });
@@ -809,6 +830,36 @@ for (const look of LOOKS) {
     await discountBox(s).fill('300');
     await see(reasons(s));
     await expect(reasons(s).getByRole('button', { pressed: true })).toHaveCount(0);
+  });
+
+  test(`F314 h ${look.size}: a tap on the link is not typing, and the owner's lower price is the family discount`, async ({ page }) => {
+    const server = await gym(page, { members: [RAVI, MEENA] });
+    putSale(server, RAVI, 'ms-ravi');
+    let s = await openSell(page, look, MEENA);
+    await giveFamily(s, RAVI);
+    await expect(discountBox(s)).toHaveValue('10');
+    await cross(s).click();
+    await expect(s).toBeHidden();
+
+    // A sum typed by hand is typing: the form asks first.
+    s = await openSell(page, look, MEENA);
+    await giveFamily(s, RAVI);
+    await discountBox(s).fill('20');
+    await cross(s).click();
+    await see(question(s));
+    await question(s).getByTestId('form-close-keep').click();
+    await expect(discountBox(s)).toHaveValue('20');
+
+    // "Change price": no reason is asked for, so the line under the box does not speak of one.
+    await action(s, 'Change price').click();
+    await see(exact(s, 'Leave this box blank to keep the plan price. If you type a lower price, it counts as the family discount.'));
+    await expect(s).not.toContainText('you must pick a reason below');
+    await s.getByLabel('Plan price', { exact: true }).fill('1200');
+    await expect(total(s)).toHaveText('₹1,700');
+    await expect(reasons(s)).toHaveCount(0);
+    await shot(page, look, 'picked-change-price', picked(s));
+    const sale = await saveSale(s, server, MEENA.id);
+    expect(sale).toMatchObject({ priceP: 120_000, discountReason: 'Family discount', familyWith: RAVI.id });
   });
 
   // ------------------------------------------------------------------------------------------------ i

@@ -151,7 +151,7 @@ describe('the ready messages', () => {
       title: 'परिवार के साथ ट्रेन करें: ₹200 की छूट',
       body: 'आपका परिवार यहाँ ट्रेन करता है? जिम प्लान पर ₹200 की छूट मिलेगी, जॉइनिंग फ़ीस या PT पर नहीं। फ्रंट डेस्क पर पूछें।',
     });
-    expect(composeWords(family, { ...pct, ...till }, 'hi').body).toMatch(/10% की छूट मिलेगी। .* ऑफ़र 31 जनवरी तक।$/);
+    expect(composeWords(family, { ...pct, ...till }, 'hi').body).toMatch(/10% की छूट मिलेगी, .* ऑफ़र 31 जनवरी तक।$/);
     // The biggest discount the owner can set, with the longest day.
     for (const d of [pct, rupees, familySlots({ percent: 100 }), familySlots({ amountP: 10_00_000 * 100 })]) {
       for (const v of [d, { ...d, till: '2026-09-30' }]) {
