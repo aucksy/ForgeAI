@@ -379,6 +379,8 @@ class Clip:
             if s == "L" and "front" in q:   # a lunge: the left foot steps
                 f = q["front"]; pose = {**pose, "feet": {**pose["feet"], "L": {"at": f["at"], "rot": f["rot"]}}, "toes": {**pose.get("toes", {}), "L": f["toes"]}}
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
+            if "knees" in self.spec["hinge"]:   # a body that lies face down (26 Dec 2026, push-ups): the knees point this way from the hip, left-hand values
+                k = self.spec["hinge"]["knees"]; knees[s] = list(hip + Vector((k[0] * (1 if s == "L" else -1), k[1], k[2])))
         return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"], **({"handle": q["handle"]} if "handle" in q else {})}, "knees": knees}
 
     def apply(self, pose):
@@ -1098,7 +1100,10 @@ class Clip:
             place(-self.Gphi[s], tilt)   # the flex axis is read from the hand's bones: put them on this frame first
         # hand field "cock" (26 Dec 2026): degrees the hand is turned about its grip line off the straight wrist, + = bent back (goblet, front rack)
         cock = math.radians(h.get("cock", 0)) * (1 if s == "L" else -1)
-        place(-self.Gphi[s] + cock, tilt, math.radians(flex))
+        if "aim" in h:   # a hand that stands flat on the floor (26 Dec 2026, push-ups): it keeps ONE direction in the room, whatever the forearm does; "aim" = the way the grip frame's y points, left-hand values
+            a = h["aim"]; G0 = R.frame_from(Vector((0, 0, 0)), axis, Vector((a[0] * (1 if s == "L" else -1), a[1], a[2]))); place(0.0, tilt)
+        else:
+            place(-self.Gphi[s] + cock, tilt, math.radians(flex))
         self._flex_used[s] = round(flex, 1)
         # forearm pronation lives in the forearm (radius over ulna), not the wrist joint: hand most of the wrist's
         # spin to the forearm twist bone so the skin twists along the forearm instead of snapping at the wrist
