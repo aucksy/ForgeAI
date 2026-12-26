@@ -32,20 +32,35 @@ appId: com.mettleup.app
     timeout: 60000
 # R-1334: the Hindi video "how to join your gym" on the first page. The made-up links are kept on the phone, so the
 # page has the row from its first draw at the next start; a page never changes while it is on the screen.
-- openLink: "mettleup://qa-videos?join=1&workout=1"
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 60000
-- launchApp:
-    stopApp: true
-- tapOn:
-    text: "Wait"
-    optional: true
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 60000
+# The first page shows no sign that the links are kept, and a slow machine closed the app 0.3 s after the link, before
+# they were saved (run 51852247207, 26 Dec 2026). So the app gets 8 s to save them, and link and restart come again when
+# the row is not there, 3 times at most. The strict look at the row follows the loop: without the row the test is red.
+- repeat:
+    while:
+      notVisible:
+        id: "help-video-join-first"
+    times: 3
+    commands:
+      - openLink: "mettleup://qa-videos?join=1&workout=1"
+      # in-view: the title at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 60000
+      # in-view: a pause of 8 s for the save; this page never changes while it is on the screen
+      - extendedWaitUntil:
+          visible:
+            id: "help-video-join-first"
+          timeout: 8000
+          optional: true
+      - launchApp:
+          stopApp: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the title at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 60000
 - runFlow:
     file: sub-see-id.yaml
     env:
