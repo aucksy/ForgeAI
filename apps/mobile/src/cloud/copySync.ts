@@ -533,6 +533,8 @@ async function correctSavedUnit(why: string, sitting: string): Promise<boolean> 
   const r = await (await copyApi()).get('u', '', 1);
   const back = r.ok ? await bringBackCopy(Date.now, r.data.items, { profileOnly: true, sitting }) : r;
   if (!back.ok) {
+    // The card about a stopped backup shows now, not at the next change that she saves (R-1343).
+    if (back.failure === 'signed-out') await markSignIn(true);
     console.warn(`[cloud copy] ${why}: the saved unit was not corrected (${back.failure}); the next copy tries again`);
     return false;
   }

@@ -1,0 +1,80 @@
+{
+  "id": "R-1342",
+  "title": "A new Android screen opens its own link, never the link of an older one",
+  "lane": "full",
+  "family": "a second screen of the app that starts with an old link",
+  "findings": [
+    "TF-213 (docs/qa/test-faults.jsonl)",
+    "openspec/changes/small-true-repairs"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1342.json",
+    "apps/mobile/android/app/src/main/java/com/forgeai/app/MainActivity.kt",
+    "apps/mobile/src/app/+native-intent.tsx",
+    "apps/mobile/src/lib/launchLink.ts",
+    "apps/mobile/test/lib/launchLink.test.ts",
+    "apps/mobile/qa/uat-wp4b.sh",
+    "openspec/changes/small-true-repairs/design.md",
+    "docs/system-map/features.json",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "Shortcuts on the app icon: the page that opens"
+  ],
+  "neighbour_screens": [
+    "Workout tab",
+    "Join: a gym link that opens the app"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "only Android starts a second screen with its own link; the iPhone part of launchLink.ts keeps its behaviour (launchLink tests)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Each way a link comes in: a cold start, a second screen, the open app"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "critic reads answered: openspec/changes/small-true-repairs/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "launchLink: red on the code before, 19 of 19 now"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "a9f21b0d8, joined by 9df1cfda4"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "code review of 27 Dec 2026: SAVE yes, its finds are answered in review.md. Pictures not read yet",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "a9f21b0d8",
+    "9df1cfda4"
+  ]
+}

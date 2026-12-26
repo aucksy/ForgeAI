@@ -36,3 +36,13 @@ Reviewer: goldfish-critic (fresh, read only), on 1858c43ed joined into a4e6ab2d8
 | 13 small | An old date in iphone-gym-alerts | Fixed |
 
 It did not read: ios.yml after line 628, the two iPhone flows, two test files, two Python tests, the Hindi page against the night's copy, features.json. For these: the cloud checks and the script of check 1.
+
+## Third read: the joins after the first (27 Dec 2026, 04:07, a fresh critic on 42fcfbcbb)
+
+SAVE: yes. No serious find. The 10 clashes are right, and "no real choice" is true for all. No test was dropped or made weaker, and an erase or a sign-out also takes the new marks away.
+
+| # | Weight | Find | Answer |
+|---|---|---|---|
+| 1 | small | The one-time correction of the unit learns that the sign-in is lost, and does not say so to the card (R-1343) | Repaired: small-true-repairs task 2.11, with a test that is red without it |
+| 2 | small | clashes.md did not name 8 files that 25949b755 also changed | Named now |
+| 3 | small | Two useful facts are gone from the help texts, to stay under their limit | Accepted; they come back when the limit has room |
