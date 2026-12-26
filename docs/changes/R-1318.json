@@ -28,12 +28,12 @@
       "evidence": "openspec/changes/busy-sign-in-panel/design.md; no screen changes"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/busy-sign-in-panel/review.md: a fresh reader of plan and code, 26 Dec 2026: one small find, repaired"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/test/lib/serverAddress.test.ts, R-1318: (a), (b) and (c) need two calls, the old code makes one"
     },
     "G4_build": {
       "done": false,

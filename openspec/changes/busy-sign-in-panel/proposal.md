@@ -36,7 +36,7 @@
 | A wrong code or password | It is never sent again (scenario "a wrong sign-in") |
 | "Anything new?" of an open panel (R-1264) | Its way is not touched |
 | Our address refuses before our code runs (R-1264 D3a) | That branch comes first and is not touched |
-| Sign out | A second sign-out changes nothing |
+| Sign out | It is never sent again (scenario "never a save") |
 
 ## Out of scope
 
