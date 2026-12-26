@@ -85,6 +85,10 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await openMember(page, 'Chetan Rao');
   await expect(tile(page, 'Dues')).not.toContainText('₹1,500');
   await expect(main).toContainText('Not chased: ended before the import');
+  // The owner said he still owes, so the page never says that he paid.
+  await expect(tile(page, 'Dues')).toContainText('Nothing due now');
+  await expect(main).not.toContainText('Fully paid');
+  await expect(main.getByText('Paid', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: `${DIR}/r1065-phone-3-not-chased.png`, fullPage: true });
 });
 
@@ -118,7 +122,9 @@ test.describe('on a computer', () => {
     await page.getByRole('button', { name: 'Collections' }).tap();
     await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
     await expect(tile(page, 'Collected')).toContainText('₹0');
-    await see(main.getByText('Imported', { exact: true }).first());
+    const imported = main.getByText(/ · Imported$/);
+    await expect(imported).toHaveCount(4);
+    await see(imported.first());
     await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
   });
 });

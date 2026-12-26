@@ -143,7 +143,8 @@ for (const size of SIZES) {
       await expect(newPlan(page)).toHaveText(['Gold 1500 Monthly: 1 month', '3 Days a Week Monthly: 1 month']);
       await expect(newPlans(page)).toContainText(CORRECT);
       await expect(newPlans(page)).not.toContainText('more');
-      await expect(main(page)).toContainText('2 members come with their plan and its dates (2 plan names), and ₹2,500 already paid as receipts.');
+      await expect(main(page)).toContainText('2 members come with their plan and its dates (2 plan names).');
+      await expect(main(page)).toContainText('Paid in your file: ₹2,500.');
       await expect(page.getByTestId('import-new-plans-failed')).toHaveCount(0);
       expect(savedSince(server, from)).toEqual([]); // only a preview
       await shot(page, `${size}-import-new-plans`);
