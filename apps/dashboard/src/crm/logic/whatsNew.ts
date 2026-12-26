@@ -1145,6 +1145,22 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1065: moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
+    id: 'pending-import-dues',
+    lines: [
+      {
+        text: 'When you import members from Excel, you now see how much they owe before you add them. Tap "See who" to read every name.',
+        go: { label: 'Open Import members', path: '/members/import' },
+      },
+      {
+        text: 'If your file has a price but does not say who has paid, the import page asks you once. Members do not show as owing money by mistake.',
+      },
+      {
+        text: '"Collected" now counts only the money you took in MettleUp. Payments from your old records stay on the member\'s page, marked "Imported".',
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

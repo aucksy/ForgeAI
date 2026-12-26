@@ -15,7 +15,7 @@ import { inTile, isBirthdayToday } from '../logic/homeTiles';
 import { attendanceSummary, awayFacts, hourLabel, registerFor, visitDays } from '../logic/attendance';
 import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
-import { methodLabel } from '../logic/payments';
+import { methodLabel, takenHere } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
 import { bookedP, coverageStartsOn } from '../logic/membership';
@@ -581,7 +581,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const planOf = new Map(s.memberships.map((m) => [m.id, m.planName]));
       const byPlan = new Map<string, Paise[]>();
       for (const p of paymentsInRange(s.payments, r)) {
-        if (p.voided) continue;
+        if (!takenHere(p)) continue;
         const name = (p.membershipId && planOf.get(p.membershipId)) || '—';
         byPlan.set(name, [...(byPlan.get(name) ?? []), p.amountP]);
       }

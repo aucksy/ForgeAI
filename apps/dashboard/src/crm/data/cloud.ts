@@ -52,7 +52,7 @@ import { isOverDueWords, type Role } from '../logic/receiptRules';
 import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { GYM_FULL_WAITS_WORDS, gymFullWords, isGymFull, paymentWaitsWords } from '../shop/gymFull';
-import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
+import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION, settlePriceOnly } from './local';
 import { isNetworkFailure, keepForGood, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
   carriesMoneyOrPlan,
@@ -1678,7 +1678,9 @@ export class CloudCrmData implements CrmData {
    * membership, receipt — well under the server's 1000-row cap). Already-imported terms are
    * skipped inside each push, so a stop part-way is safe to run again.
    */
-  async importTerms(items: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+  async importTerms(rows: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+    // R-1065: a plan's price row and paid row can fall in two parts, so this looks at the whole file.
+    const items = settlePriceOnly(rows);
     const total: ImportTermsResult = { plans: 0, memberships: 0, payments: 0, skipped: 0 };
     for (let i = 0; i < items.length; i += IMPORT_TERMS_BATCH) {
       const part = items.slice(i, i + IMPORT_TERMS_BATCH);
