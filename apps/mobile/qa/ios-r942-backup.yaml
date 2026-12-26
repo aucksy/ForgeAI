@@ -157,8 +157,8 @@ appId: com.mettleup.app
     text: "^Open$"
     optional: true
 # in-view: the first line under the title of the account card, at the top of the screen
+# removed-check: nothing is gone; this is a new look (R-1132), and iPhone reads the whole card as one text
 - extendedWaitUntil:
-    # removed-check: nothing is gone; this is a new look (R-1132), and iPhone reads the whole card as one text
     visible: ".*Your phone.s storage is full, so your newest changes are not saved.*"
     timeout: 15000
 - takeScreenshot: ios-r947-storage-full
