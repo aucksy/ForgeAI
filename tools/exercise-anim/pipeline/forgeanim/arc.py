@@ -28,12 +28,22 @@ def way(a, b, u):
     return o
 
 
+def crossed(q):
+    """A hammer curl across the body (26 Dec 2026): pose "lever" also has "cross": {"r": elbow - hand, "ang": degrees from hanging straight down, "turn": degrees
+    the forearm points in toward the other side}; the handle stays square to the forearm, thumb on top. "pivot" = the elbow's place in the room"""
+    k = q["cross"]; a, t = math.radians(k["ang"]), math.radians(k["turn"]); d = [-math.sin(a) * math.sin(t), -math.sin(a) * math.cos(t), -math.cos(a)]
+    return {**q, "at": [p + k["r"] * x for p, x in zip(q["pivot"], d)], "handle": [-math.cos(a) * math.sin(t), -math.cos(a) * math.cos(t), math.sin(a)]}
+
+
 def swing(a, b, u):
     """between two poses: the angle round the pivot and the distance to it run evenly, not the straight line between the hands"""
     if "way" in a:
         return way(a, b, u)
     mix = lambda x, y: x + (y - x) * u
     p = [mix(x, y) for x, y in zip(a["pivot"], b["pivot"])]; g = []; r = []
+    if "cross" in a:   # up first, then more and more across
+        x, z = a["cross"], b["cross"]
+        return crossed({"pivot": p, "pole": [mix(m, n) for m, n in zip(a["pole"], b["pole"])], "cross": {k: x[k] + (z[k] - x[k]) * (u * u if k == "turn" else u) for k in x}})
     for q in (a, b):
         f, d = q["pivot"][1] - q["at"][1], q["pivot"][2] - q["at"][2]   # forward and down from the elbow
         g.append(math.atan2(f, d)); r.append(math.hypot(f, d))
