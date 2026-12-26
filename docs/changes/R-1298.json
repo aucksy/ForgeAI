@@ -118,16 +118,38 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "on main as part of 66f92b20d, code check 51920083887 green",
+      "checks": {
+        "iphone_build": "run 51920515698 on 66f92b20d (26 Dec 2026): the build job is green"
+      }
     },
     "G5_review": {
       "done": true,
-      "evidence": "fresh code review, 26 Dec 2026: 6 findings, 1 grade A (an old test), 3 repaired, 3 answered; review.md. The pictures are read after the try-out",
-      "feel_findings": []
+      "evidence": "fresh code reviews, 26 Dec 2026: 6, 5 and 4 findings, each repaired or answered; openspec/changes/join-no-dead-ends/review.md. Pictures rel-r1298-01 to 05 (Android 51901529828) and ios-r1298-01 to 05 (iPhone 51901554318) read, also by a first-time reader",
+      "feel_findings": [
+        {
+          "screen": "Join form and verify page",
+          "what": "the note names the gym after she left it",
+          "status": "not_a_problem",
+          "why": "that picture is from another walk: she tapped \"Verify\" for another day on the page of this gym, so the note is right"
+        },
+        {
+          "screen": "Welcome: sign-in page (Google, Apple)",
+          "what": "\"Continue without waiting\" does not say what happens with her workouts",
+          "status": "not_a_problem",
+          "why": "a line under the link says it now (card R-1299)"
+        },
+        {
+          "screen": "Welcome: sign-in page (Google, Apple)",
+          "what": "iPhone: the line says \"Try again\" and the button says \"Continue with Apple\"",
+          "status": "not_a_problem",
+          "why": "the line names that button now (card R-1299)"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/join-no-dead-ends/verify.md, by a fresh helper that built nothing: every scenario PASS. Runs: the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture); code check 51920083887 of the added tests"
     },
     "G7_delivered": {
       "done": false,

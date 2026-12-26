@@ -14,12 +14,12 @@ Read design.md first. Paths start at the root of the repository. Nothing heavy o
 
 ## 2. Phone runs
 - [x] 2.1 Write `apps/mobile/qa/uat-join-signin-order.yaml` (part u1140) and `apps/mobile/qa/ios-join-signin-order.yaml` (trial ios-r1140): sign-in with the answer 3 seconds later: new, back, copy failed, "Not your gym?" with "Continue without a gym". Proof: the flow lints.
-- [ ] 2.2 Run the try-out of the join parts on Android and iPhone through `scripts/ci/qa_dispatch.py`. Proof: run ids and the pictures, read.
+- [x] 2.2 Run the try-out of the join parts on Android and iPhone through `scripts/ci/qa_dispatch.py`. Proof: run ids and the pictures, read. Done: Android 51901529828, iPhone 51901554318, 51901562641, 51901571647; pictures read.
 
 ## 3. Close
 - [x] 3.1 A fresh helper reviews the code in `apps/mobile/src/` against this plan; each real finding is repaired. Proof: review.md.
-- [ ] 3.2 Land with the whole round (land/ branch). Proof: run id and the commit.
-- [ ] 3.3 A fresh helper that built nothing writes `openspec/changes/join-no-dead-ends/verify.md`, one row for each scenario with its exact title, the proof and PASS. Then archive. Proof: verify.md.
+- [x] 3.2 Land with the whole round (land/ branch). Proof: run id and the commit. Done: 66f92b20d, checked by 51920083887, 51920173147, 51920174798.
+- [x] 3.3 A fresh helper that built nothing writes `openspec/changes/join-no-dead-ends/verify.md`, one row for each scenario with its exact title, the proof and PASS. Then archive. Proof: verify.md. Done: verify.md.
 
 ## Open from build
 - 1.4: `apiClaimPhone`, `apiPhoneAccountGyms`, `apiPhoneAccountClaim`, `apiNotOnList` and `apiJoinTicket` still give OFFLINE for a slow server. Answer: leave them; the first three steer retries and show no such words, and the last two keep their own words.

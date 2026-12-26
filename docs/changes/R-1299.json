@@ -64,16 +64,19 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit. Code check 51920083887 on the release commit 66f92b20d is green (one test ran a second time, TF-450).",
+      "checks": {
+        "iphone_build": "run 51920515698 on 66f92b20d (26 Dec 2026): the build job is green"
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh code reader, 26 Dec 2026, three looks: 2 findings of grade A and 2 of B, all repaired with a test that was red before; what stays is small and has its reason. Pictures rel-r1298-02 (Android) and ios-r1298-02 (iPhone) of the release round read on both phones",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/join-no-dead-ends/verify.md, part R-1299: 6 of 6 scenarios PASS, by the fresh code reader that built nothing. Runs: the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture)"
     },
     "G7_delivered": {
       "done": false,

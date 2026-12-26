@@ -57,3 +57,18 @@ A fresh reader, 26 Dec 2026, read the join path as a store build runs it. No mus
 | M2 | "Try again" with no internet said nothing | YES |
 | M3 | a new member read about "your workouts" that she never had | YES, new words |
 | M4 | after a closed app "Find your gym" did not open by itself on Android | YES |
+
+# First-time reader: the pictures
+
+A fresh reader, 26 Dec 2026, looked at the 18 pictures of the try-out (Android and iPhone) as a member in her first week. 23 points. It did not know the steps of the test.
+
+| # | Point | Answer |
+|---|---|---|
+| 1 | the note names the gym after "Continue without a gym" | NO. That picture comes from another walk: she tapped "Verify later" on the join page of this gym, so the note is right |
+| 2 | "Get coaching" is off on the terms page and on one page after it | NO. Two gyms: the terms page shows her choice at her present gym; the join page of another gym starts with its own switches, in view before the button |
+| 3 | the terms page lists no changes | The words of that page did not change here. A list "What changed" is planned with the next notice |
+| 4 | the join page has a shorter line about the number than "Find my gym" | NO. Decided (join-one-journey, D22): this gym has her number on its list already. "Find my gym" can end at a gym that she joins new |
+| 5 | "Continue without waiting" does not say what happens with her workouts | They come in by themselves, and a line under the link now says so (card R-1299) |
+| 6 | "You are signed in" stands on the sign-in page | True, and "Continue without waiting" goes on. On iPhone the line now names Apple's button (card R-1299) |
+| 7 | Android: the second button of the switch page is cut by the edge | NO. The page scrolls, and the edge of the button shows that it goes on |
+| 8 to 23 | small points of layout and wording on pages that this change did not draw new | Read; no wrong word and no page with no way on. The made-up answer line of 23 exists only in a test build |

@@ -57,20 +57,40 @@
       "evidence": "Two fresh critics, 25 Dec 2026; each find is answered in the plan"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "supabase/tests/0205_pop_ups_when_it_counts.sql is red without the database step (run 51758597333, seen again in the rehearsal 51827563910); apps/dashboard/test/crm/gymReports.test.ts and e2e/report-reach.spec.mjs read lines that do not exist on the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51901782148 on commit e5ac31b43: green, all jobs, the database step with 72 checks. The step ran twice, was undone and put back in the rehearsal 51827563910: green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Two fresh critics of the plan (25 Dec 2026). 26 Dec 2026: all pictures report-reach-* of run 51879995802 read with the skills impeccable and ui-ux-pro-max, then a fresh screen-critic: no P1. It gave two finds of this page the mark P2; both are answered here",
+      "feel_findings": [
+        {
+          "screen": "Member page, Full workout history",
+          "what": "On a computer the round \"Invite & QR poster\" button lies over the end of the new line",
+          "status": "not_a_problem",
+          "why": "The button floats in the corner of the window. The page scrolls under it, so the whole line can be read"
+        },
+        {
+          "screen": "Member page, Full workout history",
+          "what": "The WhatsApp button shows for a member with no number",
+          "status": "not_a_problem",
+          "why": "Only the made-up member of the test has an empty number. The form and the import both refuse a member without one"
+        },
+        {
+          "screen": "Member page, Full workout history",
+          "what": "The line for a shared number does not say who else has it",
+          "status": "not_a_problem",
+          "why": "It says why the app cannot show the question and names the way out: give each person their own number"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader checked each scenario of the plan against tests and pictures, 26 Dec 2026: no case failed. The rules of the server are proven by supabase/tests/0205, 0045 and 0073; the download of a report by e2e/report-reach.spec.mjs. Not seen on a phone: the pop-up itself and the app that opens from it. The main manager decided on 25 Dec 2026 at 22:03: no phone run for this; after the step is live the number of queued pop-ups is counted on the test gym Crispy Curves (3 changes inside 30 minutes = 1 pop-up). That count is G7. Part 1 of the plan (quick buttons for the whole gym) is not in this version"
     },
     "G7_delivered": {
       "done": false,
@@ -78,5 +98,7 @@
     }
   },
   "escapes": [],
-  "commits": ["30f91496d"]
+  "commits": [
+    "30f91496d"
+  ]
 }
