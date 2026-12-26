@@ -1,5 +1,5 @@
 -- The join record ends after 12 months (0194, R-1244). Runs in CI after every migration (scripts/ci/db_checks.sh);
--- can also be pasted into the live SQL Editor. It ALWAYS ends in an error, so it changes nothing:
+-- not on the live database: part 9 puts a trigger on a table for a moment. It ALWAYS ends in an error, so it changes nothing:
 --   "RESULT PASS (n checks)"  - everything worked; the error only undoes the test rows;
 --   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
 -- Fake numbers only (90001 94xxx); the secret here is a test value. Proof nonces must be 32 hex characters.
@@ -16,8 +16,17 @@ create or replace function pg_temp.t194_proof(p_phone text, p_nonce text) return
     from (select 'v1.join.' || p_phone || '.' || (extract(epoch from now())::bigint + 900) || '.' || p_nonce as b) x
 $$;
 
+-- The clean-up of one gym breaks (part 9).
+create or replace function pg_temp.t194_break() returns trigger
+  language plpgsql as $$
+begin
+  if old.gym_id::text = tg_argv[0] then raise exception 'T194_BROKEN'; end if;
+  return old;
+end $$;
+
 do $$
 declare
+  gd uuid; ge uuid;
   ga uuid; gb uuid; gc uuid;
   d_today text := to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD');
   old_at timestamptz := now() - interval '366 days';
@@ -110,6 +119,18 @@ begin
     fails := fails || pg_temp.t194_is('8tidy-' || t, has_function_privilege(t, 'public._self_join_tidy(uuid)', 'execute')::text, 'false');
     fails := fails || pg_temp.t194_is('8code-' || t, has_function_privilege(t, 'public._trial_code(uuid, text)', 'execute')::text, 'false');
   end loop;
+
+  -- 9. "still works: the nightly clean-up": it breaks for one gym; that gym is named, and the other gyms still run.
+  insert into public.gyms(name, join_code, crm_version) values ('T194 Broken', 'T194DD', 1) returning gym_id into gd;
+  insert into public.gyms(name, join_code, crm_version) values ('T194 After', 'T194EE', 1) returning gym_id into ge;
+  insert into public.gym_self_joins(gym_id, enquiry_id, phone, trial, created_at) values
+    (gc, 't194-c-9', old_join, false, old_at), (gd, 't194-d-9', old_join, false, old_at), (ge, 't194-e-9', old_join, false, old_at);
+  execute format('create trigger t194_break before delete on public.gym_self_joins for each row execute function pg_temp.t194_break(%L)', gd);
+  r := public.hq_keep_rules_run(now());
+  checks := checks + 1; fails := fails || pg_temp.t194_is('9named', (select string_agg((e->>'gym' = gd::text)::text || ' ' || (e->>'error'), ',')
+    from jsonb_array_elements(r->'errors') e where e->>'rule' = '_self_join_tidy'), 'true T194_BROKEN');
+  checks := checks + 1; fails := fails || pg_temp.t194_is('9broken', (select count(*) from public.gym_self_joins where gym_id = gd)::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t194_is('9others', (select count(*) from public.gym_self_joins where gym_id in (gc, ge) and not trial)::text, '0');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;

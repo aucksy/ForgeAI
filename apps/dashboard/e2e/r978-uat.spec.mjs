@@ -760,6 +760,34 @@ test.describe('R-1244: a member under 18', () => {
     expect(people(server, 'Kabir Rao')).toHaveLength(0);
   });
 
+  test('an edit that makes a member under 18 is saved only with the name of the parent or guardian', async ({ page }) => {
+    const server = await openApp(page);
+    await startOnlineGym(page);
+    await addMember(page, { name: 'Kabir Rao', phone: '98290 41204' });
+    await expect.poll(() => people(server, 'Kabir Rao').length, { timeout: 15_000 }).toBe(1);
+    await go(page, `/members/${people(server, 'Kabir Rao')[0].id}`);
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Edit', exact: true }).tap();
+    const edit = page.getByRole('dialog');
+    const box = edit.getByLabel(GUARDIAN);
+    await see(edit.getByLabel('Date of birth (optional)'));
+    await expect(box).toHaveCount(0);
+    await edit.getByLabel('Date of birth (optional)').fill('2010-05-10');
+    await see(box);
+    await edit.getByTestId('member-form-save').tap();
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await expect(edit).toContainText('Type the name of the parent or guardian who agreed. No parent here? Leave the date of birth as it was for now.');
+    await expectFitsPhone(page, 'in Edit member, now under 18');
+    await shot(page, 'r1244-06-edit-name-missing', false);
+    await page.waitForTimeout(1000);
+    expect(people(server, 'Kabir Rao')[0].d.dateOfBirth ?? null).toBeNull();
+
+    await box.fill('Sunita Rao');
+    await edit.getByTestId('member-form-save').tap();
+    await expect(edit).toBeHidden({ timeout: 15_000 });
+    await expect.poll(() => [people(server, 'Kabir Rao')[0]?.d?.dateOfBirth, people(server, 'Kabir Rao')[0]?.d?.guardian?.name], { timeout: 15_000 }).toEqual(['2010-05-10', 'Sunita Rao']);
+  });
+
   test('an old member under 18 is edited and saved with an empty box, in English and Hinglish', async ({ page }) => {
     const server = await openApp(page);
     await startOnlineGym(page);

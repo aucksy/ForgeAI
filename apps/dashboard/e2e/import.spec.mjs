@@ -47,6 +47,8 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(main).toContainText('Same member as row 2. This plan and payment are added to them');
   // What the file brings: the money actually paid is Rs 6,000 (Ravi 4,500 so far, Sita 1,500).
   await expect(main).toContainText('2 members come with their plan and its dates (2 plan names), and ₹6,000 already paid as receipts.');
+  // R-1244: a file with no birth dates has no line about members under 18.
+  await expect(page.getByTestId('import-under-18')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add 2 members' }).tap();
   await expect(main).toContainText('2 added, 0 skipped');

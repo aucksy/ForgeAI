@@ -40,11 +40,32 @@ insert into t207_want values
   ('gym_report_requests_app_member', 'gym_report_requests USING btree (app_member) WHERE (app_member IS NOT NULL)'),
   ('offer_log_gym',                  'offer_log USING btree (gym_id)');
 
+-- A small gym, so that the file runs over real rows. What must stay the same at each step: every column, and these records.
+do $$
+declare g uuid;
+begin
+  insert into public.gyms(name, join_code, crm_version) values ('T207 Kept', 'T207KP', 1) returning gym_id into g;
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'member', 'k1', '{"fullName":"Asha Rao"}', 1),
+    (g, 'membership', 'k2', '{"memberId":"k1","planName":"Monthly","priceP":1000,"joiningFeeP":0,"startsOn":"2026-12-01","endsOn":"2026-12-31"}', 1),
+    (g, 'payment', 'k3', '{"memberId":"k1","membershipId":"k2","amountP":100,"receiptNo":"T207K-1","paidOn":"2026-12-01"}', 1);
+end $$;
+create temp table t207_kept(step int, cols text, recs text) on commit drop;
+create function pg_temp.t207_keep(p_step int) returns void
+  language sql as $$
+  insert into t207_kept select p_step,
+    (select count(*) || ' ' || md5(string_agg(table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, ''), ','
+       order by table_name, ordinal_position)) from information_schema.columns where table_schema = 'public'),
+    (select count(*) || ' ' || md5(string_agg(to_jsonb(r)::text, ',' order by r.gym_id, r.kind, r.id)) from public.crm_records r)
+$$;
+select pg_temp.t207_keep(1);
+
 -- Every index of public at each step: 1 as CI made it, 2 after the file ran again, 3 after the undo, 4 after the file again.
 create temp table t207_seen(step int, name text, def text) on commit drop;
 insert into t207_seen select 1, indexname, indexdef from pg_indexes where schemaname = 'public';
 \ir ../migrations/0207_faster_lookups.sql
 insert into t207_seen select 2, indexname, indexdef from pg_indexes where schemaname = 'public';
+select pg_temp.t207_keep(2);
 
 -- The undo lines of 0207.
 drop index if exists public.crm_records_member_plans;
@@ -60,8 +81,10 @@ drop index if exists public.gym_plan_requests_decided;
 drop index if exists public.gym_report_requests_app_member;
 drop index if exists public.offer_log_gym;
 insert into t207_seen select 3, indexname, indexdef from pg_indexes where schemaname = 'public';
+select pg_temp.t207_keep(3);
 \ir ../migrations/0207_faster_lookups.sql
 insert into t207_seen select 4, indexname, indexdef from pg_indexes where schemaname = 'public';
+select pg_temp.t207_keep(4);
 
 do $$
 declare
@@ -93,6 +116,10 @@ begin
     (select name from t207_want intersect select name from t207_seen where step = 3) union all
     (select name from t207_seen where step = 3 except select name from t207_seen where step = 2)) x;
   fails := fails || pg_temp.t207_is('undo', got, null);
+
+  -- No table and no record changes: the file again, the undo, the file once more.
+  checks := checks + 1; fails := fails || pg_temp.t207_is('kept-columns', (select count(distinct cols) || ' of ' || count(cols) from t207_kept), '1 of 4');
+  checks := checks + 1; fails := fails || pg_temp.t207_is('kept-records', (select count(distinct recs) || ' of ' || count(recs) from t207_kept), '1 of 4');
 
   -- 3. A gym with 300 members, 600 plans (one old, one running each) and 600 receipts of Rs 1 over 12 months.
   insert into public.gyms(name, join_code, crm_version) values ('T207 Gym', 'T207GY', 1) returning gym_id into g;
