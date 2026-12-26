@@ -10,6 +10,7 @@ import { useCallback, useMemo } from 'react';
 
 import { Screen } from '@/components/ui';
 
+import { scanToJoinWords } from './findGym';
 import { useGymShop } from './gymStore';
 import { PosterScanner, type ScannerWords } from './PosterScanner';
 import { askForCodeBox, posterRoute, SCAN_WORDS, scannerNoCamera } from './scanPoster';
@@ -22,9 +23,13 @@ export function ScanPosterScreen() {
   // R-878 G5: in a gym = the scanner was opened to check in (the desk is the way); no gym = to join (type the code).
   const inGym = useGymShop((s) => s.link != null);
   const noCamera = scannerNoCamera(inGym);
+  // K3: with no gym she scans to join: join words, and "Type a gym code" on every card that has no live camera.
   const words = useMemo<ScannerWords>(
-    () => ({ asking: SCAN_WORDS.asking, refused: SCAN_WORDS.asking, camOff: SCAN_WORDS.camOff, noCamera: noCamera.line }),
-    [noCamera.line],
+    () => ({
+      ...(scanToJoinWords(inGym) ?? { asking: SCAN_WORDS.asking, refused: SCAN_WORDS.asking, camOff: SCAN_WORDS.camOff }),
+      noCamera: noCamera.line,
+    }),
+    [inGym, noCamera.line],
   );
   const typeCode = useCallback(() => {
     // join-one-journey B1: the Gym tab has the code box. Not "back": Find my gym opens this scanner in its own place, so

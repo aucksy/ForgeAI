@@ -127,10 +127,10 @@ class TrialNames(unittest.TestCase):
                 self.assertEqual(F.ios_trial_name(f), name, f)
         self.assertIsNone(F.ios_trial_name("tryout-samples/good.yaml"))
 
-    def test_trial_names_value_holds_exactly_29_and_no_tryout(self):
+    def test_trial_names_value_holds_exactly_30_and_no_tryout(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         names = m.group(1).split()
-        self.assertEqual(len(names), 29)
+        self.assertEqual(len(names), 30)  # R-1140 added ios-r1140
         self.assertEqual(sorted(names), sorted(TRIAL22))
         self.assertNotIn("ios-tryout", names)
 

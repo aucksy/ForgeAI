@@ -2548,20 +2548,22 @@ jobs:
           xcrun simctl terminate "$UDID" com.mettleup.app || true
           wait_trust "$UDID"
           bad=0
-          for f in ios-r1140-link-late ios-r1140-terms-first; do
-            maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
+          # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case (STEP).
+          for c in ios-r1140-link-late ios-r1140-terms-first ios-join-signin-order:back ios-join-signin-order:fail ios-join-signin-order:other ios-join-signin-order:noname; do
+            f=${c%%:*}; step=${c#*:}; n=${c/:/-}
+            maestro --device "$UDID" test -e STEP="$step" -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
               "$GITHUB_WORKSPACE/apps/mobile/qa/$f.yaml" \
-              --test-output-dir "$OUT/maestro-$f" --debug-output "$OUT/maestro-$f" > "$OUT/maestro-r1140-$f.log" 2>&1
+              --test-output-dir "$OUT/maestro-$n" --debug-output "$OUT/maestro-$n" > "$OUT/maestro-r1140-$n.log" 2>&1
             rc=$?
             export TREE_HIDE="$(printf '%s\n%s\n%s\n%s\n%s' "$code" "$code2" "$sess" "$sess2" "$key")"
-            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$f" $rc
-            tail -40 "$OUT/maestro-r1140-$f.log"
-            if [ $rc -ne 0 ]; then echo "::error::$f failed (exit $rc), see maestro-r1140-$f.log"; bad=1; fi
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$n" $rc
+            tail -40 "$OUT/maestro-r1140-$n.log"
+            if [ $rc -ne 0 ]; then echo "::error::$n failed (exit $rc), see maestro-r1140-$n.log"; bad=1; fi
           done
           set -e
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r1140-* -name 'ios-r1140-*.png' \
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r1140-* "$OUT"/maestro-ios-join-signin-order-* \( -name 'ios-r1140-*.png' -o -name 'ios-r1298-*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
-          ls -la "$OUT/shots" | grep "ios-r1140" || true
+          ls -la "$OUT/shots" | grep -E "ios-r1140|ios-r1298" || true
           exit $bad
 
       # R-1134 (verify-tap-answers, task 2.3; F580): pictures from the tap on "Join and verify with WhatsApp" until the member

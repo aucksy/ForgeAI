@@ -38,6 +38,7 @@ import { JoinAgreement } from '@/shop/JoinAgreement';
 import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
 import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
@@ -151,6 +152,7 @@ export function WelcomePhone({
   const [phone, setPhone] = useState('');
   const [name, setName] = useState(() => firstNameOf(initialName));
   const [error, setError] = useState<string | null>(null);
+  useBackOnline(error, () => setError(null)); // B13
   // The 18+ words are drawn under the 18+ box, not by the button a screen below it.
   const [tickError, setTickError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -43,7 +43,8 @@ export type SignInOutcome =
   | { kind: 'cancelled' }
   /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7).
    * R-1132 `noWorkouts`: it holds their data, but no workout. */
-  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** `signedIn`: the account is known; what failed came after it (F370). */
+  | { kind: 'error'; words: string; signedIn?: boolean; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
   | {
       kind: 'signed-in';
@@ -357,7 +358,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         });
         return { kind: 'error', words, noWorkouts, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
       }
-      return { kind: 'error', words };
+      return { kind: 'error', words, signedIn: copyAfter && get().account != null };
     } finally {
       setCopyPaused(false);
       set({ busy: false });

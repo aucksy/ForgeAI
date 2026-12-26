@@ -189,8 +189,8 @@ export function problemText(p: { problem: CheckInProblem; gymName: string | null
 /** Words when the call itself failed (no answer from the gym). PURE. */
 export function checkInErrorText(err: GymError): string {
   if (err.kind === 'SUSPENDED') return GYM_PAUSED_TEXT;
-  if (err.kind === 'offline') return 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
-  if (err.kind === 'timeout') return 'We could not reach the gym. Wait a moment, then tap Check in.';
+  if (err.kind === 'offline' && !err.answered) return 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
+  if (err.kind === 'timeout' || err.answered) return 'We could not reach the gym. Wait a moment, then tap Check in.';
   return "Couldn't check you in. Try again, or check in at the desk.";
 }
 

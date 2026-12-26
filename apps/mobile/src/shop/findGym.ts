@@ -33,9 +33,10 @@ export interface CheckStatus {
 
 /**
  * Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet; BUSY_HERE =
- * F465, too many starts from this network in an hour: the number itself is fine).
+ * F465, too many starts from this network in an hour: the number itself is fine). OFFLINE = the phone reached no server;
+ * SLOW (F475) = a server was there but gave no answer in time.
  */
-export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
+export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'SLOW' | 'TRY_AGAIN';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -75,6 +76,8 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
   if (e === 'TOO_SOON') return 'TOO_SOON';
   if (e === 'TOO_MANY') return 'TOO_MANY';
   if (e === 'BUSY_HERE') return 'BUSY_HERE';
+  // F475: the Worker says TRY_AGAIN with a 503 too: that is a failure now, never "not open yet".
+  if (e === 'TRY_AGAIN') return 'TRY_AGAIN';
   if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
   return 'TRY_AGAIN';
 }
@@ -214,22 +217,41 @@ export const FIND_GYM = {
 
 export const FIND_PHONE_ERROR = 'Type your 10-digit mobile number.';
 export const FIND_NAME_ERROR = 'Type your first name, as your gym has it.';
+/** F475: the phone is online, but MettleUp's server was slow or failed. Never "No internet". */
+export const SLOW_ANSWER = 'MettleUp did not answer. Try again in a moment.';
 
-/** The words for a refused start or a check that went wrong. PURE. */
-export function checkProblemWords(p: CheckProblem): string {
+/**
+ * K3: the scanner's camera words for a person with no gym: she scans to JOIN, so nothing about check-in, and typing the
+ * code is the other way. null = she is in a gym: the check-in words of scanPoster.ts stay. PURE.
+ */
+export function scanToJoinWords(inGym: boolean): { asking: string; refused: string; camOff: string } | null {
+  if (inGym) return null;
+  const ask = 'MettleUp needs your camera to scan your gym’s QR code, so you can join your gym. You can also type your gym’s code.';
+  return {
+    asking: ask,
+    refused: ask,
+    camOff: 'The camera is off for MettleUp. Turn it on in Settings to scan your gym’s QR code and join, or type your gym’s code. The front desk can give you this code.',
+  };
+}
+
+/** The words for a refused start or a check that went wrong. `gymDesk` false: a page with no gym (Settings, phone backup). PURE. */
+export function checkProblemWords(p: CheckProblem, gymDesk = true): string {
   switch (p) {
     case 'BAD_PHONE':
       return FIND_PHONE_ERROR;
     case 'TOO_SOON':
       return 'You asked a moment ago. Wait a minute, then try again.';
     case 'TOO_MANY':
-      return 'This number was tried too many times today. Try again tomorrow.';
+      // K2: one answer for two limits (3 an hour, 5 a day), so the words are true for both.
+      return `This number was tried too many times. Wait at least an hour, then try again.${gymDesk ? ' Your gym’s front desk can also help you.' : ''}`;
     case 'BUSY_HERE':
       return 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.';
     case 'NOT_AVAILABLE':
       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
     case 'OFFLINE':
       return 'No internet. Connect and try again.';
+    case 'SLOW':
+      return SLOW_ANSWER;
     case 'TRY_AGAIN':
       return 'That did not work. Try again.';
   }
@@ -247,11 +269,12 @@ export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
   return null;
 }
 
-/** The words for a search the gym server refused. PURE. */
-export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem'] | 'OFFLINE'): string {
-  if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
+/** The words for a search the gym server refused. She is back on the form, so they name the form's button. PURE. */
+export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem'] | 'OFFLINE' | 'SLOW'): string {
+  if (p === 'BAD_PROOF') return 'This took too long. Tap “Verify with WhatsApp” again.';
   if (p === 'NAME_NEEDED') return FIND_NAME_ERROR;
-  if (p === 'TOO_MANY') return 'Too many searches. Tap Start again.';
+  if (p === 'TOO_MANY') return 'Too many searches. Tap “Verify with WhatsApp” again.';
   if (p === 'OFFLINE') return 'No internet. Connect and try again.';
+  if (p === 'SLOW') return SLOW_ANSWER;
   return 'That did not work. Try again.';
 }

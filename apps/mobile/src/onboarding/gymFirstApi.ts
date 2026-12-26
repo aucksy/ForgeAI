@@ -61,7 +61,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { askGymMessages } from '@/shop/gymMessagesAsk';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
-import { heldJoinPath, heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
+import { heldJoinPath, heldNextStep, otherGymWaits, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
@@ -679,7 +679,13 @@ export async function startJoinVerify(
   host: VerifyHost = 'welcome',
 ): Promise<void> {
   if (verifying) return;
-  const s = useGymFirst.getState();
+  let s = useGymFirst.getState();
+  if (otherGymWaits({ step: s.step, held: s.held, code: j.code })) {
+    const number = s.number;
+    dropHeldJoin();
+    useGymFirst.setState({ number });
+    s = useGymFirst.getState();
+  }
   if (s.step !== 'form') return;
   const n = verifyNumber(s.number);
   if (!n.ok) {

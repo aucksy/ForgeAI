@@ -9,13 +9,15 @@
  *  - 'checking': back from WhatsApp, for 20 seconds: a spinner and "Verifying your number…", and a small "Start
  *                again" (a way out for someone who came back without sending);
  *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
- *                the message, the big "Open WhatsApp again", "Start again".
+ *                the message, the big "Open WhatsApp again", "Start again";
+ *  - ended (row 8): the code is dead (checkEnded.ts): only the line that says so, and the big "Start again".
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { checkEnded } from '@/shop/checkEnded';
 import { showWaNumber, type CheckStart } from '@/shop/findGym';
 import { color, space, type } from '@/theme/tokens';
 
@@ -96,11 +98,17 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
   const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
 
+  const ended = checkEnded(error);
   const inside = busyLine ? (
     <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <ActivityIndicator color={color.accent} />
       <Text style={{ ...line, flex: 1, color: color.ink }}>{busyLine}</Text>
     </View>
+  ) : ended ? (
+      <>
+        <InlineError message={error} />
+        <PrimaryButton label={startAgainLabel} onPress={onStartAgain} />
+      </>
   ) : phase === 'opening' ? (
       <>
         <View testID="wa-check-opening" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
