@@ -46,6 +46,8 @@ export const STAMP = 'X-Forge-Proxy';
 export const HANG_MS = 10_000;
 /** The sign-in request ends after this long: on a very weak signal it had no end, and no second try could start. */
 export const SIGN_IN_LIMIT_MS = 30_000;
+/** Saving Apple's name to the account, in the middle of a sign-in. */
+export const NAME_LIMIT_MS = 10_000;
 /** The harmless test call that proves a newer address of ours works (no key, changes nothing). */
 export const PROBE_PATH = '/auth/v1/health';
 
@@ -135,13 +137,13 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
     const timer = setTimeout(end, HANG_MS);
     init?.signal?.addEventListener('abort', end);
     try {
+      // The clock and the caller's own end stay on after the headers: the text of the answer can still hang.
       return await call(target, { ...init, signal: stop.signal });
     } catch (e) {
-      console.warn("[ForgeErr] the second try of a sign-in got no answer; the first answer stands", e);
-      return answer;
-    } finally {
       clearTimeout(timer);
       init?.signal?.removeEventListener('abort', end);
+      console.warn('[ForgeErr] the second try of a sign-in got no answer; the first answer stands', e);
+      return answer;
     }
   };
 
@@ -203,17 +205,29 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
   }) as unknown as Fetch;
 }
 
-/** Google's or Apple's sign-in request ends after SIGN_IN_LIMIT_MS; every other request is passed on as it is. */
+/** How long a request of a sign-in may take (ms); null = no sign-in request, passed on as it is. */
+function signInLimit(url: string, method: string | undefined): number | null {
+  if (url.includes('/auth/v1/token?grant_type=id_token') || url.includes('/auth/v1/verify')) return SIGN_IN_LIMIT_MS;
+  // Apple's name goes to the account before the sign-in is done (appleSignIn.ts): it is nice to have, so it ends sooner.
+  return method === 'PUT' && url.includes('/auth/v1/user') ? NAME_LIMIT_MS : null;
+}
+
+/**
+ * The requests of a sign-in end after their limit (signInLimit); every other request is passed on as it is. The clock
+ * goes on after the headers came: the phone's fetch hands back the answer before its text is in.
+ */
 export function endsSignIn(base: Fetch): Fetch {
   const call = base as unknown as (input: unknown, init?: RequestInit) => Promise<Response>;
   return (async (input: unknown, init?: RequestInit) => {
-    if (init?.signal || !urlOf(input).includes('/auth/v1/token?grant_type=id_token')) return call(input, init);
+    const limit = init?.signal ? null : signInLimit(urlOf(input), init?.method);
+    if (limit === null) return call(input, init);
     const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), SIGN_IN_LIMIT_MS);
+    const timer = setTimeout(() => stop.abort(), limit);
     try {
       return await call(input, { ...init, signal: stop.signal });
-    } finally {
+    } catch (e) {
       clearTimeout(timer);
+      throw e;
     }
   }) as unknown as Fetch;
 }

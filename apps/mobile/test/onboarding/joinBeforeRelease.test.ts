@@ -55,6 +55,12 @@ describe('F370: the sign-in page stays until its sign-in is over', () => {
     expect(s).toContain('testID="sign-first-slow"');
     expect(src('cloud/client.ts')).toContain('fetch: endsSignIn(routedFetch(');
   });
+  it('iPhone: the name of Apple is kept before the request, so a second try still has it', () => {
+    const a = src('cloud/appleSignIn.ts');
+    expect(a.indexOf('keptName = { user: cred.user, data: nameData }')).toBeGreaterThan(0);
+    expect(a.indexOf('keptName = { user: cred.user, data: nameData }')).toBeLessThan(a.indexOf('getSupabase().auth.signInWithIdToken('));
+    expect(a).toContain('keptName?.user === cred.user ? keptName.data : null');
+  });
   it('a slow sign-in that answers during setup keeps the name she typed, and the step', () => {
     const done = welcome.slice(welcome.indexOf('onDone={(d) => {'), welcome.indexOf("onPhone={() => goView('phone')}"));
     expect(done).toContain('setDraft((now) => (now.name.trim() ? now : { ...now, name: known }))');

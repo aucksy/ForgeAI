@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { endsSignIn, FALLBACK_MS, HANG_MS, SIGN_IN_LIMIT_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
+import { endsSignIn, FALLBACK_MS, HANG_MS, NAME_LIMIT_MS, SIGN_IN_LIMIT_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
 
 const DIRECT = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 const PROXY = 'https://forgeai.aakashpahuja.in/sb';
@@ -107,6 +107,22 @@ describe('R-1298: the sign-in request has an end', () => {
     expect(ended).toBe('AbortError');
   });
 
+  it('the answer came but its text hangs: it ends too, also for the WhatsApp sign-in; the name of Apple ends sooner', async () => {
+    vi.useFakeTimers();
+    let signal: AbortSignal | null | undefined;
+    const base = (async (_: unknown, init?: RequestInit) => {
+      signal = init?.signal;
+      return served('half');
+    }) as unknown as typeof fetch;
+    for (const [url, method, ms] of [[TOKEN, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/verify`, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/user`, 'PUT', NAME_LIMIT_MS]] as const) {
+      await endsSignIn(base)(url, { method });
+      vi.advanceTimersByTime(ms - 1);
+      expect(signal?.aborted).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(signal?.aborted).toBe(true);
+    }
+  });
+
   it('negative: every other request is passed on as it is, and a quick answer is handed back', async () => {
     const seen: (AbortSignal | null | undefined)[] = [];
     const base = (async (_: unknown, init?: RequestInit) => {
@@ -115,7 +131,8 @@ describe('R-1298: the sign-in request has an end', () => {
     }) as unknown as typeof fetch;
     await endsSignIn(base)(`${PROXY}/rest/v1/rpc/member_check_in`, { method: 'POST' });
     await endsSignIn(base)(`${PROXY}/auth/v1/token?grant_type=refresh_token`, { method: 'POST' });
-    expect(seen).toEqual([undefined, undefined]);
+    await endsSignIn(base)(`${PROXY}/auth/v1/user`, { method: 'GET' });
+    expect(seen).toEqual([undefined, undefined, undefined]);
     expect(await (await endsSignIn(base)(TOKEN, { method: 'POST' })).text()).toBe('ok');
   });
 });
@@ -150,6 +167,20 @@ describe('R-1298: a busy answer to a sign-in gets one second try', () => {
 
   it('negative: a wrong sign-in, and every request that is no sign-in, is never sent again', async () => {
     expect((await run('/auth/v1/token?grant_type=id_token', ok, 400)).calls).toHaveLength(1);
+    expect((await run('/auth/v1/token?grant_type=id_token', ok, 200)).calls).toHaveLength(1);
     expect((await run('/rest/v1/rpc/member_check_in', ok)).calls).toHaveLength(1);
+  });
+
+  it('negative: the direct address is in use already: a busy answer there is handed back', async () => {
+    const calls: string[] = [];
+    const base = (async (input: unknown) => {
+      calls.push(String(input));
+      if (String(input).startsWith(PROXY)) throw new TypeError('Network request failed');
+      return new Response('busy', { status: 429 });
+    }) as unknown as typeof fetch;
+    const f = routedFetch(PROXY, DIRECT, base, () => 1_000);
+    await expect(f(`${PROXY}/auth/v1/token?grant_type=id_token`)).rejects.toThrow('Network request failed');
+    expect((await f(`${PROXY}/auth/v1/token?grant_type=id_token`)).status).toBe(429);
+    expect(calls).toHaveLength(2);
   });
 });

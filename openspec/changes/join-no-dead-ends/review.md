@@ -34,3 +34,15 @@ A fresh helper, 26 Dec 2026, read the whole change and ran 93 small test files. 
 | 4 | C | the offline line can go while the server is still out of reach | NO. The next tap says the reason again |
 | 5 | C | "Not your gym?" before the copy came skips "Welcome back" | NO, on purpose; it stands in tasks.md |
 | 6 | C | the icon offer waits a moment again at each return to a tab (iPhone) | NO. Nobody sees it |
+
+# Second code review: the slow sign-in
+
+A fresh helper, 26 Dec 2026, read the weak-signal repairs. No grade A.
+
+| # | Grade | Finding | Answer |
+|---|---|---|---|
+| 1 | B | the end of 30 seconds stops at the headers of the answer; its text can still hang | YES. The clock goes on after the headers |
+| 2 | B | iPhone: the save of Apple's name in the middle of the sign-in had no end | YES, 10 seconds |
+| 3 | C | after an ended first try, Apple gives no name again | YES. The name is kept before the request |
+| 4 | C | the WhatsApp sign-in request had no end | YES, 30 seconds |
+| 5 | C | a returning member who answers the setup questions before the late sign-in: her new answers can replace the kept ones | Next release, a row of its own; it is older than this change |
