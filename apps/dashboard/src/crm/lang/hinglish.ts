@@ -550,6 +550,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Call later': 'Baad mein call karo',
   'Call {name} later': '{name} ko baad mein call karo',
   'Until that day, {name} is not on Today. The request stays in Enquiries.': 'Us din tak {name} Today par nahi dikhenge. Request Enquiries mein rahegi.',
+  'Pick a day after today.': 'Aaj ke baad ka din chuno.',
   '{name} is back on Today on {date}.': '{name} {date} ko Today par wapas dikhenge.',
   'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',

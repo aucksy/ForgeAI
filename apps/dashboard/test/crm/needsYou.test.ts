@@ -103,6 +103,10 @@ describe('Needs you', () => {
     expect(callLine(0)).toBeNull();
     expect(callLine(1)).toEqual({ kind: 'call-today', count: 1, text: '1 person to call today', to: '/enquiries', one: null });
     expect(callLine(2)!.text).toBe('2 people to call today');
+    // Everything that can wait for the desk, all at once: the people to call are never one of the items, so they add nothing.
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.map((i) => String(i.kind))).not.toContain('call-today');
+    expect(needsLines(items).map((l) => String(l.kind))).not.toContain('call-today');
   });
 
   it('plain words', () => {
