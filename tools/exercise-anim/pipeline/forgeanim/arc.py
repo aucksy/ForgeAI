@@ -41,6 +41,8 @@ def swing(a, b, u):
     o = {"at": [mix(a["at"][0], b["at"][0]), p[1] - k * math.sin(w), p[2] - k * math.cos(w)], "pivot": p, "pole": [mix(x, y) for x, y in zip(a["pole"], b["pole"])]}
     if "palm" in a:
         o["palm"] = mix(a["palm"], b["palm"])
+    if "roll" in a:   # a bent bar rolled in the hands, see lie()
+        o["roll"] = mix(a["roll"], b["roll"])
     if "rope" in a:   # a rope (pushdown): the ends go apart late in the way; the elbow (pivot x too) keeps its place although the hands leave their plane
         x, z = a["rope"], b["rope"]; s = u * u; h = x["x"] + (z["x"] - x["x"]) * s; e = lambda q: q["pivot"][0] - q["rope"]["x"]
         k = math.sqrt(mix(math.hypot(r[0], e(a)), math.hypot(r[1], e(b))) ** 2 - (p[0] - h) ** 2)
@@ -179,8 +181,12 @@ def ez_curl(p):
 
 
 def lie(q):
-    """which way the bends of an "ez_curl" rise in this pose (y, z): square to the line elbow - hand, like a dumbbell's handle turned inward"""
-    y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z); return [z / n, -y / n]
+    """which way the bends of an "ez_curl" rise in this pose (y, z): square to the line elbow - hand, like a dumbbell's handle turned inward.
+    "roll" (26 Dec 2026, close grip) = degrees the bar is rolled, so that the outer ends of the grips lean away from the elbow: forearms that point inward then keep straight wrists"""
+    y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z)
+    if q.get("roll"):
+        c, s = math.cos(math.radians(q["roll"])), math.sin(math.radians(q["roll"])); return [(c * z + s * y) / n, (s * z - c * y) / n]
+    return [z / n, -y / n]
 
 
 def pull_bar(p):
