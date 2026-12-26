@@ -14,3 +14,13 @@
 - An old run whose app is the same is never cancelled, also when all its parts must run again.
 - The red runs are not read again while the repair run goes or is red (GitHub gives 1,000 calls an hour).
 - A network fault or limit while reading: wait, start nothing. A log that is gone: the part runs again.
+
+## Impact map of task 1.11 (26 Dec 2026)
+| Place | What changes there | Still works |
+|---|---|---|
+| `scripts/ci/phone_gate.py` gate() in release-apk.yml (Android tag) | The base round may be a landing round | A round of a commit that is no ancestor counts nowhere; a red part stays red; what changed after the round runs again (`release_scope.py`) |
+| `scripts/ci/phone_gate.py --ios` before TestFlight | The whole iPhone run and the night trials of a landing count, also with the robot's key in the name | A run whose build failed or that was cancelled proves no green |
+| `scripts/ci/release_preflight.py` and `scripts/ci/release_ready.py` | They read the same verdict, so they ask for fewer runs | They start only what the verdict names |
+| Journeys (`judge_journeys`) | A journeys run on a land/ branch counts too | Each red one of the last 7 days needs its cause row, as on main |
+| `scripts/ci/nightly.py`, `scripts/ci/land.py` | none: they do not read this list | The night round on main goes on |
+| `scripts/ci/phone_gate.py` paperwork_heads (task 1.14) | A change of the check's own 4 files on top of a tested commit keeps that commit's runs | Any other script, test, workflow or app file between them drops them, as before; ci.yml must be green on the changed check itself (ci_ancestor keeps the stricter list) |
