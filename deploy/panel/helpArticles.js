@@ -51,18 +51,11 @@ export const ALL_HELP_ARTICLES = [
     text: 'Until you save changed gym timings, members still see the old times.',
   },
   {
-    // R-1201: its own article, because today-page has 118 of its 120 words.
-    id: 'pause-on-a-day-with-no-plan',
-    who: 'owner',
-    title: 'A pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved.',
-  },
-  {
-    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    // Two short rules in one article (R-1208), because their own pages have no words left: the pause rule (R-1201), and R-1201 part B (check-in-at-the-desk has all of its words).
     id: 'member-on-a-freeze',
     who: 'owner',
-    title: 'A member on a freeze',
-    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    title: 'A member on a freeze, and a pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.

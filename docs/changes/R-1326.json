@@ -20,6 +20,7 @@
     "apps/dashboard/test/crm/assistant/answer.test.ts",
     "apps/dashboard/e2e/desk-small-2b.spec.mjs",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "deploy/panel/helpArticles.js",
     "docs/changes/R-1326.json"
   ],
   "screens": [
@@ -40,16 +41,16 @@
       "evidence": "openspec/changes/answer-buttons-own-card/review.md: a fresh reader, 26 Dec 2026; two money finds, both repaired with a test"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "answer.test.ts (4 cases R-1326) and e2e/desk-small-2b.spec.mjs read buttons and cards that do not exist on the old code"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No screen changes. Two fresh readers, 26 Dec 2026 (review.md): the first found two money faults, the second found that the repairs are right; all small finds are repaired",
       "feel_findings": []
     },
     "G6_proven": {
