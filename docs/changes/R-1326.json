@@ -1,0 +1,66 @@
+{
+  "id": "R-1326",
+  "title": "\"Renew\" and \"Record a payment\" under an answer open their card at once",
+  "lane": "standard",
+  "family": "A button that asks the AI for something the panel knows",
+  "findings": [
+    "answer-buttons-own-card",
+    "FN-L19-panel-assistant-01"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST: plan, build and main code for every fix of the audit list. The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/conversation.ts",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/test/crm/assistant/answer.test.ts",
+    "apps/dashboard/e2e/desk-small-2b.spec.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1326.json"
+  ],
+  "screens": [
+    "AI Assistant"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/answer-buttons-own-card/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/answer-buttons-own-card/design.md; no screen changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/answer-buttons-own-card/review.md: a fresh reader, 26 Dec 2026; two money finds, both repaired with a test"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

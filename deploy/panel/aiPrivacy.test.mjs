@@ -17,7 +17,7 @@ import { test } from 'node:test';
 
 import { guardAiRequest, hideForAi, personalDetailsIn, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { checkRequest, privateCells, runChain } from './aiMatch.js';
-import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, handleAssist, readActions } from './assist.js';
+import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, handleAssist, readActions, trialOwnerRow, trialRow } from './assist.js';
 import { answerFor } from './help.js';
 import { clearEnglishMemo, rewrite } from '../hq/english.js';
 import { sqliteD1 } from './sqliteD1.mjs';
@@ -220,11 +220,11 @@ const NOW = new Date('2026-11-12T06:00:00Z');
 const OWNER = 'owner-key-1234567890abcd';
 
 /** A fake network: the gym server says OWNER is an owner of `gym`, `paid` or not; Claude answers with `claude`. */
-function net({ paid = true, gym = 'gym-a', claude } = {}) {
+function net({ paid = true, gym = 'gym-a', phone, claude } = {}) {
   const sent = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
-    if (u.includes('/rest/v1/rpc/staff_me')) return Response.json({ gymId: gym, person: { role: 'owner' }, hasPeople: true });
+    if (u.includes('/rest/v1/rpc/staff_me')) return Response.json({ gymId: gym, person: { role: 'owner', ...(phone ? { staffId: `s-${gym}`, phone } : {}) }, hasPeople: true });
     if (u.includes('/rest/v1/rpc/owner_ai_status')) return Response.json({ ok: true, paid, trial: !paid });
     if (u.startsWith('https://api.anthropic.com')) {
       sent.push(init.body);
@@ -389,6 +389,42 @@ test(`P5 (A-03): one trial gym may use only ${TRIAL_GYM_SHARE * 100}% of the tri
   // HQ gave gym-a its own allowance: the share no longer applies.
   e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-a', 30, 10, 'x')").run();
   assert.equal((await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card }).fetchImpl })).status, 200);
+});
+
+test("P5 (R-1327): all trial gyms of one owner number share one part of the pot; another owner, a paying gym and HQ's own allowance are not held", async () => {
+  const over = Math.ceil(((TRIAL_CAP_USD * TRIAL_GYM_SHARE) / 0.1) * 1e6) + 1000; // input tokens just over the share
+  const card = [{ type: 'tool_use', id: 't1', name: 'how_to', input: { question: 'How do I add a member?' } }];
+  const e = { WEB: sqliteD1(), CLAUDE_ASSIST_KEY: 'sk-ant-test-1234567890', PHONE_CODE_SECRET: 'a-secret-only-for-this-test' };
+  const mine = '919800000001';
+  const go = (o) => handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card, ...o }).fetchImpl });
+  const rows = () => e.WEB.sqlite.prepare("SELECT month, calls, tokens_in FROM assist_usage WHERE month LIKE '%owner%'").all();
+  // Two gyms of one owner: both calls are added up in one row. The number itself is nowhere in the table.
+  assert.equal((await go({ gym: 'gym-1', phone: mine })).status, 200);
+  assert.equal((await go({ gym: 'gym-2', phone: `+${mine}` })).status, 200);
+  assert.equal(rows().length, 1);
+  assert.equal(rows()[0].calls, 2);
+  assert.equal(rows()[0].tokens_in, 200);
+  assert.equal(rows()[0].month, await trialOwnerRow(e, mine, '2026-11'));
+  assert.ok(rows()[0].month.startsWith(`${trialRow('2026-11')}-owner:`));
+  assert.equal(JSON.stringify(e.WEB.sqlite.prepare('SELECT * FROM assist_usage').all()).includes(mine.slice(2)), false);
+  // The owner's gyms together used the share: a third gym that asked nothing yet is held too.
+  e.WEB.sqlite.prepare("UPDATE assist_usage SET tokens_in = ? WHERE month LIKE '%owner%'").run(over);
+  const held = await go({ gym: 'gym-3', phone: mine });
+  assert.equal(held.status, 503);
+  assert.equal((await held.json()).reason, 'cap');
+  // Not held: another owner, an old owner key with no number, a paying gym of the same owner, a gym with HQ's own allowance.
+  assert.equal((await go({ gym: 'gym-4', phone: '919800000002' })).status, 200);
+  assert.equal((await go({ gym: 'gym-5' })).status, 200);
+  assert.equal(rows().length, 2); // only the other owner's row is new
+  assert.equal((await go({ gym: 'gym-6', phone: mine, paid: true })).status, 200);
+  e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-3', 30, 10, 'x')").run();
+  assert.equal((await go({ gym: 'gym-3', phone: mine })).status, 200);
+  assert.equal(rows().find((r) => r.calls === 2).tokens_in, over); // neither of the two was added to the owner's share
+  // Next month: free again under another coded number, and the rows of the old month are gone.
+  const next = await handleAssist(assistAsk('How do I add a member?'), e, { now: new Date('2026-12-01T06:00:00Z'), fetchImpl: net({ paid: false, claude: card, gym: 'gym-1', phone: mine }).fetchImpl });
+  assert.equal(next.status, 200);
+  assert.deepEqual(rows().map((r) => r.month), [await trialOwnerRow(e, mine, '2026-12')]);
+  assert.equal(e.WEB.sqlite.prepare("SELECT COUNT(*) AS n FROM assist_usage WHERE month = '2026-11:trial'").get().n, 1);
 });
 
 test('P5 (F10): every text field of every card is capped on the server, whatever the tool', () => {
