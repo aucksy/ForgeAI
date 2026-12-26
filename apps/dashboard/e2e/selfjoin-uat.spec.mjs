@@ -99,8 +99,6 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       asks.push(Date.now());
       if (wait === 'never') return undefined;
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
-      // The Worker gives the proof one time; after its 2 minutes the same question gets 'verified' with no proof.
-      if (state === 'verified, no proof') return json(200, { ok: true, state: 'verified' });
       if (state === 'verified') return json(200, { ok: true, state, proof: PROOF, expiresAt: Date.now() + proofMs });
       return json(200, { ok: true, state, expiresAt: Date.now() + 600000 });
     }
@@ -306,38 +304,29 @@ for (const { size, viewport } of [{ size: 'phone', viewport: { width: 360, heigh
 
 const HIS_PHONE = { width: 360, height: 800 };
 
-test('R-1325 page, phone: a slow good answer counts; the page never says "Time ran out" to a verified person', async ({ page }) => {
+test('R-1325 page, phone: a slow answer and a lost answer do not stop a verified person, and no red line comes', async ({ page }) => {
   await page.setViewportSize(HIS_PHONE);
-  // The first answer is the good one and takes 4 seconds on the way. The page asks every 2.5 seconds, so before R-1325 a
-  // second question went out, its answer ("verified", no proof left) came first, and the good answer was thrown away.
-  const { started, asks } = await servePage(page, GYM, { checks: ['verified', 'verified, no proof'], hold: [4000] });
+  // The first answer never comes back and the second takes 4 seconds. The page asks every 2.5 seconds, and the Worker gives
+  // the same proof to every question for 2 minutes (deploy/panel/phoneInbound.test.mjs), so the third one brings it.
+  const { started, asks } = await servePage(page, GYM, { checks: ['verified'], hold: ['never', 4000] });
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await page.locator('#first').fill('Ravi');
   await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#verify').click();
-  await see(page.locator('#checked'));
+  await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#checked-line')).toContainText('90000 77001');
   await expect(page.locator('#phone-err')).toBeHidden();
-  expect(started).toHaveLength(1);
-  expect(asks, 'one question at a time').toHaveLength(1);
+  expect(started, 'verified with one message').toHaveLength(1);
+  expect(asks.length).toBeGreaterThanOrEqual(2);
+  // The late answer arrives now: nothing changes on the page.
+  await page.waitForTimeout(3000);
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'r1325-slow-answer-verified-phone');
   await page.locator('input[name=gender][value=male]').check();
   await page.locator('#next1').click();
   await see(page.locator('#step2'));
-});
-
-test('R-1325 page, phone: an answer that never comes does not stop the page; it asks again and goes on', async ({ page }) => {
-  await page.setViewportSize(HIS_PHONE);
-  const { started, asks } = await servePage(page, GYM, { checks: ['waiting', 'verified'], hold: ['never'] });
-  await page.goto('https://app.mettleup.fit/m/QA0002');
-  await page.locator('#phone').fill('90000 77001');
-  await page.locator('#verify').click();
-  await expect(page.locator('#checked')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('#phone-err')).toBeHidden();
-  expect(started).toHaveLength(1);
-  expect(asks).toHaveLength(2);
-  expect(asks[1] - asks[0], 'the next question waits for the lost one, then goes').toBeGreaterThan(7000);
 });
 
 test('R-1325 page, phone: too many tries for one number says one hour or the desk, in both languages', async ({ page }) => {

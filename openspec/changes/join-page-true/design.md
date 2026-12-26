@@ -12,7 +12,7 @@ Who could misuse it: a person needs the id (a random UUID that only the page or 
 
 ## Page: `apps/dashboard/public/join-online.html`
 
-- `check()`: one question at a time. A question with no answer for 8 seconds is given up. An answer about an older id is thrown away.
+- `check()`: an answer about an older id is thrown away. Questions still go every 2.5 seconds, also when one gets no answer: a lost answer must not hold the page up. (First built with one question at a time; taken out: it made the wait longer after a lost answer, and the server part makes it needless.)
 - `V_TOO_MANY`: new words, English and Hindi. The panel says the same for the same limit.
 - `goStep(1)` and Next on step 1 draw the verify part again, so the tick follows the truth.
 - `render()`: no plan and no free trial shows the card "closed", and forgets the person, as for a paused gym (R-1226). A person who has already sent the form still sees "sent" (that test is before it).
@@ -21,6 +21,6 @@ Who could misuse it: a person needs the id (a random UUID that only the page or 
 
 | Risk | Answer |
 |---|---|
-| New page with the old server, or the old page with the new server | both work: the server only gives more, the page only asks less |
+| New page with the old server, or the old page with the new server | both work: the server only gives more, and the page asks as before |
 | The gym takes its last plan away while a person is on step 2 | as before: "NO_PLANS" beside the plans |
 | Way back | the panel version before; no data to repair |

@@ -14,8 +14,8 @@ The join page SHALL count a good verification also when its answer is slow or ge
 - **THEN** the page gets the same proof and shows the green tick
 
 #### Scenario: an answer never comes
-- **WHEN** a question gets no answer for 8 seconds
-- **THEN** the page asks again by itself
+- **WHEN** a question gets no answer
+- **THEN** the page asks again by itself 2.5 seconds later, and that answer counts
 
 #### Scenario: two questions at the same moment
 - **WHEN** the same verification is asked for two times at once

@@ -1159,19 +1159,15 @@
   });
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   function startPolling() { stopPolling(); timer = setInterval(check, 2500); check(); }
-  // R-1325: one question at a time. Two at once could bring the good answer second, after "Time ran out". A question that gets
-  // no answer for ASK_MS is given up, so the next one can go.
-  var asking = null, ASK_MS = 8000;
+  // Two questions can be on the way at once (a slow phone back from WhatsApp): the server gives both the same proof (R-1325).
   function check() {
     if (!S.wa) { stopPolling(); return; }
     if (S.wa.expiresAt <= Date.now()) { stopPolling(); S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); return; }
-    if (asking && asking.id === S.wa.id && Date.now() - asking.at < ASK_MS) return;
-    var mine = asking = { id: S.wa.id, at: Date.now() };
-    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(mine.id), { cache: 'no-store' })
+    var id = S.wa.id;
+    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(id), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (a) {
-        if (asking === mine) asking = null;
-        if (!S.wa || S.wa.id !== mine.id) return; // an answer about an older code
+        if (!S.wa || S.wa.id !== id) return; // R-1325: an answer about an older code
         var st = a && a.state;
         if (st === 'verified' && a.proof) {
           stopPolling();
@@ -1181,7 +1177,7 @@
           return;
         }
         if (st === 'expired' || st === 'too_many' || st === 'verified') {
-          // 'verified' without a proof: it was handed to another tab already, so this one starts again.
+          // 'verified' without a proof: it was given more than 2 minutes ago, so this one starts again.
           stopPolling(); S.wa = null; S.waState = ''; save(); drawVerify();
           say('phone-err', st === 'too_many' ? 'too_many' : 'expired');
           return;
@@ -1190,7 +1186,7 @@
         if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
         if (shown === 'waiting') unsay('phone-err'); else say('phone-err', shown, { phone: phoneWords(S.wa.phone) });
       })
-      .catch(function () { if (asking === mine) asking = null; /* quiet: the next tick asks again; a phone coming back from WhatsApp is often offline for a moment */ });
+      .catch(function () { /* quiet: the next tick asks again; a phone coming back from WhatsApp is often offline for a moment */ });
   }
   // Coming back from WhatsApp: ask at once, not at the next tick.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
