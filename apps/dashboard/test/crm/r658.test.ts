@@ -93,7 +93,7 @@ describe('the online join page (join-online.html) has the same phases', () => {
   it('slow: "still checking", never "waiting" next to "not got yet"; a computer gets the scan-again note; a wrong number hides the waiting line', () => {
     expect(page).toContain("ph === 'slow' ? 'waStillChecking' : 'waWaiting'");
     expect(page).toContain("t(noNet ? 'waNoNetBody' : onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')");
-    expect(page).toContain("show('wa-wait', S.waState === 'waiting');");
+    expect(page).toContain("show('wa-wait', S.waState === 'waiting' && !noNet);");
   });
 
   it('a new check starts at the send look again', () => {

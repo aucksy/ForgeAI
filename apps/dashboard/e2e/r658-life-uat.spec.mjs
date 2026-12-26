@@ -163,7 +163,7 @@ test('L2 offline while checking: no red error, after 20 seconds "no internet" (R
   await expect(page.locator('#wa-how strong')).toHaveText('Your phone has no internet right now');
   await expect(page.locator('#wa-how')).toContainText('When the internet is back, this page looks for your message by itself. If you sent the message, you do not need to send it again.');
   // Nothing below these words asks to send again.
-  for (const id of ['#wa-open', '#wa-manual', '#verify']) await expect(page.locator(id), id).toBeHidden();
+  for (const id of ['#wa-open', '#wa-manual', '#verify', '#wa-wait']) await expect(page.locator(id), id).toBeHidden();
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-4-offline-slow');
   // The internet is back: the page asks at once, and gives a message that leaves the phone only now 20 quiet seconds.

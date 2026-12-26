@@ -57,6 +57,7 @@
   .code { font-family:ui-monospace,Menlo,monospace; font-size:26px; font-weight:800; letter-spacing:4px; color:var(--link); }
   .copy { min-height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
   .become { margin:18px 0 0; text-align:center; font-size:15px; color:var(--ink2); }
+  .become .link { text-decoration:underline; } /* R-1328: a navy or black gym colour becomes grey here; the line says that it is a link */
   .video { display:flex; align-items:center; width:100%; min-height:64px; margin:20px 0 0; padding:10px 16px; border-radius:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); text-decoration:none; text-align:left; }
   .video svg { width:28px; height:28px; flex:0 0 auto; margin-right:14px; color:var(--link); } /* no flex gap: an old Chrome (under 84) has none */
   .video span { display:flex; flex-direction:column; min-width:0; }

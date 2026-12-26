@@ -888,7 +888,7 @@
       show('verify', !hideNow);
       show('wa-open', !hideNow);
       show('wa-manual', !hideNow);
-      show('wa-wait', S.waState === 'waiting');
+      show('wa-wait', S.waState === 'waiting' && !noNet); // R-1328: "no internet" says it; "still waiting" under it would be a second story
       $('wa-wait-line').textContent = t(ph === 'checking' ? 'waChecking' : ph === 'slow' ? 'waStillChecking' : 'waWaiting');
       var how = $('wa-how');
       how.textContent = '';

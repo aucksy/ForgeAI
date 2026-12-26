@@ -17,4 +17,6 @@ A fresh reader (no context) read the plan and the code on 26 Dec 2026. No find a
 | Tests | L2 passed without the new code; the dark test measured the wrong background | Both repaired |
 | Words | 5 lines | All repaired |
 
-Later (not in this change): why the person is on step 1 again after a reload; a TestFlight button in "Get the app"; the browser title of mettleup.fit still says "for Android phones"; before gym pages go live: the AI helper, the page description and a gym with only training packs.
+From the pictures (26 Dec): "Still waiting for your WhatsApp message" stood under "no internet": it hides now; "Become a member" has a line under it, because a navy or black gym colour becomes grey.
+
+Later (not in this change): with a black gym colour the first bar and the chosen gender are hard to see on the dark page; why the person is on step 1 again after a reload; a TestFlight button in "Get the app"; the browser title of mettleup.fit still says "for Android phones"; before gym pages go live: the AI helper, the page description and a gym with only training packs.
