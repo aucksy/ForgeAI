@@ -57,21 +57,21 @@
       "evidence": "One fresh reader with the code, 26 Dec 2026: 12 finds, all answered in the plan"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 3 more red before the repairs of the review, 20 of 20 green after (26 Dec 2026). Database part: the tests are written and have not run yet"
+      "done": true,
+      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 3 more red before the repairs of the review, 20 of 20 green after. Database part: supabase/tests/0210_paid_online_not_asked.sql, 45 checks; its first run on a database was green (whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026). It was not run on the old database, where the table and the two new functions do not exist"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026: the 0210 test 45 checks, 0132 test 82, security 11, HQ server 553 tests, gym server 777, panel 255 test files, 3 browser parts"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "OPEN until the cloud run is green. Fresh code review, 26 Dec 2026: 4 finds (1 should, 3 small, none on money or privacy), all repaired. No screen changes. Live order is a must: the database change first, then HQ",
+      "done": true,
+      "evidence": "Fresh code review, 26 Dec 2026: 4 finds (1 should, 3 small, none on money or privacy), all repaired, then the whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026. No screen changes. Live order is a must: the database change first, then HQ",
       "feel_findings": []
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "OPEN: proven in the cloud only. The live read (tasks 5.1 and 5.2) comes after his yes and the live steps. The app part (task 4.1) comes with a later app release"
     },
     "G7_delivered": {
       "done": false,

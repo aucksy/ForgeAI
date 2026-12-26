@@ -221,7 +221,7 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   What's new 0.81.0: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it.'
 
 ### Panel and server only (a deploy or a live step, NOT the phone release)
-- R-1312, built, no cloud run yet: the fee alert and the fee reminder count money that was paid online and has no receipt yet
+- R-1312, built, whole cloud run green (26 Dec), not live: the fee alert and the fee reminder count money that was paid online and has no receipt yet
   (online payments are switched off, so nobody is affected today). Live steps, each with his yes: database change 0210 (after
   0191; it does not need 0194 to 0209), then an HQ deploy.
 - NEXT PANEL + HQ DEPLOY (his "yes panel deploy", 15 Nov 2026; coordinator plan R-592 / R-594b; must be live before
