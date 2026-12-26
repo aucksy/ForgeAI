@@ -37,6 +37,13 @@ jobs:
         run: |
           bash ../../scripts/ci/install_playwright.sh
           npx playwright test e2e/r978-uat.spec.mjs e2e/import.spec.mjs --grep "a member under 18|J18" --retries=0 --repeat-each=3
+      - name: The gym delete page of HQ, 3 times each
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx playwright test e2e/hq-delete-uat.spec.mjs --retries=0 --repeat-each=3
+      - name: HQ server and HQ words
+        if: ${{ !cancelled() }}
+        run: node --test deploy/hq/hq.test.mjs apps/hq/test/logic.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
