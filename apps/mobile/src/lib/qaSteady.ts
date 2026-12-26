@@ -44,11 +44,14 @@ export async function armQaSteady(ask: QaSteadyAsk): Promise<boolean> {
   if (!steadyBuild()) return false;
   // Loaded here, not at the top: the grey shapes import this file, and they need no database.
   const { setMeta } = await import('@/db');
+  const { inOneStep } = await import('@/db/oneStep');
   const { enqueueWrite } = await import('@/db/writeQueue');
-  await enqueueWrite(async () => {
-    if (ask.slow !== undefined) await setMeta(QA_SLOW_READS_KEY, String(ask.slow));
-    if (ask.hang !== undefined) await setMeta(QA_START_HANG_KEY, ask.hang > 0 ? String(ask.hang) : '');
-  });
+  await enqueueWrite(() =>
+    inOneStep(async () => {
+      if (ask.slow !== undefined) await setMeta(QA_SLOW_READS_KEY, String(ask.slow));
+      if (ask.hang !== undefined) await setMeta(QA_START_HANG_KEY, ask.hang > 0 ? String(ask.hang) : '');
+    }),
+  );
   return true;
 }
 

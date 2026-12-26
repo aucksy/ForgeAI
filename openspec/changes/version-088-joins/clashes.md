@@ -43,3 +43,18 @@ apps/mobile/test/shop/findGymClaimNote.test.ts, apps/mobile/test/shop/gymAddedYo
 apps/mobile/test/shop/gymLinkOwed.test.ts, apps/mobile/test/shop/termsFirst.test.ts,
 docs/changes/R-1296.json, openspec/changes/found-member-gets-linked/specs/gym-link-kept/spec.md,
 openspec/changes/found-member-gets-linked/tasks.md, openspec/changes/join-one-journey/specs/join-start/spec.md
+
+## The second join: build/first-rows (R-1340 units and gym on a new phone, R-1341 a lost answer says so)
+
+52 files, 8 clashes, no real choice: each side changed other lines of the same place. "N" is this version, "F" is build/first-rows.
+
+| File | Side N | Side F | What stays |
+|---|---|---|---|
+| apps/mobile/src/cloud/copySync.ts (the look for changes) | an error is noted, and the write is one step | the phone notes that it met the saved profile, and keeps its own unit after the safety rule | N's form with F's lines in it |
+| apps/mobile/src/cloud/copySync.ts (the bring-back, two places) | a mark after the write; the note of the records is closed | the unit of the phone, the end of a profile-only read, the gym name | Both. The mark comes first, the gym name last |
+| apps/mobile/src/shop/findGymApi.ts | no answer has one form (null) | the time of the first lost answer, also for "slow" | F's lines with N's one form. A slow answer is null too, so its time is noted as F wants |
+| apps/mobile/test/onboarding/keptProof.test.ts | one more field in the reset | two more fields in the reset | All three |
+| apps/mobile/qa/ios-r950-not-on-list.yaml | the safe way through "Open in MettleUp?" | a link with a lost list answer | N's steps with F's link |
+| docs/system-map/features.json | card numbers and new facts | new facts in two rows | One row for each id, with the facts of both |
+| PROGRESS.md | its waiting lines | its two waiting lines | Both |
+| docs/qa/test-faults.jsonl, docs/TIME-LOST/time-lost-to-faulty-tests.md | the row TF-464 and later rows | the row TF-464 | N: the row stands one time |

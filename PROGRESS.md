@@ -43,6 +43,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   build/photo-addresses, not on main yet: progress, workout, exercise and profile photos stay in place when the iPhone
   gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
   What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
+- R-1340 (openspec/changes/new-phone-keeps-units-and-gym; Android and iPhone; first in the version after 0.87.0): on a new
+  phone the app keeps kg or lb, and the gym that the member is in now. Phone runs not done yet.
+  What's new draft: "When you sign in on a new phone, the app keeps your kg or lb."
+- R-1341 (openspec/changes/join-lost-answer-says-so; Android and iPhone): when the gym does not answer during the join, the
+  card says so and has a "Try again" button. Phone runs not done yet.
+  What's new draft: "When your gym does not answer during the join, the app says so and you can try again."
 - R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
   where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
   membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and

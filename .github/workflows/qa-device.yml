@@ -416,6 +416,15 @@ jobs:
           line=$("$sdk" --list_installed 2>/dev/null | grep -F "$img " | head -1 || true)
           echo "QA_IMAGE_LINE=$line" >> "$GITHUB_ENV"
 
+      # R-1287 (0.4): part uload counts how far a page moves in its films. The counting is proven on made films first.
+      - name: The film counter (part uload only)
+        id: steady
+        if: contains(format(' {0} ', matrix.only), ' uload ')
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow numpy imageio-ffmpeg || python3 -m pip install --quiet pillow numpy imageio-ffmpeg
+          python3 apps/mobile/qa/tools/test_steady.py
+          python3 apps/mobile/qa/tools/test_uload_film.py
+
       # R-1099 12a A1.3/A1.5 (task 1.6): in a try-out round the runner runs from a copy with the tried flows softened
       # (scripts/ci/tryout_soften.py); git keeps the flows as pushed. No second try and no start-state reset in a
       # round. The checkout is one commit deep, so main is fetched first for the merge base (as ci.yml's push range).
@@ -432,15 +441,6 @@ jobs:
             echo "QA_RETRY=0"
             echo "QA_NO_RESET=1"
           } >> "$GITHUB_ENV"
-
-      # R-1287 (0.4): part uload counts how far a page moves in its films. The counting is proven on made films first.
-      - name: The film counter (part uload only)
-        id: steady
-        if: contains(format(' {0} ', matrix.only), ' uload ')
-        run: |
-          python3 -m pip install --quiet --break-system-packages pillow numpy imageio-ffmpeg || python3 -m pip install --quiet pillow numpy imageio-ffmpeg
-          python3 apps/mobile/qa/tools/test_steady.py
-          python3 apps/mobile/qa/tools/test_uload_film.py
 
       - name: Run the workout QA on an emulator
         id: qa

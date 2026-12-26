@@ -152,10 +152,11 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
 # R-1132 (D-14): the line about a full phone. The link signs the stand-in member in and names the storage as the reason.
 - openLink: "mettleup://qa-backup?room=show"
-# in-view: the question of the iPhone itself, over the page
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-459: iOS can ask "Open in MettleUp?" many seconds after the link; the shared step answers it until the page shows.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: ".*Your phone.s storage is full, so your newest changes are not saved.*"
 # in-view: the first line under the title of the account card, at the top of the screen
 # removed-check: nothing is gone; this is a new look (R-1132), and iPhone reads the whole card as one text
 - extendedWaitUntil:

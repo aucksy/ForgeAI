@@ -4,7 +4,8 @@
 # Every join is a real one at that test gym. Only the desk's answer is made up (test builds: src/shop/membershipQa.ts):
 # mettleup://qa-plan?desk=sent|in|gone|noanswer|offline now, deskNext=... from the next start of the app.
 # Phone 1, from the welcome:
-#  1. The ask gets no answer, then no internet, each with its own words and "Try again"; then "Request sent to <gym>".
+#  1. R-1341: the gym's first list answer gets lost (list=lost): the reason, "Try again", and then the ask shows.
+#     The ask gets no answer, then no internet, each with its own words and "Try again"; then "Request sent to <gym>".
 #  2. The gym removed the join: "This phone is no longer joined to <gym>", "Join again" = the join form with her name.
 #  3. The gym removed it before she asks: the same card on the ask. "Skip for now" = the app, and the Gym tab says how to join.
 #  4. S18, the check-in poster: Join this gym, the desk adds her, and it ends at the check-in.
@@ -35,7 +36,7 @@ appId: com.mettleup.app
     visible: "^Get stronger every week$"
     timeout: 60000
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
-- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${TCODE}&desk=noanswer"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${TCODE}&desk=noanswer&list=lost"
 - openLink: "mettleup://j/${TCODE}"
 # in-view: the title at the top, as the gym's name arrives
 - extendedWaitUntil:
@@ -58,6 +59,25 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your number is not on the list$"
     timeout: 45000
+# R-1341: the list answer is lost one time.
+# in-view: the line sits on the short card, above its button
+- extendedWaitUntil:
+    visible: "^The gym did not answer[.] Wait a moment, then tap “Try again”[.]$"
+    timeout: 20000
+- assertNotVisible:
+    id: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Ask at the front desk[.]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-again"
+- takeScreenshot: rel-r1131c-00-list-no-answer
+# in-view: the button that the step before the picture brought into view
+- tapOn:
+    id: "verify-membership-try-again"
 - runFlow:
     file: sub-see-id.yaml
     env:

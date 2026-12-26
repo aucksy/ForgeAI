@@ -92,7 +92,9 @@ export async function finishWelcomeBack(opts: { gymName?: string } = {}): Promis
       (await import('./connectGym')).takeWelcomeDone();
     }
     await setMeta(WELCOME_BACK_KEY, '');
-    const again = await bringBackCopy();
+    // R-1340: a test build may hold a made-up saved profile (qaGoogle.ts); everywhere else this is null.
+    const made = (await import('@/cloud/qaGoogle')).keptQaItem();
+    const again = made ? await bringBackCopy(Date.now, [made]) : await bringBackCopy();
     await setMeta(MERGE_PENDING_KEY, again.ok ? '' : '1');
     return true;
   } catch (e) {

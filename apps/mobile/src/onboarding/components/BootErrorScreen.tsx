@@ -88,7 +88,7 @@ export function BootErrorScreen({ slow = false }: { slow?: boolean }) {
 
         <View style={{ marginTop: space.lg, gap: space.sm }}>
           <PrimaryButton label="Try again" loading={retrying} onPress={() => void onRetry()} testID="boot-error-screen-try-again" />
-          {slow ? null : <GhostButton label={saving ? 'Preparing your file…' : 'Save my data file'} onPress={() => void onSave()} />}
+          {slow ? null : <GhostButton label={saving ? 'Preparing your file…' : 'Save my data file'} onPress={() => void onSave()} testID="boot-error-screen-save-file" />}
         </View>
         {saveNote ? <Text style={{ ...muted, marginTop: space.sm, lineHeight: 18 }}>{saveNote}</Text> : null}
 

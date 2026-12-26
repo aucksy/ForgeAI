@@ -568,7 +568,7 @@ export default function WorkoutScreen() {
             </UpNextCard>
           ) : null}
           {/* Packet B: the one destructive style — a red link that asks first. */}
-          {view.upNext === 'card' && card.discard ? <DangerLink label={card.discard.label} onPress={onDiscard} disabled={settling} /> : null}
+          {view.upNext === 'card' && card.discard ? <DangerLink label={card.discard.label} onPress={onDiscard} disabled={settling} testID="up-next-discard" /> : null}
 
           {/* Launch audit 3 Nov 2026: no account and no backup, from the 3rd workout: "only on this phone".
               Owner, 4 Nov 2026: below "Up next", so the next workout comes first. */}

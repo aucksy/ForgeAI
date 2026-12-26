@@ -3315,7 +3315,7 @@ part_u1140() {
     uat_flow uatr1140b uat-r1140-terms-first.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e TCODE2="$BCODE" -e TGYM2="$BGYM" || rc=1
     # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case.
     local s
-    for s in back fail other noname; do
+    for s in back fail other noname pounds; do
       status=0
       uat_flow "uatr1298$s" uat-join-signin-order.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP="$s" || rc=1
     done

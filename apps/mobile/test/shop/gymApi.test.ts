@@ -22,7 +22,7 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 
-import { apiAskDesk, apiClaimPhone, apiDeskRead, apiRelink, apiRelinkRead } from '@/shop/gymApi';
+import { apiAskDesk, apiClaimPhone, apiDeskRead, apiNotOnList, apiRelink, apiRelinkRead } from '@/shop/gymApi';
 import { classifyRpcError } from '@/shop/gym';
 import { membershipFromRow, membershipToRow } from '@/shop/membership';
 
@@ -107,6 +107,26 @@ describe('apiAskDesk: each answer of member_ask_desk', () => {
   it('negative: NO_GYM, a server error or an unreadable answer is OTHER (never "sent")', async () => {
     h.answers.push(ok({ error: 'NO_GYM' }), broken, ok({ ok: true }), ok(null));
     for (let i = 0; i < 4; i++) expect(await apiAskDesk('key-a')).toEqual({ ok: false, problem: 'OTHER' });
+  });
+});
+
+describe('R-1341: apiNotOnList says the true reason', () => {
+  const ask = (): Promise<unknown> => apiNotOnList('key-a', 'proof-a', true);
+  it('no server was reached: OFFLINE', async () => {
+    h.answers.push(lost);
+    expect(await ask()).toEqual({ ok: false, problem: 'OFFLINE' });
+  });
+  it('a slow server is never "offline": NO_ANSWER', async () => {
+    h.answers.push(statementTimeout, stopped);
+    for (let i = 0; i < 2; i++) expect(await ask()).toEqual({ ok: false, problem: 'NO_ANSWER' });
+  });
+  it('the gym removed this join: GONE', async () => {
+    h.answers.push(removed);
+    expect(await ask()).toEqual({ ok: false, problem: 'GONE' });
+  });
+  it('the refusals stay, and each other fault is OTHER', async () => {
+    h.answers.push(ok({ error: 'CLAIMABLE' }), ok({ error: 'BAD_PROOF' }), broken, ok(null));
+    for (const problem of ['CLAIMABLE', 'BAD_PROOF', 'OTHER', 'OTHER']) expect(await ask()).toEqual({ ok: false, problem });
   });
 });
 

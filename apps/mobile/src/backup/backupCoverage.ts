@@ -40,6 +40,14 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
+  // R-1340: how this phone and the saved profile agree on kg or lb and the gym name. The unit itself is in the backup.
+  unit_picked: 'R-1340: this phone keeps its own unit (this phone only)',
+  unit_waiting: 'R-1340: the unit of the saved profile, taken at the next start (this phone only)',
+  unit_sent: 'R-1340: the saved profile knows the unit of this phone (this phone only)',
+  gym_name_from_copy: 'R-1340: the gym name that came from the saved profile, not typed here (this phone only)',
+  gym_link_of_other: 'R-1340: the gym link that an earlier account made on this phone (this phone only)',
+  gym_link_at_sign_out: 'R-1340: the gym link that was here at the sign-out (this phone only)',
+  profile_met: 'R-1340: the saved profile was on this phone before (this phone only)',
   // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
   last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',
   // R-1057 (D33/D34): welcome-back mode in progress; the saved profile itself comes from the account copy.

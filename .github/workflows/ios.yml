@@ -2526,16 +2526,7 @@ jobs:
           for t in test_steady test_uload_film test_uload_ios; do
             python3 "$QA/tools/$t.py" > "$OUT/uload-$t.log" 2>&1 || { tail -30 "$OUT/uload-$t.log"; echo "::error::$t failed: nothing was filmed"; exit 1; }
           done
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           . "$RUNNER_TEMP/save_tree.sh"
           set +e
           code=""
@@ -2770,7 +2761,7 @@ jobs:
           wait_trust "$UDID"
           bad=0
           # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case (STEP).
-          for c in ios-r1140-link-late ios-r1140-terms-first ios-join-signin-order:back ios-join-signin-order:fail ios-join-signin-order:other ios-join-signin-order:noname; do
+          for c in ios-r1140-link-late ios-r1140-terms-first ios-join-signin-order:back ios-join-signin-order:fail ios-join-signin-order:other ios-join-signin-order:noname ios-join-signin-order:pounds; do
             f=${c%%:*}; step=${c#*:}; n=${c/:/-}
             maestro --device "$UDID" test -e STEP="$step" -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
               "$GITHUB_WORKSPACE/apps/mobile/qa/$f.yaml" \

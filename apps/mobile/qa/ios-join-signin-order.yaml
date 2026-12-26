@@ -7,6 +7,9 @@
 #              goes on to the setup questions (before: the questions came with no way to choose).
 #  STEP=noname a sign-in that gives no name, then "Verify later": the name is asked, and nothing says "You joined"
 #              (before: "You joined . We could not finish setting up the app").
+#  STEP=pounds R-1340: a returning member who uses pounds and was in another gym. She goes on with "Verify later" and
+#              then joins this gym: Units says "lb, miles" (before: kg). The gym name of her account shows on no page here:
+#              unitsAndGymComeBack.test.ts proves it.
 # Run by ios.yml, name ios-r1140, with a fresh online test gym (CODE / TGYM).
 # Pictures ios-r1298-*. No server is asked but the gym's name for its code. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -28,6 +31,17 @@ appId: com.mettleup.app
     commands:
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back"
       # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+      # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+      - runFlow: ios-sub-open-prompt-quiet.yaml
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
+- runFlow:
+    when:
+      true: ${STEP == 'pounds'}
+    commands:
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back&units=lb&gym=QA%20Old%20Gym"
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
@@ -100,6 +114,40 @@ appId: com.mettleup.app
           timeout: 30000
       - assertVisible: "^Your 12 workouts are back on this phone[.].*"
       - takeScreenshot: ios-r1298-01-welcome-back
+- runFlow:
+    when:
+      true: ${STEP == 'pounds'}
+    commands:
+      # in-view: the title at the top of the page that comes after the sign-in
+      - extendedWaitUntil:
+          visible: "^Welcome back, Priya$"
+          timeout: 30000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - tapOn:
+          id: "join-quiet-later"
+      # in-view: the tab bar at the bottom of the app that opens
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      # The gym's link on a phone that is set up, then the join with the made-up WhatsApp answer.
+      - runFlow:
+          file: ios-sub-join-gym.yaml
+          env:
+            CODE: "${CODE}"
+      # The page by its own address: the Back button of the iPhone is not Maestro's "back".
+      - openLink: "mettleup://settings/units"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^lb, miles$"
+      # in-view: the one card of the page
+      - assertVisible:
+          text: "^lb, miles$"
+          selected: true
+      - takeScreenshot: ios-r1298-06-pounds
 - runFlow:
     when:
       true: ${STEP == 'fail'}
