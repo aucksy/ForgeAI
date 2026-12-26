@@ -9,6 +9,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { useGymShop } from './gymStore';
 import { AGREED_KEY, agreementKept, agreementRecord, TERMS_AGREED_VERSION } from './joinTerms';
 import { applyJoinSharing, type SharingChoice } from './joinSharing';
+import { termsPageCount, termsPageOpening } from './termsFirst';
 import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
 import type { GymLink } from './types';
 
@@ -91,6 +92,7 @@ let sheetsShowing = 0;
 /** The sheet tells us it is on screen (true on mount, false on unmount). */
 export function termsSheetShown(on: boolean): void {
   sheetsShowing = Math.max(0, sheetsShowing + (on ? 1 : -1));
+  termsPageCount(sheetsShowing);
 }
 
 /** The root layout's start-up sheets (under-18, then terms): true once per app open, for the caller to run them. */
@@ -209,6 +211,7 @@ async function runTermsCheck(): Promise<void> {
     }
     const { router } = await import('expo-router');
     console.warn('[terms] opening the terms sheet');
+    termsPageOpening();
     router.push('/terms-changed');
   } catch (e) {
     // The pause stays on (the safe side); the next open asks again.

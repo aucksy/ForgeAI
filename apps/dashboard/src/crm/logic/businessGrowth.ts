@@ -37,6 +37,7 @@ import type { Member, Membership, Payment, Visit } from '../types';
 import { paymentsInRange } from './collections';
 import { addDays, addMonths, dateISOFromEpoch, diffDays, endOfMonth, formatDay, isValidDateISO, partsOf, startOfMonth, type DateISO } from './dates';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from './money';
+import { takenHere } from './payments';
 import { gymTerms } from './pt';
 import type { CsvValue } from './csv';
 
@@ -258,7 +259,8 @@ export function monthRow(s: GrowthSnapshot, terms: ReadonlyMap<string, readonly 
     settled: complete && addDays(last, RENEW_GRACE_DAYS) < today,
     phase,
     // paymentsInRange keeps voided rows (collectionSummary drops them itself), so they are dropped here.
-    moneyP: sumPaise(paymentsInRange(s.payments, { from, to }).filter((p) => !p.voided).map((p) => p.amountP)),
+    // R-1065: imported receipts are the gym's money from before MettleUp, so they count only in those months.
+    moneyP: sumPaise(paymentsInRange(s.payments, { from, to }).filter((p) => (phase === 'before' ? !p.voided : takenHere(p))).map((p) => p.amountP)),
     active,
     joined: s.members.filter((m) => m.joinedOn >= from && m.joinedOn <= to).length,
     renewed: ends.renewed,

@@ -160,6 +160,8 @@ export interface ImportTermsResult {
   payments: number;
   /** Already in the gym (same member, plan, start and end) or the member was not found. */
   skipped: number;
+  /** R-1065: members with a new plan the owner's answer applies to (left out when none). Read only by the preview. */
+  priceOnlyMemberIds?: string[];
   /**
    * R-1207 line 4: archived members who got a new plan that ends today or later; `startsOn` = the first day of the latest
    * of these plans. Left out when there is nobody.

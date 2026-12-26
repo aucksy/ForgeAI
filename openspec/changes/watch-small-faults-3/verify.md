@@ -76,3 +76,6 @@ The build before it, 51756768823, was red for an old test (TF-401), no app fault
 | 28 | V16 one empty answer | WatchLayoutTest `oneEmptyAnswerIsNotEnough` | PASS |
 | 29 | still works: the link to the phone | WatchLinkTest `goneAfterTwoEmptyAnswers`, `oneEmptyAnswerIsNotARemovedPhoneApp`, `aCheckSawThePhoneApp`; WatchScreensRenderTest: `phoneNotConnected` (picture 12), `phoneAppMissing` | PASS |
 | 30 | V20 The phone changes from kilos to pounds while a weight was turned on the watch | WatchR689Test `anotherUnitOnThePhoneTakesThePhonesWeight` (kilos to pounds and pounds to kilos, and a row with no weight); SetSenderTest `aChangeToPoundsDuringTheQuestionNeverMakesPoundsOfKilos` (the set on its way, and "Not saved") | PASS |
+
+## The landing
+On main since 26 Dec 2026, 09:54 (9d3bb1607): ci 51879473041 green; Android phone parts br, inv, invf, uatc green on both phones (51879569360, 51879571183); the other Android parts and the iPhone tests were kept from earlier runs of this landing (51852235823, 51852237836 on bafd26af6).

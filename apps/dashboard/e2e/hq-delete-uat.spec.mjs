@@ -4,7 +4,8 @@
 //
 //  1. The gym is deleted and rows are left in the web database: the words say so; after the page loads again, the card
 //     "Not finished" and "Finish the delete" end it.
-//  2. The web database cannot be looked at: the page says so, and the request itself still stands there.
+//  2. (R-1323) "Cancel" sends nothing, a wrong code is refused, and after the delete no button is left on the card.
+//  3. The web database cannot be looked at: the page says so, and the request itself still stands there.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
@@ -75,6 +76,40 @@ test.use({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
 
 const card = (page) => page.locator('.card').filter({ has: page.locator('ol.steps') });
 const press = (page) => card(page).getByRole('button', { name: 'Delete the gym for ever' });
+
+test('R-1323 HQ deletes a gym: "Cancel" sends nothing, a wrong code is refused, and after the delete no button is left', async ({ page }) => {
+  const posted = await openDeletes(page, { requests: [REQUEST], webLeft: [] }, [[400, { error: 'WRONG_CODE' }], [200, DELETED]]);
+  await see(press(page));
+  await shot(page, '01-ready');
+
+  let asked = '';
+  page.once('dialog', (d) => {
+    asked = d.message();
+    void d.dismiss();
+  });
+  await press(page).click();
+  expect(asked).toBe('Delete Test Fitness for ever? Every member, receipt and record of this gym is erased. This cannot be undone.');
+  expect(posted).toEqual([]);
+
+  page.on('dialog', (d) => void d.accept());
+  await card(page).getByPlaceholder('Type the gym code').fill('TEST99');
+  await press(page).click();
+  await see(card(page).getByRole('alert'));
+  await expect(card(page).getByRole('alert')).toHaveText('That is not this gym’s code. Nothing was deleted.');
+  await expect(press(page)).toBeEnabled();
+  await see(card(page).getByRole('button', { name: 'Cancel the request' }));
+  await shot(page, '02-wrong-code');
+
+  await card(page).getByPlaceholder('Type the gym code').fill('TEST01');
+  await press(page).click();
+  await see(card(page).getByText('Deleted Test Fitness. Checked 62 tables: nothing left. Pictures removed: 3. Kept for tax: 2 payment records (2 paid). Now tell the gym it is done.'));
+  await see(card(page).getByText('Deleted \u2713', { exact: true }));
+  await expect(card(page).getByRole('button')).toHaveCount(0);
+  await expect(card(page).getByRole('textbox')).toHaveCount(0);
+  await shot(page, '03-deleted');
+  const path = '/api/delete-requests/delete-gym';
+  expect(posted).toEqual([[path, { requestId: REQUEST.requestId, typedCode: 'TEST99' }], [path, { requestId: REQUEST.requestId, typedCode: 'TEST01' }]]);
+});
 
 test('R-1254 HQ deletes a gym: rows are left in the web database; the page loads again, and "Finish the delete" ends it', async ({ page }) => {
   const posted = await openDeletes(page, { requests: [REQUEST], webLeft: [] }, [[200, { ...DELETED, webLeft: true }]]);

@@ -6,6 +6,7 @@
  *  - 'help-rating': a "Did this solve it?" tap (lib/feedback.ts).
  *  - 'records-rebuild': records worked out again after a restore, an import Undo or a cloud bring-back
  *    (tracker/services/prRebuild.ts); given up (logged) after 8 tries.
+ *  - 'gym-link': a gym link that got no clear answer (R-1140, shop/gymLinkOwed.ts). It is tried only while the app is open.
  *
  * startOutbox (root layout, once the database is open): tries every waiting item at start, when the app comes
  * back to the front and when the internet comes back (each skips the long waits, never within 30 s of the last
@@ -18,7 +19,7 @@ import { drainOutbox, onOutboxKept, readOutbox, registerOutboxSender } from './o
 
 let registered = false;
 /** The kinds registered below. */
-const SENT_KINDS: readonly string[] = ['health-delete', 'help-rating', 'records-rebuild'];
+const SENT_KINDS: readonly string[] = ['health-delete', 'help-rating', 'records-rebuild', 'gym-link'];
 
 /** Every kind and its sender. Safe to call more than once (the background job calls it too). */
 export function registerOutboxSenders(): void {
@@ -27,6 +28,7 @@ export function registerOutboxSenders(): void {
   registerOutboxSender('health-delete', async (data) => (await import('@/tracker/phone/healthConnect')).sendHealthRemovals(data));
   registerOutboxSender('help-rating', async (data) => (await import('./feedback')).sendHelpRating(data));
   registerOutboxSender('records-rebuild', async (data) => (await import('@/tracker/services/prRebuild')).sendRecordsRebuild(data), { maxTries: 8 });
+  registerOutboxSender('gym-link', async (data) => (await import('@/shop/gymLinkOwed')).sendGymLink(data));
 }
 
 /** The timer to the next due item while the app is open (at least 30 s, at most an hour away). */

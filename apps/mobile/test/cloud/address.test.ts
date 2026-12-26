@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FALLBACK_MS, HANG_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
+import { endsSignIn, FALLBACK_MS, HANG_MS, NAME_LIMIT_MS, SIGN_IN_LIMIT_MS, resetAddressSwitch, routedFetch, sessionKey, STAMP, usingDirect, viaOurAddress } from '@/cloud/address';
 
 const DIRECT = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 const PROXY = 'https://forgeai.aakashpahuja.in/sb';
@@ -82,5 +82,105 @@ describe('R-55: the block-proof server address (member app)', () => {
     expect(viaOurAddress('https://example.com/p.jpg', DIRECT, PROXY)).toBe('https://example.com/p.jpg');
     expect(viaOurAddress(null, DIRECT, PROXY)).toBeNull();
     expect(viaOurAddress(logo, DIRECT, '')).toBe(logo); // no address of ours in this build: as saved
+  });
+});
+
+describe('R-1298: the sign-in request has an end', () => {
+  afterEach(() => vi.useRealTimers());
+  const TOKEN = `${PROXY}/auth/v1/token?grant_type=id_token`;
+  /** A server that never answers; only its cancel ends it. */
+  const never = (input: unknown, init?: RequestInit) =>
+    new Promise<Response>((_, no) => {
+      init?.signal?.addEventListener('abort', () => no(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+    });
+
+  it('no answer in 30 seconds: the request ends, so "Try again" can start a new one', async () => {
+    vi.useFakeTimers();
+    let ended = '';
+    void endsSignIn(never as unknown as typeof fetch)(TOKEN, { method: 'POST' }).then(
+      () => { ended = 'answer'; },
+      (e: Error) => { ended = e.name; },
+    );
+    await vi.advanceTimersByTimeAsync(SIGN_IN_LIMIT_MS - 1);
+    expect(ended).toBe('');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ended).toBe('AbortError');
+  });
+
+  it('the answer came but its text hangs: it ends too, also for the WhatsApp sign-in; the name of Apple ends sooner', async () => {
+    vi.useFakeTimers();
+    let signal: AbortSignal | null | undefined;
+    const base = (async (_: unknown, init?: RequestInit) => {
+      signal = init?.signal;
+      return served('half');
+    }) as unknown as typeof fetch;
+    for (const [url, method, ms] of [[TOKEN, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/verify`, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/user`, 'PUT', NAME_LIMIT_MS]] as const) {
+      await endsSignIn(base)(url, { method });
+      vi.advanceTimersByTime(ms - 1);
+      expect(signal?.aborted).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(signal?.aborted).toBe(true);
+    }
+  });
+
+  it('negative: every other request is passed on as it is, and a quick answer is handed back', async () => {
+    const seen: (AbortSignal | null | undefined)[] = [];
+    const base = (async (_: unknown, init?: RequestInit) => {
+      seen.push(init?.signal);
+      return served('ok');
+    }) as unknown as typeof fetch;
+    await endsSignIn(base)(`${PROXY}/rest/v1/rpc/member_check_in`, { method: 'POST' });
+    await endsSignIn(base)(`${PROXY}/auth/v1/token?grant_type=refresh_token`, { method: 'POST' });
+    await endsSignIn(base)(`${PROXY}/auth/v1/user`, { method: 'GET' });
+    expect(seen).toEqual([undefined, undefined, undefined]);
+    expect(await (await endsSignIn(base)(TOKEN, { method: 'POST' })).text()).toBe('ok');
+  });
+});
+
+describe('R-1298: a busy answer to a sign-in gets one second try', () => {
+  beforeEach(() => resetAddressSwitch());
+  const run = async (path: string, second: () => Promise<Response>, status = 429) => {
+    const calls: string[] = [];
+    const base = (async (input: unknown) => {
+      calls.push(String(input));
+      return String(input).startsWith(PROXY) ? served('busy', status) : second();
+    }) as unknown as typeof fetch;
+    const res = await routedFetch(PROXY, DIRECT, base, () => 1_000)(`${PROXY}${path}`, { method: 'POST', body: '{}' });
+    return { calls, status: res.status, direct: usingDirect(1_000) };
+  };
+  const ok = async () => new Response('{}', { status: 200 });
+
+  it('the second try goes to the own address of Supabase, one time, and its answer counts', async () => {
+    const r = await run('/auth/v1/token?grant_type=id_token', ok);
+    expect(r.calls).toEqual([`${PROXY}/auth/v1/token?grant_type=id_token`, `${DIRECT}/auth/v1/token?grant_type=id_token`]);
+    expect(r.status).toBe(200);
+    expect(r.direct).toBe(false); // our address works: it stays in use
+  });
+
+  it('no answer there: the first answer stands', async () => {
+    const r = await run('/auth/v1/token?grant_type=refresh_token', async () => {
+      throw new TypeError('Network request failed');
+    });
+    expect(r.calls).toHaveLength(2);
+    expect(r.status).toBe(429);
+  });
+
+  it('negative: a wrong sign-in, and every request that is no sign-in, is never sent again', async () => {
+    expect((await run('/auth/v1/token?grant_type=id_token', ok, 400)).calls).toHaveLength(1);
+    expect((await run('/auth/v1/token?grant_type=id_token', ok, 200)).calls).toHaveLength(1);
+    expect((await run('/rest/v1/rpc/member_check_in', ok)).calls).toHaveLength(1);
+  });
+
+  it('negative: the direct address is in use already: a busy answer there is handed back', async () => {
+    const calls: string[] = [];
+    const base = (async (input: unknown) => {
+      calls.push(String(input));
+      if (String(input).startsWith(PROXY)) throw new TypeError('Network request failed');
+      return new Response('busy', { status: 429 });
+    }) as unknown as typeof fetch;
+    const f = routedFetch(PROXY, DIRECT, base, () => 1_000);
+    await expect(f(`${PROXY}/auth/v1/token?grant_type=id_token`)).rejects.toThrow('Network request failed');
+    expect((await f(`${PROXY}/auth/v1/token?grant_type=id_token`)).status).toBe(429);
+    expect(calls).toHaveLength(2);
   });
 });

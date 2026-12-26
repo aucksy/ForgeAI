@@ -1,0 +1,138 @@
+{
+  "id": "R-1298",
+  "title": "The join never shows a wrong step, a wrong reason or a page with no way on",
+  "lane": "full",
+  "family": "a join page that waits, says or offers the wrong thing when the answer is slow, late or different",
+  "findings": [
+    "join table of the main manager's list, 26 Dec 2026: F370 (setup starts before the answer), F475 (No internet for a slow server), B13 (the line stays), find-my-gym proof and wait, ended code",
+    "join-fresh-hunt-1 J1, J3, J4, J5 and join-fresh-hunt-2 K1, K2, K3, K5 (fresh readers, 26 Dec 2026)"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1298.json",
+    "openspec/changes/join-no-dead-ends/*",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-join-signin-order.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-join-signin-order.yaml",
+    "apps/mobile/qa/uat-verify-tap-answers.yaml",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/cloud/qaGoogle.ts",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/joinQuiet.ts",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/PosterScanner.tsx",
+    "apps/mobile/src/shop/ScanPosterScreen.tsx",
+    "apps/mobile/src/shop/VerifiedNoteCard.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/checkEnded.ts",
+    "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/findGymCheck.ts",
+    "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/src/shop/gymActions.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/shop/offlineLine.ts",
+    "apps/mobile/src/shop/useBackOnline.ts",
+    "apps/mobile/src/shop/verifiedNote.ts",
+    "apps/mobile/test/onboarding/joinBeforeRelease.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/test/onboarding/r917Build.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/mobile/test/shop/gymApi.test.ts",
+    "apps/mobile/test/shop/gymIconOffer.test.ts",
+    "apps/mobile/test/shop/joinFindGymAgain.test.ts",
+    "apps/mobile/test/shop/joinTrueWords.test.ts",
+    "apps/mobile/test/shop/r1055ComeBack.test.ts",
+    "apps/mobile/test/shop/r782VerifyPrompt.test.ts",
+    "apps/mobile/test/shop/verifiedNote.test.ts",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/cloud/accountMeta.ts",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeGymCode.tsx",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/test/onboarding/reviewFixNumberCheckAndDownCount.test.ts",
+    "openspec/changes/join-one-journey/specs/join-start/spec.md",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_tryout_ios.py",
+    "apps/mobile/test/onboarding/onboardingNight.test.ts",
+    "apps/mobile/test/onboarding/welcomeHero.test.ts"
+  ],
+  "screens": [
+    "Welcome: sign-in page (Google, Apple)",
+    "Welcome: Join your gym (new button Continue without a gym)",
+    "Join form and verify page",
+    "Find my gym: form and waiting page",
+    "Scanner: camera card for a person with no gym",
+    "Card after the verify: shared number"
+  ],
+  "neighbour_screens": [
+    "Welcome: phone number form",
+    "Switch gym page",
+    "Check-in",
+    "Workout summary (gym icon offer)",
+    "Gym messages"
+  ],
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "all repairs are in shared TypeScript; the camera card and the sign-in order are walked on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Each repair covers its family: the offline line on all five join pages; a slow server on search, verify start, number sign-in, gym pages, check-in and gym messages; an ended code on every page with the waiting part; words that name a button that is not there, in Find my gym and number sign-in. Not changed, with the reason in tasks.md: five calls that steer retries or have own words"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-no-dead-ends/design.md. No new page or card. One new button in the present style: Continue without a gym; one second button on the scanner's camera card: Type a gym code"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "fresh goldfish-critic, 26 Dec 2026: 15 findings, 2 grade A; 11 repaired (one in part), 4 answered with the reason in openspec/changes/join-no-dead-ends/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "joinBeforeRelease 23, joinFindGymAgain 34, joinTrueWords 13, verifiedNote 14, gymIconOffer 14: the new cases are red on the old code and green now, in the small runner; the cloud check runs them with the real one"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review, 26 Dec 2026: 6 findings, 1 grade A (an old test), 3 repaired, 3 answered; review.md. The pictures are read after the try-out",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

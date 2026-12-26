@@ -360,7 +360,7 @@ test('R-1325 page, phone: when the proof has ended, the green tick goes and the 
   await aboutYou(page);
   await page.waitForTimeout(9000);
   await page.locator('#next1').click();
-  await expect(page.locator('#phone-err')).toHaveText('Please verify your number with WhatsApp again.');
+  await expect(page.locator('#phone-err')).toHaveText('Your verification has expired. Please verify your number with WhatsApp again.');
   await expect(page.locator('#checked')).toBeHidden();
   await see(page.locator('#verify'));
   await expect(page.locator('#step2')).toBeHidden();
@@ -579,6 +579,7 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
   await other.goto('https://app.mettleup.fit/m/ZZZZ99');
   await expect(other.locator('#none')).toBeVisible();
   await expect(other.locator('#title')).toHaveText('This gym link does not work.');
+  await expect(other.getByText('This gym link does not work.'), 'R-1328: said one time').toHaveCount(1);
   await expect(other.locator('#form')).toBeHidden();
   await shot(other, 'selfjoin-page-uat-wrong-code-phone');
 });
@@ -586,11 +587,87 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
 test('R-513 invite page /j/: "Become a member" opens the join page', async ({ page }) => {
   await servePage(page, GYM);
   await page.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(page.locator('#become-wrap')).toBeVisible();
+  await see(page.locator('#become-wrap'));
   await expect(page.locator('#become')).toHaveAttribute('href', '/m/QA0002');
   await expect(page.locator('#become-wrap')).toContainText('Not a member yet?');
   await page.locator('#become-wrap').scrollIntoViewIfNeeded();
   await shot(page, 'selfjoin-invite-page-become-member-phone');
+});
+
+test('R-1328 invite page /j/: a gym with only a free trial shows "Become a member"; one with no plan and no trial does not', async ({ page }) => {
+  await servePage(page, { ...GYM, plans: [], trial: { days: 3 } });
+  await page.goto('https://app.mettleup.fit/j/QA0002');
+  await see(page.locator('#become-wrap'));
+  const other = await page.context().newPage();
+  await servePage(other, { ...GYM, plans: [] });
+  await other.goto('https://app.mettleup.fit/j/QA0002');
+  await expect(other.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
+  await other.waitForTimeout(800);
+  await expect(other.locator('#become-wrap')).toBeHidden();
+});
+
+/** WCAG contrast of an element's words with the first solid colour behind them. */
+const wordContrast = (locator) =>
+  locator.evaluate((el) => {
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (css) => {
+      c.clearRect(0, 0, 1, 1);
+      c.fillStyle = css;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data];
+    };
+    const lum = (css) => {
+      const [r, g, b] = rgba(css).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    let behind = el;
+    while (behind.parentElement && rgba(getComputedStyle(behind).backgroundColor)[3] < 255) behind = behind.parentElement;
+    const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(behind).backgroundColor)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+
+test('R-1328 join page and gym link page, phone, dark: with a green, a black or a navy gym colour the link words can be read', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const [name, accent] of [['green', '#0E7C66'], ['black', '#111111'], ['navy', '#0B1F4B']]) {
+    const p = await page.context().newPage();
+    await p.setViewportSize(HIS_PHONE);
+    await p.emulateMedia({ colorScheme: 'dark' });
+    await servePage(p, { ...GYM, brand: { accent } });
+    await p.goto('https://app.mettleup.fit/m/QA0002');
+    await aboutYou(p);
+    expect(await wordContrast(p.locator('#change')), `join page, ${name}`).toBeGreaterThanOrEqual(4.5);
+    await shot(p, `r1328-dark-link-${name}-phone`);
+    await p.goto('https://app.mettleup.fit/j/QA0002');
+    await see(p.locator('#become'));
+    expect(await wordContrast(p.locator('#become')), `gym link page, ${name}`).toBeGreaterThanOrEqual(4.5);
+    await p.locator('#become').scrollIntoViewIfNeeded();
+    await shot(p, `r1328-dark-gym-link-${name}-phone`);
+    await p.close();
+  }
+});
+
+test('R-1328 page, phone: the language button never names a good link as a wrong one, and keeps the headline of the card that shows', async ({ page }) => {
+  await servePage(page, null);
+  await page.goto('https://app.mettleup.fit/m/ZZZZ99');
+  await expect(page.locator('#title')).toHaveText('This gym link does not work.');
+  await page.locator('#lang').click();
+  await expect(page.locator('#title')).toHaveText('यह जिम लिंक काम नहीं कर रहा है।');
+
+  // A slow phone: the gym's answer is still on its way when the button is tapped.
+  const slow = await page.context().newPage();
+  await servePage(slow, GYM);
+  await slow.addInitScript(() => { delete window.__GYM__; }); // the page asks the gym server itself
+  let answer;
+  const held = new Promise((go) => { answer = go; });
+  await slow.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview', async (r) => { await held; await r.fallback(); });
+  await slow.goto('https://app.mettleup.fit/m/QA0002');
+  for (let i = 0; i < 2; i += 1) {
+    await slow.locator('#lang').click();
+    await expect(slow.locator('#title')).not.toHaveText(/यह जिम लिंक काम नहीं कर रहा है।|This gym link does not work\./);
+  }
+  answer();
+  await expect(slow.locator('#title')).toHaveText('Shakti Gym');
 });
 
 test('R-513 invite page /j/: no "Become a member" before 0077 is live, or for a paused gym', async ({ page }) => {

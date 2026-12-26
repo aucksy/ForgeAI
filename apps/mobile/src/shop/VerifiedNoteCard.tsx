@@ -5,7 +5,7 @@
  * look is StraightInNoteCard's: a Card with one line and two text links.
  */
 import { useRouter, type Href } from 'expo-router';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
@@ -13,12 +13,16 @@ import { useReportWant, type NoticeSlotProps } from '@/components/noticeSlot';
 import { navigateOnce } from '@/lib/guardedAction';
 import { color, space, type } from '@/theme/tokens';
 
-import { VERIFIED_NOTE, closeVerifiedNote, seeVerifiedMembership, useVerifiedNote } from './verifiedNote';
+import { VERIFIED_NOTE, closeVerifiedNote, readVerifiedUnsure, seeVerifiedMembership, useVerifiedNote, verifiedLine } from './verifiedNote';
 
 export function VerifiedNoteCard({ hidden = false, onWant, onDone }: NoticeSlotProps = {}) {
   const router = useRouter();
   const busy = useRef(false);
   const gymName = useVerifiedNote((s) => s.gymName);
+  const unsure = useVerifiedNote((s) => s.unsure);
+  useEffect(() => {
+    if (gymName !== null) void readVerifiedUnsure();
+  }, [gymName]);
 
   useReportWant(gymName !== null, onWant);
   if (gymName === null || hidden) return null;
@@ -35,7 +39,7 @@ export function VerifiedNoteCard({ hidden = false, onWant, onDone }: NoticeSlotP
         accessibilityLiveRegion="polite"
         testID="workout-verified-note"
       >
-        {VERIFIED_NOTE.line(gymName)}
+        {verifiedLine(gymName, unsure)}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
         <Pressable onPress={see} accessibilityRole="button" style={link} testID="workout-verified-see">

@@ -88,9 +88,9 @@ export function gymExportSheets(s: CrmSnapshot, now: Date = new Date()): ExportS
     {
       name: 'Payments',
       rows: [
-        ['Receipt no', 'Member', 'Member id', 'Paid on', 'Amount (Rs)', 'Method', 'Reference', 'Note', 'Membership id', 'Collected by', 'Voided', 'Why voided'],
+        ['Receipt no', 'Member', 'Member id', 'Paid on', 'Amount (Rs)', 'Method', 'Reference', 'Note', 'Membership id', 'Collected by', 'Voided', 'Why voided', 'Imported'],
         ...s.payments.map((p) => [
-          p.receiptNo, name(p.memberId), p.memberId, p.paidOn, rupees(p.amountP), p.method, p.reference, p.note, p.membershipId, p.collectedBy, p.voided, p.voidReason,
+          p.receiptNo, name(p.memberId), p.memberId, p.paidOn, rupees(p.amountP), p.method, p.reference, p.note, p.membershipId, p.collectedBy, p.voided, p.voidReason, Boolean(p.importId),
         ]),
       ],
     },

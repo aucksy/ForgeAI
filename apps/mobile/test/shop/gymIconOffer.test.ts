@@ -102,7 +102,7 @@ describe('[source-text check] the wiring', () => {
   it('looks again on app-to-front, a finished workout and a link change', () => {
     expect(offer).toMatch(/if \(s === 'active'\) setToFront\(\(n\) => n \+ 1\)/);
     expect(offer).toContain('useWorkoutDone((s) => s.count)');
-    expect(offer).toContain('}, [linkCode, workoutsDone, toFront]);');
+    expect(offer).toContain('}, [linkCode, workoutsDone, toFront, onTabs]);');
   });
   it('everything after pending stays (canAddGymShortcut, shortcutOffered, the 500 ms wait, the verify prompt hold)', () => {
     expect(offer).toContain('const AFTER_OPENING_MS = 500;');

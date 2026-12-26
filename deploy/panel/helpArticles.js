@@ -51,18 +51,11 @@ export const ALL_HELP_ARTICLES = [
     text: 'Until you save changed gym timings, members still see the old times.',
   },
   {
-    // R-1201: its own article, because today-page has 118 of its 120 words.
-    id: 'pause-on-a-day-with-no-plan',
-    who: 'owner',
-    title: 'A pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved.',
-  },
-  {
-    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    // Two short rules in one article (R-1208), because their own pages have no words left: the pause rule (R-1201), and R-1201 part B (check-in-at-the-desk has all of its words).
     id: 'member-on-a-freeze',
     who: 'owner',
-    title: 'A member on a freeze',
-    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    title: 'A member on a freeze, and a pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -131,7 +124,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
       '3. Send the reference number. The page shows "Waiting for confirmation", and then the date that your plan is paid until. ' +
-      'If MettleUp could not confirm it, the page says why, and you can send the details again. ' +
+      'If MettleUp could not confirm it, the page says why, and you can send it again. ' +
       'An extra branch pays half. Open each branch to pay for it.',
     screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
   },
@@ -262,9 +255,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
-      'If the file has more sheets, your member list opens first. Pick another under "Sheet". ' +
-      '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, are already members, or have problems, and each new plan with its length. ' +
+      'More sheets? Pick one under "Sheet". ' +
+      '3. Under "Which column is which", check the columns. Name and mobile number are needed. ' +
+      '4. Under "Check the list", see which rows will be added or have problems. "Plans and payments" says how much they owe. If it asks "Have they paid?", pick the true answer. ' +
       '5. Tap the "Add ... members" button. ' +
       'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
@@ -1202,7 +1195,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Only you see your own.',
+      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Each login has its own list.',
   },
 ];
 
