@@ -46,6 +46,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1341 (openspec/changes/join-lost-answer-says-so; Android and iPhone): when the gym does not answer during the join, the
   card says so and has a "Try again" button. Phone runs not done yet.
   What's new draft: "When your gym does not answer during the join, the app says so and you can try again."
+- R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
+  older one. Phone runs not done yet.
+  What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."
+- R-1343 (F490; the same change; Android and iPhone): the card about a stopped backup and "Backup and restore" change in the
+  moment the app learns it. Phone runs not done yet.
+  What's new draft: "The Workout page tells you at once when your backup stops."
 - R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
   where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
   membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and

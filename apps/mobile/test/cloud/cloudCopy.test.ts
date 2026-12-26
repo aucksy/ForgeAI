@@ -721,6 +721,53 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: false });
   });
 
+  it('F490: the card stays away with no internet: no listener is called and the mark stays empty', async () => {
+    const { server, sync } = await copiedPhone(1);
+    const { onSignInMark } = await import('@/cloud/accountMeta');
+    let heard = 0;
+    const stop = onSignInMark(() => void (heard += 1));
+    updated();
+    fail(server, 'offline');
+    await workout(T + 5 * DAY, [[BENCH, 90, 5]]);
+    await sync.copyNow('no internet', { force: true });
+    await sync.drainCopy(() => Date.now() + 7 * DAY);
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: false });
+    expect(heard).toBe(0);
+    // The server says that the sign-in is lost: heard in the same moment.
+    fail(server, 'signed-out');
+    await sync.copyNow('signed out', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: true });
+    expect(heard).toBeGreaterThan(0);
+    stop();
+  });
+
+  it('F490: the workouts came back: "Bring back my workouts" takes "Sign in again" away; with no internet it stays', async () => {
+    const { server, sync } = await copiedPhone(3);
+    const { markSignIn } = await import('@/cloud/accountMeta');
+    const { useAccount } = await import('@/store/accountStore');
+    db.raw.run('DELETE FROM set_entries');
+    db.raw.run('DELETE FROM workout_sessions');
+    db.raw.run('DELETE FROM cloud_copy_state');
+    await markSignIn(true);
+
+    fail(server, 'offline');
+    await useAccount.getState().bringBack();
+    expect((await sync.copyStatus()).needsSignIn).toBe(true);
+
+    fail(server, null);
+    // The copy that follows a good bring-back must not be the one that clears the mark.
+    const marks: boolean[] = [];
+    const off = useAccount.subscribe((s, was) => {
+      if (s.note && s.note !== was.note) void sync.copyStatus().then((c) => marks.push(c.needsSignIn));
+    });
+    expect(await useAccount.getState().bringBack()).toBe(ACCOUNT_WORDS.broughtBack(3));
+    off();
+    await useAccount.getState().refreshStatus();
+    expect(marks).toEqual([false]);
+    expect(useAccount.getState().status?.needsSignIn).toBe(false);
+    expect(workouts()).toHaveLength(3);
+  });
+
   it('a full bring-back is still to come: "Start over" warns', async () => {
     const { server } = await copiedPhone(1);
     db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");

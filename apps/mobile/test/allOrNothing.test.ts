@@ -87,7 +87,7 @@ const RECORD_PLACES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-const WRITE = /\b(?:runAsync|execAsync|setMeta|createExercise|deleteSession|deleteSessions|deleteSessionRow|checkAndRecordPrs|createRoutine|syncRoutineToWorkout|ONE_STEP)\(/g;
+const WRITE = /\b(?:runAsync|execAsync|setMeta|markSignIn|createExercise|deleteSession|deleteSessions|deleteSessionRow|checkAndRecordPrs|createRoutine|syncRoutineToWorkout|ONE_STEP)\(/g;
 const LOOP = /\b(?:for|while) \(/;
 const STEP = /\b(?:withTransactionAsync|withExclusiveTransactionAsync|inOneStep)(?:<[^>]*>)?\(/;
 
