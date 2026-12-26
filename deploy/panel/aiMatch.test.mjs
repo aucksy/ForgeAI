@@ -27,6 +27,7 @@ import {
   runChain,
   safeMessage,
   validateAnswer,
+  whoIsAsking,
 } from './aiMatch.js';
 
 const OWNER_KEY = 'owner-session-key-0123456789';
@@ -584,6 +585,13 @@ test('only an owner: no key 401, a wrong key 401, the front desk 403, gym server
   assert.equal(demo.calls.filter((c) => !c.url.endsWith('/rpc/staff_me')).length, 0);
   const realOld = fakeNet({ me: () => json(200, { gymId: 'gym-4', person: null, hasPeople: true }) });
   assert.equal((await handleMatchColumns(post({ columns: COLUMNS }), bothKeys(), { fetchImpl: realOld.fetchImpl, log: quiet })).status, 200);
+});
+
+test('R-1320 who is asking: the staff record and its number for a person, both empty for an old owner key', async () => {
+  const asked = (me) => whoIsAsking(OWNER_KEY, async () => json(200, me));
+  const person = { staffId: 'staff-1', name: 'Test Desk', phone: '+919000000001', role: 'staff' };
+  assert.deepEqual(await asked({ gymId: 'gym-1', person, hasPeople: true }), { gymId: 'gym-1', owner: false, demo: false, staffId: 'staff-1', phone: '+919000000001' });
+  assert.deepEqual(await asked({ gymId: 'gym-1', person: null, hasPeople: true }), { gymId: 'gym-1', owner: true, demo: false, staffId: '', phone: '' });
 });
 
 test('no AI key set: 503 off, and nothing is asked or counted', async () => {

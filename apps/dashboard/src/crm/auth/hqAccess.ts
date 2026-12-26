@@ -147,6 +147,7 @@ const ACTION: Record<string, string> = {
   suspend_gym: 'MettleUp paused your gym',
   restore_gym: 'MettleUp switched your gym back on',
   reset_owner_signin: 'MettleUp made a new sign-in code for the owner and cleared the old PIN, after a call with your gym',
+  support_signin_code: 'MettleUp support made a new sign-in code for the owner. The code works once and ends after 30 minutes. If nobody at your gym asked for it, tell us in Help and feedback',
   restore_owner: 'MettleUp brought back an owner who was removed, after a call with your gym',
   sign_out_gym: 'MettleUp signed every phone and computer of your gym out',
   create_gym: 'MettleUp set up your gym',

@@ -184,6 +184,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t45_is('9many', pg_temp.t45_run(format(
     'select public.owner_request_report(%L, %L)', ks, 'm-chand')), 'TOO_MANY');
 
+  -- 9b. 0205: the answer says that nobody in the app can see the question.
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    values (gid, 'member', 'm-noapp', '{"fullName":"Gita Das","phone":"9829000009","joinedOn":"2026-06-01"}', 1);
+  checks := checks + 1; fails := fails || pg_temp.t45_is('9reach', public.owner_request_report(ks, 'm-noapp')->>'reach', 'none');
+
   -- 10. A paused gym takes no new request and no new file; the member can still say no.
   delete from public.gym_report_requests where gym_id = gid;
   ra2 := (public.owner_request_report(ks, 'm-asha')->>'id')::uuid;

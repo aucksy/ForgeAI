@@ -1,0 +1,72 @@
+{
+  "id": "R-1211",
+  "title": "Quick buttons for the whole gym and pop-ups that count",
+  "lane": "full",
+  "family": "The same thing happens again, on a second device or a second time, and somebody is not told",
+  "findings": [
+    "desk-choices-reach-each-device"
+  ],
+  "approved_by": "23 Dec 2026, his yes to build the audit repairs. The database step 0205 and the panel deploy each need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/report-reach.spec.mjs",
+    "apps/dashboard/src/crm/logic/gymReports.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+    "apps/dashboard/test/crm/gymReports.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1211.json",
+    "docs/system-map/features.json",
+    "supabase/migrations/0205_pop_ups_when_it_counts.sql",
+    "supabase/tests/0045_report_requests.sql",
+    "supabase/tests/0073_member_push_more.sql",
+    "supabase/tests/0205_pop_ups_when_it_counts.sql"
+  ],
+  "screens": [
+    "Member page, Full workout history"
+  ],
+  "neighbour_screens": [
+    "Diet plans",
+    "Workout plans",
+    "Shop orders"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; no new screen, four new lines in a card that exists"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Two fresh critics, 25 Dec 2026; each find is answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": ["30f91496d"]
+}

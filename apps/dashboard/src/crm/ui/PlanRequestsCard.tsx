@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth, useCan, useRole } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
 import { AlreadyRenewedError, type CrmSnapshot } from '../data/adapter';
+import { useJoinPayOn } from '../gympage/pagesOpen';
 import {
   addDaysAgainButton,
   approveErrorWords,
@@ -63,11 +64,12 @@ import { diffDays } from '../logic/dates';
 import { oldDueTotalP } from '../logic/membership';
 import { oldDueLine } from '../logic/oldDueWords';
 import { boughtAfterArchive, bringBackAfterSale } from '../logic/selling';
-import { startVisiblePoll } from '../logic/visiblePoll';
+import { asksRenewsAgain, startRenewLooks } from '../logic/renewLooks';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
 import { SaveOnlinePayment } from '../pay/SaveOnlinePayment';
 import { savedReceipt } from '../pay/saveOnline';
+import { useDeskPay } from '../pay/useDeskPay';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
 import { navigate } from './router';
@@ -76,9 +78,6 @@ import { t } from '../lang/lang';
 import type { Member } from '../types';
 import { HeldMoneyLine } from './offline';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
-
-// R-950: how often the renewal payments are read while the panel is in view (as Today's "Joined online").
-const PAYS_EVERY_MS = 2 * 60_000;
 
 /** F402: a request that the member took back, and what this desk had already saved for it. */
 interface GoneRequest {
@@ -125,19 +124,24 @@ export function PlanRequestsCard() {
   const load = useCallback(() => refresh(['plan']), [refresh]);
 
   // R-950: the renewal payments (an older server, no internet, or payments not set up: none, as before).
+  // R-1264: asked again and again only in a gym that takes online payments; else one time (logic/renewLooks.ts).
+  const payOn = asksRenewsAgain(useDeskPay().state, useJoinPayOn(), snapshot.gym.upiId);
   const [pays, setPays] = useState<RenewPay[]>([]);
-  const loadPays = useCallback(async () => {
-    if (!key) return;
+  /** False: no answer came (no internet, or our server is ill). A refusal is an answer: nothing to show. */
+  const loadPays = useCallback(async (): Promise<boolean> => {
+    if (!key) return false;
     try {
       setPays(await renewPays(key));
+      return true;
     } catch (e) {
-      console.warn('[renew-pay] renewal payments not read; trying again later', e instanceof Error ? e.message : e);
+      console.warn('[renew-pay] renewal payments not read', e instanceof Error ? e.message : e);
+      return e instanceof PayRefused && !/^HTTP_(429|5\d\d)$/.test(e.code);
     }
   }, [key]);
   useEffect(() => {
     if (!key) return;
-    return startVisiblePoll(loadPays, PAYS_EVERY_MS);
-  }, [key, loadPays]);
+    return startRenewLooks(loadPays, payOn);
+  }, [key, loadPays, payOn]);
   const { members } = snapshot;
   const left = useMemo(() => takenBackPays(pays, rows ?? []), [pays, rows]);
   const nameOf = (p: RenewPay): string => members.find((m) => m.id === p.memberId)?.fullName ?? 'A member';

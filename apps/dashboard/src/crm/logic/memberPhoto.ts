@@ -8,6 +8,7 @@
  * Server side: supabase/migrations/0043_member_photos.sql. The photo is kept PRIVATE to the gym's
  * own people: it is read and written only through key-checked functions, never by a link.
  */
+import { isPhotosFull, photosFullWords } from '../shop/gymFull';
 
 /** The square side we aim for, in pixels: sharp on the card and the check-in row, small to send. */
 export const PHOTO_SIDE = 400;
@@ -117,6 +118,7 @@ export function photoServerWords(err: unknown): string | null {
       : typeof err === 'object' && err && typeof (err as { message?: unknown }).message === 'string'
         ? String((err as { message: string }).message)
         : String(err ?? '');
+  if (isPhotosFull(msg)) return photosFullWords();
   if (/\bTOO_BIG\b/.test(msg)) return 'That photo is too big. Take it again, or pick a smaller one.'; // member-words
   if (/\bBAD_PHOTO\b/.test(msg)) return 'That photo couldn’t be saved. Take it again, or pick a JPG or PNG picture.'; // member-words
   if (/\bNO_MEMBER\b/.test(msg)) return 'This member is not saved yet. Check the internet, wait a minute, then add the photo on their page.'; // member-words

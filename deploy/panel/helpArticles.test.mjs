@@ -24,7 +24,7 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 // 80 -> 90 for F484 (24 Dec 2026).
 test('12 to 90 articles, each with an id, who, title and text (and optional screens)', () => {
   assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 90, `${ALL_HELP_ARTICLES.length} articles`);
-  const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen']);
+  const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen', 'onlyVideos']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
     for (const k of ['id', 'who', 'title', 'text']) assert.ok(k in a, `${a.id}: missing ${k}`);
@@ -49,7 +49,7 @@ test('an unreleased article stays out of the live help and the AI help prompt; t
     assert.ok(!prompt.includes(a.title), `${a.id} is in the AI help prompt`);
   }
   // A switched article (onlyWhen) is out of this all-switches-off list too: switches.test.mjs checks it with the switch.
-  assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen));
+  assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen && !a.onlyVideos)); // onlyVideos: helpVideos.test.mjs
   for (const a of HELP_ARTICLES) assert.ok(prompt.includes(a.title), `${a.id} is missing from the AI help prompt`);
 });
 

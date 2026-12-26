@@ -164,10 +164,9 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
-      'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
+      // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
@@ -178,6 +177,7 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
+      // R-1244 and R-1321 went out of this list with the panel of 26 Dec 2026.
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
@@ -260,9 +260,21 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the evening deploy of 25 Dec 2026', () => {
-  it('stands on top with 10 lines, tells to load the page again once, and no word of it still waits', () => {
+describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
+  it('stands on top with one line for each change, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-26');
+    expect(entry.lines).toHaveLength(14);
+    for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops', 'for a birth date under 18', 'The button “Check workout code” is no longer', 'within 30 minutes, members now get one pop-up', 'put a shop order back', 'Workout report:', 'sheet with enquiries', 'the form now says which one', 'a short message with a private link', 'also pay by UPI from the receipt link', 'The terms and the data agreement for gyms are new', 'a dot on the bell now tells you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines[0].go).toEqual({ label: 'Open Help and feedback', path: '/feedback' });
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the evening deploy of 25 Dec 2026', () => {
+  it('stands next with 10 lines, tells to load the page again once, and no word of it still waits', () => {
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-12-25');
     expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
@@ -273,9 +285,9 @@ describe('the evening deploy of 25 Dec 2026', () => {
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[1].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[1].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[2];
+    expect(ADMIN_NEWS[2].id).toBe('2026-12-24d');
+    expect(ADMIN_NEWS[2].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = ADMIN_NEWS[3];
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -302,8 +314,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
   });
 });
 

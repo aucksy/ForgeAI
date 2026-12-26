@@ -445,10 +445,10 @@ describe('extra details', () => {
     const snap = emptySnapshot(0);
     snap.members.push(makeMember({ id: 'a', extra: { 'Locker No.': '12' } }), makeMember({ id: 'b', phone: '+919414054321' }));
     const members = gymExportSheets(snap).find((s) => s.name === 'Members')!;
-    expect(members.rows[0]!.slice(-2)).toEqual(['Uses the app', 'Locker No.']);
+    expect(members.rows[0]!.slice(-2)).toEqual(['Guardian agreed on', 'Locker No.']);
     expect(members.rows[1]!.at(-1)).toBe('12');
     expect(members.rows[2]!.at(-1)).toBeNull();
     const plain = gymExportSheets(emptySnapshot(0)).find((s) => s.name === 'Members')!;
-    expect(plain.rows[0]!.at(-1)).toBe('Uses the app');
+    expect(plain.rows[0]!.at(-1)).toBe('Guardian agreed on');
   });
 });

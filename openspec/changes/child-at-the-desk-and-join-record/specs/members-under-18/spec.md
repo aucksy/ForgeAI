@@ -27,7 +27,7 @@ The desk MUST type the name of the parent or guardian who agreed before a new me
 
 #### Scenario: the same person is on the list
 - WHEN the desk picks "Same person"
-- THEN no box is shown, because the typed birth date is not saved
+- THEN no box is shown; a typed birth date under 18 is not saved on that person when the record has no yes, and the form says that the birth date and the parent or guardian are not saved and where to add them
 
 #### Scenario: the page of a child
 - WHEN the desk opens the page of a member under 18
@@ -54,7 +54,7 @@ The server MUST delete a join record after 12 months and MUST keep one free tria
 
 #### Scenario: a free trial of 366 days
 - WHEN the nightly clean-up runs
-- THEN only number, gym and day are left, and a second free trial is still refused
+- THEN only a coded form of the number, the gym and the day are left, and a second free trial is still refused
 
 ### Requirement: The notice says what is true
 The privacy notice MUST name the join record's time, the health tick and the gym's own list of members under 18, in English and Hindi. The data agreement MUST name the gym's duty for members under 18.

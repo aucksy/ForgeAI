@@ -97,8 +97,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
       if (c.says === null) expect(said, c.name).toBeNull();
       else expect(said ?? 'no problem', c.name).toContain(c.says);
     }
-    // One entry today; another one is a decision, not a habit.
-    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(1);
+    // Two entries: the watch steps (25 Dec 2026), and the private link on a receipt the gym sends to its own member
+    // (R-1181, 26 Dec 2026). Another one is a decision, not a habit.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(2);
     // Both notices promise it: the steps are not saved and not sent.
     expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
     expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');

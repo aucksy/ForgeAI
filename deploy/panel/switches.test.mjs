@@ -66,6 +66,9 @@ test('R-1113 slice 0: wrangler.jsonc keeps JOIN_PAY "off" (desk only) until the 
   const vars = { JOIN_PAY: (/"JOIN_PAY": "([^"]*)"/.exec(wr) || [])[1] };
   assert.equal(joinPayOpen(vars), false);
   assert.match(selfJoinDesc({ gymName: 'Shakti Gym' }, vars), /Pay at the gym desk\.$/);
+  // R-1325: no plan and no free trial = the page is a dead end, and the preview says so; a trial alone is something to pick.
+  assert.equal(selfJoinDesc({ gymName: 'Shakti Gym', plans: [] }, vars), 'Shakti Gym is not taking sign-ups online right now.');
+  assert.match(selfJoinDesc({ gymName: 'Shakti Gym', plans: [], trial: { days: 3 } }, vars), /^You can try Shakti Gym free for 3 days/);
 });
 
 test('JOIN_PAY only "live" and AI_CREDITS_CHARGE only "on": GET /api/switches says each one alone', async () => {
@@ -175,7 +178,7 @@ test('the help article "Make your free gym web page" is in the live help only wh
   assert.ok(live.includes(article));
   assert.ok(helpSystem(live).includes(article.title));
   assert.ok(matchPages('how do I make my gym web page', 'admin', live).some((p) => p.id === article.id), 'the help pages find it');
-  assert.deepEqual(live.filter((a) => a !== article), HELP_ARTICLES, 'nothing else changes');
+  assert.deepEqual(live.filter((a) => a !== article && !a.onlyVideos), HELP_ARTICLES, 'nothing else changes'); // onlyVideos: R-1334
   // An unreleased article stays out whatever the switches say.
   for (const a of ALL_HELP_ARTICLES.filter((x) => x.unreleased)) assert.ok(!live.includes(a), a.id);
 });

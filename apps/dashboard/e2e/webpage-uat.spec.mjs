@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, TODAY, addDeskPerson, addPlan, bottomBar, expectFitsPhone, open, openApp, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
+import { DESK, NOW, TODAY, addDeskPerson, addPlan, bottomBar, expectFitsPhone, frontAfter, open, openApp, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -184,7 +184,7 @@ test('WEBPAGE-0 every web page part is hidden while gym web pages are off, and a
 
   // ON: the Worker says so; the panel hears it when it comes back to the front. No reload.
   sw.on = true;
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await frontAfter(page, 61);
   await page.goto('./#/enquiries');
   await expect(main.getByText('Asked on your web page', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('“Is there a ladies batch in the evening?”')).toBeVisible();
@@ -201,7 +201,7 @@ test('WEBPAGE-0 every web page part is hidden while gym web pages are off, and a
 
   // OFF again (MettleUp closes pages): everything goes away together, again with no reload.
   sw.on = false;
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await frontAfter(page, 122);
   await expect(page).toHaveURL(/#\/settings$/, { timeout: 10_000 });
   await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
   await expect(main.getByRole('link', { name: /^Gym timings/ })).toBeVisible();

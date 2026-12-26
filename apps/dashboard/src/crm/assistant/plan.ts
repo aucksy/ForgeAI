@@ -37,6 +37,8 @@ export interface Problem {
   /** The draft field at fault (the screen marks that box). */
   field: string;
   message: Line;
+  /** R-1210: the next step is on the member's page (the card shows a button to it). */
+  memberPage?: true;
 }
 
 interface DraftBase {
@@ -577,6 +579,8 @@ export interface DraftCheck {
 }
 
 const problem = (field: string, text: string, vars?: Record<string, string | number>): Problem => ({ field, message: line(text, vars) });
+/** A problem that is solved on the page of member `v`; with no member on the list there is no page to open. */
+const onTheirPage = (v: MemberView | null | undefined, p: Problem): Problem => (v ? { ...p, memberPage: true } : p);
 
 function findView(memberId: string, d: PlanData): MemberView | undefined {
   return d.allViews.find((v) => v.member.id === memberId);
@@ -675,10 +679,10 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       if (dr.amountP < 0) unread('amountP');
       else if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
       const due = duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === dr.memberId);
-      if (!due || !dr.membershipId) problems.push(problem('memberId', 'This member owes nothing. Sell a plan to take money.'));
+      if (!due || !dr.membershipId) problems.push(onTheirPage(v, problem('memberId', 'This member owes nothing. Sell a plan to take money.')));
       else {
         const term = due.terms.find((t) => t.membership.id === dr.membershipId);
-        if (!term) problems.push(problem('membershipId', 'Nothing is owed for this plan now. Open the member’s page to see what they still owe.'));
+        if (!term) problems.push(onTheirPage(v, problem('membershipId', 'Nothing is owed for this plan now. Open the member’s page to see what they still owe.')));
         else if (dr.amountP > term.unpaidP) problems.push(problem('amountP', 'They owe {amount} for this plan. Type that or less.', { amount: formatINR(term.unpaidP) }));
       }
       break;
@@ -686,9 +690,9 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
     case 'extend': {
       const v = findView(dr.memberId, d);
       if (!v) problems.push(problem('memberId', 'This member is not on your list.'));
-      if (!dr.membershipId) problems.push(problem('membershipId', 'This member has no plan to extend.'));
+      if (!dr.membershipId) problems.push(onTheirPage(v, problem('membershipId', 'This member has no plan to extend.')));
       if (!Number.isInteger(dr.days) || dr.days < 1) problems.push(problem('days', 'Extend by at least 1 day.'));
-      else if (dr.days > EXTEND_MAX_DAYS) problems.push(problem('days', 'Extend by at most {days} days here. For more, open the member’s page.', { days: EXTEND_MAX_DAYS }));
+      else if (dr.days > EXTEND_MAX_DAYS) problems.push(onTheirPage(v, problem('days', 'Extend by at most {days} days here. For more, open the member’s page.', { days: EXTEND_MAX_DAYS })));
       if (!dr.reason.trim()) problems.push(problem('reason', 'Write why (for example: travel, illness, gym closed).'));
       break;
     }

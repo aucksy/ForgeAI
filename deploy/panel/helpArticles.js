@@ -14,6 +14,10 @@
 // the help library) until its feature is switched on at release; then delete its `unreleased` line in that release.
 // SWITCHED: an article with `onlyWhen: '<Worker switch>'` (switches.js) is in the live help only while that switch is
 // "live" (helpArticlesFor(env)), so it appears with its feature, with no release. HELP_ARTICLES leaves it out.
+// VIDEOS: the article with `onlyVideos` is in the live help only while a Hindi help video is ready (helpVideos.js, R-1334);
+// helpArticlesFor writes the links of the ready videos after its text.
+
+import { videosNow } from './helpVideos.js';
 
 export const ALL_HELP_ARTICLES = [
   // ------------------------------------------------------------------ gym owners and front desk
@@ -144,6 +148,15 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },
   {
+    // R-1244: words of openspec/changes/child-at-the-desk-and-join-record/design.md, part D.
+    id: 'add-a-member-under-18',
+    who: 'owner',
+    title: 'How to add a member under 18',
+    text:
+      'In "Add member", open "More details" and type the date of birth. If they are under 18, ask a parent or guardian, then type the name in "Parent or guardian who agreed". ' +
+      'Already on your list? Open their page, tap "Edit".',
+  },
+  {
     id: 'renew-or-take-payment',
     who: 'owner',
     title: 'Renew a membership or collect a payment',
@@ -245,10 +258,11 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
+      'If the file has more sheets, your member list opens first. Pick another under "Sheet". ' +
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. This step also shows each new plan with its length. ' +
+      '4. Under "Check the list", see which rows will be added, are already members, or have problems, and each new plan with its length. ' +
       '5. Tap the "Add ... members" button. ' +
-      'Aadhaar and PAN numbers are never imported, and they are not in the skipped-rows file. A wrong file can be taken back with "Undo this import" on the same page.',
+      'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
   },
   {
@@ -426,7 +440,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Type the "Plan name". Tap "+ Add a meal" for each meal: its time and the food, one per line. Calories, protein and notes are optional. ' +
       '4. Tap "Save plan". ' +
       '5. Tap "Send" and choose who gets it. ' +
-      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back.',
+      'Members see it in the Gym tab of the MettleUp app, under "Diet plan". "Stop sending" takes a plan back. Changes in 30 minutes go in one pop-up.',
     screens: ['apps/dashboard/src/crm/ui/screens/DietPlans.tsx'],
   },
   {
@@ -434,11 +448,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Trainer pages and personal-training bookings',
     text:
-      'Open Trainers (on a phone, under More). Each trainer ticked "Trainer" in Staff & sign-in has a card. ' +
-      'Tap "Open page" to see their working hours and their personal-training members with classes left. "Edit page" adds a photo, what they teach and their hours (the owner for anyone, a trainer for themself). ' +
+      'Open Trainers (on a phone, under More). Each person ticked "Trainer" in Staff & sign-in has a card. ' +
+      '"Open page" shows their hours and members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
       'To book: under "Personal training this week", pick the day, tap "Free" next to the time, pick the member and tap "Book". ' +
-      'A member with no classes left, or a trainer or member already booked then, is refused. Outside working hours, tap "Book anyway". ' +
-      'Tap a booking to cancel it. Booking does not use up a class.',
+      'A member needs classes left, and the time must be free. Outside working hours, tap "Book anyway". ' +
+      'Tap a booking to cancel it. Booking does not use a class. ' +
+      'After you book or cancel, a message for the member opens. Tap "Send on WhatsApp", or "Done". Nothing is sent by itself.',
     screens: ['apps/dashboard/src/crm/ui/screens/Trainers.tsx'],
   },
   {
@@ -567,7 +582,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
@@ -1042,7 +1057,7 @@ export const ALL_HELP_ARTICLES = [
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" says if you slept under 6 hours. ' +
+      '"Sleep and workouts" shows your sleep after a lighter workout. ' +
       'Not every phone has every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
@@ -1167,6 +1182,14 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {
+    id: 'watch-in-hindi',
+    // R-1334: only while a video is ready; helpArticlesFor adds the links (helpVideos.js).
+    onlyVideos: true,
+    who: 'both',
+    title: 'Help videos in Hindi (हिंदी वीडियो)',
+    text: 'Short videos in Hindi on YouTube show how to use the MettleUp app.',
+  },
+  {
     id: 'replies-from-the-team',
     who: 'both',
     title: 'Get a reply from the MettleUp team',
@@ -1175,7 +1198,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
+      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Only you see your own.',
   },
 ];
 
@@ -1185,14 +1208,27 @@ export const ALL_HELP_ARTICLES = [
  * member or a gym could ask about it.
  */
 /**
- * The live help with every switch off: every article except the ones marked `unreleased` or `onlyWhen`. The AI help
+ * The live help with every switch off: every article except the ones marked `unreleased`, `onlyWhen` or `onlyVideos`. The AI help
  * and the help library read helpArticlesFor(env), which adds the switched articles whose switch is on.
  */
-export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen);
+export const HELP_ARTICLES = ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen && !a.onlyVideos);
 
-/** The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live". PURE. */
-export function helpArticlesFor(env) {
-  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')));
+/** The help videos that are ready, each with its link, as one text. PURE. */
+function videoLines({ join, workout }) {
+  return [
+    join && `How to join your gym in the app (जिम कैसे जॉइन करें): ${join}`,
+    workout && `How to do your first workout and make a routine (पहला वर्कआउट कैसे करें): ${workout}`,
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * The live help for this Worker: HELP_ARTICLES plus each `onlyWhen` article whose switch is "live", plus the article of the
+ * Hindi help videos while one is ready. PURE.
+ */
+export function helpArticlesFor(env, videos = videosNow()) {
+  const lines = videoLines(videos);
+  return ALL_HELP_ARTICLES.filter((a) => !a.unreleased && (!a.onlyWhen || (Boolean(env) && env[a.onlyWhen] === 'live')) && (!a.onlyVideos || lines))
+    .map((a) => (a.onlyVideos ? { ...a, text: `${a.text}\n${lines}` } : a));
 }
 
 export const NO_HELP_SCREENS = {
