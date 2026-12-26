@@ -187,7 +187,7 @@ begin
 
   -- 10. Another app member is already this person, and the desk renews their plan: the family member who waits with the
   -- same number is not "a member now".
-  perform pg_temp.t212_rec(g, 'r10', 'Jay Mehta', '9001212010', 90);
+  perform pg_temp.t212_rec(g, 'r10', 'Jay Mehta', '9001212010', 60);
   perform pg_temp.t212_plan(g, 'p10a', 'r10', -60, -30);
   perform pg_temp.t212_saved();
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone, roster_id) values (g, 'Jay Mehta', public._hash_key('t212-jay'), '+919001212010', 'r10');
@@ -262,7 +262,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t212_is('15pass', pg_temp.t212_sees(a), '+919001212115|1|' || added || '|0');
 
   -- 15c. A member with a running plan and a renewal that is sold already: the number is put right, and no "Welcome!".
-  perform pg_temp.t212_rec(g, 'r15c', 'Tejas Rao', '9001212915', 90);
+  perform pg_temp.t212_rec(g, 'r15c', 'Tejas Rao', '9001212915', 60);
   perform pg_temp.t212_plan(g, 'p15c', 'r15c', -20, 10);
   perform pg_temp.t212_plan(g, 'p15d', 'r15c', 11, 40);
   perform pg_temp.t212_saved();
@@ -272,7 +272,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t212_is('15renewed', pg_temp.t212_sees(a), '+919001212215|1|' || added || '|0');
 
   -- 15d. The same person installed the app again: the old entry still has the record and went quiet. They are told.
-  perform pg_temp.t212_rec(g, 'r15e', 'Usha Pal', '9001212916', 90);
+  perform pg_temp.t212_rec(g, 'r15e', 'Usha Pal', '9001212916', 60);
   perform pg_temp.t212_saved();
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone, phone_checked_at, roster_id, joined_at, last_seen)
     values (g, 'Usha Pal', public._hash_key('t212-usha-old'), '+919001212916', now() - interval '60 days', 'r15e', now() - interval '60 days', now() - interval '9 days');
