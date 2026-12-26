@@ -112,7 +112,7 @@ def twist(s):
     return (deg(2 * math.atan2(q.y, q.w)) + 180) % 360 - 180
 
 
-EZ = bar["type"] == "ez_curl"; ROPE = bar["type"] == "rope"; rows = []; first = last = before = None; jump = 0.
+EZ = bar["type"] == "ez_curl"; ROPE = bar["type"] == "rope"; OTHER = spec.get("check", {}).get("other_hand"); rows = []; first = last = before = None; jump = 0.
 for f in range(n):
     sc.frame_set(f); R.update(); P = REP.posed_positions(body); M = clip.lever_ob.matrix_world; c = M.translation
     if ROPE:   # its shape changes from frame to frame
@@ -146,6 +146,8 @@ for f in range(n):
             g_.update(BG.seat_frame(P, part, machine, WM.values()))
         if posts:
             own = part["hand"] & (rest[:, 0] < 0); g_.update(BG.post_frame(P, posts, own, HF["R"], (code >= 0) & ~own, WM.values()))
+        if OTHER:   # the empty right hand of a one-arm curl
+            g_.update(BG.free_hands(P, FACES, rest, top, (-1,)))
         if CABLE:
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
         if HINGE:
@@ -250,6 +252,8 @@ elif CURL:
         CHECKS += BG.seat_checks(rows)
     if posts:
         CHECKS += BG.post_checks(rows)
+    if OTHER:
+        CHECKS += BG.other_hand_checks(rows, OTHER)
     if "other" in at:   # one arm after the other
         CHECKS += BG.alternate_checks(rows)
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))
@@ -272,7 +276,7 @@ if pads:
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and MOVE not in BG.CALVES and not HANGING and not PUSH:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
-           ("wrist off straight, worst (deg)", mx("wrist_L") if ONE or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist"), (mx("wrist_L") if ONE or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist")) < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
+           ("wrist off straight, worst (deg)", mx("wrist_L") if ONE or OTHER or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist"), (mx("wrist_L") if ONE or OTHER or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist")) < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
            ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
 for nm, val, good in CHECKS:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)

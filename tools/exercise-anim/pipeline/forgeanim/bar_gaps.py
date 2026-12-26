@@ -373,6 +373,15 @@ def post_checks(rows):
             ("post and base to the rest of the body, nearest (m)", mn("post_body"), mn("post_body") > .03), ("dumbbell to the post, nearest (m)", mn("post_weight"), mn("post_weight") > .10)]
 
 
+def other_hand_checks(rows, how):
+    """One arm works, the right hand is empty (26 Dec 2026, one-arm curls; recipe "check": {"other_hand": "waist" | "hang"}); hand_near / hand_far = free_hands() of that
+    side. waist = it rests on the hip, hang = the arm hangs still beside the leg; limits set before measuring"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); still = max(mx(k) - mn(k) for k in ("hand_up_R", "hand_fwd_R", "hand_out_R")); C = [("empty hand does not move (m)", still, still < .002)]
+    if how == "waist":
+        return C + [("empty hand on the hip: no part deeper than (m)", mn("hand_near"), mn("hand_near") > -.003), ("empty hand on the hip: palm and every finger touch, farthest part (m)", mx("hand_far"), mx("hand_far") < .006), ("empty hand: wrist off straight (deg)", mx("wrist_R"), mx("wrist_R") < 60)]
+    return C + [("empty hand free of the trunk and thigh, nearest (m)", mn("hand_near"), mn("hand_near") > .01), ("empty arm hangs nearly straight, elbow bend (deg)", mx("bend_R"), 5 < mn("bend_R") and mx("bend_R") < 25), ("empty hand: wrist off straight (deg)", mx("wrist_R"), mx("wrist_R") < 25)]
+
+
 def alternate_checks(rows):
     """one arm after the other (26 Dec 2026): the resting hand stays down, first the left, then the right; limits set before measuring"""
     h = {s: np.array([r["hand_up_" + s] for r in rows]) for s in "LR"}; low = {s: h[s] - h[s].min() for s in "LR"}; both = float(np.minimum(low["L"], low["R"]).max()); a, b = int(h["L"].argmax()), int(h["R"].argmax()); up = {s: float(low[s].max()) for s in "LR"}
@@ -554,12 +563,12 @@ def rest_frame(P, c, bar, skin, hand, solids):
             "rest_plate": float(bar["shaft"] / 2 - max(far)), "rest_line": float(max(abs(M[1][3] - c[1]) for _, M, s in solids))}
 
 
-def free_hands(P, F, rest, top):
+def free_hands(P, F, rest, top, sides=(1, -1)):
     """empty hands, both sides: every part of the hand (palm, each finger) against the trunk and thighs with the shorts on them (they stand 8.5 mm off the skin at the waist, more toward the hem at .838 m of the rest pose), and hand to hand.
     Thighs too: the skin on the front of the hip hangs on both, and the fingers lie there"""
     top = np.asarray(top).astype(str); on = lambda *p: np.any([np.char.startswith(top, q) for q in p], 0); T = on("spine", "breast", "root", "pelvis", "upperleg") & (rest[:, 2] > .86) & (rest[:, 2] < 1.40); B = F[T[F].all(1)]; N = normals(P, F)
     Q, M = dense(P + N * np.where(rest[:, 2] < 1.103, .0085 + .016 * np.clip((1.008 - rest[:, 2]) / .17, 0, 1) ** .8, 0.)[:, None], B), dense(N, B); M = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); g = []
-    for s in (1, -1):
+    for s in sides:
         for p in (("metacarpal",), ("finger1",), ("finger2",), ("finger3",), ("finger4",), ("finger5",)):
             X = P[on(*p) & (s * rest[:, 0] > 0)]; m = [9.]; u = np.linalg.norm(Q - X.mean(0), axis=1); u = u < u.min() + .16; Q_, M_ = Q[u], M[u]   # only the skin near this finger
             for i in range(0, len(X), 200):
