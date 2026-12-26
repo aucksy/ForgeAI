@@ -15,10 +15,11 @@ echo "volume $VOL"
 sudo swapoff -a || true
 sudo fallocate -l 3G /mnt/tryswap && sudo chmod 600 /mnt/tryswap && sudo mkswap /mnt/tryswap > /dev/null && sudo swapon /mnt/tryswap
 swapon --show; free -m; lsblk -dn -o NAME,MAJ:MIN,SIZE
+for t in /sys/fs/cgroup /sys/fs/cgroup/system.slice; do echo '+io' | sudo tee $t/cgroup.subtree_control > /dev/null || echo 'no disk control in '$t; done
 cg() { echo "/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' $DB).scope"; }
 facts() { # label
   local c; c=$(cg)
-  echo "MEM $1 now $(($(cat $c/memory.current)/1048576)) swap $(($(cat $c/memory.swap.current)/1048576)) $(grep -E '^(anon|shmem|pgmajfault|pswpin) ' $c/memory.stat | tr '\n' ' ')" || true
+  echo "MEM $1 now $(($(cat $c/memory.current)/1048576)) swap $(($(cat $c/memory.swap.current)/1048576)) $(grep -E '^(anon|shmem|pgmajfault|pswpin) ' $c/memory.stat | tr '\n' ' ') disk $(cat $c/io.max 2>/dev/null | tr '\n' ' ') $(grep -oE 'rios=[0-9]+|wios=[0-9]+' $c/io.stat 2>/dev/null | tr '\n' ' ')" || true
 }
 up() { until q -c 'select 1' > /dev/null 2>&1; do sleep 1; done; }
 copy() { docker run --rm -u 0 --entrypoint sh -v "$1:/from:ro" -v "$2:/to" "$IMG" -c 'rm -rf /to/* /to/.[!.]* 2>/dev/null; cp -a /from/. /to/'; }
