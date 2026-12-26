@@ -490,6 +490,7 @@ describe('the words', () => {
     const saver: ImportSaver = {
       createMembers: (list) => (at === 'plans' ? Promise.resolve(list.map((d, i) => ({ ...d, id: `m${i}` }) as unknown as Member)) : no()),
       updateMember: no,
+      setMemberArchived: no,
       importTerms: no,
     };
     const term = { planName: 'Monthly' } as unknown as ImportRow['term'];
