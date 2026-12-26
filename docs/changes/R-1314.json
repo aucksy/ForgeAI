@@ -74,7 +74,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. The whole run follows before it lands"
+      "evidence": "run 51897008050 on 9899e8631 (26 Dec 2026): types, all unit tests, 1,328 server tests, 194 browser tests and all database tests green. Small test 4, run 51900757184 on fcfbbc3c8: 59 of 60 browser tests green; the last one and one database test were wrong tests, repaired in 43c5eb2d9 and 8314824f7. The whole run follows before it lands"
     },
     "G5_review": {
       "done": true,
