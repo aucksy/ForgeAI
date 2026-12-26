@@ -93,14 +93,8 @@
   ]
  },
  "effort": {
-  "start": [
-   0.0,
-   0.0
-  ],
-  "end": [
-   1.0,
-   0.0
-  ]
+  "start": 0.0,
+  "end": 1.0
  },
  "check": {
   "move": "lateral"
@@ -282,7 +276,8 @@
   "FA_EQ_STROKE": "5",
   "FA_FRONT": "1",
   "FA_SIDE": "1",
-  "FA_TRAPS": "1"
+  "FA_TRAPS": "1",
+  "FA_ONE_SIDE": "L"
  },
  "leg_solver": "direct",
  "machine": {
