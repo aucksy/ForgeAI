@@ -966,6 +966,16 @@ export function MemberFormSheet({
     />
   );
 
+  const notes = (
+    <>
+      {/* R-1183: the same person waits on this device, refused. Above every step, so also before the money. */}
+      <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
+      {/* R-1183: a payment or plan of the member this form is linked to is not saved: said before the plan and the money. */}
+      {linked && <HeldMoneyLine memberId={linked.id} style={{ marginBottom: space.md }} />}
+      {formError && <ErrorBanner>{formError}</ErrorBanner>}
+    </>
+  );
+
   return (
     <Sheet
       title={mode === 'request' ? formTitle(mode, form.fullName) : t(formTitle(mode))}
@@ -1015,20 +1025,12 @@ export function MemberFormSheet({
       {/* R-1210: the member is saved and one thing is not (a detail, the photo, or the plan waits): only the line that says it. Words
           typed in an open box here would be lost. */}
       {addedNoPhoto ? (
-        <div>
-          <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
-          {linked && <HeldMoneyLine memberId={linked.id} style={{ marginBottom: space.md }} />}
-          {formError && <ErrorBanner>{formError}</ErrorBanner>}
-        </div>
+        <div>{notes}</div>
       ) : (
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
-          {/* R-1183: the same person waits on this device, refused. Above every step, so also before the money. */}
-          <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
-          {/* R-1183: a payment or plan of the member this form is linked to is not saved: said before the plan and the money. */}
-          {linked && <HeldMoneyLine memberId={linked.id} style={{ marginBottom: space.md }} />}
-          {formError && <ErrorBanner>{formError}</ErrorBanner>}
+          {notes}
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
 
