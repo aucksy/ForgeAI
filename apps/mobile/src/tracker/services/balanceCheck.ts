@@ -111,8 +111,6 @@ export async function getBalanceCard(today: string = todayISO()): Promise<Balanc
       await writeState(state);
     }
 
-    // R-1143: Settings → Muscle tips off = no advice about muscles on Charts either. A swap that runs still shows above.
-    if (!useMuscleTips.getState().on) return { kind: 'none' };
     const first = await getDb().getFirstAsync<{ d: string | null }>("SELECT MIN(date_iso) AS d FROM workout_sessions WHERE source != 'seed'");
     const { sets, workouts } = await getBalanceSets(addDays(today, -BALANCE_WEEKS * 7), addDays(today, -1));
     if (!enoughHistory(first?.d ?? null, today, workouts)) return { kind: 'none' };

@@ -90,11 +90,6 @@ describe('Settings', () => {
     expect(src).toContain('{skipped.length > 0 ? (');
     expect(src).not.toContain('tipsOn && skipped.length');
   });
-
-  it('says under the switch that Charts goes quiet too', () => {
-    const src = readFileSync(path.resolve(__dirname, '../../src/tracker/components/WorkoutPrefsCard.tsx'), 'utf8');
-    expect(src).toContain('train one much less than the others. When this is off, Charts does not show the Balance check."');
-  });
 });
 
 describe('on the phone: 5 weeks of workouts with no calves', () => {
@@ -200,19 +195,6 @@ describe('on the phone: 5 weeks of workouts with no calves', () => {
     // The old list still counts until it can move, and "Not now" says that it could not save.
     expect(await check.getBalanceCard(today)).not.toMatchObject(calves);
     await expect(check.snoozeMuscle('calves', today)).rejects.toThrow();
-  });
-
-  it('the switch "Muscle tips" off: no Balance check on Charts; on again: it is back', async () => {
-    const { check, tips } = await services();
-    expect(await check.getBalanceCard(today)).toMatchObject(calves);
-    tips.useMuscleTips.getState().setOn(false);
-    expect(await check.getBalanceCard(today)).toEqual({ kind: 'none' });
-    // "Bring back" with the switch off empties the list; the advice waits for the switch.
-    tips.useMuscleTips.getState().mute('calves');
-    tips.useMuscleTips.getState().unmuteAll();
-    expect(await check.getBalanceCard(today)).toEqual({ kind: 'none' });
-    tips.useMuscleTips.getState().setOn(true);
-    expect(await check.getBalanceCard(today)).toMatchObject(calves);
   });
 
   it('an 8-week swap from before shows in each case', async () => {

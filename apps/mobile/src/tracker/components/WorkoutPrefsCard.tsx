@@ -524,7 +524,7 @@ export function MuscleTipsCard() {
         title="Muscle tips"
         // F438 (promises.md item 7): full-card members see no routine on Up next, so the caption says when tips show.
         // Its old words: "Now and then, Up next suggests one change when your routines leave out a muscle group or train one much less than the others"
-        caption="Now and then, when Up next shows a routine, it suggests one change if your routines leave out a muscle group or train one much less than the others. When this is off, Charts does not show the Balance check."
+        caption="Now and then, when Up next shows a routine, it suggests one change if your routines leave out a muscle group or train one much less than the others"
         value={tipsOn}
         onChange={setTipsOn}
       />
