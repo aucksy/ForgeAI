@@ -1,0 +1,68 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the changed test files on their own, before a whole run.
+on:
+  push:
+    branches: ['check/try/late-answer']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [new, old]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 40
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The page as it was before R-1329
+        if: matrix.page == 'old'
+        run: |
+          git checkout c84429e44 -- apps/dashboard/public/join-online.html apps/dashboard/src/crm/auth/ForgotPin.tsx apps/dashboard/src/crm/auth/SignInForms.tsx apps/dashboard/src/crm/auth/WhatsAppVerify.tsx apps/dashboard/src/crm/auth/phoneCode.ts
+          git diff --cached --stat
+      - name: Types and build
+        if: matrix.page == 'new'
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Build only
+        if: matrix.page == 'old'
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Unit and server tests of this change
+        if: matrix.page == 'new'
+        run: |
+          (cd apps/dashboard && npx vitest run test/crm/whatsNew.test.ts test/crm/phoneInbound.test.ts test/crm/r448.test.ts test/crm/r658.test.ts test/crm/requestBudget.test.ts)
+          node --test deploy/panel/phoneInbound.test.mjs deploy/panel/phoneInboundTimer.test.mjs deploy/hq/hq.test.mjs
+      - name: New page, all files of this change
+        if: ${{ !cancelled() && matrix.page == 'new' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs e2e/r658-life-uat.spec.mjs e2e/gyms-site-uat.spec.mjs e2e/whatsnew.spec.mjs --retries=0
+      - name: Old page, the new cases only (red is right, 3 are green by plan)
+        if: matrix.page == 'old'
+        continue-on-error: true
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs --grep "R-1329 (panel|page)" --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: late-answer-${{ matrix.page }}
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
