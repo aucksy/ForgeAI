@@ -367,10 +367,14 @@ export function decideRestDone(
     // Watch logging: the member saw and chose these numbers on the watch, so they are saved as
     // chosen (the row's own hint is not compared): exactly as typing them and ticking on the phone.
     const lt = ex.logType ?? 'weight_reps';
+    const shown = fillFromSignature(req.values);
+    // R-1274: a box that the watch showed empty stays empty (`none` is a word too). Help and added weight may be empty, so there the hint of now
+    // never counts, also not for an open row, which carries no hint. A normal exercise needs a weight: with no word about it the hint of now counts.
     // Late: only the numbers that the watch showed, as for a queued tick; the hint of now can be another one.
-    const hint = late ? fillFromSignature(req.values) : fillFor(ex, s.key);
+    const mayBeEmpty = lt === 'assisted' || lt === 'weighted';
+    const hint = late || mayBeEmpty || req.values != null ? shown : fillFor(ex, s.key);
     // R-1179: the box was made from the hint that the card carried; after a cold start the hint of now is last session's.
-    const kg = rowKg(s, req.values != null ? fillFromSignature(req.values) : hint, lt);
+    const kg = rowKg(s, req.values != null ? shown : hint, lt);
     const fill = watchFill(req.log, lt, hint, kg);
     const out = tickValues(lt, { ...s, ...watchPatch(req.log, lt, kg) }, fill);
     if (!out.ok) return { do: 'open', exKey: ex.key, setKey: s.key, missing: out.missing, text: missingText(out.missing) };

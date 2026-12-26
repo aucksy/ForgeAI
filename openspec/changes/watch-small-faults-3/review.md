@@ -1,0 +1,44 @@
+# Review: watch-small-faults-3
+
+Nothing was built or run. **First round:** the planner, 25 Dec 2026, by reading the code again against the plan. **Second round:** a fresh goldfish-critic, 25 Dec 2026, 15 points, nothing blocks; and point J of the main chat. Its table stands under the first one, and where the two differ, the second one counts.
+
+| # | Who asks | Question | Answer in the plan | Where |
+|---|---|---|---|---|
+| 1 | Tired owner | I said no. Why does my watch show me a button for it each time? | It is one quiet outline on a page with nothing else to do, it never opens by itself, and "Not now" puts it away: heart rate and steps for 30 days, rest alerts until the next opening | V1, V2, V17; design 2.1 |
+| 2 | Tired owner | Is the button a new design that needs my yes? | It is the outline of "Not now" on a page with free room. It goes into the morning list with a picture | proposal, Mentor view; task 6.1 |
+| 3 | Wet hands | The first set opens while my finger goes to "Turn on rest alerts". Do I log a set? | No (changed). The first draft kept touches away only after an opened question, and the button stands exactly where Done comes (both from 304 px). Now no touch counts for half a second after the button goes, and after a workout opens from any page | V5; design 2.1, `offerShows`, `workoutWasOpen` |
+| 4 | Wet hands | I hit "Not now" by mistake on the first day | The button is there at once after the last question | design 2.1 |
+| 5 | New member | Do I see "Turn on steps" before the watch has asked me about steps? | No. Only things whose first question was answered are offered, and none while the steps question can still come in this opening | V1; `offerReady` |
+| 6 | Refused two times | "Allow" does nothing any more | Android answers without a box in less than a second; the page closes, the button stays, and its next tap shows "Open settings" | V3; `noBox` |
+| 7 | Refused two times | And when the settings page does not exist on my watch? | MettleUp's own page in the settings, else back to the calm page. No button that does nothing | `openOfferSettings` |
+| 8 | Member without Plus | Do I get a button for things that I cannot use? | No, also not after a locked workout | V4 |
+| 9 | Android watch with no sensor | Heart rate is offered for ever | The offer looks for the sensor. Whether each watch names it is not proven; then the button is missing, as today | design 3 |
+| 10 | Tester | Does the new text break a cloud check? | Yes, one: `d_is` in watch_feel.sh reads "Next set" as the rest page. I ran the function on a small file: today it prints `rest`, with the new line `set` | task 3.2 |
+| 11 | Tester | Do "Turn on rest alerts" and "Get alerts on time" make a check see a question? | No. The script knows the third question by "Turn on Alarms", and no new text begins so; T1 holds that | T1 |
+| 12 | Coach | Can "0 kg" be saved now for a bench press with an empty box? | No. A normal exercise with no number carries `none`, so the row opens and asks for the weight | design 2.7; T11 |
+| 13 | Coach | I typed a weight on the phone while the watch showed an empty box. Which one wins? | The typed one, as before | T11 |
+| 14 | Old phone app | New watch, old phone | All parts of the watch work; the empty box is repaired only with the new phone app | design, Other side |
+| 15 | Owner of the pictures | "New exercise" goes for 2 seconds with a long name. Does the name jump? | No: an empty line of the same height stands there | V11; design 2.5 |
+| 16 | Fresh eye | The rest card is one second behind the page. Why is that not repaired? | Our code rounds up on the page and gives only the end to Android on the card. Where the second goes is in code that I cannot read here, so it stays out, with a cheap way to prove it | design 1.7 |
+
+## Second round
+| # | Point of the critic | Answer in the plan | Where |
+|---|---|---|---|
+| 1 | A tap can log the first set when another page than the button stood there | `dropTouches()` also when a workout opens, whatever showed before; an app that starts straight into a workout loses no touch. The cloud watch taps the middle of Done as the workout comes | V5; design 2.1, `workoutWasOpen`; task 4.4, K-offer-tap |
+| 2 | With "Track RPE" on, the phone's number can still come into an empty box during the effort question | V14 now promises the numbers that the watch showed at Done and sent. The rare case is written down as known and left: the phone itself shows the same number then | V14; design 3 |
+| 3 | The cloud check stops at the page and never proves that the alerts come back | K-offer taps Allow in the watch's own box, sees the button go, loads a rest, and looks for its card and its one buzz. The way back from the settings with the switch on, and one start by the phone's link, are steps of their own | task 4.4, steps 7 to 10 |
+| 4 | The question about steps can stand in the way of the check | Step 2 waits for it, answers "Not now", and goes on only when `askedSteps` is saved or this image cannot count steps | task 4.4, step 2 |
+| 5 | The button can flash up or move the texts while the watch does not yet know whether it counts steps | `offer` stays; its place is kept empty until the watch has said it, or 3 seconds after the start with no word. A pure function with its own table of cases | V6; design 2.1, `offerReady`; T1 |
+| 6 | "Away from the other" promises more than is there | "Do not overlap" in the owner summary, the spec, the design and the name of the test | proposal; V8; design 2.3; T6 |
+| 7 | The rule for the empty box asks for the result, so `none` falls back to the hint of now | The rule asks for the card: `late || req.values != null ? shown : fillFor(ex, s.key)`. New case `none` on "assisted". One old test says "no weight anywhere" and sends a hint of 62.5 kg: its data becomes `none`, its expectations stay. My sentence "the other cases stay unchanged" was wrong and is repaired | V14; design 2.7; T11; task 2.1 |
+| 8 | "Allow" with no box changes the button under the finger, or counts as "Not now" | The page closes and nothing is put off: the button stays, and its next tap says "Open settings" | V3; design 2.1, `offerAnswered` |
+| 9 | "Not now" on the opened page is forgotten at each opening | Heart rate and steps rest for 30 days, with the date saved on the watch; something that was on in between starts new. Rest alerts never rest, and "Get alerts on time" goes with them | V2, V17; design 2.1 and 3; T14 |
+| 10 | "About 60 letters" names no name, and wide letters need more room | The 62-letter name stands in V9; a second case has wide letters, where "…" is allowed and the countdown stays free | V9; design 2.4; T7 |
+| 11 | A finger area over the button draws the press as a square, or draws it two times | One shared `MutableInteractionSource`; the finger area has `indication = null`, and the press is drawn on the round button inside | V8; design 2.3 |
+| 12 | Three more lines of the older spec say that a question never comes back | Lines 99, 103 and 124 get "by itself (R-1274)" | task 6.4 |
+| 13 | A member who reads the help does not find the way back | One sentence in the article "Watch, widgets and health apps". The article was full (120 of 120 words), so the plan gives its whole new text, with every fact of today | design 2.10; T16; task 6.4 |
+| 14 | "No rest card" is wrong while the phone is near | "Only the phone's copy, and nothing when the phone is away" | proposal; design 1.1; the card |
+| 15 | The impact map was made by reading | The five watch scripts, the two for the first start and the lock, and the source of the store and website pictures were read one by one: nothing in them changes. The search by hand of 25 Dec 2026, one folder at a time, stands in impact-scan.txt, and what it found new stands in the map with "from the search". It also found three checks that read MainActivity.kt as text and that the first form of 2.1 would have turned red (`askFaults` and `ALLOW_BOXES` in watchContract.test.ts, the touch effect in StepsPrivateTest): 2.1 now keeps the lines that they read, and one row of `ALLOW_BOXES` gets a new name | design, 2.1 and Impact map; tasks 1.2 and 4.3 |
+| J | They turn a number on the watch, then the phone app opens and puts its own number over it (main chat, by reading) | Real: `fromPhone` takes each new number for a typed one, and the phone changes numbers by itself two times when it opens. Now a turned number stays until that set is done, a number that they did not touch follows the phone, and a number typed on the phone for the same set wins; the watch knows it by the grey hint that the row carries | V18, V19; design 1.10 and 2.9; T15; task 2.2 |
+
+**Is the batch too big?** 22 tasks, two of them only tests. No. If one part had to wait, it would be the third question's title (point I): it is the smallest gain, and no other part stands on it.
