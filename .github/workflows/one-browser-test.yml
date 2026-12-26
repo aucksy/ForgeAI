@@ -27,7 +27,10 @@ jobs:
         working-directory: apps/dashboard
         run: npx vite build
       - name: Unit test
-        run: cd apps/dashboard && npx vitest run test/crm/importNotSentLater.test.ts && npm run typecheck
+        working-directory: apps/dashboard
+        run: |
+          npx vitest run test/crm/importNotSentLater.test.ts
+          npm run typecheck
       - name: The new steps, 3 times each
         if: ${{ !cancelled() }}
         working-directory: apps/dashboard
