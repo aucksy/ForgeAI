@@ -53,7 +53,7 @@ import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { GYM_FULL_WAITS_WORDS, gymFullWords, isGymFull, paymentWaitsWords } from '../shop/gymFull';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
-import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
+import { isNetworkFailure, keepForGood, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
   carriesMoneyOrPlan,
   deskClaimOwner,
@@ -72,7 +72,7 @@ import {
   nextDeskNo,
   overlay,
   replayRecords,
-  roomyOutbox,
+  updateWithRoom,
   R947_FULL_BROWSER,
   stuckIds,
   unconfirmedReceiptIds,
@@ -345,17 +345,9 @@ export async function uploadSnapshot(api: CrmCloudApi, key: string, snap: CrmSna
   }
 }
 
-/**
- * R-947: on a full browser the offline copy of the gym gives way (it is downloaded again), never a waiting payment:
- * a payment taken offline is never refused for want of space (outbox.ts). Only while the R-947 switch is on
- * (R947_FULL_BROWSER, off: the owner's hold); off = the options as given, the desk as before. PURE.
- */
-export function fullBrowserOutbox(opts: CloudCrmOptions, on: boolean = R947_FULL_BROWSER): CloudCrmOptions {
-  const saved = opts.saved;
-  return on && opts.outbox && saved ? { ...opts, outbox: roomyOutbox(opts.outbox, () => saved.clear()) } : opts;
-}
-
 export interface CloudCrmOptions {
+  /** R-1316: money and members on a full device push the offline copy out (default the switch R947_FULL_BROWSER). */
+  fullBrowserSafe?: boolean;
   now?: () => number;
   /** The key no longer opens the gym (signed out elsewhere, or removed by the owner). */
   onSignedOut?: () => void;
@@ -616,6 +608,9 @@ export class CloudCrmData implements CrmData {
   private readonly sentHere = new Set<string>();
   /** Waiting items that found the gym's space full, and when (this window only). */
   private readonly fullAt = new Map<string, number>();
+  /** R-1316: the offline copy was removed to make room for what waits (this window only). */
+  private copyGone = false;
+  private askedToKeep = false;
 
   constructor(
     private readonly key: string,
@@ -624,7 +619,6 @@ export class CloudCrmData implements CrmData {
   ) {
     this.now = opts.now ?? (() => Date.now());
     this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-    this.opts = fullBrowserOutbox(opts);
   }
 
   /** One thing at a time: reads and writes never overlap. */
@@ -703,11 +697,24 @@ export class CloudCrmData implements CrmData {
 
   /** R-55: keep the gym as it is now on this device (never waited for; a failure is logged). */
   private keep(): void {
+    void this.keepCopy();
+  }
+
+  /**
+   * R-1316: while the copy is gone for the sake of what waits, it stays away until that is sent, or it would take the
+   * room that the waiting list needs. `putBack`: nothing was kept, so it comes back at once.
+   */
+  private async keepCopy(putBack = false): Promise<void> {
     const saved = this.opts.saved;
-    if (!saved || !this.gym) return;
+    if (!saved || !this.gym || (this.copyGone && !putBack && this.items.length > 0)) return;
     // Step 3: what is waiting is kept in the outbox, not in this copy (the copy goes on sign-out).
     const copy: SavedGym = { v: 1, savedAt: this.savedAt, version: this.version, gym: this.gym, records: rowsToRecords(this.rows) };
-    saved.save(keyId(this.key), copy).catch((err: unknown) => console.warn('[offline copy] not saved', err));
+    try {
+      await saved.save(keyId(this.key), copy);
+      this.copyGone = false;
+    } catch (err) {
+      console.warn('[offline copy] not saved', err);
+    }
   }
 
   private async readKept(): Promise<SavedGym | null> {
@@ -770,13 +777,39 @@ export class CloudCrmData implements CrmData {
     }
   }
 
+  /** R-1316: put a new item on the waiting list. On a full device the offline copy gives way, but not for a check-in. */
+  private async addToOutbox(
+    store: OutboxStore,
+    g: string,
+    kind: OutboxKind,
+    change: (doc: OutboxDoc) => OutboxDoc | null,
+  ): Promise<{ doc: OutboxDoc; changed: boolean }> {
+    const saved = this.opts.saved;
+    const res =
+      saved && kind !== 'checkIn' && (this.opts.fullBrowserSafe ?? R947_FULL_BROWSER)
+        ? await updateWithRoom(store, g, change, {
+            make: async () => {
+              await saved.clear();
+              this.copyGone = true;
+            },
+            putBack: () => this.keepCopy(true),
+            pause: this.wait,
+          })
+        : await store.update(g, change);
+    if (res.changed && !this.askedToKeep) {
+      this.askedToKeep = true;
+      void keepForGood();
+    }
+    return res;
+  }
+
   /** Change the waiting list; false when the device could not write it (it is logged). */
-  private async changeOutbox(change: (doc: OutboxDoc) => OutboxDoc | null): Promise<boolean> {
+  private async changeOutbox(change: (doc: OutboxDoc) => OutboxDoc | null, adds?: OutboxKind): Promise<boolean> {
     const store = this.opts.outbox;
     const g = this.gymIdForOutbox();
     if (!store || !g) return false;
     try {
-      this.applyDoc((await store.update(g, change)).doc);
+      this.applyDoc((await (adds ? this.addToOutbox(store, g, adds, change) : store.update(g, change))).doc);
       return true;
     } catch (e) {
       // The item stays on the list: sent again later, which never saves twice (outbox.ts).
@@ -1118,7 +1151,7 @@ export class CloudCrmData implements CrmData {
     this.savedAt = this.now();
     const wasOffline = this.offlineSince !== null;
     this.offlineSince = null;
-    if (first || changed || gymChanged) this.keep();
+    if (first || changed || gymChanged || this.copyGone) this.keep();
     return first || changed || gymChanged || wasOffline;
   }
 
@@ -1319,7 +1352,7 @@ export class CloudCrmData implements CrmData {
     if (keepIfStuck && isMoneyPush(changes) && this.opts.outbox && this.gymIdForOutbox()) {
       const by = this.opts.person ? { staffId: this.opts.person.staffId, name: this.opts.person.name } : null;
       const item: OutboxItem = { id: pushId, kind: 'push', at: this.now(), memberId: moneyMemberId(changes), records: changes, base, takenBy: by };
-      if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }))) {
+      if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }), 'push')) {
         // The internet is most likely gone: the bar says so at once.
         if (isOffline(last) && this.offlineSince === null) this.offlineSince = this.now();
         throw new Error(changes.some((c) => c.k === 'payment' && (c.d as Payment | null)?.voided) ? STUCK_CANCEL_WORDS : STUCK_WORDS);
@@ -1530,7 +1563,7 @@ export class CloudCrmData implements CrmData {
         const expected = got ? (seen[got.key] ?? 0) : 0;
         let res: { doc: OutboxDoc; changed: boolean };
         try {
-          res = await store.update(g, (doc) => {
+          res = await this.addToOutbox(store, g, kind, (doc) => {
             // Another tab took a number meanwhile: build it again with the next one.
             if (got && (doc.seq[got.key] ?? 0) !== expected) return null;
             return { ...doc, items: [...doc.items, item], seq: got ? { ...doc.seq, [got.key]: got.seq } : doc.seq };

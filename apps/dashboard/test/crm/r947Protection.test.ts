@@ -1,19 +1,16 @@
 /**
- * R-947 is ON HOLD (owner, 10 Dec 2026: it must not reach gyms until he approves its designs). The admin panel deploy
- * ships with its switch OFF. This file proves "off" means the desk works exactly as before R-947:
- *  - the switch line itself is false (scripts/ci/deploy_gate.py reads that line as the card's switch_proof);
- *  - the waiting list is NOT wrapped by roomyOutbox (cloud.ts fullBrowserOutbox gives back the options as given);
- *  - the offline copy is saved the old way: clear, then write, and an aborted write is not turned into a failure;
- *  - the R-947 readings (deskGaps.ts, storageBudget.ts) are imported by no file in src, so they are not in the build.
- * r947DeviceFull.test.ts and r947StorageBudget.test.ts keep testing the switched-on behaviour for the day he says yes.
+ * R-1316 (R-947, his yes of 26 Dec 2026 for the protection only): the protection of a full desk computer is ON, and its
+ * three warning screens stay off. This file proves both:
+ *  - the switch line is true, and the new offline copy is written first (what a full device keeps: offlinePayments.test.ts);
+ *  - the readings behind the warning screens (deskGaps.ts, storageBudget.ts) are imported by no file in src;
+ *  - switched off again, the desk works as before R-947 (the way back).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { fullBrowserOutbox } from '../../src/crm/data/cloud';
-import { R947_FULL_BROWSER, memoryOutbox } from '../../src/crm/data/outbox';
-import { browserSavedCopy, type SavedCopyStore } from '../../src/crm/data/savedCopy';
+import { R947_FULL_BROWSER } from '../../src/crm/data/outbox';
+import { browserSavedCopy } from '../../src/crm/data/savedCopy';
 
 const SRC = join(__dirname, '../../src');
 
@@ -68,36 +65,26 @@ function recordingIdb(log: string[]) {
   };
 }
 
-describe('R-947 switched off for the admin panel (owner hold, 10 Dec 2026)', () => {
-  it('the switch is off', () => {
-    expect(R947_FULL_BROWSER).toBe(false);
+describe('R-1316: the protection is on, the warning screens are not', () => {
+  it('the switch is on', () => {
+    expect(R947_FULL_BROWSER).toBe(true);
   });
 
-  it('the waiting list is not wrapped: the options come back as given', () => {
-    const outbox = memoryOutbox();
-    const saved: SavedCopyStore = { load: async () => null, save: async () => undefined, clear: async () => undefined };
-    const opts = { outbox, saved };
-    expect(fullBrowserOutbox(opts)).toBe(opts);
-    expect(fullBrowserOutbox(opts).outbox).toBe(outbox);
-    // Switched on, it is wrapped (the behaviour the on-tests cover).
-    expect(fullBrowserOutbox(opts, true).outbox).not.toBe(outbox);
-  });
-
-  it('the offline copy is saved the old way: clear, then write, with no abort handler', async () => {
+  it('switched off, the offline copy is saved the old way: clear, then write, with no abort handler', async () => {
     const log: string[] = [];
     g.indexedDB = recordingIdb(log);
-    await browserSavedCopy()!.save('key-a', { v: 1, savedAt: 1, version: 1, gym: { gymId: 'g1', name: 'G', joinCode: 'A', createdAt: 1 }, records: [] } as never);
+    await browserSavedCopy(false)!.save('key-a', { v: 1, savedAt: 1, version: 1, gym: { gymId: 'g1', name: 'G', joinCode: 'A', createdAt: 1 }, records: [] } as never);
     expect(log).toEqual(['clear', 'abort-handler:no', 'put', 'abort-handler:no']);
   });
 
-  it('switched on it writes the new copy first (the R-947 order)', async () => {
+  it('as shipped it writes the new copy first', async () => {
     const log: string[] = [];
     g.indexedDB = recordingIdb(log);
-    await browserSavedCopy(true)!.save('key-a', { v: 1, savedAt: 1, version: 1, gym: { gymId: 'g1', name: 'G', joinCode: 'A', createdAt: 1 }, records: [] } as never);
+    await browserSavedCopy()!.save('key-a', { v: 1, savedAt: 1, version: 1, gym: { gymId: 'g1', name: 'G', joinCode: 'A', createdAt: 1 }, records: [] } as never);
     expect(log).toEqual(['put', 'getAllKeys', 'abort-handler:yes']);
   });
 
-  it('no file in src imports the R-947 readings (deskGaps.ts, storageBudget.ts)', () => {
+  it('no warning screen: no file in src imports the R-947 readings (deskGaps.ts, storageBudget.ts)', () => {
     const users = sourceFiles(SRC).filter((f) => /from\s+['"][^'"]*\/(deskGaps|storageBudget)['"]/.test(readFileSync(f, 'utf8')));
     expect(users).toEqual([]);
   });

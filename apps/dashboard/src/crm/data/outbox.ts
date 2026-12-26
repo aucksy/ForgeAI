@@ -197,9 +197,9 @@ export function browserOutbox(): OutboxStore | undefined {
             db.close();
             resolve(out);
           };
-          t.onerror = () => {
+          t.onerror = (ev) => {
             db.close();
-            reject(t.error ?? new Error('the waiting list on this device was not saved'));
+            reject(requestError(ev) ?? t.error ?? new Error('the waiting list on this device was not saved'));
           };
           t.onabort = () => {
             db.close();
@@ -220,12 +220,20 @@ export function browserOutbox(): OutboxStore | undefined {
 // ---------------------------------------------------------------- a full browser (R-947)
 
 /**
- * R-947 switch, OFF (10 Dec 2026). The owner put R-947 on hold: it must not reach gyms until he approves its designs.
- * While false the admin panel keeps the desk exactly as before R-947: cloud.ts does not wrap the waiting list in
- * roomyOutbox, and savedCopy.ts saves the offline copy the old way. deskGaps.ts and storageBudget.ts are imported
- * by no screen (test/crm/r947Off.test.ts pins all of this). Turn it on only with his yes, then deploy.
+ * The protection of a full desk computer, ON since R-1316 (his yes of 26 Dec 2026, for this part only). cloud.ts gives
+ * new money and members room (updateWithRoom), and savedCopy.ts writes the new offline copy before the old one goes. The
+ * warning screens of R-947 still wait for his yes, so deskGaps.ts and storageBudget.ts are imported by no screen
+ * (test/crm/r947Protection.test.ts pins all of this). false: the desk as it was before R-947.
  */
-export const R947_FULL_BROWSER = false;
+export const R947_FULL_BROWSER = true;
+
+/**
+ * The error of the IndexedDB request that failed (R-1316). Inside a transaction's `onerror` its own `error` is still
+ * empty, so "this device is full" came out as a general error and nothing made room. PURE.
+ */
+export function requestError(ev: unknown): unknown {
+  return (ev as { target?: { error?: unknown } | null } | null | undefined)?.target?.error ?? null;
+}
 
 /** Is this failure "the browser is full" (every browser's spelling)? PURE. */
 export function isQuotaError(e: unknown): boolean {
@@ -235,32 +243,56 @@ export function isQuotaError(e: unknown): boolean {
   return typeof message === 'string' && /quota|NS_ERROR_DOM_QUOTA_REACHED/i.test(message);
 }
 
+/** R-1316: how long updateWithRoom waits before each new try, in milliseconds. */
+export const ROOM_WAITS: readonly number[] = [300, 1000, 3000];
+
+export interface Room {
+  /** Take away something that can be had again (the offline copy of the gym). */
+  make(): Promise<void>;
+  /** Even that was not enough: put it back, so the desk is not worse off than before. */
+  putBack(): Promise<void>;
+  pause(ms: number): Promise<void>;
+}
+
 /**
- * R-947 (owner promise: a payment is never refused offline): the waiting list on a FULL browser.
- * When a change does not fit, `makeRoom` drops something that can be had again (the offline copy
- * of the gym, downloaded again on the next start online) and the change is tried once more. The
- * waiting items are the last data on the device: nothing here ever removes one. A second failure
- * is thrown as it is, so the desk is told the payment was not kept (never a silent drop).
+ * R-1316 (R-947): put something NEW on the waiting list of a FULL browser. When it does not fit, `room.make` takes the
+ * offline copy of the gym away and the change is tried again: at once, and after each wait of ROOM_WAITS, because a
+ * browser may give the room of a deleted record back a moment later. `change` starts each time from what is on the
+ * device, so nothing is kept two times. When nothing helps, the copy is put back and the last failure goes up: the desk
+ * is told that the payment was not kept (never a silent drop). Only for a new item: a removal, a mark or a note is not
+ * worth the copy, and it must not hold up the desk (cloud.ts changeOutbox).
  */
-export function roomyOutbox(store: OutboxStore, makeRoom: () => Promise<void>): OutboxStore {
-  return {
-    load: (gymId) => store.load(gymId),
-    async update(gymId, change) {
-      try {
-        return await store.update(gymId, change);
-      } catch (e) {
-        if (!isQuotaError(e)) throw e;
-        console.warn('[offline desk] this device is full: the offline copy of the gym is removed to keep the waiting list', e);
-        try {
-          await makeRoom();
-        } catch (roomErr) {
-          console.warn('[offline desk] the offline copy could not be removed', roomErr);
-          throw e;
-        }
-        return store.update(gymId, change);
-      }
-    },
-  };
+export async function updateWithRoom(
+  store: OutboxStore,
+  gymId: string,
+  change: (doc: OutboxDoc) => OutboxDoc | null,
+  room: Room,
+): Promise<{ doc: OutboxDoc; changed: boolean }> {
+  let last: unknown;
+  try {
+    return await store.update(gymId, change);
+  } catch (e) {
+    if (!isQuotaError(e)) throw e;
+    last = e;
+  }
+  console.warn('[offline desk] this device is full: the offline copy of the gym is removed to keep the waiting list', last);
+  try {
+    await room.make();
+  } catch (roomErr) {
+    console.warn('[offline desk] the offline copy could not be removed', roomErr);
+    throw last;
+  }
+  for (const ms of [0, ...ROOM_WAITS]) {
+    if (ms > 0) await room.pause(ms);
+    try {
+      return await store.update(gymId, change);
+    } catch (e) {
+      last = e;
+      if (!isQuotaError(e)) break;
+    }
+  }
+  await room.putBack();
+  throw last;
 }
 
 // ---------------------------------------------------------------- the desk's receipt series number
