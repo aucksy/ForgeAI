@@ -83,8 +83,23 @@ describe('after the plan critic (26 Dec 2026)', () => {
   it('signed in, then an error: "Try again" with a way on, never "sign in later", also offline', () => {
     const err = { kind: 'error' as const, words: 'x', signedIn: true };
     expect(afterSignIn(err, ctx)).toEqual({ kind: 'retry', line: SIGN_FIRST_WORDS.notBack });
-    expect(afterSignIn(err, { ...ctx, offlineNow: true })).toEqual({ kind: 'retry', line: SIGN_FIRST_WORDS.notBack });
+    expect(afterSignIn(err, { ...ctx, offlineNow: true })).toEqual({ kind: 'retry', line: SIGN_FIRST_WORDS.retryOffline });
     expect(s).toContain(') : offline && !retry ? (');
+  });
+  it('M2: "Try again" with no internet says why, and that line goes when the internet is back', () => {
+    expect(s).toContain('setLine(retry ? SIGN_FIRST_WORDS.retryOffline : null);');
+    expect(s).toContain('if (!offline) setLine((now) => (now === SIGN_FIRST_WORDS.retryOffline ? SIGN_FIRST_WORDS.notBack : now));');
+    expect(SIGN_FIRST_WORDS.retryOffline).toBe('You are signed in, but there is no internet. Connect and try again.');
+  });
+  it('M3: the words are also true for a new member, who has no saved workouts', () => {
+    expect(SIGN_FIRST_WORDS.notBack).toBe('You are signed in. We could not check for saved workouts yet. Try again.');
+    expect(SIGN_FIRST_WORDS.notBack).not.toMatch(/your workouts/);
+  });
+  it('M1: the phone number page keeps the proof of a failed search for her next tap', () => {
+    const p = src('onboarding/components/WelcomePhone.tsx');
+    expect(p).toMatch(/if \(!a\.ok\) \{[^}]*afterFailedSearch\(proof, mobile10\(typedPhone\.current\), a\.problem\);/);
+    const go = p.slice(p.indexOf('const kept = proofForSearch(mobile);'), p.indexOf('const r = await startCheck(mobile);'));
+    expect(go).toMatch(/await backUp\(kept, first\);\s*if \(backupOnly\) return onSetUp\(name\.trim\(\)\);\s*await search\(kept, first\);\s*return;/);
   });
   it('negative: no account yet, or another person\'s phone: as before', () => {
     expect(afterSignIn({ kind: 'error', words: 'x' }, ctx).kind).toBe('down');

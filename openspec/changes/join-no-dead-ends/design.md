@@ -64,6 +64,8 @@ It opens the view `gym` in each build. New button "Continue without a gym" there
 ## D7. One WhatsApp is enough (K1, J2)
 `findGymApi.ts` `afterFailedSearch` keeps a good proof in memory; `proofForSearch` gives it to the next tap for the same number. It goes on BAD_PROOF, TOO_MANY and a taken number. `shop/findGymCheck.ts` keeps the running check (id, number, first name, account; never the proof) in `forgeai-find-gym-check`, until it ends.
 
+The same on "Welcome back" (`gymFirstApi.startBackFind`, `onBackProof`) and on the phone number page (`WelcomePhone.tsx`): `afterFailedSearch` keeps the proof, `proofForSearch` uses it at the next tap. `joinAtStart.ts` opens "Find your gym" again when its saved check still runs.
+
 ## D8. An ended code (row 8) and the words (K2, K3, J4)
 `shop/checkEnded.ts`: expired or too many = no code and no "Open WhatsApp". Words of K2, K3 and J4 are in `findGym.ts` and `verifiedNote.ts`.
 

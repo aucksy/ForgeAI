@@ -19,6 +19,8 @@ const srv = vi.hoisted(() => ({
   under18: false,
   found: [] as { memberId: string; gymName: string; endsOn: string | null }[],
   search: [] as unknown[],
+  /** The gym search gives no answer, or a refusal. */
+  searchFail: null as string | null,
   /** What "My membership" answers, and what happens on the phone while it is asked. */
   membership: { ok: false, error: { kind: 'offline' } } as unknown,
   notOnList: null as unknown,
@@ -61,7 +63,7 @@ vi.mock('@/shop/findGymApi', async (orig) => {
   const real = await orig<typeof import('@/shop/findGymApi')>();
   return {
     ...real,
-    findGyms: async () => ({ ok: true, gyms: srv.search, nameCheck: false }),
+    findGyms: async () => (srv.searchFail ? { ok: false, problem: srv.searchFail } : { ok: true, gyms: srv.search, nameCheck: false }),
     startCheck: async (mobile: string) => {
       srv.checks.push(mobile);
       return { ok: true, start: { id: `chk-${srv.checks.length}`, code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + 10 * 60_000 } };
@@ -209,7 +211,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, order: [], cards: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], searchFail: null, membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, order: [], cards: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -1027,6 +1029,32 @@ describe('B2 (S09): welcome back with no gym code', () => {
     expect(await joinBackFound({ first: 'Asha Rani', last: 'D Souza' }, JOIN.choice)).toBeNull();
     expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rani D Souza' }]);
     useGymFirst.setState({ qa: false });
+  });
+  it.each([['the number check', 'no-answer', null], ['the gym search', 'free', 'OFFLINE'], ['a slow gym search', 'free', 'SLOW']] as const)('M1: %s gives no answer: the next tap searches with the same proof, with no second WhatsApp', async (_name, taken, fail) => {
+    srv.taken = taken;
+    srv.searchFail = fail;
+    await verifyBack();
+    await vi.waitFor(() => expect([useGymFirst.getState().step, !!useGymFirst.getState().error]).toEqual(['form', true]));
+    expect(looseProof()).toMatchObject({ proof: 'wa-chk-1', mobile: ME });
+    expect(joinAsksWhatsApp(null, ME)).toBe(false);
+    srv.taken = 'free';
+    srv.searchFail = null;
+    srv.search = [GYM];
+    await startBackFind(BACK);
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
+    expect(srv.claims).toEqual(['wa-chk-1']);
+    expect(looseProof()).toBeNull();
+  });
+  it('M1, negative: a refused proof, or another number, needs a new WhatsApp', async () => {
+    srv.searchFail = 'BAD_PROOF';
+    await verifyBack();
+    await vi.waitFor(() => expect(!!useGymFirst.getState().error).toBe(true));
+    expect(looseProof()).toBeNull();
+    keepLooseProof('p-old', ME);
+    setVerifyNumber('9876500000');
+    await startBackFind(BACK);
+    expect(srv.checks).toEqual([ME, '9876500000']);
   });
   it('the number signs in another account: nothing is kept', async () => {
     srv.taken = 'taken';

@@ -89,6 +89,18 @@ The app SHALL say "No internet" only when no server was reached, and SHALL take 
 - **WHEN** a join page shows "No internet" and the internet is back
 - **THEN** the line goes by itself; the words of a refusal stay
 
+#### Scenario: "Try again" with no internet
+- **WHEN** she is signed in, her saved workouts were not checked, and she taps "Try again" with no internet
+- **THEN** the page says that she is signed in and that there is no internet; the line changes when the internet is back
+
+#### Scenario: a search fails after her WhatsApp
+- **WHEN** the number check or the gym search gives no answer on "Welcome back" or on the phone number page
+- **THEN** her next tap with the same number searches again with no second WhatsApp, for 15 minutes
+
+#### Scenario: the phone closed the app during "Find your gym"
+- **WHEN** her check still runs and she opens the app again, with no gym link
+- **THEN** "Find your gym" opens again and the check goes on, on Android and iPhone
+
 #### Scenario: a slow server
 - **WHEN** the phone is online and the server gives no answer in time
 - **THEN** the words say that MettleUp or the gym did not answer, on search, on the start of the verify, number sign-in and check-in

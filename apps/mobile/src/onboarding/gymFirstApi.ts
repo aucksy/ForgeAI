@@ -21,6 +21,7 @@ import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, QA_PROOF, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import {
+  afterFailedSearch,
   askWhoIsSignedIn,
   checkStatus,
   dropOlderFound,
@@ -34,6 +35,7 @@ import {
   looseProof,
   noteFoundFor,
   noteQaFound,
+  proofForSearch,
   proofMadeAt,
   qaFindAnswer,
   setQaFind,
@@ -453,7 +455,8 @@ export function keptProof(code: string): { mobile: string; at: number; found: Fo
 /**
  * verify-tap-answers (design D1): will a tap on the join button of `code` with this number ask WhatsApp? The rule of
  * proofForJoin, which takes the proof; this one only reads. `code` null = the gym that the verify page is for now
- * (startVerify). A number that is not complete: yes. Welcome back with no gym code always asks (startBackFind).
+ * (startVerify). A number that is not complete: yes. Welcome back with no gym code: only a loose proof
+ * counts (startBackFind uses it).
  */
 export function joinAsksWhatsApp(code: string | null, number: string): boolean {
   const n = verifyNumber(number);
@@ -1682,6 +1685,13 @@ export async function startBackFind(j: { gymName: string | null; first: string; 
     if (s.held) dropHeldJoin();
     dropBackPick();
     useGymFirst.setState({ backFind: { ...j, route: null }, joined: null, host: 'welcome', error: null });
+    // M1: her WhatsApp arrived a moment ago and only the search failed: the same proof searches again.
+    const kept = proofForSearch(n.mobile);
+    if (kept) {
+      useGymFirst.setState({ triedNumber: n.mobile });
+      await onBackProof(kept);
+      return;
+    }
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
@@ -1699,22 +1709,28 @@ async function onBackProof(proof: string): Promise<void> {
   takenAskedFor = proof;
   const check = await numberCheckNow(proof);
   if (check === 'taken') {
+    afterFailedSearch(proof, s.triedNumber, 'taken');
     useGymFirst.setState({ ...START, backFind: { ...b, route: { kind: 'taken' } } });
     return;
   }
   if (check === 'no-answer') {
     // Review fix (15 Dec 2026): no answer after one retry: no search, no join; the form's line and button try again.
+    // M1: the proof waits for her next tap (startBackFind), so no second WhatsApp is needed.
     takenAskedFor = null;
+    afterFailedSearch(proof, s.triedNumber, 'no-answer');
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
   const a = await findGyms(proof, firstNameOf(b.first));
   if (!useGymFirst.getState().backFind) return;
   if (!a.ok) {
+    afterFailedSearch(proof, s.triedNumber, a.problem);
     useGymFirst.setState({ ...START, error: findProblemWords(a.problem) });
     return;
   }
-  backProof = { proof, at: Date.now() };
+  // The search used it: no other join takes it a second time (backGo keeps it again when no gym has the number).
+  dropLooseProof(proof);
+  backProof = { proof, at: proofMadeAt(proof) };
   await backGo(a.gyms, proof);
 }
 

@@ -347,7 +347,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
       const asked = await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);
       if (asked.kind === 'closed') return;
       if (asked.kind === 'words') return setError(asked.words);
-      setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));
+      setOpens(!verified && !keep?.joined && joinAsksWhatsApp(code, number));
       if (verified) {
         const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);
         if (words) setError(words);

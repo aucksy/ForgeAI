@@ -76,7 +76,7 @@ appId: com.mettleup.app
             id: "sign-first-continue"
           timeout: 30000
       # in-view: it stands right above the button in the same lower part
-      - assertVisible: "^You are signed in, but your workouts did not come back yet[.] Try again[.]$"
+      - assertVisible: "^You are signed in[.] We could not check for saved workouts yet[.] Try again[.]$"
       - takeScreenshot: rel-r1298-02-try-again
       # in-view: seen a moment ago, on the picture
       - tapOn:

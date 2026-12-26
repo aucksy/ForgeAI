@@ -208,6 +208,11 @@ export function SignFirst({
     }
   }, [onOffline]);
 
+  // The no-internet line of "Try again" is over when the internet is back (B13).
+  useEffect(() => {
+    if (!offline) setLine((now) => (now === SIGN_FIRST_WORDS.retryOffline ? SIGN_FIRST_WORDS.notBack : now));
+  }, [offline]);
+
   const handOver = (step: SignInStep): void => {
     // F370: no account came, or the app opens by itself: nothing waits for this screen any more.
     if (step.kind === 'app' || (step.kind !== 'retry' && useAccount.getState().account == null)) onRunning?.(false);
@@ -218,7 +223,9 @@ export function SignFirst({
         if (step.line) thud();
         return;
       case 'offline':
-        setLine(null);
+        // M2: with "Try again" on, the offline card does not show: the line says why.
+        setLine(retry ? SIGN_FIRST_WORDS.retryOffline : null);
+        if (retry) thud();
         onOffline(true);
         return;
       case 'retry':

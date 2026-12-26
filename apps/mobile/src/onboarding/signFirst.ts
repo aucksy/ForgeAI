@@ -33,7 +33,10 @@ export const SIGN_FIRST_WORDS = {
   cancel: 'Cancel',
   retry: 'Try again',
   continueAnyway: 'Continue without waiting',
-  notBack: 'You are signed in, but your workouts did not come back yet. Try again.',
+  /** Also true for a new member: she may have no saved workouts (M3). */
+  notBack: 'You are signed in. We could not check for saved workouts yet. Try again.',
+  /** M2: "Try again" with no internet: that page has no offline card, so the line says it. */
+  retryOffline: 'You are signed in, but there is no internet. Connect and try again.',
   /** F370: signed in, and the saved workouts take more than 15 seconds. True for a new account too. */
   slowCopy: 'Looking for your saved workouts. On a slow connection this can take a minute.',
   offlineTitle: 'You’re offline',
@@ -228,7 +231,7 @@ export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow
     case 'busy':
       return { kind: 'stay', line: null };
     case 'error':
-      if (a.signedIn && !a.refused) return { kind: 'retry', line: SIGN_FIRST_WORDS.notBack };
+      if (a.signedIn && !a.refused) return { kind: 'retry', line: ctx.offlineNow ? SIGN_FIRST_WORDS.retryOffline : SIGN_FIRST_WORDS.notBack };
       if (ctx.offlineNow) return { kind: 'offline' };
       if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words, ...(a.noWorkouts ? { noWorkouts: true as const } : {}) };
       return { kind: 'down', line: a.words };

@@ -46,3 +46,14 @@ A fresh helper, 26 Dec 2026, read the weak-signal repairs. No grade A.
 | 3 | C | after an ended first try, Apple gives no name again | YES. The name is kept before the request |
 | 4 | C | the WhatsApp sign-in request had no end | YES, 30 seconds |
 | 5 | C | a returning member who answers the setup questions before the late sign-in: her new answers can replace the kept ones | Next release, a row of its own; it is older than this change |
+
+# Third review: the whole join path
+
+A fresh reader, 26 Dec 2026, read the join path as a store build runs it. No must-fix.
+
+| # | Finding | Answer |
+|---|---|---|
+| M1 | "Welcome back" and the phone number page still threw a good proof away after a failed search | YES |
+| M2 | "Try again" with no internet said nothing | YES |
+| M3 | a new member read about "your workouts" that she never had | YES, new words |
+| M4 | after a closed app "Find your gym" did not open by itself on Android | YES |
