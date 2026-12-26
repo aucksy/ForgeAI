@@ -964,6 +964,7 @@ export function WelcomeScreen() {
                       <WelcomeGoogle
                         small
                         agreement={terms}
+                        backupOnly={backupOnly}
                         onName={(n) => (draft.name.trim() ? undefined : patch({ name: n }))}
                         gymCodeWaiting={gymCodeWaiting != null}
                         keptWorkouts={kept}
