@@ -465,7 +465,10 @@ FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
 LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
          # rack pull: the bar starts on two supports just under the knees (knee = bar against the knee joint, m), trunk leans less than from the floor, knees a little bent (deg), the hips over the knees; the shaft rests on the supports at the start and is never in them
          "rack": dict(lean=(38, 58), hips=(-.50, -.15), knee=(-.14, -.02), bend=(12, 56), rise=.3, rest=True)}   # bend was 45 and rise .5 (as the deadlift) before measuring; why they changed: hinge/CARDS.md
-HINGES = ("deadlift", *LIFTS, *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
+# arms that work from a bent-over trunk (26 Dec 2026): rear delt flies, kickbacks, the row with the chest on a bench. All limits set before measuring.
+# kind fly = the arms open out to the sides, kick = only the elbow moves, row = to the ribs; lean = trunk from upright (deg); knee = bend (deg); stand = both feet flat on the floor under the body
+BENTS = {"fly_bent": dict(kind="fly", lean=(55, 80), knee=(15, 45), stand=True), "kick_bent": dict(kind="kick", lean=(50, 80), knee=(15, 45), stand=True)}
+HINGES = ("deadlift", *LIFTS, *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES, *BENTS)
 
 
 def calf_frame(P, F, rest, skin, foot, M, size, joints, load_y, move, toe, shoes=None):
@@ -563,10 +566,35 @@ def arm_leg(P, F, arm, leg):
     return o
 
 
+def bent_checks(rows, start, end, jump, up, down, move):
+    """two dumbbells, the trunk bent forward and still, see BENTS; start = arms down (kick: elbows bent), end = the squeeze"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); m = BENTS[move]; s = [x for x in "LR" if "bend_" + x in rows[0]]; A, Z = rows[start], rows[end]
+    at = lambda k, r: [round(r[k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); every = lambda k: [round(v, 4) for x in s for v in (mn(k + x), mx(k + x))]; span = lambda k: max(mx(k + x) - mn(k + x) for x in s)
+    C = [("dumbbell to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > (-.004 if m["kind"] == "row" else .005)), ("dumbbell to the legs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > .022), ("dumbbell to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05),
+         ("plates to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > 0), ("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01), ("dumbbells over the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02),
+         ("trunk held still, lean least / most (deg)", two("lean"), mx("lean") - mn("lean") < 1 and m["lean"][0] < mn("lean") and mx("lean") < m["lean"][1]), ("knees bent and still, least / most (deg)", two("knee_bend"), mx("knee_bend") - mn("knee_bend") < 1 and m["knee"][0] < mn("knee_bend") and mx("knee_bend") < m["knee"][1])]
+    if m["kind"] == "fly":
+        C += [("elbows a little bent and still, all frames (deg)", every("bend_"), within(every("bend_"), 10, 25) and span("bend_") < 6), ("arms hang straight down at the start, hand in front of the shoulder joint (m)", at("hand_fwd_", A), within(at("hand_fwd_", A), -.08, .10)), ("hands under the chest at the start, out from the shoulder joint (m)", at("hand_out_", A), within(at("hand_out_", A), -.12, .06)),
+              ("hand about level with the shoulder joint at the top, up (m)", at("hand_up_", Z), within(at("hand_up_", Z), -.10, .05)), ("hand never higher than the shoulder joint + 5 cm (m)", max(every("hand_up_")), max(every("hand_up_")) < .05), ("arms go out to the side at the top (m)", at("hand_out_", Z), min(at("hand_out_", Z)) > .45),
+              ("at the top the hand is beside the shoulder, in front of it (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.10, .20)), ("elbow not under the hand at the top (m)", [round(a - b, 4) for a, b in zip(at("el_up_", Z), at("hand_up_", Z))], min(a - b for a, b in zip(at("el_up_", Z), at("hand_up_", Z))) > -.03),
+              ("shoulders are drawn back at the top, joint rises (m)", Z["sh_z"] - A["sh_z"], .008 < Z["sh_z"] - A["sh_z"] < .06)]
+    elif m["kind"] == "kick":
+        C += [("elbows well bent at the start (deg)", at("bend_", A), within(at("bend_", A), 78, 105)), ("arms nearly straight at the end, elbow bend (deg)", at("bend_", Z), within(at("bend_", Z), 4, 16)), ("upper arms still: elbow moves up, forward, out (m)", [round(span(k), 4) for k in ("el_up_", "el_fwd_", "el_out_")], max(span(k) for k in ("el_up_", "el_fwd_", "el_out_")) < .012),
+              ("upper arms along the trunk, elbow off its line, + = toward the back (m)", two("elbow_back"), -.05 < mn("elbow_back") and mx("elbow_back") < .09), ("elbows by the sides, out from the shoulder joint (m)", every("el_out_"), within(every("el_out_"), -.02, .11)), ("hands go back, behind the elbow at the end (m)", [round(a - b, 4) for a, b in zip(at("el_fwd_", Z), at("hand_fwd_", Z))], min(a - b for a, b in zip(at("el_fwd_", Z), at("hand_fwd_", Z))) > .20),
+              ("hand stays on its arc round the elbow, distance changes (m)", span("reach_"), span("reach_") < .008)]
+    if m.get("stand"):
+        C += [("shoulders over the feet or a little in front, joint in front of the middle of the foot (m)", A["sh_front"] - A["bar_foot"], -.02 < A["sh_front"] - A["bar_foot"] < .25), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.050),
+              ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
+    return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
 def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
     """move = "deadlift" (the recipe's field "check" says where the bar starts: "floor": true) or one of ROWS or HANGS; start, end = frames of the two poses"""
     if move in SPLITS:
         return (lunge_checks if "step" in SPLITS[move] else split_bar_checks if SPLITS[move].get("bar") else split_checks)(rows, start, end, jump, down, up, move)   # "end" is the bottom here: the way to it is the lowering
+    if move in BENTS:
+        return bent_checks(rows, start, end, jump, up, down, move)
     if move in CALVES:
         return calf_checks(rows, start, end, jump, up, down, move)
     if move in SHRUGS:
