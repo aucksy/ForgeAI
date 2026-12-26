@@ -19,11 +19,11 @@
 
 #### Scenario: a double tap
 - **WHEN** the owner taps the same button again while its card stands at the end of the talk and is not saved
-- **THEN** there is still one card
+- **THEN** there is still one card, and the page shows it
 
 #### Scenario: paid in the meantime
 - **WHEN** the plan was paid before the tap
-- **THEN** the card says that nothing is owed for this plan, and the money never goes to another plan, a booked one too
+- **THEN** the card says that nothing is owed for this plan, and the money never goes to another plan, a booked one too; when the member owes nothing at all, the card says that. Save is closed in both cases
 
 #### Scenario: no question left for the day
 - **WHEN** the questions of the day are used up

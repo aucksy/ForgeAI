@@ -348,6 +348,7 @@ describe('the ask tools', () => {
     addTurn('k', first);
     expect(startedAlready('k', dev.start, dev.request)).toBe(true);
     expect(startedAlready('k', { ...dev.start, memberId: 'm_other' }, dev.request)).toBe(false);
+    expect(startedAlready('k', { ...dev.start, membershipId: 'ms_dev_next' }, dev.request)).toBe(false); // another plan with the same amount
     expect(startedAlready('other gym', dev.start, dev.request)).toBe(false);
     updateCard('t1', first.cards[0].id, (c) => (c.kind === 'draft' ? { ...c, status: 'done' } : c));
     expect(startedAlready('k', dev.start, dev.request)).toBe(false);

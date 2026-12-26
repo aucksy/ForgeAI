@@ -11,3 +11,13 @@ No fault in privacy, rights or credits. Two money faults and three small finds; 
 | P3-1 A double tap made two cards | Repaired: `startedAlready`. Tests: "a double tap makes one card", and the double tap in e2e/desk-small-2b.spec.mjs |
 | P3-2 No test for "Renew" in the browser, the double tap, the single button | Added to answer.test.ts and e2e/desk-small-2b.spec.mjs. "No question left for the day" stays read, not run: the button does not look at the day's limit |
 | P3-3 The plan said that the front desk has the assistant | Corrected in proposal.md: only the owner |
+
+## Reader 2, 26 Dec 2026, on commit ac95bf942 (read only, nothing was run)
+
+No P1 and no P2. The three repairs are right, and their tests would fail on the old code.
+
+| Find | Answer |
+| --- | --- |
+| P3-3 The double-tap rule did not look at the plan: two plans with the same amount could look like one tap | Repaired in `startedAlready`, with a line in the test |
+| P3-4 A tap that is not needed did nothing on the page | Repaired: the page moves to the card that is there |
+| P3-5 A member who owes nothing at all gets another line than the spec says | The spec says it now |
