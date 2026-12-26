@@ -196,6 +196,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
 # ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
 # in-view: the bar stands on the number pad, in front of the page
@@ -476,6 +482,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
 - runFlow:
     file: step-ios-numpad-close.yaml
@@ -672,6 +684,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501131"
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
 - runFlow:
     file: step-ios-numpad-close.yaml

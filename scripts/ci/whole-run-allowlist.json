@@ -74,6 +74,7 @@
     "ios-sub-welcome.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "scrollable-screens.yaml": "Not a flow: the generated list of app pages that scroll, read by the scroll lint (scripts/ci/flow_scroll_lint.py).",
     "step-ios-numpad-close.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
+    "step-ios-number-typed.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "step-ios-tick-set.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "step-onboard-name.yaml": "Shared step called only by iPhone flows today (ios-gate-qr, ios-r878-camera, ios-sub-welcome); the whole run counts it the day an Android flow calls it, and this check then asks to remove this entry.",
     "store-a.yaml": "Play listing screenshot flow (apps/mobile/qa/run-store-shots.sh, store-shots.yml): makes store pictures on a seeded history, not a test; never part of a release (its own header).",
