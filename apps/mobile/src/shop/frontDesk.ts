@@ -25,8 +25,11 @@ export type NotOnListAnswer =
       /** null: the gym saved no number, or this number asked for it too often today (deskLimited). */
       desk: Desk | null;
     }
-  /** CLAIMABLE: the gym's list has this number now (the desk just added it): link it as usual. */
-  | { ok: false; problem: 'CLAIMABLE' | 'BAD_PROOF' | 'OFFLINE' | 'OTHER' };
+  /**
+   * CLAIMABLE: the gym's list has this number now (the desk just added it): link it as usual. As AskDeskAnswer (F475):
+   * OFFLINE = never reached a server; NO_ANSWER = too slow; GONE = the gym removed this join.
+   */
+  | { ok: false; problem: 'CLAIMABLE' | 'BAD_PROOF' | 'OFFLINE' | 'NO_ANSWER' | 'GONE' | 'OTHER' };
 
 export type JoinTicketAnswer =
   | { ok: true; ticket: string; joinCode: string }

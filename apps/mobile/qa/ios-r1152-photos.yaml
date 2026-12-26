@@ -69,10 +69,11 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1152-03-exercise
 # ---------------------------------------------------------------- 4. the progress photo
 - openLink: "forgeai://photos"
-# in-view: the iPhone's own question before it opens a link, a pop-up; it does not always come
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-459: iOS can ask "Open in MettleUp?" many seconds after the link; the shared step answers it until the page shows.
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "photos-progress-photo"
 # With one photo this page does not scroll, so the photo can never come to the middle (run 51676918492): no centerElement.
 - scrollUntilVisible:
     element:

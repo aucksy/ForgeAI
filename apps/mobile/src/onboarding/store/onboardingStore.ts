@@ -23,7 +23,9 @@ import { ensureHistoryIndexes } from '@/tracker/db/historyIndexes';
 import { initTrackerSchema } from '@/tracker/db/trackerSchema';
 import { initWorkoutPhotoSchema } from '@/tracker/db/workoutPhotoRepo';
 import { initCloudCopySchema } from '@/cloud/copyLocal';
+import { takeWaitingUnit } from '@/cloud/unitKeeper';
 import { useDashboard } from '@/store/dashboardStore';
+import { useSettings } from '@/store/settingsStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { phoneAfterErase } from '@/tracker/phone/phoneSync';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -294,6 +296,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
         set({ status: 'error', demo: false, bootError: bootFailureFrom(e) });
         return;
       }
+      // R-1340: pounds that came with the saved copy show from this start, before any page. Never throws.
+      await takeWaitingUnit();
       await get().boot();
     })().finally(() => {
       startRun = null;
@@ -338,6 +342,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await completeOnboarding(input);
+      // R-1340: the unit of a saved profile shows from the first page.
+      if (input.units) useSettings.getState().setUnitSystem(input.units);
       // R-632 G5: the next start must not drop the new person's pop-up address for the last person.
       await forgetPushRetryNote();
       await resetInMemoryState();

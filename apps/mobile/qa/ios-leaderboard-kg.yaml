@@ -18,15 +18,12 @@ appId: com.mettleup.app
     timeout: 120000
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|I'm 18 or older.*|.*Continue with Apple.*"
 # The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
 - runFlow:
     file: sub-see.yaml
@@ -53,10 +50,12 @@ appId: com.mettleup.app
     visible: "^Gym$"
     timeout: 60000
 - openLink: "mettleup://qa-plan?find=none"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402, TF-459: this link opens no page.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Gym$"
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Gym$"
@@ -84,6 +83,11 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876500157"
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876500157"
 # I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
 # ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
 # in-view: the bar stands on the number pad, in front of the page
@@ -115,10 +119,12 @@ appId: com.mettleup.app
       FIND: "find-gym-none-code"
 # The made-up answer goes off; the page stays under the link. The number that she verified is kept.
 - openLink: "mettleup://qa-plan?find=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402, TF-459: this link opens no page.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Which gym do you train at[?]$"
 - runFlow:
     file: sub-see-id.yaml
     env:

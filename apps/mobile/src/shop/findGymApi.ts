@@ -59,16 +59,30 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
+  const asked = Date.now();
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
-  if (!r) return null;
-  if (r.status < 200 || r.status >= 300) {
-    console.warn('[find-gym] status refused', r.status);
-    return r.status === 400 || r.status === 404 ? { state: 'expired' } : null;
+  const refused = r !== null && (r.status < 200 || r.status >= 300);
+  if (refused) console.warn('[find-gym] status refused', r.status);
+  if (!r || (refused && r.status !== 400 && r.status !== 404)) {
+    if (lostAt?.id !== id) lostAt = { id, at: asked };
+    return null;
   }
-  const s = checkStatusFrom(r.body);
-  if (s.state === 'verified' && s.proof) made = { proof: s.proof, at: Date.now() };
+  const s: CheckStatus = refused ? { state: 'expired' } : checkStatusFrom(r.body);
+  if (s.state === 'verified' && s.proof) {
+    const now = Date.now();
+    made = { proof: s.proof, at: lostAt?.id === id ? Math.max(lostAt.at, now - SAME_ANSWER_MS) : now };
+  }
+  // An answer with no proof: no good answer was lost before it.
+  lostAt = null;
   return s;
 }
+
+/**
+ * R-1341: the first question of a row of lost answers. The server may have made the proof at that question, and it gives
+ * the same good answer again for 2 minutes (R-1325), so the proof is never older than SAME_ANSWER_MS.
+ */
+let lostAt: { id: string; at: number } | null = null;
+const SAME_ANSWER_MS = 150_000;
 
 /** join-one-journey B2: the last proof that this phone got, and when. Its 15 minutes count from here. */
 let made: { proof: string; at: number } | null = null;
@@ -221,6 +235,7 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  lostAt = null;
   // J2: the running check of the page, with the number she typed.
   void dropFindCheck();
   forgetOwed();
@@ -280,9 +295,13 @@ let qaFoundDone = false;
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
+ * R-1341: find=none&list=lost = the first "not on the list" answer gets lost, one time; "Try again" then gets it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
   setQaLateClaim(p.claim === 'late');
+  // The app may read the same link again: a used one stays used.
+  if (p.list !== 'lost') qaList = 'off';
+  else if (qaList === 'off') qaList = 'lost';
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
@@ -293,6 +312,16 @@ export function setQaFind(p: Record<string, string | undefined>): void {
   // R-917: the app opening after the welcome's found verify reads the same qa-plan link again (cloud phone run
   // 47579886852): the same answer keeps the stand-in plan; only a different answer clears it.
   if (JSON.stringify(qaFind) !== before) qaFoundDone = false;
+}
+
+/** R-1341, QA builds only (list=lost): only setQaFind sets it, and qa-plan calls that only in QA builds. */
+let qaList: 'off' | 'lost' | 'used' = 'off';
+
+/** R-1341: does the made-up list answer get lost now? True one time for each link. */
+export function takeQaListLost(): boolean {
+  if (qaList !== 'lost') return false;
+  qaList = 'used';
+  return true;
 }
 
 /** R-1134, QA builds only: how long startCheck waits before it asks the server. */

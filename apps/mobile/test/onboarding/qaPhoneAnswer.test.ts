@@ -44,6 +44,14 @@ describe('qa-google answer=phone', () => {
     expect(qaGoogleAnswer()?.answer).toBe('phone');
   });
 
+  it('R-1340: then=back can bring a saved profile in pounds with a gym name; the words count only there', () => {
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=ok&then=back&units=lb&gym=QA%20Old%20Gym')).toEqual({ answer: 'ok', first: null, last: null, then: 'back', units: 'lb', gym: 'QA Old Gym' });
+    // negative: another answer, another unit, no then=back
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=ok&then=new&units=lb&gym=X')).toEqual({ answer: 'ok', first: null, last: null, then: 'new' });
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=ok&then=back&units=kg')).toEqual({ answer: 'ok', first: null, last: null, then: 'back' });
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=phone&units=lb')).toEqual({ answer: 'phone', first: null, last: null, end: '4321' });
+  });
+
   it('the first screen answers it only from the stand-in, and "Sign in as" opens the phone screen', () => {
     const src = readFileSync(resolve(__dirname, '../../src/onboarding/components/SignFirst.tsx'), 'utf8');
     expect(src).toContain("if (qa.answer === 'phone') return qaPhoneRefusal(qa, welcomeRefusal(false));");

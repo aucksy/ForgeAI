@@ -125,7 +125,7 @@ describe('R-950 the Gym tab', () => {
     expect(c).toContain('apiRelink(key)');
     expect(c).toContain('deskMessage(why'); // R-1014: the message follows the card (renew, declined, join)
     const g = read('onboarding/gymFirstApi.ts');
-    expect(g).toContain('apiNotOnList(link.memberKey, proof, adult)');
+    expect(g).toContain('apiNotOnList(memberKey, c.proof, adult)');
     expect(g).toContain('joinPageUrl(t.joinCode, t.ticket)');
     // The proof stays in memory only: never written to the phone.
     expect(g).not.toMatch(/setItem\([^)]*proof/);

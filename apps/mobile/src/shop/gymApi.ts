@@ -834,7 +834,10 @@ export async function apiNotOnList(key: string, proof: string, adult: boolean): 
   const r = await call('member_not_on_list', { p_key: key, p_proof: proof, p_adult: adult }, WRITE_MS);
   if (!r.ok) {
     console.warn('[gym] not-on-list answer failed', r.error.kind);
-    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+    // R-1341: the same three as apiAskDesk, so the card says the true reason.
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+    return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
   }
   return notOnListFrom(r.data);
 }

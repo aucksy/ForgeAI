@@ -11,7 +11,7 @@
  * with an optional leading +" (spaces, dashes, dots and brackets allowed while typing).
  * Goal and experience are no longer pre-chosen for the member (SH-09): the welcome asks.
  */
-import type { Goal, UserProfile } from '@/types/models';
+import type { Goal, UnitSystem, UserProfile } from '@/types/models';
 
 export type Experience = UserProfile['experience'];
 
@@ -54,6 +54,10 @@ export interface OnboardingInput {
   gymName: string;
   bodyWeightKg: number | null;
   targets: NutritionTargets;
+  /** R-1340: the unit of a saved profile. Not set = the unit that the setup or the setting holds. */
+  units?: UnitSystem;
+  /** R-1340: the gym name of the saved profile (cloud/profileKeeps.ts GYM_NAME_FROM_COPY_KEY). */
+  gymNameFromCopy?: string;
 }
 
 export type ValidationResult =

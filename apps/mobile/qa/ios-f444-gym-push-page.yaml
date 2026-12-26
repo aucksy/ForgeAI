@@ -26,10 +26,11 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 5000
 - openLink: "mettleup://shop/inbox"
-# in-view: Apple's "Open in MettleUp?" question, if it shows (a system pop-up; it never scrolls)
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-459: iOS can ask "Open in MettleUp?" many seconds after the link; the shared step answers it until the page shows.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^From QA Push Gym$"
 # in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
 - extendedWaitUntil:
     visible: "^From QA Push Gym$"
