@@ -2481,6 +2481,56 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Old plan, price {price}. Not counted as owed.': 'Purana plan, price {price}. Isse baaki mein nahi gina gaya.',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // F221, check-in by location (words: openspec checkin-by-location, design.md)
+  'Check-in by location': 'Location se check-in',
+  'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.':
+    '{gym} ki jagah ek baar set karein. Uske baad jo member aapke gym mein workout karke use MettleUp mein save karega, uska check-in apne aap ho jayega. Members QR poster bhi hamesha use kar sakte hain.',
+  'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.':
+    'Members ke paas sabse naya MettleUp app hona chahiye. Nayi ya badli hui jagah 12 ghante ke andar unke phone tak pahunchti hai. Yeh visits workout offer mein bhi gini jaati hain, aur aapko dikhta hai ki kitni location se aayi hain.',
+  'Use this spot': 'Yahi jagah use karein',
+  'Finding this spot…': 'Jagah dhoondh rahe hain…',
+  'Paste it from Google Maps': 'Google Maps se paste karein',
+  'Stand inside your gym with your phone, then tap.': 'Phone lekar apne gym ke andar khade rahein, phir tap karein.',
+  'Spot from Google Maps': 'Google Maps wali jagah',
+  'In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.':
+    'Google Maps mein apne gym par ungli daba kar rakhein. Dono numbers copy karke yahan paste karein.',
+  Next: 'Aage',
+  'Is this {gym}?': 'Kya yeh {gym} hai?',
+  'See the spot on Google Maps': 'Google Maps par jagah dekhein',
+  'No, go back': 'Nahi, wapas jayein',
+  'Members check in by location at {gym}. Saved on {day}. Visits by location in 7 days: {n}.':
+    '{gym} mein members ka check-in location se hota hai. {day} ko save hua. 7 din mein location se visits: {n}.',
+  'Set the spot again': 'Jagah phir se set karein',
+  'Check-in by location is off. Your spot is saved.': 'Location se check-in off hai. Aapki jagah save hai.',
+  'Check-in by location is for gyms with one branch for now. Members of your branches use the QR poster or the desk.':
+    'Location se check-in abhi sirf ek branch wale gyms ke liye hai. Aapki branches ke members QR poster ya desk se check-in karein.',
+  'Turn off check-in by location?': 'Location se check-in off karna hai?',
+  'Members then check in at the desk or with the QR poster.': 'Phir members desk par ya QR poster se check-in karenge.',
+  'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.':
+    'Is device ko sahi jagah nahi mil rahi. Yeh page gym ke andar apne phone par kholein aur phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.':
+    'Aapka browser is page ko apni location nahi de raha. Is page ke liye location allow karein, phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'We cannot read a spot in this text. Paste two numbers, for example 19.0760, 72.8777.':
+    'Is text mein jagah samajh nahi aayi. Do numbers paste karein, jaise 19.0760, 72.8777.',
+  'Please paste the two numbers, not a link. In Google Maps, hold your finger on your gym to see them.':
+    'Link nahi, dono numbers paste karein. Unhe dekhne ke liye Google Maps mein apne gym par ungli daba kar rakhein.',
+  'This spot is not in India. Please copy the two numbers again.':
+    'Yeh jagah India mein nahi hai. Dono numbers phir se copy karein.',
+  'Could not save. Check your internet, then tap again.': 'Save nahi hua. Internet dekhein, phir se tap karein.',
+  'We could not load this. Check your internet.': 'Yeh load nahi hua. Internet dekhein.',
+  'In by location': 'Location se aaye',
+  'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
+  // Workout offer: how many of the days are by location only.
+  '1 of {total} days is by location only.': '{total} mein se 1 din sirf location se hai.',
+  '{n} of {total} days are by location only.': '{total} mein se {n} din sirf location se hain.',
+  'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
+  'When some of the days are by location only, the member waits under “Ready for reward” for your tap.':
+    'Agar kuch din sirf location se hain, to member “Ready for reward” mein aapke tap ka intezaar karega.',
+  'The days are given by themselves when a member qualifies. With days by location only, you give them with one tap.':
+    'Member ka target poora hone par din apne aap mil jaate hain. Agar kuch din sirf location se hain, to aap ek tap se din dete hain.',
+  'Desk, QR poster and location': 'Desk, QR poster aur location',
+  'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
+
   // R-1212: the Hindi help videos on Help and feedback
   'Hindi videos for new members': 'Naye members ke liye Hindi videos',
   'Watch a video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',

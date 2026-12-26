@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listPeople } from '../../src/crm/auth/api';
 import { listDiets, listMeasures } from '../../src/crm/shop/bodyApi';
 import { getChallenges } from '../../src/crm/shop/challengesApi';
+import { getCheckinSpot, saveCheckinSpot, setCheckinSpotOn } from '../../src/crm/shop/checkinSpotApi';
 import { friendSummary } from '../../src/crm/shop/friendApi';
 import { getTalkList } from '../../src/crm/shop/memberMessagesApi';
 import { listPlanRequests } from '../../src/crm/shop/planRequestApi';
@@ -163,6 +164,16 @@ describe('the pretend gym server, read the way the screens read it', () => {
     expect((await listMessages(KEY))[0]!.id).toBe(sent.id);
     const refused = await server.answer('owner_save_product', {}).catch((e: unknown) => e);
     expect(errorCode(refused)).toBe('DEMO');
+  });
+
+  it('F221: check-in by location starts with no spot; the owner saves one, turns it off and on', async () => {
+    expect(await getCheckinSpot(KEY)).toEqual({ spot: null, branches: false });
+    await expect(setCheckinSpotOn(KEY, true)).rejects.toThrow(/NO_SPOT/);
+    const saved = await saveCheckinSpot(KEY, { lat: 19.076, lng: 72.8777, how: 'paste', accuracyM: null });
+    expect(saved).toMatchObject({ spot: { lat: 19.076, lng: 72.8777, on: true }, branches: false });
+    expect((await setCheckinSpotOn(KEY, false)).spot?.on).toBe(false);
+    expect((await setCheckinSpotOn(KEY, true)).spot?.on).toBe(true);
+    expect(await getCheckinSpot(KEY)).toEqual(saved);
   });
 
   it('the front desk sees what a desk sees: no staff list, no complaints', async () => {

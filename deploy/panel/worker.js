@@ -74,7 +74,7 @@ import { handleGymPageHost } from './gymPageServe.js';
 import { joinPayOpen, switchesAnswer } from './switches.js';
 import { deleteOldVoiceCounts, handleVoice } from './voice.js';
 import { handleMatchColumns } from './aiMatch.js';
-import { handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
+import { deleteOldOwnerRows, handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
 import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
@@ -245,6 +245,13 @@ export default {
       deleteOldVoiceCounts(env.WEB).then(
         (n) => console.log('[voice] clean-up: deleted', n, 'counts older than 7 days'),
         (e) => console.error('[voice] clean-up failed', e),
+      ),
+    );
+    // R-1327: what one owner's trial gyms used of the AI money, under a coded number, is kept for its month only.
+    ctx.waitUntil(
+      deleteOldOwnerRows(env.WEB).then(
+        (n) => n && console.log('[assist] clean-up: deleted', n, 'owner rows of the months before'),
+        (e) => console.error('[assist] clean-up failed', e instanceof Error ? e.message : 'error'),
       ),
     );
     // F187: WhatsApp code hashes and their counts are kept 2 days (phoneCode.js).

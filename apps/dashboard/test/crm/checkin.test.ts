@@ -46,9 +46,12 @@ describe('the check-in poster', () => {
 
 describe('the register tag', () => {
   it('marks app and imported check-ins, never the desk’s own', () => {
-    expect(visitSourceTag('app')).toBe('App');
-    expect(visitSourceTag('import')).toBe('Imported');
-    expect(visitSourceTag('desk')).toBeNull();
+    expect(visitSourceTag({ source: 'app' })).toBe('App');
+    expect(visitSourceTag({ source: 'import' })).toBe('Imported');
+    expect(visitSourceTag({ source: 'desk' })).toBeNull();
+  });
+  it('F221: a visit by location is "Location", never "App"', () => {
+    expect(visitSourceTag({ source: 'app', how: 'near' })).toBe('Location');
   });
 });
 

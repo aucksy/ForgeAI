@@ -1,0 +1,66 @@
+{
+  "id": "R-1327",
+  "title": "All trial gyms of one owner share one part of the free AI money",
+  "lane": "standard",
+  "family": "A limit for one gym that one person with many gyms can pass",
+  "findings": [
+    "one-ai-share-per-owner",
+    "FN-L19-panel-assistant-03"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST: plan, build and main code for every fix of the audit list. The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/assist.js",
+    "deploy/panel/worker.js",
+    "deploy/panel/aiPrivacy.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1327.json",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/no-tick-needed.json",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/test/crm/legalPages.test.ts"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/one-ai-share-per-owner/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/one-ai-share-per-owner/design.md; no screen changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/one-ai-share-per-owner/review.md: a fresh reader, 26 Dec 2026; no P1, no P2"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -25,6 +25,7 @@ import { CHANGE_NUMBER_WORDS } from '../../src/crm/auth/changeNumber';
 import { NEW_PIN_WORDS } from '../../src/crm/auth/newPin';
 import { CALL_ME_WORDS, CALL_TIMES } from '../../src/crm/auth/callAsk';
 import { TERMS_LINE } from '../../src/crm/auth/TermsGate';
+import { CHECKIN_SPOT_WORDS } from '../../src/crm/logic/checkinSpot';
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
 import { FORGE_ACCESS_WORDS } from '../../src/crm/ui/ForgeAccessCard';
 import { HELP_VIDEO_LINES } from '../../src/crm/logic/helpVideos';
@@ -176,6 +177,8 @@ describe('the translated screens are complete', () => {
       ...Object.values(DESK_PHONE_WORDS),
       PHONE_EMPTY,
       ...Object.values(ENQUIRY_PAY_WORDS),
+      // F221: the card "Check-in by location" in Settings.
+      ...Object.values(CHECKIN_SPOT_WORDS),
       // R-1212: the small lines of the Hindi help videos.
       ...HELP_VIDEO_LINES,
       // R-1250: the MettleUp access card (its title is a name and stays).

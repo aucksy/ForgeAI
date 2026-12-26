@@ -614,6 +614,15 @@ describe('atRiskList', () => {
   const term = (memberId: string, over: Partial<Membership> = {}) =>
     coveringTerm({ memberId, ...over });
 
+  it('F221, still works: "Losing the habit" counts from the newest visit also when it came by location, as for a QR visit', () => {
+    const m = makeMember({ fullName: 'Quiet Kumar', joinedOn: addDays(TODAY, -300) });
+    const listWith = (newest: Partial<Visit>) =>
+      atRiskList([m], [term(m.id)], [visitDaysAgo(30, { memberId: m.id }), ...registerUse(TODAY), ...(newest.source ? [visitDaysAgo(1, { memberId: m.id, ...newest })] : [])], TODAY);
+    expect(listWith({})).toHaveLength(1);
+    expect(listWith({ source: 'app', how: 'near' })).toEqual(listWith({ source: 'app' }));
+    expect(listWith({ source: 'app', how: 'near' })).toHaveLength(0);
+  });
+
   it('includes a paying member who has stopped coming', () => {
     const m = makeMember({ fullName: 'Quiet Kumar', joinedOn: addDays(TODAY, -300) });
     const rows = atRiskList([m], [term(m.id)], [visitDaysAgo(30, { memberId: m.id }), ...registerUse(TODAY)], TODAY);
@@ -988,6 +997,13 @@ describe('hourHistogram', () => {
     expect(hours[21].countN).toBe(1);
     // If this were computed in UTC, the two 6am visits would land at hour 0.
     expect(hours[0].countN).toBe(0);
+  });
+
+  it('F221, still works: a visit by location counts at its own time, like a QR visit', () => {
+    const at7 = { visitedOn: '2026-07-26', checkedInAt: at('2026-07-26', 19, 10), source: 'app' as const };
+    const near = hourHistogram([makeVisit({ ...at7, how: 'near' })]);
+    expect(near[19].countN).toBe(1);
+    expect(near).toEqual(hourHistogram([makeVisit(at7)]));
   });
 
   it('drops a timestamp that does not belong to its own day', () => {
