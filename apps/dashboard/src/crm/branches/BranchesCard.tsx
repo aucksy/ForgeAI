@@ -37,7 +37,7 @@ export function BranchesCard() {
   const { offline, waiting } = useOffline();
   const blocked = offline || waiting > 0;
 
-  const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [copyPlans, setCopyPlans] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -49,13 +49,13 @@ export function BranchesCard() {
   useEffect(() => setGroup(groupName), [groupName]);
   const [toast, setToast] = useState<string | null>(null);
   const close = useCallback(() => {
-    setAdding(false);
+    setAddOpen(false);
     setError(null);
   }, []);
   /** R-1310: the sheet names the last day of the free trial, so the list is read again now (it can be days old). */
   const openSheet = () => {
     void refresh();
-    setAdding(true);
+    setAddOpen(true);
   };
 
   if (!online) {
@@ -87,7 +87,7 @@ export function BranchesCard() {
     try {
       const r = await addBranch(name, copyPlans);
       setMade({ gymId: r.gymId, name: r.name, plansCopied: r.plansCopied });
-      setAdding(false);
+      setAddOpen(false);
       setName('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The branch could not be added. Please try again.');
@@ -172,7 +172,7 @@ export function BranchesCard() {
         </Button>
       </div>
 
-      {adding && (
+      {addOpen && (
         <Sheet
           title="Add a branch"
           onClose={close}

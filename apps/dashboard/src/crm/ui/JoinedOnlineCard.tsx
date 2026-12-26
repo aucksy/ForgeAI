@@ -205,6 +205,15 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   const mayPay = key !== null && !(state !== null && !state.on && payStateKnown(state));
   /** The money that came in for a request. On the page itself (`join.paid`), or a payment as it was read last. */
   const moneyOf = ({ enquiry, join }: OnlineJoin, list: readonly JoinPay[]) => moneyToGiveBack(join, join.paid || join.trial ? { kind: 'desk' } : joinPayFor(enquiry.id, list));
+  /** The online payments, read now; the row's buttons wait. Null: they could not be read. */
+  const readPays = async (id: string) => {
+    setBusy(id);
+    try {
+      return await load();
+    } finally {
+      setBusy(null);
+    }
+  };
   /**
    * "Call later" and "Decline" start only when it is known who paid: a person who paid must not leave the page as "not
    * paid". `fresh`: read again now (a Decline), because the last reading can be 2 minutes old.
@@ -213,13 +222,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     setError(null);
     let known: readonly JoinPay[] = pays;
     if (mayPay && (fresh || !payOk)) {
-      let got: readonly JoinPay[] | null = null;
-      setBusy(enquiry.id);
-      try {
-        got = await load();
-      } finally {
-        setBusy(null);
-      }
+      const got = await readPays(enquiry.id);
       if (!got) {
         setError(t('Could not check their online payment. Check your internet and try again.'));
         return;
