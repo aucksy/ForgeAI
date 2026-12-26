@@ -77,7 +77,7 @@ import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuil
 import { checkMinutes, checkStartTime } from '@/tracker/services/editFields';
 import { correctionRows, draftToRichSets, hasWorkingSet, isCommittable } from '@/tracker/services/draftSets';
 import { cardsToRestore, readRemembered, rememberFromCards, withoutPrefill, writeRemembered } from '@/tracker/services/emptyWorkoutMemory';
-import { tickValues, type TickMissing, untypedBox } from '@/tracker/services/setTick';
+import { tickValues, type TickMissing } from '@/tracker/services/setTick';
 import {
   applyCopy,
   copyTargets,
@@ -96,7 +96,7 @@ import { getTodaysWorkout } from '@/services/coach';
 import { phoneAfterWorkout } from '@/tracker/phone/phoneSync';
 // Packet C (TG-03 / TG-06 / TG-08 / TG-11): Targets loaded with the cards, counting conversion.
 import { convertCounting } from '@/tracker/engine/logTypes';
-import { giveUpTargets, loadTargets, preloadTargets, seedTargets, targetQuery, targetsReady, type TargetQuery } from '@/tracker/store/targetStore';
+import { loadTargets, preloadTargets, seedTargets, targetQuery } from '@/tracker/store/targetStore';
 import { useTrackerPrefs, type PreviousFrom } from '@/tracker/store/trackerPrefsStore';
 // Packet E (LW-12 / LW-26 / LW-31): order, supersets and the swap split.
 import { dropCard, joinSuperset, moveCard, nextSupersetGroup, swapSplit, tidySupersets } from '@/tracker/services/workoutOrder';
@@ -412,15 +412,6 @@ export type ReopenResult = 'open' | 'busy' | 'failed' | 'none';
 
 export interface ActiveWorkoutState {
   hydrated: boolean;
-  /**
-   * R-1287: the saved workout that is being opened: known as soon as its text is read, null again when it is open or
-   * not to be opened. No set count: sets ticked while the app was closed are not in it yet.
-   */
-  openingDraft: { name: string | null; startedAt: number } | null;
-  /** R-1287: the start time of the workout that is open while its numbers are still read (`waitsForNumbers`). Not saved. */
-  numbersFor: number | null;
-  /** R-1287: a tap on Resume or Discard while the workout opens: it opens after RESUME_TAP_WAIT_MS with what is there. */
-  hurryRestore: () => void;
   /**
    * R-1132 (D7b), for the "Your earlier workout is saved" card (not persisted): 'unread' = all 3 reads of the saved
    * workout failed; 'kept' = a workout lies set aside in KEPT_DRAFT_KEY; 'none' = nothing waits.
@@ -1515,53 +1506,6 @@ async function cardsWithTargets(
 
 /** How long a restore waits, for PREVIOUS and the Targets together, before showing the workout anyway. */
 export const RESTORE_TARGETS_WAIT_MS = 3000;
-/** R-1287: the same after a tap on Resume or Discard (`hurryRestore`). */
-export const RESUME_TAP_WAIT_MS = 300;
-/** R-1287: from the moment the saved text is read: numbers that have not answered count as failed. */
-export const NUMBERS_FAIL_MS = 10_000;
-
-/** R-1287: this restore opens now with what is there; null = none runs, or it was asked already. */
-let hurryNow: (() => void) | null = null;
-
-/**
- * R-1287: the workout is open and its numbers (PREVIOUS and the Targets) are still read. Until then no suggested number
- * shows and a set with an empty box cannot be ticked, on the phone, its card and the watch: a quick tick never saves
- * the numbers of the previous workout.
- */
-export const waitsForNumbers = (s: Pick<ActiveWorkoutState, 'active' | 'numbersFor' | 'startedAt'>): boolean =>
-  s.active && s.numbersFor != null && s.numbersFor === s.startedAt;
-
-/**
- * R-1287: when the numbers are in (at once, or after NUMBERS_FAIL_MS at the latest), and with them the sets that were
- * ticked while the app was closed (restDoneRun follows the same change). Finish waits for it, so none of them is lost.
- */
-export function numbersIn(): Promise<void> {
-  if (!waitsForNumbers(useActiveWorkout.getState())) return Promise.resolve();
-  return new Promise((done) => {
-    const off = useActiveWorkout.subscribe((s) => {
-      if (waitsForNumbers(s)) return;
-      off();
-      done();
-    });
-  });
-}
-
-/**
- * R-1287. PURE. The cards of now, with what `read` says about last time on each card that `read` changed and that has no
- * ticked set now. Matched by key; a card that shows another exercise or another PREVIOUS by now keeps its own.
- */
-export function withReadPrevious(live: DraftExercise[], saved: DraftExercise[], read: DraftExercise[]): DraftExercise[] {
-  if (read === saved) return live;
-  const was = new Map(saved.map((e) => [e.key, e]));
-  const now = new Map(read.map((e) => [e.key, e]));
-  return live.map((e) => {
-    const from = was.get(e.key);
-    const to = now.get(e.key);
-    if (!from || !to || from === to || e.sets.some((s) => s.done)) return e;
-    if (e.exerciseId !== from.exerciseId || e.loadMode !== from.loadMode || e.previousSets !== from.previousSets) return e;
-    return { ...e, ...lastTimeOnCard(to) };
-  });
-}
 
 /**
  * TG-11, the reopen path: a draft restored after the app was closed computes its cards'
@@ -1589,23 +1533,8 @@ async function targetsBeforeHints(
   }
 }
 
-/** R-1287: the Targets the live workout asks for now; the same question as the workout's screen, so it reads them once. */
-function queryOfNow(s: ActiveWorkoutState): TargetQuery {
-  const effort = useTrackerPrefs.getState().advancedSets;
-  return targetQuery(s.planDayId, s.exercises, { easy: s.easyWeek, effort, previousFrom: s.previousFrom ?? undefined, historyRoutineId: historyRoutineOf(s), loose: true });
-}
-
 /** F350: what a card says about last time: the part `previousAgain` reads again. */
 type LastTimeOnCard = Pick<DraftExercise, 'previousSets' | 'previousWarmups' | 'prevTyped' | 'lastFrom' | 'prevElsewhere' | 'ownIsOld'>;
-
-const lastTimeOnCard = ({ previousSets, previousWarmups, prevTyped, lastFrom, prevElsewhere, ownIsOld }: DraftExercise): LastTimeOnCard => ({
-  previousSets,
-  previousWarmups,
-  prevTyped,
-  lastFrom,
-  prevElsewhere,
-  ownIsOld,
-});
 
 /**
  * F350 (C2): the numbers that `previousAgain` replaced, by card, and when. A "Done" pressed while the app was closed waits
@@ -1669,7 +1598,8 @@ async function previousAgain(exercises: DraftExercise[], scopeRead: Promise<Hist
     const next = await Promise.race([read(), limit.then(() => exercises)]);
     exercises.forEach((e, i) => {
       if (next[i] === e) return;
-      replacedLastTimes.cards.set(e.key, lastTimeOnCard(e));
+      const { previousSets, previousWarmups, prevTyped, lastFrom, prevElsewhere, ownIsOld } = e;
+      replacedLastTimes.cards.set(e.key, { previousSets, previousWarmups, prevTyped, lastFrom, prevElsewhere, ownIsOld });
     });
     replacedLastTimes.at = Date.now();
     return next;
@@ -1850,8 +1780,6 @@ export function fillForSet(
   setKey: string,
   target?: TargetFillLike | null,
 ): SetFill | null {
-  // R-1287: the numbers of a reopened workout are still read: no hint, so nothing wrong is shown or saved.
-  if (waitsForNumbers(useActiveWorkout.getState())) return null;
   const previousOnly = useTrackerPrefs.getState().suggestNext === false;
   const base = baseFillForSet(ex, setKey, target, previousOnly);
   if (previousOnly) return base;
@@ -2583,39 +2511,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
   };
 
   /**
-   * R-1287: the workout is open before its numbers are there: read them to their end beside it. A card added, swapped or
-   * ticked meanwhile is asked again, so the wait ends with the numbers of the cards of now. `fail` ends it without them.
-   * Never throws.
-   */
-  async function finishNumbers(startedAt: number, saved: DraftExercise[], previous: Promise<DraftExercise[]>, fail: Promise<void>): Promise<void> {
-    const mine = (): boolean => waitsForNumbers(get()) && get().startedAt === startedAt;
-    try {
-      const read = await previous; // ends at `fail`, and never rejects
-      if (mine()) set({ exercises: withReadPrevious(get().exercises, saved, read) });
-      let failed = false;
-      const gaveUp = fail.then(() => {
-        failed = true;
-      });
-      while (mine()) {
-        const q = queryOfNow(get());
-        if (failed) giveUpTargets(q);
-        else await Promise.race([loadTargets(q), gaveUp]);
-        if (mine() && targetsReady(queryOfNow(get()))) break;
-      }
-    } catch (e) {
-      console.warn('[ForgeErr] the numbers of the reopened workout could not be read; the previous ones show', e);
-    }
-    if (!mine()) {
-      if (get().numbersFor === startedAt) set({ numbersFor: null });
-      return;
-    }
-    // A "Done" on the card or the watch until now was pressed beside the numbers it was saved with (`withSavedLastTime`).
-    replacedLastTimes.at = Date.now();
-    set({ numbersFor: null, hydrated: true });
-    persistNow();
-  }
-
-  /**
    * Open the saved workout (`hydrate` at the start, `reopenSaved` from the card). `busy` = a workout is open (or, at the
    * start, the restore has ended another way): the saved one is then left where it is.
    */
@@ -2671,7 +2566,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     // A read of the kept key that failed leaves the card as it is; the workout that opens takes "could not open" away.
     const left = (): SavedWorkout => (kept || (kept === undefined && get().savedWorkout === 'kept') ? 'kept' : 'none');
     let opened = false;
-    let numbersLater: (() => void) | null = null;
     if (raw) {
       try {
         const snap = JSON.parse(raw) as DraftSnapshot;
@@ -2682,52 +2576,35 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             await setMeta(DRAFT_KEY, '');
           }).catch(() => undefined);
         } else if (snap && typeof snap.startedAt === 'number' && Array.isArray(snap.exercises)) {
-          set({ openingDraft: { name: snap.workoutName ?? null, startedAt: snap.startedAt } });
           // TG-11 (reopening mid-workout): the Targets are ready before the rows show hints.
           // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
           // Targets too (an edit left open is dropped above and never gets here).
           if ((snap.planDayId || snap.exercises.length > 0) && !snap.editingSessionId) {
             // F350: PREVIOUS before the Targets, which follow what each card shows; one limit for both.
-            // R-1287: at the limit, or soon after a tap on Resume, the workout opens and `finishNumbers` waits on.
-            const saved = snap.exercises;
-            const timers: ReturnType<typeof setTimeout>[] = [];
-            const after = (ms: number): Promise<void> => new Promise((resolve) => void timers.push(setTimeout(resolve, ms)));
-            const limit = after(RESTORE_TARGETS_WAIT_MS);
-            const fail = after(NUMBERS_FAIL_MS);
-            const hurry = new Promise<void>((resolve) => {
-              hurryNow = () => void timers.push(setTimeout(resolve, RESUME_TAP_WAIT_MS));
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const limit = new Promise<void>((resolve) => {
+              timer = setTimeout(resolve, RESTORE_TARGETS_WAIT_MS);
             });
-            const previous = previousAgain(
-              saved,
+            snap.exercises = await previousAgain(
+              snap.exercises,
               scopeOfWorkout({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null, previousFrom: snap.previousFrom ?? null }),
-              fail,
+              limit,
             );
-            let early = false;
-            const numbers = previous.then(async (cards) => {
-              if (early) return;
-              await targetsBeforeHints(
-                snap.planDayId ?? null,
-                cards,
-                snap.easyWeek === true,
-                snap.previousFrom ?? null,
-                historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
-                fail,
-              );
-              if (!early) snap.exercises = cards;
-            });
-            const ended = await Promise.race([numbers.then(() => true), limit.then(() => false), hurry.then(() => false)]);
-            early = !ended;
-            hurryNow = null;
-            const clearTimers = (): void => timers.forEach((t) => clearTimeout(t));
+            await targetsBeforeHints(
+              snap.planDayId ?? null,
+              snap.exercises,
+              snap.easyWeek === true,
+              snap.previousFrom ?? null,
+              historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
+              limit,
+            );
+            clearTimeout(timer);
             // A workout may have been started while they loaded — don't clobber it. One that was begun and ended
             // meanwhile has set this one aside already (`draftUnread` is false): opening it too would double it.
             if (busy() || !draftUnread) {
-              clearTimers();
               set({ hydrated: true });
               return 'busy';
             }
-            if (ended) clearTimers();
-            else numbersLater = () => void finishNumbers(snap.startedAt, saved, previous, fail).finally(clearTimers);
           }
           // R-1132 (D7): this workout IS the saved one: its own saves must never set it aside (it would open twice).
           draftUnread = false;
@@ -2762,9 +2639,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
                 : null,
             startedEmpty: snap.startedEmpty === true,
             emptyPrefill: Array.isArray(snap.emptyPrefill) ? snap.emptyPrefill.filter((k): k is string => typeof k === 'string') : null,
-            // R-1287: open, its numbers are still read: not "read back" yet, so the ticks of the closed app wait for them too.
-            numbersFor: numbersLater ? snap.startedAt : null,
-            ...(numbersLater ? { hydrated: false } : {}),
           });
         }
       } catch (e) {
@@ -2773,8 +2647,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       }
     }
     if (opened) {
-      if (numbersLater) numbersLater();
-      else set({ hydrated: true });
+      set({ hydrated: true });
       return 'open';
     }
     draftUnread = false;
@@ -2786,8 +2659,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
   function restoreOnce(busy: () => boolean): Promise<ReopenResult> {
     const run = restoreSaved(busy).finally(() => {
       restoring = null;
-      hurryNow = null;
-      if (get().openingDraft) set({ openingDraft: null });
     });
     restoring = run;
     return run;
@@ -2795,8 +2666,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
 
   return {
     hydrated: false,
-    openingDraft: null,
-    numbersFor: null,
     savedWorkout: 'none',
     active: false,
     committing: false,
@@ -2830,8 +2699,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     hydrate: async () => {
       // A workout already begun in-memory: nothing to restore.
       if (get().active) {
-        // R-1287: its numbers are still read: `finishNumbers` says when it is read back.
-        if (!waitsForNumbers(get())) set({ hydrated: true });
+        set({ hydrated: true });
         return;
       }
       // R-1132 (D7b): a restore runs: wait for that one. Before the `hydrated` check: `reopenSaved` runs after it is set.
@@ -2841,12 +2709,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       }
       if (get().hydrated) return;
       await restoreOnce(() => get().active || get().hydrated);
-    },
-
-    hurryRestore: () => {
-      const go = hurryNow;
-      hurryNow = null;
-      go?.();
     },
 
     reopenSaved: async () => {
@@ -3529,12 +3391,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
                   autoFilled: undefined,
                 };
               }
-              // R-1287: its numbers are still read: only what she typed can be saved.
-              const box = waitsForNumbers(get()) ? untypedBox(lt, s) : null;
-              if (box) {
-                missing = box;
-                return s;
-              }
               // Exactly what the row shows: typed boxes, else the grey hint (setTick).
               const out = tickValues(lt, s, hint);
               if (!out.ok) {
@@ -3704,7 +3560,6 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     },
 
     finish: async (note, opts = {}) => {
-      if (waitsForNumbers(get())) await numbersIn(); // R-1287: the sets of the closed app first
       const s = get();
       // Guard re-entry (double-tap): committing is set synchronously below, before
       // the first await, so a second concurrent call bails here.

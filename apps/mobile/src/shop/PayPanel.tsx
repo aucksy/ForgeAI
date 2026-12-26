@@ -13,8 +13,6 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { GhostButton, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { GymLate } from './gymLate';
-import { useGymLook, useMoneyPlace, useReportReady } from './gymSectionReady';
 import { PAY_WORDS as W, askLine, feesToShow, onlineButton, statusLine, upiLink, type MemberPayRequest, type PayShopProblem } from './memberPay';
 import { apiPayCheck, apiPayMine, apiPayShop } from './memberPayApi';
 import type { GymLink } from './types';
@@ -109,27 +107,15 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
     [link.memberKey],
   );
 
-  const [answered, setAnswered] = useState(false);
-  useReportReady('pay', answered);
-  const look = useGymLook();
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      setAnswered(false);
-      load(() => live)
-        .finally(() => {
-          if (live) setAnswered(true);
-        })
-        .catch((e: unknown) => console.warn('[ForgeErr] membership fees', e));
+      void load(() => live);
       return () => {
         live = false;
       };
-      // look: a new visit without a new focus asks again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [load, look]),
+    }, [load]),
   );
-  // R-1287: a fee shows as soon as it comes; when the page was already drawn it stands under "Check in".
-  const place = useMoneyPlace(fees.length > 0);
 
   // Back from the UPI app or the payment page: ask again, so "Paid" shows without a refresh.
   useEffect(() => {
@@ -144,8 +130,8 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
     return () => sub.remove();
   }, [fees, link.memberKey]);
 
-  if (place === 'none') return null;
-  const body = (
+  if (fees.length === 0) return null;
+  return (
     <View style={{ marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: color.border, gap: space.md }}>
       <Text style={{ fontFamily: type.display, fontSize: type.size.h3, color: color.ink }}>{W.title}</Text>
       {fees.map((r) => (
@@ -153,7 +139,6 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
       ))}
     </View>
   );
-  return place === 'card' ? body : <GymLate part="pay">{body}</GymLate>;
 }
 
 /**

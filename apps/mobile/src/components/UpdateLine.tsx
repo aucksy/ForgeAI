@@ -16,7 +16,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import { earlierLine, lineFor, UPDATE_LINE_NEWS } from '@/lib/updatePrompt';
 import { useAppUpdate } from '@/lib/updateStore';
-import { useHeldValue } from '@/lib/useHeldValue';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
@@ -33,11 +32,7 @@ const ROW = {
   paddingHorizontal: space.md + 2,
 };
 
-/**
- * R-1287: it comes with the first picture of a visit (`ready`), and from then on (`open`) neither comes nor goes until
- * the next one; its words change in their place.
- */
-export function UpdateLine({ open: visitOpen, ready }: { open: boolean; ready: boolean }) {
+export function UpdateLine() {
   const kind = useAppUpdate((s) => s.kind);
   const playStatus = useAppUpdate((s) => s.playStatus);
   const busy = useAppUpdate((s) => s.busy);
@@ -46,8 +41,7 @@ export function UpdateLine({ open: visitOpen, ready }: { open: boolean; ready: b
   const workout = useActiveWorkout((s) => s.active);
   const [open, setOpen] = useState(false);
   const line = lineFor({ kind, playStatus, workout });
-  const shows = useHeldValue(ready && line != null, { open: visitOpen });
-  if (!line || !shows) return null;
+  if (!line) return null;
   const hasNews = news.length > 0;
   const earlier = hasNews ? earlierLine(behind) : null;
   // Read when drawn: a gym's own colour repaints the accent (theme/gymTheme.ts).

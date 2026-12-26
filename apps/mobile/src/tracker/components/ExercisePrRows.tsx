@@ -10,11 +10,12 @@
  * such set is logged — so a fast sprint that set nothing does not look like a bug.
  */
 import { Pressable, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Card, Icon, SectionHeader } from '@/components/ui';
 import type { IconName } from '@/components/ui';
 import { tinyDateWithYear } from '@/lib/date';
-import { color, space, type } from '@/theme/tokens';
+import { color, motion, space, type } from '@/theme/tokens';
 import { PACE_BASIS, paceRuleText, RECORD_LABEL, type RecordHit, type RecordKind } from '@/tracker/engine/records';
 import type { XrmRecord } from '@/tracker/services/exerciseAnalytics';
 import { recordDetailText, recordValueText, recordWeightText, type RecordTextContext } from '@/tracker/services/recordText';
@@ -90,7 +91,7 @@ export function ExercisePrRows({ bests, kinds, ctx, ladder, units, onOpenSession
   if (bests.length === 0 && ladder.length === 0 && !keepsPace) return null;
 
   return (
-    <View style={{ marginTop: space.xl }}>
+    <Animated.View entering={FadeInDown.duration(motion.slow).delay(160)} style={{ marginTop: space.xl }}>
       {keepsPace ? <InfoHeading title="Personal records" info={paceRuleText(ctx.distUnit)} /> : <SectionHeader title="Personal records" />}
       {bests.length > 0 || paceMissing ? (
       <Card>
@@ -137,6 +138,6 @@ export function ExercisePrRows({ bests, kinds, ctx, ladder, units, onOpenSession
           </Card>
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

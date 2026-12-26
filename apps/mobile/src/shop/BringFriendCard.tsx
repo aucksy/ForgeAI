@@ -19,7 +19,7 @@ import { FRIEND_WORDS, QA_STAND_IN_NOTE, friendJoinedLine, friendMessage, friend
 import { friendLinkBase, knownFriendLinkBase } from './friendLinkBase';
 import { apiFriendInvite } from './gymApi';
 import type { GymLink } from './types';
-import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
+import { useReportReady } from './gymSectionReady';
 
 /** Remembered for the app's life once the server says it has no invites yet (no call on every visit). */
 let serverMissing = false;
@@ -38,9 +38,6 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
   // D9: the Gym part waits for the first read (an invite, none, a server without it or failed all count).
   const [answered, setAnswered] = useState(false);
   useReportReady('friend', answered);
-  const look = useGymLook();
-  // R-1287: an invite that comes after the page is shown waits for the next visit.
-  const held = useGateHeld(invite != null);
   useFocusEffect(
     useCallback(() => {
       // The kept answer can be written by other cards without the QA stand-in, and after this card asks:
@@ -66,7 +63,6 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
         return;
       }
       let live = true;
-      setAnswered(false);
       void friendLinkBase().then((b) => {
         if (live) setBase(b);
       });
@@ -95,11 +91,11 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
       return () => {
         live = false;
       };
-      // refreshKey: a pull to refresh asks again; look: a new visit without a new focus.
+      // refreshKey: a pull to refresh asks again.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [link, refreshKey, look]),
+    }, [link, refreshKey]),
   );
-  if (!invite || !held) return null;
+  if (!invite) return null;
   const reward = onPass ? null : friendRewardLine(invite.rewardDays);
   const share = (): void => {
     shareOnce(() => Share.share({ message: friendMessage({ code: invite.code, gymName: invite.gymName || link.gymName }, base) })).catch((e: unknown) => {

@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -47,9 +47,7 @@ import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { applyQaVideosLink } from '@/lib/helpVideosStore';
 import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
 import { setSlowReads } from '@/db';
-import { START_SLOW_MS } from '@/lib/firstView';
 import { slowReads, steadyBuild } from '@/lib/qaSteady';
-import { noteFirstShown, splashWatch, useFirstShown, type SplashNow, type SplashWatch } from '@/lib/splashGate';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
@@ -97,7 +95,6 @@ import {
   setPendingCheckIn,
   setPendingInvite,
   takePageTook,
-  peekPendingCheckIn,
   takePendingCheckIn,
   takePendingInvite,
   whenLinksKept,
@@ -301,8 +298,6 @@ function PathNote(): null {
   const path = usePathname();
   useEffect(() => {
     pathNow = path;
-    // R-1287: a join link or a check-in poster opens its page first: the logo does not wait for the Workout tab.
-    if (path !== '/' && path !== '/workout') noteFirstShown();
   }, [path]);
   return null;
 }
@@ -459,44 +454,7 @@ export default function RootLayout() {
     })().catch((e: unknown) => console.warn('[ForgeErr] start-up', e));
   }, []);
 
-  // R-1287: start-up gives no answer for START_SLOW_MS: the page "MettleUp is still starting" shows (RootFrame), and fonts
-  // that have not answered count as failed (the phone's own font). When start-up answers, the app opens by itself.
-  const [startSlow, setStartSlow] = useState(false);
-  const [fontsLate, setFontsLate] = useState(false);
-  const ready = (fontsLoaded || fontsLate) && status !== 'loading' && themeReady;
-  useEffect(() => {
-    if (ready) {
-      setStartSlow(false);
-      return undefined;
-    }
-    const t = setTimeout(() => {
-      setFontsLate(true);
-      setStartSlow(true);
-    }, START_SLOW_MS);
-    return () => clearTimeout(t);
-  }, [ready]);
-  // R-1287: the logo stays until the first page can be seen, never longer than the limits of lib/splashGate.ts. It leaves
-  // in the effect after `splashGone`, so the page is drawn before it goes.
-  const [splashGone, setSplashGone] = useState(false);
-  const splash = useRef<SplashWatch | null>(null);
-  const firstShown = useFirstShown((s) => s.shown);
-  const splashNow: SplashNow = {
-    ready,
-    status,
-    signInShown: gate === 'signFirst' || (gate === 'open' && upView === 'ask'),
-    firstShown,
-    gymOpening: opening != null,
-  };
-  useEffect(() => {
-    splash.current ??= splashWatch(() => setSplashGone(true));
-    splash.current.set(splashNow);
-    // `splashNow` is made in each draw; its five facts decide.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [splashNow.ready, splashNow.status, splashNow.signInShown, splashNow.firstShown, splashNow.gymOpening]);
-  useEffect(() => () => splash.current?.stop(), []);
-  useEffect(() => {
-    if (splashGone) SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; nothing is lost
-  }, [splashGone]);
+  const ready = fontsLoaded && status !== 'loading' && themeReady;
   // R-1054 B: asked once per run, when start-up first reaches ready (also after the error screen's "Try again"); the
   // welcome marks it seen (finishing setup never blanks the screen, and the install mark is written).
   useEffect(() => {
@@ -610,8 +568,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    // R-1287: a gym link or a check-in waits and opens its own page: no extra time for the logo.
-    if (peekPendingInvite() != null || peekPendingCheckIn() != null) noteFirstShown();
+    SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; nothing is lost
     // Gym branding: the gym's name and look as they are now (the owner may have changed them).
     // Back while the logo is still up → shown at once; later → the next time the app comes back
     // with no workout open (below). Joined phones only; quiet on failure.
@@ -829,7 +786,7 @@ export default function RootLayout() {
   return (
     <>
       <PathNote />
-      <RootFrame key={epoch} ready={ready} startSlow={startSlow} status={status} gate={gate} upView={upView} />
+      <RootFrame key={epoch} ready={ready} status={status} gate={gate} upView={upView} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {appOpen ? <GymIconOfferHost /> : null}
@@ -848,17 +805,9 @@ export default function RootLayout() {
  * The app itself. Created afresh whenever the gym's look changes (keyed on the theme's epoch in
  * RootLayout), so nothing keeps a colour from before.
  */
-function RootFrame({ ready, startSlow, status, gate, upView }: { ready: boolean; startSlow: boolean; status: BootStatus | 'restore'; gate: RestoreGateState; upView: UpgradeView }) {
+function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: BootStatus | 'restore'; gate: RestoreGateState; upView: UpgradeView }) {
   // The status bar's icons: dark on the light look, light on the dark one.
   const bar = useAppearance((s) => s.scheme) === 'light' ? 'dark' : 'light';
-  // R-1287: start-up still runs after START_SLOW_MS (a slow upgrade, a read that hangs): the page says so.
-  if (!ready && startSlow)
-    return (
-      <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
-        <StatusBar style={bar} />
-        <BootErrorScreen slow />
-      </GestureHandlerRootView>
-    );
   if (!ready) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
 
   // R-1054 B: a restored phone with no sign-in: the restore screen INSTEAD of the navigator (Home never mounts under

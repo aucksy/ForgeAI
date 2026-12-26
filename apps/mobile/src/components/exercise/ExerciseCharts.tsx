@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BarChart } from '@/components/charts';
 import { Card, SectionHeader } from '@/components/ui';
 import { fmtCompact, kgToDisplay, trimNum, weightUnit } from '@/lib/format';
-import { chart, space } from '@/theme/tokens';
+import { chart, motion, space } from '@/theme/tokens';
 import { DateLineChart } from '@/tracker/components/DateLineChart';
 import type { ExerciseProgressPoint, UnitSystem } from '@/types/models';
 
@@ -42,7 +43,10 @@ export function ExerciseCharts({ progress, units }: ExerciseChartsProps) {
 
   return (
     <View>
-      <View style={{ marginTop: space.xl }}>
+      <Animated.View
+        entering={FadeInDown.duration(motion.slow).delay(80)}
+        style={{ marginTop: space.xl }}
+      >
         <SectionHeader title={`Heaviest weight (${unit})`} />
         <Card>
           <DateLineChart
@@ -53,9 +57,12 @@ export function ExerciseCharts({ progress, units }: ExerciseChartsProps) {
             onInspect={noopInspect}
           />
         </Card>
-      </View>
+      </Animated.View>
 
-      <View style={{ marginTop: space.xl }}>
+      <Animated.View
+        entering={FadeInDown.duration(motion.slow).delay(160)}
+        style={{ marginTop: space.xl }}
+      >
         <SectionHeader title={`Estimated 1-rep max (${unit})`} />
         <Card>
           <DateLineChart
@@ -67,9 +74,12 @@ export function ExerciseCharts({ progress, units }: ExerciseChartsProps) {
             onInspect={noopInspect}
           />
         </Card>
-      </View>
+      </Animated.View>
 
-      <View style={{ marginTop: space.xl }}>
+      <Animated.View
+        entering={FadeInDown.duration(motion.slow).delay(240)}
+        style={{ marginTop: space.xl }}
+      >
         <SectionHeader title={`${unit === 'lb' ? 'Lb' : 'Kg'} lifted per workout`} />
         <Card>
           <BarChart
@@ -80,7 +90,7 @@ export function ExerciseCharts({ progress, units }: ExerciseChartsProps) {
             highlightLast
           />
         </Card>
-      </View>
+      </Animated.View>
     </View>
   );
 }

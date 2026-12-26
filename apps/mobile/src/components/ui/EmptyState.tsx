@@ -1,6 +1,9 @@
 import { Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { color, space, type } from '@/theme/tokens';
+import { color, motion, space, type } from '@/theme/tokens';
+
+import { useReduceMotion } from './useReduceMotion';
 
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -12,8 +15,10 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, body }: EmptyStateProps) {
+  const reduced = useReduceMotion();
   return (
-    <View
+    <Animated.View
+      entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
       style={{ alignItems: 'center', paddingVertical: space.xxxl, paddingHorizontal: space.xl }}
     >
       <View
@@ -57,6 +62,6 @@ export function EmptyState({ icon, title, body }: EmptyStateProps) {
           {body}
         </Text>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

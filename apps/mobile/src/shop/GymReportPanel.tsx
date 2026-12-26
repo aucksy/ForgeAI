@@ -24,7 +24,6 @@ import {
   type ReportRequestsAnswer,
 } from './gymReport';
 import { makeGymReport } from './gymReportMake';
-import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 import type { GymLink } from './types';
 
 type Done = 'sent' | 'declined' | null;
@@ -47,30 +46,17 @@ export function GymReportPanel({ link }: { link: GymLink }) {
     setAnswer(null);
   }, [link.memberKey]);
 
-  const [answered, setAnswered] = useState(false);
-  useReportReady('report', answered);
-  const look = useGymLook();
   useFocusEffect(
     useCallback(() => {
       let live = true;
       setDone(null);
       setProblem(null);
-      setAnswered(false);
-      load(() => live)
-        .finally(() => {
-          if (live) setAnswered(true);
-        })
-        .catch((e: unknown) => console.warn('[ForgeErr] report requests', e));
+      void load(() => live);
       return () => {
         live = false;
       };
-      // look: a new visit without a new focus asks again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [load, look]),
+    }, [load]),
   );
-  const ask = requestToAsk(answer);
-  // R-1287: a request that comes after the page is shown waits for the next visit.
-  const held = useGateHeld(ask != null || done != null, done != null);
 
   const small = { fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 } as const;
 
@@ -81,7 +67,8 @@ export function GymReportPanel({ link }: { link: GymLink }) {
       </View>
     );
   }
-  if (!ask || !answer || !answer.ok || !held) return null;
+  const ask = requestToAsk(answer);
+  if (!ask || !answer || !answer.ok) return null;
 
   /** After a refusal or a lost connection: show why, and read the request again. */
   const refused = (code: string): void => {

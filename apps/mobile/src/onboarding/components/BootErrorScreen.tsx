@@ -12,9 +12,6 @@
  *  - "Save my data file" hands the raw database to the share sheet, so the member can keep it
  *    even if nothing else works.
  *  - "Details" (folded) carries the raw error for support.
- *
- * R-1287: `slow` = start-up has given no answer yet and still runs. The page says so, and "Try again" joins that start;
- * it never opens the database a second time. No file to save and no details: nothing failed.
  */
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -22,16 +19,16 @@ import { Pressable, Text, View } from 'react-native';
 import { Card, GhostButton, Icon, PrimaryButton, Screen } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 
-import { bootFileWords, bootMessage, bootSlowMessage, joinStart } from '../bootFailure';
+import { bootFileWords, bootMessage } from '../bootFailure';
 import { NO_DATA_FILE_MESSAGE, saveDataFile } from '../services/saveDataFile';
 import { useOnboarding } from '../store/onboardingStore';
 
 const UNKNOWN = { stage: 'read', storageFull: false, detail: 'No details were recorded.' } as const;
 
-export function BootErrorScreen({ slow = false }: { slow?: boolean }) {
+export function BootErrorScreen() {
   const retry = useOnboarding((s) => s.retry);
   const failure = useOnboarding((s) => s.bootError) ?? UNKNOWN;
-  const { title, body } = slow ? bootSlowMessage() : bootMessage(failure);
+  const { title, body } = bootMessage(failure);
 
   const [retrying, setRetrying] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -42,7 +39,7 @@ export function BootErrorScreen({ slow = false }: { slow?: boolean }) {
     if (retrying) return;
     setRetrying(true);
     try {
-      await (slow ? joinStart(retry) : retry());
+      await retry();
     } finally {
       setRetrying(false);
     }
@@ -88,25 +85,23 @@ export function BootErrorScreen({ slow = false }: { slow?: boolean }) {
 
         <View style={{ marginTop: space.lg, gap: space.sm }}>
           <PrimaryButton label="Try again" loading={retrying} onPress={() => void onRetry()} testID="boot-error-screen-try-again" />
-          {slow ? null : <GhostButton label={saving ? 'Preparing your file…' : 'Save my data file'} onPress={() => void onSave()} testID="boot-error-screen-save-file" />}
+          <GhostButton label={saving ? 'Preparing your file…' : 'Save my data file'} onPress={() => void onSave()} />
         </View>
         {saveNote ? <Text style={{ ...muted, marginTop: space.sm, lineHeight: 18 }}>{saveNote}</Text> : null}
 
-        {slow ? null : (
-          <Pressable
-            onPress={() => setShowDetails((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showDetails }}
-            hitSlop={8}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.lg, minHeight: 48 }}
-            testID="boot-error-screen-details"
-          >
-            <Text style={{ ...muted, fontFamily: type.bodySemi }}>Details</Text>
-            <View style={{ transform: [{ rotate: showDetails ? '90deg' : '0deg' }] }}>
-              <Icon name="chevron-right" size={14} color={color.inkMuted} />
-            </View>
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => setShowDetails((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showDetails }}
+          hitSlop={8}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.lg, minHeight: 48 }}
+          testID="boot-error-screen-details"
+        >
+          <Text style={{ ...muted, fontFamily: type.bodySemi }}>Details</Text>
+          <View style={{ transform: [{ rotate: showDetails ? '90deg' : '0deg' }] }}>
+            <Icon name="chevron-right" size={14} color={color.inkMuted} />
+          </View>
+        </Pressable>
         {showDetails ? (
           <Text selectable style={{ ...muted, lineHeight: 18 }}>
             {failure.detail}

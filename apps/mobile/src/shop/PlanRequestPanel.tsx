@@ -25,7 +25,6 @@ import {
   decidedIds,
   lastStartDay,
   pauseProblem,
-  planPanelShows,
   planRequestButtons,
   PLAN_REQUEST_WORDS as W,
   refusedWords,
@@ -40,8 +39,6 @@ import {
   type PlanRequestsAnswer,
 } from './planRequest';
 import { qaPlanRequestsAnswer } from './membershipQa';
-import { GymLate } from './gymLate';
-import { useGymLook, useMoneyPlace, useReportReady } from './gymSectionReady';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
 import type { GymLink } from './types';
@@ -105,24 +102,14 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     setAnswer(null);
   }, [link.memberKey]);
 
-  const [answered, setAnswered] = useState(false);
-  useReportReady('plan', answered);
-  const look = useGymLook();
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      setAnswered(false);
-      load(() => live)
-        .finally(() => {
-          if (live) setAnswered(true);
-        })
-        .catch((e: unknown) => console.warn('[ForgeErr] plan requests', e));
+      void load(() => live);
       return () => {
         live = false;
       };
-      // look: a new visit without a new focus asks again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [load, look]),
+    }, [load]),
   );
 
   // R-950: back from the payment page or the UPI app: ask again, so "Paid" shows without a refresh.
@@ -148,10 +135,6 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       setOpen('renew');
     }
   }, [renewAsked, answer, hasCurrentPlan]);
-
-  // R-1287: "Renew my plan" shows as soon as the gym answers; when the page was already drawn it stands under "Check in".
-  const shows = answer?.ok === true && planPanelShows(answer, planRequestButtons(answer, hasCurrentPlan));
-  const place = useMoneyPlace(shows);
 
   if (!answer || !answer.ok) return null;
   const today = answer.day;
@@ -310,7 +293,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   };
   const pauseHint = from && to ? null : from ? W.pickEnd : W.pickStart;
 
-  const body = (
+  return (
     <View style={{ gap: space.sm, marginTop: space.sm }}>
       {decided.map((r) => (
         <Text key={r.id} style={{ ...small, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>
@@ -355,13 +338,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       })}
       {buttons.pause ? <GhostButton label={W.pauseButton} onPress={openPause} /> : null}
       {buttons.renew ? <GhostButton label={renew.button} onPress={openRenew} /> : null}
-    </View>
-  );
 
-  // The two sheets stay here when the buttons change their place, so an open one stays open.
-  return (
-    <>
-      {place === 'card' ? body : place === 'below' ? <GymLate part="plan">{body}</GymLate> : null}
       <Sheet
         visible={open === 'pause'}
         title={W.pauseTitle}
@@ -456,6 +433,6 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
         ) : null}
         {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}
       </Sheet>
-    </>
+    </View>
   );
 }

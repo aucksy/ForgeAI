@@ -12,7 +12,6 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon, PrimaryButton } from '@/components/ui';
-import { FadeFromGrey } from '@/components/ui/FadeFromGrey';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -23,21 +22,17 @@ export function UpNextCard({
   card,
   onAction,
   starting,
-  fade = false,
   children,
 }: {
   card: Answer;
   onAction: (action: UpNextAction) => void;
   starting?: boolean;
-  /** R-1287: the card takes the place of the grey one. */
-  fade?: boolean;
   children?: ReactNode;
 }) {
   const { title, line, goalLine, done, primary, secondary } = card;
   const live = card.kind === 'continue' || card.kind === 'editing';
   return (
-    <FadeFromGrey
-      on={fade}
+    <View
       style={{
         backgroundColor: color.surface,
         borderRadius: radius.lg,
@@ -94,7 +89,7 @@ export function UpNextCard({
             <PrimaryButton
               label={primary.label}
               icon={live ? 'clock' : 'dumbbell'}
-              loading={starting && (primary.action === 'start' || primary.action === 'resume')}
+              loading={starting && primary.action === 'start'}
               onPress={() => onAction(primary.action)}
               testID="up-next-card-action"
             />
@@ -120,6 +115,6 @@ export function UpNextCard({
           ) : null}
         </View>
       ) : null}
-    </FadeFromGrey>
+    </View>
   );
 }

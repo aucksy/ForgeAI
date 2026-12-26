@@ -13,7 +13,6 @@ import { Icon } from '@/components/ui';
 import { color, space } from '@/theme/tokens';
 import type { GymHours } from '@forgeai/theme';
 
-import { useGateHeld } from './gymSectionReady';
 import { gymHoursRowWords } from './gymTimings';
 
 /** "Now", moved on every 30 seconds while the screen is up, and (R-763) at once when the app comes back. */
@@ -35,9 +34,7 @@ export function useNowTick(everyMs = 30000): number {
 export function GymHoursRow({ hours }: { hours: GymHours | null }) {
   const router = useRouter();
   const now = useNowTick();
-  // R-1287: hours that come after the page is shown wait for the next visit; "Check in" stands under them.
-  const held = useGateHeld(hours != null);
-  if (!hours || !held) return null;
+  if (!hours) return null;
   const w = gymHoursRowWords(hours, now);
   return (
     <View style={{ marginTop: space.md }}>

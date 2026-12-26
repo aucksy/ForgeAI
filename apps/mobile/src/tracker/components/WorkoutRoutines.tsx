@@ -19,18 +19,19 @@
 import { DragGrip } from './DragGrip';
 import { DragList } from './DragList';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, LoadError, Skeleton, askConfirm, type IconName } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
-import { FadeFromGrey } from '@/components/ui/FadeFromGrey';
 import { InlineError } from '@/components/ui/InlineError';
 import { todayISO } from '@/lib/date';
 import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
+import { readWithRetry } from '@/lib/retryRead';
 import { tell } from '@/lib/tell';
+import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { countWord } from '@/lib/words';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { useGymFresh } from '@/shop/gymFresh';
@@ -76,10 +77,12 @@ import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState'
 import { syncGymPlans } from '../services/gymPlansSync';
 import { countRoutines } from '../lib/firstRoutine';
 import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
-import { shownFolders } from '../lib/shownFolders';
-import type { TabView } from '../lib/workoutTabView';
-import { savedFromLine } from '../services/routineFromWorkout';
-import { forgetWorkoutFolders } from '../services/workoutFolders';
+import { getSessionSummary } from '../services/finishSummary';
+import { takePendingRoutineSave } from '../services/routineOffer';
+import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
+import { saveFirstRoutine } from '../services/saveFirstRoutine';
+import { startedRoutineIds } from '../db/startKinds';
+import { forgetWorkoutFolders, getWorkoutFolders } from '../services/workoutFolders';
 import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
@@ -290,12 +293,6 @@ function RoutineCard({
 }
 
 export function WorkoutRoutines({
-  folders: read,
-  loadFailed,
-  savedFrom,
-  onRetry,
-  routines,
-  bodyPart,
   up,
   active,
   plan,
@@ -306,22 +303,7 @@ export function WorkoutRoutines({
   onPickNext,
   onChanged,
   helpVideo,
-  drawn,
-  onSavedRead,
-  fade,
 }: {
-  /** R-1287: the folders as the tab read them, with its first picture (absent = not read yet). */
-  folders: Folder[] | undefined;
-  /** The folders could not be read, and there is no former list. */
-  loadFailed: boolean;
-  /** F438 part B (task 4.1): routine id -> the day of the workout it was saved from, until it is started once. */
-  savedFrom: Record<string, string>;
-  /** "Try again" on "Couldn't load your routines". */
-  onRetry: () => void;
-  /** R-1287, from `workoutTabView`. 'nothing': only the heading with its new-folder button. */
-  routines: TabView['routines'];
-  /** 'grey': its size needs the routines, which have not answered; the slim row does not and is drawn. */
-  bodyPart: TabView['bodyPart'];
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
   up: UpNextRef;
   /** A workout (or an edit) is open: "Start empty workout" hides; Resume is on the card above. */
@@ -341,12 +323,6 @@ export function WorkoutRoutines({
   onChanged: () => void;
   /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
   helpVideo?: ReactNode;
-  /** R-1287: this visit's first picture is drawn: "Monday’s workout" that comes later waits for the next visit. */
-  drawn: boolean;
-  /** R-1287: the reads of "Monday’s workout" ended (false: they began). */
-  onSavedRead: (done: boolean) => void;
-  /** R-1287: this part takes the place of grey shapes now: it fades in. */
-  fade: { body: boolean; list: boolean };
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
@@ -360,19 +336,10 @@ export function WorkoutRoutines({
   const saved = useFolderOpen((s) => s.open);
   const setOpen = useFolderOpen((s) => s.setOpen);
 
-  // R-1287: a dragged or moved order shows at once, until the list that was read after its save.
-  const [localFolders, setLocalFolders] = useState<Folder[] | null>(null);
-  /** Order saves that still run: a list read before them must not put the routine back for a moment. */
-  const savingOrder = useRef(0);
-  const list = shownFolders(localFolders, read);
-  const folders = read || localFolders ? list : null;
-  useEffect(() => {
-    if (!read) return;
-    if (savingOrder.current === 0) setLocalFolders(null);
-    if (useFolderOpen.persist.hasHydrated()) useFolderOpen.getState().prune(read.map((f) => f.id));
-  }, [read]);
+  const [folders, setFolders] = useState<Folder[] | null>(null);
   // F438 lab: the short routine list shows every routine after "See all".
   const [showAll, setShowAll] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [startError, setStartError] = useState<{ id: string; message: string } | null>(null);
   const [folderFor, setFolderFor] = useState<Folder | null>(null);
   const [routineFor, setRoutineFor] = useState<{ folder: Folder; routine: RoutineFull } | null>(null);
@@ -384,6 +351,71 @@ export function WorkoutRoutines({
   // F438 part B (task 4.2): the "Monday’s workout" card is up (it takes the place of the empty line). F186's guided
   // first-routine card is no longer drawn here (owner question 1, pick A, 18 Dec 2026; its code stays).
   const [guideOn, setGuideOn] = useState(false);
+  // F438 part B (task 4.1): routine id -> the day of the workout it was saved from, until it is started once.
+  const [savedFrom, setSavedFrom] = useState<Record<string, string>>({});
+
+  const reload = useCallback(() => {
+    let alive = true;
+    // Phone test run 38144864717: a read that failed for a moment at app start left
+    // "Couldn't load your routines" up; it is tried again (300 ms, 1 s, 2.5 s) before that shows.
+    readWithRetry(getWorkoutFolders, { wanted: () => alive })
+      .then((list) => {
+        if (!alive) return;
+        setFolders(list);
+        setLoadFailed(false);
+        if (useFolderOpen.persist.hasHydrated()) useFolderOpen.getState().prune(list.map((f) => f.id));
+      })
+      .catch(() => {
+        // Keep folders already on screen; with none, the section shows "Couldn't load".
+        if (alive) setLoadFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+    // refreshKey: the tab asks for a fresh read (a new day, a change made here).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
+
+  useFocusEffect(reload);
+
+  // F438 part B (tasks 4.1, design D4, D5): on each open, a save held from "Save as routine and finish" whose summary
+  // never opened (the app was closed) is made now, once, with no card; then the "saved from a workout" days are read
+  // and the routines started since are dropped from them.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const held = await takePendingRoutineSave();
+        if (held) {
+          try {
+            const data = await getSessionSummary(held.sessionId);
+            if (data) {
+              await saveFirstRoutine(data, held.name);
+              if (alive) {
+                forgetWorkoutFolders();
+                onChanged();
+              }
+            }
+          } catch (e) {
+            console.warn('[routines] pending save', e);
+          }
+        }
+        const map = await readSavedFrom();
+        const ids = Object.keys(map);
+        const started = ids.length > 0 ? await startedRoutineIds(ids) : [];
+        const kept = pruneSavedFrom(map, started);
+        if (Object.keys(kept).length !== ids.length) await writeSavedFrom(kept);
+        if (alive) setSavedFrom(kept);
+      })().catch((e: unknown) => console.warn('[routines] could not read the saved-from days', e));
+      return () => {
+        alive = false;
+      };
+      // refreshKey: the tab asks for a fresh read; onChanged is the tab's stable callback.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshKey]),
+  );
+  // Still failed: read again when the app is back in front, or after the next save.
+  useRereadWhenFailed(folders == null && loadFailed, reload);
 
   /** After a write: forget the kept list, read it and Up next again. */
   const changed = (): void => {
@@ -432,6 +464,8 @@ export function WorkoutRoutines({
     setPicking(false);
     setTimeout(fn, SHEET_SWAP_MS);
   };
+
+  const list = folders ?? [];
 
   // ------------------------------------------------------------ actions
 
@@ -486,30 +520,14 @@ export function WorkoutRoutines({
     );
   };
 
-  /** Shows the new order at once, then saves it; a failed save says so and shows the read list again. */
-  const saveOrder = (next: Folder[], save: () => Promise<unknown>): void => {
-    setLocalFolders(next);
-    savingOrder.current += 1;
-    save().then(
-      () => {
-        savingOrder.current -= 1;
-        changed();
-      },
-      (e: unknown) => {
-        savingOrder.current -= 1;
-        setLocalFolders(null);
-        failed('Could not save the new order')(e);
-      },
-    );
-  };
-
   const moveFolder = (f: Folder, dir: -1 | 1): void => {
     const order = movedFolderOrder(list, f.id, dir);
     if (!order) return;
-    // The followed folder stays first.
+    // Show the new order at once (the followed folder stays first); a failed save says so.
     const lead = list.filter((x) => x.following);
     const byId = new Map(list.map((x) => [x.id, x]));
-    saveOrder([...lead, ...order.flatMap((id) => (byId.has(id) ? [byId.get(id) as Folder] : []))], () => reorderFolders(order));
+    setFolders([...lead, ...order.flatMap((id) => (byId.has(id) ? [byId.get(id) as Folder] : []))]);
+    reorderFolders(order).then(changed, failed('Could not save the new order'));
   };
 
   /** A new order for a folder's routines (Move up / down, or a drag): shown at once, then saved. */
@@ -517,13 +535,19 @@ export function WorkoutRoutines({
     const byId = new Map(f.routines.map((x) => [x.id, x]));
     const routines = order.flatMap((id) => (byId.has(id) ? [byId.get(id) as RoutineFull] : []));
     if (routines.length !== f.routines.length) return;
+    setFolders(list.map((x) => (x.id === f.id ? { ...x, routines } : x)));
     // RP-07: in the followed folder the order IS the rotation — Up next reads it again.
-    saveOrder(list.map((x) => (x.id === f.id ? { ...x, routines } : x)), () => reorderRoutines(order));
+    reorderRoutines(order).then(changed, failed('Could not save the new order'));
   };
 
   const moveWithin = (f: Folder, r: RoutineFull, dir: -1 | 1): void => {
     const order = movedRoutineOrder(f.routines, r.id, dir);
-    if (order) reorderWithin(f, order);
+    if (!order) return;
+    const byId = new Map(f.routines.map((x) => [x.id, x]));
+    const routines = order.flatMap((id) => (byId.has(id) ? [byId.get(id) as RoutineFull] : []));
+    setFolders(list.map((x) => (x.id === f.id ? { ...x, routines } : x)));
+    // RP-07: in the followed folder the order IS the rotation — Up next reads it again.
+    reorderRoutines(order).then(changed, failed('Could not save the new order'));
   };
 
   const onFolderAction = (f: Folder, action: FolderAction): void => {
@@ -623,7 +647,7 @@ export function WorkoutRoutines({
 
   // ------------------------------------------------------------ view
 
-  const buttons = routines === 'nothing' ? null : (
+  const buttons = (
     <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.md }}>
       <TileButton half={!stack} label="New routine" icon="list" onPress={onNewRoutineButton} testID="workout-new-routine" />
       <TileButton half={!stack} label="Find a plan" icon="search" a11y="Find a plan" onPress={() => router.push('/programs')} />
@@ -645,11 +669,10 @@ export function WorkoutRoutines({
 
   return (
     <View style={{ gap: space.lg }}>
-      {!active && bodyPart === 'grey' && !bodySize ? <Skeleton width="100%" height={176} radius={radius.lg} /> : null}
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
-      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
       {!active && bodySize && !tidy ? helpVideo : null}
-      {layout === 'bodyFirst' ? <BodyPartCard size="closed" fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
@@ -685,7 +708,7 @@ export function WorkoutRoutines({
       </View>
 
       {tidy && !showAll ? (
-        <FadeFromGrey on={fade.list} style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
           {shownRoutines.map((r, i) => (
             <CompactRoutine
               key={r.id}
@@ -696,7 +719,7 @@ export function WorkoutRoutines({
               fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
             />
           ))}
-        </FadeFromGrey>
+        </View>
       ) : null}
       {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
@@ -704,21 +727,21 @@ export function WorkoutRoutines({
       {!active && bodySize && tidy ? helpVideo : null}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
-      <NotSavedCard active={active} wait={routines === 'nothing' || routines === 'bars'} open={drawn} onRead={onSavedRead} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
+      <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
 
       {tidy && !showAll ? null : folders == null && loadFailed ? (
-        <LoadError what="your routines" onRetry={onRetry} />
+        <LoadError what="your routines" onRetry={reload} />
       ) : folders == null ? (
-        routines === 'nothing' ? null : <View style={{ gap: space.md }}>
+        <View style={{ gap: space.md }}>
           <Skeleton width="100%" height={48} radius={radius.md} />
           <Skeleton width="100%" height={48} radius={radius.md} />
         </View>
       ) : folders.length === 0 ? (
-        guideOn ? null : <FadeFromGrey on={fade.list}><Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>
+        guideOn ? null : <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>
           No routines yet. Make your own, or explore ready programs.
-        </Text></FadeFromGrey>
+        </Text>
       ) : (
-        <FadeFromGrey on={fade.list} style={{ gap: space.xs }}>
+        <View style={{ gap: space.xs }}>
           {folders.map((f) => {
             const tag = folderTag(f, up);
             const open = isFolderOpen(saved, f, up, folders.length);
@@ -807,9 +830,9 @@ export function WorkoutRoutines({
               </View>
             );
           })}
-        </FadeFromGrey>
+        </View>
       )}
-      {layout === 'routinesFirst' ? <BodyPartCard size="closed" fade={fade.body} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'routinesFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       {/* a folder's ⋯ */}
       <TrackerSheet visible={folderFor != null} title={folderFor?.name ?? ''} subtitle={folderFor ? countWord(folderFor.routines.length, 'routine') : undefined} onClose={() => setFolderFor(null)}>

@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { fixedPageGaps, keyboardCover, pinnedBarEnd, revealTargetY, screenEndRoom } from '@/lib/screenBottom';
-import { color, gradients, space, type } from '@/theme/tokens';
+import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
 import { useReduceMotion } from './useReduceMotion';
@@ -133,7 +134,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   ) : null;
 
   const header = !hasHeader ? null : ownLine ? (
-    <View
+    <Animated.View
+      entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
       style={{ marginBottom: gaps.underHeader, paddingHorizontal: noPad ? space.screenX : 0 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
@@ -144,9 +146,10 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
         {titleText('own')}
         {subtitleText}
       </View>
-    </View>
+    </Animated.View>
   ) : (
-    <View
+    <Animated.View
+      entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
       style={{
         flexDirection: 'row',
         // With a back arrow the row lines up on the title's first line (as the exercise page).
@@ -163,7 +166,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
         {subtitleText}
       </View>
       {right}
-    </View>
+    </Animated.View>
   );
 
   const padTop = insets.top + gaps.top;

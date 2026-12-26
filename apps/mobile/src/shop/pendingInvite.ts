@@ -156,11 +156,6 @@ export function setPendingCheckIn(code: string | null): void {
   saveWaiting();
 }
 
-/** The waiting check-in code, left waiting. */
-export function peekPendingCheckIn(): string | null {
-  return pendingCheckIn;
-}
-
 /** The waiting check-in code, once. */
 export function takePendingCheckIn(): string | null {
   const c = pendingCheckIn;

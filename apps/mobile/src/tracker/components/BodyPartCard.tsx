@@ -12,7 +12,6 @@ import { useContext, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { GhostButton, Icon, PrimaryButton, ScreenReveal } from '@/components/ui';
-import { FadeFromGrey } from '@/components/ui/FadeFromGrey';
 import { tap } from '@/lib/haptics';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -109,22 +108,7 @@ function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: stri
   );
 }
 
-interface BodyPartCardProps {
-  size: 'full' | 'short' | 'slim' | 'closed';
-  onNext: () => void;
-  onStartEmpty: () => void;
-}
-
-/** R-1287: `fade` = the card takes the place of grey shapes. */
-export function BodyPartCard({ fade, ...card }: BodyPartCardProps & { fade: boolean }) {
-  return (
-    <FadeFromGrey on={fade}>
-      <PartCard {...card} />
-    </FadeFromGrey>
-  );
-}
-
-function PartCard({ size, onNext, onStartEmpty }: BodyPartCardProps) {
+export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void }) {
   const parts = usePickStore((s) => s.parts);
   const togglePart = usePickStore((s) => s.togglePart);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
