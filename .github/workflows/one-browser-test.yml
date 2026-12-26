@@ -31,7 +31,11 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test today-rows-end desk-day-fixes request-done-by-hand gym-quick-buttons
+          npx playwright test today-rows-end member-told-right desk-day-fixes
+      - name: The small tests of this change
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm/needsYou.test.ts test/crm/messageMarks.test.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
