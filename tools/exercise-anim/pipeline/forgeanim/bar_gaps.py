@@ -967,9 +967,9 @@ def pull_checks(rows, start, end, jump, up, down, move):
 
 # PUSH-UPS (26 Dec 2026): the hands stand flat and still, the body turns about the toes (or the knees). All limits set before measuring, from coaching knowledge.
 # out = middle of the hand outside the shoulder joint, on each side (m); flare = upper arm open from the trunk at the bottom (deg); to = where the straight body ends;
-# hands / feet = "bench": they stand on a bench (part role "seat")
+# hands / feet = "bench": they stand on a bench (part role "seat"); chest = over the floor at the bottom (m): head down the face is the lowest part, so the chest stops higher (set before measuring)
 PUSHES = {"push_up": dict(out=(.03, .10), flare=(35, 58)), "wide_push_up": dict(out=(.16, .30), flare=(58, 85)), "close_push_up": dict(out=(-.15, -.06), flare=(0, 32)),
-          "knee_push_up": dict(out=(-.03, .06), flare=(25, 58), to="knee"), "decline_push_up": dict(out=(.03, .10), flare=(35, 58), feet="bench"), "incline_push_up": dict(out=(.03, .10), flare=(35, 58), hands="bench")}
+          "knee_push_up": dict(out=(-.03, .06), flare=(25, 58), to="knee"), "decline_push_up": dict(out=(.03, .10), flare=(35, 58), feet="bench", chest=(.02, .08)), "incline_push_up": dict(out=(.03, .10), flare=(35, 58), hands="bench")}
 
 
 def push_frame(P, F, rest, top, sets, joints, pts, things, move):
@@ -1005,7 +1005,7 @@ def push_checks(rows, start, end, jump, up, down, move):
     move_ = lambda k: max(float(np.linalg.norm(np.array(r[k]) - rows[0][k])) for r in rows); knee = Q.get("to") == "knee"
     C = [("body one line: hips over the line shoulder - " + Q.get("to", "ankle") + ", least / most (m)", *inn("sag", -.03, .03)), ("hips still against that line (m)", mx("sag") - mn("sag"), mx("sag") - mn("sag") < .012), ("head in line with the back (deg off)", *inn("head_line", 0, 32)),
          ("hands do not move (m)", move_("hand_at"), move_("hand_at") < .001), ("palm and every finger on the floor or bench, farthest (m)", mx("flat_far"), mx("flat_far") < .003), ("hand in the floor or bench, deepest (m)", mx("flat_in"), mx("flat_in") < .003), ("wrist: hand on the floor bent back from the forearm, worst (deg)", mx("back"), mx("back") < 92),
-         ("hands outside the shoulder joint (m)", *inn("arms_out", *Q["out"])), ("top: elbow bend (deg)", s["bend_p"], 5 <= s["bend_p"] <= 12), ("top: shoulders over the hands, behind = + (m)", s["over"], abs(s["over"]) < .04), ("bottom: chest over the floor or bench (m)", e["chest"], .02 <= e["chest"] <= .05), ("bottom: elbow bend (deg)", e["bend_p"], 75 <= e["bend_p"] <= 135),
+         ("hands outside the shoulder joint (m)", *inn("arms_out", *Q["out"])), ("top: elbow bend (deg)", s["bend_p"], 5 <= s["bend_p"] <= 12), ("top: shoulders over the hands, behind = + (m)", s["over"], abs(s["over"]) < .04), ("bottom: chest over the floor or bench (m)", e["chest"], Q.get("chest", (.02, .05))[0] <= e["chest"] <= Q.get("chest", (.02, .05))[1]), ("bottom: elbow bend (deg)", e["bend_p"], 75 <= e["bend_p"] <= 135),
          ("bottom: upper arm open from the trunk (deg)", e["flare"], Q["flare"][0] <= e["flare"] <= Q["flare"][1]), ("face free of floor and bench, nearest (m)", mn("face"), mn("face") > .02), ("trunk free of the floor, nearest (m)", mn("low_trunk"), mn("low_trunk") > .018), ("elbow over the floor or bench (m)", mn("elbow_z"), mn("elbow_z") > .06),
          ("chest free of the hands, nearest (m)", mn("hand_body"), mn("hand_body") > .006), ("arm not in the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm not in the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.012), ("goes down (s)", up, 1.3 <= up <= 1.8), ("comes up (s)", down, .8 <= down <= 1.3), ("no pop, biggest change of step (m)", jump, jump < .004)]
     if knee:
