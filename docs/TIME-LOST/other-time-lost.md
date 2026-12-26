@@ -568,3 +568,4 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-423, run 51873464002 (the big test of the gym panel for the night of 26 December): a REAL fault, found by a right test: the bell kept its dot after a reply was read. No time was lost to a faulty test. Repaired before it went live.
 - TF-427, quick check 51896615133 (2 minutes): the privacy notice got one sentence, and its entry was not written in the same commit (Websites). The check did its job.
 - TF-428, quick check 51901069035 (2 minutes): a join commit of the panel had no R-number in its subject (Websites). The check did its job; the second one was green. From now on a join of two branches gets its own message with the R-number, never the message of git.
+- TF-457, iPhone run 51920182734, second try (14 minutes): a service of the cloud Mac was stuck, so the app had no secure connection. No fault of the app or of the test.

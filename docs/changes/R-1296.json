@@ -56,7 +56,10 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit. Code check 51920083887 on the release commit 66f92b20d is green (one test ran a second time, TF-450).",
+      "checks": {
+        "iphone_build": "run 51920515698 on 66f92b20d (26 Dec 2026): the build job is green"
+      }
     },
     "G5_review": {
       "done": true,
