@@ -127,7 +127,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
       FIND_GYM.noneBody('98765 43210'),
-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'SLOW', 'TRY_AGAIN'] as const).map(checkProblemWords),
+      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'SLOW', 'TRY_AGAIN'] as const).map((p) => checkProblemWords(p)),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });

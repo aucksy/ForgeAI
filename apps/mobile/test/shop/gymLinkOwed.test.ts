@@ -345,10 +345,10 @@ describe('the sender, with her WhatsApp proof (D3)', () => {
   });
 
   it.each([
-    ['she left the gym', () => void (w.link = null)],
-    ['she is in another gym', () => void (w.link = { ...LINK, memberId: 'm2', memberKey: 'k2' })],
-    ['another account signed in', () => void (w.person = 'u2')],
-    ['the proof is 15 minutes old', () => void (w.now += 15 * MIN)],
+    ['she left the gym', (): void => void (w.link = null)],
+    ['she is in another gym', (): void => void (w.link = { ...LINK, memberId: 'm2', memberKey: 'k2' })],
+    ['another account signed in', (): void => void (w.person = 'u2')],
+    ['the proof is 15 minutes old', (): void => void (w.now += 15 * MIN)],
   ] as const)('%s: no call, over one time with "ended"', async (_n, change) => {
     await owe();
     change();
@@ -526,10 +526,10 @@ describe('the sender, with the number of her account (D3)', () => {
   });
 
   it.each([
-    ['she signed out', () => void (w.stored = null)],
-    ['another account signed in', () => void (w.stored = { userId: 'u2' })],
-    ['she left the gym', () => void (w.link = null)],
-    ['she is in another gym', () => void (w.link = { ...LINK, memberId: 'm2' })],
+    ['she signed out', (): void => void (w.stored = null)],
+    ['another account signed in', (): void => void (w.stored = { userId: 'u2' })],
+    ['she left the gym', (): void => void (w.link = null)],
+    ['she is in another gym', (): void => void (w.link = { ...LINK, memberId: 'm2' })],
   ] as const)('%s: dropped with no call', async (_n, change) => {
     change();
     expect(await g.sendGymLink(ACCOUNT)).toBe('drop');
