@@ -21,6 +21,10 @@ The join page SHALL count a good verification also when its answer is slow or ge
 - **WHEN** the same verification is asked for two times at once
 - **THEN** both get one and the same proof
 
+#### Scenario: a stranger with the same number
+- **WHEN** another person starts a verification of the same number within these 2 minutes
+- **THEN** that verification waits for its own message, and no proof comes to it
+
 #### Scenario: more than 2 minutes later
 - **WHEN** the same verification is asked for more than 2 minutes after its proof was given
 - **THEN** no proof comes, and our store holds neither the number nor the proof

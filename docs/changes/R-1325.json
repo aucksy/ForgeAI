@@ -35,7 +35,9 @@
     "Gym link page (web)",
     "Forgot PIN (gym panel)",
     "New gym (gym panel)",
-    "My gym (member app)"
+    "Find your gym (member app)",
+    "Phone sign-in (member app)",
+    "Phone backup (member app)"
   ],
   "touches": [],
   "iphone": {

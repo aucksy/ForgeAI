@@ -198,6 +198,24 @@ test('R-1325: two questions at the same moment get one and the same proof', quie
   assert.equal(both[1].body.expiresAt, both[0].body.expiresAt);
 }));
 
+test('R-1325 negative: the proof comes again only to the one who holds the id of that check, never to someone who knows the number', quiet(async () => {
+  const s = setup();
+  const mine = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${mine.body.code}`);
+  const got = await statusOf(s, mine.body.id, { now: T0 + 1000 });
+  assert.ok(got.body.proof);
+  // Inside the 2 minutes, a stranger on another network types the same number and starts a check of their own.
+  const other = await startFor(s, OWNER, 'join', { now: T0 + 2000, ip: '10.0.0.9' });
+  assert.equal(other.status, 200);
+  assert.notEqual(other.body.id, mine.body.id);
+  assert.deepEqual((await statusOf(s, other.body.id, { now: T0 + 3000, ip: '10.0.0.9' })).body, { ok: true, state: 'waiting', expiresAt: T0 + 2000 + 10 * 60_000 }, 'their own check waits; no proof');
+  // An id that nobody was given, and the number itself in place of an id, bring nothing.
+  assert.deepEqual((await statusOf(s, '0b7c6f0e-1111-4222-8333-944455556666', { now: T0 + 3000 })).body, { ok: true, state: 'expired' });
+  assert.equal((await statusOf(s, OWNER, { now: T0 + 3000 })).status, 400);
+  // The first phone still gets its own answer again.
+  assert.equal((await statusOf(s, mine.body.id, { now: T0 + 4000 })).body.proof, got.body.proof);
+}));
+
 test('R-1325: the 10-minute job empties a given proof after 2 minutes, and nothing that still waits', quiet(async () => {
   const s = setup();
   const given = await startFor(s, OWNER, 'join');

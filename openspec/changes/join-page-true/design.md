@@ -10,6 +10,10 @@ Now: the first question makes the proof and puts `{proof, expiresAt}` in the box
 
 Who could misuse it: a person needs the id (a random UUID that only the page or app that started it knows). With that id they could get the proof before too. No database change: the column is there.
 
+The proof is bound to the id of that one check, never to the number. A stranger who types the same number gets an own id, and that check waits for its own message (negative test in `deploy/panel/phoneInbound.test.mjs`).
+
+Who asks the same server part (so a lost answer is repaired there too): the gym's join page; the gym panel's "Forgot PIN" and "Set up a new gym"; the member app's "Find your gym" (number), phone sign-in on the first screens, and phone backup in Settings.
+
 ## Page: `apps/dashboard/public/join-online.html`
 
 - `check()`: an answer about an older id is thrown away. Questions still go every 2.5 seconds, also when one gets no answer: a lost answer must not hold the page up. (First built with one question at a time; taken out: it made the wait longer after a lost answer, and the server part makes it needless.)
