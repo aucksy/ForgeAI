@@ -55,6 +55,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * R-1161 (the watch follows the phone):
  *  - setWatchOpen(on)              — "Open MettleUp on my watch"; setWatchWorkout(startedAt) — the live
  *                                    workout's start time, just before showWorkoutCard / hideWorkoutCard.
+ * R-1270:
+ *  - clearWatch()                  — "Erase all data": the watch forgets its copy too (WearSync.clearWatch).
  * F67 (Install the watch app from the phone), async:
  *  - watchAppState()               — "none" | "installed" | "missing" | "unknown" (WearSync.watchAppState);
  *  - installOnWatch()              — opens the watch's Play Store on MettleUp: "opened" | "installed" |
@@ -337,6 +339,13 @@ class ForgeRestModule : Module() {
     Function("setWatchWorkout") { startedAt: Double ->
       val c = ctx ?: return@Function false
       WearSync.setWorkoutStart(c, startedAt.toLong())
+      true
+    }
+
+    // R-1270: the data on this phone was erased, and the rest and the workout are gone: the watch forgets its copy.
+    Function("clearWatch") {
+      val c = ctx ?: return@Function false
+      WearSync.clearWatch(c)
       true
     }
 

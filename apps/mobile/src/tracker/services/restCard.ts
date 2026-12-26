@@ -109,6 +109,8 @@ interface Native {
   setWatchOpen?(on: boolean): boolean;
   /** R-1161: the live workout's start time, for every item about it to the watch. Older native pieces lack it. */
   setWatchWorkout?(startedAt: number): boolean;
+  /** R-1270: the data on this phone was erased: the watch forgets its copy. Older native pieces lack it. */
+  clearWatch?(): boolean;
   /** F67: "none" | "installed" | "missing" | "unknown" (watchInstall.ts). Older native pieces lack it. */
   watchAppState?(): Promise<string>;
   /** F67: open the watch's Play Store on MettleUp: "opened" | "installed" | "none" | "failed" | "unknown". */
@@ -257,6 +259,14 @@ export function syncWatchAccent(): void {
   } catch (e) {
     console.warn('[ForgeErr] the gym colour was not handed to the watch', e);
   }
+}
+
+/** R-1270: "Erase all data": the watch forgets its copy too. Throws when the phone's part fails (the erase tries again). */
+export function clearWatch(): void {
+  const n = N();
+  if (!n?.clearWatch) return;
+  watchAccentSent = undefined; // the phone's part forgets the colour too: the next workout hands it over again
+  if (n.clearWatch() !== true) throw new Error('the watch\'s "forget" was not taken'); // no context: the erase must not say "erased"
 }
 
 /**
