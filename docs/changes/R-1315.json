@@ -20,7 +20,10 @@
     "apps/dashboard/test/crm/pushKeepAlive.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "deploy/panel/helpArticles.js",
-    "docs/changes/R-1315.json"
+    "docs/changes/R-1315.json",
+    "apps/dashboard/src/crm/shop/webPushApi.ts",
+    "apps/dashboard/test/crm/turnOffPush.test.ts",
+    "deploy/hq/english.test.mjs"
   ],
   "screens": [
     "Staff and sign-in: the sign-out question",

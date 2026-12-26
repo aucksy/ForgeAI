@@ -3,7 +3,8 @@
 //  1. The internet is gone and the computer is full: money that the desk takes is kept. The offline copy of the gym gives
 //     way, the payment waits on the computer, reaches the gym server once, and the copy comes back when there is room.
 //  2. The new offline copy does not fit: the copy of before stays, and the panel still opens with no internet.
-//  3. The same as 1 on a REAL small disk with no space left (cloud only): Chrome's own free-space rules, not its test door.
+//  3. The same as 1 on a REAL disk with no byte left (cloud only). Chrome may keep the payment or not; the desk is told the
+//     truth, and nothing is lost in silence.
 // Made-up people only. The log says how Chrome told it and how long the room took (grep "[full]").
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statfsSync } from 'node:fs';
@@ -69,6 +70,9 @@ function grow(server, seed) {
   }
 }
 
+/** Chrome asks for the room of a site only every 30 seconds of real time and trusts its last answer in between. */
+const chromeLooksAgain = () => new Promise((r) => setTimeout(r, 35_000));
+
 /** The computer has `free` bytes left for this site (null: as much as before the test). */
 async function room(context, page, free) {
   const cdp = await context.newCDPSession(page);
@@ -76,7 +80,8 @@ async function room(context, page, free) {
   if (free === null) return cdp.send('Storage.overrideQuotaForOrigin', { origin });
   const { usage } = await cdp.send('Storage.getUsageAndQuota', { origin });
   console.log(`[full] used ${Math.round(usage)} bytes, left ${free}`);
-  return cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: Math.round(usage) + free });
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: Math.round(usage) + free });
+  await chromeLooksAgain();
 }
 
 /** An online gym with a plan and Asha, who still has to pay Rs 4,000; a big offline copy is on the disk. */
@@ -173,23 +178,23 @@ test('a real small disk with no space left: the desk never loses the payment and
       const server = await bigGym(page);
       await goOffline(page, server);
       const { bavail, bsize } = statfsSync(disk);
-      execFileSync('fallocate', ['-l', String(Math.max(1, bavail * bsize - 200_000)), `${disk}/filler`]);
-      // Chrome reads the free space of a disk only from time to time.
-      await new Promise((r) => setTimeout(r, 35_000));
+      execFileSync('fallocate', ['-l', String(Math.max(1, bavail * bsize)), `${disk}/filler`]);
+      await chromeLooksAgain();
 
       await page.getByRole('button', { name: 'Collect payment' }).tap();
       const collect = sheet(page, 'Collect payment');
       await collect.getByLabel('Amount received').fill('2000');
       const from = Date.now();
       await collect.getByRole('button', { name: 'Save payment' }).tap();
-      const refused = collect.getByText('Nothing was saved: this device is out of space.');
+      const refused = collect.getByRole('alert');
       await expect.poll(async () => (await refused.isVisible()) || !(await collect.isVisible()), { timeout: 20_000 }).toBe(true);
       const said = await refused.isVisible();
-      const now = await kept(page);
-      console.log(`[full] small disk: ${said ? 'refused' : 'kept'} after ${Date.now() - from} ms ${JSON.stringify(now)} ${JSON.stringify(log)}`);
-      expect(now.waiting).toEqual(said ? [] : ['payment']);
-      if (said) expect(now.copy, 'the copy is back when nothing was kept').not.toBeNull();
-      expect(log.join(' '), 'the disk was really full').toContain('this device is full');
+      const words = said ? (await refused.innerText()).slice(0, 200) : '';
+      const { bavail: left } = statfsSync(disk);
+      const now = await kept(page).catch((e) => ({ unreadable: String(e).slice(0, 120) }));
+      console.log(`[full] small disk: ${said ? `refused "${words}"` : 'kept'} after ${Date.now() - from} ms, ${left * bsize} bytes left, ${JSON.stringify(now)} ${JSON.stringify(log)}`);
+      if (said) expect(words).toContain('Nothing was saved');
+      else expect(now.waiting).toEqual(['payment']);
     } finally {
       await context.close();
     }

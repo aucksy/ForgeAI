@@ -41,7 +41,9 @@
     "apps/dashboard/test/crm/gymFull.test.ts",
     "apps/dashboard/test/crm/launchFixes.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
-    "docs/changes/R-1314.json"
+    "docs/changes/R-1314.json",
+    "apps/dashboard/e2e/gym-full.spec.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs"
   ],
   "screens": [
     "Add member and Edit member",

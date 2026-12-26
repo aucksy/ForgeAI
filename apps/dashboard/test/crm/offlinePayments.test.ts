@@ -1011,9 +1011,10 @@ describe('old pass visits keep their company, with two desks (R-829)', () => {
 /**
  * A computer on which the offline copy and the waiting list share the room. `full`: a new item fits only when the copy is
  * gone, and a new copy only when nothing waits. `hopeless`: nothing fits. `blocked`: the browser gives no storage at all.
+ * `noCopy`: the room of the removed copy is not back yet, so no copy fits.
  */
 function smallComputer() {
-  const s = { full: false, hopeless: false, blocked: false, clears: 0, asked: 0 };
+  const s = { full: false, hopeless: false, blocked: false, noCopy: false, clears: 0, asked: 0 };
   const kept = new Map<string, SavedGym>();
   const inner = memoryOutbox();
   const quota = () => Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' });
@@ -1029,7 +1030,7 @@ function smallComputer() {
   const saved: SavedCopyStore = {
     load: async (id) => kept.get(id) ?? null,
     async save(id, copy) {
-      if (s.full && (inner.docs.get('g1')?.items.length ?? 0) > 0) throw quota();
+      if (s.noCopy || (s.full && (inner.docs.get('g1')?.items.length ?? 0) > 0)) throw quota();
       kept.clear();
       kept.set(id, JSON.parse(JSON.stringify(copy)));
     },
@@ -1099,6 +1100,33 @@ describe('R-1316: a full desk computer with no internet', () => {
     server.down = false;
     await desk.refresh();
     expect(server.list<Payment>('payment')).toHaveLength(1);
+  });
+
+  it('the copy cannot come back at once: it comes back at a later look, also with no internet', async () => {
+    const { desk, asha, membership, pc } = await smallDesk();
+    Object.assign(pc.s, { full: true, hopeless: true, noCopy: true });
+    await expect(desk.recordPayment(pay(asha.id, membership.id, 50_000))).rejects.toThrow(NOT_KEPT_WORDS);
+    expect([pc.waiting(), pc.kept.size]).toEqual([[], 0]);
+    pc.s.noCopy = false;
+    await desk.refresh().catch(() => undefined);
+    await soon();
+    expect([pc.waiting(), pc.kept.size]).toEqual([[], 1]);
+  });
+
+  it('"Clear this device" while the copy is out: the next copy is kept as always', async () => {
+    const { server, desk, asha, membership, pc } = await smallDesk();
+    pc.s.full = true;
+    await desk.recordPayment(pay(asha.id, membership.id, 50_000));
+    expect([pc.waiting(), pc.kept.size]).toEqual([['payment'], 0]);
+    await desk.clearDevice();
+    server.down = false;
+    pc.s.full = false;
+    await desk.refresh();
+    await soon();
+    expect([pc.waiting(), pc.kept.size]).toEqual([[], 0]);
+    await desk.createMember(draft('Riya Sharma', '+919829022222'));
+    await soon();
+    expect(pc.kept.size).toBe(1);
   });
 
   it('the browser blocks its storage: the same words as before, and the copy is not touched', async () => {

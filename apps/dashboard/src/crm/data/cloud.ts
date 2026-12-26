@@ -706,7 +706,8 @@ export class CloudCrmData implements CrmData {
    */
   private async keepCopy(putBack = false): Promise<void> {
     const saved = this.opts.saved;
-    if (!saved || !this.gym || (this.copyGone && !putBack && this.items.length > 0)) return;
+    // What can still be sent needs the room. What was refused for good ("not saved") does not hold the copy back.
+    if (!saved || !this.gym || (this.copyGone && !putBack && this.items.length > stuckIds(this.items).size)) return;
     // Step 3: what is waiting is kept in the outbox, not in this copy (the copy goes on sign-out).
     const copy: SavedGym = { v: 1, savedAt: this.savedAt, version: this.version, gym: this.gym, records: rowsToRecords(this.rows) };
     try {
@@ -792,6 +793,7 @@ export class CloudCrmData implements CrmData {
               await saved.clear();
               this.copyGone = true;
             },
+            // Tried one time here, so the desk hears at once that nothing was kept; then at each look (pullNow).
             putBack: () => this.keepCopy(true),
             pause: this.wait,
           })
@@ -1138,6 +1140,8 @@ export class CloudCrmData implements CrmData {
       // R-55: no internet: the screens keep the copy they have, under the offline bar.
       const offline = isNetworkFailure(e);
       if (offline && this.gym && this.offlineSince === null) this.offlineSince = this.now();
+      // R-1316: the copy could not come back at once: tried again at each look, also with no internet.
+      if (offline && this.copyGone) this.keep();
       const err = plainError(e) as Error & { offline?: boolean };
       err.offline = offline;
       throw err;
@@ -1286,6 +1290,7 @@ export class CloudCrmData implements CrmData {
   clearDevice(): Promise<void> {
     return this.serial(async () => {
       await this.opts.saved?.clear();
+      this.copyGone = false;
       await this.changeOutbox((doc) => ({ ...doc, items: [], notes: [] }));
     });
   }
