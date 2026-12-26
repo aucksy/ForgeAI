@@ -1,83 +1,90 @@
 {
- "id": "R-1329",
- "title": "A WhatsApp verification that arrived in time still counts when the person comes back late",
- "lane": "full",
- "family": "one time limit, set in four places with four numbers",
- "findings": [],
- "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
- "status": "active",
- "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
- "dark": false,
- "file_boundary": [
-  "apps/dashboard/public/join-online.html",
-  "apps/dashboard/src/crm/auth",
-  "apps/dashboard/src/crm/logic/whatsNew.ts",
-  "apps/dashboard/test/crm/phoneInbound.test.ts",
-  "apps/dashboard/test/crm/whatsNew.test.ts",
-  "apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs",
-  "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
-  "apps/dashboard/e2e/r658-life-uat.spec.mjs",
-  "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
-  "deploy/panel/phoneInbound.js",
-  "deploy/panel/phoneInbound.test.mjs",
-  "deploy/hq/cleanupWatch.js",
-  "deploy/hq/hq.test.mjs",
-  "docs/system-map/entities.json",
-  "docs/system-map/promises.json",
-  "docs/changes/R-1329.json",
-  "openspec/changes/verify-late-answer"
- ],
- "screens": [
-  "Gym join page (web)",
-  "Forgot your PIN? (gym panel)",
-  "Set up a new gym (gym panel)"
- ],
- "neighbour_screens": [
-  "Sign in (gym panel)",
-  "HQ System"
- ],
- "touches": [],
- "iphone": {
-  "machine_tag": "",
-  "tag": "n/a",
-  "why": "web pages, gym panel and server only; the member app's half is R-1341",
-  "parity": "",
-  "real_iphone": []
- },
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "openspec/changes/verify-late-answer/proposal.md, Root cause"
+  "id": "R-1329",
+  "title": "A WhatsApp verification that arrived in time still counts when the person comes back late",
+  "lane": "full",
+  "family": "one time limit, set in four places with four numbers",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/src/crm/auth",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/phoneInbound.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-life-uat.spec.mjs",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/hq/cleanupWatch.js",
+    "deploy/hq/hq.test.mjs",
+    "docs/system-map/entities.json",
+    "docs/system-map/promises.json",
+    "docs/changes/R-1329.json",
+    "openspec/changes/verify-late-answer"
+  ],
+  "screens": [
+    "Gym join page (web)",
+    "Forgot your PIN? (gym panel)",
+    "Set up a new gym (gym panel)"
+  ],
+  "neighbour_screens": [
+    "Sign in (gym panel)",
+    "HQ System"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web pages, gym panel and server only; the member app's half is R-1341",
+    "parity": "",
+    "real_iphone": []
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "openspec/changes/verify-late-answer/design.md, One clock; no new screen, no new words on a screen"
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/verify-late-answer/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/verify-late-answer/design.md, One clock; no new screen, no new words on a screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "two critics of the plan, 26 Dec 2026: openspec/changes/verify-late-answer/review.md, 12 and 11 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "run 51992887153, 27 Dec 2026, job \"panel (old)\": on the old page 30 of the 33 new browser cases are red; the 3 green ones hold what was right before (a final \"expired\", and a return after the longest time asks nothing)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 51992887153, job \"panel (new)\", no retries: 113 of 113 browser tests (sign-in, Forgot your PIN?, new gym, join page, gym site, What is new, invite, desk), 71 unit tests, all server and HQ tests, types green. The whole run on the landing commit is still to come"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/verify-late-answer/review.md, Review of the code: a fresh reader, 8 finds, 6 repaired, 2 for later. 11 pictures r1329-* of run 51992887153 read, 27 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Forgot your PIN? (gym panel)",
+          "what": "Two red boxes at one time: the code has run out, and the internet cannot be reached",
+          "status": "not_a_problem",
+          "why": "Both are true, and they say two things: why there is no code, and why the tap on the button gave no new one. It was the same before this change."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "two critics of the plan, 26 Dec 2026: openspec/changes/verify-late-answer/review.md, 12 and 11 finds, all answered"
-  },
-  "G3_tests_first": {
-   "done": false,
-   "evidence": ""
-  },
-  "G4_build": {
-   "done": false,
-   "evidence": ""
-  },
-  "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
-  },
-  "G6_proven": {
-   "done": false,
-   "evidence": ""
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
-  }
- },
- "escapes": []
+  "escapes": []
 }

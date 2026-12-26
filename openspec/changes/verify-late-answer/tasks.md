@@ -33,7 +33,7 @@
 - [x] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the late question never reached the server and then a return after 3 minutes; the page stays open: a 503, a lost answer, then the proof; no late answer: 2 minutes of questions, then none, and the words again after a reload; "Time ran out" back during a new start; a real "expired" and then a return: 0 more questions; the old good answer before the answer of a new start (good and failed): the green tick alone, 0 more questions; a return 18 minutes after the end: "Time ran out", 0 questions. The hidden-page case (line 380) stays.
 - [x] 1.8 `docs/system-map/entities.json`: 17 and 10 minutes. `docs/system-map/promises.json` lines P-A7-legal-2-01 and P-A7-phone-watch-1-60: the proof stays 2 minutes more, at most about 12; the number that nobody fetched at most 29. The privacy notice stays.
 - [x] 1.9 ADMIN_NEWS: the text of the design, through the member-words skill.
-- [ ] 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.
+- [ ] (27 Dec 2026: run 51992887153: new page 113 of 113 green, old page 30 of 33 new cases red; 11 pictures read. Open: the whole run) 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.
 
 ## 2. After the panel and HQ deploy
 - [ ] 2.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.
