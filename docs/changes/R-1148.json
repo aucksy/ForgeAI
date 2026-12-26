@@ -237,7 +237,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "PARTLY. verify.md of the whole plan: 74 scenarios PASS, 14 OPEN (group A, card R-1131, is in these numbers). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51640519688 and 51640526019 green (2d68d3cf2, the same app code). Tasks 7.1 to 7.4 are not in this build."
+      "evidence": "PARTLY. verify.md of the whole plan: 80 scenarios PASS, 8 OPEN (26 Dec 2026; group A, card R-1131, is in these numbers). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51640519688 and 51640526019 green (2d68d3cf2, the same app code). Tasks 7.1 to 7.4 are not in this build."
     },
     "G7_delivered": {
       "done": false,
