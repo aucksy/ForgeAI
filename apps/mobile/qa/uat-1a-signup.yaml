@@ -318,6 +318,7 @@ appId: com.mettleup.app
       # the right end screen in the picture), so the words are read only while the row is still there.
       # in-view: the loading row's words sit in the row just seen
       - assertVisible:
+          # removed-check: the row can end between two looks (run 51207601596); the strict step after it stays
           text: "^Loading your gym…$"
           optional: true
       # No "Check in" negative here: while loading, the parts are drawn see-through (gymSectionReady.tsx, opacity 0,
