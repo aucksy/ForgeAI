@@ -19,7 +19,7 @@
 import type { DurationUnit, Paise } from '../types';
 import { addDays, addMonths, diffDays, type DateISO } from './dates';
 import { computeEndDate } from './membership';
-import { parseRupeeInput } from './money';
+import { formatINR, parseRupeeInput } from './money';
 
 /** The plan name an import writes when the file names none; no member message says it (F455). */
 export const IMPORTED_PLAN_NAME = 'Imported plan';
@@ -40,6 +40,10 @@ export function notChasedLine(notes: string | null): string | null {
 /** The price the file gave, as the "Not chased" line keeps it (paise; 0 when it cannot be read). PURE. */
 export function notChasedPrice(line: string): Paise {
   return parseRupeeInput(line.slice(NOT_CHASED_NOTE.length).replace(/^, price /, '')) ?? 0;
+}
+/** P3-4: what a person reads in place of the saved "Not chased" line; null for any other note line. PURE. */
+export function oldPlanPrice(line: string): string | null {
+  return line.startsWith(NOT_CHASED_NOTE) ? formatINR(notChasedPrice(line)) : null;
 }
 /** Under "No, they still owe": a plan that ended more than this many days ago is history, not a due. */
 export const OWED_AFTER_END_DAYS = 30;

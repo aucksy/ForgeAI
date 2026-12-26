@@ -87,7 +87,7 @@ test('R-1065 on a phone: the question, "they still owe", who owes, and the same 
   await expect(tile(page, 'Total due')).toContainText('2 members');
   await openMember(page, 'Chetan Rao');
   await expect(tile(page, 'Dues')).not.toContainText('₹1,500');
-  await expect(main).toContainText('Not chased: ended before the import');
+  await expect(main).toContainText('Old plan, price ₹1,500. Not counted as owed.');
   // The owner said he still owes, so the page never says that he paid.
   await expect(tile(page, 'Dues')).toContainText('Nothing due now');
   await expect(main).not.toContainText('Fully paid');
@@ -183,6 +183,35 @@ test('R-1065 on a phone: the answer stays when a column changes, and starts agai
   await expect(page.getByRole('main')).not.toContainText('Asha Verma');
 });
 
+test('R-1065 on a phone: a newer file with another balance is said before Add, and on the last page', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const file = async (name, money) => {
+    const csv = testInfo.outputPath(name);
+    await writeFile(csv, `Name,Mobile,Plan,Plan start,Valid till,Plan price,Amount paid,Balance\nAsha Verma,9829060001,Monthly,05/10/2026,04/11/2026,6000,${money}\n`);
+    return csv;
+  };
+  const LINE = '1 member has a different balance in this file. MettleUp keeps the balance it has now. To use the balance from this file, first undo the earlier import.';
+  const main = page.getByRole('main');
+  await freshGym(page);
+  await chooseFile(page, await file('first.csv', '2000,4000'));
+  await expect(page.getByTestId('r1065-money')).toContainText('This import adds ₹4,000 in dues for 1 member.');
+  await expect(page.getByTestId('other-balance')).toHaveCount(0);
+  await main.getByRole('button', { name: 'Add 1 member' }).tap();
+  await expect(main).toContainText('1 added, 0 skipped');
+
+  await open(page, 'Members');
+  await chooseFile(page, await file('newer.csv', '6000,0'));
+  await see(page.getByTestId('other-balance-undo'));
+  await expect(page.getByTestId('other-balance-undo')).toHaveText(LINE);
+  await page.getByTestId('other-balance-see-who').tap();
+  await expect(page.getByTestId('other-balance-who')).toContainText('In this file: ₹0 · In MettleUp: ₹4,000');
+  await expectFitsPhone(page, 'on the import review, another balance');
+  await page.screenshot({ path: `${DIR}/r1065-phone-6-other-balance.png`, fullPage: true });
+  await main.getByRole('button', { name: 'Add 1 plan and payment' }).tap();
+  await expect(page.getByTestId('done-other-balance-undo')).toHaveText(LINE);
+  await expect(main).not.toContainText('Everything in this file was here already.');
+});
+
 test.describe('on a computer', () => {
   // hasTouch stays on: the shared gym set-up in support.mjs taps. The set-up runs at phone size.
   test.use({ isMobile: false, hasTouch: true });
@@ -216,6 +245,8 @@ test.describe('on a computer', () => {
     const imported = main.getByText(/ · Imported$/);
     await expect(imported).toHaveCount(4);
     await see(imported.first());
+    await see(page.getByTestId('imported-note'));
+    await expect(page.getByTestId('imported-note')).toHaveText('Imported receipts are from your old records. They are not in "Collected".');
     await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
 
     // The member's own page says where the receipt came from.

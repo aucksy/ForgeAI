@@ -71,7 +71,7 @@ import { useAuth, useRole } from '../../auth/AuthProvider';
 import { matchBranchName, useBranches } from '../../branches/context';
 import type { CrmData, CrmSnapshot } from '../../data/adapter';
 import type { DurationUnit, Member } from '../../types';
-import { previewImportMoney, type ImportMoneyPreview, type ImportOwing } from '../../data/importPreview';
+import { otherBalanceMembers, previewImportMoney, type ImportMoneyPreview, type ImportOtherBalance, type ImportOwing } from '../../data/importPreview';
 import { settlePriceOnly } from '../../data/local';
 import { OWED_AFTER_END_DAYS, type PriceOnlyAnswer } from '../../logic/importTerms';
 import { pastImports, planUndo } from '../../logic/undoImport';
@@ -125,6 +125,30 @@ interface Result extends ImportSaveResult {
   importId: string;
   /** R-1065: the answer this import was saved with; "Try again" uses the same one. */
   priceOnlyAnswer: PriceOnlyAnswer;
+  /** Members whose balance in the file is not the one MettleUp keeps, as said before Add. Null: it could not be worked out. */
+  otherBalance?: { undo: number; hand: number } | null;
+}
+
+/** The lines about those members, on the review page and on "Import finished". Words: member-words. PURE. */
+function otherBalanceLines(c: { undo: number; hand: number }): { id: string; text: string; n: number }[] {
+  return [
+    {
+      id: 'other-balance-undo',
+      n: c.undo,
+      text:
+        c.undo === 1
+          ? '1 member has a different balance in this file. MettleUp keeps the balance it has now. To use the balance from this file, first undo the earlier import.'
+          : '{n} members have a different balance in this file. MettleUp keeps the balance it has now. To use the balances from this file, first undo the earlier import.',
+    },
+    {
+      id: 'other-balance-hand',
+      n: c.hand,
+      text:
+        c.hand === 1
+          ? '1 member has a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change this by hand on the member’s page.'
+          : '{n} members have a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change these by hand on the member’s page.',
+    },
+  ].filter((l) => l.n > 0);
 }
 
 /** R-1065: the money of one import, for the plan and the answer it was worked out with. */
@@ -333,6 +357,7 @@ export function ImportMembersScreen() {
                   duesMembers: sum((r) => r.duesMembers),
                   bookedP: sum((r) => r.bookedP),
                   owing: each.flatMap((r) => r.owing),
+                  otherBalance: each.flatMap((r) => r.otherBalance ?? []),
                   plans: all.flatMap((r, i) => {
                     const gymId = gymIds.length > 1 ? gymIds[i] || currentGymId : null;
                     return (r?.plans ?? []).map((p) => ({ gymId, ...p }));
@@ -546,7 +571,8 @@ export function ImportMembersScreen() {
       onProgress: (done, total) => setProgress({ done, total }),
     });
     for (const b of saved.branches) if (b.stopped) console.warn('[ForgeErr] import members: saving stopped', b.gymId, b.stopped);
-    setResult({ ...saved, importId, priceOnlyAnswer: answer });
+    const other = shown?.money ? otherBalanceMembers(shown.money.otherBalance ?? []) : null;
+    setResult({ ...saved, importId, priceOnlyAnswer: answer, otherBalance: other });
     setImportedSheets((prev) => [...prev, file.sheet]);
     // The other branches changed: they are opened again for the next sheet.
     setOthers({});
@@ -571,7 +597,7 @@ export function ImportMembersScreen() {
       currentGymId,
       onProgress: (done, total) => setProgress({ done, total }),
     });
-    setResult({ ...mergeSaveResults(result, again), importId: result.importId, priceOnlyAnswer: result.priceOnlyAnswer });
+    setResult({ ...mergeSaveResults(result, again), importId: result.importId, priceOnlyAnswer: result.priceOnlyAnswer, otherBalance: result.otherBalance });
     setStage('done');
   };
 
@@ -1492,6 +1518,7 @@ export function DoneCard({
   // Nobody new, only plans for members of the gym: "0 added, 0 skipped" reads as if nothing was saved.
   const problems = result.branches.some((b) => b.termsError || b.stopped || b.openError);
   const onlyPlans = added === 0 && updated === 0 && result.skipped.length === 0 && terms !== null && terms.memberships + terms.skipped > 0 && !problems;
+  const otherLines = terms && result.otherBalance ? otherBalanceLines(result.otherBalance) : [];
   const named = (gymId: string) => branchName(gymId);
   // R-1207 line 4: with more than one branch each line starts with its branch, as the lines above do.
   const inBranch = (gymId: string) => (multi ? `${named(gymId)}: ` : '');
@@ -1509,7 +1536,9 @@ export function DoneCard({
         {onlyPlans
           ? terms!.memberships > 0
             ? t(terms!.payments > 0 ? 'Plans added: {plans}. Receipts added: {receipts}.' : 'Plans added: {plans}.', { plans: terms!.memberships, receipts: terms!.payments })
-            : t('Everything in this file was here already.')
+            : otherLines.length > 0 || result.otherBalance === null
+              ? t('No new plans or payments were added.')
+              : t('Everything in this file was here already.')
           : `${added} added, ${result.skipped.length} skipped`}
         {updated > 0 ? `, ${updated} filled in` : ''}
       </p>
@@ -1524,6 +1553,11 @@ export function DoneCard({
           {`${n(terms.memberships, 'plan')} with their dates · ${n(terms.payments, 'receipt')}${terms.plans > 0 ? ` · ${n(terms.plans, 'new plan name')} added to Plans` : ''}${terms.skipped > 0 ? ` · ${terms.skipped} already here, not added again` : ''}.`}
         </p>
       )}
+      {otherLines.map((l) => (
+        <p key={l.id} data-testid={`done-${l.id}`} style={{ ...muted, marginTop: space.sm, color: color.ink }}>
+          {t(l.text, { n: l.n })}
+        </p>
+      ))}
       {result.branches.map((b) =>
         b.back?.length ? (
           <p key={`back-${b.gymId}`} data-testid="import-back" style={{ ...muted, marginTop: space.sm, overflowWrap: 'anywhere' }}>
@@ -1714,6 +1748,7 @@ function TermsLine({
   const { members: count, names } = termsPreview(rows);
   const money = shown?.money ?? null;
   const unknown = shown !== null && money === null;
+  const other: readonly ImportOtherBalance[] = money?.otherBalance ?? [];
   // The amounts could not be worked out: the question is still asked, counted from the rows themselves.
   const ask = useMemo(
     () =>
@@ -1784,41 +1819,64 @@ function TermsLine({
           <p key={name} style={{ ...muted, color: color.warning }}>{`Not counted: ${name} could not be opened.`}</p>
         ))}
       </div>
-      {money && money.owing.length > 0 && <SeeWho owing={money.owing} />}
+      {money && money.owing.length > 0 && <SeeWho id="r1065" rows={owingRows(money.owing)} />}
+      {other.length > 0 && (
+        <div data-testid="other-balance" style={{ marginTop: space.lg, display: 'grid', gap: space.xs, opacity: ready ? 1 : 0.6 }}>
+          {otherBalanceLines(otherBalanceMembers(other)).map((l) => (
+            <p key={l.id} data-testid={l.id} style={moneyLine}>{l.text.replace('{n}', String(l.n))}</p>
+          ))}
+          <SeeWho
+            id="other-balance"
+            rows={other.map((o) => ({ name: o.name, under: `${o.plan} · In this file: ${formatINR(o.fileP)} · In MettleUp: ${formatINR(o.nowP)}` }))}
+          />
+        </div>
+      )}
     </Card>
   );
 }
 
 const moneyLine: CSSProperties = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.ink };
 
-/** R-1065: who owes after this import, folded. Every name can be read before Add. */
-function SeeWho({ owing }: { owing: readonly ImportOwing[] }) {
+interface WhoRow {
+  name: string;
+  under: string;
+  amountP?: number;
+}
+
+/** Who owes: the plans that have started first, then the booked ones. PURE. */
+function owingRows(owing: readonly ImportOwing[]): WhoRow[] {
+  return [...owing.filter((o) => !o.booked), ...owing.filter((o) => o.booked)].map((o) => ({
+    name: o.name,
+    under: o.booked ? `${o.plan} · Booked, not started` : o.plan,
+    amountP: o.amountP,
+  }));
+}
+
+/** R-1065: the names behind a line, folded. Every name can be read before Add. */
+function SeeWho({ id, rows: inOrder }: { id: string; rows: readonly WhoRow[] }) {
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
-  const now = owing.filter((o) => !o.booked);
-  const booked = owing.filter((o) => o.booked);
-  const inOrder = [...now, ...booked];
   const rows = all ? inOrder : inOrder.slice(0, SHOW_OWING);
   return (
     <div style={{ marginTop: space.sm, maxWidth: 560 }}>
-      <Button variant="ghost" data-testid="r1065-see-who" onClick={() => setOpen(!open)}>
+      <Button variant="ghost" data-testid={`${id}-see-who`} onClick={() => setOpen(!open)}>
         {open ? 'Hide who' : 'See who'}
       </Button>
       {open && (
-        <ul data-testid="r1065-who" style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0 }}>
+        <ul data-testid={`${id}-who`} style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0 }}>
           {rows.map((o, i) => (
             <li key={i} style={{ borderTop: `1px solid ${color.border}`, padding: `${space.sm}px 0`, display: 'flex', gap: space.md, alignItems: 'baseline', fontFamily: font.body, fontSize: 14, color: color.ink }}>
               <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 {o.name}
-                <span style={{ display: 'block', fontSize: 13, color: color.inkSecondary }}>{o.booked ? `${o.plan} · Booked, not started` : o.plan}</span>
+                <span style={{ display: 'block', fontSize: 13, color: color.inkSecondary }}>{o.under}</span>
               </span>
-              <span style={{ fontFamily: font.mono }}>{formatINR(o.amountP)}</span>
+              {o.amountP !== undefined && <span style={{ fontFamily: font.mono }}>{formatINR(o.amountP)}</span>}
             </li>
           ))}
         </ul>
       )}
       {open && !all && inOrder.length > rows.length && (
-        <Button variant="ghost" data-testid="r1065-show-all" onClick={() => setAll(true)}>{`Show all ${inOrder.length}`}</Button>
+        <Button variant="ghost" data-testid={`${id}-show-all`} onClick={() => setAll(true)}>{`Show all ${inOrder.length}`}</Button>
       )}
     </div>
   );

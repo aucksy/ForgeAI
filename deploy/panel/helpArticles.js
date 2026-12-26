@@ -255,9 +255,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
-      'If the file has more sheets, your member list opens first. Pick another under "Sheet". ' +
-      '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, are already members, or have problems, and each new plan with its length. ' +
+      'More sheets? Pick one under "Sheet". ' +
+      '3. Under "Which column is which", check the columns. Name and mobile number are needed. ' +
+      '4. Under "Check the list", see which rows will be added or have problems. "Plans and payments" says how much they owe. If it asks "Have they paid?", pick the true answer. ' +
       '5. Tap the "Add ... members" button. ' +
       'Aadhaar and PAN numbers are never imported or put in the skipped-rows file. Wrong file? Tap "Undo this import" there.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],

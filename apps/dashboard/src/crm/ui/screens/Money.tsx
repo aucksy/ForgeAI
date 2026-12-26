@@ -421,6 +421,12 @@ function Collections({
           Show cancelled receipts
         </label>
 
+        {visible.some((r) => r.payment.importId) && (
+          <p data-testid="imported-note" style={{ margin: `${space.xs}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+            Imported receipts are from your old records. They are not in &quot;Collected&quot;.
+          </p>
+        )}
+
         {visible.length === 0 ? (
           <EmptyState
             title="No receipts here"

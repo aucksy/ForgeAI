@@ -170,7 +170,7 @@ for (const look of LOOKS) {
 
     // R-1326: only Gold is owed now, so there is one short button. A double tap makes one card, and the AI is not asked.
     scope = await ask(page, look, 'Who is Asha?');
-    const only = scope.getByRole('button', { name: 'Record a payment', exact: true });
+    const only = scope.locator('[data-testid^="answer-button-"]').filter({ hasText: /^Record a payment$/ });
     await see(only, { timeout: 15_000 });
     const words = asked.length;
     await only.dblclick();

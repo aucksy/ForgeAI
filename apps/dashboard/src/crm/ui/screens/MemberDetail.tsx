@@ -24,7 +24,7 @@ import {
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
 import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
-import { notChasedLine } from '../../logic/importTerms';
+import { notChasedLine, oldPlanPrice } from '../../logic/importTerms';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
 import { GUARDIAN_WORDS, isUnder18 } from '../../logic/guardian';
@@ -1393,7 +1393,10 @@ function MembershipRow({
           {membership.notes
             .trim()
             .split('\n')
-            .map(historyLine)
+            .map((line) => {
+              const price = oldPlanPrice(line);
+              return price === null ? historyLine(line) : t('Old plan, price {price}. Not counted as owed.', { price });
+            })
             .join('\n')}
         </div>
       )}

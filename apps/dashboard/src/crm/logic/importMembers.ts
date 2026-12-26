@@ -476,6 +476,14 @@ export function parseImportMoney(raw: string): number | null {
 }
 
 /**
+ * R-1065: in a balance column a dash or "Nil" is how Excel and old gym software write zero ("₹ -"), so nothing is due.
+ * Only there: in a paid column a dash can mean that nothing was paid. PURE.
+ */
+export function parseImportBalance(raw: string): number | null {
+  return /^\s*(?:(?:₹|rs\.?)\s*)?(?:[-–—]|nil)\s*$/i.test(raw) ? 0 : parseImportMoney(raw);
+}
+
+/**
  * Admin audit C7-3 (16 Oct 2026): the same person, as two rows or a row and a member, only when the
  * names agree: the same name, or the same first name ("RAMESH" and "Ramesh Gupta"). A family's
  * shared mobile ("Sunita Gupta" on Ramesh's number) is two people. PURE.
@@ -1353,7 +1361,7 @@ export function planImport(
     // 15 Oct 2026 (data migration): the plan with its dates becomes a real membership, and what
     // was paid a real receipt (`termFromRow`). Only a plan the row cannot date stays in the notes.
     // C7-5: "Rs. 1,500/-" and the like are read; a fees cell that still can't be read is said.
-    const money = (f: ImportField) => (text(f) ? parseImportMoney(text(f)) : null);
+    const money = (f: ImportField) => (text(f) ? (f === 'due' ? parseImportBalance : parseImportMoney)(text(f)) : null);
     for (const f of ['total', 'amount', 'due'] as const) {
       if (text(f) && money(f) === null) {
         warnings.push(

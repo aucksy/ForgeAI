@@ -9,7 +9,7 @@ import { answerAsk } from '../../src/crm/assistant/answer';
 import { branchSummary } from '../../src/crm/branches/logic';
 import type { ImportTermItem } from '../../src/crm/data/adapter';
 import { CloudCrmData, IMPORT_TERMS_BATCH, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
-import { previewImportMoney } from '../../src/crm/data/importPreview';
+import { otherBalanceMembers, previewImportMoney } from '../../src/crm/data/importPreview';
 import { emptySnapshot, LocalCrmData, memoryStore, settlePriceOnly } from '../../src/crm/data/local';
 import { countedTerms, monthRow } from '../../src/crm/logic/businessGrowth';
 import { buildLedger, collectionSummary, RECEIPT_EXPORT_HEADERS, receiptExportRow } from '../../src/crm/logic/collections';
@@ -61,6 +61,7 @@ describe('which rows are "a price, and nothing about paying"', () => {
     for (const head of ['Amount paid', 'Balance', 'Paid']) expect([head, read(head, '  ').priceOnly]).toEqual([head, true]);
   });
 
+  // 26 Dec 2026: a "Nil" balance is now a 0 (paid in full), no longer an unread word: a CSV writes a zero balance that way.
   it('"Pending", "Baki", "-", "No", a 0 and a balance of 0 are facts, never a blank', () => {
     for (const [head, cell] of [
       ['Amount paid', 'Pending'],
@@ -747,6 +748,79 @@ describe('the review page says the dues before Add', () => {
     const rows = [[...HEAD, 'Amount paid'], ['Sita Devi', '9829050002', 'Monthly', ...RUNNING, '1500', '1500']];
     const { adds, items } = itemsOf(rows, 'owe');
     expect((await previewImportMoney(emptySnapshot(1, 'Gym'), adds, items, TODAY))!.askMembers).toBe(0);
+  });
+});
+
+describe('a balance written as a dash or "Nil"', () => {
+  it.each([
+    ['Balance', '-', 0],
+    ['Balance', ' – ', 0],
+    ['Balance', '—', 0],
+    ['Balance', 'NIL', 0],
+    ['Balance', '₹ -', 0],
+    ['Balance', 'Pending', 600000],
+    ['Balance', 'Baki', 600000],
+    ['Amount paid', '-', 600000],
+  ] as const)('%s "%s" leaves %d owed', async (head, cell, owed) => {
+    const rows = [[...HEAD, head], ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '6000', cell]];
+    const s = await importInto(newDb(), rows, 'owe');
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(owed);
+    expect(planOf(rows).rows[0]!.warnings.some((w) => w.includes('not an amount we can read'))).toBe(owed > 0);
+  });
+});
+
+describe('a file with another balance for a plan that is already here', () => {
+  const MONEY = [...HEAD, 'Amount paid', 'Balance'];
+  const ravi = (...money: string[]) => [MONEY, ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '6000', ...money]];
+  const PRICE_ONLY = [HEAD, ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '6000']];
+  const otherOf = async (db: LocalCrmData, rows: string[][]) => {
+    const { items } = itemsOf(rows, 'owe');
+    return (await previewImportMoney(await db.load(), [], items, TODAY))!.otherBalance;
+  };
+
+  it('a later file says he paid the rest: said before Add, and no money changes', async () => {
+    const db = newDb();
+    await importInto(db, ravi('2000', '4000'), 'owe');
+    const list = await otherOf(db, ravi('6000', '0'));
+    expect(list).toMatchObject([{ name: 'Ravi Kumar', plan: 'Monthly', fileP: 0, nowP: 400000, byHand: false }]);
+    expect(otherBalanceMembers(list!)).toEqual({ undo: 1, hand: 0 });
+    const s = await importInto(db, ravi('6000', '0'), 'owe', 'imp-2');
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(400000);
+  });
+
+  it('marked paid by the owner, then a file with a balance of 1,000', async () => {
+    const db = newDb();
+    await importInto(db, PRICE_ONLY, 'paid');
+    expect(await otherOf(db, ravi('5000', '1000'))).toMatchObject([{ fileP: 100000, nowP: 0, byHand: false }]);
+  });
+
+  it('a price and a paid amount give a balance too', async () => {
+    const db = newDb();
+    await importInto(db, ravi('2000', '4000'), 'owe');
+    expect(await otherOf(db, ravi('5000', ''))).toMatchObject([{ fileP: 100000, nowP: 400000 }]);
+  });
+
+  it('nothing is said for the same file, a blank or unread cell, or a file that changes the money', async () => {
+    const db = newDb();
+    await importInto(db, ravi('2000', '4000'), 'owe');
+    for (const rows of [ravi('2000', '4000'), ravi('', ''), ravi('Pending', ''), ravi('', 'Baki'), PRICE_ONLY]) expect(await otherOf(db, rows)).toBeUndefined();
+    const dated = [[...MONEY, 'Payment date'], ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '6000', '3000', '1000', '10/10/2026']];
+    expect(await otherOf(db, dated)).toBeUndefined();
+  });
+
+  it('a plan typed by hand, or used by the gym since its import, is changed by hand', async () => {
+    const typed = newDb();
+    await importInto(typed, ravi('2000', '4000'), 'owe');
+    const s = await typed.load();
+    const byHand = { ...s, memberships: s.memberships.map((m) => ({ ...m, importId: null })), payments: s.payments.map((p) => ({ ...p, importId: null })) };
+    const { items } = itemsOf(ravi('6000', '0'), 'owe');
+    const list = (await previewImportMoney(byHand, [], items, TODAY))!.otherBalance!;
+    expect(list).toMatchObject([{ fileP: 0, nowP: 400000, byHand: true }]);
+    expect(otherBalanceMembers(list)).toEqual({ undo: 0, hand: 1 });
+
+    const m = s.memberships[0]!;
+    await typed.recordPayment({ memberId: m.memberId, membershipId: m.id, amountP: 100000, method: 'cash', paidOn: TODAY, reference: null, note: null, collectedBy: null });
+    expect(await otherOf(typed, ravi('6000', '0'))).toMatchObject([{ fileP: 0, nowP: 300000, byHand: true }]);
   });
 });
 

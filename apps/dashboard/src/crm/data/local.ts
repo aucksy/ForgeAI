@@ -598,7 +598,8 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async importTerms(rows: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+  /** `planIds` (the preview only): filled with the membership each row belongs to, by its place in `rows`; null = none. */
+  async importTerms(rows: readonly ImportTermItem[], importId: string, planIds?: (string | null)[]): Promise<ImportTermsResult> {
     if (rows.length === 0) return { plans: 0, memberships: 0, payments: 0, skipped: 0 };
     const items = settlePriceOnly(rows);
     return this.update((db) => {
@@ -611,6 +612,7 @@ export class LocalCrmData implements CrmData {
       let order = db.plans.reduce((max, p) => Math.max(max, p.sortOrder), 0);
       const priceOnlyIds = new Set<string>();
       items.forEach(({ phone, term }, i) => {
+        if (planIds) planIds[i] = null;
         const member = byPhone.get(phone);
         if (!member) {
           result.skipped += 1;
@@ -656,6 +658,7 @@ export class LocalCrmData implements CrmData {
                 (near(m.startsOn, term.startsOn) && near(m.endsOn, term.endsOn) && similarPlanName(m.planName, term.planName))),
           );
         if (same) {
+          if (planIds) planIds[i] = same.id;
           // 16 Oct 2026: a payments list repeats a term once per payment. Made by THIS import, each
           // further row's payment is another receipt. Made by an earlier import or by hand: never
           // twice, as before.
@@ -813,6 +816,7 @@ export class LocalCrmData implements CrmData {
           updatedAt: ts + i,
         };
         db.memberships.push(membership);
+        if (planIds) planIds[i] = membership.id;
         result.memberships += 1;
         // R-1207 line 4: an archived member with a new plan that still runs may come back (logic/importSave.ts decides).
         if (member.archived && term.endsOn >= today) {

@@ -666,6 +666,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
   'Plans added: {plans}.': 'Plan add hue: {plans}.',
   'Everything in this file was here already.': 'Is file ka sab kuch yahan pehle se tha.',
+  'No new plans or payments were added.': 'Koi naya plan ya payment add nahi hua.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. To use the balance from this file, first undo the earlier import.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ka balance lene ke liye, pehle purana import undo karein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. To use the balances from this file, first undo the earlier import.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ke balance lene ke liye, pehle purana import undo karein.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change this by hand on the member’s page.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to ise member ke page par khud badlein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change these by hand on the member’s page.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to inhe member ke page par khud badlein.',
   '{name} was archived and is back on your Members list, because this file has a new plan for them.':
     '{name} archived the. Is file mein unka naya plan hai, isliye woh aapki Members list mein wapas aa gaye hain.',
   '{n} archived members are back on your Members list, because this file has new plans for them: {names}.':
@@ -2469,6 +2478,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody owes money now.': 'Abhi kisi ka paisa baaki nahi hai.',
   'Members who still have to pay will show here.': 'Jin members ke paise baaki hain, woh yahan dikhenge.',
   'Nothing due now': 'Abhi kuch baaki nahi',
+  'Old plan, price {price}. Not counted as owed.': 'Purana plan, price {price}. Isse baaki mein nahi gina gaya.',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
   // R-1212: the Hindi help videos on Help and feedback

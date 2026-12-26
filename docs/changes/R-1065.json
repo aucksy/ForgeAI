@@ -57,7 +57,12 @@
     "apps/dashboard/src/crm/logic/gymExport.ts",
     "apps/dashboard/src/crm/logic/importSave.ts",
     "apps/dashboard/e2e/import.spec.mjs",
-    "apps/dashboard/e2e/r1065-import-dues-uat.spec.mjs"
+    "apps/dashboard/e2e/r1065-import-dues-uat.spec.mjs",
+    "supabase/migrations/0215_hq_takings_without_imports.sql",
+    "supabase/tests/0215_hq_takings_without_imports.sql",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/desk-small-2b.spec.mjs"
   ],
   "screens": [
     "Import members: review page, Plans and payments card (owner)",
@@ -106,8 +111,8 @@
       }
     },
     "G4_build": {
-      "done": true,
-      "evidence": "Full run 51905900480 (ci.yml, started by hand) green on a6a7239f9, 26 Dec 2026: scope, database, panel, mobile, journeys 1, 2 and 3, watch tests, check. After it only one browser test was added (0af4292a3, no app code).",
+      "done": false,
+      "evidence": "Full run 51905900480 (ci.yml, started by hand) green on a6a7239f9, 26 Dec 2026: scope, database, panel, mobile, journeys 1, 2 and 3, watch tests, check. After it only one browser test was added (0af4292a3, no app code). OPEN AGAIN 26 Dec 2026: the finds of the fresh reader were repaired after this run; the whole run of the joined next panel proves them.",
       "checks": {
         "iphone_build": "none: admin panel web page only, no phone app file changed.",
         "plan_match": "Plan section 4 against the built page: question, both answers, start answer, the line under No, the four money lines, See who, Nothing due now, Imported on the receipt: all there, read in the pictures and checked by r1065-import-dues-uat.spec.mjs. Newest rules (sections 16 to 25): importDues.test.ts. Added beyond the board: Booked, not started (plan section 4) and Show all under a long list. Left for later cards: listed in STATE-r1065.md."
@@ -115,7 +120,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "Code: nine rounds by fresh readers, 25 Dec 2026; every find repaired with a test (plan sections 17 to 25). No reader checked the last repair (141b4f212) as saved; the unit tests and the full run did. Screens: read by the building chat only, no fresh reader. Pictures: run 51905900480.",
+      "evidence": "Code: nine rounds by fresh readers, 25 Dec 2026; every find repaired with a test (plan sections 17 to 25). No reader checked the last repair (141b4f212) as saved; the unit tests and the full run did. Screens: read by the building chat only, no fresh reader. Pictures: run 51905900480. 26 Dec 2026: ONE fresh reader for the joined next panel (this change first, then the join, then 9 pictures): no P1. Repaired: a newer file with other balances is said before Add and on the last page (no money changes); a dash or Nil as balance is 0; one line above imported receipts on Money; plain words for an old plan; the help article; HQ takings (migration 0215). Left out on purpose: a dated payments file after an undated one can count one payment twice (a guess could hide a real second payment), and an old first-branch warning on a second open card in HQ.",
       "checks": {
         "pictures": "15 r1065-* pictures of run 51905900480: phone and computer, answer Yes and No, light and dark, the old plan, Collections, the imported receipt. Not pictured: a branch that could not be opened (unit test importBranches).",
         "screen_facts": "By eye: every amount has its words, no amount twice, nothing cut off at 390 px (expectFitsPhone on both answers and on 60 open names). Yes: marked paid 10,500, no dues. No: 7,500 for 2 members, booked 1,500.",
@@ -134,8 +139,8 @@
       ]
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "r1065-import-dues-uat.spec.mjs: three tests in the full run 51905900480, all four on one machine in run 51909594668 (26 Dec 2026). Not on live yet: goes with the next panel update.",
+      "done": false,
+      "evidence": "r1065-import-dues-uat.spec.mjs: three tests in the full run 51905900480, all four on one machine in run 51909594668 (26 Dec 2026). Not on live yet: goes with the next panel update. OPEN AGAIN 26 Dec 2026: the finds of the fresh reader were repaired after this run; the whole run of the joined next panel proves them.",
       "checks": {
         "life_events": "Run 51909594668: a changed column keeps the answer; another sheet or file starts it again; a reload before Add brings nothing in. Two branches, a file saved in parts and Undo: unit tests importBranches and importDues, run 51905900480.",
         "regression_30d": "Joined with both panel versions of 26 Dec (main 4c10531ee); all panel unit and browser tests green in run 51905900480.",
