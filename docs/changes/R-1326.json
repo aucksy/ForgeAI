@@ -21,6 +21,7 @@
     "apps/dashboard/e2e/desk-small-2b.spec.mjs",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "deploy/panel/helpArticles.js",
+    "apps/dashboard/e2e/member-told-right.spec.mjs",
     "docs/changes/R-1326.json"
   ],
   "screens": [
@@ -46,7 +47,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not closed before the whole run. Small test 6, run 51904609451 (26 Dec 2026): types, 204 unit tests, 120 browser tests and the server parts of the assistant green. The last small repairs came after it"
     },
     "G5_review": {
       "done": true,

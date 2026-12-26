@@ -825,7 +825,10 @@ test.describe('who opened WhatsApp', () => {
     await page.reload();
     await see(rowOf(page, ASHA), { timeout: 15_000 });
     await page.mouse.move(180, 400);
+    // The scroll command ends before the page has it, so wait until the page felt it (small test 6: the answer came first).
+    await page.evaluate(() => window.addEventListener('wheel', () => (window.feltWheel = true), { capture: true, once: true }));
     await page.mouse.wheel(0, 200);
+    await page.waitForFunction(() => window.feltWheel === true);
     go();
     await see(main(page).getByTestId('messaged-mark').first(), { timeout: 15_000 });
     expect(await order(page, PLAN_ENDS)).toEqual(first);
