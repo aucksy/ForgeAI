@@ -251,54 +251,56 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
   const text = (size: number, c: string, weight = 400) => ({ margin: 0, fontFamily: font.body, fontSize: size, lineHeight: 1.5, color: c, fontWeight: weight }) as const;
   return (
     <Card style={{ marginTop: space.lg }}>
-      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{H.title}</h2>
-      {history.length === 0 ? (
-        <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{t(forgeKey ? H.emptySignedIn : H.empty)}</p>
-      ) : (
-        history.map((q) => {
-          const shows = questionShows(q, now);
-          const isNew = newKeys.has(q.key);
-          return (
-            <div key={q.key} style={{ marginTop: space.md, paddingTop: space.md, borderTop: `1px solid ${color.border}`, display: 'grid', gap: space.xs }}>
-              <p style={text(12, color.inkMuted)}>{day(q.at)}</p>
-              <p style={{ ...text(15, color.ink, 600), whiteSpace: 'pre-wrap' }}>{q.text}</p>
-              {shows === 'waiting' ? <p role="status" style={text(15, color.inkSecondary)}>{H.waiting}</p> : null}
-              {shows === 'answer' ? (
-                <div style={{ padding: space.md, borderRadius: 12, border: `1px solid ${color.border}`, background: color.surfaceSunken }}>
-                  <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap' }}>{q.answer}</p>
-                  <p style={{ ...text(12, color.inkMuted), marginTop: space.xs }}>{FEEDBACK_WORDS.aiNote}</p>
-                  {q.rated ? <p style={{ ...text(13, color.inkSecondary), marginTop: space.xs }}>{q.rated === 'yes' ? H.youSaidYes : H.youSaidNo}</p> : null}
-                </div>
-              ) : null}
-              {shows === 'team-will-reply' ? <p style={text(15, color.inkSecondary)}>{H.teamWillReply}</p> : null}
-              {q.replies.map((r, i) => {
-                // "New" stands on the newest reply (the last one): the read mark is of that one.
-                const newest = i === q.replies.length - 1;
-                const fresh = isNew && newest;
-                return (
-                  <div
-                    key={`${r.at}:${i}`}
-                    data-testid="team-reply"
-                    data-found-row={fresh && q.key === wanted ? '' : undefined}
-                    style={{ padding: space.md, borderRadius: 12, border: `1px solid ${fresh ? color.accent : color.border}`, background: color.surfaceSunken }}
-                  >
-                    <p data-unread-reply={newest && q.reply && !q.replySeen ? q.key : undefined} style={text(13, color.ink, 700)}>
-                      {H.replyTitle}
-                      {fresh ? (
-                        <span style={{ marginLeft: space.sm, padding: '1px 8px', borderRadius: 999, background: color.accentSoft, color: color.ink, fontSize: 12 }}>
-                          {H.newBadge}
-                        </span>
-                      ) : null}
-                    </p>
-                    {q.replies.length > 1 && r.at ? <p style={text(12, color.inkMuted)}>{day(Date.parse(r.at))}</p> : null}
-                    <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap', marginTop: space.xs }}>{r.text}</p>
+      <div ref={list}>
+        <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{H.title}</h2>
+        {history.length === 0 ? (
+          <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{forgeKey ? H.emptySignedIn : H.empty}</p>
+        ) : (
+          history.map((q) => {
+            const shows = questionShows(q, now);
+            const isNew = newKeys.has(q.key);
+            return (
+              <div key={q.key} style={{ marginTop: space.md, paddingTop: space.md, borderTop: `1px solid ${color.border}`, display: 'grid', gap: space.xs }}>
+                <p style={text(12, color.inkMuted)}>{day(q.at)}</p>
+                <p style={{ ...text(15, color.ink, 600), whiteSpace: 'pre-wrap' }}>{q.text}</p>
+                {shows === 'waiting' ? <p role="status" style={text(15, color.inkSecondary)}>{H.waiting}</p> : null}
+                {shows === 'answer' ? (
+                  <div style={{ padding: space.md, borderRadius: 12, border: `1px solid ${color.border}`, background: color.surfaceSunken }}>
+                    <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap' }}>{q.answer}</p>
+                    <p style={{ ...text(12, color.inkMuted), marginTop: space.xs }}>{FEEDBACK_WORDS.aiNote}</p>
+                    {q.rated ? <p style={{ ...text(13, color.inkSecondary), marginTop: space.xs }}>{q.rated === 'yes' ? H.youSaidYes : H.youSaidNo}</p> : null}
                   </div>
-                );
-              })}
-            </div>
-          );
-        })
-      )}
+                ) : null}
+                {shows === 'team-will-reply' ? <p style={text(15, color.inkSecondary)}>{H.teamWillReply}</p> : null}
+                {q.replies.map((r, i) => {
+                  // "New" stands on the newest reply (the last one): the read mark is of that one.
+                  const newest = i === q.replies.length - 1;
+                  const fresh = isNew && newest;
+                  return (
+                    <div
+                      key={`${r.at}:${i}`}
+                      data-testid="team-reply"
+                      data-found-row={fresh && q.key === wanted ? '' : undefined}
+                      style={{ padding: space.md, borderRadius: 12, border: `1px solid ${fresh ? color.accent : color.border}`, background: color.surfaceSunken }}
+                    >
+                      <p data-unread-reply={newest && q.reply && !q.replySeen ? q.key : undefined} style={text(13, color.ink, 700)}>
+                        {H.replyTitle}
+                        {fresh ? (
+                          <span style={{ marginLeft: space.sm, padding: '1px 8px', borderRadius: 999, background: color.accentSoft, color: color.ink, fontSize: 12 }}>
+                            {H.newBadge}
+                          </span>
+                        ) : null}
+                      </p>
+                      {q.replies.length > 1 && r.at ? <p style={text(12, color.inkMuted)}>{day(Date.parse(r.at))}</p> : null}
+                      <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap', marginTop: space.xs }}>{r.text}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })
+        )}
+      </div>
     </Card>
   );
 }
