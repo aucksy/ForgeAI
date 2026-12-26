@@ -116,6 +116,10 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const ctl: CardControls = {
     balance: wallet.balance,
     ask: (s) => send(s),
+    start: (s, what) => {
+      setTab('ask');
+      convo.start(s, what);
+    },
     go: (path) => {
       if (panel && compact) setPanelOpen(false);
       navigate(path);

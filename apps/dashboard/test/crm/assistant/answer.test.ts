@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { answerAsk, periodRange, ROWS_MAX, type AnswerCard, type AnswerResult } from '../../../src/crm/assistant/answer';
 import { ASK_TOOLS } from '../../../src/crm/assistant/answer';
 import { TOOL_KIND } from '../../../src/crm/assistant/catalogue';
+import { startedCards } from '../../../src/crm/assistant/conversation';
 import { buildAssistContext } from '../../../src/crm/assistant/context';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { VALID_GSTIN, makeMember, makeMembership } from '../fixtures';
-import { answerData, fixtureGym, TODAY } from './gym';
+import { answerData, fixtureGym, planData, TODAY } from './gym';
 
 const d = answerData();
 const list = (over: Partial<ToolInputs['list_members']>): ToolInputs['list_members'] => ({ group: 'everyone', days: 0, plan: '', batch: '', trainer: '', gender: '', ...over });
@@ -66,7 +67,7 @@ describe('the ask tools', () => {
     const pooja = cardOf(answerAsk('who_owes', { member: 'Puja' }, d));
     expect(pooja.number).toBe('₹2,000');
     expect(pooja.rows[0].label).toBe('Quarterly');
-    expect(pooja.followUps[0]).toEqual({ label: { text: 'Record a payment' }, request: 'Pooja Verma paid 2000' });
+    expect(pooja.followUps[0]).toEqual({ label: { text: 'Record a payment' }, request: 'Pooja Verma paid 2000', start: { action: { tool: 'record_payment', input: { member: 'Pooja Verma', amount: 2000, method: 'none', note: '' } }, memberId: 'm_pooja' } });
     expect(cardOf(answerAsk('who_owes', { member: 'Preeti' }, d)).number).toBe('₹0');
     const two = answerAsk('who_owes', { member: 'Rahul' }, d);
     expect(two.kind).toBe('choose');
@@ -252,8 +253,8 @@ describe('the ask tools', () => {
     };
     const b = gymOf('Gold', 'Silver');
     const two = [
-      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Gold' } }, request: 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026' },
-      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Silver' } }, request: 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026' },
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Gold' } }, request: 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000, method: 'none', note: '' } }, memberId: 'm_dev' } },
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Silver' } }, request: 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 800, method: 'none', note: '' } }, memberId: 'm_dev' } },
     ];
     const owes = cardOf(answerAsk('who_owes', { member: 'Dev' }, b));
     expect(owes.number).toBe('₹1,800');
@@ -274,7 +275,32 @@ describe('the ask tools', () => {
     const s = fixtureGym();
     s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }));
     s.memberships.push(makeMembership({ id: 'ms_one', memberId: 'm_dev', planName: 'Gold', priceP: 100_050, startsOn: '2026-11-01', endsOn: '2026-11-30' }));
-    expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5' }]);
+    expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5', start: { action: { tool: 'record_payment', input: { member: 'Dev Patel', amount: 1000.5, method: 'none', note: '' } }, memberId: 'm_dev' } }]);
+  });
+
+  it('R-1326: "Renew" and "Record a payment" make their card here, for that member and that plan, with no AI', () => {
+    const s = fixtureGym();
+    // Two people with one name: the button belongs to one of them.
+    s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }), makeMember({ id: 'm_dev2', fullName: 'Dev Patel', phone: '+919800000023' }));
+    s.memberships.push(
+      makeMembership({ id: 'ms_one', memberId: 'm_dev2', planName: 'Gold', priceP: 100_000, startsOn: '2026-10-01', endsOn: '2026-10-31' }),
+      makeMembership({ id: 'ms_two', memberId: 'm_dev2', planName: 'Silver', priceP: 80_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }),
+    );
+    const b = planData({ snapshot: s });
+    const buttons = cardOf(answerAsk('member_lookup', { member: 'Dev Patel' }, b, 'm_dev2')).followUps;
+    let n = 0;
+    const press = (i: number) => {
+      const f = buttons[i];
+      if (!('request' in f) || !f.start) throw new Error('no card of its own');
+      const cards = startedCards(f.start, b, () => `id${(n += 1)}`, f.request);
+      expect(cards).toHaveLength(1);
+      const c = cards[0];
+      if (c.kind !== 'draft' || c.result.kind !== 'draft') throw new Error(`no draft: ${c.kind}`);
+      return c.result.draft;
+    };
+    expect(press(0)).toMatchObject({ tool: 'renew', memberId: 'm_dev2' });
+    expect(press(1)).toMatchObject({ tool: 'record_payment', memberId: 'm_dev2', membershipId: 'ms_one', amountP: 100_000 });
+    expect(press(2)).toMatchObject({ tool: 'record_payment', memberId: 'm_dev2', membershipId: 'ms_two', amountP: 80_000 });
   });
 
   it('R-1207: an archived member who owes is under "Fees due", and the line opens that member\'s page', () => {

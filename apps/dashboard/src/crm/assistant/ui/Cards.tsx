@@ -24,7 +24,7 @@ import { queueList } from '../../logic/sendQueue';
 import type { MessageKind } from '../../shop/messages';
 import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../types';
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
-import type { AnswerRow, FollowUp } from '../answer';
+import type { AnswerRow, FollowUp, StartCard } from '../answer';
 import { PAGES, type Line } from '../catalogue';
 import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
 import type { MessageWords } from '../api';
@@ -45,6 +45,8 @@ export interface CardControls {
   balance: number | null;
   /** Ask the assistant this sentence (a follow-up button, an AskBack answer). */
   ask: (text: string) => void;
+  /** An answer's own button whose card needs no AI. */
+  start: (request: string, start: StartCard) => void;
   /** Open a page of the panel. */
   go: (path: string) => void;
   /** Send or save this card (its own task). */
@@ -380,7 +382,7 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
   return (
     <div style={{ display: 'grid', gridTemplateColumns: list.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: 10 }}>
       {list.map((f, i) => (
-        <Button key={`${f.label.text}-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => ('request' in f ? ctl.ask(f.request) : ctl.go(f.path))}>
+        <Button key={`${f.label.text}-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => (!('request' in f) ? ctl.go(f.path) : f.start ? ctl.start(f.request, f.start) : ctl.ask(f.request))}>
           {say(f.label)}
         </Button>
       ))}

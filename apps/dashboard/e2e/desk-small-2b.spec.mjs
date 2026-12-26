@@ -150,7 +150,7 @@ for (const look of LOOKS) {
     const cards = scope.getByRole('article', { name: 'Record a payment' });
     card = cards.first();
     await see(card, { timeout: 15_000 });
-    expect(asked.at(-1)).toBe('Asha Verma paid 800 of what they owe for Silver from 1 Oct 2026');
+    expect(asked.at(-1), 'R-1326: the button makes its card here, so the AI gets no name').toBe('Please do this');
     await expect(cardRow(card, 'Amount')).toContainText('₹800');
     await expect(cardRow(card, 'For')).toContainText('Silver');
     await expect(card.getByRole('alert')).toHaveCount(0);

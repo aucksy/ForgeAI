@@ -16,7 +16,7 @@
 import { oneOrMany } from '../logic/plural';
 import { useSyncExternalStore } from 'react';
 
-import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow } from './answer';
+import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow, type StartCard } from './answer';
 import { line, pageById, pagePath, type Action, type Line } from './catalogue';
 import type { MessageWords } from './api';
 import type { DateISO } from '../logic/dates';
@@ -263,6 +263,11 @@ export function chooseOnCard(card: CardModel, chosenId: string, d: PlanData): Ca
     return v ? { ...card, memberId: v.member.id, options: [] } : card;
   }
   return card;
+}
+
+/** The card of an answer's own button ("Renew Asha"): for that member, also when two have one name. No AI. PURE. */
+export function startedCards(start: StartCard, d: PlanData, newId: () => string, said: string): CardModel[] {
+  return cardsFor([start.action], d, newId, said).map((c) => chooseOnCard(c, start.memberId, d));
 }
 
 /** A message card in another language, or with new words: the draft's title and body made again. PURE. */

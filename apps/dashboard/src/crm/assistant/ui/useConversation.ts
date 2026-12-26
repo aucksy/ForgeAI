@@ -20,9 +20,10 @@ import { saveDiet } from '../../shop/bodyApi';
 import { useCrm } from '../../store';
 import { isDayLimit, noteFull, noteLeft } from '../allowance';
 import { askAssistant, rewriteMessage, writePlan as askForPlan, type AssistFail, type MessageWords } from '../api';
+import type { StartCard } from '../answer';
 import { line } from '../catalogue';
 import { buildAssistContext } from '../context';
-import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
+import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, startedCards, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
 import { executeTask, saveTask, type ExecuteDeps } from '../execute';
 import { aiPlanDraft, type PlanData } from '../plan';
 import { gymExerciseList, planLang, planRequestBody, writtenPlan } from '../planWriter';
@@ -51,6 +52,8 @@ export interface Conversation {
   ask: (text: string, spoken: boolean) => Promise<void>;
   /** R-593: an idea's "See who": its member list, worked out here (no AI, no credit). */
   show: (request: string, list: ShowList) => void;
+  /** The "Renew" or "Record a payment" button under an answer: its card, worked out here (no AI, no question of the day). */
+  start: (request: string, start: StartCard) => void;
   confirm: (turnId: string, card: DraftCard) => Promise<void>;
   /** `want`: Hindi or Both was tapped on a message with no Hindi words (R-501): the AI writes them from `words`. */
   rewrite: (turnId: string, card: DraftCard, how: string, want?: { lang: 'hi' | 'both'; words: MessageWords }) => Promise<void>;
@@ -146,6 +149,17 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       addTurn(key, { id, request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('Nobody is on this list now.') : null });
     },
     [key, data],
+  );
+
+  const start = useCallback(
+    (request: string, what: StartCard) => {
+      const cards = startedCards(what, data, newId, request);
+      addTurn(key, { id: newId(), request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('The AI Assistant did not understand. Say it another way.') : null });
+      for (const c of cards) {
+        if (c.kind === 'draft' && c.result.kind === 'draft') void saveTask(deps, { id: c.taskId, request, spoken: false, actions: [c.action] });
+      }
+    },
+    [key, data, deps],
   );
 
   const confirm = useCallback(
@@ -290,5 +304,5 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
     [turns, data, deps, key, openCredits],
   );
 
-  return { turns, ask, show, confirm, rewrite, writePlan, savePlan };
+  return { turns, ask, show, start, confirm, rewrite, writePlan, savePlan };
 }
