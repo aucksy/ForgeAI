@@ -23,6 +23,8 @@ Every quote was looked up in the chat where he typed it (27 Dec 2026). Times are
 - Y5: "I want the onboarding fixes and any other fixes which are ready to be released ASAP." (25 Dec 2026, 16:29)
 - Y6: "Build it, but just double check with the MetalUp Agents Manager chat once that is managing all these build decisions. I do prefer that you can build it in the chat. I don't mind, but do double check and get that permission from the manager." (24 Dec 2026, 14:46, chat d1d0a19b; its own plan writes 15:20). The manager's yes of 24 Dec stands in log-reader-reads-less, with its condition: on land only after land/websites-together is on main. It is on main
 - Y7: "And yes, if you do believe the quick cloud checks will be faster, go ahead, man, because I also need my laptop for game streaming these days." (24 Dec 2026, 17:38, chat a7b63c0c)
+- Y8: "Yes", to question 24: 0.87.0 goes out with 5 rare join faults still in it (26 Dec 2026, 13:21:04). Two of the 5 are the pounds of R-1340 and the join calls of R-1341. "A", to question 25: the same for the sixth, F485, the gym name of R-1340 (26 Dec 2026, 17:46:41). MAIN put them first in the next version
+- Y9: "Go", to question 27: 0.87.0 goes out with the 2 known problems TF-213 and TF-353, (26 Dec 2026, 19:14:00). The question said that both are repaired first in the next version
 
 | Part (card) | Areas | Approved plan | His words |
 |---|---|---|---|
@@ -43,6 +45,10 @@ Every quote was looked up in the chat where he typed it (27 Dec 2026). Times are
 | Gym pop-ups on iPhone, switched off (R-1098) | apps/mobile, deploy/hq, docs/legal, apps/dashboard, deploy/panel | iphone-gym-alerts | Y4. Its plan asks for a "Preview yes" before the switch opens; see "Behind a closed switch" |
 | HQ reads the database log less often (R-1262) | deploy/hq | log-reader-reads-less | Y6 |
 | Three small repairs (R-1282, R-1292, the body-part tag of R-1133), listed under "The three small repairs" | apps/mobile | cards only, Light lane | Y5 |
+| Pounds and gym name on a new phone (R-1340, F485) | apps/mobile | new-phone-keeps-units-and-gym | Y1, launch problems; Y8 |
+| A lost answer from the gym says so (R-1341) | apps/mobile | join-lost-answer-says-so | Y1, join problems; Y8 |
+| A new screen opens its own link; the backup card changes at once (R-1342, R-1343) | apps/mobile | small-true-repairs | Y1, open data problems; Y9 for R-1342 |
+| The line about the hourly count in the privacy notice (R-1265) | docs/legal, apps/dashboard | card R-1265, text only, a236177b6 | Y1. It says what the server does; no member agrees again for it |
 | Test and cloud tools (F614, R-1281, R-1284, R-1285, R-1286, R-1334) | .github, scripts, apps/mobile/qa, apps/mobile/test | quick-cloud-check and cards; nobody sees them | Y7 for the quick check; Y1 for the test repairs of the fixes |
 | Plans only, no code (R-1137, R-1138) | openspec, docs | share-always-names-gym, other-whatsapp-number | not needed for a plan; the code comes later under its own words |
 | Everything of main up to 1858c43ed | .maestro, apps/hq, deploy/mail, supabase and all others | the plans that main holds | on main already |
