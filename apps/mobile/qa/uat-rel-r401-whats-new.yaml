@@ -41,7 +41,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "6\\. Stability improvements\\."
     direction: DOWN
-    timeout: 15000
+    timeout: 40000
     centerElement: true
 - assertVisible: "5\\. Share a finished workout as a picture\\."
 - assertNotVisible: "7\\. .*"

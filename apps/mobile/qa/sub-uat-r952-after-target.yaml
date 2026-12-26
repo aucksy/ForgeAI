@@ -9,20 +9,20 @@ appId: com.mettleup.app
       id: "target-box-Dumbbell Curl"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # The head sits inside the box just centred from below, so it is looked for upward too (R-994 lint).
 - scrollUntilVisible:
     element: "^(TOTAL OF ALL SETS: )?Previous.840.kg.· Target.860.kg$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: ".*went past.*"
 # below: the Barbell Curl card comes after the Dumbbell Curl card
 - scrollUntilVisible:
     element:
       id: "target-box-Barbell Curl"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-find.yaml
     env:

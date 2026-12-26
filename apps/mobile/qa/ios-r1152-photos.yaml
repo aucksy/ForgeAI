@@ -42,7 +42,7 @@ appId: com.mettleup.app
       id: "workout-photos-photo-open"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-r1152-02-workout
@@ -51,7 +51,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Dips\\. Open the exercise$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Dips\\. Open the exercise$"
 # in-view: the exercise page opens at its top with its three tabs under the name
 - extendedWaitUntil:
@@ -63,7 +63,7 @@ appId: com.mettleup.app
     element:
       id: "exercise-set-demo"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-r1152-03-exercise

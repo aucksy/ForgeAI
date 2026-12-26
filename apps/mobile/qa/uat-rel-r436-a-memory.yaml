@@ -178,7 +178,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for (?!this routine).*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "More for (?!this routine).*"
     index: 0
@@ -252,7 +252,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for (?!this routine).*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "More for (?!this routine).*"
     index: 0

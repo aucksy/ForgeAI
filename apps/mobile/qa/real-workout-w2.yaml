@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^RPE$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # Where PREVIOUS comes from: the last Push A (Saturday's workout was Legs A; Push A was earlier).
 # R-61 (22 Oct 2026): the line now sits in the card's header (muscle and rest row), higher up.
 # R-637 (28 Nov 2026): the line is always the full "Previous: 22 Feb · Push A" (one line, "…" when it

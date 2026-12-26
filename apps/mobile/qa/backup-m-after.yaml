@@ -36,6 +36,6 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^${WORKOUTS_LINE}$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertVisible: "^${WORKOUTS_LINE}$"
 - takeScreenshot: 182-after-reinstall-workouts

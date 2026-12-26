@@ -121,7 +121,7 @@ appId: com.mettleup.app
     element:
       id: "progress-row-Body"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "progress-row-Body"
 # in-view: the Body page keeps its photos strip at the top: "Add a progress photo" while there are none.

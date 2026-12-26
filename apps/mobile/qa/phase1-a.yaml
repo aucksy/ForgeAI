@@ -205,7 +205,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Change this routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 01b-today-preview
 - back
 - extendedWaitUntil:
@@ -223,14 +223,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start routine ${output.upNext}"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertVisible: "${output.upNext}, next, .*"
 - takeScreenshot: 02-workout-tab
 - scrollUntilVisible:
     element: "^Start$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # The card's own button, "Start" (a routine card's is "Start routine"; "Start <name>" only shows
 # after a workout today).
 # The "keep your workouts safe" card (R-320: every member) can push Start below the edge.

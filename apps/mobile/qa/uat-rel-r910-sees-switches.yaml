@@ -66,7 +66,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Let my gym mates see my workouts$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^Let my gym mates see my workouts$"
     index: 1  # the switch (index 0 is the row's title text)
@@ -93,7 +93,7 @@ appId: com.mettleup.app
     element: "^Show my name on my gym's leaderboard$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^Show my name on my gym's leaderboard$"
     index: 1  # the switch (index 0 is the row's title text)
@@ -128,7 +128,7 @@ appId: com.mettleup.app
     element: "^Let my gym mates see my workouts$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^Let my gym mates see my workouts$"
     checked: true
@@ -167,7 +167,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Share which machines I use$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^Share which machines I use$"
     index: 1  # the switch (index 0 is the row's title text)

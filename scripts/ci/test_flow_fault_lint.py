@@ -490,6 +490,26 @@ class InsideStart(unittest.TestCase):
         self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
 
 
+class CentreHurry(unittest.TestCase):
+    """TF-443: "Your gym" was in full view near the end of the share sheet, and 15 s was too short for a slow phone."""
+
+    def found(self, more):
+        return F.centre_hurries(F.parse(HEAD + '- scrollUntilVisible:\n    element: "^Your gym$"\n' + more), "f.yaml")
+
+    def test_the_real_look_of_tf_443_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n    timeout: 15000\n")), 1)
+
+    def test_no_time_named_is_maestros_20_s_and_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n")), 1)
+
+    def test_40_s_passes(self):
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 40000\n"), [])
+
+    def test_a_look_in_view_or_an_optional_look_passes(self):
+        self.assertEqual(self.found("    timeout: 10000\n"), [])
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

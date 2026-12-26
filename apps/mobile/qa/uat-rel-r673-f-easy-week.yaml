@@ -15,7 +15,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for Push Pull Legs — 6 Day"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "More for Push Pull Legs — 6 Day"
 - extendedWaitUntil:
     visible: "Easy weeks…, (On|Off)"
@@ -31,11 +31,11 @@ appId: com.mettleup.app
           element: "Push Pull Legs — 6 Day folder, .* routines, open, Following"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - scrollUntilVisible:
           element: "More for Push Pull Legs — 6 Day"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "More for Push Pull Legs — 6 Day"
 - runFlow:
     when:
@@ -67,7 +67,7 @@ appId: com.mettleup.app
     element: "Easy week: half the sets, the same weights.*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -77,7 +77,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start routine Push Day A"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start routine Push Day A"
 - runFlow:
     when:
@@ -180,7 +180,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start routine Push Day A"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start routine Push Day A"
 - runFlow:
     when:

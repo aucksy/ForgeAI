@@ -48,7 +48,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: ".*From Hevy, .*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: ".*From Hevy, .*"
 # in-view: step 1's title, at the top of the page just opened.
 - extendedWaitUntil:
@@ -98,7 +98,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "(?s)(.*, )?Intermediate(, .*)?"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "(?s)(.*, )?Intermediate(, .*)?"
 - scrollUntilVisible:
     element: "Start training"

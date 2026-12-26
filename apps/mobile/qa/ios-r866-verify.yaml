@@ -55,7 +55,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Verify with WhatsApp$"
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - takeScreenshot: ios-85-verify-form
 - tapOn: "^Verify with WhatsApp$"
 # Wait for the server's answer before leaving: the code request can take more than 5 s on the runner, and a Home press

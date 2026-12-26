@@ -222,7 +222,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "More for .*"
     index: 0
@@ -275,7 +275,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Add exercise$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Add exercise$"
 - extendedWaitUntil:
     visible: "Search exercises"
@@ -301,5 +301,5 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Start routine$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r454-a3-routine-saved

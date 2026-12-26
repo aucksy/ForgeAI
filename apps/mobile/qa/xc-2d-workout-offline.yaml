@@ -40,5 +40,5 @@ appId: com.mettleup.app
     element: "^Workouts: ${COUNT}$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: xc2d-03-offline-workout-counted

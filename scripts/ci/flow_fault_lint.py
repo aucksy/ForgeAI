@@ -58,6 +58,12 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
                    after the gym's link and opened from its icon.
 
+  centre-hurry     (R-1334, TF-443, run 51852237836) a must-pass scrollUntilVisible with centerElement: true and less
+                   than 40 s. A line near the end of a page or sheet can never come to the middle. Maestro then takes
+                   it as found only at its sixth look, and a slow phone had time for four looks in 15 s: red, while
+                   the line was in full view. Give it 40 s (it costs nothing when the line is found), or look with
+                   sub-see.yaml when the middle does not matter. No waiver.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -1010,6 +1016,27 @@ def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
 
 # ------------------------------------------------------------------ all
 
+# ------------------------------------------------------------------ centre-hurry
+
+CENTRE_MS = 40000  # six looks at 4 s each on the slow owner phone, with room (Maestro's own default is 20 s)
+
+
+def centre_hurries(cmds, file):
+    out = []
+    for c in cmds:
+        v = c.val
+        if c.name != "scrollUntilVisible" or not isinstance(v, dict) or v.get("optional") is True:
+            continue
+        if v.get("centerElement") is not True:
+            continue
+        t = v.get("timeout", 20000)
+        if str(t).isdigit() and int(t) < CENTRE_MS:
+            out.append(f"{file}:{c.line}: centre-hurry: a look for a line in the MIDDLE of the screen has {int(t) // 1000} s; "
+                       f"a line near the end of a page never gets there and a slow phone ends red. Give it {CENTRE_MS} "
+                       f"ms, or use sub-see.yaml")
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1022,6 +1049,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
+    out += centre_hurries(cmds, file)
     return out
 
 
@@ -1055,7 +1083,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry)")
     return 0
 
 

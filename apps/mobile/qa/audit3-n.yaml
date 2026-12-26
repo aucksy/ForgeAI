@@ -36,7 +36,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '[A-Z][a-z]+( 20\d\d)? · [\d,]+ workouts?'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # Cards say the day ("Sunday, 11 Oct 2026") — never "3 days ago", never "-1 days ago" (HI-20).
 - assertNotVisible: '.*\d+ days ago.*'
 # PG-22: Latin digits, the phone's grouping (en-US: Western), never the Indian "1,02,450".
@@ -112,13 +112,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '[A-Z][a-z]+ 20\d\d +· +[\d,]+ workouts?'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 192-calendar-month
 - scrollUntilVisible:
     element: "^Year$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Year$"
 - extendedWaitUntil:
     visible: 'Show 20\d\d'
@@ -276,7 +276,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start empty workout"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: "Resume editing"
 - assertNotVisible: "Editing a workout"
 - takeScreenshot: 197-no-edit-left-open

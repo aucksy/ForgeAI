@@ -117,7 +117,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Shaker bottle 700 ml, .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: 'Shaker bottle 700 ml, .*'
 # The product page writes "700 ml" with a no-break space, hence the ".".
 - extendedWaitUntil:
@@ -131,7 +131,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: br-05-product-yellow-button
 - back
 # ---------------------------------------------------------------- 3. a fresh launch: the opening again

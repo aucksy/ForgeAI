@@ -248,7 +248,7 @@ appId: com.mettleup.app
           element:
             id: "gym-talk-screen-send"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "gym-talk-screen-send"
       - runFlow:
@@ -271,7 +271,7 @@ appId: com.mettleup.app
           element:
             id: "gym-talk-screen-send"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "gym-talk-screen-send"
       - runFlow:

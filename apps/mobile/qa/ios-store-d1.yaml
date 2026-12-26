@@ -22,7 +22,7 @@ appId: com.mettleup.app
     element:
       id: "progress-row-Charts"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "progress-row-Charts"
 # in-view: the Charts page's first section title, at its top.

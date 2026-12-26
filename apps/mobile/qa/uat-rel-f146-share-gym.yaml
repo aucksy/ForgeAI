@@ -56,7 +56,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Share (?!as ).+"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "^Share (?!as ).+"
     index: 0
@@ -342,7 +342,7 @@ appId: com.mettleup.app
     element: "^Story$"
     direction: UP
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - tapOn: "^Story$"
 - scrollUntilVisible:
     element: "^Share picture$"

@@ -9,7 +9,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start routine Push Day A"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start routine Push Day A"
 - runFlow:
     when:

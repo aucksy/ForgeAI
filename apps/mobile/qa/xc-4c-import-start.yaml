@@ -54,7 +54,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Import [\d,]+ workouts'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: xc4c-01-import-ready
 - tapOn:
     text: 'Import [\d,]+ workouts'

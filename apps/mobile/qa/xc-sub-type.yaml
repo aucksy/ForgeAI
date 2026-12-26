@@ -5,7 +5,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "${FIELD}"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "${FIELD}"
 - eraseText
 - inputText: "${VALUE}"

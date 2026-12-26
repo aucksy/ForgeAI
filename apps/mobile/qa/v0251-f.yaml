@@ -21,7 +21,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '(?i)body figure'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -195,12 +195,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "New records"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "New records"
 - scrollUntilVisible:
     element: 'Best pace.*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 74-finish-best-pace
 - scrollUntilVisible:
     element: "Share as a picture"
@@ -218,7 +218,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Share picture"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 75-share-picture-female
 - back
 - scrollUntilVisible:
@@ -257,7 +257,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Personal records"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - scrollUntilVisible:
     element: "4:30 /km"
     timeout: 20000
@@ -271,7 +271,7 @@ appId: com.mettleup.app
     element: "Personal records, more information"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Personal records, more information"
 - runFlow:
     file: sub-see.yaml

@@ -55,7 +55,7 @@ appId: com.mettleup.app
     element:
       id: "backup-stopped-not-now"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "backup-stopped-not-now"
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"

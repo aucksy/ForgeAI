@@ -157,7 +157,7 @@ appId: com.mettleup.app
     element: "^Become a member$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertVisible: "^Become a member$"
 - tapOn: "^Become a member$"
 # in-view: the plan choice sheet opens over the tab

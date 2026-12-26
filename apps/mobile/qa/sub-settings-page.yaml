@@ -22,7 +22,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^More workout choices$"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "^More workout choices$"
       - extendedWaitUntil:
           visible: "^How the app picks your next weight$"
@@ -39,7 +39,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Backup and restore$"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "^Backup and restore$"
       - extendedWaitUntil:
           visible: "^Restore from a backup$|^Download my data$"
@@ -52,5 +52,5 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^${PAGE}$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^${PAGE}$"

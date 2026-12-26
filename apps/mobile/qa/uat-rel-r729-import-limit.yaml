@@ -160,7 +160,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'R729 Shared \(1\)'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r729-04-folder
 # ---------------------------------------------------------------- Plus from a gym: the same file, never asked
 - openLink: "mettleup://qa-plan?gym=QA%20UAT%20Gym&ends=2027-12-31"

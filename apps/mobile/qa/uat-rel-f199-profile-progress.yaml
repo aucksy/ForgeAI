@@ -44,7 +44,7 @@ appId: com.mettleup.app
     element:
       id: "today-goal"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # R-499 (owner, 14 Nov 2026): the line says Next and Previous, never "Today" or "last time":
 # "Next: <routine>. <n> kg to lift. <d> kg more than previous (<p> kg)." (or Same as previous / a first time).
 - runFlow:
@@ -56,7 +56,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "(?i)^your progress$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertVisible:
     id: "progress-row-Charts"
 # R-602 (16 Nov 2026, font 2.0 / 360 dp run 43817107325): the Exercises row sits below the screen's edge
@@ -150,7 +150,7 @@ appId: com.mettleup.app
     element:
       id: "progress-row-report-.*"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -179,7 +179,7 @@ appId: com.mettleup.app
       id: "date-line-chart"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     when:
       visible:
@@ -348,7 +348,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Duration$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Duration$"
 # On his phone size (large text) the line sits above the screen edge after the tap: scroll up to it.
 - scrollUntilVisible:
@@ -360,7 +360,7 @@ appId: com.mettleup.app
       id: "date-line-chart"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "date-line-chart"
 - extendedWaitUntil:
@@ -378,7 +378,7 @@ appId: com.mettleup.app
     element:
       id: "today-goal"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -388,14 +388,14 @@ appId: com.mettleup.app
     element: "^Reps$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Reps$"
 # Owner phone (font 1.3, run 42488636547): the "Reps in" line sits above the screen after the tap.
 - scrollUntilVisible:
     element: "Reps (in|since) .*"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # Negative: no Today line on Reps.
 - assertNotVisible:
     id: "today-goal"
@@ -404,7 +404,7 @@ appId: com.mettleup.app
       id: "date-line-chart"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "date-line-chart"
 - extendedWaitUntil:
@@ -455,7 +455,7 @@ appId: com.mettleup.app
     element:
       id: "today-goal"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # ---------------------------------------------------------------- 6. the old link lands on Profile
 - tapOn:
     text: "^Workout$"
@@ -507,5 +507,5 @@ appId: com.mettleup.app
     element:
       id: "progress-row-Charts"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-f199-17-old-link-after-restart

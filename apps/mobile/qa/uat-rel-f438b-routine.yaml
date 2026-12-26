@@ -402,7 +402,7 @@ appId: com.mettleup.app
           element: "^Train by body part$"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "body-part-closed"
       - runFlow:
@@ -571,7 +571,7 @@ appId: com.mettleup.app
             id: "body-part-chest"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
@@ -697,7 +697,7 @@ appId: com.mettleup.app
           element: "^Find a plan$"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - assertNotVisible: 'Make your first routine'
       - assertNotVisible:
           id: "first-routine-card-open"

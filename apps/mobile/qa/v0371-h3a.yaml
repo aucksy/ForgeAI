@@ -43,6 +43,6 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Mark Barbell Bench Press set 4 complete'
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - takeScreenshot: h3a-set-4-to-do
 - pressKey: Home
