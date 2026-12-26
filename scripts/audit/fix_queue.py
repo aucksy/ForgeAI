@@ -416,15 +416,36 @@ def load_cards(root):
         # R-790: many cards list the audit families they hold in "sub_families"; those name the family too.
         fam_named += " " + " ".join(str(x) for x in (c.get("sub_families") or []))
         files = [re.split(r" \(", str(f), 1)[0].strip() for f in (c.get("file_boundary") or [])]
+        src_finds, src_fams = plan_source(root, findings)
         cards.append({"id": c["id"], "status": str(c.get("status") or "").lower(), "title": str(c.get("title") or ""),
                       "family": family, "touches": c.get("touches"), "lane": str(c.get("lane") or ""),
                       "files": [f for f in files if f],
                       "gates": c.get("gates") if isinstance(c.get("gates"), dict) else None,
                       "waits_for_him": str(c.get("waits_for_him") or "").strip(),
-                      "findings": set(findings),
+                      "findings": set(findings), "plan_finds": src_finds, "part_families": src_fams,
                       "owner_ids": set(OWNER_ID_RE.findall(named_text)),
                       "family_ids": set(FAMILY_ID_RE.findall(named_text + " " + fam_named))})
     return cards
+
+
+CHANGE_RE = re.compile(r"openspec/changes/([a-z0-9][a-z0-9-]*)")
+FINDING_RE = re.compile(r"\bFN-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*-\d+\b(?! in part)")
+
+
+def plan_source(root, findings):
+    """26 Dec 2026: since the OpenSpec reset a card names its plan (openspec/changes/<name>), and only the plan's
+    "Source:" line names the audit finds it repairs. Returns (find ids, audit group ids) of those lines. A group id
+    there means a part of the group, never the whole group: only the card itself can close a group."""
+    finds, fams = set(), set()
+    for name in {m for f in findings for m in CHANGE_RE.findall(f)}:
+        paths = [os.path.join(root, "openspec", "changes", name, "proposal.md")]
+        paths += glob.glob(os.path.join(root, "openspec", "changes", "archive", "????-??-??-" + name, "proposal.md"))
+        for p in paths:
+            for line in read_text(p).splitlines() if os.path.exists(p) else ():
+                if re.match(r"\s*(?:- )?Source:", line):
+                    finds |= set(FINDING_RE.findall(line))
+                    fams |= set(FAMILY_ID_RE.findall(line))
+    return finds, fams
 
 
 LIVE_DB = os.path.join("docs", "release", "live-db.json")
@@ -454,10 +475,10 @@ def part_of(path):
     return "main"
 
 
-def _git(root, *args):
+def _git(root, *args, wait=120):
     try:
         r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=120)
+                           errors="replace", timeout=wait)
         return r.stdout if r.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -505,7 +526,13 @@ def live_db(root):
 def card_commits(root):
     """card id -> [(commit, [files outside docs/])] for every commit on HEAD whose message names the card. Reverts
     are left out (a revert names the card too)."""
-    log = _git(root, "log", "--format=\x01%H\x02%s\x02%b\x02", "--name-only", "HEAD", "--", ".", ":(exclude)docs")
+    # 26 Dec 2026: on a busy laptop this read takes over 2 minutes. It gave up without a word, and every fix then
+    # counted as "not live" (24 Dec: 9 live). It now has 15 minutes, and a read that fails stops the count.
+    log = _git(root, "log", "--format=\x01%H\x02%s\x02%b\x02", "--name-only", "HEAD", "--", ".", ":(exclude)docs",
+               wait=900)
+    if not log and _git(root, "rev-parse", "--verify", "HEAD"):
+        raise SystemExit("fix queue: git gave no list of commits, so no fix can be proven live. Nothing was written; "
+                         "run it again when the laptop is less busy.")
     out = {}
     for chunk in log.split("\x01")[1:]:
         parts = chunk.split("\x02")
@@ -524,8 +551,14 @@ def _gate_done(card, prefix):
     return any(k.startswith(prefix) and isinstance(v, dict) and v.get("done") is True for k, v in g.items())
 
 
+def built_and_proven(card):
+    """26 Dec 2026: a card that is still marked active, with its build, proof and review gates (G4, G5, G6) all done,
+    is finished work: only its live step or its paper is open. It counted as "being fixed" before."""
+    return card["status"] == "active" and all(_gate_done(card, g) for g in ("G4", "G5", "G6"))
+
+
 def card_where(root, cards):
-    """R-981. card id -> (where, why) for every waiting or done card:
+    """R-981. card id -> (where, why) for every waiting or done card, and every active card that is built and proven:
       you       the card holds "waits_for_him" (his open question or a yes he has not given, quoted)
       live      built, and every code commit is inside what members and gyms run (phone/watch version on Play,
                 panel/HQ deploy tag, database change listed in docs/release/live-db.json); code that only touches
@@ -540,7 +573,7 @@ def card_where(root, cards):
     out = {}
     for c in cards:
         st = c["status"]
-        if st not in ("waiting", "done"):
+        if st not in ("waiting", "done") and not built_and_proven(c):
             continue
         if c.get("waits_for_him") and st == "waiting":
             out[c["id"]] = ("you", c["waits_for_him"])
@@ -811,7 +844,7 @@ def build_queue(root, where=None):
     for c in cards:
         w, why = wh.get(c["id"], ("", ""))
         c["where"], c["where_why"], c["raw_status"] = w, why, c["status"]
-        if c["status"] == "waiting":
+        if c["status"] == "waiting" or (c["status"] == "active" and w in ("live", "release")):
             c["status"] = {"you": "waiting", "live": "done", "release": "done", "building": "active",
                            "none": "parked"}.get(w, "waiting")
     items = {}
@@ -888,12 +921,14 @@ def build_queue(root, where=None):
             if it["kind"] == "family":
                 named = it["key"] in c["family_ids"]
                 overlap = bool(it["members"] & c["findings"])
-                full = bool(it["members"]) and it["members"] <= c["findings"]
+                full = bool(it["members"]) and it["members"] <= c["findings"] | c["plan_finds"]
+                by_plan = full or it["key"] in c["part_families"] or bool(it["members"] & c["plan_finds"])
             else:
                 named = bool(set(it["sources"]) & c["owner_ids"])
-                overlap = full = False
-            if named or overlap:
-                hit = True
+                overlap = full = by_plan = False
+            if named or overlap or by_plan:
+                # A card that only its plan's "Source:" line ties to a group still counts as a fix of its own.
+                hit = hit or named or overlap or full
                 it["cards"].append({"id": c["id"], "status": c["status"], "closes": c["status"] == "done" and
                                     (named or full), "part": not (named or full), "touches": touches_of(c),
                                     "files": c["files"], "where": c["where"], "why": c["where_why"]})
@@ -924,7 +959,9 @@ def build_queue(root, where=None):
     open_items = []
     for it in items.values():
         sts = {x["status"] for x in it["cards"]}
-        if any(x["closes"] for x in it["cards"]) and not sts & {"active", "waiting"}:
+        # 26 Dec 2026: a card that names the whole group and is not started yet holds the rest of it: not finished.
+        rest = any(x["status"] == "parked" and not x["part"] for x in it["cards"])
+        if any(x["closes"] for x in it["cards"]) and not sts & {"active", "waiting"} and not rest:
             shut = [x for x in it["cards"] if x["closes"]]
             live = all(x["where"] == "live" for x in shut)
             closed.append({"key": it["key"], "why": "closed by card " + ", ".join(
@@ -963,6 +1000,8 @@ def build_queue(root, where=None):
                     "cards": [{"id": x["id"], "status": x["status"], "part": x["part"], "where": x["where"]}
                               for x in it["cards"]],
                     "status": it["status"],
+                    # Some of its problems are repaired by a finished card; the rest is still open.
+                    "part_done": any(x["status"] == "done" for x in it["cards"]),
                     # Kept from R-668 as a plain fact ("changes what people see"); no lane waits for his yes any
                     # more (owner, 29 Nov 2026), so nothing is held back by it.
                     "waits_for_yes": (it["kind"] == "owner" and it["group"] in ("feature", "idea"))
@@ -1232,6 +1271,17 @@ def write_file(path, content):
         f.write(content)
 
 
+def with_history(old, q, date):
+    """One line a day (his words, 26 Dec 2026: "I want to see how fast we were"): found and finished so far, all items
+    and audit groups. The line of today is written again at each run; old lines stay as they are."""
+    def n(xs, fam):
+        return sum(1 for x in xs if not fam or re.match(r"^[A-D]-\d+$", x["key"]))
+    done = [x for x in q["closed"] if "not mettleup" not in str(x.get("why") or "").lower()]  # the page leaves these out
+    row = {"at": date, "found": len(q["items"]) + len(done), "finished": len(done),
+           "groups": n(q["items"], True) + n(done, True), "groups_finished": n(done, True)}
+    return [r for r in old or [] if str(r.get("at") or "")[:10] != date[:10] or r.get("keep")] + [row]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -1241,12 +1291,13 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = args.root
     q = build_queue(root)
-    tids = {}
+    tids, old = {}, []
     jpath = os.path.join(root, OUT_JSON)
     if os.path.exists(jpath):
         try:
             with open(jpath, encoding="utf-8") as f:
-                tids = {str(k): int(v) for k, v in (json.load(f).get("tids") or {}).items()}
+                was = json.load(f)
+            tids, old = {str(k): int(v) for k, v in (was.get("tids") or {}).items()}, was.get("history") or []
         except (OSError, ValueError):
             tids = {}
     if not args.no_inbox:
@@ -1256,7 +1307,8 @@ def main(argv=None):
         if new != text:
             write_file(ipath, new)
     data = {"made": args.date, "made_by": "scripts/audit/fix_queue.py (R-668, R-706)", "counts": q["counts"],
-            "items": q["items"], "closed": q["closed"], "unplaced": q["unplaced"], "tids": tids}
+            "items": q["items"], "closed": q["closed"], "unplaced": q["unplaced"], "tids": tids,
+            "history": with_history(old, q, args.date)}
     write_file(jpath, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     write_file(os.path.join(root, OUT_MD), render_md(q, args.date, args.top))
     write_file(os.path.join(root, OUT_IPHONE), render_iphone(q, args.date))
