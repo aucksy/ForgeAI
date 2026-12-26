@@ -17,7 +17,7 @@ import { test } from 'node:test';
 
 import { guardAiRequest, hideForAi, personalDetailsIn, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { checkRequest, privateCells, runChain } from './aiMatch.js';
-import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, handleAssist, readActions, trialOwnerRow, trialRow } from './assist.js';
+import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, deleteOldOwnerRows, handleAssist, readActions, trialOwnerRow, trialRow } from './assist.js';
 import { answerFor } from './help.js';
 import { clearEnglishMemo, rewrite } from '../hq/english.js';
 import { sqliteD1 } from './sqliteD1.mjs';
@@ -409,7 +409,9 @@ test("P5 (R-1327): all trial gyms of one owner number share one part of the pot;
   assert.equal(JSON.stringify(e.WEB.sqlite.prepare('SELECT * FROM assist_usage').all()).includes(mine.slice(2)), false);
   // The owner's gyms together used the share: a third gym that asked nothing yet is held too.
   e.WEB.sqlite.prepare("UPDATE assist_usage SET tokens_in = ? WHERE month LIKE '%owner%'").run(over);
-  const held = await go({ gym: 'gym-3', phone: mine });
+  const third = net({ paid: false, claude: card, gym: 'gym-3', phone: mine });
+  const held = await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: third.fetchImpl });
+  assert.equal(third.sent.length, 0); // the AI is not asked
   assert.equal(held.status, 503);
   assert.equal((await held.json()).reason, 'cap');
   // Not held: another owner, an old owner key with no number, a paying gym of the same owner, a gym with HQ's own allowance.
@@ -420,9 +422,11 @@ test("P5 (R-1327): all trial gyms of one owner number share one part of the pot;
   e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-3', 30, 10, 'x')").run();
   assert.equal((await go({ gym: 'gym-3', phone: mine })).status, 200);
   assert.equal(rows().find((r) => r.calls === 2).tokens_in, over); // neither of the two was added to the owner's share
-  // Next month: free again under another coded number, and the rows of the old month are gone.
+  // Next month: free again under another coded number. The nightly clean-up takes only the owners' rows of the old month.
   const next = await handleAssist(assistAsk('How do I add a member?'), e, { now: new Date('2026-12-01T06:00:00Z'), fetchImpl: net({ paid: false, claude: card, gym: 'gym-1', phone: mine }).fetchImpl });
   assert.equal(next.status, 200);
+  assert.equal(await deleteOldOwnerRows(e.WEB, NOW), 0); // within the month nothing goes
+  await deleteOldOwnerRows(e.WEB, new Date('2026-12-01T06:00:00Z'));
   assert.deepEqual(rows().map((r) => r.month), [await trialOwnerRow(e, mine, '2026-12')]);
   assert.equal(e.WEB.sqlite.prepare("SELECT COUNT(*) AS n FROM assist_usage WHERE month = '2026-11:trial'").get().n, 1);
 });

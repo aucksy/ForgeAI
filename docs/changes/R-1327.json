@@ -13,6 +13,7 @@
   "dark": false,
   "file_boundary": [
     "deploy/panel/assist.js",
+    "deploy/panel/worker.js",
     "deploy/panel/aiPrivacy.test.mjs",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "docs/changes/R-1327.json"
@@ -29,8 +30,8 @@
       "evidence": "openspec/changes/one-ai-share-per-owner/design.md; no screen changes"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/one-ai-share-per-owner/review.md: a fresh reader, 26 Dec 2026; no P1, no P2"
     },
     "G3_tests_first": {
       "done": false,

@@ -23,4 +23,4 @@ All trial and unpaid gyms of one owner number together SHALL use at most one ten
 
 #### Scenario: next month
 - **WHEN** a new month starts
-- **THEN** the owner can ask again, and the rows of the old month are removed
+- **THEN** the owner can ask again, and the first night removes the owners' rows of the old month

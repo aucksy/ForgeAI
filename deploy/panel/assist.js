@@ -532,6 +532,12 @@ export async function trialOwnerRow(env, phone, month) {
   return `${trialRow(month)}-owner:${toHex(await hmac256(env.PHONE_CODE_SECRET, `ai-share.v1:${month}:${digits}`)).slice(0, 40)}`;
 }
 
+/** R-1327: the owners' coded rows of the months before go (worker.js, every night). -> how many */
+export async function deleteOldOwnerRows(db, now = new Date()) {
+  const r = await db.prepare("DELETE FROM assist_usage WHERE month GLOB '*:trial-owner:*' AND month < ?").bind(indiaMonth(now)).run();
+  return Number(r?.meta?.changes ?? 0);
+}
+
 /** Did MettleUp HQ give this gym its own number of requests (D1 assist_limits; under 0 = only its spoken minutes, R-1236)? Unsure = no. */
 async function hqAllowance(db, gymId) {
   try {
@@ -691,11 +697,7 @@ async function noteCall(env, g, failed, tokensIn, tokensOut, fetchImpl = fetch) 
     await countMonth(env.WEB, g.month, failed, tokensIn, tokensOut);
     if (!g.paid) await countMonth(env.WEB, trialRow(g.month), failed, tokensIn, tokensOut);
     await countGym(env.WEB, g.gymId, g.day, failed, tokensIn, tokensOut);
-    if (g.ownerRow) {
-      await countMonth(env.WEB, g.ownerRow, failed, tokensIn, tokensOut);
-      // R-1327: the coded rows of the months before are of no use any more.
-      await env.WEB.prepare("DELETE FROM assist_usage WHERE month GLOB '*:trial-owner:*' AND month < ?").bind(g.month).run();
-    }
+    if (g.ownerRow) await countMonth(env.WEB, g.ownerRow, failed, tokensIn, tokensOut);
   } catch (e) {
     console.error('[assist] could not count the call', scrub(e, env));
   }

@@ -42,7 +42,7 @@
 
 ## Out of scope
 
-Someone with many phone numbers. The $15 for all trial gyms together stays the last stop.
+Someone with many phone numbers. And a number that nobody has proven: while a new gym can be made with a typed number, a person can use up the share of another number, or have one share for each number. Both are slow (about 1,800 questions for one share, 20 a day for each gym). The $15 for all trial gyms together stays the last stop.
 
 ## What goes away
 
