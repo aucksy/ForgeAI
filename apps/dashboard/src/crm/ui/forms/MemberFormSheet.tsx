@@ -992,6 +992,15 @@ export function MemberFormSheet({
         )
       }
     >
+      {/* R-1210: the member is saved and one thing is not (a detail, the photo, or the plan waits): only the line that says it. Words
+          typed in an open box here would be lost. */}
+      {addedNoPhoto ? (
+        <div>
+          <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
+          {linked && <HeldMoneyLine memberId={linked.id} style={{ marginBottom: space.md }} />}
+          {formError && <ErrorBanner>{formError}</ErrorBanner>}
+        </div>
+      ) : (
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
@@ -1131,6 +1140,7 @@ export function MemberFormSheet({
         </div>
         {!compact && bill}
       </div>
+      )}
     </Sheet>
   );
 }
