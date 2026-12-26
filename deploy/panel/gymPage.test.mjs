@@ -280,6 +280,29 @@ test('switched on: a published page is drawn with strict headers; a missing func
   assert.equal((await handleGymPageHost(get(url.pathname), env, ctx, url, none.rpc, { cache: null })).status, 404);
 }));
 
+test('R-1328: a page with no plan: "Become a member" only when the gym server has a free trial; asked for only then', quiet(async () => {
+  const env = { GYM_PAGES: 'live' };
+  const url = new URL('https://join.mettleup.fit/example-fitness-sector-12');
+  const open = { ...RAW, joinOnline: true, joinCode: 'QA0002' };
+  const draw = async (raw, preview) => {
+    const { calls, rpc } = rpcOf((fn) => {
+      if (fn === 'gym_page_public') return { status: 200, data: [raw] };
+      if (preview instanceof Error) throw preview;
+      return preview;
+    });
+    const r = await handleGymPageHost(get(url.pathname), env, ctx, url, rpc, { nowMs: THU_EVENING, cache: null });
+    return { button: (await r.text()).includes('Become a member'), asked: calls.filter((c) => c.fn === 'self_join_preview').length };
+  };
+  const gym = { gymName: 'Example Fitness', closed: false };
+  assert.deepEqual(await draw(open, { status: 200, data: { ...gym, plans: [] } }), { button: true, asked: 0 }, 'a page with plans: as before, no second question');
+  const empty = { ...open, plans: [] };
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [] } }), { button: false, asked: 1 }, 'nothing to pick: no button to a page that says no');
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [], trial: { days: 3 } } }), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [{ id: 'a' }] } }), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, { status: 500, data: null }), { button: true, asked: 1 }, 'no good answer: as before');
+  assert.deepEqual(await draw(empty, new Error('down')), { button: true, asked: 1 });
+}));
+
 test('the question form: sent once checked; NOT_READY before the gym server has it; a daily limit per address', quiet(async () => {
   const env = { GYM_PAGES: 'live', WEB: sqliteD1(), FEEDBACK_SALT: 'salt' };
   const body = { slug: 'example-fitness', name: 'Ravi', phone: '9000000002', question: 'Ladies batch?', consent: true, priceP: 1 };

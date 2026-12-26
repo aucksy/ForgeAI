@@ -360,7 +360,7 @@ test('R-1325 page, phone: when the proof has ended, the green tick goes and the 
   await aboutYou(page);
   await page.waitForTimeout(9000);
   await page.locator('#next1').click();
-  await expect(page.locator('#phone-err')).toHaveText('Please verify your number with WhatsApp again.');
+  await expect(page.locator('#phone-err')).toHaveText('Your verification has expired. Please verify your number with WhatsApp again.');
   await expect(page.locator('#checked')).toBeHidden();
   await see(page.locator('#verify'));
   await expect(page.locator('#step2')).toBeHidden();
@@ -579,6 +579,7 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
   await other.goto('https://app.mettleup.fit/m/ZZZZ99');
   await expect(other.locator('#none')).toBeVisible();
   await expect(other.locator('#title')).toHaveText('This gym link does not work.');
+  await expect(other.getByText('This gym link does not work.'), 'R-1328: said one time').toHaveCount(1);
   await expect(other.locator('#form')).toBeHidden();
   await shot(other, 'selfjoin-page-uat-wrong-code-phone');
 });
@@ -591,6 +592,40 @@ test('R-513 invite page /j/: "Become a member" opens the join page', async ({ pa
   await expect(page.locator('#become-wrap')).toContainText('Not a member yet?');
   await page.locator('#become-wrap').scrollIntoViewIfNeeded();
   await shot(page, 'selfjoin-invite-page-become-member-phone');
+});
+
+test('R-1328 invite page /j/: a gym with only a free trial shows "Become a member"; one with no plan and no trial does not', async ({ page }) => {
+  await servePage(page, { ...GYM, plans: [], trial: { days: 3 } });
+  await page.goto('https://app.mettleup.fit/j/QA0002');
+  await expect(page.locator('#become-wrap')).toBeVisible();
+  const other = await page.context().newPage();
+  await servePage(other, { ...GYM, plans: [] });
+  await other.goto('https://app.mettleup.fit/j/QA0002');
+  await expect(other.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
+  await other.waitForTimeout(800);
+  await expect(other.locator('#become-wrap')).toBeHidden();
+});
+
+test('R-1328 page, phone, dark: a gym with a dark colour: the words that are links can be read', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await servePage(page, GYM);
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await aboutYou(page);
+  // WCAG AA: 4.5 to 1 between the words and the card behind them.
+  const ratio = await page.locator('#change').evaluate((el) => {
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const lum = (css) => {
+      c.fillStyle = css;
+      c.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(el.closest('.card')).backgroundColor)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+  await shot(page, 'r1328-dark-link-phone');
 });
 
 test('R-513 invite page /j/: no "Become a member" before 0077 is live, or for a paused gym', async ({ page }) => {

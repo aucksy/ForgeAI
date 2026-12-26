@@ -280,6 +280,10 @@ test('G6 R-1237: the member website names TestFlight on an iPhone only (R-1325; 
     await page.goto('https://gyms.mettleup.fit/member-site/index.html');
     const notes = page.locator('.note.ios');
     await expect(notes).toHaveCount(2);
+    // R-1328: what is only true on an Android phone is not on an iPhone (the lines, and "Get it on Google Play" with its steps).
+    const androidOnly = page.locator('.android-only');
+    await expect(androidOnly).toHaveCount(5);
+    for (const a of await androidOnly.all()) await (phone === 'android' ? expect(a).toBeVisible() : expect(a).toBeHidden());
     if (phone === 'android') await expect(notes.first()).toBeHidden();
     else {
       for (const [lang, words, link] of [['en', 'Until then, get it with TestFlight, Apple’s free app for test versions.', 'Get it with TestFlight'], ['hi', 'तब तक इसे TestFlight से लें।', 'TestFlight से ऐप लें']]) {
@@ -292,6 +296,7 @@ test('G6 R-1237: the member website names TestFlight on an iPhone only (R-1325; 
         await see(notes.first());
         await noSideways(page);
         await page.screenshot({ path: `${DIR}/r1237-member-iphone-${lang}.png` });
+        await page.locator('#get').screenshot({ path: `${DIR}/r1328-member-iphone-get-${lang}.png` });
       }
     }
     expect(errors).toEqual([]);

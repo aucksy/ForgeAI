@@ -57,7 +57,11 @@
   // 2. iPhone or iPad: the iPhone app is coming soon ---------------------------------------------
   var ua = navigator.userAgent || '';
   var apple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (apple) all('.note.ios').forEach(function (n) { n.hidden = false; });
+  if (apple) {
+    all('.note.ios').forEach(function (n) { n.hidden = false; });
+    // R-1328: the lines that are only true on an Android phone go away here.
+    all('.android-only').forEach(function (n) { n.hidden = true; });
+  }
 
   // A scene loops only while it is on screen; a tap pauses it (and a second tap plays it again).
   function loopScene(stage, arm, steps, total) {

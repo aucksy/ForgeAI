@@ -40,9 +40,11 @@
     (about 320 x 320) goes with the request (selfJoin.js -> 0148), seen only by the gym, deleted 30 days after sending.
 -->
 <style>
-  :root { --bg:#F6F7F9; --surface:#FFFFFF; --field:#FFFFFF; --ink:#12141B; --ink2:#454B59; --muted:#5C6373; --accent:#C2410C; --on-accent:#FFFFFF; --line:#D5D9E1; --bad:#B3261E; --good:#1B7F3B; --soft:#EEF0F4; }
+  :root { --link:var(--accent); --bg:#F6F7F9; --surface:#FFFFFF; --field:#FFFFFF; --ink:#12141B; --ink2:#454B59; --muted:#5C6373; --accent:#C2410C; --on-accent:#FFFFFF; --line:#D5D9E1; --bad:#B3261E; --good:#1B7F3B; --soft:#EEF0F4; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#07080C; --surface:#12141B; --field:#0C0E14; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#9AA1B2; --accent:#F0570F; --on-accent:#1F0D05; --line:#2C303C; --bad:#FF8A80; --good:#7BD88F; --soft:#1A1D26; }
+    /* R-1328: a gym's dark colour stays readable as a word on the dark page. */
+    @supports (color:color-mix(in srgb, red 50%, blue)) { :root { --link:color-mix(in srgb, var(--accent) 45%, #FFFFFF); } }
   }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; }
@@ -116,7 +118,7 @@
   .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
   .btn[disabled] { opacity:.6; cursor:wait; }
   .row { display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:18px; }
-  .link { background:none; border:0; padding:6px 0; color:var(--accent); font:inherit; font-size:15px; font-weight:700; text-decoration:underline; cursor:pointer; }
+  .link { background:none; border:0; padding:6px 0; color:var(--link); font:inherit; font-size:15px; font-weight:700; text-decoration:underline; cursor:pointer; }
   .note { color:var(--muted); font-size:14px; line-height:1.45; margin:12px 0 0; }
   .note a { color:inherit; }
   .done h2 { color:var(--good); }
@@ -312,12 +314,10 @@
   </section>
 
   <section class="card hide" id="none">
-    <h2 data-t="noneTitle">This gym link does not work.</h2>
     <p class="note" style="margin:0" data-t="noneHow">Ask the gym for a new link.</p>
   </section>
 
   <section class="card hide" id="offline">
-    <h2 data-t="offlineTitle">We could not reach the gym.</h2>
     <p class="note" style="margin:0" data-t="offlineHow">Check your internet and open the link again.</p>
   </section>
 </main>
@@ -380,6 +380,8 @@
       waWaiting: 'Waiting for your WhatsApp message…',
       waChecking: 'Verifying your number… This takes a few seconds.',
       waStillChecking: 'Still waiting for your WhatsApp message…',
+      waNoNetTitle: 'Your phone has no internet right now',
+      waNoNetBody: 'When the internet is back, this page looks for your message by itself. You do not need to send it again.',
       waSlowTitle: 'We have not got your message yet',
       waSlowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
       waSlowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
@@ -432,7 +434,7 @@
       // R-946 G5 feel review (10 Dec 2026): no answer came back, so the join may have reached the gym; sending again is
       // safe (same once id). Owner-approved words (9 Dec 2026, help boxes).
       NOT_CONFIRMED: 'We could not confirm this was sent. Try again.',
-      PROOF_AGAIN: 'Please verify your number with WhatsApp again.',
+      PROOF_AGAIN: 'Your verification has expired. Please verify your number with WhatsApp again.',
       PLAN_CHANGED: 'The gym changed its plans. Please pick a plan again.',
       pageTitle: 'Become a member of {gym}',
       backToPage: 'Back to the page of {gym}',
@@ -492,6 +494,8 @@
       waWaiting: 'आपके WhatsApp मैसेज का इंतज़ार है…',
       waChecking: 'आपका नंबर वेरिफ़ाई हो रहा है… इसमें बस कुछ सेकंड लगते हैं।',
       waStillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
+      waNoNetTitle: 'आपके फ़ोन पर अभी इंटरनेट नहीं है',
+      waNoNetBody: 'इंटरनेट वापस आते ही यह पेज आपका मैसेज अपने आप देख लेगा। मैसेज फिर से भेजने की ज़रूरत नहीं है।',
       waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
       waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
       waSlowBodyComputer: 'अपने फ़ोन के WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो कोड फिर से स्कैन करें और Send दबाएँ।',
@@ -541,7 +545,7 @@
       TRY_AGAIN: 'भेजा नहीं जा सका। इंटरनेट चेक करके फिर कोशिश करें।',
       STILL_SAVING: 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।',
       NOT_CONFIRMED: 'पक्का नहीं हो पाया कि यह भेजा गया या नहीं। फिर से कोशिश करें।',
-      PROOF_AGAIN: 'कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें।',
+      PROOF_AGAIN: 'आपका वेरिफ़िकेशन पुराना हो गया है। कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें।',
       PLAN_CHANGED: 'जिम ने अपने प्लान बदले हैं। कृपया फिर से प्लान चुनें।',
       pageTitle: '{gym} के मेंबर बनें',
       backToPage: '{gym} के पेज पर वापस जाएँ',
@@ -884,9 +888,11 @@
       if (ph === 'slow') {
         var title = document.createElement('strong');
         title.style.display = 'block';
-        title.textContent = t('waSlowTitle');
+        // R-1328: a phone with no internet cannot know if the message came, so it never says "not got yet".
+        var noNet = navigator.onLine === false;
+        title.textContent = t(noNet ? 'waNoNetTitle' : 'waSlowTitle');
         how.appendChild(title);
-        how.appendChild(document.createTextNode(t(onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')));
+        how.appendChild(document.createTextNode(t(noNet ? 'waNoNetBody' : onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')));
       } else how.textContent = t('waHow');
       $('wa-open').textContent = t(S.waState === 'waiting' && ph === 'send' ? 'waOpen' : 'waOpenAgain');
       $('wa-manual').textContent = t('waManual', { text: 'MettleUp code ' + S.wa.code, num: waNumberWords(S.wa.waNumber) });
@@ -1199,6 +1205,9 @@
       })
       .catch(function () { /* quiet: the next tick asks again (or the 5 seconds end); a phone coming back from WhatsApp is often offline for a moment */ });
   }
+  // R-1328: the internet goes or comes back while we wait: the words say so at once, and the page asks at once.
+  window.addEventListener('offline', function () { if (timer) drawVerify(); });
+  window.addEventListener('online', function () { if (timer) { drawVerify(); check(); } });
   // Coming back from WhatsApp: ask at once, not at the next tick.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
 
@@ -1385,7 +1394,7 @@
     lang = lang === 'hi' ? 'en' : 'hi';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: private window, the choice just isn't kept */ }
     drawWords();
-    if (!gym) $('title').textContent = t('noneTitle');
+    if (!gym) $('title').textContent = t($('offline').classList.contains('hide') ? 'noneTitle' : 'offlineTitle');
   });
 
   // R-950 B5: the app's ticket, swapped once for the verified number, the name and "18 or older". Anything else (an

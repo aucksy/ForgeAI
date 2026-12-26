@@ -149,7 +149,7 @@ test('L1b negative: a reload after the number is checked never says "Checking" a
   expect(net.errors).toEqual([]);
 });
 
-test('L2 offline while checking: no red error, the normal 20-second look; back online the number is checked', async ({ page }) => {
+test('L2 offline while checking: no red error, after 20 seconds "no internet" (R-1328); back online the number is checked', async ({ page }) => {
   const net = await startCheck(page);
   net.offline = true;
   await leaveAndComeBack(page);
@@ -158,10 +158,15 @@ test('L2 offline while checking: no red error, the normal 20-second look; back o
   await expectChecking(page);
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-3-offline-checking');
+  await page.context().setOffline(true); // what the browser itself says about the internet
   await runClock(page, 11_000);
-  await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
+  await expect(page.locator('#wa-how strong')).toHaveText('Your phone has no internet right now');
+  await expect(page.locator('#wa-how')).toContainText('When the internet is back, this page looks for your message by itself. You do not need to send it again.');
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-4-offline-slow');
+  // The internet is back, and no message yet: the usual words again.
+  await page.context().setOffline(false);
+  await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
   // Back online and the message has arrived: the next ask (every 2.5 s) checks the number.
   net.offline = false;
   net.answer = 'verified';

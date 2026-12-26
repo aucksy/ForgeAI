@@ -431,11 +431,11 @@
     document.head.appendChild(s);
   }
 
-  // R-513: "Become a member" only when that page works for this gym (0077 applied, gym open, a plan to pick).
+  // R-513: "Become a member" only when that page works for this gym (0077 applied, gym open, a plan or a free trial to pick: R-1328).
   function becomeIfOpen(c) {
     fetch(API.replace(/gym_preview$/, 'self_join_preview'), { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (g) { if (g && g.gymName && g.closed === false && g.plans && g.plans.length) show('become-wrap', true); })
+      .then(function (g) { if (g && g.gymName && g.closed === false && ((g.plans && g.plans.length) || g.trial)) show('become-wrap', true); })
       .catch(function () { /* quiet: no answer = the line stays hidden; Join still works */ });
   }
 
