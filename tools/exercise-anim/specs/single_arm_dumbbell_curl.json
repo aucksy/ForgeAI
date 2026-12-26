@@ -1,29 +1,310 @@
 {
-  "key": "single_arm_dumbbell_curl",
-  "name": "Single-Arm Dumbbell Curl",
-  "primary": ["biceps"],
-  "secondary": ["forearms"],
-  "highlight_side": "L",
-  "props": {"db_L": {"type": "dumbbell"}},
-  "camera": {"yaw": 50, "pitch": 8, "lens": 50, "fill": 0.9, "res": 640, "samples": 20},
-  "timing": {"fps": 30, "keys": [[0, "start"], [1, "end"], [2, "start"]]},
-  "poses": {
-    "start": {
-      "feet": {"L": {"at": [0.13, -0.01, 0.074], "rot": [0, 0, 6]}, "R": {"at": [-0.13, -0.01, 0.074], "rot": [0, 0, -6]}},
-      "knees": {"L": [0.16, -1.0, 0.52], "R": [-0.16, -1.0, 0.52]},
-      "hands": {
-        "L": {"prop": "db_L", "axis": [1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 13, "bend": [0, 1, 0], "tilt": 0}},
-        "R": {"axis": [-0.111, 0.969, 0.133], "arm": {"elev": 55, "plane": -15, "fore_world": [0.63, -0.176, -0.756], "tilt": 0}}
-      }
-    },
-    "end": {
-      "feet": {"L": {"at": [0.13, -0.01, 0.074], "rot": [0, 0, 6]}, "R": {"at": [-0.13, -0.01, 0.074], "rot": [0, 0, -6]}},
-      "knees": {"L": [0.16, -1.0, 0.52], "R": [-0.16, -1.0, 0.52]},
-      "hands": {
-        "L": {"prop": "db_L", "axis": [1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 124, "bend": [0, 1, 0], "tilt": 0}},
-        "R": {"axis": [-0.111, 0.969, 0.133], "arm": {"elev": 55, "plane": -15, "fore_world": [0.63, -0.176, -0.756], "tilt": 0}}
-      }
-    }
+ "key": "single_arm_dumbbell_curl",
+ "name": "Single-Arm Dumbbell Curl",
+ "style": "muscle",
+ "primary": [
+  "biceps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
   },
-  "research": "Left arm curls; numbers converted from the approved dumbbell_curl clip (hand/pivot positions -> angles): upper arm elev 7, plane 56 (elbow by the side, slightly forward), elbow 13 -> 124, fold forward, palm up (axis +x). S1 Marcolin 2018: elbow range 123 +- 12 deg; S3 ACE: elbows by the sides, hands to the shoulders. Start fist ~world (0.28, -0.15, 0.87): dumbbell in front of / beside the thigh. Right fist on the hip (library step): target torso (-0.23, 0.0, -0.40) = world (-0.23, -0.02, 1.04); elev 55 plane -15 -> du (-0.791, -0.212, -0.574), elbow = (-0.22,0,0) + 0.27 du = (-0.434, -0.057, -0.155); forearm = target - elbow = (0.204, 0.057, -0.245), length 0.32 (needs 0.33), unit (0.63, 0.176, -0.756) torso = world (0.63, -0.176, -0.756) (fore_world is world and not mirrored); elbow bend ~96 deg; fist axis = forward made square to the forearm (thumb forward). Camera yaw +50 (working arm side). Facts: research/single_arm_dumbbell_curl.json."
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "db_L": {
+   "type": "dumbbell",
+   "lead": true
+  }
+ },
+ "camera": {
+  "yaw": 25,
+  "pitch": 8,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    1.1,
+    "end"
+   ],
+   [
+    1.3,
+    "end"
+   ],
+   [
+    2.9,
+    "start"
+   ],
+   [
+    3.0,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": [
+   0.0,
+   0.0
+  ],
+  "end": [
+   1.0,
+   0.0
+  ]
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.066,
+    0.976
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.15,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     14
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.33,
+    -1.0,
+    0.97
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   },
+   "R": {
+    "lever": true,
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "cock": -16.35
+   }
+  },
+  "bones": {
+   "clavicle.L": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.34,
+     -0.1652,
+     0.8612
+    ],
+    "pivot": [
+     0.0,
+     -0.0213,
+     1.2001
+    ],
+    "pole": [
+     0.1736,
+     0.0469,
+     -0.9837
+    ],
+    "palm": 0,
+    "R": {
+     "way": "line",
+     "at": [
+      0.1331,
+      -0.0895,
+      1.1829
+     ],
+     "pivot": [
+      0.2121,
+      -0.012,
+      1.4684
+     ],
+     "pole": [
+      0.8,
+      -0.6,
+      0
+     ],
+     "handle": [
+      0.3869,
+      -0.2559,
+      0.8859
+     ]
+    }
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.3,
+     -0.3402,
+     1.4598
+    ],
+    "pivot": [
+     0.0,
+     -0.0678,
+     1.2058
+    ],
+    "pole": [
+     0.1736,
+     0.217,
+     -0.9606
+    ],
+    "palm": 0,
+    "R": {
+     "way": "line",
+     "at": [
+      0.1331,
+      -0.0895,
+      1.1829
+     ],
+     "pivot": [
+      0.2121,
+      -0.012,
+      1.4684
+     ],
+     "pole": [
+      0.8,
+      -0.6,
+      0
+     ],
+     "handle": [
+      0.3869,
+      -0.2559,
+      0.8859
+     ]
+    }
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FORE": "1"
+ },
+ "grip_fit_R": {
+  "angles": {
+   "2": [
+    16.280586149460515,
+    25.945440198257,
+    8
+   ],
+   "3": [
+    11.767194220900384,
+    20.970508448151946,
+    8
+   ],
+   "4": [
+    7.94494535595739,
+    16.75739610692564,
+    8
+   ],
+   "5": [
+    -2.352261869032938,
+    5.407195643089938,
+    8
+   ],
+   "1": [
+    [
+     10,
+     8,
+     10
+    ],
+    5,
+    10
+   ]
+  },
+  "c": [
+   0.03,
+   0.095,
+   0.0
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "check": {
+  "other_hand": "waist"
+ },
+ "leg_solver": "direct"
 }
