@@ -1,0 +1,70 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: everything that one change of the gym panel and the database touches, on two
+# machines, before a full run.
+on:
+  push:
+    branches: ['check/try/next-panel']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Unit tests of the panel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm test
+      - name: Server and HQ tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          if [ -f deploy/panel/package-lock.json ]; then npm ci --prefix deploy/panel --no-audit --no-fund; fi
+          node --test deploy/panel/*.test.mjs deploy/hq/*.test.mjs apps/hq/test/*.test.mjs
+      - name: The browser files of this change
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test form-asks-first new-branch-own-plan hq-pay-uat hq-delete-uat pay-mettleup-uat e2e/branches.spec desk-small-2a desk-small-2b desk-small-2d desk-small-3 owner-sell e2e/money.spec offline-money-said r978-uat request-done-by-hand storage desk-money-true desk-money-parts member-edit-own-fields pass-visits-stay-uat r1189-desk-side today-rows-end desk-day-fixes looks-direct r950-renewpay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-panel-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: plpgsql lint (broken function bodies)
+        run: supabase db lint --level error --fail-on error
+      - name: Security check and feature tests
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/db_checks.sh
