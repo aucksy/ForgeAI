@@ -50,7 +50,7 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs e2e/r658-life-uat.spec.mjs e2e/gyms-site-uat.spec.mjs e2e/whatsnew.spec.mjs --retries=0
+          npx playwright test e2e/whatsapp-verify-uat.spec.mjs e2e/selfjoin-uat.spec.mjs e2e/r658-life-uat.spec.mjs e2e/gyms-site-uat.spec.mjs e2e/whatsnew.spec.mjs e2e/invite-button-uat.spec.mjs e2e/desk-request-parts.spec.mjs --retries=0
       - name: Old page, the new cases only (red is right, 3 are green by plan)
         if: matrix.page == 'old'
         continue-on-error: true
