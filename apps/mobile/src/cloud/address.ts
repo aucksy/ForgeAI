@@ -125,6 +125,26 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
     console.warn(`[ForgeErr] our server address ${p} failed (${why}); ${next} for 10 minutes`, e ?? '');
   };
 
+  /**
+   * A sign-in answered "too many" (429) was not done, so it may be asked one time more, at Supabase's own address.
+   * No answer there in HANG_MS (some networks shut that address): the first answer stands. Never throws.
+   */
+  const secondSignIn = async (target: string, init: RequestInit | undefined, answer: Response): Promise<Response> => {
+    const stop = new AbortController();
+    const end = (): void => stop.abort();
+    const timer = setTimeout(end, HANG_MS);
+    init?.signal?.addEventListener('abort', end);
+    try {
+      return await call(target, { ...init, signal: stop.signal });
+    } catch (e) {
+      console.warn("[ForgeErr] the second try of a sign-in got no answer; the first answer stands", e);
+      return answer;
+    } finally {
+      clearTimeout(timer);
+      init?.signal?.removeEventListener('abort', end);
+    }
+  };
+
   /** One harmless call through a newer address; it is used once the gym server answers through it. */
   const probe = (p: string): void => {
     if (probing.has(p)) return;
@@ -173,6 +193,7 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
     try {
       const res = await call(target, init);
       if (proxyFailed(res)) fail(active, `answer ${res.status} without the gym server's stamp`);
+      else if (res.status === 429 && url.startsWith('/auth/v1/', first.length)) return await secondSignIn(direct + url.slice(first.length), init, res);
       return res;
     } catch (e) {
       const aborted = !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';

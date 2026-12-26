@@ -25,6 +25,10 @@ The app SHALL keep the sign-in page until the account's copy has answered, when 
 - **WHEN** the sign-in has no answer after 15 seconds and she taps "Try again"
 - **THEN** the wait starts again: after 15 more seconds the card with "Start a workout" comes again, and the sign-in request ends after 30 seconds, so a new one can start
 
+#### Scenario: the sign-in gets a busy answer
+- **WHEN** our address answers a sign-in with "too many requests"
+- **THEN** the app asks one time more at the server's own address and uses that answer; with no answer in 10 seconds the first answer stands
+
 #### Scenario: the slow sign-in answers during setup
 - **WHEN** she tapped "Start a workout" on that card, typed her name, and the sign-in then succeeds
 - **THEN** she stays on her setup step and her typed name stays
