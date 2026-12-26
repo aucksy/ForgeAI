@@ -158,10 +158,6 @@ A visit by location SHALL count wherever a QR visit counts, and the panel SHALL 
 - **WHEN** a gym has a challenge (workouts or weight; a challenge that counts visits is not live today)
 - **THEN** everything is as before
 
-#### Scenario: still works: the workout code
-- **WHEN** the desk types a workout code
-- **THEN** a day by location matches like a QR day, the desk reads how many are by location only, and all other days match as before
-
 #### Scenario: still works: the pass company list
 - **WHEN** the owner downloads the monthly list of a pass company
 - **THEN** its rows are as before; a pass member never gets a visit by location

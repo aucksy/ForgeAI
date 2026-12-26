@@ -185,6 +185,16 @@ for (const look of LOOKS) {
 
     test('Settings: the browser blocks location, a device that knows only the area, no internet, more than one branch', async ({ page }) => {
       const server = await gymWithTwo(page);
+      // The first read ever fails on this device: no card, and no half card. The next opening of Settings reads again.
+      server.offline.add('owner_checkin_spot');
+      const other = main(page).getByRole('heading', { name: 'Gym timings', exact: true });
+      let asked = 0;
+      page.on('request', (r) => { if (r.url().includes('/rpc/owner_checkin_spot')) asked += 1; });
+      await fresh(page, look, '/settings', other);
+      await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(0);
+      await wait(page, 3000);
+      await expect(card(page)).toHaveCount(0);
+      server.offline.delete('owner_checkin_spot');
       // Another permission is given, so the browser says no to location at once and asks nothing.
       await page.context().grantPermissions(['clipboard-read']);
       await fresh(page, look, '/settings', card(page));
@@ -263,6 +273,22 @@ for (const look of LOOKS) {
       await see(already);
       await expect(pill(page)).toHaveCount(0);
       await shot(page, look, '14-visits-after-the-desk', already);
+
+      // "Undo" on a visit by location: it is gone, and the desk can still check that member in. One visit, the desk's.
+      putMember(server, 'meera', 'Meera Nair', '+919829033333');
+      putVisit(server, 'meera', TODAY);
+      await fresh(page, look, '/attendance', search(page));
+      await see(tag, { timeout: 15_000 });
+      await main(page).getByRole('button', { name: 'Undo check-in for Meera Nair' }).tap();
+      await see(page.getByText('Check-in removed for Meera Nair.'));
+      await expect(tag).toHaveCount(0);
+      const mine = () => server.rows('visit').filter((v) => v.memberId === 'meera');
+      await expect.poll(() => mine().length, { timeout: 15_000 }).toBe(0);
+      await search(page).fill('Meera');
+      await expect(pill(page)).toHaveCount(0);
+      await main(page).getByRole('button', { name: 'Check in', exact: true }).tap();
+      await see(page.getByText('Meera Nair checked in.'));
+      await expect.poll(() => mine().map((v) => [v.source, v.how ?? null]), { timeout: 15_000 }).toEqual([['desk', null]]);
 
       // The same from the member's own page.
       server.records.delete(`visit:kabir:desk:${TODAY}`);
