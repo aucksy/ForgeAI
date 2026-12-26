@@ -730,8 +730,10 @@ export async function handleApi(request, env, who, deps = {}) {
       if (leadId && env.WEB) {
         await webPart('lead after gym made', async () => {
           const lead = await getLead(env.WEB, leadId);
-          if (lead && (lead.status === 'new' || lead.status === 'called')) {
-            await loggedChange('lead_status', null, null, { id: leadId, status: 'demo' }, () => setLeadStatus(env.WEB, leadId, 'demo', `${lead.note ? `${lead.note} | ` : ''}${MADE_NOTE}${made.joinCode}`));
+          if (lead) {
+            // R-1254: every form gets the mark (the gym delete finds the form by it); only a new or called one moves on to "demo".
+            const status = lead.status === 'new' || lead.status === 'called' ? 'demo' : lead.status;
+            await loggedChange('lead_status', null, null, { id: leadId, status }, () => setLeadStatus(env.WEB, leadId, status, `${lead.note ? `${lead.note} | ` : ''}${MADE_NOTE}${made.joinCode}`));
           }
         });
       }
