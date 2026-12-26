@@ -850,6 +850,21 @@ jobs:
           # The folder's name starts with a dot: without this nothing was ever uploaded (17 Oct 2026).
           include-hidden-files: true
 
+      # 26 Dec 2026: a test that is red and then green on its second try left nothing to look at (the traces above go up
+      # only when the part fails), so its cause was guessed. Only the first tries that failed have these files.
+      - name: Admin journeys - traces of an unstable test
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-journeys-unstable-${{ matrix.shard }}
+          path: |
+            apps/dashboard/e2e/.results/*/trace.zip
+            apps/dashboard/e2e/.results/*/error-context.md
+            apps/dashboard/e2e/.results/*/test-failed-*.png
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true
+
       # Owner rule R-314 (3 Nov 2026): UAT pictures of every changed owner screen, phone and computer,
       # for a person to read (e2e/launch-uat.spec.mjs writes them). Kept whether the run passed or not.
       - name: Admin journeys - UAT pictures

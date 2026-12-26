@@ -190,7 +190,12 @@ test('R-1183 part: phone and computer: a plan that ends and a plan that ended: T
       await go(page, '/');
       const talk = card(page, 'Talk to these members');
       await see(talk.getByText('Ravi Kumar'), { timeout: 15_000 });
-      await expect(talk).toContainText(plan.name === 'ended' ? 'Monthly · expired' : 'Monthly · ends');
+      // Run 51554285121: the look at 16 seconds was lost on a slow machine. The panel looks again 15 seconds later.
+      const words = plan.name === 'ended' ? 'Monthly · expired' : 'Monthly · ends';
+      await expect(async () => {
+        if (!(await talk.textContent()).includes(words)) await wait(page, 16_000);
+        await expect(talk).toContainText(words, { timeout: 2_000 });
+      }).toPass({ timeout: 40_000 });
       await expect(talk.getByText('Asha Verma')).toHaveCount(1);
       await expect(mark(talk)).toHaveText([SHORT]);
       await shot(page, `${size.name}-${plan.name}-today`);
