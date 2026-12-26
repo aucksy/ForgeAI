@@ -78,20 +78,20 @@
    "evidence": "openspec/changes/erase-clears-the-watch/review.md (goldfish-critic two times, 25 Dec 2026: 10 finds, then 7 finds with no serious one; all answered in the plan)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "2f5e41a78 holds only tests; its red cloud run is still to do"
+   "done": true,
+   "evidence": "ci 51689445909 on 2f5e41a78 (only the tests, the old app): 14 tests red on purpose; green with the repair in ci 51691855224 and wear-build 51691851378"
   },
   "G4_build": {
-   "done": false,
-   "evidence": "Built: b9d5d3ec7 (watch), 261058340 (phone), and the repairs of the code review. Not compiled yet: the cloud run is still to do"
+   "done": true,
+   "evidence": "fa8a9bf69, the whole repair on the main code of 27 Dec 2026: ci 52017393146, wear-build 52017396716 (built, 3 cloud watches)"
   },
   "G5_review": {
-   "done": false,
+   "done": true,
    "evidence": "openspec/changes/erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes"
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/erase-clears-the-watch/verify.md: 11 scenarios, 11 PASS. The erase on a cloud phone: 52017411370, two times \"watch told to forget its copy\". Not shown by any cloud run: the way over Bluetooth to a real watch"
   },
   "G7_delivered": {
    "done": false,
@@ -99,5 +99,5 @@
   }
  },
  "escapes": [],
- "commits": ["ecffa2706", "78136ffa0", "90ccf5cd5", "821365b53", "6c9722ff9"]
+ "commits": ["fa8a9bf69"]
 }

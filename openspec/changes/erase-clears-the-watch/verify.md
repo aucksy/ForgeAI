@@ -12,7 +12,8 @@ A fresh checker who did not build it, 25 Dec 2026, on commit e10a5c7af. Each nam
   - Every other job but `mobile-zones` (the same phone tests) was green.
 - **Pictures**: `watch-screens` of WATCH. `large-07-nothing-open-round.png` was looked at: "Start a workout on your phone", white words, the phone sign in orange.
 - **The three pretend watches** of WATCH show that the watch app still works. They prove nothing about the erase: no phone is connected to them, no "forget" was sent to them, and with no workout they say "Phone not connected".
-- **ue** = the erase on the cloud phone. It has not run yet.
+- **ue** = the erase on the cloud phone, run 52017411370 on 6d3a8a9d4 (the repair on the main code of 27 Dec 2026), green on its first try. The log has "watch told to forget its copy" two times, 22:52:33 (solo) and 22:58:01 (gym member), one for each erase. Pictures looked at: ue-02-erased-welcome.png, ue-03-reopened-welcome.png (after a new start of the app) and step-381 (after the erase as a gym member): each is the clean welcome page "Get stronger every week". The phone had no watch.
+- **NEW** = the same tests once more on 6d3a8a9d4: ci.yml 52017393146 and wear-build.yml 52017396716. Both green: 10,726 phone tests passed, 19 skipped; the watch tests (1399 tests of the watch app and 156 of the phone's native part, 0 and 0 failed); the three pretend watches 55, 55 and 56 PASS, 0 FAIL.
 
 Short names: LinkTest = WatchLinkTest, all in WATCH. "Read" = seen in the code, not run.
 
@@ -20,7 +21,7 @@ Short names: LinkTest = WatchLinkTest, all in WATCH. "Read" = seen in the code, 
 
 | # | Scenario | Built | Proof | Result |
 |---|---|---|---|---|
-| 1 | E1 erase with the watch near | onboardingStore.ts `erase`; eraseDevice.ts `eraseWatchCopy`; WearSync.kt `clearWatch`; WatchState.kt `onClear` | The watch: LinkTest `anEraseClearsTheWatch` (workout, name, start, rest, alarm, colour, kept set, diary and cards are there first and gone after; the old alarm does not buzz; the page is "nothing open") and `aCardThatWaitsGoesWithTheErase`; the picture above. The phone: ClearWatchTest `anEraseLeavesOnlyClosedStatesAndTheForget`, `aLockedWatchIsToldToo`; eraseClearsWatch.test.ts "tells it once", "an older native part does not know it". Not shown yet: a real erase on a phone with no watch that ends well. Not shown by any cloud run: the 5 seconds over Bluetooth | waits for the phone part ue |
+| 1 | E1 erase with the watch near | onboardingStore.ts `erase`; eraseDevice.ts `eraseWatchCopy`; WearSync.kt `clearWatch`; WatchState.kt `onClear` | The watch: LinkTest `anEraseClearsTheWatch` (workout, name, start, rest, alarm, colour, kept set, diary and cards are there first and gone after; the old alarm does not buzz; the page is "nothing open") and `aCardThatWaitsGoesWithTheErase`; the picture above. The phone: ClearWatchTest `anEraseLeavesOnlyClosedStatesAndTheForget`, `aLockedWatchIsToldToo`; eraseClearsWatch.test.ts "tells it once", "an older native part does not know it". A real erase on a phone with no watch ends well: ue, both erases. Not shown by any cloud run: the 5 seconds over Bluetooth | PASS |
 | 2 | E2 erase during a rest or the effort question | onboardingStore.ts `erase` (the order); WatchState.kt `onClear`, `erased` | SetSenderTest `anEraseDuringTheQuestion` (question gone, nothing sent, nothing kept, nothing at the next start); LinkTest `anOldStateAfterTheForgetIsNotRead` (also on a new watch), `anOldRestStartsNothingInANewWorkout`. The order on the phone: onboardingStore.test.ts "the watch is told once, after the rest and the workout are gone"; notifAudit.test.ts "no card follows" | PASS |
 | 3 | E3 the watch was away for two days | WatchSync.kt `refresh`, `clear`; AmbientDiag.kt `forget`; WearSync.kt `clearWatch` | LinkTest `anEraseClearsTheWatch`, both as a new item and as a stored one, with no watch screen open. The phone's copy of the diary: eraseClearsWatch.test.ts, the two text checks (weak, see below). Read: the listener wakes for every `/forge` item, also with the app closed (manifest, not changed) | PASS |
 | 4 | E7 the phone could not send for over 6 hours | WearWire.kt `WearOutbox.restore`; ForgeRestModule.kt `OnCreate` -> `probeWatch` -> `flush` | In parts: ClearWatchTest reads the "forget" from the phone's storage; WearWireTest `aForgetIsNeverTooOld` (after 7 hours, and after a clock that went back, only the "forget" comes back and is due); the watch obeys (row 1). The start of the app: ClearWatchTest `aForgetOfSevenHoursAgoGoesAtTheNextStartOfTheApp`, green in WATCH2 | PASS |
@@ -32,7 +33,7 @@ Short names: LinkTest = WatchLinkTest, all in WATCH. "Read" = seen in the code, 
 | 10 | still works: the other erase steps | onboardingStore.ts `erase`; eraseDevice.ts `retryEraseLeft` | onboardingStore.test.ts, the 6 cases of "R-1270" (after the other failed steps; closed once more; stays open = not told and failed; "Try again", then kept); eraseClearsWatch.test.ts "it fails one time", "it fails two times", "what an erase left for the next start" (4 cases); eraseQuietRetry.test.ts ("Something went wrong." and "Try again" on the erase page, a text check) | PASS |
 | 11 | Signing out on the phone | Nothing built, on purpose | eraseClearsWatch.test.ts "never tells the watch to forget" for account.ts and dataActions.ts. Read: only `erase` and the retry of an erase call the "forget"; `signOutAccount` and `deleteAccount` do not touch the open workout | PASS |
 
-9 PASS, 1 waits for the phone part ue, 1 NOT PROVEN.
+11 PASS (row 4 since 25 Dec 2026, row 1 since 27 Dec 2026).
 
 ## Every neighbour of the impact map
 
@@ -57,12 +58,12 @@ Short names: LinkTest = WatchLinkTest, all in WATCH. "Read" = seen in the code, 
 - **They close the app at "Something went wrong.", without "Try again":** what stayed is written down only after "Try again" (`keepEraseLeft` stands behind `lastTry`). So the watch keeps its copy, as every other failed step keeps its part today. An old rule, very rare, not caused by this change.
 - **A second erase:** by reading, it gets higher numbers and is obeyed; an empty watch loses nothing more. No test sends two different "forgets" to a watch that filled again in between.
 - **A new member on the same phone right after:** the same as row 5.
-- **A phone with no watch or no Wear OS:** the native part does not throw with the link paused (ClearWatchTest). The real erase waits for `ue`.
+- **A phone with no watch or no Wear OS:** the native part does not throw with the link paused (ClearWatchTest). The real erase: `ue`, two times.
 - **Other stores on the watch:** all were listed. The two that stay hold no training data: `forgeai_watch_ui` (questions, news) and the bridging setting.
 
 ## Missing
 1. E7, the step at the app's start: done, 25 Dec 2026, see row 4.
-2. **`ue`:** the erase on the cloud phone, with "watch told to forget its copy" in its log.
+2. **`ue`:** done, 27 Dec 2026, run 52017411370.
 3. **The real Bluetooth way and the 5 seconds:** no cloud run can show it. The 2-minute check in design.md is the only proof.
 
 ## Weak tests
