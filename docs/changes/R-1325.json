@@ -17,6 +17,7 @@
     "apps/dashboard/public/join-online.html",
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
     "apps/dashboard/public/privacy.html",
+    "apps/dashboard/test/crm/r950Join.test.ts",
     "docs/legal",
     "docs/system-map/promises.json",
     "docs/system-map/entities.json",
