@@ -16,10 +16,27 @@ appId: com.mettleup.app
       visible: "^Skip$|Get stronger every week"
     commands:
       - runFlow: ios-sub-welcome.yaml
+      # in-view: the card would be the first thing on Home. A fresh phone must not show it, before any test link.
+      - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 # in-view: the tab bar is always on screen
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
+# TF-444: a first try that stops half way leaves the sign-in marked as lost, and then a second try could never pass.
+# Clear it, so each try starts from the same state. (A fresh phone is checked above, before this link.)
+- openLink: "mettleup://qa-backup?lost=0"
+# in-view: Apple's "Open in MettleUp?" question, a system pop-up that never scrolls
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+# in-view: the card goes away when the link has saved; the next look needs a page without it
+- extendedWaitUntil:
+    notVisible: "^Your workouts are not being backed up(, .*)?$"
+    timeout: 30000
 # iPhone reads the card title and body as one line ("<title>, <body>"), so the title check allows a tail.
 # in-view: the card is the first thing on Home, above the fold even at the largest text
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
@@ -45,13 +62,15 @@ appId: com.mettleup.app
     optional: true
 - launchApp:
     stopApp: false
-# in-view: the card is the first thing on Home
-- extendedWaitUntil:
-    visible: "^Your workouts are not being backed up(, .*)?$"
-    timeout: 30000
+# TF-444: the card is the first thing on Home; look UP for it.
+- scrollUntilVisible:
+    element: "^Your workouts are not being backed up(, .*)?$"
+    direction: UP
+    timeout: 40000
 - takeScreenshot: ios-r942-02-after-home-${TAG}
 # On the small iPhone at the largest text the card fills the screen and Not now sits just below the edge (run
 # 48253546964): a member scrolls to it, so the test does too.
+# below: "Not now" sits under the card's title, which the look above found
 - scrollUntilVisible:
     element:
       id: "backup-stopped-not-now"
