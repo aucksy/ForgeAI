@@ -230,6 +230,8 @@ export function PayMettleUpScreen() {
     setRefError(rErr);
     setAmountError(aErr);
     setSendError(null);
+    // "Sent" of the send before must not stand next to a refusal of this one.
+    setToast(null);
     if (rErr || aErr || amountP === null) return;
     setSending(true);
     try {
@@ -322,9 +324,9 @@ export function PayMettleUpScreen() {
                   {trialLine}
                 </p>
               )}
-              <p data-testid="pay-branch-line" style={extraBranch || half ? { ...quiet, color: color.ink } : small}>
+              <p data-testid="pay-branch-line" style={extraBranch || half || branches.length > 1 ? { ...quiet, color: color.ink } : small}>
                 {priceLine !== null ? (
-                  t(priceLine)
+                  t(priceLine, { branch: branches.find((b) => b.isCurrent)?.name ?? '' })
                 ) : (
                   <>
                     {extraBranch

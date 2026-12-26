@@ -138,7 +138,7 @@ test('R1313-1 with 0211 an extra branch pays half in every place of the page, an
   await see(page.getByRole('heading', { name: 'Staff & sign-in', exact: true }), { timeout: 15_000 });
   for (const look of LOOKS) {
     await fresh(page, look, '/settings/mettleup');
-    await expect(line).toHaveText('This is an extra branch, so it pays half price. Pay for each branch separately.');
+    await expect(line).toHaveText('Shakti Gym, Vaishali is an extra branch, so it pays half price. Pay for each branch separately.');
     await pageAsks(page, 749, '₹749');
     await shot(page, look, 'extra', line, 'r1313');
   }
@@ -162,13 +162,17 @@ test('R1313-1 with 0211 an extra branch pays half in every place of the page, an
   expect(net.servers[1].mettlePayments[0]).toMatchObject({ plan: 'pro', billing: 'monthly', pricePaise: 74900, amountPaise: 74900 });
   await main(page).getByLabel('Reference number (UTR)').fill('123456789012');
   await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
-  const again = main(page).getByText('This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.');
+  const again = main(page).getByText('This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.');
+  await expect(again).toHaveCount(1);
+  // At once, not after a wait: the note of the send before goes away by itself after some seconds.
+  expect(await page.getByText('Sent. MettleUp will check the payment and confirm it here.').count()).toBe(0);
   await shot(page, LOOKS[1], 'same-reference', again, 'r1313');
 
   // Hinglish.
   await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
   await fresh(page, LOOKS[0], '/settings/mettleup');
-  await expect(line).toHaveText('Yeh extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.');
+  await expect(line).toHaveText('Shakti Gym, Vaishali extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.');
+  await line.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(page, LOOKS[0], 'extra-hinglish', line, 'r1313');
 
   // Back in the first branch: the full price, and who pays what.
@@ -177,7 +181,7 @@ test('R1313-1 with 0211 an extra branch pays half in every place of the page, an
   await page.getByRole('banner').getByRole('combobox', { name: 'Branch' }).selectOption({ label: 'Shakti Gym' });
   await expect(page.getByRole('banner').getByRole('combobox', { name: 'Branch' })).toHaveValue('g-online');
   await fresh(page, LOOKS[0], '/settings/mettleup');
-  await expect(line).toHaveText('This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
+  await expect(line).toHaveText('Shakti Gym is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
   await pageAsks(page, 1499, '₹1,499');
   await shot(page, LOOKS[0], 'first-of-two', line, 'r1313');
 });

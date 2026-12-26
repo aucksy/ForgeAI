@@ -171,6 +171,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-iphone-link',
       // R-1314: a form with typed words asks before it closes; waits only for its own panel deploy.
       'pending-form-asks',
+      // R-1315.
+      'pending-alerts-start-again',
       // F592: a job that is done leaves Today; waits only for its own panel deploy.
       'pending-today-rows-end',
       // R-950's phone step went out with the 10 Dec 2026 deploy.

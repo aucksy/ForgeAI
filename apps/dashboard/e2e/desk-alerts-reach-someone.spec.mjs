@@ -394,6 +394,81 @@ test.describe('turn off on this device', () => {
   });
 });
 
+// ---------------------------------------------------------------- R-1315: the next person on a shared computer
+
+const N3 = 'Alerts start again on this device when somebody from your gym signs in here.';
+
+test.describe('the next person on a shared computer', () => {
+  for (const look of ['phone-dark', 'computer-light']) {
+    test(`alerts start again, the question says so, and Today never says that nobody gets them (${look})`, async ({ page }) => {
+      const { push } = await onlineGym(page);
+      await addDeskPerson(page);
+      await turnOnInSettings(page);
+      const first = [...push.devices.values()][0].key;
+      await fresh(page, look, '/settings/people');
+      const b = page.getByRole('button', { name: 'Sign out of this device' });
+      await see(b, { timeout: 15_000 });
+      await b.click();
+      const s = sheet(page, 'Sign out of this device?');
+      await see(s.getByText(N3, { exact: true }));
+      await shot(page, s.getByText(N3, { exact: true }), `${look}-starts-again`);
+      await s.getByRole('button', { name: 'Sign out', exact: true }).click();
+      await signedOut(page);
+      expect(push.devices.size, 'signed out: this device gets nothing').toBe(0);
+
+      await page.evaluate(() => { window.__nobodySeen = false; });
+      await signIn(page, DESK.phone);
+      await today(page);
+      await expect.poll(() => push.devices.size, { timeout: 15_000 }).toBe(1);
+      const next = [...push.devices.values()][0];
+      expect(next.gym).toBe(GYM);
+      expect(next.key, 'they are for the next person').not.toBe(first);
+      await settle(page);
+      await expect(nobody(page)).toHaveCount(0);
+      expect(await page.evaluate(() => window.__nobodySeen)).toBe(false);
+      await goTo(page, '/settings');
+      await expect(device(page)).toContainText(ON, { timeout: 15_000 });
+      await shot(page, device(page), `${look}-next-person-on`);
+
+      // This person can turn them off, and then they stay off here for everybody of the gym.
+      await turnOffInSettings(page);
+      expect(push.devices.size).toBe(0);
+      await page.reload();
+      await expect(device(page)).toContainText(OFF, { timeout: 15_000 });
+      await settle(page);
+      expect(push.devices.size).toBe(0);
+    });
+  }
+
+  test('alerts are not on for this device: the sign-out question does not promise them', async ({ page }) => {
+    await onlineGym(page);
+    await goTo(page, '/settings/people');
+    const b = page.getByRole('button', { name: 'Sign out of this device' });
+    await see(b, { timeout: 15_000 });
+    await b.click();
+    const s = sheet(page, 'Sign out of this device?');
+    await see(s.getByRole('button', { name: 'Sign out', exact: true }));
+    await expect(s).not.toContainText(N3);
+  });
+
+  test('the gym server is busy when the next person signs in: Today says that alerts are off, with the button', async ({ page }) => {
+    const { push } = await onlineGym(page);
+    await addDeskPerson(page);
+    await turnOnInSettings(page);
+    push.others.set(GYM, 1); // another phone of the gym gets alerts: only the line of this device can show
+    await tapSignOut(page);
+    await signedOut(page);
+    push.failSave = true;
+    await signIn(page, DESK.phone);
+    await today(page);
+    await see(main(page).getByText(OFF), { timeout: 15_000 });
+    push.failSave = false;
+    await main(page).getByRole('button', { name: TURN_ON }).click();
+    await expect.poll(() => push.devices.size, { timeout: 15_000 }).toBe(1);
+    await expect(main(page).getByText(OFF)).toHaveCount(0);
+  });
+});
+
 // ---------------------------------------------------------------- Today: no phone or computer of the gym gets alerts
 
 test.describe('nobody gets alerts', () => {

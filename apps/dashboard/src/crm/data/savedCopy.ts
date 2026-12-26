@@ -15,7 +15,7 @@
  */
 import type { Visit } from '../types';
 import type { CloudGymRow, CrmRecord, Rows } from './cloud';
-import { R947_FULL_BROWSER } from './outbox';
+import { R947_FULL_BROWSER, isQuotaError, requestError } from './outbox';
 
 export interface SavedGym {
   /** Shape of this file; another number is ignored (never half-read). */
@@ -119,9 +119,9 @@ function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
           db.close();
           resolve(req.result);
         };
-        t.onerror = () => {
+        t.onerror = (ev) => {
           db.close();
-          reject(t.error ?? new Error('offline copy not saved'));
+          reject(requestError(ev) ?? t.error ?? new Error('offline copy not saved'));
         };
         // R-947: a full browser aborts the write at commit (QuotaExceededError) and fires only
         // `abort`: without this the save never settled and nobody knew the copy was not kept.
@@ -138,7 +138,7 @@ function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
 
 /**
  * The browser's own store (IndexedDB). One gym per device: a save replaces any older copy. R-947 (`fullBrowserSafe`,
- * default the R-947 switch, off: the owner's hold): the new copy is written first, and an aborted write fails.
+ * default the R-947 switch, on since R-1316): the new copy is written first, and an aborted write fails.
  */
 export function browserSavedCopy(fullBrowserSafe: boolean = R947_FULL_BROWSER): SavedCopyStore | undefined {
   if (typeof indexedDB === 'undefined') return undefined;
@@ -158,17 +158,50 @@ export function browserSavedCopy(fullBrowserSafe: boolean = R947_FULL_BROWSER): 
       // It used to clear first and write after, in two steps: a full browser then kept NO copy at
       // all, and the desk could not open the gym offline. Now a write that does not fit changes
       // nothing (the transaction aborts as a whole) and yesterday's copy stays.
-      await tx('readwrite', (s) => {
-        const put = s.put(copy, id);
-        const keys = s.getAllKeys();
-        keys.onsuccess = () => {
-          for (const k of keys.result) if (k !== id) s.delete(k);
-        };
-        return put;
-      });
+      const write = () =>
+        tx('readwrite', (s) => {
+          const put = s.put(copy, id);
+          const keys = s.getAllKeys();
+          keys.onsuccess = () => {
+            for (const k of keys.result) if (k !== id) s.delete(k);
+          };
+          return put;
+        });
+      try {
+        await write();
+      } catch (e) {
+        if (!isQuotaError(e)) throw e;
+        // R-1316: no room for both. The copy of another sign-in or branch goes first, then one more try. This gym's own
+        // older copy stays: it still opens with no internet, and the bar says from which day it is.
+        const old = await tx('readonly', (s) => s.getAllKeys());
+        const others = old.filter((k) => k !== id);
+        if (others.length === 0) throw e;
+        await tx('readwrite', (s) => {
+          for (const k of others.slice(1)) s.delete(k);
+          return s.delete(others[0]);
+        });
+        await write();
+      }
     },
     async clear() {
       await tx('readwrite', (s) => s.clear(), on);
     },
   };
+}
+
+/**
+ * R-1316: ask the browser not to empty this site by itself when the disk is low: what waits to be sent is only here.
+ * No question shows in Chrome, Edge and Safari. Firefox would show one, so it is not asked. null: not asked, or no answer.
+ */
+export async function keepForGood(
+  storage: { persist?: () => Promise<boolean> } | undefined = typeof navigator !== 'undefined' ? navigator.storage : undefined,
+  agent: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+): Promise<boolean | null> {
+  if (!storage?.persist || /firefox/i.test(agent)) return null;
+  try {
+    return await storage.persist();
+  } catch (e) {
+    console.warn('[offline desk] could not ask the browser to keep the data', e);
+    return null;
+  }
 }

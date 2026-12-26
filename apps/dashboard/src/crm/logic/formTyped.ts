@@ -6,6 +6,8 @@
 export interface CloseQuestion {
   words: string;
   vars?: Record<string, string>;
+  /** Nothing is left to type: the button says "Stay here". 'close': to close is also the right step, so that button is the bright one. */
+  stay?: 'stay' | 'close';
 }
 
 export const CLOSE_WORDS = {
@@ -14,6 +16,7 @@ export const CLOSE_WORDS = {
   mayLand: 'The last save may still go through. Close this form, then look at the page before you do it again.',
   close: 'Close form',
   keep: 'Keep typing',
+  stay: 'Stay here',
 } as const;
 
 /** True when any text of the two records differs. Spaces around a text do not count. */
@@ -47,7 +50,7 @@ export interface CloseState {
 /** The question before the form closes, or null: it closes at once. The first row that fits. */
 export function closeQuestion(s: CloseState): CloseQuestion | null {
   if (s.saving || s.kept) return null;
-  if (s.mayLand) return { words: CLOSE_WORDS.mayLand };
-  if (s.savedName !== null) return { words: CLOSE_WORDS.planMissing, vars: { name: s.savedName } };
+  if (s.mayLand) return { words: CLOSE_WORDS.mayLand, stay: 'close' };
+  if (s.savedName !== null) return { words: CLOSE_WORDS.planMissing, vars: { name: s.savedName }, stay: 'stay' };
   return s.typed ? { words: CLOSE_WORDS.typed } : null;
 }

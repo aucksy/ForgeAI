@@ -67,8 +67,8 @@
       "evidence": "openspec/changes/desk-day-fixes/review.md: two rounds of a fresh critic on 24 Dec 2026, with this part in them"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "e2e/form-asks-first.spec.mjs: the question does not exist on the old code; run 51890897014 on 400b5c688 (26 Dec 2026): 4,520 unit tests, 243 browser tests and the database part green; red only the help test, repaired in 2d8ce35f6"
     },
     "G4_build": {
       "done": false,
@@ -76,7 +76,33 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "feel_findings": [
+        {
+          "screen": "Sell or renew a membership",
+          "what": "The save got no answer: the words say close and look, and the bright button said \"Keep typing\"",
+          "status": "fixed",
+          "fix": "\"Close form\" is the bright button there, and the other one says \"Stay here\""
+        },
+        {
+          "screen": "Add member and Edit member",
+          "what": "The member is saved and the plan is not: \"Keep typing\" does not fit",
+          "status": "fixed",
+          "fix": "the button says \"Stay here\""
+        },
+        {
+          "screen": "Sell or renew a membership",
+          "what": "The red box says \"Please try again\" while the save may still arrive",
+          "status": "not_a_problem",
+          "why": "a second press cannot sell two times: the panel first asks the server what arrived (cloud.ts run, LATE_SAVE_WORDS), and the question at the foot says to look first"
+        },
+        {
+          "screen": "Add member and Edit member",
+          "what": "On a computer the question stands at the left, away from the cross",
+          "status": "not_a_problem",
+          "why": "it takes the place of the form's own buttons, the rest of the form is locked, and the keyboard is on the safe button"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
@@ -88,5 +114,7 @@
     }
   },
   "escapes": [],
-  "commits": []
+  "commits": [
+    "3cb5ee86d"
+  ]
 }

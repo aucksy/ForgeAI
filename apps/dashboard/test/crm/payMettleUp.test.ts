@@ -62,8 +62,8 @@ describe('prices (the approved list, #30 A)', () => {
   });
 
   it('R-1313 the line under the price; a server that does not say it gives none', () => {
-    expect(branchPriceLine(true, 3)).toBe('This is an extra branch, so it pays half price. Pay for each branch separately.');
-    expect(branchPriceLine(false, 3)).toBe('This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
+    expect(branchPriceLine(true, 3)).toBe('{branch} is an extra branch, so it pays half price. Pay for each branch separately.');
+    expect(branchPriceLine(false, 3)).toBe('{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
     expect(branchPriceLine(false, 1)).toBe('The price for one branch. Each extra branch pays half.');
     expect(branchPriceLine(null, 3)).toBeNull();
     const row = (halfPrice: unknown) => overviewFromRow({ ok: true, payTo: null, payments: [], halfPrice }).halfPrice;
@@ -150,7 +150,7 @@ describe('the "I have paid" form', () => {
 
   it('turns the server refusals into words', () => {
     expect(payErrorWords({ message: 'DUPLICATE_REFERENCE' })).toBe(
-      'This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.',
+      'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.',
     );
     expect(payErrorWords({ message: 'NOT_OPEN' })).toMatch(/not available yet/);
     expect(payErrorWords({ message: 'TOO_MANY' })).toMatch(/3 payments waiting/);

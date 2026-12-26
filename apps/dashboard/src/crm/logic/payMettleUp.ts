@@ -90,14 +90,14 @@ export function priceOf(plan: string, billing: string, half = false): Paise | nu
 }
 
 /**
- * The line under the price: who pays what (R-1313). null when the server does not say it (no 0211); the page then asks the
+ * The line under the price: who pays what (R-1313); `{branch}` is the open branch's name. null when the server does not say it (no 0211); the page then asks the
  * owner to write to MettleUp first. PURE.
  */
 export function branchPriceLine(half: boolean | null, branches: number): string | null {
   if (half === null) return null;
-  if (half) return 'This is an extra branch, so it pays half price. Pay for each branch separately.';
+  if (half) return '{branch} is an extra branch, so it pays half price. Pay for each branch separately.';
   return branches > 1
-    ? 'This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.'
+    ? '{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.'
     : 'The price for one branch. Each extra branch pays half.';
 }
 
@@ -257,7 +257,7 @@ export function payErrorWords(err: unknown): string | null {
   const t = typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err ?? '');
   if (/\bNOT_OPEN\b/.test(t)) return 'Paying here is not available yet. To pay, write to MettleUp from Help and feedback.';
   if (/\bDUPLICATE_REFERENCE\b/.test(t)) {
-    return 'This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.';
+    return 'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.';
   }
   if (/\bTOO_MANY\b/.test(t)) return 'You have 3 payments waiting for confirmation. Wait for MettleUp to check them first.';
   if (/\bBAD_REFERENCE\b/.test(t)) return 'That reference number does not look right. Copy it from your UPI app or bank.';

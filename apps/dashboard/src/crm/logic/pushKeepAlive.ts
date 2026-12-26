@@ -6,7 +6,7 @@
  * on start and each time the panel comes back to the front, this checks the address quietly and saves it again
  * through the existing save call (owner_save_web_push, 0076), never with a prompt or a message.
  *
- * It saves ONLY on a device where THIS sign-in turned alerts on: a marker `mu.push.on` = { sign-in key tag, gym id,
+ * It saves on a device where THIS sign-in turned alerts on (and for the next person of the same gym, see R-1315): a marker `mu.push.on` = { sign-in key tag, gym id,
  * endpoint }, set by every successful turn-on (shop/webPushApi.ts turnOnPush: the alerts card switch, the bell card
  * and "Needs you") and removed by "Turn off on this device" (turnOffPush) and by sign-out (auth/AuthProvider.tsx).
  * With a marker of another sign-in or another gym (a branch switch signs in with a new key) it does nothing: an
@@ -17,6 +17,10 @@
  * alerts they are (this sign-in, or a branch whose key this device keeps), and the marker is written; nothing is saved.
  * Two more keys: `mu.push.device`, the gyms whose alerts were on here when the last person left, and `mu.push.off`,
  * the sign-ins that turned alerts off here. A check that ends after its sign-in ended writes nothing.
+ *
+ * R-1315: on a shared computer alerts start again by themselves for the next person of the SAME gym (`mu.push.device`
+ * holds it), as long as the browser still allows them and nobody of the gym turned them off here. The gym server then
+ * sends that person only what their own role may see (0076).
  *
  * E23: the marker also counts the starts in a row whose save failed; with "Needs you" it shows a line when a device
  * that was on is now off (permission now 'denied', or 2 failed starts in a row). Existing words only (PUSH_WORDS).
@@ -206,6 +210,14 @@ export function gymOffHere(gymId: string, s?: KeyValueStore): boolean {
   return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId);
 }
 
+/** R-1315: will alerts start again here by themselves when this person signs out and somebody of the gym signs in? */
+export function startsAgainHere(signInKey: string, gymId: string, env: Pick<KeepAliveEnv, 'support' | 'permission' | 'store'> = BROWSER): boolean {
+  const m = readPushMarker(env.store);
+  if (env.support() !== 'yes' || env.permission() !== 'granted') return false;
+  if (!markerFits(m, signInKey, gymId) || gymOffHere(gymId, env.store)) return false;
+  return m?.endpoint !== '' || deviceWants(gymId, env.store);
+}
+
 export function setAlertsOff(gymId: string, signInKey: string, s?: KeyValueStore): void {
   const key = keyTag(signInKey);
   const rest = readList(PUSH_OFF_KEY, isOff, s).filter((o) => o.gym !== gymId || o.key !== key);
@@ -322,13 +334,23 @@ export async function keepPushAlive(signIn: { key: string; gymId: string }, env:
   try {
     if (env.support() !== 'yes') return 'skip';
     if (!stillIn()) return 'skip';
-    const mine = readPushMarker(env.store);
+    let mine = readPushMarker(env.store);
     if (!mine) {
       if (env.permission() !== 'granted') return 'skip';
-      return await findUnmarked(signIn, env, stillIn);
+      const found = await findUnmarked(signIn, env, stillIn);
+      // A marker now: the alerts of another branch, or a turn-on during the wait. That one stands.
+      if (found !== 'skip' || !stillIn() || readPushMarker(env.store)) return found;
     }
-    // Another gym: alerts are never moved. Another sign-in of this gym: nothing starts by itself.
-    if (!markerFits(mine, signIn.key, signIn.gymId)) return 'skip';
+    if (!mine || !markerFits(mine, signIn.key, signIn.gymId)) {
+      // Another gym: alerts are never moved.
+      if (mine && mine.gym !== signIn.gymId) return 'skip';
+      // R-1315: the next person of this gym. Not when somebody of the gym turned alerts off here.
+      if (env.permission() !== 'granted' || gymOffHere(signIn.gymId, env.store) || !deviceWants(signIn.gymId, env.store)) return 'skip';
+      // `fails: 1`: the first refusal already shows "Alerts are off for this device." The gym leaves the device list only
+      // after a good save, so a start that failed is not forgotten at the next sign-out.
+      mine = { key: keyTag(signIn.key), gym: signIn.gymId, endpoint: '', fails: 1 };
+      writeMarker(mine, env.store);
+    }
     marker = mine;
     const perm = env.permission();
     if (perm === 'denied') {

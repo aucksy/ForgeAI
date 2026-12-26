@@ -932,6 +932,7 @@ export function sheetOverlayStyle(compact: boolean): CSSProperties {
 /** R-1314: the question of a form with typed words (useCloseAsk). While it stands, the form under it cannot be used. */
 export interface SheetAsk {
   words: string;
+  stay?: 'stay' | 'close';
   onClose: () => void;
   onKeep: () => void;
 }
@@ -1129,12 +1130,25 @@ export function Sheet({
             <p style={{ margin: `0 0 ${space.sm}px`, flexBasis: '100%', fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.ink, overflowWrap: 'anywhere' }}>
               {ask.words}
             </p>
-            <Button variant="ghost" tone="danger" onClick={ask.onClose} data-testid="form-close-yes">
-              {t(CLOSE_WORDS.close)}
-            </Button>
-            <Button onClick={ask.onKeep} data-testid="form-close-keep">
-              {t(CLOSE_WORDS.keep)}
-            </Button>
+            {ask.stay === 'close' ? (
+              <>
+                <Button variant="ghost" onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(CLOSE_WORDS.stay)}
+                </Button>
+                <Button onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" tone="danger" onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+                <Button onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(ask.stay ? CLOSE_WORDS.stay : CLOSE_WORDS.keep)}
+                </Button>
+              </>
+            )}
           </div>
         ) : footer && (
           <div

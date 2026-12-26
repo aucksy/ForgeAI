@@ -2351,6 +2351,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This device now gets the alerts of your gym.': 'Ab is device par aapke gym ke alerts aayenge.',
   'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
     'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'Alerts start again on this device when somebody from your gym signs in here.': 'Aapke gym ka koi is device par sign in karega, toh alerts phir chalu ho jaayenge.',
   'While the admin app is open, this device still makes a sound for new alerts.':
     'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
   '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
@@ -2542,14 +2543,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Pichhla save ab bhi ho sakta hai. Yeh form band karein, phir dobara karne se pehle page dekhein.',
   'Close form': 'Form band karein',
   'Keep typing': 'Likhna jaari rakhein',
+  'Stay here': 'Yahin rahein',
 
   // R-1313: what a branch pays MettleUp (logic/payMettleUp.ts branchPriceLine, ui/BillingOnline.tsx)
-  'This is an extra branch, so it pays half price. Pay for each branch separately.': 'Yeh extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
-  'This is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
-    'Yeh aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is an extra branch, so it pays half price. Pay for each branch separately.': '{branch} extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
+    '{branch} aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
   'The price for one branch. Each extra branch pays half.': 'Yeh ek branch ka price hai. Har extra branch ka price aadha hai.',
   'This is an extra branch, so it pays half price.': 'Yeh extra branch hai, isliye iska price aadha hai.',
   'Pro for life costs the same for every branch.': 'Pro for life ka price har branch ke liye same hai.',
-  'This reference number was already sent. Check the list above. If you have more than one branch, pay for each branch separately.':
-    'Yeh reference number pehle hi bheja ja chuka hai. Upar ki list dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
+  'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.':
+    'Yeh reference number pehle hi bheja ja chuka hai. Upar “Your payments” dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
 };

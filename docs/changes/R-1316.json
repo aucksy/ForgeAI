@@ -1,0 +1,71 @@
+{
+  "id": "R-1316",
+  "title": "A full desk computer keeps the money that the desk takes with no internet",
+  "lane": "full",
+  "family": "D-14: a full browser silently drops data (the protection part of R-947)",
+  "findings": [
+    "desk-full-computer-safe",
+    "FN-L8-panel-auth-data-02",
+    "FN-L8-panel-auth-data-03"
+  ],
+  "approved_by": "Owner, 26 Dec 2026 08:25:20 IST (chat \"Needs you\"): \"Yes for all your recommendations - will test things later\". It answers the R-947 line: switch only this protection on, after one more fix and its tests. The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/full-desk-computer.spec.mjs",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/data/savedCopy.ts",
+    "apps/dashboard/src/crm/ui/offline.tsx",
+    "apps/dashboard/test/crm/offlinePayments.test.ts",
+    "apps/dashboard/test/crm/r947DeviceFull.test.ts",
+    "apps/dashboard/test/crm/r947Off.test.ts",
+    "apps/dashboard/test/crm/r947Protection.test.ts",
+    "docs/changes/R-1316.json",
+    "docs/changes/R-947.json"
+  ],
+  "screens": [
+    "Collect payment",
+    "The bar at the top: Offline"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/design.md; no new screen, the bar names its day"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/review.md: goldfish-critic, 26 Dec 2026, 11 finds, all worked in"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "ff362b5a9"
+  ]
+}
