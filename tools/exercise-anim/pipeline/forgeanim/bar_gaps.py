@@ -342,6 +342,8 @@ def seat_frame(P, part, things, weights):
     for _, role, M, s in things:
         q = box(P, M, s); near = min(near, float(box(W, M, s).min())); r["arm_bench"] = min(r.get("arm_bench", 9.), float(q[arms].min()))
         if role in ("seat", "back"): r["on_" + role] = float(q[body if role == "seat" else part["trunk"]].min())
+        elif role == "chest":   # lies on it face down (26 Dec 2026): chest = the half of the pad toward the head (its own -y), belly = the other half
+            y = ((P - np.asarray(M, float)[:3, 3]) @ np.asarray(M, float)[:3, :3])[:, 1]; r["on_chest"], r["on_belly"] = (float(q[part["trunk"] & h].min()) for h in (y < 0, y >= 0)); r["head_pad"] = float(q[part["head"]].min()); r["leg_pad"] = float(q[part["leg"]].min())
         else: far = min(far, float(q[body | part["head"]].min()))
     r["body_frame"], r["weight_bench"] = far, near
     return r
@@ -350,7 +352,7 @@ def seat_frame(P, part, things, weights):
 def seat_checks(rows):
     """limits as for the other seated clips, set before measuring"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4))
-    return [(f"body on the {n}, least / most (m)", two(k), -.012 < mn(k) and mx(k) < .002) for k, n in (("on_seat", "seat"), ("on_back", "back pad")) if k in rows[0]] + \
+    return [(f"body on the {n}, least / most (m)", two(k), -.012 < mn(k) and mx(k) < .002) for k, n in (("on_seat", "seat"), ("on_back", "back pad"), ("on_chest", "pad: chest"), ("on_belly", "pad: belly"), ("leg_pad", "pad: thighs")) if k in rows[0] and (k != "leg_pad" or mn(k) < 0)] + \
            [("body to the bench's frame, nearest (m)", mn("body_frame"), mn("body_frame") > .01), ("dumbbells to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("arms and hands to the bench, nearest (m)", mn("arm_bench"), mn("arm_bench") > .005)]
 
 
@@ -469,7 +471,9 @@ LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10,
 # kind fly = the arms open out to the sides, kick = only the elbow moves, row = to the ribs; lean = trunk from upright (deg); knee = bend (deg); stand = both feet flat on the floor under the body
 BENTS = {"fly_bent": dict(kind="fly", lean=(55, 80), knee=(15, 45), stand=True), "kick_bent": dict(kind="kick", lean=(50, 80), knee=(15, 45), stand=True),
          # sitting on the end of a bench, chest near the knees, the weights below the legs (hang = hand in front of the shoulder joint at the start, minus = behind it, m)
-         "fly_seat": dict(kind="fly", lean=(55, 80), knee=(55, 110), sit=True, hang=(-.22, -.02), leg=.015)}
+         "fly_seat": dict(kind="fly", lean=(55, 80), knee=(55, 110), sit=True, hang=(-.22, -.02), leg=.015),
+         # face down on a sloping bench (part role "chest"), on the toes: along = place of the hand along the trunk at the top (0 hips, 1 neck), out = elbows outside the shoulder joint at most (m)
+         "row_prone": dict(kind="row", lean=(50, 66), knee=(3, 25), prone=True, along=(.30, .62), out=.14), "fly_prone": dict(kind="fly", lean=(50, 66), knee=(3, 25), prone=True)}
 HINGES = ("deadlift", *LIFTS, *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES, *BENTS)
 
 
@@ -588,6 +592,11 @@ def bent_checks(rows, start, end, jump, up, down, move):
         up_ = A["sh_z"] - (A["bar_z"] - A["bar_knee"])
         C += [("chest near the knees, shoulder joint over the knee joint (m)", up_, .05 < up_ < .38), ("weights below the legs at the start, hand under the knee joint (m)", -A["bar_knee"], -A["bar_knee"] > .12), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.080),
               ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
+    if m["kind"] == "row":
+        C += [("arms long at the start, elbow bend (deg)", at("bend_", A), within(at("bend_", A), 5, 22)), ("arms hang straight down at the start, hand in front of the shoulder joint (m)", at("hand_fwd_", A), within(at("hand_fwd_", A), -.08, .10)), ("way of the weights (m)", Z["bar_z"] - A["bar_z"], Z["bar_z"] - A["bar_z"] > .25),
+              ("hand at the ribs at the top, along the trunk, 0 = hips, 1 = neck", Z["bar_along"], m["along"][0] < Z["bar_along"] < m["along"][1]), ("weight close to the trunk at the top (m)", Z["bar_trunk"], Z["bar_trunk"] < .06), ("elbows go back past the trunk's middle line (m)", Z["elbow_back"], Z["elbow_back"] > .06), ("elbows close to the body, outside the shoulder at most (m)", max(every("el_out_")), max(every("el_out_")) < m["out"])]
+    if m.get("prone"):
+        C += [("head to the pad, nearest (m)", mn("head_pad"), mn("head_pad") > .01), ("on the toes: skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002), ("heels up (m)", mn("heel"), mn("heel") > .04), ("knees well over the floor, joint (m)", mn("bar_z") - mn("bar_knee"), mn("bar_z") - mn("bar_knee") > .2)]
     if m.get("stand"):
         C += [("shoulders over the feet or a little in front, joint in front of the middle of the foot (m)", A["sh_front"] - A["bar_foot"], -.02 < A["sh_front"] - A["bar_foot"] < .25), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.050),
               ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]

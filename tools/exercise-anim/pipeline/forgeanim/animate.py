@@ -1504,6 +1504,8 @@ class Clip:
             fk_bones += [f"{b}.{s}" for b in self.LEG_BONES for s in R.SIDES]
         if "back" in self.spec.get("hinge", {}):   # a split stance: the back foot's toes
             fk_bones += [f"toe{i}-1.{s}" for s in ("RL" if "front" in self.spec["hinge"] else "R") for i in range(1, 6)]
+        elif "toes" in self.spec.get("defaults", {}):   # stands on the toes and keeps still (26 Dec 2026, face down on a bench)
+            fk_bones += [f"toe{i}-1.{s}" for s in R.SIDES for i in range(1, 6)]
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]
             fk_bones += girdle_bones
