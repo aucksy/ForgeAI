@@ -5,7 +5,7 @@
   "tier1": 7857,
   "entities_read": 97,
   "entities_written": 93,
-  "shared_files": 438
+  "shared_files": 439
 },
 "readers_of": {
   "E-ai-limits": ["J-F-hq-114-01","J-F-hq-114-02","J-F-hq-114-03","J-F-hq-114-04","J-F-hq-114-g-hq-admin-t11-twopanels","J-F-hq-114-g-hq-admin-t4-many","J-F-hq-114-g-hq-admin-t4-zero","J-F-hq-114-g-hq-admin-t5-midnight","J-F-hq-114-g-hq-admin-t5-month1","J-F-hq-114-g-hq-admin-t7-doubletap","J-F-hq-114-g-hq-admin-t7-offline","J-F-hq-114-g-hq-admin-t9-390","J-F-hq-114-g-hq-admin-t9-laptop","J-F-panel-1111-01","J-F-panel-1111-03","J-F-panel-1111-g-owner-t10-midway","J-F-panel-1111-g-owner-t10-olddata","J-F-panel-1111-g-owner-t11-twopanels","J-F-panel-1111-g-owner-t4-emoji","J-F-panel-1111-g-owner-t4-hinglish","J-F-panel-1111-g-owner-t4-long","J-F-panel-1111-g-owner-t4-many","J-F-panel-1111-g-owner-t4-one","J-F-panel-1111-g-owner-t4-partpaid","J-F-panel-1111-g-owner-t4-planedge","J-F-panel-1111-g-owner-t4-zero","J-F-panel-1111-g-owner-t4-zeroprice","J-F-panel-1111-g-owner-t5-endstoday","J-F-panel-1111-g-owner-t5-joinedtoday","J-F-panel-1111-g-owner-t5-midnight","J-F-panel-1111-g-owner-t5-zone","J-F-panel-1111-g-owner-t7-back","J-F-panel-1111-g-owner-t7-closed","J-F-panel-1111-g-owner-t7-doubletap","J-F-panel-1111-g-owner-t7-offline","J-F-panel-1111-g-owner-t7-twostaff","J-F-panel-1111-g-owner-t8-language","J-F-panel-1111-g-owner-t8-theme","J-F-panel-1111-g-owner-t9-360","J-F-panel-1111-g-owner-t9-bigfont","J-F-panel-1111-g-owner-t9-laptop","J-F-panel-222-01","J-F-panel-222-02","J-F-panel-222-03","J-F-panel-222-05","J-F-panel-222-g-owner-t4-hinglish","J-F-panel-222-g-owner-t4-long","J-F-panel-222-g-owner-t4-many","J-F-panel-222-g-owner-t5-midnight","J-F-panel-222-g-owner-t7-back","J-F-panel-222-g-owner-t7-offline","J-F-panel-222-g-owner-t8-language","J-F-panel-222-g-owner-t9-360","J-F-panel-519-01","J-F-panel-519-g-owner-t10-midway","J-F-panel-519-g-owner-t10-olddata","J-F-panel-519-g-owner-t11-apppanel","J-F-panel-519-g-owner-t11-twopanels","J-F-panel-519-g-owner-t4-emoji","J-F-panel-519-g-owner-t4-hinglish","J-F-panel-519-g-owner-t4-long","J-F-panel-519-g-owner-t4-many","J-F-panel-519-g-owner-t4-one","J-F-panel-519-g-owner-t4-partpaid","J-F-panel-519-g-owner-t4-planedge","J-F-panel-519-g-owner-t4-zero","J-F-panel-519-g-owner-t4-zeroprice","J-F-panel-519-g-owner-t5-endstoday","J-F-panel-519-g-owner-t5-joinedtoday","J-F-panel-519-g-owner-t5-midnight","J-F-panel-519-g-owner-t5-zone","J-F-panel-519-g-owner-t7-back","J-F-panel-519-g-owner-t7-closed","J-F-panel-519-g-owner-t7-doubletap","J-F-panel-519-g-owner-t7-offline","J-F-panel-519-g-owner-t7-twostaff","J-F-panel-519-g-owner-t8-language","J-F-panel-519-g-owner-t9-360","J-F-panel-519-g-owner-t9-390","J-F-panel-519-g-owner-t9-dark","J-F-panel-519-g-owner-t9-laptop","J-F-panel-519-g-owner-t9-light","J-F-panel-600-07","J-F-server-202-01","J-F-server-202-03","J-F-server-202-g-hq-admin-t10-olddata","J-F-server-202-g-hq-admin-t11-twopanels","J-F-server-202-g-hq-admin-t4-long","J-F-server-202-g-hq-admin-t4-many","J-F-server-202-g-hq-admin-t4-zero","J-F-server-202-g-hq-admin-t5-midnight","J-F-server-202-g-hq-admin-t5-month1","J-F-server-202-g-hq-admin-t7-offline","J-F-server-202-g-hq-admin-t9-360","J-F-server-202-g-hq-admin-t9-laptop","J-F-server-203-01","J-F-server-203-02","J-F-server-203-g-hq-admin-t10-olddata","J-F-server-203-g-hq-admin-t11-twopanels","J-F-server-203-g-hq-admin-t4-long","J-F-server-203-g-hq-admin-t4-zero","J-F-server-203-g-hq-admin-t5-midnight","J-F-server-203-g-hq-admin-t5-month1","J-F-server-203-g-hq-admin-t7-offline","J-F-server-203-g-hq-admin-t9-360","J-F-server-203-g-hq-admin-t9-laptop","J-F-server-224-02","J-F-web-123-01","J-F-web-123-02","J-F-web-123-03","J-F-web-123-04","J-F-web-123-05","J-F-web-123-06","J-F-web-123-07","J-F-web-123-08","J-F-web-123-g-owner-t11-twopanels","J-F-web-123-g-owner-t4-hinglish","J-F-web-123-g-owner-t4-long","J-F-web-123-g-owner-t4-many","J-F-web-123-g-owner-t5-midnight","J-F-web-123-g-owner-t7-doubletap","J-F-web-123-g-owner-t7-offline","J-F-web-123-g-owner-t9-360","J-F-web-123-g-owner-t9-laptop","J-F-web-123-g-staff-t9-360"],
@@ -404,6 +404,7 @@
   "apps/mobile/src/shop/gymActions.ts": ["F-phone-303","F-phone-304","F-phone-308","F-phone-310","F-phone-312","F-phone-323"],
   "apps/mobile/src/shop/gymApi.ts": ["F-phone-400","F-phone-401","F-phone-402","F-phone-403","F-phone-404","F-phone-406","F-phone-407","F-phone-408","F-phone-409","F-phone-410","F-phone-411","F-phone-412","F-phone-413","F-phone-415","F-phone-416","F-phone-417","F-phone-418","F-phone-419","F-phone-420","F-phone-421","F-phone-422","F-phone-423","F-phone-424","F-phone-426","F-phone-427","F-phone-428","F-phone-429","F-phone-433","F-phone-938","F-phone-939"],
   "apps/mobile/src/shop/gymFresh.ts": ["F-phone-527","F-phone-gym-change-in-time"],
+  "apps/mobile/src/shop/gymLinkOwed.ts": ["F-phone-1604","F-phone-332"],
   "apps/mobile/src/shop/gymMessages.ts": ["F-phone-423","F-phone-424"],
   "apps/mobile/src/shop/gymPlans.ts": ["F-phone-412","F-phone-930"],
   "apps/mobile/src/shop/gymTalk.ts": ["F-phone-424","F-phone-425"],
@@ -994,7 +995,7 @@
   "F-phone-1531": ["apps/mobile/src/cloud/address.ts"],
   "F-phone-1600": ["apps/mobile/src/onboarding/components/WelcomeScreen.tsx","apps/mobile/src/onboarding/welcomeStart.ts"],
   "F-phone-1602": ["apps/mobile/src/onboarding/components/WelcomeScreen.tsx","apps/mobile/src/onboarding/db/dataActions.ts"],
-  "F-phone-1604": ["apps/mobile/src/onboarding/phoneSignInApi.ts"],
+  "F-phone-1604": ["apps/mobile/src/onboarding/phoneSignInApi.ts","apps/mobile/src/shop/gymLinkOwed.ts"],
   "F-phone-1605": ["apps/mobile/src/onboarding/phoneSignInApi.ts"],
   "F-phone-1606": ["apps/mobile/src/onboarding/welcomeStart.ts"],
   "F-phone-1608": ["apps/mobile/src/onboarding/components/WelcomeScreen.tsx","apps/mobile/src/onboarding/db/dataActions.ts","apps/mobile/src/onboarding/store/onboardingStore.ts"],
@@ -1079,7 +1080,7 @@
   "F-phone-329": ["apps/mobile/src/shop/MateProfileScreen.tsx"],
   "F-phone-330": ["apps/mobile/src/shop/ShopScreen.tsx"],
   "F-phone-331": ["apps/mobile/src/shop/GymIconOffer.tsx"],
-  "F-phone-332": ["apps/mobile/src/shop/ShopScreen.tsx","apps/mobile/src/shop/findGym.ts","apps/mobile/src/shop/findGymApi.ts"],
+  "F-phone-332": ["apps/mobile/src/shop/ShopScreen.tsx","apps/mobile/src/shop/findGym.ts","apps/mobile/src/shop/findGymApi.ts","apps/mobile/src/shop/gymLinkOwed.ts"],
   "F-phone-333": ["apps/mobile/src/shop/findGym.ts","apps/mobile/src/shop/findGymApi.ts"],
   "F-phone-334": ["apps/mobile/src/shop/ShopScreen.tsx"],
   "F-phone-400": ["apps/mobile/src/shop/gymApi.ts","apps/mobile/src/shop/pendingInvite.ts"],
