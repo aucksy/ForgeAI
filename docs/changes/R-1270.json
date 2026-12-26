@@ -87,7 +87,8 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes"
+   "evidence": "openspec/changes/erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes",
+   "feel_findings": []
   },
   "G6_proven": {
    "done": true,
