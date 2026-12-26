@@ -26,6 +26,7 @@ import {
   sheet,
   SIGN_IN_CODE,
   signIn,
+  startDemo,
   startOnlineGym,
   typeSignIn,
   wait,
@@ -107,6 +108,16 @@ async function signOut(page) {
 async function readReply(reply) {
   await see(reply);
   await reply.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+}
+
+/** A gym with no person signed in: a reply gives the bell no dot of a reply, and no line when it is open. */
+async function bellSaysNothingOfReply(page) {
+  await expect(replyDot(page)).toHaveCount(0);
+  await bellOf(page).tap();
+  await see(panelOf(page));
+  await expect(panelOf(page).getByText('The MettleUp team replied to your question')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(panelOf(page)).toHaveCount(0);
 }
 
 /** The bell has no dot, no number and no line about a reply. */
@@ -443,4 +454,22 @@ test('R-1320 gym without sign-in: the list stays in this browser', async ({ page
   await see(page.getByTestId('team-reply').filter({ hasText: REPLY }));
   expect(box.asked, 'no list of a person is asked for').toBe(0);
   expect(box.sent[0].gym, 'and no gym code goes with the question').toBeUndefined();
+  await openToday(page);
+  await bellSaysNothingOfReply(page);
+});
+
+test('R-1320 the demo gym: the list stays in this browser, and the bell says nothing of a reply', async ({ page }) => {
+  const server = await openApp(page);
+  const box = installHelpBox(server);
+  await box.attach(page.context());
+  await startDemo(page);
+  await go(page, '/feedback');
+  await ask(page, OWNERS);
+  box.reply(OWNERS, REPLY);
+  await openToday(page);
+  await go(page, '/feedback');
+  await see(page.getByTestId('team-reply').filter({ hasText: REPLY }));
+  expect(box.asked, 'no list of a person is asked for').toBe(0);
+  await openToday(page);
+  await bellSaysNothingOfReply(page);
 });

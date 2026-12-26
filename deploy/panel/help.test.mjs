@@ -503,6 +503,20 @@ test('R-1320 another person, another branch, the other app and a crash: not in t
   assert.equal(senders.size, 4, 'each person and each branch has its own number');
 });
 
+test('still works: R-1320: "Delete our gym" arrives in HQ, and only the owner who sent it sees it under "Your questions"', async () => {
+  const e = mineEnv();
+  const owner = await senderOf(e, 'owner-key-000000000001');
+  const text = 'DELETE REQUEST: gym "Test Fitness", code TEST01, asked by the owner.';
+  const res = await handleHelp(post('/api/help', { source: 'admin', text, screen: 'settings/delete-request', sender: owner }), e, DAY, { fetchImpl: fakeClaude('x').fetchImpl });
+  assert.equal(res.status, 201);
+  const row = lastRow(e);
+  assert.deepEqual([row.screen, row.text, row.status], ['settings/delete-request', text, 'new'], 'HQ reads this row');
+  assert.deepEqual((await mine(e, 'owner-key-000000000001')).items.map((i) => i.text), [text]);
+  for (const key of ['staff-key-000000000001', 'branch-key-00000000001', 'old-owner-key-00000001']) {
+    assert.deepEqual((await mine(e, key)).items, [], key);
+  }
+});
+
 test('R-1320 a staff record gets another phone number: the old questions do not show', async () => {
   const e = mineEnv();
   await asked(e, { sender: await senderOf(e, 'staff-key-000000000001') });

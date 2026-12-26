@@ -34,7 +34,7 @@ const QUESTION = {
 };
 
 /** HQ with a pretend Worker. `next`: path -> the answers of its POSTs, one after the other. Returns what was posted. */
-async function openHq(page, hash, next) {
+async function openHq(page, hash, next, rows = [QUESTION]) {
   const posted = [];
   await page.route(`${HQ}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -48,7 +48,7 @@ async function openHq(page, hash, next) {
         }
       } else if (url.pathname === '/api/me') answer = [200, { email: 'hq@test.example' }];
       else if (url.pathname === '/api/needs') answer = [200, { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null }];
-      else if (url.pathname === '/api/feedback') answer = [200, { rows: [QUESTION] }];
+      else if (url.pathname === '/api/feedback') answer = [200, { rows }];
       else if (url.pathname === '/api/english') answer = [200, { keyOn: false, month: null }];
       else if (url.pathname === '/api/gyms') answer = [200, { gyms: [GYM], groups: [] }];
       else if (url.pathname === '/api/gym') {
@@ -127,6 +127,16 @@ test('R-1249 HQ: the phone took no pop-up because the app is gone: the card says
   await expect(card.locator('.reply-sent .quote')).toHaveText(REPLY);
   await expect(card.getByText(WILL_POP)).toHaveCount(0);
   await shot(page, '03-app-gone');
+});
+
+test('R-1320 HQ: a question from a signed-in gym shows the code of the gym; a question of the member app shows none', async ({ page }) => {
+  const asked = { ...QUESTION, id: 8, source: 'admin', app: '', gym: 'TEST01', text: 'How do I change the fees of my gym?', can_push: 0 };
+  await openHq(page, 'feedback', {}, [asked, QUESTION]);
+  const card = (text) => page.locator('.card').filter({ hasText: text });
+  await see(card(asked.text).getByText('Admin app · gym TEST01', { exact: false }));
+  await see(card(QUESTION.text).getByText('Member app 1.40.0', { exact: false }));
+  await expect(card(QUESTION.text).getByText('gym TEST01', { exact: false })).toHaveCount(0);
+  await shot(page, '05-code-of-the-gym');
 });
 
 test('R-1249 HQ: the database fails on an AI limit: an error in words and no "Saved"; the next try is saved', async ({ page }) => {
