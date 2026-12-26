@@ -10,6 +10,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Workout$"
     timeout: 20000
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # A link sent while the app starts is dropped (F198 lesson): wait for the tabs first.

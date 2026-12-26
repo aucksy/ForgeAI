@@ -214,6 +214,11 @@ appId: com.mettleup.app
     timeout: 30000
 - takeScreenshot: rel-r336-06-up-to-date
 - assertNotVisible: "A new MettleUp is here"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 # Negative: up to date, a fresh launch shows neither the screen nor the line.
 - stopApp
 - launchApp

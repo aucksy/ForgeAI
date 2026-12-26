@@ -510,6 +510,34 @@ class CentreHurry(unittest.TestCase):
         self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
 
 
+_VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible: "^Get stronger every week$"\n'
+_PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
+
+
+class SaveHurry(unittest.TestCase):
+    """TF-442: the app was closed 0.3 s after a link that saves two video links, so the first page had no video row."""
+
+    def found(self, body):
+        return F.save_hurries(F.parse(HEAD + body), (HEAD + body).splitlines(), "f.yaml")
+
+    def test_the_real_restart_of_tf_442_fails(self):
+        self.assertEqual(len(self.found(_VIDEOS + "- launchApp:\n    stopApp: true\n")), 1)
+
+    def test_a_pause_of_5_s_passes_and_3_s_does_not(self):
+        self.assertEqual(self.found(_VIDEOS + _PAUSE + "- stopApp\n"), [])
+        self.assertEqual(len(self.found(_VIDEOS + _PAUSE.replace("5000", "3000") + "- stopApp\n")), 1)
+
+    def test_a_link_that_only_lives_in_memory_or_a_tap_between_passes(self):
+        self.assertEqual(self.found('- openLink: "mettleup://qa-plan?find=off"\n- stopApp\n'), [])
+        self.assertEqual(self.found(_VIDEOS + '- tapOn: "Next"\n- stopApp\n'), [])
+
+    def test_the_answer_of_the_desk_is_saved_too(self):
+        self.assertEqual(len(self.found('- openLink: "mettleup://qa-plan?find=off&deskNext=gone"\n- stopApp\n')), 1)
+
+    def test_a_reason_above_the_link_passes(self):
+        self.assertEqual(self.found("# saved-by: the page of the link shows the saved gym\n" + _VIDEOS + "- stopApp\n"), [])
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

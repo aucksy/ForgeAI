@@ -38,6 +38,11 @@ appId: com.mettleup.app
     timeout: 3000
 # hold=1 only saves the answer: this start asks nothing, so no gym shows.
 - assertNotVisible: "^Sign in to join .*"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the sign-in button sits at the bottom of the first screen, also while Play is asked (nothing waits for Play)
@@ -94,6 +99,11 @@ appId: com.mettleup.app
     timeout: 3000
 # hold=1 only saves the answer: this start asks nothing, so no gym shows.
 - assertNotVisible: "^Sign in to join .*"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the title at the top of the sign-in screen
@@ -139,6 +149,11 @@ appId: com.mettleup.app
     timeout: 3000
 # hold=1 only saves the answer: this start asks nothing, so no gym shows.
 - assertNotVisible: "^Sign in to join .*"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the title at the top of the sign-in screen
@@ -178,6 +193,11 @@ appId: com.mettleup.app
     timeout: 3000
 # hold=1 only saves the answer: this start asks nothing, so no gym shows.
 - assertNotVisible: "^Sign in to join .*"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered

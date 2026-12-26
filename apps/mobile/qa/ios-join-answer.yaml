@@ -303,6 +303,11 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "verify-membership-asked"
 - takeScreenshot: ios-r1131c-10-poster-ends-at-check-in
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 # ================================================================ 5. Phone 2: the set-up app
 - launchApp:
     clearState: true
@@ -553,6 +558,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^You're already in ${TGYM}[.]$"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - openLink: "mettleup://j/${CODE}"
 - runFlow:
@@ -583,6 +593,11 @@ appId: com.mettleup.app
       id: "verify-membership-asked"
     timeout: 20000
 - pressKey: Home
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - openLink: "mettleup://j/${CODE}"
 - runFlow:
@@ -613,6 +628,11 @@ appId: com.mettleup.app
       id: "verify-membership-asked"
     timeout: 20000
 - pressKey: Home
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the tab bar is pinned at the bottom of every tab
@@ -733,6 +753,11 @@ appId: com.mettleup.app
       id: "verify-membership-asked"
     timeout: 20000
 - pressKey: Home
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - launchApp
 # in-view: the tab bar is pinned at the bottom of every tab
@@ -796,6 +821,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^You're already in ${TGYM}[.]$"
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - openLink: "mettleup://j/${CODE}"
 - runFlow:
@@ -824,6 +854,11 @@ appId: com.mettleup.app
       id: "verify-membership-asked"
     timeout: 20000
 - pressKey: Home
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - stopApp
 - openLink: "mettleup://j/${CODE}"
 - runFlow:

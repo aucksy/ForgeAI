@@ -64,6 +64,12 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    the line was in full view. Give it 40 s (it costs nothing when the line is found), or look with
                    sub-see.yaml when the middle does not matter. No waiver.
 
+  save-hurry       (R-1334, TF-442, run 51852247207) a QA link that SAVES something (mettleup://qa-videos, qa-referrer,
+                   qa-draft, qa-backup, qa-update, qa-plan with desk= or deskNext=), then a restart, with less than 5 s
+                   of optional waits and no tap between them. Nothing on the screen says that the save is done, so a
+                   slow machine closes the app first. Put a pause of 5 s before the restart, or say what on the screen
+                   proves the save in '# saved-by: <reason>' right above the link.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -1037,6 +1043,33 @@ def centre_hurries(cmds, file):
     return out
 
 
+# ------------------------------------------------------------------ save-hurry
+
+SAVING_LINK = re.compile(r"^(?:mettleup|forgeai):///?qa-(?:videos|referrer|draft|backup|update)\b|^(?:mettleup|forgeai):///?qa-plan\?(?:.*&)?desk(?:Next)?=")
+SAVE_MS = 5000
+
+
+def save_hurries(cmds, lines, file):
+    out = []
+    for i, c in enumerate(cmds):
+        if not SAVING_LINK.search(link_of(c) or "") or waived(lines, c.line, "saved-by"):
+            continue
+        ms = 0
+        for d in cmds[i + 1:]:
+            if restart(d):
+                if ms < SAVE_MS:
+                    out.append(f"{file}:{c.line}: save-hurry: the link saves something and the app is closed at line "
+                               f"{d.line} with {ms} ms of pause; a slow machine closes it before the save. Put a pause "
+                               f"of {SAVE_MS} ms before the restart, or '# saved-by: <what on the screen proves it>'")
+                break
+            if d.name == "openLink":
+                break
+            if d.name in ("tapOn", "inputText") and not (isinstance(d.val, dict) and d.val.get("optional") is True):
+                break  # the flow uses the app: seconds pass, and the page came from the answer
+            ms += _optional_wait_ms(d)
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1050,6 +1083,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
     out += centre_hurries(cmds, file)
+    out += save_hurries(cmds, lines, file)
     return out
 
 
@@ -1083,7 +1117,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry)")
     return 0
 
 
