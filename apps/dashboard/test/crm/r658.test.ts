@@ -80,6 +80,8 @@ describe('the online join page (join-online.html) has the same phases', () => {
     expect(page).toContain("var hideNow = ph === 'checking' && !onComputer();");
     expect(page).toContain("show('wa-open', !hideNow);");
     expect(page).toContain("show('wa-how', !hideNow);");
+    // R-1328: with no internet a phone shows the words and no button that asks to send again.
+    expect(page).toContain('if (noNet && !onComputer()) hideNow = true;');
     // "Verify with WhatsApp" would start a new code: hidden while checking.
     expect(page).toContain("show('verify', !hideNow);");
     expect(page).toContain("'(min-width:720px) and (hover:hover) and (pointer:fine)'");

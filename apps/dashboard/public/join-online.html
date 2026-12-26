@@ -56,7 +56,7 @@
   .pill { min-height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
   .logo { width:80px; height:80px; border-radius:20px; background:var(--surface); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:4px auto 12px; }
   .logo img { max-width:68px; max-height:68px; object-fit:contain; }
-  .logo span { font-size:36px; font-weight:800; color:var(--accent); }
+  .logo span { font-size:36px; font-weight:800; color:var(--link); }
   h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 6px; text-wrap:balance; overflow-wrap:anywhere; }
   .sub { color:var(--ink2); font-size:16px; line-height:1.45; text-align:center; margin:0 0 4px; }
   .steps { display:flex; gap:6px; margin:18px 0 4px; }
@@ -130,7 +130,7 @@
   .trap { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }
   .names { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
   @media (max-width:340px) { .names { grid-template-columns:1fr; } }
-  .badge { display:inline-block; font-size:13px; font-weight:800; color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:2px 10px; margin-bottom:8px; }
+  .badge { display:inline-block; font-size:13px; font-weight:800; color:var(--link); border:1px solid var(--link); border-radius:999px; padding:2px 10px; margin-bottom:8px; }
   .face { display:flex; justify-content:center; margin:8px 0 12px; }
   .face img { width:128px; height:128px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
   .gapb { height:10px; }
@@ -381,7 +381,8 @@
       waChecking: 'Verifying your number… This takes a few seconds.',
       waStillChecking: 'Still waiting for your WhatsApp message…',
       waNoNetTitle: 'Your phone has no internet right now',
-      waNoNetBody: 'When the internet is back, this page looks for your message by itself. You do not need to send it again.',
+      waNoNetTitleComputer: 'This computer has no internet right now',
+      waNoNetBody: 'When the internet is back, this page looks for your message by itself. If you sent the message, you do not need to send it again.',
       waSlowTitle: 'We have not got your message yet',
       waSlowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
       waSlowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
@@ -429,6 +430,7 @@
       TOO_MANY: 'Too many sign-ups were sent today. Please try again tomorrow, or join at the gym desk.',
       NOT_READY: 'Online sign-up is not ready yet. Please join at the gym desk.',
       TRY_AGAIN: 'Could not send. Check your internet and try again.',
+      START_AGAIN: 'That did not work. Check your internet and try again.',
       // R-946 (owner-approved 9 Dec 2026; English only, the Hindi page falls back to it): the first try is still running.
       STILL_SAVING: 'Still saving. Wait a moment, then check before sending again.',
       // R-946 G5 feel review (10 Dec 2026): no answer came back, so the join may have reached the gym; sending again is
@@ -489,13 +491,14 @@
       waHow: 'नीचे बटन दबाएँ। WhatsApp में मैसेज तैयार मिलेगा। Send दबाएँ, फिर इस पेज पर वापस आएँ।',
       waOpen: 'WhatsApp खोलें', waOpenAgain: 'WhatsApp फिर से खोलें',
       waManual: 'या WhatsApp पर {num} को "{text}" भेजें।',
-      waComputer: 'जिस फ़ोन में इस नंबर का WhatsApp है, उससे यह QR कोड स्कैन करें। WhatsApp में MettleUp को भेजने के लिए मैसेज तैयार मिलेगा। मैसेज भेजें, और आपका नंबर जाँच लिया जाएगा।',
+      waComputer: 'जिस फ़ोन में इस नंबर का WhatsApp है, उससे यह QR कोड स्कैन करें। WhatsApp में MettleUp को भेजने के लिए मैसेज तैयार मिलेगा। मैसेज भेजें, और आपका नंबर वेरिफ़ाई हो जाएगा।',
       waQrLabel: 'QR कोड, जो मैसेज के साथ WhatsApp खोलता है',
       waWaiting: 'आपके WhatsApp मैसेज का इंतज़ार है…',
       waChecking: 'आपका नंबर वेरिफ़ाई हो रहा है… इसमें बस कुछ सेकंड लगते हैं।',
       waStillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
       waNoNetTitle: 'आपके फ़ोन पर अभी इंटरनेट नहीं है',
-      waNoNetBody: 'इंटरनेट वापस आते ही यह पेज आपका मैसेज अपने आप देख लेगा। मैसेज फिर से भेजने की ज़रूरत नहीं है।',
+      waNoNetTitleComputer: 'इस कंप्यूटर पर अभी इंटरनेट नहीं है',
+      waNoNetBody: 'इंटरनेट वापस आते ही यह पेज अपने आप देखेगा कि आपका मैसेज मिला या नहीं। अगर आपने मैसेज भेज दिया है, तो फिर से भेजने की ज़रूरत नहीं है।',
       waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
       waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
       waSlowBodyComputer: 'अपने फ़ोन के WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो कोड फिर से स्कैन करें और Send दबाएँ।',
@@ -543,9 +546,10 @@
       TOO_MANY: 'आज बहुत सारे फ़ॉर्म भेजे जा चुके हैं। कल फिर कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       NOT_READY: 'ऑनलाइन जॉइनिंग अभी तैयार नहीं है। कृपया जिम के काउंटर पर जॉइन करें।',
       TRY_AGAIN: 'भेजा नहीं जा सका। इंटरनेट चेक करके फिर कोशिश करें।',
+      START_AGAIN: 'यह नहीं हो पाया। इंटरनेट चेक करके फिर कोशिश करें।',
       STILL_SAVING: 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।',
       NOT_CONFIRMED: 'पक्का नहीं हो पाया कि यह भेजा गया या नहीं। फिर से कोशिश करें।',
-      PROOF_AGAIN: 'आपका वेरिफ़िकेशन पुराना हो गया है। कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें।',
+      PROOF_AGAIN: 'आपके वेरिफ़िकेशन का समय खत्म हो गया है। कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें।',
       PLAN_CHANGED: 'जिम ने अपने प्लान बदले हैं। कृपया फिर से प्लान चुनें।',
       pageTitle: '{gym} के मेंबर बनें',
       backToPage: '{gym} के पेज पर वापस जाएँ',
@@ -877,8 +881,11 @@
       // (under the box) replaces the waiting line.
       var ph = waPhase();
       var hideNow = ph === 'checking' && !onComputer();
-      show('verify', !hideNow);
+      // R-1328: with no internet the page says "you do not need to send it again", so nothing below asks for it.
+      var noNet = ph === 'slow' && navigator.onLine === false;
       show('wa-how', !hideNow);
+      if (noNet && !onComputer()) hideNow = true;
+      show('verify', !hideNow);
       show('wa-open', !hideNow);
       show('wa-manual', !hideNow);
       show('wa-wait', S.waState === 'waiting');
@@ -889,8 +896,7 @@
         var title = document.createElement('strong');
         title.style.display = 'block';
         // R-1328: a phone with no internet cannot know if the message came, so it never says "not got yet".
-        var noNet = navigator.onLine === false;
-        title.textContent = t(noNet ? 'waNoNetTitle' : 'waSlowTitle');
+        title.textContent = t(!noNet ? 'waSlowTitle' : onComputer() ? 'waNoNetTitleComputer' : 'waNoNetTitle');
         how.appendChild(title);
         how.appendChild(document.createTextNode(t(noNet ? 'waNoNetBody' : onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')));
       } else how.textContent = t('waHow');
@@ -1205,9 +1211,16 @@
       })
       .catch(function () { /* quiet: the next tick asks again (or the 5 seconds end); a phone coming back from WhatsApp is often offline for a moment */ });
   }
-  // R-1328: the internet goes or comes back while we wait: the words say so at once, and the page asks at once.
+  // R-1328: the internet goes or comes back while we wait: the words say so at once, and the page asks at once. A message that
+  // was sent with no internet leaves WhatsApp only now, so the slow look first gives it the 20 quiet seconds again. When the
+  // 10 minutes ended with no internet, the page asks one more time (the server keeps a message that came in time for 5 minutes more).
   window.addEventListener('offline', function () { if (timer) drawVerify(); });
-  window.addEventListener('online', function () { if (timer) { drawVerify(); check(); } });
+  window.addEventListener('online', function () {
+    if (timer) {
+      if (waPhase() === 'slow' && document.visibilityState === 'visible') waCameBack(); else drawVerify();
+      check();
+    } else if (S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) check();
+  });
   // Coming back from WhatsApp: ask at once, not at the next tick.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
 
@@ -1240,9 +1253,9 @@
         else if (e === 'TOO_MANY') say('phone-err', 'V_TOO_MANY');
         else if (e === 'BUSY_HERE') say('phone-err', 'V_BUSY_HERE');
         else if (e === 'NOT_AVAILABLE' || a.status === 503 || a.status === 404) say('phone-err', 'V_OFF');
-        else say('phone-err', 'TRY_AGAIN');
+        else say('phone-err', 'START_AGAIN');
       })
-      .catch(function () { say('phone-err', 'TRY_AGAIN'); })
+      .catch(function () { say('phone-err', 'START_AGAIN'); })
       .then(function () { btn.disabled = false; });
   });
 
@@ -1394,7 +1407,9 @@
     lang = lang === 'hi' ? 'en' : 'hi';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: private window, the choice just isn't kept */ }
     drawWords();
-    if (!gym) $('title').textContent = t($('offline').classList.contains('hide') ? 'noneTitle' : 'offlineTitle');
+    // R-1328: the headline of the card that shows; while the page still loads there is none.
+    if (!$('offline').classList.contains('hide')) $('title').textContent = t('offlineTitle');
+    else if (!$('none').classList.contains('hide')) $('title').textContent = t('noneTitle');
   });
 
   // R-950 B5: the app's ticket, swapped once for the verified number, the name and "18 or older". Anything else (an

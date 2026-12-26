@@ -2,7 +2,7 @@
 
 ## Owner summary
 
-Six small repairs on the web pages for a new member. (1) The gym link shows "Become a member" also for a gym that has only a free trial. (2) A gym's web page no longer shows "Become a member" when the gym has nothing to pick. (3) A phone with no internet reads "Your phone has no internet right now", not "We have not got your message yet". (4) After a verification that is too old, the page says why it asks again. (5) An iPhone no longer reads "Get it on Google Play" on mettleup.fit. (6) Green or other dark link words can be read on a dark page, and the headline of a wrong link stands there one time. No new screen. It costs nothing. No question for you.
+Six small repairs on the web pages for a new member. (1) The gym link shows "Become a member" also for a gym that has only a free trial. (2) A gym's web page no longer shows "Become a member" when the gym has nothing to pick (these pages wait behind a switch; nobody sees them yet). (3) A phone with no internet reads "Your phone has no internet right now", not "We have not got your message yet", and nothing asks to send again until the internet is back. (4) After a verification that is too old, the page says why it asks again. (5) An iPhone no longer reads "Get it on Google Play" on mettleup.fit. (6) Green or other dark link words can be read on a dark page, and the headline of a wrong link stands there one time. No new screen. It costs nothing. No question for you.
 
 ### Who sees what
 
@@ -14,12 +14,14 @@ Six small repairs on the web pages for a new member. (1) The gym link shows "Bec
 | Person who joins, verification older than 15 minutes | "Your verification has expired. Please verify your number with WhatsApp again." | verify again |
 | iPhone user on mettleup.fit | only the TestFlight way | get the app with TestFlight |
 | Android user on mettleup.fit | no change | as before |
-| Owner, staff | no change | as before |
+| Owner, staff of a gym with a free trial and no plan | the join link, the poster and the free trial switch (before: hidden) | share the link, switch the trial off |
+| Other owners and staff | no change | as before |
 
 ### Other side
 
 | Action | Who must know | What they see | How told | How fast |
 |---|---|---|---|---|
+| The owner switches the free trial on | a visitor | the join form | the join page itself | within 30 seconds (before: up to 5 minutes) |
 | A visitor cannot join online at a gym with nothing to pick | the owner | nothing new: the panel says already that a plan is needed | - | - |
 
 ## Mentor view

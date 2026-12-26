@@ -58,7 +58,7 @@
   var ua = navigator.userAgent || '';
   var apple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (apple) {
-    all('.note.ios').forEach(function (n) { n.hidden = false; });
+    all('.note.ios, .iphone-only').forEach(function (n) { n.hidden = false; });
     // R-1328: the lines that are only true on an Android phone go away here.
     all('.android-only').forEach(function (n) { n.hidden = true; });
   }

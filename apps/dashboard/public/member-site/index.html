@@ -97,7 +97,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .note{margin-top:14px;font:600 14px/1.45 var(--text);color:var(--ink3);max-width:34em}
 .note.ios{color:var(--gold)}
-.android-only[hidden]{display:none!important}
+.android-only[hidden],.iphone-only[hidden]{display:none!important}
 .note.ios a{display:table;padding:12px 0;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font:700 14px var(--text);color:var(--ink2)}
 .trust span{display:inline-flex;align-items:center;gap:7px}
@@ -419,9 +419,9 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
       <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp जल्द App Store पर आ रहा है। तब तक इसे TestFlight से लें। TestFlight, Apple की फ़्री ऐप है, टेस्ट वर्शन के लिए। &lt;a href=&quot;https://app.mettleup.fit/app&quot;&gt;TestFlight से ऐप लें&lt;/a&gt;">You are on an iPhone. MettleUp is coming to the App Store soon. Until then, get it with TestFlight, Apple’s free app for test versions. <a href="https://app.mettleup.fit/app">Get it with TestFlight</a></p>
     </div>
     <ul class="plat" aria-label="Where MettleUp works" data-hi-label="MettleUp कहाँ चलता है">
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><b data-hi="Android फ़ोन">Android phone</b><span data-hi="Google Play पर।">On Google Play.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span></li>
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-apple"/></svg></span><span><b data-hi="iPhone और Apple Watch">iPhone and Apple Watch</b><span data-hi="हम इन पर काम कर रहे हैं।">We are working on them.</span></span><span class="tag soon" data-hi="जल्द">Coming soon</span></li>
+      <li class="android-only"><span class="pi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><b data-hi="Android फ़ोन">Android phone</b><span data-hi="Google Play पर।">On Google Play.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
+      <li class="android-only"><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span></li>
+      <li><span class="pi"><svg aria-hidden="true"><use href="#i-apple"/></svg></span><span><b data-hi="iPhone और Apple Watch">iPhone and Apple Watch</b><span class="android-only" data-hi="हम इन पर काम कर रहे हैं।">We are working on them.</span><span class="iphone-only" hidden data-hi="App Store का ऐप जल्द आ रहा है। तब तक इसे TestFlight से लें।">The App Store version is coming soon. Until then, use TestFlight.</span></span><span class="tag soon" data-hi="जल्द">Coming soon</span></li>
     </ul>
   </div>
 </section>
@@ -470,7 +470,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 </footer>
 
 <div class="dock" id="dock">
-  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span data-hi="Android फ़ोन के लिए">For Android phones</span></p>
+  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span class="android-only" data-hi="Android फ़ोन के लिए">For Android phones</span></p>
   <a class="btn sm" href="https://app.mettleup.fit/app" data-dl data-hi="ऐप लें">Get the app</a>
 </div>
 

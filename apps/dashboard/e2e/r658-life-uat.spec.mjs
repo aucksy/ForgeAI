@@ -161,12 +161,19 @@ test('L2 offline while checking: no red error, after 20 seconds "no internet" (R
   await page.context().setOffline(true); // what the browser itself says about the internet
   await runClock(page, 11_000);
   await expect(page.locator('#wa-how strong')).toHaveText('Your phone has no internet right now');
-  await expect(page.locator('#wa-how')).toContainText('When the internet is back, this page looks for your message by itself. You do not need to send it again.');
+  await expect(page.locator('#wa-how')).toContainText('When the internet is back, this page looks for your message by itself. If you sent the message, you do not need to send it again.');
+  // Nothing below these words asks to send again.
+  for (const id of ['#wa-open', '#wa-manual', '#verify']) await expect(page.locator(id), id).toBeHidden();
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-4-offline-slow');
-  // The internet is back, and no message yet: the usual words again.
+  // The internet is back: the page asks at once, and gives a message that leaves the phone only now 20 quiet seconds.
+  const before = net.asks;
   await page.context().setOffline(false);
+  await expect.poll(() => net.asks).toBeGreaterThan(before);
+  await expectChecking(page);
+  await runClock(page, 21_000);
   await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
+  await expect(page.locator('#wa-open')).toBeVisible();
   // Back online and the message has arrived: the next ask (every 2.5 s) checks the number.
   net.offline = false;
   net.answer = 'verified';
@@ -176,6 +183,21 @@ test('L2 offline while checking: no red error, after 20 seconds "no internet" (R
   // The slow line stays only inside the hidden box (the box redraws it before it shows again): nobody sees it.
   await expect(page.getByText(EN.slowTitle)).toBeHidden();
   await shot(page, 'phone-5-back-online-checked');
+  expect(net.errors).toEqual([]);
+});
+
+test('L2b (R-1328) the 10 minutes end with no internet: back online the page asks one more time and takes a message that came in time', async ({ page }) => {
+  const net = await startCheck(page);
+  await leaveAndComeBack(page);
+  net.offline = true;
+  await page.context().setOffline(true);
+  await runClock(page, 10 * 60_000 + 8_000);
+  await expect(page.locator('#phone-err')).toHaveText(EN.expired);
+  net.offline = false;
+  net.answer = 'verified';
+  await page.context().setOffline(false);
+  await expect(page.locator('#checked')).toBeVisible();
+  await expect(page.locator('#phone-err')).toBeHidden();
   expect(net.errors).toEqual([]);
 });
 

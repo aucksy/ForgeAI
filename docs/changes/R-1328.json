@@ -18,6 +18,9 @@
     "apps/dashboard/e2e/r658-life-uat.spec.mjs",
     "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
     "apps/dashboard/test/crm/r658.test.ts",
+    "deploy/panel/worker.js",
+    "apps/dashboard/src/crm/shop/selfJoinReady.ts",
+    "apps/dashboard/test/crm/joinTrial.test.ts",
     "docs/changes/R-1328.json",
     "openspec/changes/join-ways-agree"
   ],
@@ -48,8 +51,8 @@
       "evidence": "openspec/changes/join-ways-agree/design.md; no new screen"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh reader of plan and code, 26 Dec 2026: openspec/changes/join-ways-agree/review.md; all finds repaired"
     },
     "G3_tests_first": {
       "done": false,

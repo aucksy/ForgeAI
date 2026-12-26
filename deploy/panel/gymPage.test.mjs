@@ -290,7 +290,7 @@ test('R-1328: a page with no plan: "Become a member" only when the gym server ha
       if (preview instanceof Error) throw preview;
       return preview;
     });
-    const r = await handleGymPageHost(get(url.pathname), env, ctx, url, rpc, { nowMs: THU_EVENING, cache: null });
+    const r = await handleGymPageHost(get(url.pathname), env, ctx, url, rpc, { nowMs: THU_EVENING, cache: null, pickMs: 20 });
     return { button: (await r.text()).includes('Become a member'), asked: calls.filter((c) => c.fn === 'self_join_preview').length };
   };
   const gym = { gymName: 'Example Fitness', closed: false };
@@ -301,6 +301,7 @@ test('R-1328: a page with no plan: "Become a member" only when the gym server ha
   assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [{ id: 'a' }] } }), { button: true, asked: 1 });
   assert.deepEqual(await draw(empty, { status: 500, data: null }), { button: true, asked: 1 }, 'no good answer: as before');
   assert.deepEqual(await draw(empty, new Error('down')), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, new Promise(() => {})), { button: true, asked: 1 }, 'a gym server that hangs does not hang the page');
 }));
 
 test('the question form: sent once checked; NOT_READY before the gym server has it; a daily limit per address', quiet(async () => {

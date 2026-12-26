@@ -282,12 +282,17 @@ test('G6 R-1237: the member website names TestFlight on an iPhone only (R-1325; 
     await expect(notes).toHaveCount(2);
     // R-1328: what is only true on an Android phone is not on an iPhone (the lines, and "Get it on Google Play" with its steps).
     const androidOnly = page.locator('.android-only');
-    await expect(androidOnly).toHaveCount(5);
+    await expect(androidOnly).toHaveCount(9);
     for (const a of await androidOnly.all()) await (phone === 'android' ? expect(a).toBeVisible() : expect(a).toBeHidden());
-    if (phone === 'android') await expect(notes.first()).toBeHidden();
-    else {
+    if (phone === 'android') {
+      await expect(notes.first()).toBeHidden();
+      await expect(page.locator('.iphone-only')).toBeHidden();
+    } else {
+      // Every word that shows, not only the marked parts: nothing sends an iPhone to Google Play.
+      expect(await page.locator('body').innerText()).not.toMatch(/Google Play|For Android phones/);
       for (const [lang, words, link] of [['en', 'Until then, get it with TestFlight, Apple’s free app for test versions.', 'Get it with TestFlight'], ['hi', 'तब तक इसे TestFlight से लें।', 'TestFlight से ऐप लें']]) {
         if (lang === 'hi') await page.locator('#lang').click();
+        await expect(page.locator('.iphone-only')).toContainText('TestFlight');
         for (const n of await notes.all()) {
           await expect(n).toContainText(words);
           // The Worker sends an iPhone from here to TestFlight (deploy/panel/appLink.js), later to the App Store.
