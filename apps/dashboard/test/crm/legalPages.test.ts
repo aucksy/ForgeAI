@@ -161,6 +161,19 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     expect(en).not.toContain('phone checks');
   });
 
+  // R-1265: database file 0202 counts per hour what is saved in a demo gym or a new unknown gym, by internet address (kept 1 day).
+  it('R-1265 the privacy page: the hourly count in a demo gym or a new gym, kept 1 day, in both languages', () => {
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const lines: [string, string[]][] = [
+      [src('privacy.body.html'), ['For a demo gym, or a new gym that we do not know yet: how much is saved', "This includes what a member's app saves to such a gym.", 'the hourly count of what is saved, by internet address</td><td>1 day</td>']],
+      [src('privacy-hi.body.html'), ['डेमो जिम, या ऐसे नए जिम के लिए जिसे हम अभी नहीं जानते', 'जो किसी मेंबर का ऐप ऐसे जिम में सेव करता है', 'इंटरनेट पते के हिसाब से</td><td>1 दिन</td>']],
+    ];
+    for (const [body, words] of lines) for (const w of words) {
+      expect(body, w).toContain(w);
+      expect(page, w).toContain(w);
+    }
+  });
+
   // R-1196: emails to contact@mettleup.fit and a request for a call. No member is asked again: docs/legal/no-tick-needed.json.
   it('R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages', () => {
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
