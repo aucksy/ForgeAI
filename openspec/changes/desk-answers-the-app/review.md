@@ -16,3 +16,14 @@
 | P3 | No test with a real commit | One real save on the test gym after the live step (task 2.2) |
 
 Checked and right: no save of the desk can be lost or stay old for ever; an import stays fast; no new power to link; the reason, the note and the name of the desk person never go out; the other old tests are not touched.
+
+## Second fresh reader, after the rewrite, 26 Dec 2026 (read only)
+
+| No | Find | Answer |
+|---|---|---|
+| P1 | An import saves the people first and the plans later. A stranger with a recycled number was linked to an old member | Repaired: a person of an import lets nobody in by itself. Tests 30people, 30plans |
+| P2 | Two people wait, the desk adds one with a plan: 0147 told both (an older fault). 0167 had the same gap | Repaired in both functions with one shared rule. Tests 12plan, 12planone, 12asked |
+| P3 | An import looked through all plans for each row while any line waited | Repaired: only when the line is of the person of this plan |
+| P3 | A record that is removed within 30 seconds still sent its line | Repaired. Test 30undo |
+| P3 | Two comments said too much | Repaired |
+| Open | The app itself links the second person when they open it, because only one record has the number (0105, `member_relink`) | Not in this change: a row of its own |

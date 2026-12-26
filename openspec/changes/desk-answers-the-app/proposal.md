@@ -42,7 +42,7 @@ Do it. A new member stands at the desk, the desk says "done", and the phone says
 
 - One pop-up for one answer of the desk. A plan that starts now keeps its own "Welcome!" line, also when the panel saves it in the save after the person. A number put right after a request keeps 0167's line and the owner's news.
 - Never the reason, the note or the name of the person at the desk.
-- Two people with one number: only the person whose name fits. When nobody can say who it is, nobody is told. (0147's own pop-up for a person and a plan in ONE save is not changed.)
+- Two people with one number: only the person whose name fits. When nobody can say who it is, nobody is told. The older functions (0147, 0167) get the same rule: they asked only for the number.
 - A pop-up never stops or slows a save of the desk.
 
 ## Root cause
