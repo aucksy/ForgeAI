@@ -9,13 +9,11 @@ appId: com.mettleup.app
 ---
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 3000
-    optional: true
+# TF-402: a question that comes even later is answered by the loop below.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile.*|^Skip$|Get stronger every week"
 - openLink: "forgeai://j/${CODE}"
 # removed-check: the single Open tap is not gone, it moved into the loop below (same tap, retried every 2 s)
 # TF-191 (1b trial 50742145806, group gym): iOS can show "Open in MettleUp?" seconds AFTER openLink. One optional tap
@@ -60,8 +58,9 @@ appId: com.mettleup.app
           text: "^Not now$"
           index: 0
 - openLink: "mettleup://qa-plan?find=off"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile.*|^Verify your gym membership$"
 - waitForAnimationToEnd:
     timeout: 3000

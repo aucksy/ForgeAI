@@ -14,6 +14,11 @@ appId: com.mettleup.app
 # ================================================================ 1. a member of the test gym
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
 # in-view: the title at the top of the first screen of a new phone
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
@@ -21,15 +26,12 @@ appId: com.mettleup.app
 - runFlow: ios-sub-welcome.yaml
 # The join of ios-sub-join-gym.yaml, with this flow's own number in the place of its fixed one.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-# in-view: iOS's own question "Open in MettleUp?", in front of everything
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
 - openLink: "forgeai://j/${CODE}"
 # TF-191: iOS can ask seconds after the link, and the link can take about 40 s to reach the app.
 - repeat:
@@ -62,28 +64,16 @@ appId: com.mettleup.app
 # Waits the gym's opening out and ends on the Workout tab.
 - runFlow: sub-after-join.yaml
 - openLink: "mettleup://qa-plan?find=off"
-# TF-191: iOS can ask seconds after the link.
-# in-view: iOS's own question "Open in MettleUp?", in front of everything
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
 # ================================================================ 2. the gym's plan, and the member's own change
 - openLink: "mettleup://qa-gym-note?step=1"
-# TF-191: iOS can ask seconds after the link.
-# in-view: iOS's own question "Open in MettleUp?", in front of everything
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Profile$"

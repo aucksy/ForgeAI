@@ -9,6 +9,11 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Not now$|^Profile$|^Skip$|Get stronger every week"
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
 - runFlow: ios-sub-not-now.yaml
 # A second try starts from a fresh install, which opens on the welcome, not on the tabs (as in ios-r862-help.yaml).

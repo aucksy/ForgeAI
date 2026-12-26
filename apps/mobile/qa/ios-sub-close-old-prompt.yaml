@@ -1,0 +1,41 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone. TF-402, TF-414: on a slow Mac the question "Open in
+# MettleUp?" of the step before (or of a first try) still stands over the app when the next flow starts, or comes a moment
+# after the start. Call this right after the first launchApp of a flow, before its first strict wait, with WAIT = the words
+# of that wait: it taps "Cancel" whenever the question is up, until the app itself shows (about 100 s), and looks once more
+# for 3 s. It ends as soon as the app is there, and it proves nothing: the flow's own strict wait must follow. A flow that
+# needs a link opens it itself later, so no answer is lost. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- repeat:
+    while:
+      notVisible: "${WAIT}"
+    times: 20
+    commands:
+      # in-view: a box of the iPhone itself, over the app
+      - runFlow:
+          when:
+            visible: "^Open in .MettleUp.\\?$"
+          commands:
+            # in-view: a button of the question in front
+            - tapOn:
+                text: "^Cancel$"
+                optional: true
+      # in-view: a pause of the loop only; the caller's strict wait follows
+      - extendedWaitUntil:
+          visible: "${WAIT}"
+          timeout: 5000
+          optional: true
+# in-view: a box of the iPhone itself, over the app; it can come a moment after the start
+- extendedWaitUntil:
+    visible: "^Open in .MettleUp.\\?$"
+    timeout: 3000
+    optional: true
+# in-view: a box of the iPhone itself, over the app
+- runFlow:
+    when:
+      visible: "^Open in .MettleUp.\\?$"
+    commands:
+      # in-view: a button of the question in front
+      - tapOn:
+          text: "^Cancel$"
+          optional: true
