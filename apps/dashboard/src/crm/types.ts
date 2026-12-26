@@ -236,6 +236,11 @@ export interface Membership extends GymScoped {
    * reminder ("Remind me later": dueSnoozeUntil...), supabase 0126.
    */
   discountReason?: string | null;
+  /**
+   * F314: the id of the member this plan's family discount was given for. Never the name, so none stays behind when that
+   * person is removed; never on a receipt. Absent: no family discount.
+   */
+  familyWith?: string | null;
   /** R-893 G5 (2nd review) B1: listPriceP is the owner's own higher price ("Change price"), not the plan's. */
   ownPrice?: boolean | null;
   dueOn?: DateISO | null;

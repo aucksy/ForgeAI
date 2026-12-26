@@ -104,8 +104,7 @@
   "Gym panel: Settings, card Check-in by location",
   "Gym panel: Visits",
   "Gym panel: a member's page (Check in)",
-  "Gym panel: Messages & offers, Workout offer",
-  "Gym panel: Check workout code"
+  "Gym panel: Messages & offers, Workout offer"
  ],
  "neighbour_screens": [],
  "gates": {
@@ -114,29 +113,48 @@
    "evidence": "openspec/changes/checkin-by-location/proposal.md"
   },
   "G1_design": {
-   "done": false,
-   "evidence": "design.md of the change; the pictures of the build come from this branch"
+   "done": true,
+   "evidence": "openspec/changes/checkin-by-location/design.md; 42 real pictures of the built panel (f221-*.png of the runs 51995607016 and 51999955967), phone 360 x 800 and computer 1280 x 900, dark"
   },
   "G2_goldfish": {
    "done": true,
    "evidence": "Three critic reads (review.md, review-2.md, review-3.md of the change); each find is answered and repaired in the plan, 25 Dec 2026"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "Written so far, not run yet: supabase/tests/0208_checkin_by_location.sql, checkinSpot.test.ts, panelHeaders.test.ts, checkin.test.ts, local.test.ts, offlineDesk.test.ts, claimMatch.test.ts, gymExport.test.ts, workoutOffer.test.ts, attendance.test.ts, demoShowcase.test.ts, hinglish.test.ts, e2e/checkin-spot.spec.mjs"
+   "done": true,
+   "evidence": "supabase/tests/0208_checkin_by_location.sql (148 checks), checkinSpot.test.ts, panelHeaders.test.ts, checkin.test.ts, local.test.ts, offlineDesk.test.ts, gymExport.test.ts, workoutOffer.test.ts, attendance.test.ts, demoShowcase.test.ts, hinglish.test.ts, legalPages.test.ts and e2e/checkin-spot.spec.mjs: the card, the tag and the server calls do not exist on the old code"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Whole run 52004121133 on 0b790e1f8 (27 Dec 2026, 02:31), joined with the next panel and main's tested code: all green: 4,711 panel unit tests, 831 + 573 server tests, 169 database test files, 1,141 browser tests"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Fresh code review on 25 Dec 2026: no P1, 8 points repaired (9d0336daa). The pictures were read on 27 Dec 2026 with the skills impeccable and ui-ux-pro-max: each number fits its label",
+   "feel_findings": [
+    {
+     "screen": "Gym panel: Settings, card Check-in by location",
+     "what": "The line under the two buttons said \"then tap.\" and did not say which button",
+     "status": "fixed",
+     "fix": "it names \"Use this spot\" (54aca2600)"
+    },
+    {
+     "screen": "Gym panel: Settings, card Check-in by location",
+     "what": "The question \"Is this <gym>?\" showed only a map link and did not say what to do",
+     "status": "fixed",
+     "fix": "one line: \"Open the map. If the pin is on your gym, tap 'Yes, save'.\" (54aca2600)"
+    },
+    {
+     "screen": "Gym panel: a member's page (Check in)",
+     "what": "The page leaves \"Check in\" open for a member who came in by location, and does not say so",
+     "status": "not_a_problem",
+     "why": "the Visits page, where the desk works, says \"In by location\"; a tap makes no second visit, the one visit becomes the desk's"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/checkin-by-location/verify-panel.md, a fresh helper on 27 Dec 2026: 35 of 37 cases of the gym panel and the server PASS; 1 is the app's part, 1 can only be seen after the deploy (the desk camera). The app's own cases are in the card of the app"
   },
   "G7_delivered": {
    "done": false,

@@ -15,7 +15,8 @@ const MAX_WORDS = 120;
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
 // Raised 46,500 -> 47,000 (R-1208, 25 Dec 2026): check-in by location needs its own article, about 130 words. It is held back,
 // so a question costs the same as before until its release.
-const MAX_TOTAL_CHARS = 47000;
+// Raised 47,000 -> 47,700 (R-1209, 27 Dec 2026): the family discount is a new thing on Plans and has its own article.
+const MAX_TOTAL_CHARS = 47700;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
