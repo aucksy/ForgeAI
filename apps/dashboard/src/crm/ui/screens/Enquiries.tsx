@@ -1122,8 +1122,10 @@ export function FollowUpSheet({
   onClose: () => void;
 }) {
   const { today, updateEnquiry } = useCrm();
-  // After a call the box starts empty: today's date would change nothing.
-  const [custom, setCustom] = useState(!afterContact && enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
+  // After a call, and for "Call later" on Today, the box starts empty: today's date would change nothing.
+  const [custom, setCustom] = useState(
+    !afterContact && enquiry.followUpOn && (onSaved ? enquiry.followUpOn > today : enquiry.followUpOn >= today) ? enquiry.followUpOn : '',
+  );
   const [error, setError] = useState<string | null>(null);
   const [earlier, setEarlier] = useState(false);
   const [saving, setSaving] = useState(false);

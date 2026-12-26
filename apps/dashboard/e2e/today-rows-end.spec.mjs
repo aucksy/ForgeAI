@@ -89,6 +89,10 @@ for (const [size, width, height] of SIZES) {
     await neha.getByRole('button', { name: 'Call Neha Singh later' }).click();
     const box = sheet(page, 'Call Neha Singh again');
     await expect(box).toContainText('Until that day, Neha Singh is not on Today. The request stays in Enquiries.');
+    await expect(box.getByText('today', { exact: true })).toHaveCount(0); // no day is filled in: today would change nothing
+    await box.getByRole('button', { name: 'Save date', exact: true }).click();
+    await see(box.getByText('Pick a date.'));
+    expect(kept(server, 'join-neha').followUpOn).toBe(TODAY);
     await shot(page, '2-pick-a-day', box);
     await box.getByRole('button', { name: 'In 3 days' }).click();
     await expect(box).toHaveCount(0);
