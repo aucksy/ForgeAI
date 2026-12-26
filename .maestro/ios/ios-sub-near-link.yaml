@@ -20,6 +20,26 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
+# The cloud iPhone can give no place in time (run 52007373354: its own limit of 10 s ended the request). Then the test build has
+# no gym spot and the row is rightly not there, so the same link opens one more time. A row that stays away is still red below.
+- runFlow:
+    when:
+      true: ${HERE == 'yes'}
+      notVisible:
+        id: "near-row"
+    commands:
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "${LINK}"
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 12000
+          optional: true
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - tapOn:
+          text: "^Gym$"
+          index: 0
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:

@@ -2560,7 +2560,11 @@ jobs:
             # The links never ask for the location, so it is allowed here. The place is made up.
             xcrun simctl privacy "$UDID" grant location com.mettleup.app; echo "location allowed: exit $?"
             xcrun simctl location "$UDID" set 19.0760,72.8777; echo "place set: exit $?"
-            for s in sheet lost far here saved ended offline off phone; do near ios-r1208-near "$s" 1; done
+            for s in sheet lost far here saved ended offline off phone; do
+              # The place is told again before each group: one time the iPhone gave none after an hour (run 52007373354).
+              xcrun simctl location "$UDID" set 19.0760,72.8777 || echo "place for $s: exit $?"
+              near ios-r1208-near "$s" 1
+            done
             xcrun simctl location "$UDID" clear || true
           fi
           xcrun simctl ui "$UDID" appearance light || true
