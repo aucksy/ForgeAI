@@ -340,6 +340,24 @@ export async function servePhoto(request, ctx, objectPath, { key, fetchImpl = fe
 
 // ------------------------------------------------------------------ the host
 
+/** R-1328: true only when the gym server says that this gym has no plan and no free trial. No answer in 3 seconds = false (as before). */
+async function nothingToPick(rpc, code, ms = 3000) {
+  let timer;
+  try {
+    const r = await Promise.race([
+      rpc('self_join_preview', { p_code: code }),
+      new Promise((_, no) => { timer = setTimeout(() => no(new Error('no answer in time')), ms); }),
+    ]);
+    const g = Array.isArray(r.data) ? r.data[0] : r.data;
+    return r.status === 200 && !!g && !!g.gymName && !(g.plans || []).length && !g.trial;
+  } catch (e) {
+    console.warn('[gym-page] could not ask if the gym has a plan; the join button stays', e instanceof Error ? e.message : e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Every request to join.mettleup.fit. `rpc(fn, args)` -> {status, data} (worker.js passes the real one; tests a fake).
  * `opts.nowMs` and `opts.cache` are for tests. `opts.payOnline(code)` -> {online} (R-528, joinPay.js offerForCode): the
@@ -376,6 +394,8 @@ export async function handleGymPageHost(request, env, ctx, url, rpc, opts = {}) 
   const page = await pageData(slug, rpc, ctx, opts.cache);
   if (page === undefined) return notHere(503);
   if (!page) return notHere();
+  // R-1328: a page with no plan on it: "Become a member" stays only when the join page has something to pick.
+  if (page.joinOnline && page.plans.length === 0 && (await nothingToPick(rpc, page.joinCode, opts.pickMs))) page.joinOnline = false;
   let payOnline = false;
   if (opts.payOnline && page.joinOnline && page.joinCode) {
     try {

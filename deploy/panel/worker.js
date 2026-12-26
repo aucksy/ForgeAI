@@ -316,7 +316,9 @@ async function preview(code, ctx, fn = 'gym_preview') {
     if (!r.ok) return undefined;
     const gym = await r.json();
     const value = gym && gym.gymName ? gym : null;
-    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': 'max-age=300' } })));
+    // R-1328: a join page that says "no" is asked again after 30 seconds: the owner may have just switched it on.
+    const saysNo = fn === 'self_join_preview' && value && (value.closed || (!(value.plans || []).length && !value.trial));
+    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': `max-age=${saysNo ? 30 : 300}` } })));
     return value;
   } catch {
     return undefined;
