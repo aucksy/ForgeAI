@@ -142,12 +142,13 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type their mobile number, then their name, with an optional photo under it. ' +
+      '2. Type their mobile number, then their name. ' +
       '3. Pick a plan, or tap "No plan now". On "Payment", type what they paid in "Received now". ' +
-      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and more are under "More details". ' +
+      '4. On "Check and save", tap "Change" to fix a part. Batch, email and more are under "More details". ' +
       '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
-      'A number already on your list under another name asks "Is this the same person?" first. ' +
-      'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
+      // R-1317: when two people wait with one number, the server goes by the first name (migration 0212).
+      'A number on your list asks "Is this the same person?" For a family with one number, tap "No, this is someone else", and write the first name as in their app. ' +
+      'To find someone, type in "Search name or mobile number", or tap "Filter members", such as "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },
   {

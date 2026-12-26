@@ -467,6 +467,11 @@ test.describe('the next person on a shared computer', () => {
     await pay.getByLabel('Amount received').fill('700');
     await pay.getByRole('button', { name: 'Save payment' }).click();
     await expect(pay).toBeHidden({ timeout: 15_000 });
+    // The page needs the internet (offline3). So the internet is back, and the server takes nothing for now: the payment keeps waiting.
+    server.hqStatus = 'suspended';
+    server.reconnect();
+    await wait(page, 16_000);
+    await see(page.getByText('Internet is back. Sending 1 saved on this device'), { timeout: 25_000 });
     await open(page, 'Staff & sign-in');
     await page.getByRole('button', { name: 'Sign out of this device' }).click();
     const s = sheet(page, 'Sign out of this device?');
