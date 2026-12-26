@@ -41,7 +41,7 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; machine = []; CURL = PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; machine = []; CURL = THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 ONE = bool(BG.BENTS.get(MOVE, {}).get("one"));   # one knee and one flat hand on a bench, see kneel_frame
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
@@ -65,7 +65,7 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
         if pt["shape"] != "box":
             continue
         M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
-        if BENCH or SEATED or ONE or PUSH:
+        if BENCH or SEATED or ONE or PUSH or THRUST:
             machine.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), M, pt["size"]))
         if pt.get("role") == "pad":
             pads.append((M, pt["size"]))
@@ -130,11 +130,18 @@ for f in range(n):
         J = {s: tuple(np.array(v) for v in (W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"), grip(s))) for s in R.SIDES}
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
         g_ = BG.push_frame(P, FACES, rest, top, SETS, J, {"hip": W("upperleg01.L"), "knee": W("lowerleg01.L"), "ankle": W("foot.L"), "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE) if PUSH else \
+            {} if THRUST and FREE else \
             BG.pull_frame(P, FACES, part, fingers, FOOT, CHIN, SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), W("root"), (W("lowerleg01.L"), W("foot.L"))) if PULL else \
             BG.cable_frame(P, FACES, part, fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar, c, cable["b"], cable["size"][0], things, (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L"))) if CABLE else \
             BG.legs_frame(P, FACES, part, fingers, FOOT, W("foot.L"), foot_turn(), SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L")), FOLDS) if LEGS else \
             BG.bench_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, (W("spine05"), W("neck01")), machine, bar=None if DB else bar, c=c, weights=WM) if BENCH else \
             BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
+        if THRUST:   # hip lifts, face up (26 Dec 2026)
+            g_.update(BG.thrust_frame(P, FACES, rest, np.where(code >= 0, top, ""), {"L": SETS["L"]}, J, {**{k + e: W(b + s) for k, b in (("hip", "upperleg01"), ("knee", "lowerleg01"), ("ankle", "foot")) for e, s in (("", ".L"), ("_R", ".R"))}, "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE, None if FREE else bar, c))
+            for nm_ in ("shoes", "hair"):
+                if ch.get(nm_) is not None and f % 3 == 0:
+                    ev = ch[nm_].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); bed = next(((M_, s_) for _, role, M_, s_ in machine if role == "seat"), None)
+                    g_["shoe" if nm_ == "shoes" else "hair"] = float(H[H[:, 0] > 0][:, 2].min()) if nm_ == "shoes" else float(H[:, 2].min() if bed is None else BG.box(H, *bed).min())
         if SEATED:
             g_.update(BG.seat_frame(P, part, machine, WM.values()))
         if posts:
@@ -171,6 +178,8 @@ for f in range(n):
         before = last if last is not None else None
         if ch.get("shorts") is not None and f % 3 == 0:   # the cloth itself, not the skin under it
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
+            if THRUST:
+                g_["cloth_low"] = float(H[:, 2].min()); g_.update({"cloth_bench": float(BG.box(H, M_, s_).min()) for _, role, M_, s_ in machine if role == "seat"})
             if PUSH:
                 g_["cloth_low"] = float(H[:, 2].min()); g_.update(BG.push_mat(H, machine))
             g_["cloth"] = 9. if FREE else float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ or PULL else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
@@ -215,7 +224,7 @@ mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r 
 step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
 B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"] if not CURL else 0], B[at["end"]]; u = (hi - lo) / max(1e-9, np.linalg.norm(hi - lo))
 off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
-drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in (R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" and MOVE not in BG.CALVES and not PUSH else 0.   # a split stance: the back heel moves about the ball of its foot
+drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in ("L" if THRUST and BG.THRUSTS[MOVE].get("one") else R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" and MOVE not in BG.CALVES and not PUSH else 0.   # a split stance: the back heel moves about the ball of its foot
 seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]]["bar_trunk"]
 CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("grip line off the bar, worst (deg)", both("axis"), both("axis") < 3),
           ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
@@ -232,7 +241,7 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.push_checks(*q, MOVE)) if PUSH else (lambda *q, **k: BG.pull_checks(*q, MOVE)) if PULL else (lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.thrust_checks(*q, MOVE)) if THRUST else (lambda *q, **k: BG.push_checks(*q, MOVE)) if PUSH else (lambda *q, **k: BG.pull_checks(*q, MOVE)) if PULL else (lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
     if FREE:   # nothing in the hands: the rules for a handle say nothing
         CHECKS = [q for q in CHECKS if not q[0].startswith(("hands on the bar", "grip line", "fingers and thumb", "skin inside"))]
     if ONE and any("shoe_pad" in r for r in rows):
@@ -302,6 +311,8 @@ if "--closeups" in opt:
                 aim0 = Vector((0, .3, .8)); views.update(chest=(yaw0, 15, 1.4, "elL"), shoulderL=(75, 10, 1.2, "elL"), shoulderR=(-20, 10, 1.2, "elR"), head=(90, 5, 1.6, "head"))
         if PUSH:   # the chest from the clip's side and from low in front, both hands, the shoes at the toes
             aim0 = Vector((0, .4, .3)); [views.pop(v) for v in ("arms", "behindL")]; views.update(chest=(yaw0, spec["camera"]["pitch"], 1.7, "chest"), shoes=(80, 6, 1.0, "feet"), hands=(10, 30, 1.6, "bar"))
+        if THRUST:   # the buttocks from the clip's side and from low at the feet, head and shoulders on the floor or bench
+            aim0 = Vector((0, -.5, .3)); [views.pop(v) for v in ("arms", "behindL")]; views.update(hips=(yaw0, spec["camera"]["pitch"], 1.7, "hips"), hipslow=(25, 4, 1.7, "hips"), head=(90, 5, 1.3, "head"))
         if HINGE:   # the back, seat and thighs from the clip's side and from behind, the bar at the shins and thighs
             [views.pop(v) for v in ("shoulderL", "shoulderR")]; views.update(arms=(yaw0, 25, 2.0, "back"), hips=(yaw0, 10, 1.7, "hips"), hipsback=(175, 12, 1.7, "hips"), bar_legs=(60, 12, 1.5, "bar"))
     for f in sorted({at["start"] if not CURL else 0, (at["start"] + at["end"]) // 2 or 1 if not CURL else curl_at["end"] // 2, at["end"]}):

@@ -382,7 +382,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"upright": 35, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"upright": 35, "bridge": 45, "bridge_one": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -1038,6 +1038,67 @@ def push_checks(rows, start, end, jump, up, down, move):
         C.append(("shorts free of the mat or bench, nearest (m)", mn("cloth_mat"), mn("cloth_mat") > -.003))
     if any("shoe" in r for r in rows):
         C.append(("lowest point of the shoes over the floor or bench, least / most (m)", *inn("shoe", *((.03, 9.) if knee else (-.008, .008)))))
+    return C
+
+
+# ---- hip lifts face up: glute bridge on the floor, hip thrust with the upper back on a bench (26 Dec 2026) ----
+# knee = bend at the top (deg; on the floor the trunk rises about 25 degrees, so upright shins bend the knee about 115), rise = line shoulder - knee over level at the top (deg), low = skin of the hips over the floor at the bottom (m)
+_FLOOR = dict(knee=(90, 120), rise=(15, 32), low=(-.004, .03)); _BENCH = dict(knee=(80, 100), rise=(-6, 6), low=(.005, .10), bench=True)
+THRUSTS = {"bridge": dict(_FLOOR), "thrust": dict(_BENCH, load="bar"), "bridge_bar": dict(_FLOOR, load="bar"), "thrust_db": dict(_BENCH, load="db"), "bridge_one": dict(_FLOOR, one=True), "thrust_one": dict(_BENCH, one=True)}
+PAD_SOFT = .022   # the soft round pad gives way at most this much where the bar lies in the fold of the hips
+
+
+def thrust_frame(P, F, rest, top, sets, joints, pts, things, move, bar=None, c=None):
+    """One frame. top = the bone of each skin point; joints = {"L": (shoulder, elbow, wrist, middle of the hand)}; pts = {"hip", "knee", "ankle" (left), "hip_R", "knee_R", "ankle_R", "low" (spine05), "neck", "head"};
+    things = [(name, role, matrix, size)] of the bench or nothing; bar, c = the recipe's bar and its middle"""
+    Q = THRUSTS[move]; top = np.asarray(top).astype(str); on = lambda *p: np.any([np.char.startswith(top, q) for q in p], 0); left = rest[:, 0] >= -1e-6; p = {k: np.asarray(v, float) for k, v in pts.items()}; S, E, Wr, H = (np.asarray(v, float) for v in joints["L"][:4])
+    x = np.array([1., 0, 0]); u = lambda v: v / np.linalg.norm(v); flat = lambda v: v * [0, 1, 1]; d = lambda a: float(np.degrees(np.arccos(np.clip(a, -1, 1))))
+    up = u(flat(p["neck"] - p["low"])); front = np.cross(x, up); sh = flat(p["neck"]) - up * .107 + front * -.008 * np.sign(front @ (p["neck"] - p["head"]) + 1e-9)   # the trunk at shoulder height
+    v1 = u(flat(p["hip"]) - sh); f1 = np.cross(x, -v1)
+    def straight(k):   # + = the hip is bent, - = bent back
+        v2 = u(flat(p["knee" + k] - p["hip" + k])); return float(np.degrees(np.arctan2(v2 @ f1, v2 @ v1)))
+    ln = flat(p["knee"]) - sh; sk = flat(p["knee"] - p["ankle"]); trunk = on("spine", "breast", "root", "pelvis", "clavicle", "shoulder"); head = on("head", "neck01", "neck02", "neck03", "jaw", "eye", "tongue", "oris", "risorius", "levator", "orbic", "tempor", "special"); scalp = head & (rest[:, 2] > 1.66)
+    foot = on("foot", "toe") & left; heel = foot & (rest[:, 1] > .0); ball = foot & (rest[:, 1] < -.10); hips = trunk & (rest[:, 2] < 1.06); back = trunk & (rest[:, 2] > 1.36) & (rest[:, 1] > .05); leg = on("upperleg", "lowerleg"); arm = on("upperarm", "lowerarm") & left; hand = on("wrist", "metacarpal", "finger") & left
+    N = normals(P, F); z = P[:, 2]; r = {"hip_open": straight(""), "rise": float(np.degrees(np.arctan2(ln[2], -ln[1]))), "shin": float(np.degrees(np.arctan2(-sk[1], sk[2]))), "knee_bend": d(u(p["knee"] - p["hip"]) @ u(p["ankle"] - p["knee"])), "hip_z": float(p["hip"][2]), "hips_low": float(z[hips].min()), "trunk_low": float(z[trunk].min()), "back_low": float(z[back].min()),
+        "heel": float(z[heel].min()), "ball": float(z[ball].min()), "foot_at": [float(v) for v in P[foot].mean(0)], "back_at": [float(v) for v in P[back & (rest[:, 2] > 1.42)].mean(0)], "head_low": float(z[scalp].min()), "head_at": [float(v) for v in P[scalp].mean(0)], "face_up": float(np.degrees(np.arctan2(*(u(flat(p["head"] - p["neck"])) @ np.array([front, up]).T)))), "arm_low": float(z[arm | hand].min()), "knee_in": float(p["knee"][0] - p["ankle"][0]), "bend_p": d(u(E - S) @ u(Wr - E))}
+    r.update({k: small_gap(P, N, *v) for k, v in sets["L"].items()}); lower = P[(leg | hips) & left]; A = P[hand]; r["hand_body"] = min(float(np.linalg.norm(lower[:, None] - A[i:i + 200][None], axis=2).min()) for i in range(0, len(A), 200))
+    if Q.get("one"):
+        fR = on("foot", "toe") & (rest[:, 0] < 0); r.update(free_open=straight("_R"), free_knee=d(u(p["knee_R"] - p["hip_R"]) @ u(p["ankle_R"] - p["knee_R"])), free_low=float(z[fR | (leg & (rest[:, 0] < 0) & (rest[:, 2] < .7))].min()))
+    if not Q.get("load"):   # flat hands on the floor (or resting on the bench)
+        fl = P[hand]; r.update(hand_at=[float(v) for v in fl.mean(0)], flat_far=float(max(z[on(q) & left].min() for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5"))), flat_in=-float(z[hand].min()), hand_out=float(H[0] - S[0]), wrist_b=d(u(Wr - E) @ u(P[on("finger3-1") & left].mean(0) - Wr)))
+    if Q.get("bench"):
+        M, s = next((np.asarray(M, float), s) for _, role, M, s in things if role == "seat"); g = box(P, M, s); e = np.array([M[1, 3] - s[1] / 2, M[2, 3] + s[2] / 2]); m = np.where(trunk & (rest[:, 1] > .02) & (np.abs(rest[:, 0]) < .12))[0]; k = m[np.argsort(np.hypot(P[m, 1] - e[0], P[m, 2] - e[1]))[:12]]
+        r.update(edge=float(rest[k, 2].mean()), bench_in=float(g[trunk].min()), head_bench=float(g[head].min()), arm_bench=float(g[arm | hand].min()), leg_bench=float(g[leg].min()))
+        r["legs_of_bench"] = min(float(box(P, np.asarray(M_, float), s_)[trunk | leg | arm].min()) for _, role, M_, s_ in things if role != "seat")
+    if bar is not None:
+        c = np.asarray(c, float); body = trunk | leg; dist = np.hypot(P[:, 1] - c[1], P[:, 2] - c[2]); near = body & (np.abs(P[:, 0]) < bar.get("pad", (0, .19))[1]); w = flat(c) - flat(p["hip"])
+        r.update(pad_gap=float(dist[near].min()) - bar["pad"][0], bar_hip=float(np.linalg.norm(w)), bar_up=float(w @ up), bar_low=float(c[2] - max(bar.get("plates", (0,)))), pad_hand=float(P[hand, 0].min()) - bar["pad"][1])
+    return r
+
+
+def thrust_checks(rows, start, end, jump, up, down, move):
+    """start = hips low, end = hips high; up / down = seconds of lift and lowering"""
+    Q = THRUSTS[move]; mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r in rows if k in r); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s, e = rows[start], rows[end]; inn = lambda k, a, b: (two(k), a <= mn(k) and mx(k) <= b); at = lambda r, k, a, b: (r[k], a <= r[k] <= b)
+    move_ = lambda k: max(float(np.linalg.norm(np.array(r[k]) - rows[0][k])) for r in rows); bench = Q.get("bench")
+    C = [("feet do not move (m)", move_("foot_at"), move_("foot_at") < .001), ("heel on the floor, least / most (m)", *inn("heel", -.004, .003)), ("ball of the foot on the floor, least / most (m)", *inn("ball", -.004, .003)), ("top: shins upright, knee toward the toes = + (deg)", *at(e, "shin", -10, 10)), ("top: knee bend (deg)", *at(e, "knee_bend", *Q["knee"])),
+         ("top: shoulder, hip and knee in one line, bent = + (deg)", *at(e, "hip_open", -5, 8)), ("hip never bent far back (deg)", mn("hip_open"), mn("hip_open") > -8), ("top: line shoulder - knee over level (deg)", *at(e, "rise", *Q["rise"])), ("knees over the feet, sideways (m)", *inn("knee_in", -.05, .05)), ("bottom: hips just over the floor (m)", *at(s, "hips_low", *Q["low"])), ("hips travel up (m)", e["hip_z"] - s["hip_z"], e["hip_z"] - s["hip_z"] > .18), ("trunk not in the floor, lowest (m)", mn("trunk_low"), mn("trunk_low") > -.004),
+         ("arm not in the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm not in the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > (-.03 if Q.get("load") else -.012)), ("arms and hands not in the floor, lowest (m)", mn("arm_low"), mn("arm_low") > -.004),
+         ("goes up (s)", up, .8 <= up <= 1.3), ("comes down (s)", down, 1.3 <= down <= 1.9), ("no pop, biggest change of step (m)", jump, jump < .004)]
+    if bench:
+        C += [("bench edge just under the shoulder blades, place on the back (height of the standing body, m)", *inn("edge", 1.22, 1.35)), ("upper back does not slide on the bench (m)", mx("edge") - mn("edge"), mx("edge") - mn("edge") < .02), ("back on the bench, deepest least / most (m)", *inn("bench_in", -.010, .002)), ("head free of the bench (m)", mn("head_bench"), mn("head_bench") > .01), ("arms free of the bench (m)", mn("arm_bench"), mn("arm_bench") > (.002 if Q.get("load") else -.004)),
+              ("legs free of the bench (m)", mn("leg_bench"), mn("leg_bench") > .03), ("body free of the bench's frame (m)", mn("legs_of_bench"), mn("legs_of_bench") > .015), ("chin a little to the chest, neck forward, least / most (deg)", *inn("face_up", -5, 65))]
+    else:
+        C += [("upper back on the floor, least / most (m)", *inn("back_low", -.004, .003)), ("shoulders stay on their place (m)", move_("back_at"), move_("back_at") < .03), ("head on the floor, skin (hair under it), least / most (m)", *inn("head_low", .000, .012)), ("head still (m)", move_("head_at"), move_("head_at") < .015)]
+    if Q.get("load"):
+        C += [("pad on the hips: gap to the skin (shorts between), least / most (m)", *inn("pad_gap", -PAD_SOFT, .022)), ("bar in the fold of the hips, along the trunk from the hip joint, least / most (m)", *inn("bar_up", -.03, .21)), ("pad to the hands (m)", mn("pad_hand"), mn("pad_hand") > .005), ("plates over the floor (m)", mn("bar_low"), mn("bar_low") > .01)]
+        if "bar_trunk" in rows[0]:
+            C += [("bar itself free of the skin (m)", min(mn("bar_trunk"), mn("bar_leg")), min(mn("bar_trunk"), mn("bar_leg")) > .010), ("bar free of the arms (m)", mn("bar_arm"), mn("bar_arm") > .004), ("plates free of the body (m)", mn("plate_body"), mn("plate_body") > .03)]
+    elif not bench:
+        C += [("hands do not move (m)", move_("hand_at"), move_("hand_at") < .001), ("palm and every finger on the floor, farthest (m)", mx("flat_far"), mx("flat_far") < .003), ("hand in the floor, deepest (m)", mx("flat_in"), mx("flat_in") < .003), ("hands beside the body, out from the shoulder joint (m)", *inn("hand_out", -.02, .20)), ("hands free of the hips and legs (m)", mn("hand_body"), mn("hand_body") > .01), ("elbow bend (deg)", *inn("bend_p", 3, 40)), ("wrist bend (deg)", mx("wrist_b"), mx("wrist_b") < 60)]
+    if Q.get("one"):
+        C += [("free leg straight, knee bend (deg)", *inn("free_knee", 0, 12)), ("top: free leg in line with the trunk, bent = + (deg)", *at(e, "free_open", -5, 10)), ("free leg off the floor (m)", mn("free_low"), mn("free_low") > .02)]
+    for k, n, a, b in (("cloth_low", "shorts not in the floor, lowest (m)", -.004, 9.), ("cloth_bench", "shorts free of the bench (m)", .003, 9.), ("shoe", "sole of the standing shoe on the floor, least / most (m)", -.006, .006), ("hair", "hair on the floor or over the bench, least / most (m)", -.012, 9.)):
+        if any(k in r for r in rows): C.append((n, *inn(k, a, b)))
     return C
 
 
