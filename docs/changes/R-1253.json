@@ -70,8 +70,8 @@
       "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the ten pictures assistant-r1253 on 25 Dec 2026: the button keeps the same words when all are done; a cancelled message still says \"Goes out\"; a planned message says \"just now\" under \"Sent in the app\" (the last two were so before this change).",
+      "done": true,
+      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered; a second fresh reader: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: assistant-r1253-01 to 05, r1253-10 to 15: the button says when all are done; a cancelled message says that it will not go out; a planned one says when it was written",
       "feel_findings": []
     },
     "G6_proven": {

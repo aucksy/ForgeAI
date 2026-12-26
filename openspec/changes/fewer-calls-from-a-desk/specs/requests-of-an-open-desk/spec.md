@@ -31,8 +31,13 @@ The panel SHALL send its looks to the gym server directly, and SHALL use our ser
 - THEN our server gets at most 65 requests from this page
 
 #### Scenario: a hidden page
-- WHEN the page is hidden for an hour
+- WHEN the page is hidden for an hour and nothing waits for an answer on it
 - THEN our server gets no request from it
+
+#### Scenario: a hidden page with an open payment request
+- WHEN the desk sent a payment request, leaves that sheet open and goes to another tab
+- THEN the sheet goes on to ask, so the receipt is made at once when the member pays; it stops when the request is paid, is cancelled or runs out (as before this change)
+- AND a question to our support that waits for its answer goes on to ask for at most 2 minutes
 
 #### Scenario: no older data
 - WHEN the desk saves something through our server and the next look goes the direct way
