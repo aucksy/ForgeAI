@@ -1,0 +1,25 @@
+# Review of the plan verify-late-answer (R-1329)
+
+Fresh critic (goldfish-critic), 26 Dec 2026, 21:07. It read the plan and the code; it ran nothing.
+Verdict: REPAIR THE PLAN BEFORE THE BUILD. Status of each find: OPEN (the plan is not repaired yet).
+
+## Serious
+1. The panel can wait forever at 0:00 (design.md:36, WhatsAppVerify.tsx:281-318). A question leaves at 9:59.9, "waiting" comes back at 10:00.2, no timer is set: the late question is never asked. Repair: stop the timer only after the late question itself was asked. Test a question that crosses the end.
+2. A tap on "Verify with WhatsApp" during the late question breaks Forgot PIN (design.md:37, ForgotPin.tsx:161-174, 263, 296; SignInForms.tsx:239). A: the old good answer lands, then the new start answers: PIN boxes with no Save and no Back. B: no internet, the start fails and throws the old id away. Repair: ignore old answers while a start runs; keep the old `begun` when a start fails. Test both on both forms.
+3. One late question with no retry leaves the weak-signal fault. Panel: the answer of the late question is lost, no new timer, the proof is gone after 2 minutes; a return or `online` in the 15 seconds is swallowed by `asking` (line 287). Join page: after a lost late answer a return asks nothing (join-online.html:1169, 1225 need `timer`). Repair: after NO answer ask again for 2 minutes while visible; after a REAL answer stop; a return ends the hanging question and asks at once. The same on the join page.
+
+## Medium
+4. "Always gone within 30 minutes" is true only when each job runs on time (17+2+10 = 29; one missed run = 39; worker.js:225-228 only logs; hq/cleanupWatch.js:25 looks only for 4 days). Repair: also run `emptyGivenProofs` from start() and status(), an HQ alarm for boxes older than 30 minutes, drop "always".
+5. "As before" is wrong: before R-1325 an unfetched number stayed 2 days and the app looks until 60 minutes (gymFirst.ts:159). A member back at minute 40 verifies again. Message in minute 1: R-1325 allows minute 15 to 25, this plan 18. Repair: proposal.md:17 and the owner summary say it.
+6. The tests do not prove the repair. 1.1 is green on the old server: put the message in minute 0, run the job at minute 16, then ask; plain numbers, no import of KEEP_MS. 1.5 passes on the old panel; "a new code meanwhile" has no test. "The late case at minute 26": name the reload case (selfjoin-uat:405), not the hidden-page case (:380).
+7. The app requirement (spec.md:66-71) belongs to R-1341, else this change cannot be archived alone.
+8. A reload of the panel is missing in the owner's table: the panel keeps the id only in memory, so that owner sends a second message. Add the row.
+9. Shared desk computer: with 17 minutes, whoever opens the Forgot PIN tab by minute 26 can set the owner's PIN (today dead after minute 10). Write the risk, or give `pin` a shorter time.
+
+## Small
+10. "Sent in time" = "arrived in time" (phoneInbound.js:441).
+11. The new UPDATE in status() needs `AND proof_at IS NULL`.
+12. Left open for the builder: is a late 503 "no answer"; the ADMIN_NEWS text; promises.json lines 50 and 467 ("about 12 minutes"); old "5 minutes" comments (join-online.html:1123, 1216).
+
+## Checked and right
+Old worst case 37 minutes, new 29 with jobs on time; verified_at is written with the box, never after `end`; a stranger with only the number gets nothing; HQ backups leave this table out; the app's 15 seconds and 60 minutes; the privacy text says 30 minutes. Not checked: the proof check of the gym server, and what is live now.
