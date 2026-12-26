@@ -165,6 +165,32 @@ describe('R-1298: a busy answer to a sign-in gets one second try', () => {
     expect(r.status).toBe(429);
   });
 
+  it('no answer in 10 seconds there: the second try ends, and the first answer stands', async () => {
+    vi.useFakeTimers();
+    try {
+      let status = 0;
+      let calls = 0;
+      const base = ((input: unknown, init?: RequestInit) => {
+        calls += 1;
+        if (String(input).startsWith(PROXY)) return Promise.resolve(served('busy', 429));
+        return new Promise<Response>((_, no) => {
+          init?.signal?.addEventListener('abort', () => no(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+        });
+      }) as unknown as typeof fetch;
+      void routedFetch(PROXY, DIRECT, base, () => 1_000)(`${PROXY}/auth/v1/token?grant_type=id_token`, { method: 'POST', body: '{}' }).then((r) => {
+        status = r.status;
+      });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(calls).toBe(2);
+      expect(status).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(status).toBe(429);
+      expect(calls).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('negative: a wrong sign-in, and every request that is no sign-in, is never sent again', async () => {
     expect((await run('/auth/v1/token?grant_type=id_token', ok, 400)).calls).toHaveLength(1);
     expect((await run('/auth/v1/token?grant_type=id_token', ok, 200)).calls).toHaveLength(1);

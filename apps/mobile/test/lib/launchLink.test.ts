@@ -18,6 +18,8 @@ vi.mock('expo-linking', () => ({
 
 import { redirectSystemPath } from '@/app/+native-intent';
 import { launchLinkPath, linkForLog } from '@/lib/launchLink';
+import { peekPendingInvite } from '@/shop/pendingInvite';
+import { resetTermsFirst, termsPageCount, termsPageUp } from '@/shop/termsFirst';
 
 const STALE_START = 'forgeai://workout/start?routine=seed-push-a&t=spent-key';
 const WEIGHT = 'forgeai://measures?kind=bodyweight';
@@ -74,5 +76,26 @@ describe('+native-intent redirectSystemPath (the UK5 order of events)', () => {
     expect(record.url).toBeNull();
     // ...so a later fresh screen without a link does not reopen it.
     expect(redirectSystemPath({ path: ROOT, initial: true })).toBe(ROOT);
+  });
+});
+
+describe('R-1140: an app icon shortcut while "We\'ve updated our terms" is open', () => {
+  it('it opens as always, in the running app and on a new screen, and nothing waits', () => {
+    termsPageCount(1);
+    try {
+      expect(termsPageUp()).toBe(true);
+      for (const url of [WEIGHT, 'forgeai://workout/start']) {
+        record.url = url;
+        expect(redirectSystemPath({ path: url, initial: false })).toBe(url);
+        expect(record.url).toBeNull();
+        record.url = url;
+        expect(redirectSystemPath({ path: STALE_START, initial: true })).toBe(url);
+      }
+      expect(peekPendingInvite()).toBeNull();
+      expect(termsPageUp()).toBe(true);
+    } finally {
+      termsPageCount(0);
+      resetTermsFirst();
+    }
   });
 });

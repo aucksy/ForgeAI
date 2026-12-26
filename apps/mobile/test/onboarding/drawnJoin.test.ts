@@ -1,0 +1,379 @@
+/**
+ * R-1298: the welcome and the join page, drawn for real (test/helpers/draw.ts) and tapped. The sign-in page, the setup
+ * steps, "Join your gym", the join page and the engine of the join (gymFirstApi) are the app's own; the native parts,
+ * the phone's storage and the answers of the servers are made up. Scenarios of openspec/changes/join-no-dead-ends
+ * (join-start) that this file proves:
+ *  - the slow sign-in answers during setup;
+ *  - a new member signs in with no gym link; the app was closed before the workouts came;
+ *  - a gym code comes while she signs in;
+ *  - verify later with a typed name; she goes back; she wants no gym;
+ *  - a second QR while the first check waits; a join on its way;
+ *  - the internet comes back; still works: held join.
+ */
+import { createElement, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { SignInOutcome } from '@/store/accountStore';
+
+type SignInOpts = { way?: 'google' | 'apple'; onPicked?: () => void };
+const srv = vi.hoisted(() => ({
+  meta: new Map<string, string>(),
+  runs: [] as { opts: SignInOpts; answer: (o: SignInOutcome) => void }[],
+  /** The numbers that WhatsApp was asked for, and the checks that the app looked at. */
+  checks: [] as string[],
+  looks: [] as string[],
+  offline: false,
+  joins: [] as string[],
+  /** What the app was set up with. */
+  setUp: [] as { name: string; gymName?: string | null }[],
+}));
+
+vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
+vi.mock('@react-native-community/netinfo', async () => (await import('../helpers/draw')).netInfoPart());
+vi.mock('react-native-reanimated', async () => (await import('../helpers/draw')).motionPart());
+vi.mock('react-native-svg', () => ({ default: 'View', Path: () => null }));
+vi.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ replace: () => undefined, back: () => undefined, canGoBack: () => false }) }));
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+vi.mock('@/components/ui', async () => (await import('../helpers/draw')).kitPart());
+vi.mock('@/components/ui/PressScale', () => ({ PressScale: 'Pressable' }));
+vi.mock('@/components/ui/Screen', () => ({ useScreenBottomInset: () => 0 }));
+vi.mock('@/components/ui/useAnnounce', () => ({ useAnnounce: () => undefined }));
+vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
+vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null }));
+vi.mock('@/components/TapSelectInput', () => ({ TapSelectInput: 'TextInput' }));
+vi.mock('@/components/brand/MettleUpLogo', () => ({ MettleUpLogo: () => null }));
+vi.mock('@/components/settings/BackupFilePanels', () => ({ RestoreBackupPanel: () => null, refreshAfterRestore: async () => undefined }));
+vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined, select: () => undefined }));
+vi.mock('@/lib/helpVideosStore', () => ({ askHelpVideos: async () => undefined }));
+vi.mock('@/theme/appearance', () => ({ useAppearance: (pick: (s: { scheme: string }) => unknown) => pick({ scheme: 'dark' }) }));
+vi.mock('@/db', () => ({
+  getMeta: async (k: string) => srv.meta.get(k) ?? null,
+  setMeta: async (k: string, v: string) => void srv.meta.set(k, v),
+}));
+vi.mock('@/cloud/drive', () => ({ isDriveConfigured: () => true, peekNewestDriveBackup: async () => null, signOutDrive: async () => undefined }));
+vi.mock('@/cloud/googleHere', () => ({ driveRestoreHere: () => true, googleSignInHere: () => true }));
+vi.mock('@/cloud/config', () => ({ isAccountBuild: () => true }));
+vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
+vi.mock('@/cloud/deadAccountLook', () => ({ lookForDeadAccount: async () => false }));
+vi.mock('@/shop/PosterScanner', () => ({ PosterScanner: () => null }));
+vi.mock('@/tracker/components/SwitcherCard', () => ({ choosePendingImport: () => undefined }));
+vi.mock('@/onboarding/components/WelcomePhone', () => ({ WelcomePhone: () => null }));
+vi.mock('@/onboarding/components/ErasedNote', () => ({ ErasedNote: () => null }));
+vi.mock('@/onboarding/db/dataActions', () => ({ countOwnWorkouts: async () => 0, hasMemberProfile: async () => false }));
+vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
+vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
+vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));
+vi.mock('@/shop/gymActions', () => {
+  const join = async (code: string): Promise<string | null> => {
+    srv.joins.push(code);
+    return null;
+  };
+  return { joinGym: join, joinFromInvite: join, gymLetGo: () => undefined };
+});
+vi.mock('@/shop/gymApi', () => ({
+  apiPreview: async (code: string) => ({ ok: true, data: { gymName: code === 'BBB222' ? 'Bright Gym' : 'Iron Paradise', joinCode: code, brand: null } }),
+  apiMembership: async () => ({ ok: false, error: { kind: 'offline' } }),
+}));
+vi.mock('@/shop/findGymApi', async (orig) => ({
+  ...(await orig<typeof import('@/shop/findGymApi')>()),
+  startCheck: async (mobile: string) => {
+    if (srv.offline) return { ok: false, problem: 'OFFLINE' };
+    srv.checks.push(mobile);
+    return { ok: true, start: { id: `0a1b2c3d-0000-4000-8000-00000000000${srv.checks.length}`, code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + 10 * 60_000 } };
+  },
+  checkStatus: async (id: string) => {
+    srv.looks.push(id);
+    return { state: 'waiting' };
+  },
+}));
+vi.mock('@/store/settingsStore', async () => ({ useSettings: await (await import('../helpers/draw')).storePart({ setUnitSystem: () => undefined }) }));
+vi.mock('@/store/backupStore', async () => ({ useBackup: await (await import('../helpers/draw')).storePart({ busy: false }) }));
+vi.mock('@/onboarding/store/onboardingStore', async () => ({
+  useOnboarding: await (await import('../helpers/draw')).storePart({
+    status: 'welcome',
+    busy: false,
+    complete: async (v: { name: string; gymName?: string | null }) => void srv.setUp.push(v),
+    loadDemo: async () => undefined,
+  }),
+}));
+vi.mock('@/store/accountStore', async () => ({
+  useAccount: await (await import('../helpers/draw')).storePart({
+    ready: true,
+    failed: false,
+    configured: true,
+    busy: false,
+    account: null as unknown,
+    welcomeProfile: null,
+    init: async () => undefined,
+    signIn: (opts: SignInOpts) => new Promise<SignInOutcome>((answer) => void srv.runs.push({ opts, answer })),
+  }),
+}));
+
+import { ACCOUNT_KEY, MERGE_PENDING_KEY } from '@/cloud/accountMeta';
+import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
+import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
+import { forgetGymFirst, GYM_CHECK_KEY, GYM_HELD_KEY, useGymFirst } from '@/onboarding/gymFirstApi';
+import { JOIN_QUIET_WORDS } from '@/onboarding/joinQuiet';
+import { SIGN_FIRST_WORDS as W } from '@/onboarding/signFirst';
+import { START_WORDS } from '@/onboarding/welcomeStart';
+import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
+import { peekPendingInvite, setPendingInvite } from '@/shop/pendingInvite';
+import { useAccount } from '@/store/accountStore';
+
+import { draw, phone, type Drawn } from '../helpers/draw';
+
+const ME = '9876500101';
+const OTHER = '9876500102';
+const ACCOUNT = { userId: 'u1', email: null, name: 'Priya Sharma', since: 1, way: 'google' as const };
+const signedIn = (more: object = {}): SignInOutcome =>
+  ({ kind: 'signed-in', setUp: true, name: 'Priya Sharma', note: null, nameParts: { first: 'Priya', last: 'Sharma', full: 'Priya Sharma' }, ...more }) as unknown as SignInOutcome;
+const NAME_STEP = 'Welcome to MettleUp';
+const UNIT_STEP = 'Kilograms or pounds?';
+const GOAL_STEP = 'Your goal and experience';
+let page: Drawn | null = null;
+
+const later = async (p: Drawn, ms: number): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ms);
+  await p.settle();
+};
+async function open(): Promise<Drawn> {
+  const p = draw(createElement(WelcomeScreen));
+  page = p;
+  await later(p, 10);
+  return p;
+}
+/** The page of gym IRONPA, for a member who is signed in already. */
+async function openJoin(): Promise<Drawn> {
+  useAccount.setState({ account: { ...ACCOUNT, name: null } as never });
+  setPendingInvite('IRONPA');
+  const p = await open();
+  await p.until(() => p.has('join-quiet'));
+  return p;
+}
+async function signIn(p: Drawn): Promise<void> {
+  await p.tap('join-agreement-change');
+  await p.tap('sign-first-google');
+  expect(srv.runs).toHaveLength(1);
+  srv.runs[0].opts.onPicked?.();
+}
+const typeName = async (p: Drawn, first: string, last: string): Promise<void> => {
+  await p.type('join-quiet-first', first);
+  await p.type('join-quiet-last', last);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  phone.reset();
+  Object.assign(srv, { runs: [], checks: [], looks: [], offline: false, joins: [], setUp: [] });
+  srv.meta.clear();
+  srv.meta.set(AGREED_KEY, agreementRecord(Date.now()));
+  forgetGymFirst();
+  setPendingInvite(null);
+  useAccount.setState({ account: null });
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  page?.unmount();
+  page = null;
+  forgetGymFirst();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('the slow sign-in answers during setup', () => {
+  /** 15 seconds with no answer, then "Start a workout". */
+  const startMeanwhile = async (): Promise<Drawn> => {
+    const p = await open();
+    await signIn(p);
+    await later(p, 15_000);
+    await p.tap('sign-first-down-go');
+    expect(p.words()).toContain(NAME_STEP);
+    await p.type('Your name', 'Asha Rao');
+    return p;
+  };
+  const answer = async (p: Drawn): Promise<void> => {
+    useAccount.setState({ account: ACCOUNT as never });
+    await later(p, 2_000);
+    srv.runs[0].answer(signedIn());
+    await later(p, 5_000);
+  };
+  it('she stays on her setup step, and her typed name stays', async () => {
+    const p = await startMeanwhile();
+    await p.tap('onboard-next');
+    expect(p.words()).toContain(UNIT_STEP);
+    await answer(p);
+    expect(p.words()).toContain(UNIT_STEP);
+    await p.tap('welcome-screen-back');
+    expect(p.words()).toContain(NAME_STEP);
+    expect(p.value('Your name')).toBe('Asha Rao');
+  });
+  it('the answer comes while she is still on the name: the same step, and not the name of the account', async () => {
+    const p = await startMeanwhile();
+    await answer(p);
+    expect(p.words()).toContain(NAME_STEP);
+    expect(p.value('Your name')).toBe('Asha Rao');
+  });
+});
+
+describe('the setup questions open after the answer', () => {
+  it('a new member with no gym link: no question before the answer, then they open one time and never jump back', async () => {
+    const p = await open();
+    await signIn(p);
+    useAccount.setState({ account: ACCOUNT as never });
+    await later(p, 10_000);
+    expect(p.has('sign-first')).toBe(true);
+    expect(p.text()).not.toContain(UNIT_STEP);
+    srv.runs[0].answer(signedIn());
+    await later(p, 1_000);
+    expect(p.words()).toContain(UNIT_STEP);
+    await p.tap('Kilograms, kg and km');
+    await p.tap('onboard-next');
+    expect(p.words()).toContain(GOAL_STEP);
+    await later(p, 120_000);
+    expect(p.words()).toContain(GOAL_STEP);
+    expect(p.has('sign-first')).toBe(false);
+  });
+  it('the app was closed before the workouts came: "Try again" shows, not the setup questions', async () => {
+    useAccount.setState({ account: ACCOUNT as never });
+    srv.meta.set(ACCOUNT_KEY, JSON.stringify(ACCOUNT));
+    srv.meta.set(MERGE_PENDING_KEY, '1');
+    const p = await open();
+    await p.until(() => p.has('sign-first'));
+    await later(p, 60_000);
+    expect(p.words()).toEqual(expect.arrayContaining([W.notBack, W.retry, W.continueAnyway]));
+    expect(p.text()).not.toMatch(new RegExp(`${NAME_STEP}|${UNIT_STEP.replace('?', '\\?')}`));
+  });
+  it('never: with nothing owed the same start opens the setup questions', async () => {
+    useAccount.setState({ account: ACCOUNT as never });
+    srv.meta.set(ACCOUNT_KEY, JSON.stringify(ACCOUNT));
+    const p = await open();
+    await p.until(() => p.words().includes(NAME_STEP) || p.words().includes(UNIT_STEP));
+    expect(p.has('sign-first')).toBe(false);
+  });
+  it('a gym code comes after her tap on the sign-in button: the join page of that gym opens, not the questions', async () => {
+    const p = await open();
+    await signIn(p);
+    useGymFirst.setState({ playCode: 'IRONPA' });
+    await later(p, 100);
+    useAccount.setState({ account: ACCOUNT as never });
+    srv.runs[0].answer(signedIn());
+    await later(p, 1_000);
+    await p.until(() => p.has('join-quiet'));
+    expect(p.text()).toContain('Iron Paradise');
+    expect(p.text()).not.toContain(UNIT_STEP);
+  });
+});
+
+describe('the name and the gym that she chose', () => {
+  it('"Verify later" with a typed name: the app is set up with that name, and nothing is joined', async () => {
+    const p = await openJoin();
+    await typeName(p, 'Asha', 'Rao');
+    await p.tap('join-quiet-later');
+    await p.until(() => srv.setUp.length > 0);
+    expect(srv.setUp).toHaveLength(1);
+    expect(srv.setUp[0].name).toMatch(/^Asha/);
+    expect(srv.setUp[0].gymName ?? '').toBe('');
+    expect(srv.joins).toEqual([]);
+    expect(srv.checks).toEqual([]);
+  });
+  it('"Not your gym?", then Back: the page of her gym again, with the name that she typed', async () => {
+    const p = await openJoin();
+    await typeName(p, 'Asha', 'Rao');
+    await p.tap('join-quiet-other-ways');
+    expect(p.words()).toContain(START_WORDS.gymTitle);
+    expect(p.has('join-quiet')).toBe(false);
+    await p.tap('welcome-gym-back');
+    await p.until(() => p.has('join-quiet'));
+    expect(p.text()).toContain('Iron Paradise');
+    expect(p.text()).toContain('Asha Rao');
+  });
+  it('"Continue without a gym", also after she typed a code: no gym is kept, and the setup goes on with no gym', async () => {
+    const p = await openJoin();
+    await p.tap('join-quiet-other-ways');
+    await p.type(START_WORDS.codeLabel, 'BBB222');
+    await later(p, 20_000);
+    expect(peekPendingInvite()).toBe('BBB222');
+    await p.tap('welcome-gym-none');
+    await later(p, 1_000);
+    expect(peekPendingInvite()).toBeNull();
+    expect(p.words()).toContain(NAME_STEP);
+    expect(p.text()).not.toMatch(/Bright Gym|Iron Paradise/);
+  });
+});
+
+describe('still works: held join', () => {
+  it('"Not your gym?" while a join is held: the held join, its check and the code go', async () => {
+    const p = await openJoin();
+    await typeName(p, 'Asha', 'Rao');
+    await p.type('join-quiet-phone', ME);
+    await p.tap('join-quiet-go');
+    // WhatsApp opens and the app is still in front: the join is held, its check runs, and the page is still here.
+    expect(srv.checks).toEqual([ME]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', held: { code: 'IRONPA', joined: false } });
+    expect(phone.storage.has(GYM_HELD_KEY)).toBe(true);
+    expect(phone.storage.has(GYM_CHECK_KEY)).toBe(true);
+    await p.tap('join-quiet-other-ways');
+    expect(p.words()).toContain(START_WORDS.gymTitle);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', held: null, joined: null, start: null, number: '' });
+    expect(peekPendingInvite()).toBeNull();
+    await p.until(() => !phone.storage.has(GYM_HELD_KEY) && !phone.storage.has(GYM_CHECK_KEY));
+    // The app does not look at that check any more, and nothing is joined later.
+    const looks = srv.looks.length;
+    await later(p, 60_000);
+    expect(srv.looks).toHaveLength(looks);
+    expect(srv.joins).toEqual([]);
+  });
+});
+
+describe('the join page of a second gym (host: the app)', () => {
+  const Second = (): ReactElement =>
+    createElement(JoinQuiet, { code: 'BBB222', start: { first: 'Asha', last: 'Rao' }, fromGoogle: false, onOtherWays: () => undefined, here: useVerifyHere(), host: 'app' });
+  const held = (joined: boolean): void =>
+    useGymFirst.setState({
+      host: 'app',
+      step: 'waiting',
+      start: { id: 'check-of-a', code: '654321', waNumber: '919999999999', waText: 'MettleUp code 654321.', expiresAt: Date.now() + 600_000 },
+      joined: { code: 'AAA111', gymName: 'Gym A', firstName: 'Asha' },
+      held: { v: 1, code: 'AAA111', gymName: 'Gym A', first: 'Asha', last: 'Rao', choice: { trainers: true, machines: false, messages: true }, joined, at: Date.now() },
+    } as never);
+  const openSecond = async (): Promise<Drawn> => {
+    const p = draw(createElement(Second));
+    page = p;
+    await p.until(() => p.has('join-quiet'));
+    return p;
+  };
+  it('a check for gym A waits and nothing is joined: the tap ends it, and the check of gym B starts with the number that she typed', async () => {
+    held(false);
+    const p = await openSecond();
+    await p.type('join-quiet-phone', OTHER);
+    await p.tap('join-quiet-go');
+    expect(srv.checks).toEqual([OTHER]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', held: { code: 'BBB222', joined: false }, number: OTHER });
+    expect(useGymFirst.getState().start?.id).not.toBe('check-of-a');
+    await later(p, 10_000);
+    expect(srv.looks).not.toContain('check-of-a');
+  });
+  it('never: gym A is joined already: the tap for gym B does not stop it', async () => {
+    held(true);
+    const p = await openSecond();
+    await p.type('join-quiet-phone', OTHER);
+    await p.tap('join-quiet-go');
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', start: { id: 'check-of-a' }, held: { code: 'AAA111', joined: true } });
+  });
+  it('the internet comes back: the line "No internet" on the page goes by itself', async () => {
+    const p = await openSecond();
+    await p.type('join-quiet-phone', ME);
+    srv.offline = true;
+    await p.tap('join-quiet-go');
+    expect(p.words()).toContain('No internet. Connect and try again.');
+    phone.setOnline(true);
+    await p.settle();
+    expect(p.text()).not.toMatch(/no internet/i);
+    expect(p.has('join-quiet')).toBe(true);
+    expect(p.words()).not.toContain(JOIN_QUIET_WORDS.offlineTitle);
+  });
+});

@@ -42,6 +42,9 @@ const h = vi.hoisted(() => ({
   plans: [] as string[],
   measuresAnswer: 'offline' as 'offline' | 'timeout' | 'server' | 'ok',
   plansAnswer: 'offline' as 'offline' | 'ok',
+  account: null as { userId: string } | null,
+  claims: [] as string[],
+  claimAnswer: { ok: true } as { ok: boolean; problem?: string },
 }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
 vi.mock('@/db', () => ({
@@ -87,7 +90,13 @@ vi.mock('@/shop/gymApi', () => ({
     return { ok: false, error: { kind: 'offline' } };
   },
   apiLeaveQuietly: async () => false,
+  apiMembership: async () => ({ ok: true, data: { ok: false, problem: 'NO_PHONE' } }),
+  apiPhoneAccountClaim: async (key: string) => {
+    h.claims.push(key);
+    return h.claimAnswer;
+  },
 }));
+vi.mock('@/cloud/accountMeta', async (orig) => ({ ...((await orig()) as object), getStoredAccount: async () => h.account }));
 
 // The new modules and exports arrive with the build; loaded by name so this file runs (as
 // expected-to-fail) before they exist.
@@ -123,6 +132,9 @@ beforeEach(async () => {
   h.plans.length = 0;
   h.measuresAnswer = 'offline';
   h.plansAnswer = 'offline';
+  h.account = null;
+  h.claims.length = 0;
+  h.claimAnswer = { ok: true };
   fakeRN.Platform.OS = 'android';
   fakeRN.AppState.currentState = 'background';
   try {
@@ -339,6 +351,68 @@ describe('row 3: a deleted workout leaves Health Connect even after a failure', 
     h.deleteOk = 'throw';
     const r = await (await health()).sendHealthRemovals({ ids: ['gone1'] });
     expect(r === 'retry' || (typeof r === 'object' && r !== null)).toBe(true);
+  });
+});
+
+describe('R-1140: a Health removal waits beside a gym link', () => {
+  it('each is sent by its own rule: one that fails stays, and the other one still goes', async () => {
+    // A fresh start of the app: the real senders register in a new outbox.
+    vi.resetModules();
+    let now = T0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const o = await outbox();
+      (await import('@/lib/outboxSenders')).registerOutboxSenders();
+      const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
+      usePhonePrefs.setState({ healthConnect: true, healthUnsent: [], healthLast: null });
+      const { useGymShop } = await import('@/shop/gymStore');
+      const link = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Paradise', joinCode: 'IRONPA', name: 'Asha' };
+      await vi.waitFor(() => expect(useGymShop.persist.hasHydrated()).toBe(true));
+      useGymShop.setState({ link });
+      h.account = { userId: 'u1' };
+      const { removeWorkoutFromHealth } = await import('@/tracker/phone/healthConnect');
+      const { oweWithAccount } = await import('@/shop/gymLinkOwed');
+      const waiting = async (): Promise<string[]> => (await o.readOutbox()).map((x) => x.kind).sort();
+      const bothWait = async (id: string): Promise<void> => {
+        h.deleteOk = false;
+        await removeWorkoutFromHealth(id);
+        oweWithAccount(link, 'u1');
+        await vi.waitFor(async () => expect(await waiting()).toEqual(['gym-link', 'health-delete']));
+        h.deletes.length = 0;
+        h.claims.length = 0;
+      };
+
+      // The gym gives no answer: the workout leaves Health Connect, and the link waits for its next try.
+      await bothWait('gone1');
+      h.deleteOk = true;
+      h.claimAnswer = { ok: false, problem: 'OTHER' };
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 1, dropped: 0 });
+      expect(h.deletes).toEqual(['gone1']);
+      expect(h.claims).toEqual(['k1']);
+      expect(await waiting()).toEqual(['gym-link']);
+      h.claimAnswer = { ok: true };
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 0 });
+      expect(h.claims).toEqual(['k1', 'k1']);
+      expect(h.deletes).toEqual(['gone1']);
+
+      // The other way round: Health Connect refuses, and the link goes.
+      await bothWait('gone2');
+      now += 31 * S;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 1, dropped: 0 });
+      expect(h.claims).toEqual(['k1']);
+      expect((await o.readOutbox()).map((x) => [x.kind, x.data])).toEqual([['health-delete', { ids: ['gone2'] }]]);
+      h.deleteOk = true;
+      now += 2 * MIN;
+      expect(await o.drainOutbox()).toEqual({ sent: 1, left: 0, dropped: 0 });
+      expect(h.claims).toEqual(['k1']);
+      expect(h.deletes).toEqual(['gone2', 'gone2']);
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
   });
 });
 
