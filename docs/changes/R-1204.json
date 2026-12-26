@@ -76,8 +76,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: one row on the settings form of a gym with branches is checked by its rule and not on a screen. Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. 34 PASS, 1 PARTLY, 0 FAIL. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+      "done": true,
+      "evidence": "Cloud runs 51793409350 on c29d09e51, 51803400940 on 651136da6 and 51821620904 on 43c329764 (the last two add tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. 35 PASS, 0 PARTLY, 0 FAIL. The last open row is closed by \"R-1204 proof: typed for one branch and not saved, then another branch is opened: each branch keeps its own details\". The paper is with the plan papers, which are published later. The panel is live since 25 Dec 2026, 22:32. No look on the live site yet: that is G7. The test file of the last run (desk-proofs-3.spec.mjs, 0199_records_saved_whole.sql) lands after the panel of 26 Dec."
     },
     "G7_delivered": {
       "done": false,
