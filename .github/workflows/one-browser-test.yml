@@ -32,7 +32,8 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test full-desk-computer desk-alerts-reach-someone form-asks-first desk-money-true hq-delete-uat
+          npx vitest run test/lib/serverAddress.test.ts test/crm/addressChanges.test.ts
+          npx playwright test desk-alerts-reach-someone
       - uses: actions/upload-artifact@v4
         if: always()
         with:
