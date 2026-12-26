@@ -460,7 +460,10 @@ CALVES = {"calf_free": dict(kg=0), "calf_db": dict(kg=30), "calf_bar": dict(kg=5
 # floor = True: flat on the floor, no block (the app's step for the barbell calf raise; set 26 Dec 2026 before measuring): the soles lie on the floor at the start, the heels only rise from there, 7 to 9 cm; the weight stands over the ball of the foot
 FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]), [3., 3., .1])   # the floor as a flat box, its top at 0
 FREE["calf_free"] = "hang"; WRISTS["calf_bar"] = 42
-HINGES = ("deadlift", *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
+# deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo": lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
+# knee may be off the toe line while bent (deg), inside = the grip at least so far inside the knee joint at the bottom (m), foot = bar against the middle of the turned foot (m), hips = hip joint under the knee joint at the bottom (m, - = over it), rise as in the deadlift
+LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True)}
+HINGES = ("deadlift", *LIFTS, *ROWS, *HANGS, *SHRUGS, *SPLITS, *CALVES)
 
 
 def calf_frame(P, F, rest, skin, foot, M, size, joints, load_y, move, toe, shoes=None):
@@ -513,7 +516,8 @@ def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe, weight=None):
     back = np.array([0, d[2], -d[1]])   # square to the trunk, toward the back
     return {"lean": float(np.degrees(np.arctan2(-d[1], d[2]))), "sh_z": float(S[2]), "hip_z": float(hip[2]), "sh_front": float(c[1] - S[1]),
             "plate_low": float(c[2] - max(bar.get("plates", (.225,)))) if weight is None else float(weight_points(np.asarray(weight, float))[:, 2].min()), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a)),
-            "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2])))}
+            "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2]))),
+            "bar_z": float(c[2]), "ankle_x": float(ankle[0]), "knee_x": float(knee[0]), "toe": float(toe), "grip_x": float(joints["L"][3][0]), "thigh_out": float(np.degrees(np.arctan2(knee[0] - hip[0], hip[1] - knee[1])))}
 
 
 def free_hands(P, F, rest, top):
@@ -558,7 +562,7 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         return calf_checks(rows, start, end, jump, up, down, move)
     if move in SHRUGS:
         return shrug_checks(rows, start, end, jump, up, down, move, bar)
-    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move in ROWS; hang = HANGS.get(move); db = DBS.get(move, {}); FOOT = db.get("foot") or ((-.12, .12) if row else (-.035, .02)); FRONT = db.get("front", (-.02, .16)); SINK = db.get("sink", (-1., .10)); TOUCH = db.get("touch", (-.004, .012))
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; row = move in ROWS; hang = HANGS.get(move); db = DBS.get(move, {}); lift = LIFTS.get(move, {}); FOOT = db.get("foot") or lift.get("foot") or ((-.12, .12) if row else (-.035, .02)); FRONT = db.get("front", (-.02, .16)); SINK = db.get("sink", (-1., .10)); TOUCH = db.get("touch", (-.004, .012))
     arms = [k for k in ("bend_L", "bend_R") if k in A]; lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); st, top = (A, Z) if row or A["sh_z"] < Z["sh_z"] else (Z, A)
     if st is Z:   # the clip starts standing: the way to "end" is the lowering
         up, down = down, up
@@ -591,6 +595,12 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         else:
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
                   ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
+        if lift:
+            C += [("trunk at the bottom, lean (deg)", st["lean"], lift["lean"][0] < st["lean"] < lift["lean"][1]), ("hip joint under the knee joint at the bottom (m, - = over it)", st["hip_under_knee"], lift["hips"][0] < st["hip_under_knee"] < lift["hips"][1]), ("way of the bar (m)", top["bar_z"] - st["bar_z"], top["bar_z"] > st["bar_z"] + .15), ("start and top are the ends of the way (m beyond)", max(st["bar_z"] - mn("bar_z"), mx("bar_z") - top["bar_z"]), max(st["bar_z"] - mn("bar_z"), mx("bar_z") - top["bar_z"]) < .001)]
+        if "stance" in lift:
+            low = [r for r in rows if r["knee_bend"] > 60]; off = max(abs(r["thigh_out"] - r["toe"]) for r in low); ks = [r["knee_side"] for r in low]   # the shin is upright here, so the thigh says where the knee points
+            C += [("wide stance, ankle from the middle (m)", two("ankle_x"), lift["stance"][0] < mn("ankle_x") and mx("ankle_x") < lift["stance"][1]), ("toes turned out (deg)", st["toe"], lift["turn"][0] < st["toe"] < lift["turn"][1]), ("thighs off the toe line while bent, worst (deg)", off, off < lift["knees"]), ("knees over the foot while bent, off its line, + = outward (m)", (round(min(ks), 4), round(max(ks), 4)), -.045 < min(ks) and max(ks) < .06),
+                  ("hands inside the knees at the bottom, knee joint outside the grip by (m)", st["knee_x"] - st["grip_x"], st["knee_x"] - st["grip_x"] > lift["inside"]), ("plates on the floor at the start (m)", st["plate_low"], abs(st["plate_low"]) < .002)]
     if db.get("back"):
         C = [c for c in C if not c[0].startswith(("bar to the trunk", "bar to the head", "bar stays", "bar at the bottom", "bar to the arms", "arms straight", "shoulders over", "trunk at the top"))] + [
             ("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("bar to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 10)]
@@ -599,7 +609,7 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
     return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
                 ("belly and thigh pressed together, deepest (m); the trunk lies on the thighs, less than half a thigh", mn("belly_thigh"), mn("belly_thigh") > -.080),
                 ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > db.get("press", -.012)), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
-                ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), ("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06),
+                ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), *([] if "stance" in lift else [("knee off the line of the foot, + = outward, least / most (m)", two("knee_side"), -.045 < mn("knee_side") and mx("knee_side") < .06)]),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
 
