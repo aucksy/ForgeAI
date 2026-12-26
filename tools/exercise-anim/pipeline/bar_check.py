@@ -170,7 +170,7 @@ for f in range(n):
         if ch.get("shorts") is not None and f % 3 == 0:   # the cloth itself, not the skin under it
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
             if PUSH:
-                g_["cloth_low"] = float(H[:, 2].min())
+                g_["cloth_low"] = float(H[:, 2].min()); g_.update(BG.push_mat(H, machine))
             g_["cloth"] = 9. if FREE else float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ or PULL else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
         g_ = BG.goblet_frame(P, part, fingers, np.array(M)) if GOB else BG.frame(P, part, fingers, c, bar, pads, solids)

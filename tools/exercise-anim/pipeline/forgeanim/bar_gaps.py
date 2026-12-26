@@ -987,9 +987,16 @@ def push_frame(P, F, rest, top, sets, joints, pts, things, move):
       "hand_at": [float(v) for q in (hand,) for v in P[q].mean(0)], "toe_at": [float(v) for v in P[toe & (rest[:, 1] < -.19)].mean(0)] if not Q.get("to") else [float(v) for v in p["knee"][:2]], "bar_trunk": 0.}
     A, B = P[hand & (rest[:, 0] > 0)], P[trunk & left & (P[:, 2] < hz + .15)]; r["hand_body"] = min((float(np.linalg.norm(B[:, None] - A[i:i + 200][None], axis=2).min()) for i in range(0, len(A), 200)), default=9.) if len(B) else 9.
     r["knee_low"] = float(P[leg & (np.abs(rest[:, 2] - .52) < .12), 2].min()); r.update({k: small_gap(P, N, *v) for k, v in sets["L"].items()})
+    mat = max([M[2][3] + s[2] / 2 for _, role, M, s in things if role == "mat"], default=0.); r["knee_low"] -= mat; things = [t for t in things if t[1] != "mat"]   # a thin mat under the knees only: the knees lie on it
     if things:
         far = np.min([box(P, np.asarray(M, float), s) for _, _, M, s in things], 0); free = left & (trunk | head | leg | on("upperarm", "lowerarm01") | (foot if Q.get("hands") else hand)); r["bench_free"] = float(far[free].min())
     return r
+
+
+def push_mat(cloth, things):
+    """how near the shorts come to the mat under the knees (nothing without a mat)"""
+    d = [float(box(cloth, np.asarray(M, float), s).min()) for _, role, M, s in things if role == "mat"]
+    return {"cloth_mat": d[0]} if d else {}
 
 
 def push_checks(rows, start, end, jump, up, down, move):
@@ -1009,6 +1016,8 @@ def push_checks(rows, start, end, jump, up, down, move):
         C.append(("body free of the bench, nearest (m)", mn("bench_free"), mn("bench_free") > .015))
     if any("cloth_low" in r for r in rows):   # the shorts stand off the skin: they may lie on the floor, not go through it
         C.append(("shorts over the floor, lowest (m)", mn("cloth_low"), mn("cloth_low") > -.003))
+    if any("cloth_mat" in r for r in rows):
+        C.append(("shorts free of the mat, nearest (m)", mn("cloth_mat"), mn("cloth_mat") > -.003))
     if any("shoe" in r for r in rows):
         C.append(("lowest point of the shoes over the floor or bench, least / most (m)", *inn("shoe", *((.03, 9.) if knee else (-.008, .008)))))
     return C
