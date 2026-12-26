@@ -19,6 +19,25 @@ export const LAST_COPY_KEY = 'cloud_copy_last_at';
 export const COPY_TOO_LONG_KEY = 'cloud_copy_too_long';
 /** The server said this phone is not signed in any more: '1' until the member signs in again. */
 export const NEEDS_SIGN_IN_KEY = 'cloud_copy_needs_sign_in';
+/** F490: who hears that the sign-in was lost or works again (the Workout page's card, Settings). */
+const signInHeard = new Set<() => void>();
+export function onSignInMark(fn: () => void): () => void {
+  signInHeard.add(fn);
+  return () => {
+    signInHeard.delete(fn);
+  };
+}
+/** The one place that writes NEEDS_SIGN_IN_KEY. The listeners read the stored mark themselves. */
+export async function markSignIn(lost: boolean): Promise<void> {
+  await setMeta(NEEDS_SIGN_IN_KEY, lost ? '1' : '');
+  for (const fn of [...signInHeard]) {
+    try {
+      fn();
+    } catch (e) {
+      console.warn('[account] a listener of the sign-in mark failed', e);
+    }
+  }
+}
 /** The server's room for this member is full: '1' until a write goes through again. */
 export const COPY_FULL_KEY = 'cloud_copy_full';
 /**

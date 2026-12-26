@@ -14,7 +14,7 @@
 import { create } from 'zustand';
 
 import { AccountError, ACCOUNT_WORDS, bringBackFailureWords, copyFailureWords } from '@/cloud/accountWords';
-import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
+import { getStoredAccount, markSignIn, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
@@ -395,6 +395,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : bringBackFailureWords(r.failure);
       if (r.ok) {
         ok = true;
+        // F490: the server gave her saved copy, so the sign-in works: no "Sign in again" beside "3 workouts brought back".
+        await markSignIn(false).catch((e: unknown) => console.warn('[account] the sign-in mark could not be cleared', e));
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
         await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
         await refreshScreens();

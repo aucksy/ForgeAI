@@ -57,6 +57,7 @@ import {
   FRESH_PENDING_KEY,
   getStoredAccount,
   LAST_COPY_KEY,
+  markSignIn,
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
@@ -302,9 +303,9 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   if (result.sent > 0) {
     await setMeta(LAST_COPY_KEY, String(now()));
     await setMeta(COPY_FULL_KEY, '');
-    await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await markSignIn(false);
   }
-  if (result.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+  if (result.failure === 'signed-out') await markSignIn(true);
   if (result.failure === 'full') await setMeta(COPY_FULL_KEY, '1');
   result.left = await queueSize();
   return result;
@@ -636,12 +637,12 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
       const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting });
       if (!back.ok) {
-        if (back.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+        if (back.failure === 'signed-out') await markSignIn(true);
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
         return;
       }
       // The server answered: the sign-in works (perhaps nothing is left to send, which would clear this).
-      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await setMeta(NEEDS_SIGN_IN_KEY, '');
+      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await markSignIn(false);
       force = true;
       if (back.result.workouts + back.result.other + back.result.removed > 0) {
         const { useDashboard } = await import('@/store/dashboardStore');
@@ -775,11 +776,11 @@ export function watchCloudCopy(): void {
         const state = await signInState();
         if (state === 'live') {
           // R-942 G5 review: a "Sign in again" left from an earlier start with no internet goes once the sign-in works.
-          await setMeta(NEEDS_SIGN_IN_KEY, '');
+          await markSignIn(false);
           await ownWrite(() => wakeWaitingCopies());
           copySoon('app start', 2000);
         } else if (state === 'none') {
-          await setMeta(NEEDS_SIGN_IN_KEY, '1');
+          await markSignIn(true);
           console.warn('[cloud copy] an account is stored but this phone holds no sign-in; asking to sign in again');
         } else {
           // No internet to renew the sign-in: it is still stored, so nothing is said now; the next copy decides.
