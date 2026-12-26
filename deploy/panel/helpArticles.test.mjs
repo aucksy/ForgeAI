@@ -240,7 +240,7 @@ test('R-1207: help says how people really join and pay, with part payment, branc
 // F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
 test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
   const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
-  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'A workout that is not saved gives no visit.', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
+  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
     assert.ok(a.text.includes(w), `the article misses ${w}`);
   }
   assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');

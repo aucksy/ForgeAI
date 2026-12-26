@@ -51,18 +51,11 @@ export const ALL_HELP_ARTICLES = [
     text: 'Until you save changed gym timings, members still see the old times.',
   },
   {
-    // R-1201: its own article, because today-page has 118 of its 120 words.
-    id: 'pause-on-a-day-with-no-plan',
-    who: 'owner',
-    title: 'A pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved.',
-  },
-  {
-    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    // Two short rules in one article (R-1208), because their own pages have no words left: the pause rule (R-1201), and R-1201 part B (check-in-at-the-desk has all of its words).
     id: 'member-on-a-freeze',
     who: 'owner',
-    title: 'A member on a freeze',
-    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    title: 'A member on a freeze, and a pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -70,8 +63,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Set up a new gym (Set up your gym)',
     text:
-      'In the admin app, "Set up your gym" lists the first steps for a new gym, like your plans, members and staff. ' +
-      'Tap a step to open its page. Some steps tick themselves. For the others, tap "Mark done". ' +
+      '"Set up your gym" lists the first steps for a new gym, like your plans, members and staff. ' +
+      'Some steps tick themselves. For the others, tap "Mark done". ' +
       'While steps are left, it is under Today in the menu, with a green ring that fills (on a phone, on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
@@ -231,11 +224,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'How check-in by location works',
     text:
       'A member who works out at your gym and saves the workout is checked in automatically. Members allow this in the newest MettleUp app. ' +
-      'Set your spot once: 1. Stand inside your gym with your phone. 2. Open Settings. Under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
-      'The visit shows in Visits after the save, with a "Location" tag. A workout that is not saved gives no visit. ' +
+      'Set your spot once: stand inside your gym with your phone and open Settings. Under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
+      'The visit shows in Visits after the save, with a "Location" tag. ' +
       'It counts for a workout offer, unless the offer counts the desk only. You see how many days are by location only. ' +
       'A home next door can count as a visit: tap "Undo" there. ' +
-      'A new or changed spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
+      'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
     unreleased: 'app 0.88.0: F221, members need the app version that brings check-in by location, and database part 0208; delete this line in the panel deploy after both are out.',
   },
   {
@@ -559,10 +552,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Handle shop orders and products',
     text:
-      'Shop shows what members order in the MettleUp app, and what you sell. ' +
       'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
       'Products: 1. Tap "+ Add product". 2. Type the "Name", "Category", "Price" and "Stock". 3. Tap "Add product". ' +
-      '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock quickly. Members pay at the desk.',
+      '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock. Members pay at the desk.',
     screens: ['apps/dashboard/src/crm/shop/ShopScreen.tsx'],
   },
   {
