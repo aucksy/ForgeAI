@@ -399,7 +399,7 @@ export function NumbersSection() {
             sub={f.stopped.registerUsed ? countChangeWords(f.stopped.count, f.stopped.before, beforeWords) : 'Check members in to see this'}
             tone={f.stopped.registerUsed && f.stopped.count > 0 ? 'warn' : 'plain'}
             onOpen={open}
-            picture={<Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} />}
+            picture={f.stopped.registerUsed ? <Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} /> : null}
           />
         );
       case 'new':

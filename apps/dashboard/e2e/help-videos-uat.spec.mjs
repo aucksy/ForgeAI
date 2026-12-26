@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, open, openApp, secondPhone, see, signIn, startDemo, startOnlineGym, wait } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, installQuestions, open, openApp, secondPhone, see, signIn, startDemo, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -100,6 +100,14 @@ test('R-1212 both videos: two rows, the right links, the typed message stays; ph
     await expect(tab).toHaveURL(JOIN);
     await tab.close();
     await expect(page.getByLabel('Your message')).toHaveValue('How do I add a member?');
+
+    // "Send to a member on WhatsApp": WhatsApp opens in a new tab with the message and nobody picked; the panel stays.
+    await page.context().route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>chat</title>' }));
+    const [chat] = await Promise.all([page.context().waitForEvent('page'), sendWorkout.click()]);
+    await expect(chat).toHaveURL(/^https:\/\/wa\.me\/\?text=/);
+    expect(new URL(chat.url()).searchParams.get('text')).toBe(`MettleUp ऐप में पहला वर्कआउट कैसे शुरू करें? इस हिंदी वीडियो में देखें:\n${WORKOUT}`);
+    await chat.close();
+    await expect(page.getByLabel('Your message')).toHaveValue('How do I add a member?');
   }
 });
 
@@ -122,6 +130,10 @@ test('R-1212 one video: one row; no video, an error, a page or another site: no 
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await see(page.getByRole('heading', { name: 'Your questions' }));
     await expect(card(page)).toHaveCount(0);
+    // Nothing tells the desk of an error: the page is as it was before the videos.
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(/video/i);
+    if (answer === 500) await shot(page, 'server-error');
   }
   await shot(page, 'none');
 });
@@ -194,6 +206,26 @@ test('R-1212 the front desk sees the card too', async ({ page, browser }) => {
   await see(card(desk));
   await expect(desk.getByTestId('help-video-send-workout')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
   await shot(desk, 'desk');
+});
+
+test('R-1212 a trainer sees the card too', async ({ page, browser }) => {
+  const server = await openApp(page);
+  const qs = installQuestions(server);
+  qs.on = true;
+  await startOnlineGym(page);
+  await addDeskPerson(page);
+  qs.trainers.add(DESK.name);
+  const trainer = await secondPhone(browser, server);
+  await videos(trainer, BOTH);
+  await signIn(trainer, DESK.phone);
+  // A front-desk person without the tick reads "Only trainers and the owner see this" here.
+  await trainer.evaluate(() => { window.location.hash = '/trainer'; });
+  await see(trainer.getByText('The owner gives you members on each member’s page. They show here once they use the MettleUp app.', { exact: true }), { timeout: 15_000 });
+  await open(trainer, 'Help and feedback');
+  await see(card(trainer));
+  await expect(trainer.getByTestId('help-video-watch-join')).toHaveAttribute('href', JOIN);
+  await expect(trainer.getByTestId('help-video-send-workout')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+  await shot(trainer, 'trainer');
 });
 
 test('R-1212 the demo gym sees the card', async ({ page }) => {
