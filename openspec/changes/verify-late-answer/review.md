@@ -1,7 +1,7 @@
 # Review of the plan verify-late-answer (R-1329)
 
 Fresh critic (goldfish-critic), 26 Dec 2026, 21:07. It read the plan and the code; it ran nothing.
-Verdict: REPAIR THE PLAN BEFORE THE BUILD. Status of each find: OPEN (the plan is not repaired yet).
+Verdict: REPAIR THE PLAN BEFORE THE BUILD. Status: all 12 answered in the plan, 26 Dec 2026, 22:55 (see "Answers").
 
 ## Serious
 1. The panel can wait forever at 0:00 (design.md:36, WhatsAppVerify.tsx:281-318). A question leaves at 9:59.9, "waiting" comes back at 10:00.2, no timer is set: the late question is never asked. Repair: stop the timer only after the late question itself was asked. Test a question that crosses the end.
@@ -23,3 +23,17 @@ Verdict: REPAIR THE PLAN BEFORE THE BUILD. Status of each find: OPEN (the plan i
 
 ## Checked and right
 Old worst case 37 minutes, new 29 with jobs on time; verified_at is written with the box, never after `end`; a stranger with only the number gets nothing; HQ backups leave this table out; the app's 15 seconds and 60 minutes; the privacy text says 30 minutes. Not checked: the proof check of the gym server, and what is live now.
+
+## Answers (Websites, 26 Dec 2026)
+1. TAKEN: design, late question, rule 7; test "crosses the end" on both forms.
+2. TAKEN, one part other than the critic wrote: when the old good answer comes while a new start runs, the good answer WINS (the person sends no second message), and the start is dropped. A failed start keeps the old card. Tests on both forms.
+3. TAKEN: rules 2 to 5, the same on the join page.
+4. TAKEN: start() empties too; HQ tells us at 60 minutes (one missed job makes 39); "always" is gone. Not in status(): it would add one write question to each poll.
+5. TAKEN: owner summary and the table say what was longer before.
+6. TAKEN: tasks 1.1, 1.6, 1.7.
+7. TAKEN: the app requirement is out of this spec; it belongs to R-1341.
+8. TAKEN: a row in the owner's table.
+9. TAKEN: a new PIN has 10 minutes after the message, on the server and on the page; the risk is written.
+10. TAKEN: "arrived" everywhere in the clock; the message time of WhatsApp is not used.
+11. TAKEN.
+12. TAKEN: a late 503 is no answer; the news text; the two promises; the comments.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A verification that arrived in time counts for 17 minutes
-The server SHALL give the proof to the holder of the id until 17 minutes after the message arrived, and SHALL hold neither the number nor the proof more than 30 minutes after it.
+The server SHALL give the proof to the holder of the id until 17 minutes after the message arrived (10 minutes for a new PIN). With the 10-minute job on time it SHALL hold neither the number nor the proof more than 30 minutes after the message arrived.
 
 #### Scenario: back after 16 minutes
 - **WHEN** the message arrived and the first question comes 16 minutes later
@@ -12,6 +12,18 @@ The server SHALL give the proof to the holder of the id until 17 minutes after t
 #### Scenario: back after 18 minutes
 - **WHEN** the first question comes 18 minutes after the message arrived, and the 10-minute job did not run yet
 - **THEN** the answer is "verified" with no proof, and the store holds no number
+
+#### Scenario: a new PIN, back after 11 minutes
+- **WHEN** the message for a new PIN arrived and the first question comes 11 minutes later
+- **THEN** the answer is "verified" with no proof, and the store holds no number
+
+#### Scenario: the 10-minute job did not run
+- **WHEN** a box is older than 17 minutes and any person starts a verification
+- **THEN** that start empties the old box, and the start itself works as always
+
+#### Scenario: the clean-up stands still
+- **WHEN** a number is still in the store 60 minutes after its message arrived, on two nights
+- **THEN** HQ says under "Needs you" that the clean-up of the codes does not work
 
 #### Scenario: nobody comes back
 - **WHEN** nobody asks after the message arrived
@@ -25,8 +37,8 @@ The server SHALL give the proof to the holder of the id until 17 minutes after t
 - **WHEN** another person starts a verification of the same number
 - **THEN** that verification waits for its own message and gets no proof
 
-### Requirement: The gym panel asks one more time after the end of the code
-The panel SHALL ask one time when the code's 10 minutes are over, and SHALL say "This code has run out" only when no good answer comes.
+### Requirement: The gym panel and the join page ask again after the end of the code
+The page SHALL ask when the code's 10 minutes are over. After a real answer it SHALL stop. With no answer it SHALL ask again for 2 minutes, and after each return to the page. It SHALL say "This code has run out" (join page: "Time ran out") after 5 seconds with no real answer.
 
 #### Scenario: Forgot PIN, back late, message in time
 - **WHEN** the owner sent the message in minute 9 and comes back to the panel in minute 12
@@ -35,6 +47,22 @@ The panel SHALL ask one time when the code's 10 minutes are over, and SHALL say 
 #### Scenario: new gym, back late, message in time
 - **WHEN** the same happens in "Set up a new gym"
 - **THEN** the number is verified and the set-up goes on
+
+#### Scenario: a question on the way at the end of the code
+- **WHEN** a question leaves in the last second of the 10 minutes and "waiting" comes back after them
+- **THEN** the page asks again, and the card never stands at 0:00 with no question on the way
+
+#### Scenario: the good late answer is lost
+- **WHEN** the first late question gets no answer, and the next one, 5 seconds later or after a return to the page, brings the proof
+- **THEN** the person goes on
+
+#### Scenario: a tap on the button while the late question runs
+- **WHEN** "This code has run out" shows, the owner taps "Verify with WhatsApp", and the old good answer comes before the new code
+- **THEN** the next card opens with its button to save, and the new code changes nothing
+
+#### Scenario: the same tap with no internet
+- **WHEN** the new start fails
+- **THEN** the card with "Verify with WhatsApp" stays with the reason, and a good answer for the old code still opens the next card
 
 #### Scenario: back late, no message
 - **WHEN** no message arrived and the 10 minutes are over
@@ -45,11 +73,11 @@ The panel SHALL ask one time when the code's 10 minutes are over, and SHALL say 
 - **THEN** "This code has run out" shows within 5 seconds, and the good answer in minute 13 opens the new PIN card
 
 #### Scenario: a new code meanwhile
-- **WHEN** the owner taps "Verify with WhatsApp" for a new code and a late answer for the old code comes
+- **WHEN** the new code is on the card and a late answer for the old code comes
 - **THEN** the old answer changes nothing
 
-#### Scenario: more than 17 minutes after the end
-- **WHEN** the owner comes back 18 minutes after the end of the code
+#### Scenario: too late
+- **WHEN** a new gym's owner comes back 18 minutes after the end of the code, or an owner who forgot the PIN 11 minutes after it
 - **THEN** the panel says "This code has run out" and asks nothing
 
 ### Requirement: A question that hangs does not stop the panel
@@ -62,10 +90,3 @@ The panel SHALL end a question after 15 seconds and ask again.
 #### Scenario: still works: no internet
 - **WHEN** the browser itself says that the question failed
 - **THEN** the panel says that there is no internet, as before
-
-### Requirement: The member app goes on after a lost answer
-Each of the 4 places of the app that wait for WhatsApp (Find my gym, the join page, sign-in with the phone number, phone backup) SHALL go on with the next good answer when one answer is lost.
-
-#### Scenario: the first good answer is lost
-- **WHEN** the question that made the proof gets no answer in the app, and the next one brings the same proof
-- **THEN** the app goes on, and "This took too long" never shows

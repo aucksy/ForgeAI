@@ -1,23 +1,39 @@
 # Tasks
 
 ## 0. Before the build
-- [ ] 0.1 A fresh critic reads plan and code (`review.md`); the plan is repaired.
+- [x] 0.1 A fresh critic reads plan and code (`review.md`, 26 Dec 2026); the plan is repaired.
+- [ ] 0.2 A second short read by a fresh critic: only design.md "The late question" and the 12 answers in `review.md`.
 
-## 1. Server and web (Websites)
-- [ ] 1.1 `deploy/panel/phoneInbound.test.mjs`: change "emptied 5 minutes after the end of its code" to `KEEP_MS`; new: 16 minutes = proof, 18 minutes with no job = no proof and an empty box; the sum `KEEP_MS + AGAIN_MS + 10 min <= 30 min`. Red on the old server. `phoneInboundTimer.test.mjs` stays green.
+## 1. Server, HQ and web (Websites)
+- [ ] 1.1 `deploy/panel/phoneInbound.test.mjs`, red on the old server first. Plain numbers, no import of `KEEP_MS`:
+  - message in minute 0, job at minute 16, question at minute 16.5: the proof comes (the old job empties it at minute 15);
+  - message in minute 0, first question at minute 18, no job: "verified" with no proof, and the box is empty (the old server gives a proof);
+  - `pin`: message in minute 0, question at minute 9: proof; at minute 11: no proof;
+  - `start()` of another person empties a box of minute 18; when that part fails, the start still answers 200;
+  - two questions in the same moment at minute 17 and at 17 minutes 1 second: a proof that was made stays;
+  - 17 + 2 + 10 is not more than 30.
+  The old test "emptied 5 minutes after the end of its code" changes to the new time. `phoneInboundTimer.test.mjs` stays green.
 - [ ] 1.2 `deploy/panel/phoneInbound.js`: design, "Server".
-- [ ] 1.3 `apps/dashboard/test/crm/phoneInbound.test.ts`: a question that never ends gives `TRY_AGAIN` after 15 seconds (made-up clock); a failed fetch gives `OFFLINE`. The 17 minutes of `WhatsAppVerify.tsx` and `join-online.html` equal `KEEP_MS` (read from the 3 files).
-- [ ] 1.4 `phoneCode.ts`, `WhatsAppVerify.tsx`, `join-online.html`: design.
-- [ ] 1.5 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`: 5 new cases: PIN late in time, new gym late in time, late with no internet and then internet, a hanging question, more than 17 minutes. The old case "no asking after the code ran out" stays as it is. `selfjoin-uat.spec.mjs`: the late case at minute 26 too.
-- [ ] 1.6 `docs/system-map/entities.json` and `promises.json`: 17 minutes; the privacy notice stays (30 minutes is true).
-- [ ] 1.7 ADMIN_NEWS: one line, by the member-words skill.
-- [ ] 1.8 One-machine run, red on the old page and green on the new one; pictures read. Then the whole run on the commit that lands.
+- [ ] 1.3 `deploy/hq/cleanupWatch.js` with its test: a box of 61 minutes = old; a box of 59 minutes and an empty box = not old. Design, "HQ".
+- [ ] 1.4 `apps/dashboard/test/crm/phoneInbound.test.ts`: a question that never ends gives `TRY_AGAIN` after 15 seconds (made-up clock); a body that never ends too; a failed fetch gives `OFFLINE`; the times in `WhatsAppVerify.tsx` and `join-online.html` are 17, 10 and 2 minutes, the same as in `phoneInbound.js` (read from the 3 files).
+- [ ] 1.5 `phoneCode.ts`, `WhatsAppVerify.tsx`, `ForgotPin.tsx`, `SignInForms.tsx`, `join-online.html`: design.
+- [ ] 1.6 `apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs`, new cases, each on "Forgot your PIN?" and on "Set up a new gym" where the row says both. The old case "no asking after the code ran out" stays as it is.
+  - back late, message in time (both);
+  - the question that crosses the end: it leaves 0.1 second before the end, "waiting" comes 0.2 second after it, then the late question brings the proof (both);
+  - the first late answer is lost, the second one brings the proof;
+  - late with no internet, then internet;
+  - a question that hangs, and a return to the page in the middle of it: a new question leaves at once;
+  - a tap on "Verify with WhatsApp" while the late question runs, the old good answer comes first: the next card with its save button (both);
+  - the same tap with no internet: the card with the button stays, and a good old answer still opens the next card (both);
+  - the new code is there already, then a late answer for the old code: nothing changes;
+  - 18 minutes after the end (new gym) and 11 minutes after the end (PIN): "This code has run out", 0 questions.
+- [ ] 1.7 `apps/dashboard/e2e/selfjoin-uat.spec.mjs`: the case of line 405 (page loaded new) at minute 26 too; the first late answer lost and then a return; a real "expired" and then a return: 0 more questions. The hidden-page case (line 380) stays.
+- [ ] 1.8 `docs/system-map/entities.json`: 17 and 10 minutes. `docs/system-map/promises.json` lines P-A7-legal-2-01 and P-A7-phone-watch-1-60: the proof stays 2 minutes more, at most about 12; the number that nobody fetched at most 29. The privacy notice stays.
+- [ ] 1.9 ADMIN_NEWS: the text of the design, through the member-words skill.
+- [ ] 1.10 One-machine run: the new cases red on the old page, green on the new one; pictures read. Then the whole run on the commit that lands.
 
-## 2. App (Mobile)
-- [ ] 2.1 The mobile chat does this half in R-1341: one unit test for each of the 4 places (the first good answer lost, the second one good), and the 15 minutes of a proof count from its making, not from the second answer. This change does not wait for it.
-
-## 3. After the panel deploy
-- [ ] 3.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.
+## 2. After the panel and HQ deploy
+- [ ] 2.1 `verify.md`: every scenario, with run number and picture. Then the change is archived.
 
 ## Open from build
 None.
