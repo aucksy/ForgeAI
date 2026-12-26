@@ -33,9 +33,13 @@ When the server answers that a gym's space is full, the panel SHALL say so with 
 - **WHEN** there is space again and the desk taps Refresh
 - **THEN** all that waited is saved, in order, each thing once
 
-#### Scenario: an import finds no space
-- **WHEN** an import stops because the space is full
-- **THEN** the page says the reason and does not blame the internet; for plans it says to undo and import again after space is added, for members to try again
+#### Scenario: an import finds no space for plans and payments
+- **WHEN** an import stops because the space is full, and the members are saved but not all their plans and payments
+- **THEN** the page says the reason and to undo and import again after space is added, and does not blame the internet
+
+#### Scenario: an import finds no space for the members
+- **WHEN** an import stops because the space is full, before all members are saved
+- **THEN** the page says the reason, keeps the waiting rows with "Try again", and does not blame the internet
 
 #### Scenario: a "Start demo" gym
 - **WHEN** the space of a demo gym is full
