@@ -234,6 +234,9 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       { on: false },
     );
     await go(page, '/');
+    await settle(page);
+    // Each opening of Today asks one time. Only what comes after this last opening is counted.
+    pay.sent.length = 0;
     await page.reload();
     await expect(card(page)).toContainText('Vikram Rao paid ₹1,500 online to renew Monthly', { timeout: 15_000 });
     // Two rounds of the 5 minutes, and the page comes back to the front: not one more question.
