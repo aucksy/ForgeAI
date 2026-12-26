@@ -35,6 +35,10 @@ export const SIGN_FIRST_WORDS = {
   continueAnyway: 'Continue without waiting',
   /** Also true for a new member: she may have no saved workouts (M3). */
   notBack: 'You are signed in. We could not check for saved workouts yet. Try again.',
+  /** R-1299: Apple's button keeps Apple's own words, so on that page the line names it. */
+  notBackApple: 'You are signed in. We could not check for saved workouts yet. Tap "Continue with Apple" to try again.',
+  /** R-1299, under "Continue without waiting": the copy keeps "bring back first" and asks again by itself. */
+  comeByThemselves: 'If you have saved workouts, they come in by themselves when your connection is better.',
   /** M2: "Try again" with no internet: that page has no offline card, so the line says it. */
   retryOffline: 'You are signed in, but there is no internet. Connect and try again.',
   /** F370: signed in, and the saved workouts take more than 15 seconds. True for a new account too. */

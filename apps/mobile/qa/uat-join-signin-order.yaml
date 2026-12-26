@@ -77,6 +77,8 @@ appId: com.mettleup.app
           timeout: 30000
       # in-view: it stands right above the button in the same lower part
       - assertVisible: "^You are signed in[.] We could not check for saved workouts yet[.] Try again[.]$"
+      # in-view: it stands right under the link, in the same lower part
+      - assertVisible: "^If you have saved workouts, they come in by themselves when your connection is better[.]$"
       - takeScreenshot: rel-r1298-02-try-again
       # in-view: seen a moment ago, on the picture
       - tapOn:

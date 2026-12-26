@@ -478,7 +478,7 @@ export function SignFirst({
                 }}
               />
             ) : null}
-            <InlineError message={line} />
+            <InlineError message={retry && lastWay.current === 'apple' && line === SIGN_FIRST_WORDS.notBack ? SIGN_FIRST_WORDS.notBackApple : line} />
             {slow ? (
               <Text accessibilityLiveRegion="polite" testID="sign-first-slow" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
                 {SIGN_FIRST_WORDS.slowCopy}
@@ -506,7 +506,12 @@ export function SignFirst({
               ),
             )}
             {retry ? (
-              <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
+              <View style={{ gap: space.xs }}>
+                <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
+                <Text testID="sign-first-come-by-themselves" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20, textAlign: 'center' }}>
+                  {SIGN_FIRST_WORDS.comeByThemselves}
+                </Text>
+              </View>
             ) : restore ? (
               <>
                 {/* R-1054 (D-S6): the restore screen keeps its phone button, account line and other ways. */}

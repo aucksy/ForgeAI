@@ -29,6 +29,11 @@ vi.mock('react-native-reanimated', async () => (await import('../helpers/draw'))
 vi.mock('react-native-svg', () => ({ default: 'View', Path: () => null }));
 vi.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ replace: () => undefined, back: () => undefined, canGoBack: () => false }) }));
+vi.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationButton: 'Pressable',
+  AppleAuthenticationButtonType: { CONTINUE: 1 },
+  AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
+}));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/components/ui', async () => (await import('../helpers/draw')).kitPart());
 vi.mock('@/components/ui/PressScale', () => ({ PressScale: 'Pressable' }));
@@ -246,6 +251,22 @@ describe('the copy of the workouts does not come', () => {
     await p.tap('Try again');
     expect(srv.runs).toHaveLength(1);
     expect(srv.runs[0].opts.way).toBe('google');
+    expect(p.words()).not.toContain(W.notBackApple);
+  });
+  it('R-1299: with Apple the line names Apple\'s own button, and that button tries again', async () => {
+    useAccount.setState({ account: ACCOUNT });
+    const { p } = open({ owedWay: 'apple' });
+    await vi.waitFor(() => p.settle());
+    expect(p.words()).toContain('You are signed in. We could not check for saved workouts yet. Tap "Continue with Apple" to try again.');
+    expect(p.words()).not.toContain(W.notBack);
+    expect(p.has('sign-first-google')).toBe(false);
+    await p.tap('sign-first-apple');
+    expect(srv.runs[0].opts.way).toBe('apple');
+  });
+  it('R-1299: under "Continue without waiting" a line says that saved workouts come in by themselves; not before', async () => {
+    const { p } = await noCopy(true);
+    expect(p.words()).toContain('If you have saved workouts, they come in by themselves when your connection is better.');
+    expect(open().p.words()).not.toContain(W.comeByThemselves);
   });
 });
 
