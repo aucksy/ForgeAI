@@ -94,6 +94,10 @@ for (const [size, width, height] of SIZES) {
     await see(box.getByText('Pick a date.'));
     expect(kept(server, 'join-neha').followUpOn).toBe(TODAY);
     await shot(page, '2-pick-a-day', box);
+    // Today, picked by hand: the box stays and says what it needs; nothing is saved.
+    await box.getByLabel('Or pick a date').fill(TODAY);
+    await box.getByRole('button', { name: 'Save date', exact: true }).click();
+    await see(box.getByText('Pick a day after today.'));
     await box.getByRole('button', { name: 'In 3 days' }).click();
     await expect(box).toHaveCount(0);
     await expect(neha).toHaveCount(0);
@@ -112,6 +116,26 @@ for (const [size, width, height] of SIZES) {
     await expect(neha).toHaveCount(0);
     await shot(page, '3-moved');
     await settle(page);
+    // Until then she stands in Enquiries under "Later", and "Follow-up date" there opens its own box, with no word of Today.
+    await page.evaluate(() => (window.location.hash = '/enquiries/later'));
+    const main = page.getByRole('main');
+    await see(main.getByText('Neha Singh', { exact: true }), { timeout: 15_000 });
+    await expect(main.getByText('Ravi Kumar', { exact: true })).toHaveCount(0);
+    const day = async (from, to) => {
+      await main.getByRole('button', { name: 'Change follow-up date for Neha Singh' }).click();
+      const own = sheet(page, 'Call Neha Singh again');
+      await see(own.getByText('Tap a day to save it, or pick a date and tap “Save date”.', { exact: true }));
+      await expect(own.getByLabel('Or pick a date')).toHaveValue(from);
+      await own.getByLabel('Or pick a date').fill(to);
+      await own.getByRole('button', { name: 'Save date', exact: true }).click();
+      await expect(own).toHaveCount(0);
+      await expect.poll(() => kept(server, 'join-neha').followUpOn).toBe(to);
+    };
+    await day('2026-10-18', '2026-10-21');
+    await day('2026-10-21', '2026-10-18');
+    await page.evaluate(() => (window.location.hash = '/'));
+    await see(row(page, 'join-ravi'), { timeout: 15_000 });
+    await expect(neha).toHaveCount(0);
     await clockTo(page, '2026-10-18T09:00:00+05:30');
     await see(neha, { timeout: 15_000 });
     await expect(page.getByTestId('needs-you-online-join')).toHaveText('2 online join requests to review', { timeout: 15_000 });
@@ -127,6 +151,16 @@ for (const [size, width, height] of SIZES) {
     await expect(row(page, 'join-ravi')).toHaveCount(0);
     expect(kept(server, 'join-ravi').status).toBe('lost');
     expect(kept(server, 'join-neha').status).toBe('open');
+
+    // Another desk declines her while the box is open here: nothing is saved, and the box says why.
+    await neha.getByRole('button', { name: 'Call Neha Singh later' }).click();
+    const late = sheet(page, 'Call Neha Singh again');
+    await see(late);
+    put(server, 'join-neha', { ...kept(server, 'join-neha'), status: 'lost' });
+    await late.getByRole('button', { name: 'In 3 days' }).click();
+    await see(late.getByText('Another desk already approved or declined this request.'), { timeout: 15_000 });
+    expect(kept(server, 'join-neha')).toMatchObject({ status: 'lost', followUpOn: '2026-10-18' });
+    await shot(page, '11-already-answered', late);
   });
 
   test(`F592 ${size}: always on Today: a trial that runs, a paid request, and a request opened from its alert`, async ({ page }) => {
@@ -191,6 +225,12 @@ for (const [size, width, height] of SIZES) {
     await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await shot(page, '8-payments-not-read', card(page));
+    await today(page);
+    await see(row(page, 'join-said').getByTestId('join-later'), { timeout: 20_000 });
+    await row(page, 'join-said').getByTestId('join-later').click(); // "Call later" says the same and opens nothing
+    await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(kept(server, 'join-said').followUpOn).toBe(later);
 
     // She taps "I have paid" while the box is open: "Yes, decline" says so and declines nobody.
     pay.down = false;
@@ -221,22 +261,52 @@ for (const [size, width, height] of SIZES) {
   });
 
   test(`F592 ${size}: how many people to call today, for the owner and the front desk`, async ({ page, browser }) => {
+    // The sound of the panel (ui/NeedsYou.tsx chime): each start of a note is written down.
+    await page.addInitScript(() => {
+      window.__sounds = [];
+      window.AudioContext = class {
+        currentTime = 0;
+        destination = {};
+        createOscillator() {
+          const osc = { frequency: { value: 0 }, connect: (x) => x, start: () => window.__sounds.push(osc.frequency.value), stop: () => {} };
+          return osc;
+        }
+        createGain() {
+          return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: (x) => x };
+        }
+        close() {
+          return Promise.resolve();
+        }
+      };
+    });
     const { server } = await gym(page, width, height);
     await today(page);
     await see(page.getByTestId('quick-change-buttons'), { timeout: 15_000 });
     await expect(line(page)).toHaveCount(0);
-
+    /** The number on the bell, the badge on Today, the tab title, and what rang since the page opened. */
+    const told = async () => ({
+      bell: await page.getByTestId('bell-button').getAttribute('aria-label'),
+      today: await page.getByRole('link', { name: /^Today/ }).first().textContent(),
+      title: await page.title(),
+      sounds: await page.evaluate(() => window.__sounds),
+    });
+    const quiet = await told();
+    expect(quiet.sounds).toEqual([]);
     put(server, 'enq-late', { name: 'Kiran Rao', phone: '+919876543201', followUpOn: '2026-10-14' });
     put(server, 'enq-today', { name: 'Meera Shah', phone: '+919876543202' });
     put(server, 'enq-chat', { name: 'Web page visitor', phone: '' }); // nobody can call a person with no number
     put(server, 'enq-later', { name: 'Dev Mehta', phone: '+919876543203', followUpOn: '2026-10-22' });
-    asksToJoin(server, 'join-neha', 'Neha Singh', '+919000077005');
-    const title = await page.title();
     await wait(page, 16_000);
     await see(line(page), { timeout: 15_000 });
     await expect(line(page)).toHaveText('2 people to call today');
+    await settle(page);
+    expect(await told(), 'people to call are in no count and ring nobody').toEqual(quiet);
+    asksToJoin(server, 'join-neha', 'Neha Singh', '+919000077005');
+    await wait(page, 16_000);
+    await see(page.getByTestId('needs-you-online-join'), { timeout: 15_000 });
     await expect(page.getByTestId('needs-you-online-join')).toHaveText('1 online join request to review');
-    expect(await page.title(), 'people to call are in no count').toBe(title);
+    await expect(line(page)).toHaveText('2 people to call today');
+    await see(line(page));
     await shot(page, '6-call-today', line(page));
 
     await line(page).click();

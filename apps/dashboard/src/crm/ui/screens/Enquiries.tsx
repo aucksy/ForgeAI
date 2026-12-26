@@ -1139,6 +1139,11 @@ export function FollowUpSheet({
       setError('The follow-up date can’t be in the past.');
       return;
     }
+    // F592: "Call later" with today's date would close the box and change nothing.
+    if (onSaved && date === today) {
+      setError(t('Pick a day after today.'));
+      return;
+    }
     setSaving(true);
     setError(null);
     setEarlier(false);
