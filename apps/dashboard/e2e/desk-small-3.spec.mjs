@@ -104,6 +104,10 @@ for (const look of LOOKS) {
     await see(small, { timeout: 15_000 });
     await expect(small.locator('path')).toHaveCount(0);
     expect(await heights(small)).toEqual([37]); // of 40
+    // "Stopped coming" is not known (nobody is checked in): "–", and no line that looks like a 0.
+    const stopped = page.getByRole('region', { name: 'Your numbers' }).getByRole('button').filter({ hasText: 'Stopped coming' });
+    await expect(stopped).toContainText('Check members in to see this');
+    await expect(stopped.locator('polyline')).toHaveCount(0);
     await shot(page, look, 'today-zeros', small);
 
     // ₹500 owed on each of these days: the line stands in the middle, with its fill.
@@ -361,7 +365,9 @@ function refuse(server, kind, words) {
 /** The form shows one way on. */
 async function onlyButton(form, words) {
   await expect(last(form)).toHaveText(words);
-  for (const id of ['member-form-save', 'r978-decline', 'member-form-close']) await expect(form.getByTestId(id)).toHaveCount(0);
+  for (const id of ['member-form-save', 'r978-decline', 'member-form-close', 'r978-more-details']) await expect(form.getByTestId(id)).toHaveCount(0);
+  // No open box: words typed after the save would be lost.
+  await expect(form.getByRole('textbox')).toHaveCount(0);
 }
 
 /** The payment step of a new person: all of it, in cash, and save. */
@@ -460,6 +466,7 @@ test('R-1210 form, phone, Hinglish: (e) the line names the detail as its box doe
   await see(form.getByTestId('r978-step-body-plan'));
   await noPlanNow(form);
   await typeAddress(form);
+  await expect(form).toContainText('Kuch theek karna ho to Badlo dabaiye.'); // the link beside each line is "Badlo"
   await form.getByTestId('member-form-save').click();
   const words = alertWith(form, 'Arjun Mehta save ho gaya hai, lekin yeh details save nahi hui: Pata. Arjun Mehta ka page kholein, Edit dabayein aur inhe wahan add karein.');
   await expect(words).toHaveCount(1, { timeout: 30_000 });

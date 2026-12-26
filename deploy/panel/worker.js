@@ -1,5 +1,5 @@
 // The panel's Worker (14 Oct 2026). Since MettleUp (R-105) it runs first for every path but the
-// hashed /assets/ files, and first sends each address where it belongs (hosts.js: mettleup.fit is
+// hashed /assets/ files and (R-1264) the small files named in wrangler.jsonc run_worker_first, and first sends each address where it belongs (hosts.js: mettleup.fit is
 // the member page, gyms.mettleup.fit the gym landing page (F184), app.mettleup.fit the admin app, the old address stays for good). Everything
 // else is still the static panel (apps/dashboard/dist), except the paths that need server work:
 //  - /api/moved, /api/move  the old address's admin app moving a desk to app.mettleup.fit (hosts.js).
@@ -79,7 +79,7 @@ import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
-import { deleteOldInbound } from './phoneInbound.js';
+import { deleteOldInbound, emptyGivenProofs } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
@@ -219,6 +219,15 @@ export default {
           (e) => console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error'),
         ),
       );
+      // R-1325: a proof that was given stays 2 minutes for a lost answer; here the ones nobody asked for again are emptied.
+      if (env.WEB) {
+        ctx.waitUntil(
+          emptyGivenProofs(env.WEB).then(
+            (n) => n && console.log('[phone-inbound] given proofs emptied', n),
+            (e) => console.warn('[phone-inbound] given proofs not emptied (D1 migration 0013 applied?)', e instanceof Error ? e.message : 'error'),
+          ),
+        );
+      }
       return;
     }
     if (!env.WEB) {
@@ -345,6 +354,8 @@ export function selfJoinDesc(g, env) {
   if (g.closed) return `${g.gymName} is not taking sign-ups online right now.`;
   // F210 (supabase 0088): the owner's free trial is said first, only when it is on.
   const days = g.trial && Number.isInteger(g.trial.days) && g.trial.days > 0 ? g.trial.days : 0;
+  // R-1325: nothing to pick (no plan, no free trial): the page itself sends them to the desk, so the preview says the same.
+  if (!days && Array.isArray(g.plans) && g.plans.length === 0) return `${g.gymName} is not taking sign-ups online right now.`;
   const pick = days
     ? `You can try ${g.gymName} free for ${days} ${days === 1 ? 'day' : 'days'}, or pick a plan and send your details.` // owner yes 15 Nov 2026 ("yes to the trial words")
     : `Pick a plan and send your details to ${g.gymName}.`;

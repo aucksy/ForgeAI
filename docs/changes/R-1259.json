@@ -46,8 +46,8 @@
       "evidence": "openspec/changes/numbers-to-confirm-names/proposal.md, Root cause"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No new design: one more line of words in a row that the card has already (openspec/changes/numbers-to-confirm-names/design.md)"
     },
     "G2_goldfish": {
       "done": true,
@@ -58,17 +58,17 @@
       "evidence": "apps/dashboard/test/crm/phoneLinks.test.ts, block R-1259: written; the function did not exist before"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51879995802 on commit 84c74adf7: green, all jobs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/numbers-to-confirm-names/review.md: a fresh critic; a second fresh reader, 26 Dec 2026: no find to repair first. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: poster-checkin-r1259-another-name (360 wide)",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a fresh reader proved each scenario against code and test, 26 Dec 2026: 8 of 8 PASS; all named tests green in run 51879995802. The live look is G7"
     },
     "G7_delivered": {
       "done": false,

@@ -2237,7 +2237,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plan and payment as they paid online': 'Plan aur payment, jaise online pay kiya',
   'Step {n} of {total}': 'Step {n} / {total}',
   'Steps': 'Steps',
-  'Tap Change to fix anything.': 'Kuch theek karna ho to Change dabaiye.',
+  'Tap Change to fix anything.': 'Kuch theek karna ho to Badlo dabaiye.',
   'Tap one.': 'Ek chuniye.',
   'Total to pay is': 'Kul dena hai',
   'We use it to find them, and to send WhatsApp messages.': 'Isse unhe dhoondhte hain, aur WhatsApp message bhejte hain.',
