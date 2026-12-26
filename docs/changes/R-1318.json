@@ -17,7 +17,9 @@
     "docs/changes/R-1318.json"
   ],
   "screens": [],
-  "neighbour_screens": [],
+  "neighbour_screens": [
+    "Sign-in of the panel"
+  ],
   "gates": {
     "G0_family": {
       "done": true,
