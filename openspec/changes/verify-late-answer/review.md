@@ -53,3 +53,18 @@ Fresh critic, plan and code read by hand. Verdict: NOT READY; finds 1 to 5 need 
 10. The row about a fast clock is right now.
 11. "0:00 more minutes" for 5 seconds on a computer: accepted, written.
 Right: nobody gets a wrong person's proof; no page asks for ever; the 10 minutes for a PIN fit on both sides.
+
+# Review of the code (26 Dec 2026, 23:35)
+
+Fresh reader of the plan and of the whole diff; it ran nothing. Verdict: nothing blocks the landing; no way to get another person's proof. 8 finds:
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | No test of the join page asks again without a return of the person, stops after 2 minutes, or gets a server fault in the late time | 2 new tests without any return event (89a979972) |
+| 2 | "Time ran out" of the old code can stand above a fresh code on the join page | a new code takes the line away; test (89a979972) |
+| 3 | After a reload in the late time the join page can stay silent | the condition is gone; test (89a979972) |
+| 4 | "Back after 3 minutes" helps only when the question never reached the server | said in the spec, the design and the test names; the 2 minutes stay |
+| 5 | A start that hangs has no time limit (as before) | later, tasks.md: a short end can lead to "too soon" |
+| 6 | WhatsApp can open for a start that the person dropped | it stays closed; test (89a979972) |
+| 7 | HQ can miss a stopped 10-minute job in a narrow case | later, tasks.md |
+| 8 | One line of a test was always true | it is computed from the code and the cron line (b4f3e89da) |
