@@ -11,11 +11,12 @@
 //    "Use a different number".
 // 3. Computer, Forgot PIN: a QR code instead of opening WhatsApp, then verified.
 // 4. Phone and computer, Set up a new gym: verify first, then "Create my gym" carries the proof.
+// 5. R-1329: back after the 10 minutes, lost and hanging answers, a new code meanwhile (the tests "R-1329 panel").
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { closeGymReady, expectFitsPhone, fillNewPin, open, openApp, sheet, startOnlineGym, wait } from './support.mjs';
+import { clockTo, closeGymReady, expectFitsPhone, fillNewPin, open, openApp, see, sheet, startOnlineGym, wait } from './support.mjs';
 
 // R-658: opening the WhatsApp tab must not count as "leaving the page" here (only the test's own leave-and-come-back
 // does): back from WhatsApp the phone layout now hides the send look for 20 s. A stray window blur is stopped first.
@@ -44,36 +45,55 @@ async function shot(page, name) {
  * A pretend MettleUp Worker in "inbound" mode. `w.state` / `w.hint` is what the next status answer says (the
  * test plays Meta's webhook by changing it); `w.offline` makes status calls fail; `w.startError` refuses the
  * next start once. `on: false` = the WhatsApp way is off (to make a gym before it is switched on).
+ * R-1329: `w.answer(q)` says each status answer instead of `w.state`: a state, 'lost' (the answer never reaches the page),
+ * or a promise of one (the answer is held). q: `n` = which start it asks about (1, 2, ...), `at` = the page's clock,
+ * `left` = ms until the end of that code (0 or less: a late question). `w.asked` keeps them. `w.startAnswer(n)` does the
+ * same for start number n: 'ok', 'lost', or a promise. `w.ends[n]` = the end of code n.
  */
 async function fakeWorker(page, { on = true } = {}) {
-  const w = { on, starts: [], polls: 0, state: 'waiting', hint: null, offline: false, startError: null };
+  const w = { on, starts: [], polls: 0, state: 'waiting', hint: null, offline: false, startError: null, answer: null, startAnswer: null, asked: [], ends: {} };
   await page.route('**/api/phone-code/**', async (route) => {
     const url = new URL(route.request().url());
-    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    // quiet: a question that the page ended itself (15 seconds, a return) takes no answer any more.
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
+    const lose = () => route.abort('internetdisconnected').catch(() => {});
     if (url.pathname.endsWith('/phone-code/status')) return json(200, w.on ? { available: true, mode: 'inbound' } : { available: false });
     if (!w.on) return json(503, { error: 'NOT_AVAILABLE' });
     if (url.pathname.endsWith('/inbound/start')) {
       const body = route.request().postDataJSON() ?? {};
       w.starts.push(body);
+      const n = w.starts.length;
       if (w.startError) {
         const e = w.startError;
         w.startError = null;
         return json(e.status, e.body);
       }
+      if (w.startAnswer && (await w.startAnswer(n)) === 'lost') return lose();
       w.state = 'waiting';
       w.hint = null;
       // The page's own clock (openApp fixes it), so the countdown and the expiry line up.
       const now = await page.evaluate(() => Date.now());
-      return json(200, { ok: true, id: `0b8c1c1e-1111-4222-8333-${String(w.starts.length).padStart(12, '0')}`, code: CODE, waNumber: WA_NUMBER, waText: `MettleUp code ${CODE}`, expiresAt: now + 10 * 60_000 });
+      w.ends[n] = now + 10 * 60_000;
+      return json(200, { ok: true, id: `0b8c1c1e-1111-4222-8333-${String(n).padStart(12, '0')}`, code: CODE, waNumber: WA_NUMBER, waText: `MettleUp code ${CODE}`, expiresAt: w.ends[n] });
     }
     if (url.pathname.endsWith('/inbound/status')) {
       w.polls++;
-      if (w.offline) return route.abort('internetdisconnected');
-      const last = w.starts.at(-1) ?? {};
-      if (w.state === 'verified') {
-        return json(200, { ok: true, state: 'verified', proof: `v1.${last.purpose}.${last.phone}.1793000000.${'a'.repeat(32)}.${'f'.repeat(64)}`, expiresAt: 1793000000000 });
+      if (w.offline) return lose();
+      const n = Number(String(url.searchParams.get('id')).slice(-12));
+      const asks = w.starts[n - 1] ?? {};
+      let state = w.state;
+      if (w.answer) {
+        // quiet: the page can close (the end of the test) while a question is on its way.
+        const at = await page.evaluate(() => Date.now()).catch(() => 0);
+        const q = { n, at, left: w.ends[n] - at };
+        w.asked.push(q);
+        state = await w.answer(q);
+        if (state === 'lost') return lose();
       }
-      return json(200, { ok: true, state: w.state, ...(w.hint ? { hint: w.hint } : {}) });
+      if (state === 'verified') {
+        return json(200, { ok: true, state: 'verified', proof: `v1.${asks.purpose}.${asks.phone}.1793000000.${'a'.repeat(32)}.${'f'.repeat(64)}`, expiresAt: 1793000000000 });
+      }
+      return json(200, { ok: true, state, ...(w.hint ? { hint: w.hint } : {}) });
     }
     return json(404, { error: 'NOT_FOUND' });
   });
@@ -330,3 +350,361 @@ for (const size of ['phone', 'computer']) {
     expect(w.starts).toHaveLength(1);
   });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-1329: back at the panel after the 10 minutes of the code. The page asks again, and a message that came in time counts
+// for 17 minutes (a new PIN: 10). `clockTo` moves the page's clock; the test itself says when an answer comes, so nothing
+// here depends on how fast the computer is. "Old page" = the panel before 49c1c1852.
+
+const MIN = 60_000;
+const RAN_OUT = 'This code has run out. Tap "Verify with WhatsApp" to get a new one.';
+const TOO_MANY = 'Too many tries for this number. Wait an hour, then try again.';
+const NO_NET_WAITING = 'Can’t reach the internet. We keep trying when it is back.';
+const NO_NET_START = 'Can’t reach the internet. Check the connection and try again.';
+
+/** The two places that verify a number. `next`: the button of the card after it. `lateMin`: just too late, after the end. */
+const PIN = {
+  name: 'Forgot your PIN?',
+  file: 'pin',
+  next: 'Save new PIN',
+  lateMin: 11,
+  async fill(page) {
+    const card = await openForgot(page);
+    await card.getByLabel('Your mobile number').fill(OWNER_PHONE);
+    return card;
+  },
+};
+const NEW_GYM = {
+  name: 'Set up a new gym',
+  file: 'gym',
+  next: 'Create my gym',
+  lateMin: 18,
+  async fill(page) {
+    await page.getByRole('button', { name: 'Set up a new gym', exact: true }).click();
+    const card = page.locator('form').filter({ has: page.getByRole('checkbox') });
+    await card.getByLabel('Gym name').fill('Shakti Gym');
+    await card.getByLabel('Your name').fill('Ramesh Sharma');
+    await card.getByLabel('Your mobile number').fill(OWNER_PHONE);
+    await fillNewPin(card, '271828');
+    await card.getByRole('checkbox', { name: /I agree to the MettleUp terms and the data agreement/ }).check();
+    return card;
+  },
+};
+
+/** An answer that comes when the test says so: `promise` for the fake Worker, `open(answer)` for the test. */
+function gate() {
+  let open;
+  const promise = new Promise((done) => (open = done));
+  return { promise, open };
+}
+const NEVER = new Promise(() => {});
+
+const pageNow = (page) => page.evaluate(() => Date.now());
+const to = (page, ms) => clockTo(page, new Date(ms).toISOString());
+
+/** The person leaves the page (WhatsApp is in front) or comes back. `also`: more window events in the same moment. */
+const front = (page, hidden, ...also) =>
+  page.evaluate(([h, names]) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+    for (const name of names) window.dispatchEvent(new Event(name));
+  }, [hidden, also]);
+
+/** From now on: did these words ever stand on the page, also for a moment? */
+async function listenFor(page, words) {
+  await page.evaluate((w) => {
+    window.__said = document.body.textContent.includes(w);
+    new MutationObserver(() => {
+      if (document.body.textContent.includes(w)) window.__said = true;
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, words);
+  return () => page.evaluate(() => window.__said);
+}
+
+/** A new code on the card, on a computer (the QR code, no WhatsApp window) or on a phone. `end` = the end of the code. */
+async function begin(page, form, { phone = false } = {}) {
+  if (!phone) await page.setViewportSize({ width: 1280, height: 900 });
+  const w = await fakeWorker(page);
+  const server = await openApp(page);
+  server.pinServer = true;
+  const card = await form.fill(page);
+  const ui = {
+    verify: card.getByRole('button', { name: 'Verify with WhatsApp', exact: true }),
+    waiting: card.getByRole('heading', { name: phone ? 'Send the message in WhatsApp' : 'Scan with the phone that has +91 90000 00001' }),
+    ranOut: card.getByText(RAN_OUT),
+    next: card.getByRole('button', { name: form.next, exact: true }),
+  };
+  await ui.verify.click();
+  await see(ui.waiting);
+  return { w, card, end: w.ends[1], ...ui };
+}
+
+const picture = (page, name) => page.screenshot({ path: `${DIR}/${name}.png`, fullPage: true, animations: 'disabled' });
+
+for (const form of [PIN, NEW_GYM]) {
+  // Old page: a return in minute 12 said "This code has run out" and asked nothing.
+  test(`R-1329 panel, phone, ${form.name}: back in minute 12, the message came in time: the next card opens`, async ({ page }) => {
+    const { w, card, end, next } = await begin(page, form, { phone: true });
+    const ranOutSaid = await listenFor(page, RAN_OUT);
+    await front(page, true);
+    await to(page, end + 2 * MIN);
+    const before = w.polls;
+    w.state = 'verified'; // the message came while WhatsApp was in front
+    await front(page, false);
+    await see(next);
+    await see(card.getByText('Number verified'));
+    expect(await ranOutSaid(), '"run out" never shows').toBe(false);
+    expect(w.polls, 'one question is enough').toBe(before + 1);
+    await expectFitsPhone(page, 'after a late return');
+    await picture(page, `r1329-${form.file}-late-verified-phone`);
+  });
+
+  // Old page: after this "waiting" it asked nothing more and said "run out".
+  test(`R-1329 panel, ${form.name}: a question on the way at the end of the code says "waiting": the next one brings the proof`, async ({ page }) => {
+    const { w, end, next } = await begin(page, form);
+    const ranOutSaid = await listenFor(page, RAN_OUT);
+    const crossing = gate();
+    let atEnd = 0;
+    w.answer = (q) => {
+      if (q.left > 30_000) return 'waiting';
+      atEnd += 1;
+      return atEnd === 1 ? crossing.promise : 'verified';
+    };
+    await to(page, end - 2000); // the question that is due leaves in this jump, 2 seconds before the end
+    await expect.poll(() => atEnd).toBe(1);
+    await expect.poll(async () => (await pageNow(page)) - end, { timeout: 20_000 }).toBeGreaterThan(200);
+    crossing.open('waiting');
+    await see(next);
+    expect(atEnd).toBe(2);
+    expect(await ranOutSaid()).toBe(false);
+  });
+
+  // Old page: no question after the end; and the old red line stood on the new card until its first answer.
+  test(`R-1329 panel, ${form.name}: no message: one late question, then "run out"; a new code shows at once`, async ({ page }) => {
+    const { w, end, verify, waiting, ranOut } = await begin(page, form);
+    w.answer = (q) => (q.n === 1 ? 'waiting' : NEVER); // the first answer about the new code never comes
+    await to(page, end + 1000);
+    await see(ranOut);
+    const late = () => w.asked.filter((q) => q.n === 1 && q.left <= 0).length;
+    expect(late(), 'one question after the end').toBe(1);
+    // A real answer is final: no more questions, also not after a return.
+    await front(page, true);
+    await front(page, false, 'focus');
+    await wait(page, 10_000);
+    expect(late()).toBe(1);
+    await picture(page, `r1329-${form.file}-ran-out-computer`);
+
+    await verify.click();
+    await see(waiting);
+    await expect(ranOut).toHaveCount(0);
+    await picture(page, `r1329-${form.file}-new-code-computer`);
+  });
+
+  // Old page: the buttons said "Please wait…" until the hanging start ended.
+  test(`R-1329 panel, ${form.name}: "Use a different number" while a new start hangs: the button works at once`, async ({ page }) => {
+    const { w, card, end, verify, waiting, ranOut } = await begin(page, form);
+    await to(page, end + 1000);
+    await see(ranOut);
+    const hanging = gate();
+    w.startAnswer = (n) => (n === 2 ? hanging.promise : 'ok');
+    await verify.click();
+    await expect.poll(() => w.starts.length).toBe(2);
+    await card.getByRole('button', { name: 'Use a different number' }).click();
+    await see(verify);
+    await expect(verify).toBeEnabled();
+    await expect(card.getByText('Please wait…')).toHaveCount(0);
+    // The hanging start gets its answer now: it changes nothing.
+    hanging.open('ok');
+    await wait(page, 3000);
+    await expect(waiting).toHaveCount(0);
+    await see(verify);
+    await verify.click();
+    await expect.poll(() => w.starts.length).toBe(3);
+    await see(waiting);
+  });
+
+  // Old page: no late question, so the good answer never came.
+  test(`R-1329 panel, ${form.name}: a tap on the button while the late question runs, the old good answer comes first`, async ({ page }) => {
+    const { w, card, end, verify, waiting, ranOut, next } = await begin(page, form);
+    const old = gate();
+    const fresh = gate();
+    w.answer = (q) => (q.n === 1 && q.left <= 0 ? old.promise : 'waiting');
+    w.startAnswer = (n) => (n === 2 ? fresh.promise : 'ok');
+    await front(page, true);
+    await to(page, end + 2 * MIN);
+    await front(page, false);
+    await see(ranOut, { timeout: 20_000 }); // 5 seconds with no answer
+    await verify.click();
+    await expect.poll(() => w.starts.length).toBe(2);
+    old.open('verified');
+    await see(next, { timeout: 20_000 });
+    await expect(next).toBeEnabled();
+    // The new code comes now: it changes nothing.
+    fresh.open('ok');
+    await wait(page, 3000);
+    await see(next);
+    await expect(waiting).toHaveCount(0);
+    await expect(card.getByRole('alert')).toHaveCount(0);
+  });
+
+  // Old page: the failed start took the card away, and no late question ran.
+  test(`R-1329 panel, ${form.name}: the same tap with no internet: the card and its button stay, a good old answer still counts`, async ({ page }) => {
+    const { w, card, end, verify, ranOut, next } = await begin(page, form);
+    const old = gate();
+    w.answer = (q) => (q.n === 1 && q.left <= 0 ? old.promise : 'waiting');
+    w.startAnswer = (n) => (n === 2 ? 'lost' : 'ok');
+    await front(page, true);
+    await to(page, end + 2 * MIN);
+    await front(page, false);
+    await see(ranOut, { timeout: 20_000 });
+    await verify.click();
+    await see(card.getByText(NO_NET_START));
+    await see(ranOut);
+    await see(verify);
+    await expect(verify).toBeEnabled();
+    await picture(page, `r1329-${form.file}-start-failed-computer`);
+    old.open('verified');
+    await see(next, { timeout: 20_000 });
+    await expect(next).toBeEnabled();
+    await expect(card.getByRole('alert')).toHaveCount(0);
+  });
+
+  // Guards an existing behaviour (green on the old page too, which never asked after the end): too late stays too late.
+  test(`R-1329 panel, ${form.name}: back ${form.lateMin} minutes after the end: "run out" and no question`, async ({ page }) => {
+    const { w, end, ranOut, next } = await begin(page, form);
+    await front(page, true);
+    await to(page, end + form.lateMin * MIN);
+    const before = w.polls;
+    w.state = 'verified'; // a question would open the next card
+    await front(page, false);
+    await see(ranOut);
+    await wait(page, 10_000);
+    expect(w.polls).toBe(before);
+    await expect(next).toHaveCount(0);
+  });
+}
+
+// Old page (all the tests below, but where a line says otherwise): it asked nothing after the end of the code.
+test('R-1329 panel: the page is open, the first late answer is lost, the second one brings the proof', async ({ page }) => {
+  const { w, end, next } = await begin(page, PIN);
+  let late = 0;
+  w.answer = (q) => {
+    if (q.left > 0) return 'waiting';
+    late += 1;
+    return late === 1 ? 'lost' : 'verified';
+  };
+  await to(page, end + 1000);
+  await see(next, { timeout: 20_000 });
+  expect(late).toBe(2);
+});
+
+test('R-1329 panel: focus and the return come in the same moment, the first late answer is lost: one question, then the next', async ({ page }) => {
+  const { w, end, next } = await begin(page, PIN);
+  let late = 0;
+  w.answer = (q) => {
+    if (q.left > 0) return 'waiting';
+    late += 1;
+    return late === 1 ? 'lost' : 'verified';
+  };
+  await front(page, true);
+  await to(page, end + 2 * MIN);
+  await front(page, false, 'focus');
+  await see(next, { timeout: 20_000 });
+  expect(late, 'two events, one question; then the second one').toBe(2);
+});
+
+test('R-1329 panel: the late answers are lost, back again 3 minutes later: it asks at once', async ({ page }) => {
+  const { w, end, ranOut, next } = await begin(page, PIN);
+  let good = false;
+  w.answer = () => (good ? 'verified' : 'lost');
+  await front(page, true);
+  await to(page, end + 2 * MIN);
+  await front(page, false);
+  await see(ranOut, { timeout: 20_000 });
+  await front(page, true);
+  await to(page, end + 5 * MIN);
+  const before = w.polls;
+  good = true;
+  await front(page, false);
+  await see(next);
+  expect(w.polls).toBe(before + 1);
+});
+
+for (const [minute, what] of [[13, 'while it still asks'], [16, 'after it stopped asking']]) {
+  test(`R-1329 panel: back late with no internet, the internet comes in minute ${minute}, ${what}`, async ({ page }) => {
+    const { w, end, ranOut, next } = await begin(page, PIN);
+    let net = false;
+    w.answer = () => (net ? 'verified' : 'lost');
+    await front(page, true);
+    await to(page, end + 2 * MIN);
+    await front(page, false);
+    await see(ranOut, { timeout: 20_000 });
+    await to(page, end + (minute - 10) * MIN);
+    if (minute === 16) {
+      // The 2 minutes of asking are over: silence.
+      await wait(page, 6000);
+      const before = w.polls;
+      await wait(page, 30_000);
+      expect(w.polls).toBe(before);
+    }
+    net = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await see(next);
+  });
+}
+
+test('R-1329 panel: "too many tries" in the late time stays, also after 5 seconds', async ({ page }) => {
+  const { w, card, end, ranOut } = await begin(page, PIN);
+  w.answer = (q) => (q.left > 0 ? 'waiting' : 'too_many');
+  await to(page, end + 1000);
+  await see(card.getByText(TOO_MANY));
+  const before = w.polls;
+  await wait(page, 6000);
+  await see(card.getByText(TOO_MANY));
+  await expect(ranOut).toHaveCount(0);
+  expect(w.polls).toBe(before);
+});
+
+// Old page: the hanging question blocked every new one, for ever.
+test('R-1329 panel: a question hangs, the person comes back in the middle of it: a new question leaves at once', async ({ page }) => {
+  const { w, next } = await begin(page, PIN);
+  w.answer = () => (w.asked.length === 1 ? NEVER : 'verified');
+  await expect.poll(() => w.asked.length, { timeout: 20_000 }).toBe(1);
+  // A return within 1 second of a question asks nothing new, so first let that second pass.
+  await expect.poll(async () => (await pageNow(page)) - w.asked[0].at, { timeout: 20_000 }).toBeGreaterThan(1200);
+  await front(page, true);
+  await front(page, false);
+  await see(next);
+  expect(w.asked).toHaveLength(2);
+  expect(w.asked[1].at - w.asked[0].at, 'before our own end of 15 seconds').toBeLessThan(15_000);
+});
+
+// Old page: the same.
+test('R-1329 panel: a question with no answer for 15 seconds ends, the next one counts, and nobody reads "no internet"', async ({ page }) => {
+  const { w, next } = await begin(page, PIN);
+  const noNetSaid = await listenFor(page, NO_NET_WAITING);
+  w.answer = () => (w.asked.length === 1 ? NEVER : 'verified');
+  await expect.poll(() => w.asked.length, { timeout: 20_000 }).toBe(1);
+  await wait(page, 15_000);
+  await see(next, { timeout: 20_000 });
+  expect(await noNetSaid()).toBe(false);
+});
+
+// Old page: red at "a question after the end"; the rest guards an existing behaviour.
+test('R-1329 panel: the new code is there, then a late good answer for the old code: nothing changes', async ({ page }) => {
+  const { w, end, verify, waiting, ranOut, next } = await begin(page, PIN);
+  const old = gate();
+  w.answer = (q) => (q.n === 1 && q.left <= 0 ? old.promise : 'waiting');
+  await front(page, true);
+  await to(page, end + 2 * MIN);
+  await front(page, false);
+  await see(ranOut, { timeout: 20_000 });
+  expect(w.asked.some((q) => q.n === 1 && q.left <= 0), 'a question after the end').toBe(true);
+  await verify.click();
+  await see(waiting);
+  old.open('verified');
+  await wait(page, 3000);
+  await see(waiting);
+  await expect(next).toHaveCount(0);
+});
