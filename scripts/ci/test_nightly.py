@@ -130,6 +130,45 @@ class NotWorkingList(unittest.TestCase):
             self.assertIn("fetch-depth: 0", f.read())
 
 
+class WaitsForANewerVersion(unittest.TestCase):
+    """26 Dec 2026: the night started on the old main while the release version was in its full round."""
+    MAIN, NEW = "a" * 40, "b" * 40
+
+    def round(self, title="Device QA (owner phone, api 34)", sha=None, status="in_progress", branch="try/release-087"):
+        return dict(run(9, DEV, title, sha=sha or self.NEW, status=status, conclusion=None), head_branch=branch)
+
+    def test_which_round_makes_the_night_wait(self):
+        holds = lambda a, b: (a, b) == (self.MAIN, self.NEW)
+        for r, waits in ((self.round(), True), (self.round(status="queued"), True),
+                         (self.round("Device QA (Android emulator) [land f0d7071bfd4b]"), True),
+                         (self.round(status="completed"), False), (self.round(sha="c" * 40), False),
+                         (self.round(sha=self.MAIN), False),
+                         (self.round("Device QA (partial u728, api 34, profile owner)"), False)):
+            self.assertEqual(n.newer_in_test([r], self.MAIN, holds) is not None, waits, r)
+
+    def start(self, runs, is_ancestor):
+        posts, phones = [], []
+
+        class Pg:
+            REPO, JOURNEY_WORKFLOW = "o/r", "qa-journeys.yml"
+            api = staticmethod(lambda p: {"sha": "a" * 40} if "/commits/" in p else
+                               {"workflow_runs": runs if "qa-device.yml" in p else []})
+            api_post = staticmethod(lambda path, body: posts.append(path))
+        Pg.is_ancestor = staticmethod(is_ancestor)
+        with mock.patch.object(n, "_setup", lambda: Pg), mock.patch.object(qd, "main", lambda a: phones.append(a) or 0), \
+                mock.patch.object(n, "_summary", lambda x: None), mock.patch("builtins.print"):
+            return n.start("main"), len(posts), len(phones)
+
+    def test_nothing_starts_beside_it_and_all_starts_without_it(self):
+        self.assertEqual(self.start([self.round()], lambda a, b: True), (0, 0, 0))
+        self.assertEqual(self.start([], lambda a, b: True), (0, 1 + len(n.IOS_NIGHT), 2))
+
+    def test_when_github_does_not_answer_the_night_runs(self):
+        def broken(a, b):
+            raise OSError("no answer")
+        self.assertEqual(self.start([self.round()], broken), (0, 1 + len(n.IOS_NIGHT), 2))
+
+
 class NeverCancelNeverRepeat(unittest.TestCase):
     def test_nightly_sees_a_land_branch_journeys_run(self):
         land_run = {"id": 9, "path": ".github/workflows/qa-journeys.yml", "status": "in_progress", "head_sha": "b" * 40,

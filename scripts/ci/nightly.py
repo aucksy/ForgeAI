@@ -13,6 +13,7 @@ tests run every night on main, so a test broken by an app change shows up the ne
           journeys follow the same two rules here. The iPhone whole run already runs daily by itself (ios.yml,
           03:17 UTC = 08:47 IST) and is not started here,
             - the iPhone tests that the whole iPhone run leaves out (IOS_NIGHT, R-1099 D7), one run per line.
+          Nothing starts while a newer version that holds main is in its own whole round (newer_in_test).
   report  (a step of .github/workflows/red-flows.yml, 02:30 UTC = 08:00 IST): one table in that run's summary with
           the newest whole run on main of each of the four, its result, commit and start time (IST). The step (and so
           the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list.
@@ -92,6 +93,19 @@ def journeys_decision(runs, sha):
                 and r.get("conclusion") not in ("cancelled", "skipped")):
             return False, f"skipped: this commit was already tested (run {r['id']}, {r.get('conclusion')})"
     return True, "started"
+
+
+def newer_in_test(runs, sha, contains):
+    """PURE. The running whole phone round of a newer version that holds `sha` (a landing, or the full round of a
+    release), or None. That round tests all of main's code and more, so the night waits: on 26 Dec 2026 it started two
+    times on the old main, took 14 machines and stood before the release (owner's words of 08:41 that day: a rule may
+    change for speed when the quality stays the same). contains(a, b) = a is b or an ancestor of b."""
+    import qa_dispatch as qd
+    for r in runs:
+        if (lane_of(r) in ("default", "owner") and r.get("status") in qd.RUNNING and r.get("head_sha") != sha
+                and contains(sha, r.get("head_sha"))):
+            return r
+    return None
 
 
 def night_title(only):
@@ -176,6 +190,18 @@ def start(ref):
     pg = _setup()
     head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(ref, safe='')}")["sha"]
     out = [f"## Nightly release tests started on {ref} ({head[:9]}) (R-1044)", ""]
+    try:
+        got = pg.api(f"/repos/{pg.REPO}/actions/workflows/qa-device.yml/runs?per_page=100").get("workflow_runs", [])
+        newer = newer_in_test(got, head, pg.is_ancestor)
+    except Exception as e:  # noqa: BLE001 not readable = the night runs, as before
+        print(f"could not look for a newer version in test ({e}); the night runs")
+        newer = None
+    if newer:
+        out.append(f"- Nothing started: {newer.get('head_branch')} ({newer['head_sha'][:9]}) holds this commit and is in "
+                   f"its whole round now (run {newer['id']}). When it does not land, the next night tests {ref}.")
+        print("\n".join(out))
+        _summary(out)
+        return 0
     bad = False
     for profile in ("default", "owner"):
         try:
