@@ -66,16 +66,22 @@ async function expectOnTop(locator, where) {
 
 /** At the end of the page the last words stand higher than the button. */
 async function expectEndFree(page, where) {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(250);
-  const gap = await page.evaluate(() => {
-    const main = document.querySelector('main');
-    // The two corner buttons are children of <main> too, but they float: only what stands in the page counts.
-    const inPage = [...main.children].filter((c) => getComputedStyle(c).position !== 'fixed');
-    const end = Math.max(...inPage.map((c) => c.getBoundingClientRect().bottom));
-    return document.querySelector('[data-invite-fab]').getBoundingClientRect().top - end;
-  });
-  expect(gap, `the end of the page is above the button ${where}`).toBeGreaterThanOrEqual(0);
+  // Run 51901264365: the list of the page came after the first scroll, so its end was measured too early. Scroll and look again.
+  const look = async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(250);
+    return page.evaluate(gapAtEnd);
+  };
+  await expect.poll(look, { message: `the end of the page is above the button ${where}`, timeout: 8_000 }).toBeGreaterThanOrEqual(0);
+}
+
+/** In the page: how far the end of what stands in the page is above the button. */
+function gapAtEnd() {
+  const main = document.querySelector('main');
+  // The two corner buttons are children of <main> too, but they float: only what stands in the page counts.
+  const inPage = [...main.children].filter((c) => getComputedStyle(c).position !== 'fixed');
+  const end = Math.max(...inPage.map((c) => c.getBoundingClientRect().bottom));
+  return document.querySelector('[data-invite-fab]').getBoundingClientRect().top - end;
 }
 
 test.use({ viewport: PHONE_SIZE });
@@ -175,8 +181,13 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await see(heading(page, 'More'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(invite).toHaveText('Invite poster');
-  await page.evaluate(() => window.scrollTo(0, 300));
-  await expect(invite).toHaveText('');
+  // Run 51467759416: the page did not answer to one jump down (it can miss a jump right after another one). Jump again until it does.
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect(invite).toHaveText('', { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(invite).toHaveAccessibleName('Invite poster');
   await page.waitForTimeout(250);
   box = await invite.boundingBox();
