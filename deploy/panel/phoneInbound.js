@@ -21,7 +21,9 @@
 // and Meta's webhook subscribed to the "messages" field.
 //
 // PRIVACY, as phoneCode.js: D1 keeps keyed hashes of the number, the code and the id, never the number or the
-// code. Only a verified row holds the number, encrypted, until the proof is handed out (then it is emptied).
+// code. Only a verified row holds the number, encrypted, until the proof is handed out. Then the row holds that proof (it has
+// the number in it), encrypted, for 2 minutes (R-1325: the first answer can get lost), and is emptied: at the next question or by
+// the 10-minute job.
 // Logs never hold the number (only its last 2 digits), the code or the message text.
 // LIMITS (the numbers of phoneCode.js LIMITS, counted in phone_code_asks): per number AND network address together, for
 // each purpose, 1 a minute, 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with
@@ -98,6 +100,9 @@ export function parseCode(text) {
 export function inboundConfigured(env) {
   return Boolean(inboundNumber(env) && env.PHONE_CODE_SECRET && env.WHATSAPP_APP_SECRET && env.WEB && env.PHONE_CODES !== 'off');
 }
+
+/** R-1325: this long the same id gets its proof again (a lost answer). The proof itself lives 15 minutes, as before. */
+export const AGAIN_MS = 2 * 60_000;
 
 export const idKey = (secret, id) => hmacHex(secret, `inbound-id:${id}`);
 export const inboundCodeKey = (secret, code) => hmacHex(secret, `inbound-code:${code}`);
@@ -261,6 +266,23 @@ async function start(request, env, now) {
   }
 }
 
+/** R-1325: the proof that was given already, once more for AGAIN_MS; after that the box is emptied and nothing comes. */
+async function sameProof(env, secret, key, row, now) {
+  if (!row?.sender_box) return answer(200, { ok: true, state: 'verified' });
+  if (now - Number(row.proof_at) > AGAIN_MS) {
+    await env.WEB.prepare('UPDATE phone_inbound SET sender_box = NULL WHERE id_key = ?').bind(key).run();
+    return answer(200, { ok: true, state: 'verified' });
+  }
+  try {
+    const { proof, expiresAt } = JSON.parse(await openPhone(secret, key, row.sender_box));
+    console.log(`[phone-inbound] the same proof given again purpose=${row.purpose}`);
+    return answer(200, { ok: true, state: 'verified', proof, expiresAt });
+  } catch (e) {
+    console.error('[phone-inbound] the kept proof could not be opened', e instanceof Error ? e.message : e);
+    return answer(200, { ok: true, state: 'verified' });
+  }
+}
+
 async function status(env, id, now) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return refused(400, { error: 'BAD_REQUEST' }, 'no id');
   if (!inboundConfigured(env)) return refused(503, { error: 'NOT_AVAILABLE' }, 'switched off');
@@ -282,10 +304,10 @@ async function status(env, id, now) {
     }
     return answer(200, out);
   }
-  // Verified: the proof is handed out ONCE; the stored number is emptied in the same step.
-  if (row.proof_at != null || !row.sender_box) return answer(200, { ok: true, state: 'verified' });
-  const taken = await env.WEB.prepare('UPDATE phone_inbound SET proof_at = ?, sender_box = NULL WHERE id_key = ? AND proof_at IS NULL').bind(now, key).run();
-  if (Number(taken?.meta?.changes ?? 0) !== 1) return answer(200, { ok: true, state: 'verified' });
+  // Verified: ONE proof is made. R-1325: the page or app that asks again within AGAIN_MS gets the SAME proof, because its first
+  // answer can get lost on a phone that comes back from WhatsApp. So the row keeps that proof, encrypted, in place of the number.
+  if (row.proof_at != null) return sameProof(env, secret, key, row, now);
+  if (!row.sender_box) return answer(200, { ok: true, state: 'verified' });
   let phone;
   try {
     phone = await openPhone(secret, key, row.sender_box);
@@ -294,6 +316,12 @@ async function status(env, id, now) {
     return answer(200, { ok: true, state: 'expired' });
   }
   const { proof, expiresAt } = await makeProof(secret, row.purpose, phone, now);
+  const box = await sealPhone(secret, key, JSON.stringify({ proof, expiresAt }));
+  const taken = await env.WEB.prepare('UPDATE phone_inbound SET proof_at = ?, sender_box = ? WHERE id_key = ? AND proof_at IS NULL').bind(now, box, key).run();
+  if (Number(taken?.meta?.changes ?? 0) !== 1) {
+    // Two questions at the same time: the other one made the proof. This one gets the same.
+    return sameProof(env, secret, key, await env.WEB.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').bind(key).first(), now);
+  }
   console.log(`[phone-inbound] proof given purpose=${row.purpose}`);
   return answer(200, { ok: true, state: 'verified', proof, expiresAt });
 }
@@ -440,6 +468,12 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
     return 'no_code';
   }
   return 'none';
+}
+
+/** R-1325: empties the kept proofs that nobody asked for again. The 10-minute job of worker.js runs it. */
+export async function emptyGivenProofs(db, nowMs = Date.now()) {
+  const r = await db.prepare('UPDATE phone_inbound SET sender_box = NULL WHERE proof_at < ? AND sender_box IS NOT NULL').bind(nowMs - AGAIN_MS).run();
+  return Number(r?.meta?.changes ?? 0);
 }
 
 /** Daily clean-up (worker.js scheduled): rows older than 2 days. Returns how many went. */

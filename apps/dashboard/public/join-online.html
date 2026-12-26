@@ -388,7 +388,7 @@
       expired: 'Time ran out. Tap "Verify with WhatsApp" again.',
       too_many: 'Too many messages came from other numbers. Tap "Verify with WhatsApp" again.',
       TOO_SOON: 'Please wait a minute, then try again.',
-      V_TOO_MANY: 'Too many tries for this number today. Please try again tomorrow.',
+      V_TOO_MANY: 'Too many tries for this number. Wait an hour and try again, or join at the gym desk.',
       V_BUSY_HERE: 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.',
       V_OFF: 'We cannot verify numbers right now. Please try again later, or join at the gym desk.',
       gender: 'Gender (you can skip this)', male: 'Male', female: 'Female', other: 'Other',
@@ -500,7 +500,7 @@
       expired: 'समय खत्म हो गया। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       too_many: 'दूसरे नंबरों से बहुत मैसेज आए। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       TOO_SOON: 'एक मिनट रुककर फिर कोशिश करें।',
-      V_TOO_MANY: 'आज इस नंबर से बहुत बार कोशिश हो चुकी है। कल फिर कोशिश करें।',
+      V_TOO_MANY: 'इस नंबर से बहुत बार कोशिश हो चुकी है। एक घंटे बाद फिर कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       V_BUSY_HERE: 'पिछले एक घंटे में इस नेटवर्क से बहुत लोगों ने नंबर वेरिफ़ाई करने की कोशिश की। मोबाइल डेटा चालू करके फिर कोशिश करें, या कुछ मिनट रुकें।',
       V_OFF: 'अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       gender: 'लिंग (चाहें तो छोड़ दें)', male: 'पुरुष', female: 'महिला', other: 'अन्य',
@@ -1055,6 +1055,7 @@
     var bar = n === 'P' ? 2 : n;
     show('step-photo', n === 'P');
     [1, 2, 3].forEach(function (i) { show('step' + i, i === n); $('bar' + i).classList.toggle('on', i <= bar); });
+    if (n === 1) drawVerify(); // R-1325: a proof can end while the page is open; the tick and the button say what is true now
     if (n === 3) { drawSummary(); drawConsent(); }
     if (n === 'P') drawPhoto();
     if (focus !== false) { var h = $(stepId(n)).querySelector('h2'); if (h) h.focus(); window.scrollTo(0, 0); }
@@ -1098,6 +1099,8 @@
       if (payOpen()) payAsk('pay-check').then(function () { if (S.payTapped) startPayPolling(); });
       return;
     }
+    // R-1325: nothing to pick here (no plan, no free trial): say so before they type and verify.
+    if (!(gym.plans || []).length && !gym.trial) { forgetPerson(); save(); only('closed'); drawWords(); return; }
     only('form');
     drawWords();
     var step = S.step === 'P' || S.step === 2 || S.step === 3 ? S.step : 1;
@@ -1156,13 +1159,19 @@
   });
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   function startPolling() { stopPolling(); timer = setInterval(check, 2500); check(); }
+  // R-1325: one question at a time. Two at once could bring the good answer second, after "Time ran out". A question that gets
+  // no answer for ASK_MS is given up, so the next one can go.
+  var asking = null, ASK_MS = 8000;
   function check() {
     if (!S.wa) { stopPolling(); return; }
     if (S.wa.expiresAt <= Date.now()) { stopPolling(); S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); return; }
-    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(S.wa.id), { cache: 'no-store' })
+    if (asking && asking.id === S.wa.id && Date.now() - asking.at < ASK_MS) return;
+    var mine = asking = { id: S.wa.id, at: Date.now() };
+    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(mine.id), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (a) {
-        if (!S.wa) return;
+        if (asking === mine) asking = null;
+        if (!S.wa || S.wa.id !== mine.id) return; // an answer about an older code
         var st = a && a.state;
         if (st === 'verified' && a.proof) {
           stopPolling();
@@ -1181,7 +1190,7 @@
         if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
         if (shown === 'waiting') unsay('phone-err'); else say('phone-err', shown, { phone: phoneWords(S.wa.phone) });
       })
-      .catch(function () { /* quiet: the next tick asks again; a phone coming back from WhatsApp is often offline for a moment */ });
+      .catch(function () { if (asking === mine) asking = null; /* quiet: the next tick asks again; a phone coming back from WhatsApp is often offline for a moment */ });
   }
   // Coming back from WhatsApp: ask at once, not at the next tick.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
@@ -1230,7 +1239,7 @@
     if (!partOk('first')) { say('first-err', 'BAD_FIRST'); bad = true; }
     if (!partOk('last')) { say('last-err', 'BAD_LAST'); bad = true; }
     if (!/^[6-9]\d{9}$/.test(digitsOf($('phone').value))) { say('phone-err', 'BAD_PHONE'); bad = true; }
-    else if (!proofOk()) { say('phone-err', 'NEED_CHECK'); bad = true; }
+    else if (!proofOk()) { drawVerify(); say('phone-err', 'NEED_CHECK'); bad = true; }
     if (bad) { (!partOk('first') ? $('first') : !partOk('last') ? $('last') : $('phone')).focus(); return; }
     S.first = tidy($('first').value); S.last = tidy($('last').value);
     S.name = (S.first + ' ' + S.last).slice(0, 80); save();

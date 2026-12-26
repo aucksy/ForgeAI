@@ -79,7 +79,7 @@ import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
-import { deleteOldInbound } from './phoneInbound.js';
+import { deleteOldInbound, emptyGivenProofs } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
@@ -219,6 +219,15 @@ export default {
           (e) => console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error'),
         ),
       );
+      // R-1325: a proof that was given stays 2 minutes for a lost answer; here the ones nobody asked for again are emptied.
+      if (env.WEB) {
+        ctx.waitUntil(
+          emptyGivenProofs(env.WEB).then(
+            (n) => n && console.log('[phone-inbound] given proofs emptied', n),
+            (e) => console.warn('[phone-inbound] given proofs not emptied (D1 migration 0013 applied?)', e instanceof Error ? e.message : 'error'),
+          ),
+        );
+      }
       return;
     }
     if (!env.WEB) {

@@ -60,16 +60,20 @@ const GYM = {
     { id: 'plan-quarter', name: 'Quarterly', durationUnit: 'month', durationCount: 3, priceP: 400000, joiningFeeP: 0, totalP: 400000 },
   ],
 };
+const TOO_MANY_EN = 'Too many tries for this number. Wait an hour and try again, or join at the gym desk.';
+const TOO_MANY_HI = 'इस नंबर से बहुत बार कोशिश हो चुकी है। एक घंटे बाद फिर कोशिश करें, या जिम के काउंटर पर जॉइन करें।';
 const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-20', totalP: 200000, linked: false }];
 
 /**
  * app.mettleup.fit/m/<code> (and /j/<code>) the way the Worker serves them. `checks`: the WhatsApp check's status
  * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
- * `refuse`: refusals of the start of the WhatsApp check, used up first.
+ * `refuse`: refusals of the start of the WhatsApp check, used up first. R-1325: `hold`: how long each status answer takes
+ * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives.
  */
-async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [] } = {}) {
+async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [], hold = [], proofMs = 15 * 60000 } = {}) {
   const sent = [];
   const started = [];
+  const asks = [];
   let polls = 0;
   // The invite page /j/ asks the gym server itself whether "Become a member" works (0077 applied, gym open).
   await page.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview', (r) =>
@@ -90,8 +94,14 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       const state = checks[Math.min(polls, checks.length - 1)];
+      const wait = hold[polls] ?? 0;
       polls += 1;
-      if (state === 'verified') return json(200, { ok: true, state, proof: PROOF, expiresAt: Date.now() + 15 * 60000 });
+      asks.push(Date.now());
+      if (wait === 'never') return undefined;
+      if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+      // The Worker gives the proof one time; after its 2 minutes the same question gets 'verified' with no proof.
+      if (state === 'verified, no proof') return json(200, { ok: true, state: 'verified' });
+      if (state === 'verified') return json(200, { ok: true, state, proof: PROOF, expiresAt: Date.now() + proofMs });
       return json(200, { ok: true, state, expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/self-join') {
@@ -116,7 +126,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
   await page.addInitScript((g) => {
     window.__GYM__ = g;
   }, gym);
-  return { sent, started };
+  return { sent, started, asks };
 }
 
 /** R-1226: Ravi Kumar, as the page could still hold him. */
@@ -293,6 +303,110 @@ for (const { size, viewport } of [{ size: 'phone', viewport: { width: 360, heigh
     expect(started).toHaveLength(2);
   });
 }
+
+const HIS_PHONE = { width: 360, height: 800 };
+
+test('R-1325 page, phone: a slow good answer counts; the page never says "Time ran out" to a verified person', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  // The first answer is the good one and takes 4 seconds on the way. The page asks every 2.5 seconds, so before R-1325 a
+  // second question went out, its answer ("verified", no proof left) came first, and the good answer was thrown away.
+  const { started, asks } = await servePage(page, GYM, { checks: ['verified', 'verified, no proof'], hold: [4000] });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await see(page.locator('#checked'));
+  await expect(page.locator('#checked-line')).toContainText('90000 77001');
+  await expect(page.locator('#phone-err')).toBeHidden();
+  expect(started).toHaveLength(1);
+  expect(asks, 'one question at a time').toHaveLength(1);
+  await shot(page, 'r1325-slow-answer-verified-phone');
+  await page.locator('input[name=gender][value=male]').check();
+  await page.locator('#next1').click();
+  await see(page.locator('#step2'));
+});
+
+test('R-1325 page, phone: an answer that never comes does not stop the page; it asks again and goes on', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  const { started, asks } = await servePage(page, GYM, { checks: ['waiting', 'verified'], hold: ['never'] });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await expect(page.locator('#checked')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#phone-err')).toBeHidden();
+  expect(started).toHaveLength(1);
+  expect(asks).toHaveLength(2);
+  expect(asks[1] - asks[0], 'the next question waits for the lost one, then goes').toBeGreaterThan(7000);
+});
+
+test('R-1325 page, phone: too many tries for one number says one hour or the desk, in both languages', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await servePage(page, GYM, { refuse: ['TOO_MANY'], checks: ['verified'] });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await expect(page.locator('#phone-err')).toHaveText(TOO_MANY_EN);
+  await noSideways(page);
+  await shot(page, 'r1325-too-many-phone-dark');
+  await page.locator('#lang').click();
+  await expect(page.locator('#phone-err')).toHaveText(TOO_MANY_HI);
+  await shot(page, 'r1325-too-many-phone-dark-hi');
+  // The button still works after the wait.
+  await page.locator('#verify').click();
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+});
+
+test('R-1325 page, phone: when the proof has ended, the green tick goes and the button is back; then it works', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  // The page stops using a proof 30 seconds before its end, so this one is good for about 8 seconds.
+  const { started } = await servePage(page, GYM, { checks: ['verified'], proofMs: 38_000 });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await aboutYou(page);
+  await page.waitForTimeout(9000);
+  await page.locator('#next1').click();
+  await expect(page.locator('#phone-err')).toHaveText('Verify your number with WhatsApp first.');
+  await expect(page.locator('#checked')).toBeHidden();
+  await see(page.locator('#verify'));
+  await expect(page.locator('#step2')).toBeHidden();
+  await shot(page, 'r1325-proof-ended-phone');
+  // Verify again and go on; the proof ends on step 2, and Back shows the truth too.
+  await page.locator('#verify').click();
+  await see(page.locator('#checked'));
+  await page.locator('#next1').click();
+  await see(page.locator('#step2'));
+  await page.waitForTimeout(9000);
+  await page.locator('#back2').click();
+  await see(page.locator('#verify'));
+  await expect(page.locator('#checked')).toBeHidden();
+  expect(started).toHaveLength(2);
+});
+
+test('R-1325 page, phone: a gym with no plan and no free trial says so at the start, before anyone types or verifies', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  const { started } = await servePage(page, { ...GYM, plans: [] });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await see(page.locator('#closed'));
+  await expect(page.locator('#title')).toHaveText('Shakti Gym');
+  await expect(page.locator('#closed-title')).toHaveText('Shakti Gym is not taking sign-ups online right now');
+  await expect(page.locator('#closed')).toContainText('Please join at the gym desk.');
+  await expect(page.locator('#form')).toBeHidden();
+  expect(started).toHaveLength(0);
+  await shot(page, 'r1325-no-plans-phone');
+  await page.locator('#lang').click();
+  await expect(page.locator('#closed')).toContainText('कृपया जिम के काउंटर पर जॉइन करें।');
+  await expect(page.locator('#form')).toBeHidden();
+  await shot(page, 'r1325-no-plans-phone-hi');
+
+  // Only a free trial: there is something to pick, so the form stays.
+  const trial = await page.context().newPage();
+  await servePage(trial, { ...GYM, plans: [], trial: { days: 3 } });
+  await trial.goto('https://app.mettleup.fit/m/QA0002');
+  await see(trial.locator('#form'));
+  await expect(trial.locator('#closed')).toBeHidden();
+});
 
 test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry is linked', async ({ page }) => {
   const { sent } = await servePage(page, GYM, { sends: [[201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-14', totalP: 200000, linked: true }]] });

@@ -1,0 +1,74 @@
+{
+  "id": "R-1325",
+  "title": "The gym join page: a good WhatsApp verification always counts, and the page says what is true",
+  "lane": "full",
+  "family": "an answer that comes late or not at all",
+  "findings": [],
+  "approved_by": "\"Yes but proper regression should be done\" (owner, 26 Dec 2026, 09:37 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/worker.js",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "docs/system-map/entities.json",
+    "docs/changes/R-1325.json",
+    "openspec/changes/join-page-true"
+  ],
+  "screens": [
+    "Gym join page (web)"
+  ],
+  "neighbour_screens": [
+    "Gym link page (web)",
+    "Forgot PIN (gym panel)",
+    "New gym (gym panel)",
+    "My gym (member app)"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web page and web server only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
