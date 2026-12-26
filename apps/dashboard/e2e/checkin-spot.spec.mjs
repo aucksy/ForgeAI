@@ -262,7 +262,7 @@ for (const look of LOOKS) {
       await expect(main(page).getByText('✓ Already in')).toHaveCount(0);
       // The row is as wide as the search box: nothing stands outside it, and the button does not touch the pill.
       const button = main(page).getByTestId('visits-check-in');
-      const [box, tap, plan] = await Promise.all([search(page).boundingBox(), button.boundingBox(), main(page).getByText('No membership', { exact: true }).boundingBox()]);
+      const [box, tap, plan] = await Promise.all([search(page).boundingBox(), button.boundingBox(), button.locator('xpath=..').getByText('No membership', { exact: true }).boundingBox()]);
       if (look.size === 'phone') expect(tap.x + tap.width, 'inside the row').toBeLessThanOrEqual(box.x + box.width);
       expect(plan.x + plan.width, 'beside the button').toBeLessThanOrEqual(tap.x);
       await shot(page, look, '13-visits-pill', pill(page));
