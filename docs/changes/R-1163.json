@@ -56,20 +56,20 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": ""
+   "evidence": "Not seen red. RestTickTest was planned before the code and is green, but it calls two functions that the old code does not have, and the pictures in 10 seconds were not measured on the old code (run 51406654018 stopped before that part). The old wait of 200 and 250 milliseconds stands in design.md section 4."
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 3 cloud watches); watch-feel 51757874884 with no FAIL"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "code: the fresh review of watch-first-sets on 23 Dec 2026, no P0, P1 or P2 (tasks.md 4.4); pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
    "feel_findings": []
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/verify.md: T1 to T4 and T6 PASS (at most 63 wakes in a rest of 60 seconds, no second skipped; 21 pictures in 10 seconds on each of 3 cloud watches; the dim rest and the effort ring as before). On main with c095b8d58 (25 Dec 2026): ci 51752900248, wear-build 51750222977 (1,312 watch tests, 3 cloud watches), watch-feel 51757874884 and Android phone rounds 51752991829 and 51752994415, all green."
   },
   "G7_delivered": {
    "done": false,
