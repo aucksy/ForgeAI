@@ -31,7 +31,7 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test checkin-spot
+          npx playwright test family-discount checkin-spot
       - name: The small tests of this change
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: apps/dashboard
