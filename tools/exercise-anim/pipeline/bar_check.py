@@ -137,7 +137,7 @@ for f in range(n):
             BG.bench_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, (W("spine05"), W("neck01")), machine, bar=None if DB else bar, c=c, weights=WM) if BENCH else \
             BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
         if THRUST:   # hip lifts, face up (26 Dec 2026)
-            g_.update(BG.thrust_frame(P, FACES, rest, np.where(code >= 0, top, ""), {"L": SETS["L"]}, J, {**{k + e: W(b + s) for k, b in (("hip", "upperleg01"), ("knee", "lowerleg01"), ("ankle", "foot")) for e, s in (("", ".L"), ("_R", ".R"))}, "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE, None if FREE else bar, c))
+            g_.update(BG.thrust_frame(P, FACES, rest, np.where(code >= 0, top, ""), {"L": SETS["L"]}, J, {**{k + e: W(b + s) for k, b in (("hip", "upperleg01"), ("knee", "lowerleg01"), ("ankle", "foot")) for e, s in (("", ".L"), ("_R", ".R"))}, "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE, spec["check"].get("db") if FREE else bar, c))
             for nm_ in ("shoes", "hair"):
                 if ch.get(nm_) is not None and f % 3 == 0:
                     ev = ch[nm_].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); bed = next(((M_, s_) for _, role, M_, s_ in machine if role == "seat"), None)
