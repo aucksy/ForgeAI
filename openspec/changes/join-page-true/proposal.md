@@ -2,14 +2,14 @@
 
 ## Owner summary
 
-Four small repairs on the gym's web join page. (1) A person who did the WhatsApp verification right no longer reads "Time ran out". That could happen when the internet of the phone was slow for a moment after WhatsApp. (2) After too many tries for one number, the page says "Wait an hour", not "tomorrow", and it names the gym desk. (3) When the verification has ended, the green tick goes away and the button "Verify with WhatsApp" is back. Before, the tick stayed and the page refused to go on. (4) A gym with no plan and no free trial says at the start "join at the gym desk", not after the person has typed and verified. No new screen. It costs nothing.
+Four small repairs on the gym's web join page. (1) A person who did the WhatsApp verification right no longer reads "Time ran out". That could happen when the internet of the phone was slow for a moment after WhatsApp, or when they came back late. (2) After too many tries for one number, the page says "Wait an hour", not "tomorrow", and it names the gym desk. (3) When the verification has ended, the green tick goes away and the button "Verify with WhatsApp" is back. Before, the tick stayed and the page refused to go on. (4) A gym with no plan and no free trial says at the start "join at the gym desk", not after the person has typed and verified. The privacy notice says that the locked number stays at most 15 minutes longer. No new screen. It costs nothing.
 
 ### Who sees what
 
 | Who | Sees | Can do |
 |---|---|---|
 | Person who joins, slow internet after WhatsApp | the green tick, as they should | goes on to the plans |
-| Person who joins, 4th try for one number in an hour | "Too many tries for this number. Wait an hour and try again, or join at the gym desk." | waits, or goes to the desk |
+| Person who joins, 4th try for one number in an hour | "Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk." | waits, or goes to the desk |
 | Person who joins, verification older than 15 minutes | no tick; "Verify your number with WhatsApp first." and the button | verifies again |
 | Person at a gym with no plan and no free trial | the card "... is not taking sign-ups online right now. Please join at the gym desk." | goes to the desk |
 | Person who already sent the form | no change: "sent" stays | no change |
@@ -50,6 +50,9 @@ Good and small. The first repair is the one that counts: a person who did all ri
 | Panel news | not needed: the desk sees nothing new | - |
 
 ## Out of scope
+
+- The gym web page and the member app still offer "Become a member" for a gym with no plan and no free trial; the join page then says to go to the desk. A row of its own, later.
+- A "Back to MettleUp" button on that card for a person who comes from the app: with that row.
 
 - The front page words for iPhone (order of 24 Dec 2026).
 - The gym code on an iPhone without the app (decision of 17 Dec 2026).

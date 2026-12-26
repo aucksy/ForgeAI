@@ -60,17 +60,17 @@ const GYM = {
     { id: 'plan-quarter', name: 'Quarterly', durationUnit: 'month', durationCount: 3, priceP: 400000, joiningFeeP: 0, totalP: 400000 },
   ],
 };
-const TOO_MANY_EN = 'Too many tries for this number. Wait an hour and try again, or join at the gym desk.';
-const TOO_MANY_HI = 'इस नंबर से बहुत बार कोशिश हो चुकी है। एक घंटे बाद फिर कोशिश करें, या जिम के काउंटर पर जॉइन करें।';
+const TOO_MANY_EN = 'Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk.';
+const TOO_MANY_HI = 'इस नंबर से बहुत बार कोशिश हो चुकी है। एक घंटे बाद फिर कोशिश करें। तब भी न हो, तो जिम के काउंटर पर जॉइन करें।';
 const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-20', totalP: 200000, linked: false }];
 
 /**
  * app.mettleup.fit/m/<code> (and /j/<code>) the way the Worker serves them. `checks`: the WhatsApp check's status
  * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
  * `refuse`: refusals of the start of the WhatsApp check, used up first. R-1325: `hold`: how long each status answer takes
- * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives.
+ * on the way, in ms ('never' = it does not come back); `proofMs`: how long the proof lives; `codeMs`: how long the code lives.
  */
-async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [], hold = [], proofMs = 15 * 60000 } = {}) {
+async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [], hold = [], proofMs = 15 * 60000, codeMs = 600_000 } = {}) {
   const sent = [];
   const started = [];
   const asks = [];
@@ -90,7 +90,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       started.push(b);
       polls = 0;
       if (refuse.length > 0) return json(429, { error: refuse.shift() });
-      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
+      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + codeMs });
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       const state = checks[Math.min(polls, checks.length - 1)];
@@ -351,7 +351,7 @@ test('R-1325 page, phone: too many tries for one number says one hour or the des
 test('R-1325 page, phone: when the proof has ended, the green tick goes and the button is back; then it works', async ({ page }) => {
   await page.setViewportSize(HIS_PHONE);
   // The page stops using a proof 30 seconds before its end, so this one is good for about 8 seconds.
-  const { started } = await servePage(page, GYM, { checks: ['verified'], proofMs: 38_000 });
+  const { started } = await servePage(page, GYM, { checks: ['waiting', 'verified'], proofMs: 38_000 });
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await aboutYou(page);
   await page.waitForTimeout(9000);
@@ -371,6 +371,31 @@ test('R-1325 page, phone: when the proof has ended, the green tick goes and the 
   await see(page.locator('#verify'));
   await expect(page.locator('#checked')).toBeHidden();
   expect(started).toHaveLength(2);
+});
+
+test('R-1325 page, phone: back from WhatsApp after the 10 minutes: the page asks one more time before "Time ran out"', async ({ page }) => {
+  await page.setViewportSize(HIS_PHONE);
+  // The person sent the message in time and came back late: the code ends after 8 seconds here, WhatsApp is in front for 9.
+  const front = (hidden) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  const checks = ['waiting'];
+  const { asks } = await servePage(page, GYM, { checks, codeMs: 8000 });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await see(page.locator('#wa'));
+  await front(true);
+  checks.push('verified'); // the message arrives while WhatsApp is in front
+  const before = asks.length;
+  await page.waitForTimeout(9000);
+  expect(asks, 'no question while WhatsApp is in front').toHaveLength(before);
+  await front(false);
+  await see(page.locator('#checked'));
+  await expect(page.locator('#phone-err')).toBeHidden();
+  expect(asks).toHaveLength(before + 1);
 });
 
 test('R-1325 page, phone: a gym with no plan and no free trial says so at the start, before anyone types or verifies', async ({ page }) => {

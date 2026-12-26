@@ -13,9 +13,16 @@ Who could misuse it: a person needs the id (a random UUID that only the page or 
 ## Page: `apps/dashboard/public/join-online.html`
 
 - `check()`: an answer about an older id is thrown away. Questions still go every 2.5 seconds, also when one gets no answer: a lost answer must not hold the page up. (First built with one question at a time; taken out: it made the wait longer after a lost answer, and the server part makes it needless.)
-- `V_TOO_MANY`: new words, English and Hindi. The panel says the same for the same limit.
+- `check()` does not ask while the page is hidden (WhatsApp in front): a phone can stop the page in the middle and lose the answer. It asks when the page is back, as the gym panel does.
+- `check()` asks one more time when the 10 minutes are over, and says "Time ran out" only when that answer is not good or does not come in 5 seconds. After "Time ran out" a late answer changes nothing, only a good one does.
+- `V_TOO_MANY`: new words, English and Hindi, true for the hour limit and for the day limit.
 - `goStep(1)` and Next on step 1 draw the verify part again, so the tick follows the truth.
-- `render()`: no plan and no free trial shows the card "closed", and forgets the person, as for a paused gym (R-1226). A person who has already sent the form still sees "sent" (that test is before it).
+- `render()`: no plan and no free trial shows the card "closed", and forgets the person, as for a paused gym (R-1226). Not when a send got no answer (R-946): that form stays. A person who has already sent the form still sees "sent" (that test is before it).
+
+## Words elsewhere
+
+- `selfJoinDesc` (link preview): the same sentence as the card for a gym with nothing to pick.
+- Privacy notice, English and Hindi, section 4D: the locked number stays at most 15 minutes after the verification.
 
 ## Risks
 

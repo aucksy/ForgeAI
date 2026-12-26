@@ -25,9 +25,17 @@ The join page SHALL count a good verification also when its answer is slow or ge
 - **WHEN** the same verification is asked for more than 2 minutes after its proof was given
 - **THEN** no proof comes, and our store holds neither the number nor the proof
 
+#### Scenario: back from WhatsApp after the 10 minutes
+- **WHEN** the message arrived in time and the person comes back to the page after the code's 10 minutes
+- **THEN** the page asks one more time and shows the green tick
+
+#### Scenario: WhatsApp is in front
+- **WHEN** the page is hidden
+- **THEN** it asks nothing, and it asks at once when it is back
+
 #### Scenario: too many tries for one number
 - **WHEN** a person asks for a 4th verification of one number within an hour
-- **THEN** the page says "Too many tries for this number. Wait an hour and try again, or join at the gym desk.", in Hindi with the same meaning
+- **THEN** the page says "Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk.", in Hindi with the same meaning
 
 #### Scenario: the verification has ended
 - **WHEN** the verification is too old and the person taps Next on step 1, or goes Back to step 1
@@ -39,6 +47,14 @@ The join page SHALL send the person to the gym desk before they type anything wh
 #### Scenario: no plan and no free trial
 - **WHEN** a person opens the page of such a gym
 - **THEN** they see "... is not taking sign-ups online right now" and "Please join at the gym desk.", and no form
+
+#### Scenario: the link preview of such a gym
+- **WHEN** the link is shared on WhatsApp
+- **THEN** its line says that the gym is not taking sign-ups online right now
+
+#### Scenario: a send whose answer got lost
+- **WHEN** the person's send got no answer and the page is opened again
+- **THEN** the form stays, so they can send again
 
 #### Scenario: only a free trial
 - **WHEN** the gym has a free trial and no plan

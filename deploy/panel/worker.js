@@ -354,6 +354,8 @@ export function selfJoinDesc(g, env) {
   if (g.closed) return `${g.gymName} is not taking sign-ups online right now.`;
   // F210 (supabase 0088): the owner's free trial is said first, only when it is on.
   const days = g.trial && Number.isInteger(g.trial.days) && g.trial.days > 0 ? g.trial.days : 0;
+  // R-1325: nothing to pick (no plan, no free trial): the page itself sends them to the desk, so the preview says the same.
+  if (!days && Array.isArray(g.plans) && g.plans.length === 0) return `${g.gymName} is not taking sign-ups online right now.`;
   const pick = days
     ? `You can try ${g.gymName} free for ${days} ${days === 1 ? 'day' : 'days'}, or pick a plan and send your details.` // owner yes 15 Nov 2026 ("yes to the trial words")
     : `Pick a plan and send your details to ${g.gymName}.`;

@@ -12,8 +12,13 @@
     "deploy/panel/phoneInbound.js",
     "deploy/panel/phoneInbound.test.mjs",
     "deploy/panel/worker.js",
+    "deploy/panel/phoneInboundTimer.test.mjs",
+    "deploy/panel/switches.test.mjs",
     "apps/dashboard/public/join-online.html",
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/public/privacy.html",
+    "docs/legal",
+    "docs/system-map/promises.json",
     "docs/system-map/entities.json",
     "docs/changes/R-1325.json",
     "openspec/changes/join-page-true"
@@ -45,8 +50,8 @@
       "evidence": "openspec/changes/join-page-true/design.md; no new screen"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/join-page-true/review.md: 3 must-fix finds, all repaired (26 Dec 2026)"
     },
     "G3_tests_first": {
       "done": false,
