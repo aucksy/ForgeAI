@@ -1,0 +1,42 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the changed test files on their own, before a whole run (TF-461).
+on:
+  push:
+    branches: ['check/try/call-later']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: The browser files of this change
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test today-rows-end desk-day-fixes request-done-by-hand gym-quick-buttons
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: call-later-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
