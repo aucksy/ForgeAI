@@ -182,7 +182,9 @@ describe('each button uses them', () => {
   });
   it('a renewal: paying and taking back share one guard, made before the page can return nothing', () => {
     const src = read('shop/PlanRequestPanel.tsx');
-    const early = src.indexOf('if (!answer || !answer.ok) return null;');
+    // R-1287: the first way out is the grey place while the gym has not answered.
+    const early = src.indexOf('if (!answer) return');
+    expect(early).toBeGreaterThan(0);
     for (const hook of ['const payTap = useRef(false);', 'const [asking, setAsking] =']) {
       expect(src.indexOf(hook)).toBeGreaterThan(0);
       expect(src.indexOf(hook)).toBeLessThan(early);

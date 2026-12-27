@@ -478,3 +478,4 @@ boot-error-screen-save-file  # R-1287: the flow uat-b2 reads and taps this butto
 near-saved-line  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
 sheet-close  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
 sheet-scrim  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
+membership-plan-wait  # R-1287 (27 Dec 2026): the grey place of "Pause my plan" while the gym answers; it is no button, and the film part uload shows it
