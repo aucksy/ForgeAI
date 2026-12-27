@@ -39,7 +39,7 @@ export function offlineHeadline(n: number): string {
 }
 
 /** R-1363: online, and nothing can be sent for days: the reason, and what ends it (never "Sending"). PURE. */
-export function blockedWords(why: Exclude<DeskBlocked, null>, n: number, owner: boolean): string {
+export function blockedWords(why: 'paused' | 'plan', n: number, owner: boolean): string {
   const what = `${n} saved on this device waiting:`;
   if (why === 'paused') return `${what} MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.`;
   return owner
@@ -49,6 +49,9 @@ export function blockedWords(why: Exclude<DeskBlocked, null>, n: number, owner: 
 
 /** R-1363: "Sign out of this device?" while nothing can be sent: it stays here, and who must come back. PURE. */
 export function blockedSignOutWords(why: Exclude<DeskBlocked, null>, n: number): string {
+  if (why === 'waits') {
+    return `${n} saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.`;
+  }
   const [reason, when] =
     why === 'paused' ? ['MettleUp has paused this gym', 'when the gym is switched on'] : ['the gym’s MettleUp plan has run out', 'after the plan is paid'];
   return `${n} saved on this device cannot be sent now, because ${reason}. If you sign out, everything stays on this device. The owner must sign in here again ${when}.`;
@@ -295,8 +298,8 @@ export function DeskBar({
       {showOffline && !state.canPayOffline && (
         <div>Connect this device to the internet once so it can take payments offline.</div>
       )}
-      {unsentOnline && state.blocked === null && <div>Internet is back. Sending {sending} saved on this device…</div>}
-      {unsentOnline && state.blocked !== null && (
+      {unsentOnline && (state.blocked === null || state.blocked === 'waits') && <div>Internet is back. Sending {sending} saved on this device…</div>}
+      {unsentOnline && state.blocked !== null && state.blocked !== 'waits' && (
         <div data-testid="blocked-line" style={{ color: color.warning }}>
           {blockedWords(state.blocked, sending, owner)}
           {state.blocked === 'plan' && owner && (

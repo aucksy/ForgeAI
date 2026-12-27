@@ -1,11 +1,12 @@
 // R-1363 (openspec unsent-money-has-a-way-out): money that waits on one device has a way to the records. Every tap is on
 // the real screen, against the fake gym server (support.mjs; branches: branchNet.mjs):
 //  1. The desk person takes Rs 2,000 with no internet, and the owner removes them. Their device says that 1 payment is
-//     still there (no name, no sum), also after a reload; the owner signs in there, it is saved one time, and after a
+//     still there (no name, no sum), also after a reload. The next desk person signs in there and can sign out again,
+//     and the payment stays. Then the owner signs in there, it is saved one time, and after a
 //     sign-out the line is gone. Before that, the boxes "Remove" and "Sign out everywhere" say the new line.
 //  2. A refused payment: "Open their page", for the owner and for the front desk. First the plan ran out: "Pay now".
-//  3. Two branches, one of them paused: the bar says why, sign out and the branch switch work; the other branch then
-//     names the money that waits, and one tap opens the branch and saves it.
+//  3. Two branches, one of them paused: the bar says why, the branch switch and the sign-out work; the other branch
+//     names the money that waits, and one tap opens the branch, where it is saved one time.
 // Pictures go to e2e/.results/uat/r1363-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
@@ -44,6 +45,7 @@ const PHONE = { width: 360, height: 800 };
 const COMPUTER = { width: 1280, height: 900 };
 const LEFT =
   '1 payment taken on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then it is sent, or the top of the page says why not. After that, the owner signs out again on this device.';
+const KIRAN = { name: 'Kiran Rao', phone: '98290 77777' };
 const REMOVED = 'You no longer have access to this gym. Talk to the gym owner.';
 const ASK_FIRST = `Did ${DESK.name} take payments or add members without internet? Then first ask ${DESK.name} to open this panel with internet. When the top of the page says “All sent”, or says nothing, you can go on. What is not sent stays on that device, and your records do not show it.`;
 
@@ -82,7 +84,9 @@ async function collect(page, rupees) {
 async function gym(page) {
   await page.setViewportSize(PHONE);
   const server = await openApp(page);
+  server.pinServer = true; // the owner's own PIN is kept; off again, so no desk person is asked to set one
   await startOnlineGym(page);
+  server.pinServer = false;
   await addPlan(page, { name: 'Monthly', price: '5000', months: '1' });
   await addMember(page, { name: 'Asha Verma', phone: '98290 11001' });
   await sell(page, { received: '1000' });
@@ -115,7 +119,7 @@ test('R-1363 the phone of a removed person says that a payment is still there, a
   await themeByEvents(page, 'dark');
   await go(page, '/');
   await open(page, 'Settings');
-  await open(page, 'Staff & sign-in');
+  await addDeskPerson(page, KIRAN);
   await expect(personCard(page, DESK.name)).toContainText('Signed in on 1 device', { timeout: 15_000 });
   await personCard(page, DESK.name).getByRole('button', { name: 'Sign out everywhere' }).tap();
   const out = sheet(page, `Sign ${DESK.name} out everywhere?`);
@@ -151,7 +155,22 @@ test('R-1363 the phone of a removed person says that a payment is still there, a
   await desk.reload();
   await expect(leftLine(desk)).toHaveText(LEFT, { timeout: 15_000 });
 
+  // The next desk person cannot send it (only the taker or an owner can), and is not held here by it.
+  await typeSignIn(desk, KIRAN.phone, SIGN_IN_CODE);
+  await expect(desk.getByRole('status').filter({ hasText: DESK.name })).toBeVisible({ timeout: 15_000 }); // in-view
+  await go(desk, '/settings/people');
+  await desk.getByRole('button', { name: 'Sign out of this device' }).tap();
+  const leave = sheet(desk, 'Sign out of this device?');
+  await expect(leave).toContainText(
+    '1 saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
+  );
+  await shots(desk, 'colleague-sign-out');
+  await leave.getByRole('button', { name: 'Sign out' }).tap();
+  await expect(leftLine(desk)).toHaveText(LEFT, { timeout: 15_000 });
+  expect(paid(server, 200_000)).toEqual([]);
+
   // The owner signs in there: saved one time, with her name on it. After the sign-out the line is gone.
+  server.pinServer = true;
   await typeSignIn(desk, OWNER.phone, OWNER.pin);
   await expect.poll(() => paid(server, 200_000).length, { timeout: 20_000 }).toBe(1);
   expect(paid(server, 200_000)[0].collectedByName).toBe(DESK.name);
@@ -224,6 +243,7 @@ test('R-1363 a paused branch: the bar says why, the owner can leave, and the oth
   await fixClock(page, NOW);
   await page.goto('./');
   await see(page.getByRole('button', { name: 'Start demo' }), { timeout: 15_000 });
+  net.first.pinServer = true; // the owner signs in again with the PIN
   await startOnlineGym(page, { gym: 'Shakti Gym' });
   await themeByEvents(page, 'dark');
   await addPlan(page, { name: 'Monthly', price: '1500' });
@@ -254,27 +274,33 @@ test('R-1363 a paused branch: the bar says why, the owner can leave, and the oth
   await expect(blockedLine(page)).toHaveText('1 saved on this device waiting: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.', { timeout: 15_000 });
   await shots(page, 'paused-bar');
 
-  // "Sign out of this device?" tells the truth and lets the owner go.
+  // The other branch opens, and names the money. One tap goes back to the paused branch.
+  await pick.selectOption({ label: 'Shakti Gym' });
+  await expect(pick).toHaveValue('g-online', { timeout: 15_000 });
+  const other = page.getByTestId('other-branch-line');
+  await expect(other).toContainText(`1 payment taken on this device for ${VAISHALI} is not in its records yet. Open ${VAISHALI} here with internet.`, { timeout: 15_000 });
+  await shots(page, 'other-branch');
+  await page.getByTestId('other-branch-open').tap();
+  await expect(pick).toHaveValue('g-branch-2', { timeout: 15_000 });
+  await expect(blockedLine(page)).toBeVisible({ timeout: 20_000 }); // in-view
+
+  // "Sign out of this device?" tells the truth, and the owner can go. The sign-in page then names the payment.
   await go(page, '/settings/people');
   await page.getByRole('button', { name: 'Sign out of this device' }).tap();
   const out = sheet(page, 'Sign out of this device?');
   await expect(out).toContainText(
     '1 saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. The owner must sign in here again when the gym is switched on.',
   );
-  await expect(out.getByRole('button', { name: 'Sign out' })).toBeEnabled(); // still-open: a sheet opened just now
   await shots(page, 'paused-sign-out');
-  await out.getByRole('button', { name: 'Cancel' }).tap();
+  await out.getByRole('button', { name: 'Sign out' }).tap();
+  await expect(leftLine(page)).toHaveText(LEFT, { timeout: 15_000 });
+  expect(paid(second, 70_000)).toEqual([]);
 
-  // The other branch opens, and names the money.
-  await pick.selectOption({ label: 'Shakti Gym' });
-  await expect(pick).toHaveValue('g-online', { timeout: 15_000 });
-  const other = page.getByTestId('other-branch-line');
-  await expect(other).toContainText(`1 payment taken on this device for ${VAISHALI} is not in its records yet. Open ${VAISHALI} here with internet.`, { timeout: 15_000 });
-  await shots(page, 'other-branch');
-
-  // The branch is switched on again: one tap opens it, and the payment is saved there, one time.
+  // The branch is switched on again, and the owner signs in: the first gym opens, names the money, and leads there.
   second.hqStatus = 'active';
-  await other.getByRole('button', { name: `Open ${VAISHALI}` }).tap();
+  await typeSignIn(page, OWNER.phone, OWNER.pin);
+  await expect(pick).toHaveValue('g-online', { timeout: 20_000 });
+  await page.getByTestId('other-branch-open').tap();
   await expect(pick).toHaveValue('g-branch-2', { timeout: 15_000 });
   await expect.poll(() => paid(second, 70_000).length, { timeout: 20_000 }).toBe(1);
   await expect(other).toHaveCount(0);

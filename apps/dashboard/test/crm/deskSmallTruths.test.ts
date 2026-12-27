@@ -73,6 +73,7 @@ describe('the source', () => {
   it('every screen that opens another branch looks at what waits to be sent', () => {
     const screens = files(ROOT).filter((f) => f.endsWith('.tsx') && /\bswitchTo\(/.test(code(f)));
     expect(screens.length).toBeGreaterThanOrEqual(3);
-    expect(screens.filter((f) => !/\{[^}]*\bwaiting\b[^}]*\} = useOffline\(\)/.test(code(f)))).toEqual([]);
+    // R-1363: one rule for all of them (ui/offlineContext.ts): it waits, but not in a gym where nothing can be sent.
+    expect(screens.filter((f) => !/\bcannotLeaveBranch\((?:desk|useOffline\(\))\)/.test(code(f)))).toEqual([]);
   });
 });

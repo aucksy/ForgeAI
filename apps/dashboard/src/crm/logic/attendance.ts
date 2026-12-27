@@ -358,11 +358,35 @@ export function quietDays(visits: readonly Visit[], today: DateISO): ReadonlySet
     const from = maxDate(days[0]!, addDays(start, -RHYTHM_WINDOW_DAYS));
     const keptN = days.filter((d) => d >= from && d < start).length;
     const othersN = stretches.filter((s) => s.start >= from && s.start < start).length;
-    if (keptN < MIN_REGISTER_DAYS || keptN * 2 < diffDays(from, start) || othersN > 1) continue;
+    // The days of a closure found before this one say nothing about how well the register was kept.
+    const closedN = [...out].filter((d) => d >= from && d < start).length;
+    if (keptN < MIN_REGISTER_DAYS || keptN * 2 < diffDays(from, start) - closedN || othersN > 1) continue;
     for (let d = start; d <= end; d = addDays(d, 1)) out.add(d);
   }
   return out;
 }
+
+/**
+ * R-1364: the last days when nobody came, while they are still going on or ended less than a week ago; else null. Then an
+ * empty list does not say "everybody is coming as usual": nobody knows that yet. PURE.
+ */
+export function justQuiet(visits: readonly Visit[], today: DateISO): { from: DateISO; to: DateISO } | null {
+  const quiet = quietDays(visits, today);
+  let to = addDays(today, -1);
+  const oldest = addDays(today, -7);
+  while (!quiet.has(to)) {
+    to = addDays(to, -1);
+    if (to < oldest) return null;
+  }
+  let from = to;
+  while (quiet.has(addDays(from, -1))) from = addDays(from, -1);
+  return { from, to };
+}
+
+/** The empty list then, on Visits, Today and Your numbers. Text for t(), with `from` and `to` as days. */
+export const JUST_QUIET_TITLE = 'Nobody is on this list now';
+export const JUST_QUIET_BODY =
+  'Nobody checked in from {from} to {to}. These days do not count as staying away. If members did come, add their visits.';
 
 /** R-1201: one freeze as it really ran. `byVisit`: a visit ended it, so on the day `end` itself it is over. */
 interface FreezeRun {
@@ -445,7 +469,10 @@ export function awayFacts(
   for (const d of quiet) if (d > countFrom && d <= today) quietAwayN += 1;
 
   let freezeDaysInWindowN = 0;
-  if (runs.length > 0 || quiet.size > 0) {
+  if (runs.length === 0) {
+    const from = addDays(today, -(RHYTHM_WINDOW_DAYS - 1));
+    for (const d of quiet) if (d >= from && d <= today && isCoveredOn(memberships, d)) freezeDaysInWindowN += 1;
+  } else {
     for (let i = 0; i < RHYTHM_WINDOW_DAYS; i += 1) {
       const day = addDays(today, -i);
       if ((quiet.has(day) || runs.some((f) => f.from <= day && day <= f.end)) && isCoveredOn(memberships, day)) freezeDaysInWindowN += 1;

@@ -526,6 +526,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Losing the habit': 'Aana kam ho gaya',
   'Nobody is losing the habit': 'Kisi ka aana kam nahi hua',
   'Every member with a running plan is coming as usual, or is on a freeze.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain, ya unka freeze chal raha hai.',
+  'Nobody is on this list now': 'Abhi is list mein koi nahi hai',
+  'Nobody checked in from {from} to {to}. These days do not count as staying away. If members did come, add their visits.':
+    '{from} se {to} tak kisi ka check-in nahi hua. Yeh din gine nahi jaate. Agar members aaye the, toh unke visits add karo.',
   'Start checking members in': 'Members ka check-in shuru karo',
   'After a few days of check-ins, this fills in by itself.': 'Kuch din ke check-in ke baad yeh apne aap bhar jayega.',
   'Money to collect': 'Lene wala paisa',

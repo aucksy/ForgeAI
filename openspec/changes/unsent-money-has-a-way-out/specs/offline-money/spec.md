@@ -58,6 +58,10 @@ When the server takes nothing because the gym is paused or its plan ran out, the
 - WHEN 2 payments wait and the gym is paused
 - THEN the person can sign out after the words of design D3, an owner with branches can open another branch, and the 2 payments stay on the device
 
+#### Scenario: a payment that only another person can send
+- WHEN the payment of a person who left waits on the desk computer, there is internet, and another desk person is signed in there
+- THEN the bar says who must sign in, this person can sign out, and the payment stays on the device until the taker or an owner signs in
+
 #### Scenario: still works: they wait while things can be sent
 - WHEN 2 payments wait and the gym is active
 - THEN sign out and the branch switch wait, as today
@@ -134,7 +138,7 @@ A refused thing of a member on the list SHALL have the button "Open their page" 
 
 #### Scenario: still works: sign out and the branch switch wait for what is still to send
 - **WHEN** something waits that was not refused
-- **THEN** both wait for it, as today. One exception: MettleUp paused the gym or its plan ran out, so nothing can be sent. Then both are allowed, and what waits stays on the device
+- **THEN** both wait for it, as today. The exceptions: MettleUp paused the gym, its plan ran out, or everything that waits has its own reason in the bar (another person must send it, or the gym's space is full). Then nothing can be sent now. Then both are allowed, and what waits stays on the device
 
 #### Scenario: still works: the bar and "Save as cancelled receipt"
 - **WHEN** the owner uses the bar on a refused payment

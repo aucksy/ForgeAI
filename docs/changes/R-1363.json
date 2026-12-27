@@ -28,6 +28,7 @@
     "apps/dashboard/src/crm/ui/leftHere.ts",
     "apps/dashboard/src/crm/ui/offline.tsx",
     "apps/dashboard/src/crm/ui/offlineContext.ts",
+    "apps/dashboard/test/crm/deskSmallTruths.test.ts",
     "apps/dashboard/test/crm/unsentMoneyWayOut.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "deploy/panel/helpArticles.js",

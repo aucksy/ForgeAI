@@ -13,6 +13,7 @@ auth/PeopleScreen.tsx, the `ConfirmSheet` for 'remove' and 'signout': give it `m
 
 ## D3. Why things wait
 - data/cloud.ts: private `blockedBy: 'plan' | 'paused' | null`. `flushOutbox` sets it to null at its start (after the two early returns), to 'paused' where `isSuspended(e)` stops the loop, to 'plan' where `PLAN_(READ_ONLY|BASIC|NO_NEW_MEMBERS)` stops it. Not for busy, 503, BAD_KEY. `DeskState.blocked` carries it; `OfflineInfo.blocked` too (null in NO_OFFLINE).
+- 'waits' (code review, 27 Dec): online, and each thing that was not refused has its own reason in the bar (another person must send it; no space). Nothing is on its way, so sign out and the branch switch are allowed. "Sign out of this device?" says: {n} saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.
 - A change of `blockedBy` must redraw the bar: `refresh()` returns true for it too (the way `stuckChanged()` does).
 - ui/offline.tsx, `DeskBar`: when online, `sending > 0` and `state.blocked`: the words of the table in place of "Internet is back. Sending…". 'plan' and owner: a link `PAY_NOW` to `#${PAY_PATH}`, as LapseBanner does. While offline nothing changes.
 - auth/PeopleScreen.tsx, "Sign out of this device?": with `unsent > 0` and `blocked`: the words of the table, and `blocked={unsent > 0 && !deskBlocked}`.

@@ -243,7 +243,7 @@ export const ALL_HELP_ARTICLES = [
       'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in Members. ' +
       'App check-ins show in the register with an "App" tag. Two scans a day count once. ' +
       // R-1364.
-      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, do not count.',
+      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, usually do not count.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
   },
   {
