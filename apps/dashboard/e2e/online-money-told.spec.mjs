@@ -60,7 +60,7 @@ for (const size of SIZES) {
     const at = NOW.toISOString();
     const lines = [{ productId: 'shaker', optionId: null, name: 'Shaker bottle', qty: 2, unitPriceP: 45_000 }];
     const order = (no, member, status, by = null) => ({ order_id: `order-${no}`, order_no: no, member_name: member, lines, total_p: 90_000, status, cancelled_by: by, created_at: at, updated_at: at });
-    const orders = [order(10, 'Kabir Rao', 'ready'), order(7, 'Meena Joshi', 'ordered'), order(8, 'Dev Patel', 'cancelled', 'member'), order(9, 'Asha Verma', 'ordered')];
+    const orders = [order(10, 'Kabir Rao', 'ready'), order(11, 'Ravi Nair', 'ready'), order(7, 'Meena Joshi', 'ordered'), order(8, 'Dev Patel', 'cancelled', 'member'), order(9, 'Asha Verma', 'ordered')];
     const pay = {
       sent: [],
       justPaid: null,
@@ -70,6 +70,7 @@ for (const size of SIZES) {
         { orderId: 'order-8', paidP: 90_000, id: 'pr-8', by: 'Razorpay', settled: false },
         { orderId: 'order-10', paidP: 90_000, id: 'pr-10', by: 'Razorpay', settled: false },
         { orderId: 'order-10', paidP: 90_000, id: 'pr-10b', by: 'Razorpay', settled: false },
+        { orderId: 'order-11', paidP: 30_000, id: 'pr-11', by: 'Razorpay', settled: false },
       ],
     };
     await page.addInitScript((t) => localStorage.setItem('forgeai.theme.v1', t), size.theme);
@@ -103,6 +104,7 @@ for (const size of SIZES) {
     await see(card(page, 7).getByText('Paid online', { exact: true }), { timeout: 20_000 });
     await expect(card(page, 7).getByText('Pay online', { exact: true })).toHaveCount(0);
     await expect(card(page, 9).getByText('Paid online', { exact: true })).toHaveCount(0);
+    await expect(card(page, 11).getByTestId('shop-paid-part')).toHaveText('₹300 is paid online. Take the other ₹600.');
     await see(card(page, 9).getByRole('button', { name: 'Make a payment link' }));
     await expect(main(page)).toContainText('2 orders have online money that must go back.');
     await expectFitsPhone(page, 'on Shop with a paid order');
@@ -128,7 +130,7 @@ for (const size of SIZES) {
     await card(page, 9).getByRole('button', { name: 'Cancel order, order 9' }).click();
     ask = sheet(page, 'Cancel order 9?');
     await expect(ask.getByTestId('shop-cancel-paid')).toHaveCount(0);
-    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await ask.getByTestId('shop-cancel-yes').click();
     await expect(ask).toContainText('The payment link of this order could not be closed, so the order is not cancelled. Check the internet and try again.');
     expect(nine.status).toBe('ordered');
     await shot(page, `${size.name}-6-not-cancelled`, false);
@@ -136,10 +138,10 @@ for (const size of SIZES) {
     // The member paid some minutes ago and this desk does not know it yet: the first tap says it, the second one cancels.
     pay.settleDown = false;
     pay.justPaid = { orderId: 'order-9', paidP: 90_000, id: 'pr-9', by: 'Razorpay', settled: false };
-    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await ask.getByTestId('shop-cancel-yes').click();
     await expect(ask.getByTestId('shop-cancel-paid')).toContainText('Asha Verma paid ₹900 online for this order.');
     expect(nine.status).toBe('ordered');
-    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await ask.getByTestId('shop-cancel-yes').click();
     await expect(ask).toBeHidden();
     expect(nine.status).toBe('cancelled');
 

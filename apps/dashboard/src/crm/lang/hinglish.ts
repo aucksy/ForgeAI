@@ -829,7 +829,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Goal (number of days with a visit)': 'Goal (kitne din gym aana hai)',
   'The app counts up to 3 workouts a day for each member.': 'App har member ke ek din mein 3 workouts tak ginta hai.',
   'Total kg a member lifts in these days, counted from the app.': 'In dino mein member kul kitne kg uthata hai, app se gina jaata hai.',
-  'A member counts once a day, however they check in.': 'Har member ka din mein ek hi visit ginta hai, check-in kaise bhi ho.',
+  'A member counts once a day, however they check in.': 'Har tarah ka check-in ginta hai, par ek member ka din mein ek hi visit.',
   'First day': 'Pehla din',
   'Today or a later day, up to 60 days from today.': 'Aaj ya baad ka koi din, aaj se 60 din tak.',
   'How many days': 'Kitne din',
@@ -968,7 +968,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Counted from each member’s phone. Check a surprising number with the member before giving free days.':
     'Har member ke phone se gina gaya. Free din dene se pehle koi ajeeb number member se check karo.',
   'Counted from your visit register: one visit a day, however the member checked in. A member needs the MettleUp app, with the same number as in your Members list. Check a surprising number with the member before giving free days.':
-    'Aapke visit register se gina gaya: din mein ek visit, check-in kaise bhi ho. Member ke paas MettleUp app hona chahiye, usi number ke saath jo aapki Members list mein hai. Free din dene se pehle koi ajeeb number member se check karo.',
+    'Aapke visit register se gina gaya: har tarah ka check-in, par din mein ek hi visit. Member ke paas MettleUp app hona chahiye, usi number ke saath jo aapki Members list mein hai. Free din dene se pehle koi ajeeb number member se check karo.',
   'Members see the challenge on the Gym tab of the MettleUp app, with how far they have got. It can take up to 10 minutes to show up.':
     'Members MettleUp app ke Gym tab par challenge aur apni progress dekhte hain. Dikhne mein 10 minute tak lag sakte hain.',
   'Members see the top 10 and their own place. Their name shows only if they switch it on in the app (first name and initial). Everyone else shows as “A member”.':

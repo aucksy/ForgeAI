@@ -442,6 +442,7 @@ function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) 
             Keep it
           </Button>
           <Button
+            data-testid="shop-cancel-yes"
             tone="danger"
             disabled={busy}
             onClick={async () => {

@@ -55,7 +55,7 @@ describe('in Hinglish', () => {
     expect(whenWords({ status: 'running', startsOn: '2026-10-10', endsOn: '2026-11-08' }, '2026-10-17')).toBe('22 din baaki');
     expect(whenWords({ status: 'upcoming', startsOn: '2026-10-18', endsOn: '2026-11-08' }, '2026-10-17')).toBe('Kal shuru hoga');
     expect(reachedWords({ hitters: [], entrants: 9 })).toBe('Abhi tak koi goal tak nahi pahuncha. 9 members ne hissa liya.');
-    expect(reachedWords({ hitters: [], entrants: 0, measure: 'checkins' })).toContain('check in nahi kiya');
+    expect(reachedWords({ hitters: [], entrants: 0, measure: 'checkins' })).toContain('koi visit nahi gini gayi');
     expect(countedWords('checkins')).toBe(HINGLISH[COUNTED_FROM_REGISTER]);
   });
 
