@@ -1297,6 +1297,10 @@ test('C-93: a pop-up that fails two times puts the phone address back; the same 
   fcm = () => jsonRes(200, { name: 'm1' });
   assert.deepEqual(await reply(id, 'Yes, 30 days.'), { ok: true, pushed: 'sent', again: true });
   assert.deepEqual(net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body).p_action), ['feedback_reply', 'feedback_reply', 'help_pop_up_again']);
+  // R-1375 (audit B-29): the Log keeps the length of a reply and none of its words.
+  const line = JSON.parse(net.rpcCalls('hq_log')[0].init.body);
+  assert.deepEqual(line.p_detail, { id, length: 'Yes, 30 days.'.length });
+  assert.doesNotMatch(JSON.stringify(line), /Yes|30 days/);
   assert.equal(row(id).push_to, '');
   assert.deepEqual(JSON.parse(row(id).replies).map((x) => x.text), ['Yes, 30 days.'], 'the member reads the reply once');
   assert.deepEqual([...new Set(tags)], [`help-reply-${id}`], 'one tag: a second pop-up takes the place of the first');
