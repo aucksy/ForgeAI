@@ -133,7 +133,7 @@ test('R-1320 HQ: a question from a signed-in gym shows the code of the gym; a qu
   const asked = { ...QUESTION, id: 8, source: 'admin', app: '', gym: 'TEST01', text: 'How do I change the fees of my gym?', can_push: 0 };
   await openHq(page, 'feedback', {}, [asked, QUESTION]);
   const card = (text) => page.locator('.card').filter({ hasText: text });
-  await see(card(asked.text).getByText('Admin app · gym TEST01', { exact: false }));
+  await see(card(asked.text).getByText('Admin app · says it is gym TEST01', { exact: false }));
   await see(card(QUESTION.text).getByText('Member app 1.40.0', { exact: false }));
   await expect(card(QUESTION.text).getByText('gym TEST01', { exact: false })).toHaveCount(0);
   await shot(page, '05-code-of-the-gym');
