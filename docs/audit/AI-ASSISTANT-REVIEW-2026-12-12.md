@@ -208,3 +208,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   result for the body. A rewrite reads up to 1,000 letters (before: 300);
   its answer is at most 300. When only the Hindi is asked, the English stays word for word. When the voice service is down, the seconds of the
   clip go back to the day's speaking time, for at most 20 clips a day; a clip that is not sound keeps its seconds used. The credits are the same.
+- 28 Dec 2026, R-1392: a how-to question goes along to Help and feedback: the box there starts with it, and nothing is sent by itself. When the free
+  questions of the day are used up, a whole line above the ask box says so. The AI's tools and the credits are the same. No new data goes to any AI.

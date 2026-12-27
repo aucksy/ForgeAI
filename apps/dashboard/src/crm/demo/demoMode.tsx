@@ -18,6 +18,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../ui/kit';
+import { SupportLine } from '../ui/SupportLine';
 import { navigate } from '../ui/router';
 
 /** What the demo knows about this device: only whether to offer "Back to my gym". */
@@ -124,6 +125,7 @@ export function DemoNeedsRealGym({ page }: { page: { title: string; body: string
           }
         />
       </Card>
+      {page === NEEDS_A_REAL_GYM.feedback ? <SupportLine /> : null}
     </>
   );
 }

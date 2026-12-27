@@ -1078,11 +1078,32 @@ function englishTools(r, box, replyOut) {
 const BASE_TITLE = 'MettleUp HQ';
 let needsData = null;
 
-function beep() {
+// R-1392: one sound maker for the whole visit. A browser lets a page make a sound only after a tap or a key, so it is woken
+// there; between two sounds it sleeps.
+let sound = null;
+function wakeSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!sound && Ctx) sound = new Ctx();
+  return sound;
+}
+function firstTouch() {
+  removeEventListener('click', firstTouch, true);
+  removeEventListener('keydown', firstTouch, true);
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    const ctx = wakeSound();
+    void ctx?.resume().then(() => ctx.suspend()).catch((e) => console.warn('[hq] the alert sound is not ready', e));
+  } catch (e) {
+    console.warn('[hq] the alert sound is not ready', e);
+  }
+}
+addEventListener('click', firstTouch, true);
+addEventListener('keydown', firstTouch, true);
+
+async function beep() {
+  try {
+    const ctx = wakeSound();
+    if (!ctx) return;
+    await ctx.resume();
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = 880;
@@ -1092,7 +1113,7 @@ function beep() {
     o.connect(g).connect(ctx.destination);
     o.start();
     o.stop(ctx.currentTime + 0.4);
-    o.onended = () => void ctx.close();
+    o.onended = () => void ctx.suspend().catch((e) => console.warn('[hq] the sound maker did not sleep', e));
   } catch (e) {
     console.warn('[hq] the alert sound could not play', e);
   }
@@ -1100,8 +1121,9 @@ function beep() {
 
 async function alertNew(lines) {
   if (!lines.length) return;
-  beep();
+  // R-1392: no sound where alerts are not turned on.
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  void beep();
   const options = { body: lines.map((l) => l.words).join('\n'), tag: 'hq-needs', renotify: true, icon: '/icons/icon-192-v2.png', data: { href: lines[0].href } };
   try {
     // R-1238: through the service worker, as the alerts of our server: Android shows no other kind, and one replaces the other.
@@ -1241,7 +1263,7 @@ function alertsControl() {
         out.replaceChildren(note('Alerts stay off, because this browser does not allow them. Tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer.', 'warn'));
         return;
       }
-      beep();
+      void beep();
       await showRing(out);
       box.replaceChildren(out); // the offer goes: alerts are on now, or its own "Try again" stands there
     }, { out }),

@@ -649,6 +649,7 @@ export function MemberFormSheet({
     }
     if (k === 'plan' && pass && !normalizePassCompany(passCompany)) {
       setPassError(t('Pick or type the pass company.'));
+      requestAnimationFrame(() => document.querySelector('[role="dialog"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
       return;
     }
     // R-1097: no plan is picked for them, so Next on Plan asks for one (or "No plan now").
@@ -1367,7 +1368,8 @@ function PassField({
             {t('Pass company')}
           </div>
           {/* A long company name must not make the form wider than the phone: the row takes the width of the form and scrolls. */}
-          <div style={{ width: 0, minWidth: '100%' }}>
+          {/* R-1392: marked wrong, so a refused save finds it and brings it into view, as every other box. */}
+          <div style={{ width: 0, minWidth: '100%', outline: 'none' }} data-testid="pass-company-chips" tabIndex={-1} aria-invalid={!typing && error ? true : undefined}>
           <ChipToggle
             label={t('Pass company')}
             value={picked}

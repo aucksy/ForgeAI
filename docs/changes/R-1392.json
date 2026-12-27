@@ -1,0 +1,110 @@
+{
+  "id": "R-1392",
+  "title": "Nobody is told twice without knowing, and an error is seen where it stands",
+  "lane": "standard",
+  "family": "STATE-NOT-COVERED: something is sent or refused, and the person who must know does not see it",
+  "findings": [
+    "D-40",
+    "D-07",
+    "C-94",
+    "C-33",
+    "C-03",
+    "D-56",
+    "C-40"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/money.spec.mjs",
+    "apps/dashboard/e2e/not-twice-in-sight.spec.mjs",
+    "apps/dashboard/e2e/r534-training-progress-uat.spec.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/demo/demoMode.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appSends.ts",
+    "apps/dashboard/src/crm/logic/askQuestions.ts",
+    "apps/dashboard/src/crm/logic/trainerView.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/birthdayAuto.ts",
+    "apps/dashboard/src/crm/ui/AppSendsLine.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/SendQueueSheet.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/VoidPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/helpDraft.ts",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/ui/screens/WorkoutOfTheDay.tsx",
+    "apps/dashboard/test/crm/appSends.test.ts",
+    "apps/dashboard/test/crm/helpDraft.test.ts",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/swKeeps.test.ts",
+    "apps/dashboard/test/crm/trainerView.test.ts",
+    "apps/hq/public/app.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1392.json"
+  ],
+  "screens": [
+    "Member page",
+    "WhatsApp message box",
+    "WhatsApp one by one",
+    "Today: messages to send",
+    "Collect payment",
+    "Edit member: pass company",
+    "Cancel this receipt",
+    "Help and feedback",
+    "AI Assistant: ask box",
+    "HQ: Needs you"
+  ],
+  "neighbour_screens": [
+    "Sell membership",
+    "Workout of the day",
+    "Requests from the app",
+    "Demo gym: Help and feedback"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/not-twice-in-sight/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/not-twice-in-sight/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/not-twice-in-sight/review.md: 12 points, all answered, 28 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/appSends.test.ts; test/crm/helpDraft.test.ts; test/crm/swKeeps.test.ts; e2e/not-twice-in-sight.spec.mjs"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

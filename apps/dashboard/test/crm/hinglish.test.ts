@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { fill, getLang, savedLang, t, translate } from '../../src/crm/lang/lang';
+import { APP_SENDS_WORDS } from '../../src/crm/logic/appSends';
 import { getStartedSteps } from '../../src/crm/logic/getStarted';
 import { QUICK_ACTIONS } from '../../src/crm/logic/quickActions';
 import { TILE_FILTERS, tileLabel } from '../../src/crm/logic/homeTiles';
@@ -181,6 +182,8 @@ describe('the translated screens are complete', () => {
       ...Object.values(CHECKIN_SPOT_WORDS),
       // R-1212: the small lines of the Hindi help videos.
       ...HELP_VIDEO_LINES,
+      // R-1392: "their app sends this too".
+      ...Object.values(APP_SENDS_WORDS),
       // R-1250: the MettleUp access card (its title is a name and stays).
       ...Object.entries(FORGE_ACCESS_WORDS).filter(([k]) => k !== 'title').map(([, v]) => v),
     ];

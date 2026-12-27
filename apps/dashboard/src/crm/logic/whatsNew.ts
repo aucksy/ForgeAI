@@ -1217,6 +1217,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         // R-1391 (kept-words).
         text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
       },
+      {
+        // R-1392 (not-twice-in-sight).
+        text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
+      },
+      {
+        text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
+      },
     ],
   },
   {

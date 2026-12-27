@@ -22,12 +22,13 @@ import { RequestLander } from '../RequestLander';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
 import { getsAutoWish } from '../../assistant/answer';
-import { useAutoWish } from '../../shop/birthdayAuto';
+import { useAppSends, useAutoWish } from '../../shop/birthdayAuto';
 import { TrialBanner } from '../TrialBanner';
 import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { RenewReminder, useRenewWords } from '../BillingOnline';
 import { useCan, useRole } from '../../auth/AuthProvider';
 import { canOpen } from '../../auth/permissions';
+import { APP_SENDS_WORDS } from '../../logic/appSends';
 import { compareCalls, endingSoon, onCallList } from '../../logic/audience';
 import { isBirthdayToday } from '../../logic/homeTiles';
 import { useCallback, useMemo, useState } from 'react';
@@ -630,6 +631,7 @@ function MessageNudges() {
   const wish = useAutoWish();
   const ids = wish instanceof Set ? wish : null;
   const { markOf } = useMessageMarks();
+  const appSends = useAppSends();
   const counts = useMemo(() => {
     const now = Date.now();
     const wishes = wish === 'waiting' ? [] : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids)));
@@ -638,8 +640,8 @@ function MessageNudges() {
       const open = list.filter((v) => !wroteAbout(markOf(v.member.id), kind, now));
       return open.length === list.length ? open.length : open.filter((v) => validateE164(v.member.phone) !== null).length;
     };
-    return { birthdays: left(wishes, 'birthday'), allBirthdays: wishes.length, ending: left(plans, 'ending'), allEnding: plans.length };
-  }, [memberViews, today, wish, ids, markOf]);
+    return { birthdays: left(wishes, 'birthday'), allBirthdays: wishes.length, ending: left(plans, 'ending'), allEnding: plans.length, byApp: plans.filter((v) => !wroteAbout(markOf(v.member.id), 'ending', now) && appSends('ending', v)).length };
+  }, [memberViews, today, wish, ids, markOf, appSends]);
   if (!canOpen(role, '/messages') || (counts.birthdays === 0 && counts.ending === 0)) return null;
   const birthdayText = counts.birthdays < counts.allBirthdays
     ? counts.birthdays === 1
@@ -662,22 +664,32 @@ function MessageNudges() {
   const rows = [
     counts.birthdays > 0 && {
       text: birthdayText,
+      also: null,
       action: t('Send wishes'),
       to: '/messages/birthday',
     },
     counts.ending > 0 && {
       text: endingText,
+      // R-1392: the desk decides, and knows that these people hear it from their app too.
+      also: counts.byApp === 0 ? null : counts.byApp === 1 ? t(APP_SENDS_WORDS.one) : t(APP_SENDS_WORDS.many, { n: counts.byApp }),
       action: t('Remind them'),
       to: '/messages/ending',
     },
-  ].filter((r): r is { text: string; action: string; to: string } => Boolean(r));
+  ].filter((r): r is { text: string; also: string | null; action: string; to: string } => Boolean(r));
   return (
     <Card pad={space.lg} style={{ marginBottom: space.md }}>
       <SectionTitle>{t('Messages to send')}</SectionTitle>
       <div style={{ display: 'grid', gap: space.sm, marginTop: -space.sm }}>
         {rows.map((r) => (
           <Row key={r.to} gap={space.md} wrap={false}>
-            <span style={{ flex: 1, minWidth: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{r.text}</span>
+            <span style={{ flex: 1, minWidth: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+              {r.text}
+              {r.also ? (
+                <span data-testid="nudge-app-sends" style={{ display: 'block', marginTop: 2, fontSize: 13, fontWeight: 400, color: color.inkSecondary }}>
+                  {r.also}
+                </span>
+              ) : null}
+            </span>
             <Button variant="ghost" onClick={() => navigate(r.to)} ariaLabel={`${r.action}: ${r.text}`}>
               {r.action}
             </Button>

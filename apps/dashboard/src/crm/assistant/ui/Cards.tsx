@@ -36,6 +36,7 @@ import type { WorkoutPlanDraft } from '../../types';
 import { CardFrame, CardHead, Chip, body, quiet, say } from './parts';
 import { MAX_CHOICES } from '../match';
 import { DayField } from '../../ui/DayField';
+import { startHelpWith } from '../../ui/helpDraft';
 import { HeldMoneyLine, HeldMoneyMark, RefusedMemberNote } from '../../ui/offline';
 import { normalizePhone } from '../../logic/members';
 
@@ -140,7 +141,14 @@ export function CardView({ turnId, card, data, ctl }: { turnId: string; card: Ca
         <CardFrame label={t('A how-to question')}>
           <div style={{ padding: space.lg, display: 'grid', gap: space.md }}>
             <p style={body}>{t('This is a how-to question. Help and feedback answers it, step by step.')}</p>
-            <Button variant="ghost" onClick={() => ctl.go('/feedback')}>
+            <Button
+              variant="ghost"
+              data-testid="assistant-ask-help"
+              onClick={() => {
+                startHelpWith(card.question);
+                ctl.go('/feedback');
+              }}
+            >
               {t('Open {page}', { page: t('Help and feedback') })}
             </Button>
           </div>

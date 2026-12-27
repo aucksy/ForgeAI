@@ -319,7 +319,7 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
         onKeyDown={onKey}
         disabled={full}
         aria-label={t('Ask or give a task')}
-        placeholder={full ? t('No more free questions today. Ask again tomorrow.') : t('Ask or give a task, in Hindi or English')}
+        placeholder={t('Ask or give a task, in Hindi or English')}
         style={{
           flex: 1,
           minWidth: 0,
@@ -379,6 +379,11 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
           {fewLeft ? (
             <p role="status" style={{ ...quiet, margin: `0 0 ${space.sm}px` }}>
               {t(fewLeft.text, fewLeft.vars)}
+            </p>
+          ) : null}
+          {full ? (
+            <p role="status" data-testid="assistant-full" style={{ ...quiet, margin: `0 0 ${space.sm}px` }}>
+              {t('No more free questions today. Ask again tomorrow.')}
             </p>
           ) : null}
           {composer}

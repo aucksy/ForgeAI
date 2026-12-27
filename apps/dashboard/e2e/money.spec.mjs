@@ -169,7 +169,8 @@ test('J3 collect the rest of a due; more than the due is refused', async ({ page
   await duesRow(page, MEMBERS.none.name).getByRole('button', { name: 'Collect' }).tap();
   await s.getByLabel('Amount received').fill('2500');
   await s.getByRole('button', { name: 'Save payment' }).tap();
-  await expect(s.getByRole('alert')).toHaveText('That is more than the ₹2,000 due on this membership.');
+  await see(s.getByText('That is more than the ₹2,000 due on this membership.', { exact: true })); // R-1392: at the box
+  await expect(s.getByLabel('Amount received')).toHaveAttribute('aria-invalid', 'true');
   await s.getByRole('button', { name: 'Cancel' }).tap();
   await s.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(s).toBeHidden();

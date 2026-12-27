@@ -1859,7 +1859,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send: Well done': 'Bhejo: Well done',
   'Send: How’s it going?': 'Bhejo: How’s it going?',
   'Sending…': 'Bhej rahe hain…',
-  'Goes to their MettleUp app, with a notification on their phone.': 'Unke MettleUp app mein jayega, phone par notification ke saath.',
+  'Goes to their MettleUp app, with a notification if they allow it.': 'Unke MettleUp app mein jayega, aur notification on hai to phone par bhi dikhega.',
+  // R-1392 (not-twice-in-sight)
+  'Today, or up to {n} days back.': 'Aaj, ya {n} din pehle tak.',
+  'Their MettleUp app sends them this too, if its notifications are on.': 'Unka MettleUp app bhi unhe ye bhejta hai, agar uske notifications on hain.',
+  '1 of them also gets a reminder from the MettleUp app, if its notifications are on.': 'Inme se 1 ko MettleUp app bhi reminder bhejta hai, agar uske notifications on hain.',
+  '{n} of them also get a reminder from the MettleUp app, if its notifications are on.': 'Inme se {n} ko MettleUp app bhi reminder bhejta hai, agar unke notifications on hain.',
   'Sent. It is in their app now.': 'Bhej diya. Ab yeh unke app mein hai.',
   'Sent to their app. No phone notification this time: your gym already sent 2 messages today.':
     'Unke app mein bhej diya. Is baar phone par notification nahi aayega: aapka gym aaj 2 messages bhej chuka hai.',

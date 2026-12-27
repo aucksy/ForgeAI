@@ -60,7 +60,7 @@ test('Training progress: "Well done" and "How\'s it going?" go in the app, never
   // 1. No WhatsApp anywhere; the hint says where it goes.
   await expect(main).not.toContainText('WhatsApp');
   await expect(main.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
-  await expect(main.getByText('Goes to their MettleUp app, with a notification on their phone.').first()).toBeVisible();
+  await expect(main.getByText('Goes to their MettleUp app, with a notification if they allow it.').first()).toBeVisible();
   await expectFitsPhone(page, 'on Training progress');
   await shot(page, 'r534-01-training-progress-phone');
 

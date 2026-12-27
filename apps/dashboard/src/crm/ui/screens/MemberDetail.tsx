@@ -308,6 +308,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   }
 
   const { member, current } = view;
+  // R-1392: the server's own match (a confirmed number), as the member list shows it; or the saved link, as before.
+  const inApp = Boolean(member.appUserId) || (appSplit.byRosterId.has(member.id) && !appSplit.unconfirmed.has(member.id));
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -406,7 +408,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           needsInternet
           onClick={() =>
             window.open(
-              whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, Boolean(member.appUserId)), member.phone),
+              whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone),
               '_blank',
               'noopener',
             )
@@ -541,8 +543,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 {view.state === 'upcoming' && current ? `Starts ${formatDayShort(current.startsOn)}` : STATE_LABEL[view.state]}
               </Pill>
               {member.archived && <Pill tone="muted">Archived</Pill>}
-              {member.appUserId && <Pill tone="accent">Using the app</Pill>}
-              {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
+              {inApp && <Pill tone="accent">Using the app</Pill>}
+              {!inApp && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
               {/* #41: may train at every branch (set on the member's form by an owner). */}
               {member.allBranches && <Pill tone="muted">Every branch</Pill>}
               {passCompany && (
