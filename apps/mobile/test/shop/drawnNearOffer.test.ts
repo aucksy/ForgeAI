@@ -104,7 +104,7 @@ describe('each reason has its words and its buttons', () => {
     ['not-asked', SCAN, ['Scan QR']],
     ['far', SCAN, ['Scan QR']],
     ['not-found', `We could not find your location. ${SCAN}`, ['Scan QR']],
-    ['rough', `Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in.`, ['Scan QR', 'Open settings']],
+    ['rough', `Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings.`, ['Scan QR', 'Open settings']],
     ['refused', 'At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout.', ['Scan QR', 'Allow location']],
     ['location-off', 'Location is off on this phone. At the gym? Scan the QR, so your visit counts.', ['Scan QR']],
     ['allowed', `Location is on. Your next workout at Iron Temple counts when you save it. At the gym now? ${SCAN.slice(12)}`, ['Scan QR']],

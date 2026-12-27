@@ -12,12 +12,12 @@ Base: main after build/next-apps is in it (F580 changed the same card). Paths ar
 
 | Part | Words |
 |---|---|
-| Title, testID `wa-check-other-number`, spoken by `useAnnounce` (no live region) | "Your message came from another number" |
+| Title, testID `wa-check-other-number`, spoken by `useAnnounce` (no live region) | "Your message came from another number"; after WhatsApp was opened again and the right message is still not here: "There is still no message from your number" (true also when she sent nothing) |
 | Line 1 | "The number in the app is {98765 00171}. Send the message from the WhatsApp with this number." (`shownNumber`, verifyMembership.ts); with no number: "Send the message from the WhatsApp with the number that you typed." |
 | Line 2 | "Does your gym have your other number? Tap “Use another number” and type it." |
 | Line 2 when `accountCheck` (welcome sign-in and phone backup) | "Is your MettleUp account on your other number? Tap “Use another number” and type it." |
-| Line 3 | "If the wrong WhatsApp opens, hold the message below to copy it. Then send it to the same number from your other WhatsApp." |
-| Small line, `selectable` | the message as today, `To +91 ...: MettleUp code ...` |
+| Line 3 | "If the wrong WhatsApp opens, hold the message below to copy it. Then send it to MettleUp from your other WhatsApp." |
+| Two lines; only the value is `selectable` | "Send to: +91 ..." and "Message: MettleUp code ..." |
 | Primary button, testID `wa-check-waiting-open` | "Open WhatsApp again" |
 | Ghost button, testID `wa-check-use-another` | "Use another number" -> `onUseAnother` |
 

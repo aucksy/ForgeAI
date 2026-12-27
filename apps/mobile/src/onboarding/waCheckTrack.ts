@@ -17,6 +17,8 @@ export type CheckTrack = {
   gone: boolean;
   /** F590 (R-1138): when the line "another number" first showed for this check; null = it did not. */
   lineAt: number | null;
+  /** F590: WhatsApp was opened again after that line. */
+  again: boolean;
 };
 
 const tracks = new Map<string, CheckTrack>();
@@ -47,7 +49,7 @@ export function trackFor(id: string): CheckTrack {
   }
   // WhatsApp may have covered the app before this first look (it opens on the same tap): that counts as leaving too.
   const state = AppState.currentState;
-  const made: CheckTrack = { id, away: awayAfter(NOT_AWAY, state, Date.now()), gone: state === 'background', lineAt: null };
+  const made: CheckTrack = { id, away: awayAfter(NOT_AWAY, state, Date.now()), gone: state === 'background', lineAt: null, again: false };
   tracks.set(id, made);
   return made;
 }
@@ -62,6 +64,12 @@ export function cardShown(id: string): void {
 export function otherNumberShown(id: string): void {
   const t = trackFor(id);
   if (t.lineAt === null) put({ ...t, lineAt: Date.now() });
+}
+
+/** F590: WhatsApp was opened again after that line: from now on the card says that her message is still not here. */
+export function openedAgain(id: string): void {
+  const t = trackFor(id);
+  if (!t.again) put({ ...t, again: true });
 }
 
 /** The check ended ("Start again", the proof came): a later one with the same id (test builds) starts new. */

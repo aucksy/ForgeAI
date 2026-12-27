@@ -352,7 +352,7 @@ function offerText(kind: OfferKind, gym: string, why: HandReason): string {
     case 'location-off':
       return `Location is off on this phone. ${reason ?? 'At the gym? Scan the QR, so your visit counts.'}`;
     case 'rough':
-      return 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in.';
+      return 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings.';
     case 'not-found':
       return `We could not find your location. ${scan}`;
     case 'allowed':
