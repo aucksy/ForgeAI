@@ -19,10 +19,10 @@ PASS = the named test was green in that run and I opened it and read that it ass
 | still works: one payment without an answer | PASS | `apps/dashboard/test/crm/importNotSentLater.test.ts`, "negative: one payment without an answer is sent once, as before"<br>`apps/dashboard/e2e/offline3.spec.mjs`, "J34d a payment whose save got no answer: ..." |
 | The right payment comes just after a cancel that waits | PASS | `apps/dashboard/test/crm/offlineReview.test.ts`, "R-1261: behind a cancelled receipt that got no answer, the right payment is taken offline; both arrive, in order" |
 | The server refuses a cancel | PASS | `apps/dashboard/test/crm/offlineMoneySaid.test.ts`, "R-1261: a refused cancel of a receipt is not money that was taken" (the refused cancel is put on the list by hand) |
-| The front desk takes the right payment while an owner's cancel waits on this device | NOT PROVEN | Proven: the payment is refused with the true reason, nothing is saved, and the list for the bar holds only the words about the cancel (`apps/dashboard/test/crm/importNotSentLater.test.ts`, "the front desk signs in on this device: ..."). Not proven: the bar on the screen. No test draws the bar in this state. Smallest missing proof: draw `DeskBar` with this state (as `gymFull.test.ts` does) and read its words, or one step in a browser test |
+| The front desk takes the right payment while an owner's cancel waits on this device | PASS | `apps/dashboard/test/crm/importNotSentLater.test.ts`, "the front desk signs in on this device: ...": the payment is refused with the true reason, nothing is saved, and the bar on the screen shows the words about the cancel; run 52000534901 (27 Dec 2026) |
 | An old import that did not finish is the only thing that waited | PASS | `apps/dashboard/test/crm/importNotSentLater.test.ts`, "another device saved meanwhile: no part of it is sent, ..." (`saysAllSent` is false, and this decides the words on the bar)<br>`apps/dashboard/e2e/offline-money-said.spec.mjs`, R-1261: the line "did not finish" on the screen |
 
-Count: 14 PASS, 0 FAIL, 1 NOT PROVEN.
+Count: 15 PASS, 0 FAIL, 0 NOT PROVEN.
 
 Seen green by name only, not opened by me: J34d and J34e in `offline3.spec.mjs`. The unit test in the same row was opened and carries the PASS.
 

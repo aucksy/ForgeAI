@@ -1,0 +1,5 @@
+- [x] 1. Second try in `push.js` (gym messages, member notes) and `panelPush.js` (browser alerts)
+- [x] 2. Time limit in `webKey.js`; the line in `whatsNew.ts`
+- [x] 3. Tests: red on the old code, green on the new code
+- [ ] 4. Whole CI green, land after the panel of 27 Dec
+- [ ] 5. Live: with the next gym panel and the next HQ update (each needs the owner's yes)

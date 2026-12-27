@@ -10,9 +10,9 @@ PASS = the named test was green in that run and I opened it and read that it ass
 |---|---|---|
 | one member's plans | PASS | `supabase/tests/0207_faster_lookups.sql` (26 checks), "checkin-plan" (the plan of the database names `crm_records_member_plans`), "checkin-reads" (the real check-in function reads it), "checkin" and "checkin-nobody" (right answers) |
 | one plan's receipts | PASS | the same file, "receipt-plan" (names `crm_records_plan_payments`), "receipt-reads", "receipt" and "receipt-over" (900 is taken, 901 is refused) |
-| the file runs two times, or is undone | NOT PROVEN | Proven: no other index changes ("again", "undo", "back" compare the list of all indexes). Not proven: no table and no record changes. No check compares them; the file holds only 12 "create index" lines and the time limit (read, not run). Smallest missing proof: one check in the same test that compares the columns of the tables and the rows of `crm_records` before and after |
+| the file runs two times, or is undone | PASS | `supabase/tests/0207_faster_lookups.sql`: no other index changes ("again", "undo", "back"), and the columns of all tables and the records are the same at each of the 4 steps ("kept-columns", "kept-records"); run 52003511310 (27 Dec 2026) |
 
-Count: 2 PASS, 0 FAIL, 1 NOT PROVEN.
+Count: 3 PASS, 0 FAIL, 0 NOT PROVEN.
 
 Lock "every function gives the same answer as before": the whole database job is green with 0207 in place.
 

@@ -1,0 +1,4 @@
+- [x] 1. Time limits in `worker.js`, `phoneInbound.js`, `phoneCode.js`; `downPage` in `gymPageServe.js`
+- [x] 2. Tests: 4 red on the old code, all green on the new code
+- [ ] 3. Whole CI green, land after the panel of 27 Dec
+- [ ] 4. Live: with the next gym panel (needs the owner's yes)
