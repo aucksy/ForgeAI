@@ -79,6 +79,8 @@ import { useBubbleRoom } from '@/components/BubbleRoom';
 type Row = FeedRow<{ id: string; dateISO: string; feed: FeedItem }>;
 
 const NO_PHOTOS: readonly string[] = [];
+/** The usual height of the goal line (two lines of words): its place while it reads. */
+const GOAL_PLACE = 56;
 
 function HeaderButton({ glyph, icon, label, onPress }: { glyph?: GlyphName; icon?: 'settings'; label: string; onPress: () => void }) {
   return (
@@ -384,8 +386,9 @@ export default function ProfileScreen() {
   // a finished workout moves Up next on and changes "last time".
   const [goal, setGoal] = useState<TodayGoal | null>(null);
   const [months, setMonths] = useState<readonly string[] | null>(null);
-  // R-1287: the page opens as one picture: these parts have their first answer (shown, empty or failed). The workouts,
-  // the months and the badges stand below the first view: they come into their places later and the page does not wait.
+  // R-1287: the page opens as one picture: these parts have their first answer (shown, empty or failed). The goal,
+  // the workouts, the months and the badges stand below the chart: they come into their places later and the page does
+  // not wait.
   const [goalKnown, setGoalKnown] = useState(false);
   const [hintKnown, setHintKnown] = useState(false);
   const [backupKnown, setBackupKnown] = useState(false);
@@ -398,7 +401,9 @@ export default function ProfileScreen() {
         setProgressHint(due);
         setHintKnown(true);
       });
-      getTodayGoal()
+      // The goal reads the next workout's targets, the slowest read of this page, and it stands under the chart.
+      below.ready
+        .then(getTodayGoal)
         .then((g) => {
           if (live) setGoal(g);
         })
@@ -544,6 +549,7 @@ export default function ProfileScreen() {
 
       {/* F199: today's goal, in the chip's mode (none on Reps), then what the Progress tab held. */}
       {goal && todayMode ? <TodayGoalLine goal={goal} mode={todayMode} units={units} onOpen={() => open('/(tabs)/workout')} /> : null}
+      {!goalKnown && todayMode && header && header.workouts > 0 ? <Skeleton width="100%" height={GOAL_PLACE} radius={radius.md} /> : null}
 
       <View style={{ gap: space.sm }}>
         <Text
@@ -659,7 +665,6 @@ export default function ProfileScreen() {
   const phase = useOnePicture([
     header != null || headerFailed,
     bars != null || chartFailed,
-    goalKnown,
     hintKnown,
     backupKnown,
   ]);

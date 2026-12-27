@@ -45,18 +45,21 @@ describe('the parts below the first view', () => {
 
 describe('Profile [source-text check: no test draws the page]', () => {
   const page = src('app/(tabs)/profile.tsx');
-  it('waits for the five parts of the first view and not for those below it; a failed one counts', () => {
+  it('waits for the four parts of the first view and not for those below it; a failed one counts', () => {
     const list = page.slice(page.indexOf('useOnePicture(['), page.indexOf(']);', page.indexOf('useOnePicture([')));
-    for (const part of ['header != null || headerFailed', 'bars != null || chartFailed', 'goalKnown', 'hintKnown', 'backupKnown']) expect(list).toContain(part);
+    for (const part of ['header != null || headerFailed', 'bars != null || chartFailed', 'hintKnown', 'backupKnown']) expect(list).toContain(part);
     // Film of 28 Dec 2026 (run 52153370850): with the parts below the first view in the list the page came 1 second later.
-    for (const below of ['feedStatus', 'months', 'badges']) expect(list).not.toContain(below);
+    for (const below of ['feedStatus', 'months', 'badges', 'goalKnown']) expect(list).not.toContain(below);
     expect(page).toContain('setGoalKnown(true);');
     expect(page).toContain('<BackupReminderCard onKnown={onBackupKnown} />');
   });
-  it('reads the workouts, the months and the badges only after the first view stands', () => {
+  it('reads the goal, the workouts, the months and the badges only after the first view stands', () => {
     // Film of 28 Dec 2026 (run 52173990307): read at the same time, they made the first view 0.6 seconds later.
     expect(page).toMatch(/below\.ready\n\s+\.then\(\(\) => readWithRetry\(\(\) => Promise\.all\(\[getFeedUpTo/);
     expect(page).toMatch(/below\.ready\n\s+\.then\(getTrainedMonths\)/);
+    // Film of 28 Dec 2026 (run 52182505579): the goal reads the targets of the next workout; its line has a kept place.
+    expect(page).toMatch(/below\.ready\n\s+\.then\(getTodayGoal\)/);
+    expect(page).toMatch(/!goalKnown && todayMode && [^?]+\? <Skeleton width="100%" height=\{GOAL_PLACE\}/);
     expect(page).toContain('<BadgeShelfRow after={below.ready} />');
     expect(page).toMatch(/if \(phase === 'shown'\) below\.open\(\);/);
   });
