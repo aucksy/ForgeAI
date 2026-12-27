@@ -1,118 +1,241 @@
 {
-  "key": "barbell_21s",
-  "name": "Barbell 21s",
-  "primary": [
-    "biceps"
-  ],
-  "secondary": [
-    "forearms"
-  ],
-  "props": {
-    "bar": {
-      "type": "barbell",
-      "shaft": 1.1,
-      "sleeve": 0.2,
-      "plates": [
-        0.16
-      ],
-      "plate_t": 0.035
-    }
+ "key": "barbell_21s",
+ "name": "Barbell 21s",
+ "style": "muscle",
+ "primary": [
+  "biceps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
   },
-  "camera": {
-    "yaw": -50,
-    "pitch": 8,
-    "lens": 50,
-    "fill": 0.9,
-    "res": 640,
-    "samples": 20
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "bar": {
+   "type": "barbell",
+   "lead": true,
+   "grip_x": 0.28,
+   "shaft": 0.96,
+   "sleeve": 0.2,
+   "shaft_r": 0.016,
+   "plates": [
+    0.15
+   ],
+   "plate_t": 0.04
+  }
+ },
+ "camera": {
+  "yaw": 25,
+  "pitch": 8,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    0.8,
+    "mid"
+   ],
+   [
+    1.9,
+    "start"
+   ],
+   [
+    3.1,
+    "end"
+   ],
+   [
+    4.2,
+    "mid"
+   ],
+   [
+    5.0,
+    "end"
+   ],
+   [
+    6.7,
+    "start"
+   ],
+   [
+    6.8,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "mid": 0.7,
+  "end": 1.0
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.066,
+    0.976
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
   },
-  "timing": {
-    "fps": 30,
-    "keys": [
-      [
-        0,
-        "start"
-      ],
-      [
-        1,
-        "end"
-      ],
-      [
-        2,
-        "start"
-      ]
+  "feet": {
+   "L": {
+    "at": [
+     0.15,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     14
     ]
+   }
   },
-  "defaults": {
-    "feet": {
-      "L": {
-        "at": [
-          0.13,
-          -0.01,
-          0.074
-        ],
-        "rot": [
-          0,
-          0,
-          6
-        ]
-      }
-    },
-    "knees": {
-      "L": [
-        0.16,
-        -1.0,
-        0.52
-      ]
-    }
+  "knees": {
+   "L": [
+    0.33,
+    -1.0,
+    0.97
+   ]
   },
-  "poses": {
-    "start": {
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            1,
-            0,
-            0
-          ],
-          "arm": {
-            "elev": 12,
-            "plane": 80,
-            "elbow": 8,
-            "bend": [
-              0,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      }
-    },
-    "end": {
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            1,
-            0,
-            0
-          ],
-          "arm": {
-            "elev": 12,
-            "plane": 80,
-            "elbow": 125,
-            "bend": [
-              0,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      }
-    }
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
   },
-  "research": "A still pair cannot show three phases, so it shows the full range (the third set of 7): shoulder-width grip (hand x 0.24, gap ~0.48 m), palms up, arms straight with the bar at the thighs -> bar at the chest, elbows at the sides."
+  "bones": {
+   "clavicle.L": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.0,
+     -0.1789,
+     0.8602
+    ],
+    "pivot": [
+     0.0,
+     -0.0214,
+     1.198
+    ],
+    "pole": [
+     0.1219,
+     0.0472,
+     -0.9914
+    ]
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.0,
+     -0.3409,
+     1.4579
+    ],
+    "pivot": [
+     0.0,
+     -0.0682,
+     1.2037
+    ],
+    "pole": [
+     0.1219,
+     0.2187,
+     -0.9682
+    ]
+   }
+  },
+  "mid": {
+   "lever": {
+    "at": [
+     0.0,
+     -0.4141,
+     1.1479
+    ],
+    "pivot": [
+     0.0,
+     -0.0449,
+     1.1998
+    ],
+    "pole": [
+     0.1219,
+     0.1335,
+     -0.9835
+    ]
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FORE": "1"
+ },
+ "leg_solver": "direct"
 }

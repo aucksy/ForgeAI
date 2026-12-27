@@ -907,7 +907,8 @@ def shrug_checks(rows, start, end, jump, up, down, move, bar=True):
 
 # limits per move, set from coaching knowledge before any measuring. out = elbow outside the shoulder joint, least / most on any frame (m); along = handle at the end, 0 = hips,
 # 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); palm = palms up at the start: the bar lies on the hand, at least so far over the forearm's line (m); long = elbow bend of arms that stay long (deg); curl = a curl from a LOW wheel, its limits as in curl_checks; apart = the rope's ends off each other at the start / end (m); thumbs = the thumb end of the grip points outward, 0 = straight ahead or up, 90 = straight out, at the start / end (deg): the palms turn up
-CABLES = {"pushdown": dict(out=(-.03, .10)), "cable_row": dict(out=(-.03, .10), along=(.10, .34), back=.06),
+CABLES = {"preacher_cable": dict(out=(-.03, .11), bench="curl", up=(105, 178)), "skull_cable": dict(out=(-.03, .11), bench="ext", up=(95, 170)),   # with a bench (27 Dec 2026): body, bench and arms from a looked-at free-weight recipe; up = the cable off upright (deg)
+          "pushdown": dict(out=(-.03, .10)), "cable_row": dict(out=(-.03, .10), along=(.10, .34), back=.06),
           "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015), "straight_pulldown": dict(out=(-.03, .16), long=(8, 22)), "rope_pullover": dict(out=(-.03, .16), long=(8, 22), apart=((.10, .24), (.24, .40))), "cable_curl": dict(out=(-.01, .09), curl=1, palm=.015), "cable_curl_back": dict(out=(-.01, .10), curl=1), "cable_upright": dict(out=(-.02, .32), lift=1), "cable_shrug": dict(out=(-.02, .16), lift=0), "rope_curl": dict(out=(-.01, .09), curl=1, apart=((.10, .30), (.10, .30))),
           "rope_curl_out": dict(out=(-.01, .09), curl=1, apart=((.10, .30), (.34, .52)), thumbs=((-30, 20), (45, 90))),
           "cable_row_bar": dict(out=(-.03, .19), along=(.10, .34), back=.06), "cable_row_wide": dict(out=(-.02, .28), along=(.34, .62), back=.03, flare=.13)}
@@ -960,7 +961,9 @@ def cable_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar, c, whe
     body = part["trunk"] | part["head"] | part["arm"] | part["leg"] | part["hand"]; line = np.concatenate([a + (b - a) * np.linspace(0, 1, 40)[:, None] for a, b, *_ in handle_parts(c, bar)]); near = far = (9., "")
     for nm, role, shape, M, s in things:
         fn = {"box": box, "cyl": cyl}[shape]; near = min(near, (float(fn(line, M, s).min()) - bar.get("r", .016), nm)); q = fn(P, M, s)
-        if role == "pad":
+        if role == "bench":
+            r["bench_body"] = min(r.get("bench_body", 9.), float(q[body].min())); r["bench_cable"] = min(r.get("bench_cable", 9.), float(fn(eye + (wheel - eye) * np.linspace(0, 1, 60)[:, None], M, s).min()))
+        elif role == "pad":
             r["seat"] = float(q[part["trunk"] | part["leg"]].min())
         elif role != "foot":
             far = min(far, (float(q[body].min()), nm))
@@ -989,6 +992,12 @@ def cable_checks(rows, start, end, jump, up, down, move):
               ("place of the handle along the trunk at the end, 0 = hips, 1 = neck", Z["bar_along"], lim["along"][0] < Z["bar_along"] < lim["along"][1]), ("elbows go back past the trunk's middle line (m)", Z["elbow_back"], Z["elbow_back"] > lim["back"]), ("handle to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .02),
               ("hips and thighs to the seat, least / most (m)", two("seat"), -.008 < mn("seat") and mx("seat") < .002), ("knees soft, bend least / most (deg)", two("knee_bend"), 18 < mn("knee_bend") and mx("knee_bend") < 32 and mx("knee_bend") - mn("knee_bend") < 4)]
         if "flare" in lim: C += [("elbows wide at the end, outside the shoulder joint (m)", at("el_out_", Z), within(at("el_out_", Z), lim["flare"], 9))]
+    elif "bench" in lim:
+        span = lambda k: max(mx(k + x) - mn(k + x) for x in s); low, high = A, Z; bent = ("bend at the start", A, (4, 26)), ("bend at the end", Z, (105, 150))
+        if lim["bench"] == "ext": bent = ("bend at the start", A, (85, 130)), ("bend at the end", Z, (4, 22))
+        C += [("elbow " + n + " (deg)", at("bend_", q), within(at("bend_", q), *v)) for n, q, v in bent] + [("the elbow stays in its place, moves at most (m)", max(span("el_fwd_"), span("el_out_"), span("el_up_")), max(span("el_fwd_"), span("el_out_"), span("el_up_")) < .03), ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .012),
+              ("the cable pulls from below, off upright, least / most (deg)", two("cable_up"), lim["up"][0] < mn("cable_up") and mx("cable_up") < lim["up"][1]), ("trunk still, lean changes (deg)", lean, lean < 1), ("body on the bench, deepest (m)", two("bench_body"), -.035 < mn("bench_body") and mx("bench_body") < .004),
+              ("cable to the bench, nearest (m)", mn("bench_cable"), mn("bench_cable") > .03), ("plates never under their rest (m)", mn("rise"), mn("rise") > -.001), ("bar to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .022), ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005)]
     elif "curl" in lim:   # curl from a low wheel (26 Dec 2026): the curl's own limits (curl_checks), the cable pulls from the front and below
         span = lambda k: max(mx(k + x) - mn(k + x) for x in s); low = 180 - mn("cable_up"); way_ = "reach_" if "thumbs" in lim else "radius_"   # hands that also go apart: the whole distance, not only the side view
         C += [("arms nearly straight at the bottom, elbow bend (deg)", at("bend_", A), within(at("bend_", A), 5, 25)), ("arms well bent at the top, elbow bend (deg)", at("bend_", Z), within(at("bend_", Z), 105, 145)), ("hand over the shoulder joint at the top (m)", at("hand_up_", Z), within(at("hand_up_", Z), -.16, .04)),
@@ -1029,7 +1038,11 @@ def cable_checks(rows, start, end, jump, up, down, move):
 # ---- a cable for each hand, or a rope, standing (27 Dec 2026): flies, raises, rear shoulders. Limits set before measuring ----
 # kind "fly": hands apart -> together (or across) in front of the chest; "lateral" / "front" = raises, as in shoulder_checks; "rear" = arms go back and out; "face" = rope to the face.
 # up0 / up1 = hand against the shoulder joint at the start / the end, up (m); fwd1 = the same, forward, at the end; lean = trunk forward (deg); from_ = where the cable comes from against the hand at the start (deg over level, least / most)
-PULLEYS = {"fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=(6, 20), from_=(15, 70)), "fly_low": dict(kind="fly", up0=(-.60, -.35), up1=(-.22, .02), lean=(2, 16), from_=(-75, -10)),
+PULLEYS = {# on a bench between or before pulleys (27 Dec 2026): the body and the bench come from a looked-at recipe; bench parts have the role "bench"
+           "fly_bench": dict(kind="bench_fly", up0=(-.05, .25), up1=(.50, .70), lean=(-100, -72), from_=(-75, -15)), "fly_bench_incline": dict(kind="bench_fly", up0=(-.05, .25), up1=(.50, .70), lean=(-70, -42), from_=(-75, -15)),
+           "skull_rope": dict(kind="elbow", up0=(-.02, .40), up1=(.48, .70), lean=(-100, -72), from_=(-70, -5), bend0=(95, 130), bend1=(4, 22), el=((-.16, .06), (-.14, .08)), still=.05),
+           "preacher_one": dict(kind="elbow", up0=(-.62, -.30), up1=(-.12, .20), lean=(4, 24), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (.10, .30)), still=.03),
+           "fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=(6, 20), from_=(15, 70)), "fly_low": dict(kind="fly", up0=(-.60, -.35), up1=(-.22, .02), lean=(2, 16), from_=(-75, -10)),
            "fly_one": dict(kind="fly", up0=(-.14, .06), up1=(-.18, .04), lean=(-4, 10), from_=(-15, 15), across=.0), "raise_cross": dict(kind="lateral", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 8), from_=(-60, 0)),
            "raise_cross_one": dict(kind="lateral", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 8), from_=(-60, 0)), "raise_rope": dict(kind="front", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 10), from_=(-80, 0)),
            "face_pull": dict(kind="face", up0=(-.05, .30), up1=(.02, .24), lean=(-8, 8), from_=(-15, 15)), "rear_fly": dict(kind="rear", up0=(-.14, .10), up1=(-.09, .07), lean=(-6, 8), from_=(-15, 15)),
@@ -1081,6 +1094,8 @@ def pulley_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, handles, t
             q = np.concatenate([np.asarray(a, float) + (np.asarray(b, float) - a) * np.linspace(0, 1, 6)[:, None] for a, b, *_ in h["parts"]]); r["handle_machine"] = min(r["handle_machine"], float({"box": box, "cyl": cyl}[shape](q, M, s).min()))
     for nm, role, shape, M, s in things:
         q = float({"box": box, "cyl": cyl}[shape](P[whole], M, s).min())
+        if role == "bench":   # the body lies or sits on it; only the cable keeps away
+            r["bench_body"] = min(r.get("bench_body", 9.), q); r["bench_cable"] = min([r.get("bench_cable", 9.)] + [float({"box": box, "cyl": cyl}[shape](e + (u - e) * np.linspace(0, 1, 40)[:, None], M, s).min()) for e, u in ends]); continue
         if q < r["frame_body"]: r["frame_body"], r["frame_part"] = q, nm
     A, B = (P[own[s]][::4] for s in "LR"); r["arms"] = min(float(np.sqrt(((A[i:i + 200, None] - B[None]) ** 2).sum(2)).min()) for i in range(0, len(A), 200))
     return r
@@ -1090,12 +1105,13 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
     """up, down = seconds of the way to "end" and back; sides = the hands that work"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; lim = PULLEYS[move]; kind = lim["kind"]; s = [x for x in sides if "bend_" + x in A]; n = [i for i in range(2) if f"out_{i}" in A]
     at = lambda k, r: [round(r[k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); every = lambda k: [mn(k + x) for x in s] + [mx(k + x) for x in s]; rnd = lambda v, k=4: [round(x, k) for x in v]
-    rise = max(abs(r[f"rise_{i}"] - (r[f"out_{i}"] - A[f"out_{i}"])) for r in rows for i in n); way_ = [mx(f"rise_{i}") for i in n]; ang = [a for r in rows for a in r["grip_angle"]]; over = [round(A[f"over_{i}"], 1) for i in n]; rope = move in ("raise_rope", "face_pull", "over_rope")
+    rise = max(abs(r[f"rise_{i}"] - (r[f"out_{i}"] - A[f"out_{i}"])) for r in rows for i in n); way_ = [mx(f"rise_{i}") for i in n]; ang = [a for r in rows for a in r["grip_angle"]]; over = [round(A[f"over_{i}"], 1) for i in n]; rope = move in ("raise_rope", "face_pull", "over_rope", "skull_rope")
     C = [("rest of the handle to its hand, nearest (m)", mn("rest_hand"), mn("rest_hand") > .001), ("cable to its own hand and arm, nearest (m)", mn("cable_own"), mn("cable_own") > .005), ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .06),
          ("cable to trunk and legs, nearest (m); the shorts stand off up to 0.02", mn("cable_body"), mn("cable_body") > (.025 if move == "raise_rope" else .02)), ("handle to the head, nearest (m)", mn("handle_head"), mn("handle_head") > .03), ("handle to trunk, legs and the other arm, nearest (m)", mn("handle_body"), mn("handle_body") > .02),
          ("eye off the line hand - wheel, worst (m)", mx("line"), mx("line") < .001), ("plates rise as much as the cable is pulled, worst (m)", rise, rise < .001), ("way of the plates, each cable (m)", rnd(way_), min(way_) > .25), ("plates never under their rest (m)", min(mn(f"rise_{i}") for i in n), min(mn(f"rise_{i}") for i in n) > -.001),
          ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .05), ("handle to the machine, nearest (m)", mn("handle_machine"), mn("handle_machine") > .05), ("the cable comes from the right height, over level at the start (deg)", over, within(over, *lim["from_"])),
          ("trunk lean least / most, + = forward (deg)", two("lean"), lim["lean"][0] < mn("lean") and mx("lean") < lim["lean"][1] and mx("lean") - mn("lean") < 3), ("arms and hands of the two sides, nearest (m)", mn("arms"), mn("arms") > .008)]
+    if "bench_body" in A: C += [("body on the bench, deepest (m)", mn("bench_body"), -.035 < mn("bench_body") and mx("bench_body") < .004), ("cable to the bench, nearest (m)", mn("bench_cable"), mn("bench_cable") > .03)]
     if not rope: C += [("cable against the grip, least / most (deg)", (min(ang), max(ang)), 60 <= min(ang) and max(ang) <= 120)]
     if len(n) == 2: C += [("cable to the other cable, nearest (m)", mn("cables"), mn("cables") > .01), ("handle to the other handle and its cable, nearest (m)", mn("handles"), mn("handles") > .01)]
     if len(s) == 1 or move in ("rear_fly", "raise_cross", "raise_y"): C += [("cable to the other arm, nearest (m)", mn("cable_arm"), mn("cable_arm") > .02)]
@@ -1105,6 +1121,9 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
         C += [("elbows a little bent and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 10, 30) and even < 10), ("hands in front of the chest at the end, forward of the shoulder joint (m)", at("hand_fwd_", Z), min(at("hand_fwd_", Z)) > .35)]
         C += [("hands together at the end, off the middle line (m)", at("hand_past_", Z), within(at("hand_past_", Z), -.08, 0) if "across" not in lim else min(at("hand_past_", Z)) > lim["across"]), ("arms open at the start, hand out from the shoulder joint (m)", at("hand_out_", A), min(at("hand_out_", A)) > (.40 if move != "fly_low" else .22)),
               ("hand hardly in front of the shoulder joint at the start: a stretch (m)", at("hand_fwd_", A), max(at("hand_fwd_", A)) < .15)]
+    elif kind == "bench_fly":
+        C += [("elbows a little bent and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 35) and even < 22), ("hands together at the end, off the middle line (m)", at("hand_past_", Z), within(at("hand_past_", Z), -.09, 0)), ("arms open at the start, hand out from the shoulder joint (m)", at("hand_out_", A), min(at("hand_out_", A)) > .45),
+              ("hands over the shoulder line at both ends, along the floor (m)", (at("hand_fwd_", A), at("hand_fwd_", Z)), within(at("hand_fwd_", A) + at("hand_fwd_", Z), -.12, .16))]
     elif kind in ("lateral", "front"):
         far = "hand_out_" if kind == "lateral" else "hand_fwd_"
         C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 28) and even < 10), ("hand never higher than at the shoulder joint + 5 cm (m)", max(mx("hand_up_" + x) for x in s), max(mx("hand_up_" + x) for x in s) < .05), ("arm goes out to the " + ("side" if kind == "lateral" else "front") + " (m)", at(far, Z), min(at(far, Z)) > .45),
@@ -1447,6 +1466,7 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            "pull_cup": dict(bench=0, ext=True, pull=True, gap=.02, cup=True, bend=(15, 40), lean=(-5, 100), crown=(.10, .45), face=(-.40, .05), head=.16, out=(-.12, .06), wide=.21),   # pullover: the arms stay almost straight, the shoulder does the work
            "ext_db_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-14, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # the same with a dumbbell in one hand
            "ext_bar_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # sitting upright, the bar goes down behind the head (27 Dec 2026)
+           "ext_jm": dict(bench=0, ext=True, pull=True, gap=.03, bend=(120, 150), lean=(-90, 5), crown=(-.40, -.05), face=(.02, .30), head=.30),   # JM press: the elbows come down and forward, the bar over the upper chest (27 Dec 2026)
            "ext_ez": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09, out=(-.04, .06), wide=.08)}
 
 

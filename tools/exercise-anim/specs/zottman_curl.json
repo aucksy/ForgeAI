@@ -1,168 +1,256 @@
 {
-  "key": "zottman_curl",
-  "name": "Zottman Curl",
-  "primary": [
-    "biceps"
-  ],
-  "secondary": [
-    "forearms"
-  ],
-  "props": {
-    "db_L": {
-      "type": "dumbbell"
-    },
-    "db_R": {
-      "type": "dumbbell"
-    }
+ "key": "zottman_curl",
+ "name": "Zottman Curl",
+ "style": "muscle",
+ "primary": [
+  "biceps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
   },
-  "camera": {
-    "yaw": -48,
-    "pitch": 18,
-    "lens": 50,
-    "fill": 0.9,
-    "res": 640,
-    "samples": 20
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "db_L": {
+   "type": "dumbbell",
+   "lead": true
   },
-  "timing": {
-    "fps": 30,
-    "keys": [
-      [
-        0,
-        "start"
-      ],
-      [
-        1,
-        "end"
-      ],
-      [
-        2,
-        "start"
-      ]
+  "db_R": {
+   "type": "dumbbell",
+   "lead": true
+  }
+ },
+ "camera": {
+  "yaw": 25,
+  "pitch": 8,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    1.1,
+    "end"
+   ],
+   [
+    2.6,
+    "turned"
+   ],
+   [
+    4.3,
+    "low"
+   ],
+   [
+    6.0,
+    "start"
+   ],
+   [
+    6.1,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "end": 1.0,
+  "turned": 1.0,
+  "low": 0.0
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.066,
+    0.976
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.15,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     14
     ]
+   }
   },
-  "poses": {
-    "start": {
-      "feet": {
-        "L": {
-          "at": [
-            0.13,
-            -0.01,
-            0.074
-          ],
-          "rot": [
-            0,
-            0,
-            6
-          ]
-        },
-        "R": {
-          "at": [
-            -0.13,
-            -0.01,
-            0.074
-          ],
-          "rot": [
-            0,
-            0,
-            -6
-          ]
-        }
-      },
-      "knees": {
-        "L": [
-          0.16,
-          -1.0,
-          0.52
-        ],
-        "R": [
-          -0.16,
-          -1.0,
-          0.52
-        ]
-      },
-      "hands": {
-        "L": {
-          "prop": "db_L",
-          "axis": [
-            1,
-            0.12,
-            0
-          ],
-          "arm": {
-            "elev": 7,
-            "plane": 56,
-            "elbow": 13,
-            "bend": [
-              0.15,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      }
-    },
-    "end": {
-      "feet": {
-        "L": {
-          "at": [
-            0.13,
-            -0.01,
-            0.074
-          ],
-          "rot": [
-            0,
-            0,
-            6
-          ]
-        },
-        "R": {
-          "at": [
-            -0.13,
-            -0.01,
-            0.074
-          ],
-          "rot": [
-            0,
-            0,
-            -6
-          ]
-        }
-      },
-      "knees": {
-        "L": [
-          0.16,
-          -1.0,
-          0.52
-        ],
-        "R": [
-          -0.16,
-          -1.0,
-          0.52
-        ]
-      },
-      "hands": {
-        "L": {
-          "prop": "db_L",
-          "axis": [
-            -1,
-            0.12,
-            0
-          ],
-          "arm": {
-            "elev": 14,
-            "plane": 20,
-            "elbow": 112,
-            "bend": [
-              0.15,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      }
-    }
+  "knees": {
+   "L": [
+    0.33,
+    -1.0,
+    0.97
+   ]
   },
-  "research": "Both arms together (right mirrors left). Start: arms hanging, elev 7 / plane 56 / elbow 13, palms forward (axis +x, index outward). End: top of the curl, elbow 124, palms turned down (axis -x, index toward the midline = pronated). Angles from the approved dumbbell_curl clip; range per S1 Marcolin 2018 (123 +- 12 deg). The small +y (0.12) in both axes keeps the in-between frames from passing through a zero-length handle axis (a straight +x -> -x blend would hit (0,0,0) at the halfway frame). Fix 12 Nov (review: top dumbbells nearly touched, hands hidden behind the plates, palms-down did not read): top elbows a little out (elev 14 / plane 20, forearm folding forward and slightly out, bend [0.15,1,0]) -> hands at x +-0.29, gap between the inner plates ~0.21 m (was ~0.08); elbow 112 so the forearm points forward ~20 deg above level and the back of the hand faces up. Camera yaw -20 / pitch 32 looks down onto the knuckles between the plates, so the overhand grip reads. Why the turn matters: S2 Kleiber 2015, brachioradialis share higher when pronated. Facts: research/zottman_curl.json. 13 Nov 2026 (pics-fixes): QA said one arm looked half-curled with its dumbbell in the stomach: both arms are the same (side view), the front camera looked straight down the forearms. Camera now yaw -48 / pitch 18 so both forearms show their length. 13 Nov 2026 fresh review (look A, 384 px), NOT yet applied because renders were paused for the new look: minor - the end stops with the forearm about level (elbow 112); raise to about 130 so it reads as the top of the curl; palms-down must be readable."
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {
+   "clavicle.L": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.37,
+     -0.177,
+     0.8667
+    ],
+    "pivot": [
+     0.0,
+     -0.0394,
+     1.2071
+    ],
+    "pole": [
+     0.2672,
+     0.1129,
+     -0.957
+    ],
+    "palm": 0
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.34,
+     -0.3555,
+     1.449
+    ],
+    "pivot": [
+     0.0,
+     -0.0715,
+     1.2106
+    ],
+    "pole": [
+     0.2419,
+     0.2303,
+     -0.9426
+    ],
+    "palm": 0
+   }
+  },
+  "turned": {
+   "lever": {
+    "at": [
+     0.345,
+     -0.353,
+     1.4306
+    ],
+    "pivot": [
+     0.0,
+     -0.0715,
+     1.2106
+    ],
+    "pole": [
+     0.2419,
+     0.2303,
+     -0.9426
+    ],
+    "palm": 145
+   }
+  },
+  "low": {
+   "lever": {
+    "at": [
+     0.37,
+     -0.177,
+     0.8784
+    ],
+    "pivot": [
+     0.0,
+     -0.044,
+     1.2076
+    ],
+    "pole": [
+     0.2672,
+     0.1296,
+     -0.9549
+    ],
+    "palm": 122
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FORE": "1"
+ },
+ "leg_solver": "direct",
+ "check": {
+  "palm_turns": "over"
+ }
 }
