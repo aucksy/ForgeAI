@@ -24,7 +24,8 @@ jobs:
   kit:
     name: kit (the shared rules compile)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 15 without the step "Each rule broken"; that one runs the tests 25 times more.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/mobile/modules/forge-rest/ios/Link
@@ -69,6 +70,14 @@ jobs:
             echo "NOT as wanted: < was wanted red and is not, > is red and was not wanted" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
           fi
           if [ "$GITHUB_REF_NAME" = check/try/apple-watch-kit ] && [ "$said" != green ]; then exit 1; fi
+
+      # Only when it is asked for: "[break-rules]" in the message of the newest commit.
+      - name: Each rule broken one time, and a test must see it
+        if: ${{ github.ref_name == 'check/try/apple-watch-kit' && contains(github.event.head_commit.message, '[break-rules]') }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -o pipefail
+          python3 -u scripts/ci/watch_break_rules.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   pictures:
     name: pictures (3 watch sizes)
