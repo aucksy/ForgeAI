@@ -12,6 +12,9 @@ Moved here from join-one-journey (R-1148) on 25 Dec 2026. Repaired on 27 Dec 202
 - [x] 7.7 The six finds of the second review of the code (review.md, 27 Dec 2026). Proof: `apps/mobile/test/onboarding/drawnJoin.test.ts` (31 of 31), `welcomeBackKeeps.test.ts` (10 of 10), `drawnRestore.test.ts` (2 of 2), `eraseSavedProfile.test.ts` (1 of 1); six cases of drawnJoin and the one of eraseSavedProfile were red on fecc9267a.
 - [ ] 7.5 Try-out: Android `u942`, `u1140`, `u1131c`; iPhone `ios-r1140`, on a lab branch. Then a fresh review of the code and a fresh look at the pictures. Proof: run ids in verify.md, one PASS row for each scenario.
 
+
+Join of the newest main (27 Dec 2026, 77dd88918): it carries finished work of other changes, nothing of this one. Areas that the join carries: .github, apps/dashboard, deploy/hq, scripts, supabase. Proof: the full build check of this branch.
+
 ## Open from build
 
 - `workoutsSince` (`apps/mobile/src/onboarding/db/dataActions.ts`): a workout that was written after the reset for an earlier day does not stop the erase. Answer: only test gyms can be reset; no member is touched; stays.

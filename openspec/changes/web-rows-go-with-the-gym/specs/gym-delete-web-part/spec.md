@@ -17,6 +17,10 @@ HQ MUST delete every row of the gym in the web database after the main delete, a
 - WHEN HQ deletes the gym that was made from the form
 - THEN the form is not "won" any more, and it goes when it is 12 months old
 
+#### Scenario: a gym made from a form at any status
+- WHEN HQ makes a gym from a form that is on "Demo", "Won" or "Lost", or the team writes or empties the note of the form later
+- THEN the form keeps the mark "Gym made in HQ" with the gym code, so the gym delete finds the form; the status changes only from "New" or "Called"
+
 #### Scenario: a payment is reported while its request goes
 - WHEN the payment company reports a payment and the request is deleted at the same moment
 - THEN no mark of that payment is written
