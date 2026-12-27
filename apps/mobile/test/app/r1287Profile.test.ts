@@ -38,6 +38,10 @@ describe('Profile [source-text check: no test draws the page]', () => {
     expect(page).toContain('<BackupReminderCard onKnown={onBackupKnown} />');
     expect(page).toContain('<BadgeShelfRow onKnown={onBadgesKnown} />');
   });
+  it('shows the grey shapes (profile-wait) while it waits, and nothing of the page', () => {
+    expect(page).toContain('testID="profile-wait"');
+    expect(page).toMatch(/<OnePicture phase=\{phase\}[^>]*<ProfileGrey \/>/);
+  });
   it('the title and its buttons stand outside: Settings never waits', () => {
     expect(page.indexOf('<SettingsButton onPress')).toBeLessThan(page.indexOf('<OnePicture phase={phase}'));
   });

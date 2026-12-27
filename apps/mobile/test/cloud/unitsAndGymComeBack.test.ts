@@ -108,8 +108,10 @@ const ANSWERS: OnboardingInput = {
   bodyWeightKg: null,
   targets: { calorieTarget: 2000, proteinTargetG: 110, carbsTargetG: 230, fatTargetG: 60 },
 };
+/** A year ago: a day that never goes stale against the real clock. */
+const SINCE = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
 const PROFILE: ProfileRow = {
-  name: 'Asha', age: 30, height_cm: 165, goal: 'muscle', experience: 'intermediate', gym_name: '', member_since_iso: '2026-01-05',
+  name: 'Asha', age: 30, height_cm: 165, goal: 'muscle', experience: 'intermediate', gym_name: '', member_since_iso: SINCE,
   calorie_target: 2000, protein_target_g: 110, carbs_target_g: 230, fat_target_g: 60, unit_system: 'metric', language: 'en', bio: null, link: null,
 };
 const DAY = 86_400_000;
