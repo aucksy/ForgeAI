@@ -152,7 +152,7 @@ for f in range(n):
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
         g_ = BG.push_frame(P, FACES, rest, top, SETS, J, {"hip": W("upperleg01.L"), "knee": W("lowerleg01.L"), "ankle": W("foot.L"), "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE) if PUSH else \
             {} if THRUST and FREE else \
-            BG.pulley_frame(P, FACES, part, HF, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, {s: J[s] for s in ("LR" if ROPE else clip.hand_obs)}, pulleys(), things, (W("spine05"), W("neck01")), OWN, np.where(sw("foot", "toe") & (rest[:, 0] < 0))[0]) if PULLEY else \
+            BG.pulley_frame(P, FACES, part, HF, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, pulleys(), things, (W("spine05"), W("neck01")), OWN, np.where(sw("foot", "toe") & (rest[:, 0] < 0))[0]) if PULLEY else \
             BG.pull_frame(P, FACES, part, fingers, FOOT, CHIN, SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), W("root"), (W("lowerleg01.L"), W("foot.L"))) if PULL else \
             BG.cable_frame(P, FACES, part, fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar, c, cable["b"], cable["size"][0], things, (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L"))) if CABLE else \
             BG.legs_frame(P, FACES, part, fingers, FOOT, W("foot.L"), foot_turn(), SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L")), FOLDS) if LEGS else \
