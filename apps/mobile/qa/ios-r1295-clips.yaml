@@ -21,10 +21,12 @@ appId: com.mettleup.app
           timeout: 120000
       - runFlow: sub-other-ways.yaml
       - scrollUntilVisible:
-          element: "Load demo data instead"
+          element:
+            id: "welcome-load-demo"
           timeout: 30000
       # in-view: the scroll above ends with this line on the screen
-      - tapOn: "Load demo data instead"
+      - tapOn:
+          id: "welcome-load-demo"
       # in-view: the question opens in front of the page
       - extendedWaitUntil:
           visible: "(?i)load demo"
