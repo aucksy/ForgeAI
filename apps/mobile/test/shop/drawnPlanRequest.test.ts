@@ -190,6 +190,11 @@ describe('"Take back my request"', () => {
     expect(p.text()).toContain('The desk already answered this request.');
     expect(p.text()).toContain('The desk approved your pause. Your plan now ends 25 Jan 2027.');
     expect(usePlanRequestNews.getState().n).toBe(1);
+    // "Got it" closes the answer, and the line that spoke of it (phone picture 05 of run 52112904629 still had it).
+    await p.tap('Got it');
+    await p.settle();
+    expect(p.text()).not.toContain('The desk approved your pause.');
+    expect(p.text()).not.toContain('The desk already answered this request.');
   });
 
   it('a renewal that is paid: the question speaks of the money', async () => {

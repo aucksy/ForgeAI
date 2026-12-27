@@ -347,6 +347,8 @@ export function PlanRequestPanel({
   const gotIt = async (): Promise<void> => {
     const ids = decidedIds(answer);
     latest.current.next();
+    // The line under it ("The desk already answered this request.") spoke of the answer that goes now.
+    setBackLine(null);
     setAnswer((a) => (a && a.ok ? { ...a, requests: a.requests.filter((q) => q.status === 'pending') } : a));
     if (ids.length === 0 || qaSawAnswer()) return;
     const r = await apiSawPlanRequests(link.memberKey, ids);

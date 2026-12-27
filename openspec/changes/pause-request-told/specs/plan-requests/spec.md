@@ -145,6 +145,7 @@ While an approved pause runs or is still to start, the card SHALL say so, and "P
 #### Scenario: the desk answered first
 - **WHEN** the fresh list says that the request was answered, or it is gone and the server said "not taken back"
 - **THEN** the card says "The desk already answered this request.", with the answer when the list has it
+- **AND** "Got it" takes both the answer and this line away
 
 #### Scenario: no internet while taking back
 - **WHEN** the call and the read fail

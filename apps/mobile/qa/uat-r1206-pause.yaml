@@ -149,6 +149,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^The desk approved your pause.*"
     timeout: 10000
+- assertNotVisible: "^The desk already answered this request\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
