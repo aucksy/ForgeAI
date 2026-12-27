@@ -1,0 +1,110 @@
+{
+  "id": "R-1381",
+  "title": "Online money is told right",
+  "lane": "full",
+  "family": "Money states that the first plan of online payments did not list (F600)",
+  "findings": [],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/online-money-told.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/pay/PaidOnline.tsx",
+    "apps/dashboard/src/crm/pay/paidOnlineJob.tsx",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/pay/payWords.ts",
+    "apps/dashboard/src/crm/pay/shopPaid.ts",
+    "apps/dashboard/src/crm/pay/useDeskPay.ts",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/forms/VoidPaymentSheet.tsx",
+    "apps/dashboard/test/crm/onlineMoneyTold.test.ts",
+    "deploy/panel/joinPay.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/payToldRight.test.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1381.json"
+  ],
+  "screens": [
+    "Shop: orders",
+    "Shop: Cancel order",
+    "Cancel this receipt?"
+  ],
+  "neighbour_screens": [
+    "Collect payment",
+    "Today: Paid online, receipt not made",
+    "Today: Needs you"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/design.md; small lines and one button on cards that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/review.md: 12 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/payToldRight.test.mjs: 18 of 19 red on the old server text, 19 green on the new; onlineMoneyTold.test.ts; online-money-told.spec.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 12 points, all repaired). A second fresh reader of the finished code found one serious money fault (cash could be taken for an order that is paid online), one middle and three small ones; all are repaired in 7834d47b9 (review.md, second read). The 14 pictures r1381-*.png (phone and computer) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Shop: orders",
+          "what": "An order that was paid two times said only \"paid 900 too much\"",
+          "status": "fixed",
+          "fix": "it says what was paid, what the order costs and what must go back"
+        },
+        {
+          "screen": "Shop: orders",
+          "what": "\"Money given back\" read like a state, not like a button",
+          "status": "fixed",
+          "fix": "the button says \"Mark as given back\""
+        },
+        {
+          "screen": "Shop: Cancel order",
+          "what": "The warning about the money touched the text above it, and the owner read \"The owner must send it back\"",
+          "status": "fixed",
+          "fix": "it has room, and the owner reads \"You must send it back\" and where Shop shows how"
+        },
+        {
+          "screen": "Shop: orders",
+          "what": "\"Collected (paid)\" is the same button when a part is paid online",
+          "status": "not_a_problem",
+          "why": "it is the known name of that step; the line above it says what to take, and the answer after the tap says the amount"
+        },
+        {
+          "screen": "Cancel this receipt?",
+          "what": "The example in the reason field does not fit an online payment",
+          "status": "not_a_problem",
+          "why": "the field is an example only, as on every receipt; the line about the online money stands above it"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/online-money-told-right/verify.md: payToldRight.test.mjs (20 tests), onlineMoneyTold.test.ts, and online-money-told.spec.mjs at phone and computer width. Not live yet."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -47,6 +47,36 @@ test('only open fee requests of the last minutes go, with the list id and the la
   assert.ok(!JSON.stringify(calls).includes('150000'));
 });
 
+// R-1368 (A-13): a desk that tries the payment company in test mode never sends a real "please pay" to a real phone.
+test('R-1368: a request with only a TEST link never becomes a pop-up; with the gym\'s UPI ID, a live link or no link it does', async () => {
+  const db = sqliteD1();
+  const add = (id, { upi = '', provider = '', mode = '', at }) => {
+    addRequest(db, { id, at });
+    db.sqlite.prepare('UPDATE pay_requests SET upi = ?, provider = ?, mode = ? WHERE id = ?').run(upi, provider, mode, id);
+  };
+  add('pr_testlink01', { provider: 'razorpay', mode: 'test' });
+  add('pr_testupi01', { provider: 'razorpay', mode: 'test', upi: 'gym@bank' });
+  add('pr_livelink01', { provider: 'razorpay', mode: 'live' });
+  add('pr_nolink0001', {});
+  // Made 5 seconds ago, and its link is still being made: wait, for it may become a test link.
+  add('pr_justmade01', { at: NOW - 5_000 });
+  const { fetchImpl, calls } = server();
+  const env = { WEB: db, SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' };
+  await feedFeeRequests(env, { fetchImpl, now: NOW });
+  assert.deepEqual(calls.map((c) => c.map((x) => x.id).sort()), [['pr_livelink01', 'pr_nolink0001', 'pr_testupi01']]);
+  assert.equal(db.sqlite.prepare("SELECT fee_fed_at AS m FROM pay_requests WHERE id = 'pr_testlink01'").get().m, '');
+  assert.equal(db.sqlite.prepare("SELECT fee_fed_at AS m FROM pay_requests WHERE id = 'pr_justmade01'").get().m, '');
+  // A minute later its link is there, and it is a live one: now it goes, and nothing else goes a second time.
+  db.sqlite.prepare("UPDATE pay_requests SET provider = 'razorpay', mode = 'live' WHERE id = 'pr_justmade01'").run();
+  await feedFeeRequests(env, { fetchImpl, now: NOW + 60_000 });
+  assert.deepEqual(calls[1].map((x) => x.id), ['pr_justmade01']);
+  // The gym saves its UPI ID and the desk asks again: the same request can now be paid, so it goes, once.
+  db.sqlite.prepare("UPDATE pay_requests SET upi = 'gym@bank' WHERE id = 'pr_testlink01'").run();
+  await feedFeeRequests(env, { fetchImpl, now: NOW + 120_000 });
+  await feedFeeRequests(env, { fetchImpl, now: NOW + 180_000 });
+  assert.deepEqual(calls.slice(2).map((c) => c.map((x) => x.id)), [['pr_testlink01']]);
+});
+
 test('a request handed once is not handed again by this copy; a new one is', async () => {
   const db = sqliteD1();
   addRequest(db, { id: 'pr_bbbbbbbb01' });

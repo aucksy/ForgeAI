@@ -13,6 +13,8 @@ import {
   countsLine,
   givenLine,
   giveFromAnswer,
+  handDaysFor,
+  markedByHand,
   isNoSuchFunction,
   memberState,
   modeWords,
@@ -30,6 +32,8 @@ import {
 import { historyLine } from '../../src/crm/logic/membership';
 import { termAsSold } from '../../src/crm/logic/receiptDoc';
 import { capProblem, isWaiting, messageErrorWords, sendAtFromLocal, sentFromRow, whenWords, type SentMessage } from '../../src/crm/shop/messages';
+import type { Membership } from '../../src/crm/types';
+import { makeMembership } from './fixtures';
 
 const TODAY = '2026-10-23';
 
@@ -310,5 +314,51 @@ describe('messages to a group, at a chosen time (0025)', () => {
   it('server words for a group with nobody in the app and a bad time', () => {
     expect(messageErrorWords({ message: 'NO_ONE' })).toMatch(/Nobody in this group has the MettleUp app/);
     expect(messageErrorWords({ message: 'BAD_TIME' })).toMatch(/30 days/);
+  });
+});
+
+describe('R-1369: the desk gave the days by hand', () => {
+  const at = (iso: string) => Date.parse(`${iso}+05:30`);
+  const gift = (over: Partial<Membership> = {}, reason = 'Gift - extra days', days = 3): Membership =>
+    makeMembership({
+      memberId: 'm-asha', startsOn: '2026-10-20', endsOn: '2026-11-22', notes: `+${days} days (${reason}): 2026-11-19 -> 2026-11-22`,
+      extraDaysAt: at('2026-11-10T09:00:00'), extraDays: days, ...over,
+    });
+
+  it('days given after the member joined the offer are asked about', () => {
+    expect(handDaysFor(parsed(), [gift()])).toEqual({ days: 3, at: at('2026-11-10T09:00:00'), reason: 'Gift - extra days' });
+    expect(handDaysFor(parsed(), [gift({}, 'October workouts')])?.reason).toBe('October workouts');
+  });
+
+  it('nothing is asked: earlier days, a freeze, a friend, a challenge, a pause from the app, another member, a cancelled plan', () => {
+    expect(handDaysFor(parsed(), [])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ extraDaysAt: at('2026-10-22T23:00:00') })])).toBeNull();
+    for (const reason of ['Freeze', 'Freeze - medical', 'Freeze - travel', 'Reward - Bring a friend', 'Reward - Gym challenge: October', 'Pause, app #1a2b3c4d']) {
+      expect(handDaysFor(parsed(), [gift({}, reason)]), reason).toBeNull();
+    }
+    expect(handDaysFor(parsed(), [gift({ memberId: 'm-other' })])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ cancelled: true })])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ extraDaysAt: null })])).toBeNull();
+  });
+
+  it('days of the server that came later do not hide days by hand, and are never called "by hand"', () => {
+    const prize = '+3 days (Reward - Gym challenge): 2026-11-22 -> 2026-11-25';
+    const hand = gift();
+    expect(handDaysFor(parsed(), [{ ...hand, notes: `${hand.notes}\n${prize}` }])?.reason).toBe('Gift - extra days');
+    const freeze = gift({}, 'Freeze - medical');
+    expect(handDaysFor(parsed(), [{ ...freeze, notes: `${freeze.notes}\n${prize}` }])).toBeNull();
+  });
+
+  it('a mark that the owner took back is asked about again', () => {
+    expect(handDaysFor(parsed({ undoneAt: '2026-11-12T04:30:00Z' }), [gift()])?.days).toBe(3);
+  });
+
+  it('a mark says so, and a reward of the server or a give by itself is no mark', () => {
+    const marked = parsed({ earnedAt: '2026-11-08T04:30:00Z', givenAt: '2026-11-11T04:30:00Z', givenAuto: false, givenByName: 'Ramesh', givenDays: 3, newEnd: '2026-11-22' });
+    expect(markedByHand(marked)).toBe(true);
+    expect(givenLine(marked)).toBe('3 days given by hand · marked by Ramesh');
+    expect(markedByHand(parsed({ givenAt: '2026-11-11T04:30:00Z', givenAuto: false, givenDays: 3, oldEnd: '2026-11-19', newEnd: '2026-11-22' }))).toBe(false);
+    expect(markedByHand(parsed({ givenAt: '2026-11-11T04:30:00Z', givenAuto: true, givenDays: 3 }))).toBe(false);
+    expect(markedByHand(parsed())).toBe(false);
   });
 });

@@ -29,7 +29,12 @@ import {
   hourHistogram,
   hourLabel,
   isRegisterInUse,
+  JUST_QUIET_BODY,
+  JUST_QUIET_TITLE,
+  justQuiet,
+  quietDays,
   registerFor,
+  RHYTHM_WINDOW_DAYS,
   riskReason,
   riskTotals,
   RISK_LABEL,
@@ -794,6 +799,12 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
     () => isRegisterInUse(snapshot.visits, today),
     [snapshot.visits, today],
   );
+  const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
+  // The same sentence and the same 8 weeks as the assistant's list (assistant/answer.ts).
+  const notCounted = useMemo(() => {
+    const from = addDays(today, -(RHYTHM_WINDOW_DAYS - 1));
+    return [...quietDays(snapshot.visits, today)].some((d) => d >= from);
+  }, [snapshot.visits, today]);
 
   const totals = useMemo(() => riskTotals(rows), [rows]);
   const shown = useMemo(() => rows.filter((r) => band === 'all' || r.band === band), [rows, band]);
@@ -828,8 +839,12 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title="Nobody is losing the habit"
-            body="Every member with a running plan is coming as usual, or is on a freeze."
+            title={quiet ? t(JUST_QUIET_TITLE) : 'Nobody is losing the habit'}
+            body={
+              quiet
+                ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
+                : 'Every member with a running plan is coming as usual, or is on a freeze.'
+            }
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />
         ) : (
@@ -883,6 +898,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
               has been in twice in three weeks has not stopped, they never started,
               and the heading read absurdly above their "last visit 2 days ago". */}
           Everyone here has weeks left on their plan, but they stopped coming or never really started. Ask about their training, not their plan. Pushing a renewal on them makes them more likely to leave.
+          {notCounted ? ' Days when nobody came to the gym are not counted.' : ''}
         </p>
 
         <ChipToggle

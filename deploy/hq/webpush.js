@@ -114,6 +114,10 @@ export async function vapidAuthorization(endpoint, jwk, subject, now = Date.now(
 
 /** R-1232: how long the pop-up job waits for a push company. One that never answers must not hold up the others. */
 export const PUSH_WAIT_MS = 5_000;
+/** R-1372 (audit D-43): "busy, come back" (429 or 5xx) is asked one more time after this pause. Only this answer: a call that
+ *  hung may have arrived, and a second one would make a second sound. */
+export const SECOND_TRY_MS = 1_000;
+export const saidBusy = (status) => status === 429 || status >= 500;
 
 /** Only the big browsers' push companies (the same list as supabase 0076). PURE. */
 export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//;

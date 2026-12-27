@@ -345,6 +345,8 @@ test('pure parts: free-tier reading, tags kept out, cost, words', () => {
   assert.ok(listed.includes('Save details') && !listed.includes('Save'));
   assert.ok(listed.includes('Reopen'));
   assert.ok(!/\d/.test(namesFor('member').split('Names:')[1]), 'no worked examples with numbers');
+  // A long line in quotes ('Tick "I am 18 ... notice" and tap "Continue"') gives no name "and tap".
+  assert.ok(![...listed, ...namesFor('member').split('Names: ')[1].split(' | ')].includes('and tap'));
   // Raised 9,000 -> 9,500 (R-1248, 24 Dec 2026): 2 owner articles came out of hiding, their names add about 270 letters.
   assert.ok(systemText('admin').length < 9500 && systemText('member').length < 9500, 'the instructions stay small');
   for (const code of ['GEMINI_KEY_MISSING', 'GEMINI_FREE_TIER', 'GEMINI_KEY_BAD', 'GEMINI_TIER_UNKNOWN', 'GEMINI_BUSY', 'GEMINI_FAILED', 'DRAFT_EMPTY']) {
