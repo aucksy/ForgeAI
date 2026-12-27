@@ -55,6 +55,8 @@ enum RunRules {
   static let wholeMs: Int64 = 60_000
   /// An opening by the phone counts for so long.
   static let openedMs: Int64 = 60_000
+  /// After so much of the workout another app takes only what comes next.
+  static let ownPartMs: Int64 = 600_000
   static let mostTries = 3
   static let mostLost = 2
 
@@ -75,7 +77,7 @@ enum RunRules {
     guard let id = view.workout, !view.locked, view.allowed, !view.failedInFront else { return .none }
     guard view.front || (view.openedFor == id && within(openedMs, since: view.openedAt, now: now)) else { return .none }
     guard book.lostInARow < mostLost, let run = book.run(id), isUsed(run, now: now) else { return .none }
-    guard run.state == .fresh || run.state == .waiting, run.tries < mostTries else { return .none }
+    guard run.state == .fresh || run.state == .waiting, run.takenAt == nil, run.tries < mostTries else { return .none }
     return .start(id)
   }
 
@@ -88,7 +90,7 @@ enum RunRules {
     guard endedAt > run.id else { return .drop }
     // The phone counts the time trained from the start; the session has its pauses in between.
     let isLive = run.whole && inSession
-    let end = min(isLive ? endedAt + pausedMs : endedAt, now)
+    let end = min(isLive ? endedAt + pausedMs : endedAt, run.takenAt ?? now, now)
     // Our clock is before the start of the workout: later.
     guard end > run.id else { return .wait }
     return isLive ? .live(end: end) : .plain(start: run.id, end: end)

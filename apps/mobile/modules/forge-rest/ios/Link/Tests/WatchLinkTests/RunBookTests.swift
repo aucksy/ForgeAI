@@ -47,16 +47,46 @@ final class RunBookTests: XCTestCase {
     var book = RunBook()
     for n in 0..<2 { _ = book.used(id + Int64(n), now: id) }
     book.started(id, now: id)
-    book.lost(id)
-    book.lost(id)
+    book.lost(id, now: id)
+    book.lost(id, now: id)
     XCTAssertEqual(book.lostInARow, 1, "one workout counts one time")
     book.started(id + 1, now: id)
     book.written(id + 1, inSession: false)
     XCTAssertEqual(book.lostInARow, 1, "that session did not run to the end")
     book.dropped(id + 1, inSession: true)
     XCTAssertEqual(book.lostInARow, 0)
-    book.lost(id)
+    book.lost(id, now: id)
     XCTAssertEqual(book.run(id)?.state, .lost)
+  }
+
+  /// He lifted for a while and then started another workout app: his lifting is still a workout of MettleUp.
+  func testAnotherAppLateInTheWorkoutTakesOnlyTheRest() {
+    func lost(after ms: Int64) -> RunBook {
+      var book = RunBook()
+      _ = book.used(id, now: id)
+      book.started(id, now: id)
+      book.lost(id, now: id + ms)
+      return book
+    }
+    let early = lost(after: RunRules.ownPartMs - 1)
+    XCTAssertEqual(early.run(id)?.state, .lost)
+    XCTAssertEqual(early.lostInARow, 1)
+    XCTAssertEqual(early.asks(open: nil), [])
+
+    let late = lost(after: RunRules.ownPartMs)
+    XCTAssertEqual(late.run(id)?.state, .waiting)
+    XCTAssertEqual(late.run(id)?.whole, false)
+    XCTAssertEqual(late.run(id)?.takenAt, id + RunRules.ownPartMs)
+    XCTAssertEqual(late.lostInARow, 0, "it is no sign that he likes the other app more")
+    XCTAssertEqual(late.asks(open: nil), [id], "the phone says how it ended")
+  }
+
+  func testAWorkoutWithNoSessionYetIsLostAtAnyTime() {
+    var book = RunBook()
+    _ = book.used(id, now: id)
+    book.lost(id, now: id + 3 * RunRules.ownPartMs)
+    XCTAssertEqual(book.run(id)?.state, .lost)
+    XCTAssertEqual(book.lostInARow, 1)
   }
 
   func testAFinishedWorkoutStaysFinished() {
@@ -66,7 +96,7 @@ final class RunBookTests: XCTestCase {
     book.written(id, inSession: true)
     book.stopped(id)
     book.failed(id)
-    book.lost(id)
+    book.lost(id, now: id + RunRules.ownPartMs)
     book.restarted(recovered: nil)
     XCTAssertEqual(book.run(id)?.state, .written)
     XCTAssertEqual(book.asks(open: nil), [])

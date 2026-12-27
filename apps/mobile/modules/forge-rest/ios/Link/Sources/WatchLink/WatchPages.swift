@@ -67,9 +67,11 @@ final class WatchPages {
   /// When the iPhone rings, as its newest message with a rest said. The rest leaves its messages a moment before or after
   /// the end; the alert still comes then.
   private var alertAt: Int64?
-  /// The start of the newest rest whose end had its answer and no sure buzz of the watch: the iPhone's turn, a try, or
-  /// nobody. Not in `kept.buzzed`, so that the iPhone's alert is never held back for it.
+  /// The start of the newest rest whose end had its answer and no sure buzz of the watch: the iPhone's turn, its alert
+  /// was shown, a try, or nobody. Not in `kept.buzzed`, so that the iPhone's alert is never held back for it.
   private var leftToPhone: Int64?
+  /// The start of the rest whose alert was held back because the watch buzzes: now it must.
+  private var heldBack: Int64?
 
   /// `isAsleep`: the arm is down already, so `leaveScreen` came before these pages were made.
   init(engine: WatchEngine, storage: any LinkStorage, clock: any LinkClock, isAsleep: Bool = false) throws {
@@ -351,7 +353,9 @@ final class WatchPages {
   func buzz(place: WatchPlace, session: Bool, now: Int64) -> Buzzer? {
     guard buzzAt(now: now) != nil, let rest = kept.rest, BuzzRules.due(restNow(rest), now: now, buzzed: kept.buzzed)
     else { return nil }
-    let buzzer = who(place, session, endsAt: rest.endsAt)
+    let isLate = now - rest.endsAt > BuzzRules.sameEndMs
+    let buzzer =
+      isSame(rest.startedAt, heldBack) ? .watch : who(place, session, endsAt: rest.endsAt, isLate: isLate)
     if buzzer == .watch {
       kept.buzzed = rest.startedAt
       saveRest()
@@ -365,11 +369,32 @@ final class WatchPages {
   func hides(_ alert: RestAlert, place: WatchPlace, session: Bool, now: Int64) -> Bool {
     // With no buzz to come the watch is no reason to hide the alert.
     let buzzer = buzzAt(now: now).map { who(place, session, endsAt: $0) } ?? .nobody
-    return BuzzRules.hides(alert, rest: kept.rest.map(restNow), buzzed: kept.buzzed, who: buzzer)
+    guard let rest = kept.rest else { return BuzzRules.hides(alert, rest: nil, buzzed: kept.buzzed, who: buzzer) }
+    let isHidden = BuzzRules.hides(
+      alert, rest: restNow(rest), buzzed: kept.buzzed, who: buzzer, isAsked: isSame(rest.startedAt, kept.button?.startedAt))
+    let hasSameEnd = abs(alert.endsAt - rest.endsAt) < BuzzRules.sameEndMs
+    // `buzz` must know what became of the alert of this rest: one buzz, not two and not none.
+    if alert.startedAt.map({ isSame(rest.startedAt, $0) }) ?? hasSameEnd {
+      if !isHidden {
+        leftToPhone = rest.startedAt
+      } else if buzzer == .watch && hasSameEnd {
+        heldBack = rest.startedAt
+      }
+    }
+    return isHidden
   }
 
-  private func who(_ place: WatchPlace, _ session: Bool, endsAt: Int64) -> Buzzer {
-    BuzzRules.who(place: place, session: session, phoneNear: phoneNear, alertAt: alertAt, endsAt: endsAt)
+  private func who(_ place: WatchPlace, _ session: Bool, endsAt: Int64, isLate: Bool = false) -> Buzzer {
+    BuzzRules.who(
+      place: place, session: session, phoneNear: phoneNear, alertAt: alertAt, endsAt: endsAt, isLate: isLate)
+  }
+
+  /// What is known about the end of the rest that began at `start`: it goes to the new start of the same rest, or away
+  /// (nil) when the rest goes on, because its new end gets its own buzz.
+  private func moveEnd(of start: Int64, to new: Int64?) {
+    if isSame(start, kept.buzzed) { kept.buzzed = new }
+    if isSame(start, leftToPhone) { leftToPhone = new }
+    if isSame(start, heldBack) { heldBack = new }
   }
 
   private func restNow(_ rest: KeptRest.Rest) -> RestNow {
@@ -513,20 +538,22 @@ final class WatchPages {
     } else if answered.contains(where: { $0.set.id == newest?.id && $0.answer.a != .already }) {
       mark = nil
     }
-    for one in answered where one.answer.a == .already || one.answer.a == .differs { joinRest(of: one.set.id) }
+    for one in answered where one.answer.a == .already || one.answer.a == .differs { joinRest(of: one.set.id, now) }
     sync(now)
   }
 
   /// This set was ticked on the phone first, so the phone's rest is the rest of this set: the own rest takes its start.
   /// A button that the phone has not heard names that start from now on, with a new id.
-  private func joinRest(of setId: String) {
+  private func joinRest(of setId: String, _ now: Int64) {
     guard let phone = seen?.rest else { return }
     let isAsked = kept.button?.setId == setId
     let isOwn = kept.rest?.setId == setId
     guard let start = isOwn ? kept.rest?.startedAt : (isAsked ? kept.button?.startedAt : nil) else { return }
     // The same start needs nothing. A later one is another, newer rest.
     guard phone.startedAt < start, !isSame(phone.startedAt, start) else { return }
+    var goesOn = false
     if isOwn, var rest = kept.rest {
+      goesOn = !isAsked && phone.endsAt > max(now, rest.endsAt + BuzzRules.sameEndMs)
       // The page stays the same page: its first second does not begin again.
       if case .rest(let drawn) = front, drawn == rest.startedAt { front = .rest(phone.startedAt) }
       rest.startedAt = phone.startedAt
@@ -534,9 +561,7 @@ final class WatchPages {
       kept.rest = rest
     }
     kept.newestStart = phone.startedAt
-    // It is the same rest: what was true for its old start is true for the new one.
-    if isSame(start, kept.buzzed) { kept.buzzed = phone.startedAt }
-    if isSame(start, leftToPhone) { leftToPhone = phone.startedAt }
+    moveEnd(of: start, to: goesOn ? nil : phone.startedAt)
     if stepsRow?.start == start { stepsRow?.start = phone.startedAt }
     if isAsked, var button = kept.button {
       button.id = UUID().uuidString
@@ -636,8 +661,13 @@ final class WatchPages {
     } else if let over = state.restOver, var rest = kept.rest, !rest.isCut, now < rest.endsAt,
       over > rest.startedAt - Self.sameRestMs
     {
-      // This rest is over on the phone. Less than a second before the end, it ran out by itself.
-      if rest.endsAt - now < 1000 { rest.endsAt = now } else { rest.isCut = true }
+      // This rest is over on the phone. Less than a second before the end, it ran out by itself. The same when only the
+      // phone's clock says so: then it runs to its end here too.
+      if rest.endsAt - now < 1000 {
+        rest.endsAt = now
+      } else if state.at < rest.endsAt - 1000 {
+        rest.isCut = true
+      }
       kept.rest = rest
     }
   }
@@ -648,9 +678,7 @@ final class WatchPages {
     guard phone.startedAt > newest - Self.sameRestMs else { return }
     if var rest = kept.rest, isSame(phone.startedAt, rest.startedAt) {
       if phone.endsAt > max(now, rest.endsAt + BuzzRules.sameEndMs) {
-        // "+15s" on the phone just before the end: this rest goes on, so its new end gets its own buzz.
-        if isSame(rest.startedAt, kept.buzzed) { kept.buzzed = nil }
-        if isSame(rest.startedAt, leftToPhone) { leftToPhone = nil }
+        moveEnd(of: rest.startedAt, to: nil)  // "+15s" on the phone just before the end.
       }
       rest.endsAt = phone.endsAt
       if phone.endsAt > now { rest.isCut = false }

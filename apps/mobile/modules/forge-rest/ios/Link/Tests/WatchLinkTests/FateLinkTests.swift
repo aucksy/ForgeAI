@@ -103,6 +103,18 @@ final class FateLinkTests: XCTestCase {
     XCTAssertEqual(phone.asks, [], "the watch has its answer")
   }
 
+  /// The phone app ended before it had an answer. After its new start it reads the same message once more.
+  func testTheQuestionIsStillThereAfterANewStartOfThePhoneApp() throws {
+    let disk = MemoryStorage()
+    XCTAssertTrue(try say(try makePhone(disk), [id], seq: 5))
+    let phone = try makePhone(disk)
+    XCTAssertEqual(phone.asks, [])
+    XCTAssertTrue(try say(phone, [id + 1], seq: 4))
+    XCTAssertEqual(phone.asks, [], "an older message is no question")
+    XCTAssertTrue(try say(phone, [id], seq: 5))
+    XCTAssertEqual(phone.asks, [id])
+  }
+
   func testEraseEmptiesTheList() throws {
     let phone = try makePhone()
     XCTAssertTrue(try say(phone, [id], seq: 5))

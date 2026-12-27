@@ -42,10 +42,14 @@ enum BuzzRules {
   /// Two ends less than this apart are the same end.
   static let sameEndMs: Int64 = 1000
 
-  /// `alertAt`: when the iPhone will ring for this rest; nil = it will not.
-  static func who(place: WatchPlace, session: Bool, phoneNear: Bool, alertAt: Int64?, endsAt: Int64) -> Buzzer {
-    if place == .bright { return .watch }
+  /// `alertAt`: when the iPhone will ring for this rest; nil = it will not. `isLate`: the end is more than a second ago.
+  static func who(
+    place: WatchPlace, session: Bool, phoneNear: Bool, alertAt: Int64?, endsAt: Int64, isLate: Bool = false
+  ) -> Buzzer {
     let phoneRings = phoneNear && alertAt.map { abs($0 - endsAt) <= sameEndMs } == true
+    // The app slept over the end: the iPhone's alert was on his wrist, and it is why he raised his arm.
+    if isLate && phoneRings { return .phone }
+    if place == .bright { return .watch }
     // With a session a buzz works with the arm down and in the background. In front it is surer than the iPhone's alert.
     if session { return place == .front || !phoneRings ? .watch : .phone }
     if phoneRings { return .phone }
@@ -59,8 +63,14 @@ enum BuzzRules {
   }
 
   /// The iPhone's alert came while MettleUp is in front: true = it shows nothing on the watch. Only when the watch
-  /// buzzes or has buzzed for the same rest, he ended that rest, or it has another end now. Never when unsure.
-  static func hides(_ alert: RestAlert, rest: RestNow?, buzzed: Int64?, who: Buzzer) -> Bool {
+  /// buzzes or has buzzed for the same rest, he ended that rest, it has another end now, or a newer rest runs. Never when
+  /// unsure. `isAsked`: he moved this rest on the watch, and the phone has not heard it yet.
+  static func hides(_ alert: RestAlert, rest: RestNow?, buzzed: Int64?, who: Buzzer, isAsked: Bool = false) -> Bool {
+    if let start = alert.startedAt, let rest, isSame(start, rest.startedAt), !rest.isCut, !isAsked,
+      alert.endsAt >= rest.endsAt + sameEndMs
+    {
+      return false  // "+15s" on the phone: its alert is here before its message.
+    }
     if let start = alert.startedAt, isSame(start, buzzed) { return true }
     guard let rest else { return false }
     let hasSameEnd = abs(rest.endsAt - alert.endsAt) < sameEndMs
@@ -68,7 +78,7 @@ enum BuzzRules {
       // Of an older iPhone app: only the end says which rest it is.
       return hasSameEnd && (rest.isCut || who == .watch || isSame(rest.startedAt, buzzed))
     }
-    guard isSame(start, rest.startedAt) else { return false }
+    guard isSame(start, rest.startedAt) else { return start < rest.startedAt }
     return rest.isCut || !hasSameEnd || who == .watch
   }
 

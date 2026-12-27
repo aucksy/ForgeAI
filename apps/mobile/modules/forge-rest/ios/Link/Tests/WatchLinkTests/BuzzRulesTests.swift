@@ -57,6 +57,18 @@ final class BuzzRulesTests: XCTestCase {
     XCTAssertEqual(who(.away, session: true, alertAt: end - 15_000), .watch)
   }
 
+  /// The app slept over the end and he raised his arm because of the iPhone's alert.
+  func testLateItWasThePhonesTurn() {
+    func late(_ place: WatchPlace, session: Bool = false, near: Bool = true, alertAt: Int64?) -> Buzzer {
+      BuzzRules.who(place: place, session: session, phoneNear: near, alertAt: alertAt, endsAt: end, isLate: true)
+    }
+    XCTAssertEqual(late(.bright, alertAt: end), .phone)
+    XCTAssertEqual(late(.front, session: true, alertAt: end), .phone)
+    XCTAssertEqual(late(.bright, alertAt: nil), .watch, "the iPhone did not ring")
+    XCTAssertEqual(late(.bright, near: false, alertAt: end), .watch, "it rang far from his wrist")
+    XCTAssertEqual(late(.bright, alertAt: end - 15_000), .watch, "that alert was for another end")
+  }
+
   // MARK: - When
 
   func testOneBuzzAtTheEnd() {
@@ -100,12 +112,32 @@ final class BuzzRulesTests: XCTestCase {
     let who = Buzzer.phone
     XCTAssertTrue(BuzzRules.hides(alert(startedAt: start), rest: rest(isCut: true), buzzed: nil, who: who), "he ended it")
     XCTAssertTrue(BuzzRules.hides(alert(startedAt: start), rest: rest(endsAt: end + 15_000), buzzed: nil, who: who))
-    XCTAssertTrue(BuzzRules.hides(alert(startedAt: start), rest: rest(endsAt: end - 15_000), buzzed: nil, who: who))
+    XCTAssertTrue(
+      BuzzRules.hides(
+        alert(startedAt: start), rest: rest(endsAt: end - 15_000), buzzed: nil, who: who, isAsked: true),
+      "−15s on the watch, and the phone has not heard it")
     XCTAssertTrue(BuzzRules.hides(alert(startedAt: start), rest: rest(endsAt: end + 1000), buzzed: nil, who: who))
     XCTAssertFalse(BuzzRules.hides(alert(startedAt: start), rest: rest(endsAt: end + 999), buzzed: nil, who: who))
   }
 
-  func testTheAlertOfAnotherRestShows() {
+  /// "+15s" on the phone, and the alert is here before the message: the watch is the one that is behind.
+  func testALaterAlertOfTheSameRestShows() {
+    let later = alert(startedAt: start, endsAt: end + 15_000)
+    XCTAssertFalse(BuzzRules.hides(later, rest: rest(), buzzed: nil, who: .phone))
+    XCTAssertFalse(BuzzRules.hides(later, rest: rest(), buzzed: start, who: .nobody), "it buzzed for the old end")
+    XCTAssertFalse(BuzzRules.hides(alert(startedAt: start, endsAt: end + 1000), rest: rest(), buzzed: start, who: .phone))
+    XCTAssertTrue(BuzzRules.hides(alert(startedAt: start, endsAt: end + 999), rest: rest(), buzzed: start, who: .phone))
+    XCTAssertTrue(BuzzRules.hides(later, rest: rest(isCut: true), buzzed: nil, who: .phone), "he ended it")
+  }
+
+  /// He ended a rest and logged the next set, and the phone has handled neither.
+  func testTheAlertOfAnOlderRestHides() {
+    let older = alert(startedAt: start - 1900, endsAt: start + 30_000)
+    XCTAssertTrue(BuzzRules.hides(older, rest: rest(), buzzed: nil, who: .nobody))
+    XCTAssertTrue(BuzzRules.hides(older, rest: rest(), buzzed: nil, who: .phone))
+  }
+
+  func testTheAlertOfANewerRestShows() {
     let other = alert(startedAt: start + 1900, endsAt: end)
     XCTAssertFalse(BuzzRules.hides(other, rest: rest(), buzzed: start, who: .watch))
     XCTAssertFalse(BuzzRules.hides(other, rest: rest(isCut: true), buzzed: nil, who: .watch))

@@ -101,17 +101,28 @@ final class RunRulesTests: XCTestCase {
 
   func testAnotherWorkoutAppTakesOver() {
     var book = running(at: id)
-    book.lost(id)
+    book.lost(id, now: id)
     XCTAssertEqual(step(open(), book, at: id), .none, "it is never stopped again in this workout")
     _ = book.used(other, now: other)
     XCTAssertEqual(step(open { $0.workout = other }, book, at: other), .start(other))
     book.started(other, now: other)
-    book.lost(other)
+    book.lost(other, now: other)
     let third = other + 7_200_000
     _ = book.used(third, now: third)
     XCTAssertEqual(step(open { $0.workout = third }, book, at: third), .none, "two in a row")
     book.wanted()
     XCTAssertEqual(step(open { $0.workout = third }, book, at: third), .start(third))
+  }
+
+  func testAnotherWorkoutAppLateIsNotStoppedEither() {
+    var book = running(at: id)
+    let late = id + 40 * minute
+    _ = book.used(id, now: late)
+    XCTAssertEqual(step(open(), book, at: late), .none, "a session that runs is not started")
+    book.lost(id, now: late)
+    XCTAssertEqual(step(open(), book, at: late), .none, "his cardio goes on")
+    _ = book.used(other, now: other)
+    XCTAssertEqual(step(open { $0.workout = other }, book, at: other), .start(other), "the next workout has its session")
   }
 
   // MARK: - Pause and end
@@ -247,9 +258,21 @@ final class RunRulesTests: XCTestCase {
 
   func testAnotherAppsWorkoutAndOneWithNoSessionGiveNothing() throws {
     var lost = running(at: id)
-    lost.lost(id)
+    lost.lost(id, now: id)
     XCTAssertEqual(try entry(lost, saved(id + minute), now: id + minute), .nothing)
     XCTAssertEqual(try entry(used(at: id), saved(id + minute), now: id + minute), .nothing)
+  }
+
+  /// 40 minutes of lifting, then Apple's cardio workout, then Finish on the phone after 60 minutes.
+  func testHisLiftingBeforeAnotherAppIsWritten() throws {
+    var book = running(at: id)
+    let taken = id + 40 * minute
+    book.lost(id, now: taken)
+    let end = id + 60 * minute
+    XCTAssertEqual(try entry(book, saved(end), now: end), .plain(start: id, end: taken), "no time is counted two times")
+    XCTAssertEqual(
+      try entry(book, saved(taken - minute), now: end), .plain(start: id, end: taken - minute), "he finished before it")
+    XCTAssertEqual(try entry(book, thrownAway, now: end), .drop)
   }
 
   func testAnEndBeforeTheStartIsNoWorkout() throws {

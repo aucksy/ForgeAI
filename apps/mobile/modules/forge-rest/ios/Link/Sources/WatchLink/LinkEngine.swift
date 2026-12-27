@@ -325,7 +325,11 @@ final class PhoneEngine: @unchecked Sendable {
         seq: new.seq, link: new.watch, lastSeq: inbox.lastSeq, lastLink: inbox.lastWatch, fresh: fresh
       )
       // Not accepted = the second copy of a message, or an older one: its sets were stored then.
-      guard accepted else { return true }
+      guard accepted else {
+        // The phone app started again and reads the newest message once more: it still has to answer the question in it.
+        if new.watch == inbox.lastWatch && new.seq == inbox.lastSeq { newestAsks = new.asks ?? [] }
+        return true
+      }
       // Not stored = the message comes again, and its rest button must not run before its sets.
       guard inbox.store(new) else { return false }
       if let ask = new.restAsk { newestAsk = ask }

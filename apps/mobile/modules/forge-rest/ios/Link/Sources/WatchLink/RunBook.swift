@@ -27,6 +27,8 @@ struct RunEntry: Codable, Equatable, Sendable {
   var lastUse: Int64
   /// Starts and sessions that failed for another reason than another workout app.
   var tries = 0
+  /// Another workout app took over late in this workout, ms: Apple Health gets it up to here; nil = none did.
+  var takenAt: Int64?
 }
 
 struct RunBook: Codable, Equatable, Sendable {
@@ -84,9 +86,19 @@ struct RunBook: Codable, Equatable, Sendable {
     change(id) { $0.stop() }
   }
 
-  /// Another workout app took over.
-  mutating func lost(_ id: Int64) {
-    if change(id, { $0.state = .lost }) { lostInARow += 1 }
+  /// Another workout app took over. Early in the workout: he uses that app for it, so it writes the time. Later: he lifted
+  /// first and does something else now, so his lifting still goes to Apple Health.
+  mutating func lost(_ id: Int64, now: Int64) {
+    guard let run = run(id), !run.isSettled else { return }
+    if run.state != .fresh && now - id >= RunRules.ownPartMs {
+      change(id) {
+        $0.stop()
+        $0.takenAt = now
+      }
+    } else {
+      change(id) { $0.state = .lost }
+      lostInARow += 1
+    }
   }
 
   /// Any other error of the session, also at its start.

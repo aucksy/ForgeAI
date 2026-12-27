@@ -234,18 +234,118 @@ final class VitalPagesTests: XCTestCase {
   }
 
   func testTheAlertOfThePhoneIsNeverSwallowed() throws {
+    func atTheEnd(rings: Bool) throws -> (Desk, RestAlert) {
+      let desk = try Desk(four)
+      let end = desk.now + 90_000
+      let alert = RestAlert(startedAt: desk.now, endsAt: end)
+      desk.tell(rest(desk.now, 90, alertAt: rings ? end : nil))
+      desk.clock.pass(90_000)
+      return (desk, alert)
+    }
+    let (bright, one) = try atTheEnd(rings: true)
+    XCTAssertTrue(bright.pages.hides(one, place: .bright, session: false, now: bright.now), "the watch buzzes itself")
+    XCTAssertEqual(bright.pages.buzz(place: .bright, session: false, now: bright.now), .watch)
+    let (dim, two) = try atTheEnd(rings: true)
+    XCTAssertFalse(dim.pages.hides(two, place: .front, session: false, now: dim.now))
+    // The watch only tries here, so nobody knows that he felt it.
+    let (dark, three) = try atTheEnd(rings: false)
+    XCTAssertEqual(dark.pages.buzz(place: .front, session: false, now: dark.now), .tryWatch)
+    XCTAssertFalse(dark.pages.hides(three, place: .front, session: false, now: dark.now))
+    XCTAssertNil(dark.pages.buzz(place: .front, session: false, now: dark.now), "one try")
+  }
+
+  // MARK: From the review of 27 Dec
+
+  /// No session, the arm is down: the app sleeps, the iPhone's alert is on his wrist, and he raises his arm for it.
+  func testNoSecondBuzzWhenHeRaisesHisArmForTheAlert() throws {
+    // The app was not asked about the alert.
+    let slept = try Desk(four)
+    slept.tell(rest(slept.now, 90, alertAt: slept.now + 90_000))
+    slept.clock.pass(92_000)
+    XCTAssertEqual(slept.pages.buzz(place: .bright, session: false, now: slept.now), .phone)
+    XCTAssertNil(slept.pages.buzz(place: .bright, session: false, now: slept.now))
+
+    // It was asked, and it let the alert through.
+    let asked = try Desk(four)
+    let alert = RestAlert(startedAt: asked.now, endsAt: asked.now + 90_000)
+    asked.tell(rest(asked.now, 90, alertAt: alert.endsAt))
+    asked.clock.pass(90_000)
+    XCTAssertFalse(asked.pages.hides(alert, place: .front, session: false, now: asked.now))
+    asked.clock.pass(500)
+    XCTAssertNil(asked.pages.buzz(place: .bright, session: false, now: asked.now))
+
+    // The iPhone had no alert: late is better than nothing.
+    let silent = try Desk(four)
+    silent.tell(rest(silent.now, 90))
+    silent.clock.pass(92_000)
+    XCTAssertEqual(silent.pages.buzz(place: .bright, session: false, now: silent.now), .watch)
+  }
+
+  /// "+15s" on the phone, and its alert wakes the watch app before the message is here.
+  func testTheAlertOfAMovedRestShowsBeforeItsMessage() throws {
     let desk = try Desk(four)
     let start = desk.now
     desk.tell(rest(start, 90, alertAt: start + 90_000))
-    let alert = RestAlert(startedAt: start, endsAt: start + 90_000)
+    desk.clock.pass(105_000)
+    let alert = RestAlert(startedAt: start, endsAt: start + 105_000)
+    XCTAssertFalse(desk.pages.hides(alert, place: .front, session: false, now: desk.now))
+    desk.tell(rest(start, 105, alertAt: start + 105_000))
+    XCTAssertNil(desk.pages.buzz(place: .bright, session: false, now: desk.now), "he felt it")
+  }
+
+  /// The phone's clock is 1.2 seconds ahead: for the phone the rest ran out, for the watch 1.2 seconds are left.
+  func testARestThatRanOutOnAFastPhoneIsNotEndedByHand() throws {
+    func over(phoneSays: Int64) throws -> Desk {
+      let desk = try Desk(four)
+      let start = desk.now
+      desk.tell(rest(start, 90))
+      desk.clock.pass(88_800)
+      var state = desk.state(over: start)
+      state.at = start + phoneSays
+      desk.send(state)
+      desk.clock.pass(1200)
+      return desk
+    }
+    let fast = try over(phoneSays: 90_000)
+    XCTAssertEqual(fast.pages.buzz(place: .bright, session: false, now: fast.now), .watch)
+    let ended = try over(phoneSays: 88_800)
+    XCTAssertNil(ended.pages.buzz(place: .bright, session: false, now: ended.now), "he ended it on the phone")
+  }
+
+  /// The watch buzzed for its own rest. Then the phone says that this rest began earlier and still runs.
+  func testAJoinedRestThatGoesOnBuzzesAtItsEnd() throws {
+    let desk = try Desk(four)
+    let set = try desk.log()
     desk.clock.pass(90_000)
-    XCTAssertTrue(desk.pages.hides(alert, place: .bright, session: false, now: desk.now), "the watch buzzes itself")
-    XCTAssertFalse(desk.pages.hides(alert, place: .front, session: false, now: desk.now))
-    // The watch only tries here, so nobody knows that he felt it.
-    desk.tell(rest(start, 90))
-    XCTAssertEqual(desk.pages.buzz(place: .front, session: false, now: desk.now), .tryWatch)
-    XCTAssertFalse(desk.pages.hides(alert, place: .front, session: false, now: desk.now))
-    XCTAssertNil(desk.pages.buzz(place: .front, session: false, now: desk.now), "one try")
+    XCTAssertEqual(desk.pages.buzz(place: .bright, session: false, now: desk.now), .watch)
+    desk.save(set, .already, rest: rest(set.at - 3000, 123))
+    XCTAssertEqual(desk.pages.buzzAt(now: desk.now), set.at + 120_000)
+    desk.clock.pass(set.at + 120_000 - desk.now)
+    XCTAssertEqual(desk.pages.buzz(place: .bright, session: false, now: desk.now), .watch)
+  }
+
+  /// The alert comes half a second early and is held back, then the arm goes down before the end.
+  func testAnAlertThatWasHeldBackGetsItsBuzz() throws {
+    let desk = try Desk(four)
+    let alert = RestAlert(startedAt: desk.now, endsAt: desk.now + 90_000)
+    desk.tell(rest(desk.now, 90, alertAt: alert.endsAt))
+    desk.clock.pass(89_500)
+    XCTAssertTrue(desk.pages.hides(alert, place: .bright, session: false, now: desk.now))
+    desk.clock.pass(500)
+    XCTAssertEqual(desk.pages.buzz(place: .front, session: false, now: desk.now), .watch)
+  }
+
+  /// He ended a rest and logged the next set, and the phone has heard neither.
+  func testTheAlertOfTheRestBeforeHides() throws {
+    let desk = try Desk(four)
+    let first = try desk.log()
+    desk.endRest()
+    let second = try desk.log()
+    XCTAssertGreaterThanOrEqual(second.at - first.at, WatchPages.sameRestMs)
+    desk.clock.pass(first.at + 90_000 - desk.now)
+    let alert = RestAlert(startedAt: first.at, endsAt: first.at + 90_000)
+    XCTAssertTrue(desk.pages.hides(alert, place: .front, session: false, now: desk.now))
+    XCTAssertEqual(desk.pages.buzzAt(now: desk.now), second.at + 90_000, "the new rest keeps its buzz")
   }
 
   func testAnOldAlertOfThePhoneHides() throws {

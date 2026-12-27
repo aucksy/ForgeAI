@@ -83,11 +83,15 @@ With the permission to add workouts to Apple Health, the watch app SHALL stay in
 - THEN logging goes on without a session, and the watch tries again only when MettleUp comes to the front, 3 times at most in this workout
 
 #### Scenario: another workout app
-- WHEN Apple's Workout app starts a workout of its own
+- WHEN Apple's Workout app starts a workout of its own in the first 10 minutes of the workout
 - THEN MettleUp goes on with its sets, without heart rate, does not stop the other app again in this workout, and adds nothing to Apple Health for it
 
+#### Scenario: another workout app after his lifting
+- WHEN he lifted for 10 minutes or more and then starts another workout app, for example for cardio, before he taps Finish
+- THEN MettleUp does not stop that app, and after Finish Apple Health gets his workout from its start to the moment at which the other app began, or to his Finish when that came first
+
 #### Scenario: he likes the other workout app more
-- WHEN another workout app took over in 2 workouts in a row
+- WHEN another workout app took over in the first 10 minutes of 2 workouts in a row
 - THEN MettleUp starts no session any more, until he taps "Turn on heart rate and steps" and Continue
 
 #### Scenario: the watch app dies
@@ -220,14 +224,14 @@ At the end of a rest he SHALL feel one buzz on the wrist, not two. With no sessi
 
 #### Scenario: dim without a session
 - WHEN a rest ends, he never allowed Apple Health, the screen is dim, and the iPhone is locked and near
-- THEN the phone's alert "Rest is over" buzzes on the wrist, and MettleUp adds no buzz and does not hold the alert back
+- THEN the phone's alert "Rest is over" buzzes on the wrist, and MettleUp adds no buzz and does not hold the alert back, also when he raises his arm for it
 
 #### Scenario: the iPhone will not ring
 - WHEN a session runs, another app is in front, and the iPhone has no alert for this rest (notifications refused, or a rest that only the watch knows)
 - THEN MettleUp buzzes one time
 
 #### Scenario: another alert of MettleUp
-- WHEN "Time's up" of a plank, or an alert of another rest, comes while MettleUp is in front
+- WHEN "Time's up" of a plank, or the alert of a newer rest, comes while MettleUp is in front
 - THEN it shows and buzzes as before
 
 #### Scenario: another app in front, phone near
@@ -247,12 +251,20 @@ At the end of a rest he SHALL feel one buzz on the wrist, not two. With no sessi
 - THEN the rest ends 1 second later with "Rest over" and one buzz
 
 #### Scenario: an old alert of the phone
-- WHEN he ended or moved the rest on the watch, MettleUp is in front, and the iPhone did not hear it in time
+- WHEN he ended or moved the rest on the watch, or a newer rest runs there, MettleUp is in front, and the iPhone did not hear it in time
 - THEN the phone's alert for the old end shows nothing on the watch
 
 #### Scenario: the set was ticked on the phone first
 - WHEN the rest ended, the watch buzzed, and the phone then says that this rest began earlier
-- THEN there is no second buzz
+- THEN there is no second buzz, but when that rest still runs on the phone, its true end gets a buzz of its own
+
+#### Scenario: +15s on the phone and the watch is behind
+- WHEN he taps +15s on the phone and its alert comes to the watch before its message
+- THEN the alert shows and buzzes, and MettleUp adds no buzz
+
+#### Scenario: the phone's clock is a little ahead
+- WHEN the rest runs out on a phone whose clock is up to 2 seconds ahead
+- THEN the watch counts it as run out, not as ended by hand, and he feels one buzz
 
 #### Scenario: the iPhone lies open beside him
 - WHEN a rest ends while the workout stands open on the iPhone, so that the iPhone hides its own alert
