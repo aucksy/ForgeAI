@@ -110,7 +110,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "press_decline"
+  "move": "rail_decline"
  },
  "leg_solver": "direct",
  "defaults": {

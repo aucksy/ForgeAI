@@ -106,7 +106,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "over_bar"
+  "move": "rail_over"
  },
  "leg_solver": "direct",
  "defaults": {

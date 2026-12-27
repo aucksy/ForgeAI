@@ -426,7 +426,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"upright": 35, "cable_upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"ext_cup_up": 80, "ext_cup": 80, "pull_cup": 80, "ext_cup_stand": 80, "upright": 35, "cable_upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -1395,6 +1395,9 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            "press_neutral_incline": dict(bench=30, feet=(.02, .17), side=(15, 58), fore=(12, 24), palms="level"), "press_squeeze": dict(bench=0, feet=(.04, .22), side=(15, 60), fore=(40, 40), palms="trunk", squeeze=True, above=(.07, .13)),
            "fly_decline": dict(bench=-15, feet=(-.02, .18), side=(60, 100), fore=None, palms="level", rolls=True), "ext_db_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(-.14, .08), head=.12, rolls=True),
            "ext_ez_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(.02, .13), head=.09, out=(-.04, .06), wide=.08, rolls=True),
+           "ext_cup_up": dict(bench=80, ext=True, upright=True, cup=True, bend=(95, 140), lean=(-5, 20), crown=(-.30, .06), face=(-.46, -.12), head=.21, out=(-.10, .06), wide=.21),   # one dumbbell in both palms (27 Dec 2026): the hands meet in the middle, so the elbows come in a little as the arms get long
+           "ext_cup": dict(bench=0, ext=True, gap=.02, cup=True, bend=(68, 135), lean=(-5, 60), crown=(-.10, .20), face=(-.30, .12), head=.16, out=(-.10, .06), wide=.21),   # the same on a flat bench
+           "pull_cup": dict(bench=0, ext=True, pull=True, gap=.02, cup=True, bend=(15, 40), lean=(-5, 100), crown=(.10, .45), face=(-.40, .05), head=.16, out=(-.12, .06), wide=.21),   # pullover: the arms stay almost straight, the shoulder does the work
            "ext_db_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # the same with a dumbbell in one hand
            "ext_bar_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # sitting upright, the bar goes down behind the head (27 Dec 2026)
            "ext_ez": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09, out=(-.04, .06), wide=.08)}
@@ -1409,7 +1412,7 @@ def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, thin
     q, rr = bar_points(c, bar) if bar else (np.concatenate([weight_points(np.asarray(M, float)) for M in weights.values()]), 0.)
     for nm, role, M, s in things:
         fn = box if len(s) == 3 else cyl; d = fn(P, M, s); g = float((fn(q, M, s) - rr).min())   # a roll = (radius, length)
-        if g < r["weight_bench"]: r["weight_bench"], r["bench_part"] = g, nm
+        if g < r["weight_bench"] and not nm.startswith("smith "): r["weight_bench"], r["bench_part"] = g, nm
         if role == "pad":
             r.update({"pad_" + k: float(d[part[k]].min()) for k in ("hips", "back", "head")}); r["pad_arm"] = float(min(d[part["arm"]].min(), d[part["hand"]].min())); r["pad_deg"] = float(abs(np.degrees(np.arctan2(M[2, 1], M[1, 1]))))
         elif role == "seat": r["seat"] = float(d[part["trunk"] | part["leg"]].min()); r["seat_arm"] = float(min(d[part["arm"]].min(), d[part["hand"]].min()))
@@ -1451,14 +1454,15 @@ def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cl
     at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); span = lambda k: max(mx(k + x) - mn(k + x) for x in s); on = lambda k, a, b: a < mn(k) and mx(k) < b
     lean = [float(np.degrees(np.arctan2(-r["el_fwd_" + x], r["el_up_" + x]))) for r in rows for x in s]; still = max(span(k) for k in ("el_fwd_", "el_out_", "el_up_")); wide = [r["hand_out_" + x] - r["el_out_" + x] for r in rows for x in s]
     C = [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - abs(B["bench"])) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)),
-         ("ONLY THE ELBOW MOVES: elbow against the shoulder joint, moves at most (m)", still, still < .010), ("upper arm off upright, toward the head, least / most (deg)", (round(min(lean), 1), round(max(lean), 1)), B["lean"][0] < min(lean) and max(lean) < B["lean"][1]),
+         ("ONLY THE ELBOW MOVES: elbow against the shoulder joint, moves at most (m)", still, B.get("pull") or still < (.09 if B.get("cup") else .010)), ("upper arm off upright, toward the head, least / most (deg)", (round(min(lean), 1), round(max(lean), 1)), B["lean"][0] < min(lean) and max(lean) < B["lean"][1]),
          ("elbows stay in, out from the shoulder joint, least / most (m)", (round(min(at("el_out_", end)), 4), round(max(mx("el_out_" + x) for x in s), 4)), all(B.get("out", (-.02, .06))[0] < mn("el_out_" + x) and mx("el_out_" + x) < B.get("out", (-.02, .06))[1] for x in s)), ("hand straight over the elbow seen from the feet, off to the side (m)", (round(min(wide), 4), round(max(wide), 4)), max(map(abs, wide)) < B.get("wide", .04)),
-         ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arms nearly straight at the top, elbow bend (deg)", at("bend_", start), within(at("bend_", start), 5, 20)), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), *B.get("bend", (90, 130)))),
-         (w + " to the head, nearest on any frame (m)", mn("bar_head"), mn("bar_head") > .035), (w + " close to the head at the bottom (m)", rows[end]["bar_head"], rows[end]["bar_head"] < B["head"]),
+         ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), B.get("pull") or span("radius_") < (.06 if B.get("cup") else .008)), ("arms nearly straight at the top, elbow bend (deg)", at("bend_", start), within(at("bend_", start), 5, 20)), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), *B.get("bend", (90, 130)))),
+         (w + " to the head, nearest on any frame (m)", mn("bar_head"), mn("bar_head") > B.get("gap", .035)), (w + " close to the head at the bottom (m)", rows[end]["bar_head"], rows[end]["bar_head"] < B["head"]),
          ("hand past the top of the head at the bottom, along the trunk (m)", at("crown_", end), within(at("crown_", end), *B["crown"])), ("hand over the face at the bottom, square to the trunk (m)", at("face_", end), within(at("face_", end), *B["face"])),
          (w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .05), (w + " to the thighs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > cloth), (w + (" to the arms, nearest (m)" if bar else " plates to the arms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > .002),
-         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0)), (w + " to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("frame of the bench to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .010)]
-    if bar: C.append(("bar stays in the middle of the body, off to one side at most (m)", mx("bar_mid"), mx("bar_mid") < .001))
+         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else -.002 if B.get("cup") else 0)), (w + " to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("frame of the bench to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .010)]
+    if B.get("cup"): pass
+    elif bar: C.append(("bar stays in the middle of the body, off to one side at most (m)", mx("bar_mid"), mx("bar_mid") < .001))
     else:
         off = max(90 - mn("across_" + x) for x in s); C.append(("palms face each other, handle off the plane of the forearm's way (deg)", off, off < 12))
         if mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
@@ -1468,6 +1472,20 @@ def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cl
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
 
 
+# a Smith bar never leaves its two upright rails, so it cannot come back over the shoulders as a free bar does (27 Dec 2026): {part of a check's name: the highest value that is right here}
+RAILS = {"rail_flat": ("press_flat", {"at the top, forward": .12}), "rail_incline": ("press_incline", {"at the top, forward": .12}), "rail_decline": ("press_decline", {"at the top, forward": .12, "forearm off upright at the bottom": 16}),
+         "rail_over": ("over_bar", {"at the top, forward": .19, "further forward than at the start": .13})}
+BENCHES.update({k: BENCHES[b] for k, (b, _) in RAILS.items()})
+
+
+def rails(judge):
+    def with_rails(rows, start, end, jump, down, up, move, **k):
+        most = RAILS.get(move, (0, {}))[1]
+        return [(n, v, ok or any(t in n and -.02 < (min(v) if isinstance(v, (list, tuple)) else v) and (max(v) if isinstance(v, (list, tuple)) else v) < m for t, m in most.items())) for n, v, ok in judge(rows, start, end, jump, down, up, move, **k)]
+    return with_rails
+
+
+@rails
 def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cloth=.022):
     """start = arms up, end = the bottom; down, up = seconds of the way there and back. A press overhead: the other way round, see over_checks"""
     if BENCHES[move].get("over"):

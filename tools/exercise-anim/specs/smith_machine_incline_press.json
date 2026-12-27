@@ -110,7 +110,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "press_incline"
+  "move": "rail_incline"
  },
  "leg_solver": "direct",
  "defaults": {

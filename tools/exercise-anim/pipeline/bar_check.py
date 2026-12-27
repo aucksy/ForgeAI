@@ -44,7 +44,7 @@ for p in spec["props"].values():   # two hands on one trap bar
         BG.TRAP.update(gap=p["handle_gap"])
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] in ("dumbbell", "stirrup") or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; CUP = "cup" in bar; DB = bar["type"] in ("dumbbell", "stirrup") or FREE or CUP; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 if BENCH and BG.BENCHES[MOVE].get("floor"):   # no bench: the floor itself is what the back lies on
     F_ = np.eye(4); F_[2, 3] = -.05; machine.append(("floor", "pad", F_, [4., 4., .1]))
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
@@ -102,6 +102,8 @@ def grip(s):
         return clip.lever_ob.matrix_world.translation + Vector((bar["grip_x"] * (1 if s == "L" else -1), 0, 0))
     if ONE and s == "R":   # it never moves
         return Vector(clip.hand_goal["R"])
+    if CUP:   # the palm under the plate, from the dumbbell as it stands on this frame (its X is up along the handle)
+        x, y, z = bar["hold"]; return clip.lever_ob.matrix_world @ Vector((z, x if s == "L" else -x, y))
     if not DB:
         return clip.lever_grip(s)
     return clip.hand_obs[s].matrix_world.translation.copy() if s in clip.hand_obs else (rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]).translation
@@ -163,6 +165,8 @@ for f in range(n):
             BG.legs_frame(P, FACES, part, fingers, FOOT, W("foot.L"), foot_turn(), SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L")), FOLDS) if LEGS else \
             BG.bench_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, (W("spine05"), W("neck01")), machine, bar=None if DB else bar, c=c, weights=WM) if BENCH else \
             BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
+        if CUP:   # open hands under a plate: each finger to the whole dumbbell, not to its handle; the thumb lies beside the handle
+            v_ = {k: float(BG.weight(P[i], WM["L"]).min()) for k, i in fingers.items()}; g_["finger_gap"] = max(x for k, x in v_.items() if k[0] != "1"); g_["finger_in"] = -min(v_.values()); g_["plate_body"] = min(g_["plate_body"], min(v_.values()))
         if THRUST:   # hip lifts, face up (26 Dec 2026)
             g_.update(BG.thrust_frame(P, FACES, rest, np.where(code >= 0, top, ""), {"L": SETS["L"]}, J, {**{k + e: W(b + s) for k, b in (("hip", "upperleg01"), ("knee", "lowerleg01"), ("ankle", "foot")) for e, s in (("", ".L"), ("_R", ".R"))}, "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE, spec["check"].get("db") if FREE else bar, c))
             for nm_ in ("shoes", "hair"):
@@ -236,7 +240,9 @@ for f in range(n):
             gl = Vector(BG.arc.grip_line(bar, s)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))
-        if GOB:   # the line across the open hand, as the recipe gives it in the trunk's frame
+        if CUP:
+            x, y, z = bar["cup"]["axis"]; gl = M.to_3x3() @ Vector((z, x if s == "L" else -x, y)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
+        elif GOB:   # the line across the open hand, as the recipe gives it in the trunk's frame
             gl = A.torso_frame(rig).to_3x3() @ Vector(spec["defaults"]["hands"]["L"]["axis"]); gl.x *= 1 if s == "L" else -1; r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         r["elbow_" + s] = deg((E - S).angle(Wr - E)); r["wrist_" + s] = deg(clip._wrist_off_rest(s)); r["fore_" + s] = deg(math.acos(min(1, abs(fo.z))))
         r["side_" + s] = deg((E - S).angle(-A.torso_frame(rig).to_3x3().col[2])); r["twist_" + s] = twist(s); r["ankle_" + s] = [round(v, 4) for v in (W(f"foot.{s}") if not (LEGS or PULL) else W(f"foot.{s}") - ctl[f"foot.{s}"].matrix_world.translation)]   # a leg machine: how far the foot misses its moving place

@@ -22,6 +22,8 @@ def way(a, b, u):
         o["at"] = [c + (m + (n - m) * u) * (x / m * f + y / n * g) for c, x, y in zip(o["pivot"], p, q)]
     else:
         o["at"] = [x + 4 * u * (1 - u) * k for x, k in zip(mix(a["at"], b["at"]), a.get("bow", (0, 0, 0)))]
+    if "tilt" in a:   # one upright dumbbell over both palms (27 Dec 2026): degrees its top end leans forward
+        o["tilt"] = a["tilt"] + (b["tilt"] - a["tilt"]) * u
     if "turn" in a:   # the palm turns on the way (26 Dec 2026, Arnold press): level handle, 0 = palm to the body, 90 = palm in, 180 = palm forward
         o["turn"] = a["turn"] + (b["turn"] - a["turn"]) * u; t = math.radians(o["turn"]); o["handle"] = [math.cos(t), math.sin(t), 0.]
     elif "handle" in a:

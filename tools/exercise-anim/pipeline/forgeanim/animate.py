@@ -145,7 +145,11 @@ class Clip:
             elif p["type"] == "goblet":
                 # one dumbbell that stands upright at the chest, both hands under its top plate (26 Dec 2026, goblet squat); "carry" as a bar on the back,
                 # "tilt" = degrees it leans against the trunk, "hold" = the left palm's place seen from its middle (x out, y back, z up along the handle)
+                # "cup" (27 Dec 2026, overhead extension): no "carry"; the pose leads the LEFT palm ("at", round the elbow) and "tilt" = degrees the top end leans forward in the room;
+                # cup = {"axis", "aim"}: the hand's grip line and direction in the dumbbell's own frame, so hand and dumbbell turn as one piece
                 self.props[name] = P.dumbbell("FA_" + name); self.lever = p; self.lever_ob = self.props[name]
+                if "cup" in p:
+                    self.hand_obs = {"L": self.props[name]}
             elif p["type"] == "ez_bar":
                 # "bar": {"type": "ez_bar", "plates": [0.2]}: hands on the angled grips (props.EZ_GRIPS) (13 Nov 2026)
                 kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("plates", "plate_t", "sleeve")}
@@ -441,6 +445,12 @@ class Clip:
                 self.place_rope(pose, T)
             elif self.lever["type"] == "ez_curl":
                 self.place_ez(pose, T)
+            elif self.lever["type"] == "goblet" and "cup" in self.lever:
+                v = pose["lever"]; g = self.goblet_rot = Matrix.Rotation(math.radians(v.get("tilt", 0)), 3, "X"); at = Vector(v["at"]) - g @ Vector(self.lever["hold"]); at.x = 0.0; back = T.to_3x3().inverted()
+                self.lever_ob.matrix_world = Matrix.Translation(at) @ (g @ Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0)))).to_4x4(); R.update()
+                line, aim = (g @ Vector(self.lever["cup"][k]) for k in ("axis", "aim"))
+                for s in R.SIDES:
+                    pose["hands"][s] = {**pose["hands"][s], "axis": list(back @ Vector((line.x * (1 if s == "L" else -1), line.y, line.z))), "aim": list(aim)}
             elif self.lever["type"] == "goblet":   # the handle (the prop's X) stands up
                 self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])) @ (self.goblet_rot @ Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0)))).to_4x4(); R.update()
             elif "at" in pose["lever"]:
