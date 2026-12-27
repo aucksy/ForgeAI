@@ -4,6 +4,16 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 27 Dec 2026 (00:00 to 05:45 IST): pictures, films and the 0.88.0 join, Mobile Apps chat
+- No landing went red because of this chat, and nothing was released here. All red runs were on test branches. The cloud minutes of a public repo cost no money, but we have only 40 machines at one time.
+- PROCESS, the biggest one, about 7,000 machine minutes on 4 runs: each push to a lab/ branch starts a whole try-out round by itself, about 26 Android phones and the iPhones. I pushed only for pictures and films. The rounds were 51992119680 (2,774 minutes), 52006990584 (3,510), 52014283281 (730) and 52019570854 (16). I stopped all four. At about 04:00 two of them held all 40 machines, and the landing robot and the tests of the Watch chat waited for them.
+- CLOUD, 71 min of a Mac: the iPhone pictures of check-in by location (52007373354) are red at the last of four groups. The cloud iPhone gave no place in 10 seconds (TF-472). 16 of 17 pictures are good.
+- Faulty tests: the runs 51992655658 (TF-467, 29 min; its iPhone twin 51992671312 had the same line and was stopped) and 52014825839 (TF-474, 2 min). They are in time-lost-to-faulty-tests.md.
+- PROCESS, 3 to 6 min each: four quick checks went red on paper or lint points, no phone started. 51993093437 and 52018720790: no card file. 52009954989: two buttons without a test name and three workflow rules. 52014579668: a day written by hand in a new test. Type check and app tests were green in the last three.
+- PROCESS, small: the old film was refused two times at the push, because a new test name was first missing and then used by no test. I read only the end of the log and did not see the error line.
+- No real app bug came out of these red runs.
+- Stops next time: (1) my push script for lab/ stops the automatic round right after the push (2 of 2 since then); the question if the workflow must change is on the main manager's weekly list; (2) the card file is written before the first quick check, and the card check runs with --base; (3) the log of a refused push is searched for "::error", not read from the end.
+
 ## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
 - WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
 - WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
