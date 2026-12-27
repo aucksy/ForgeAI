@@ -209,6 +209,7 @@ SQUATS = {"goblet": dict(trunk=(-.006, .004), foot=(-.20, -.04), wrist=65, hip=(
 # the same with the bar on the BACK (26 Dec 2026), held as in the approved back squat; back = True. press = arm against the trunk (m): the arms are those of the back squat, which itself measures -.0166 (see the bar lunges)
 # sumo: wide stance, toes far out, trunk more upright. box: he sits back to a box: shin = lower leg off upright at the bottom (deg), seat = shorts against the top of the box at the bottom (m)
 SQUATS["sumo"] = dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(-.02, .06), lean=(10, 34), back=True, press=-.020, turn=(35, 42), wide=.60)
+SQUATS["smith_squat"] = dict(trunk=(-.006, .002), foot=(.04, .10), wrist=42, hip=(.01, .06), lean=(10, 36), back=True, press=-.020)   # 27 Dec 2026: the feet stand a little in front of the bar
 SQUATS["box"] = dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(-.05, .04), lean=(30, 50), back=True, press=-.020, shin=18, seat=(-.004, .003))
 
 
