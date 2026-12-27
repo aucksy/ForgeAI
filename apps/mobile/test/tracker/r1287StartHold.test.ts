@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { START_HOLD_MAX_MS, START_OPENS_MS, holdsStart } from '@/tracker/lib/startHold';
+import { START_DRAWN_MS, START_HOLD_MAX_MS, START_OPENS_MS, holdsStart } from '@/tracker/lib/startHold';
 import { onWorkoutPageCovers, workoutPageCoveredAt, workoutPageCovers } from '@/tracker/services/workoutStart';
 
 const tab = readFileSync(join(__dirname, '../../src/app/(tabs)/workout.tsx'), 'utf8').replace(/\r\n/g, '\n');
@@ -19,9 +19,11 @@ describe('the tab after a tap on Start', () => {
     for (const ms of [0, 500, 2000, START_HOLD_MAX_MS - 1]) expect(hold({ now: at + ms })).toBe(true);
   });
   // Films of 27 Dec 2026 (run 52094677450): the page was drawn 1.3 seconds after the tab lost the focus, the tab turned at 1.0.
-  it('turns only when the page covers it, however long the page takes', () => {
+  // Films of run 52106487268: at the end of the page change a slow phone had not drawn the workout page yet.
+  it('turns only when the page covers it and had time to be drawn, however long the page takes', () => {
     expect(hold({ blurredAt: at + 1000, now: at + 4000 })).toBe(true);
-    expect(hold({ blurredAt: at + 1000, coveredAt: at + 2300, now: at + 2300 })).toBe(false);
+    expect(hold({ blurredAt: at + 1000, coveredAt: at + 2300, now: at + 2300 + START_DRAWN_MS - 1 })).toBe(true);
+    expect(hold({ blurredAt: at + 1000, coveredAt: at + 2300, now: at + 2300 + START_DRAWN_MS })).toBe(false);
   });
   it('a page that covered the tab for the workout before does not count', () => {
     expect(hold({ blurredAt: at + 1000, coveredAt: at - 60_000, now: at + 1500 })).toBe(true);
