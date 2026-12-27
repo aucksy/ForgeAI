@@ -16,8 +16,15 @@ const p = vi.hoisted(() => ({
 }));
 const store = vi.hoisted(() => (s: () => object) => ({ getState: s, subscribe: () => () => undefined }));
 
-vi.mock('react-native', () => ({ AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) }, Linking: {} }));
-vi.mock('expo-location', () => ({ getForegroundPermissionsAsync: async () => p.permission, hasServicesEnabledAsync: async () => p.services }));
+/** react-native and expo-location are ONE stand-in file here (vitest.config.ts): one part carries the calls of both. */
+const phonePart = vi.hoisted(() => () => ({
+  AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) },
+  Linking: {},
+  getForegroundPermissionsAsync: async () => p.permission,
+  hasServicesEnabledAsync: async () => p.services,
+}));
+vi.mock('react-native', () => phonePart());
+vi.mock('expo-location', () => phonePart());
 vi.mock('@/db', () => ({
   getMeta: async (k: string) => {
     if (p.broken) throw new Error('disk');

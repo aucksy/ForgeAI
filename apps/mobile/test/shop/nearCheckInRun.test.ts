@@ -738,7 +738,10 @@ describe('no internet, and other answers', () => {
   it('the internet comes back while the app is in front', async () => {
     h.p.answers = [failed('timeout'), ok({ alreadyIn: true })];
     await save(await start());
+    // The internet part of the phone loads by itself after the start: on a busy machine that takes longer than one pass.
+    for (let i = 0; i < 100 && h.p.netSubs.size === 0; i++) await settle();
     for (const f of [...h.p.netSubs]) (f as unknown as (x: object) => void)({ isInternetReachable: true });
+    for (let i = 0; i < 100 && h.p.sends.length < 2; i++) await settle();
     await pass(0);
     expect(h.p.sends).toHaveLength(2);
     expect(line()).toBe('saved');
@@ -1042,16 +1045,16 @@ describe('the QR offer after a save (3.14, D8)', () => {
   };
 
   it.each([
-    ['the phone could not tell', () => void (h.p.here = phoneAt(FAR, null)), 'not-found'],
-    ['far from the gym', () => void (h.p.here = phoneAt(FAR)), 'far'],
-    ['at the gym', () => undefined, null],
-    ['the phone says no', () => void (h.p.permission = NO), 'refused'],
-    ['a rough place only', () => void (h.p.permission = { granted: true, android: { accuracy: 'coarse' } }), 'rough'],
-    ['location is off', () => void (h.p.services = false), 'location-off'],
-    ['the sheet did not come yet', () => h.p.meta.set('near_ask', ''), 'not-asked'],
-    ['another person signed in', () => signIn('acc-2'), null],
-    ['under 18', () => void (h.p.under18 = true), null],
-    ['the gym has no spot', () => void (h.p.spots = { ok: true, data: [] }), null],
+    ['the phone could not tell', (): void => void (h.p.here = phoneAt(FAR, null)), 'not-found'],
+    ['far from the gym', (): void => void (h.p.here = phoneAt(FAR)), 'far'],
+    ['at the gym', (): void => undefined, null],
+    ['the phone says no', (): void => void (h.p.permission = NO), 'refused'],
+    ['a rough place only', (): void => void (h.p.permission = { granted: true, android: { accuracy: 'coarse' } }), 'rough'],
+    ['location is off', (): void => void (h.p.services = false), 'location-off'],
+    ['the sheet did not come yet', (): void => void h.p.meta.set('near_ask', ''), 'not-asked'],
+    ['another person signed in', (): void => void signIn('acc-2'), null],
+    ['under 18', (): void => void (h.p.under18 = true), null],
+    ['the gym has no spot', (): void => void (h.p.spots = { ok: true, data: [] }), null],
   ] as const)('%s', async (_name, change, want) => {
     h.p.meta.delete('near_spots');
     change();
@@ -1162,9 +1165,9 @@ describe('the QR offer after a save (3.14, D8)', () => {
     }
   });
   it.each([
-    ['not-found', () => void (h.p.here = phoneAt(FAR, null))],
-    ['far', () => void (h.p.here = phoneAt(FAR))],
-    ['not-asked', () => h.p.meta.set('near_ask', '')],
+    ['not-found', (): void => void (h.p.here = phoneAt(FAR, null))],
+    ['far', (): void => void (h.p.here = phoneAt(FAR))],
+    ['not-asked', (): void => void h.p.meta.set('near_ask', '')],
   ] as const)('the app comes back: "%s" stays, the settings are not its reason', async (want, change) => {
     change();
     await appStarts();

@@ -32,6 +32,8 @@ vi.mock('@/shop/findGymApi', () => ({
   checkStatus: async () => srv.status,
   askWhoIsSignedIn: () => undefined,
 }));
+// The waiting card can also read the join's own check; Settings does not use that part.
+vi.mock('@/onboarding/gymFirstApi', async () => ({ useGymFirst: await (await import('../helpers/draw')).storePart({ step: 'form', start: null, error: null, openedAt: null }) }));
 vi.mock('@/store/accountStore', async () => ({
   useAccount: await (await import('../helpers/draw')).storePart({
     busy: false,

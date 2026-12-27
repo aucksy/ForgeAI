@@ -198,7 +198,8 @@ export type NearWay = 'save' | 'scan';
 /** Why the page offers the QR scan. 'allowed' = the member has just allowed the location there. */
 export type OfferKind = 'not-asked' | 'location-off' | 'refused' | 'rough' | 'not-found' | 'far' | 'allowed';
 
-export interface OfferState extends AskState {
+/** After the save: no workout is part of it. */
+export interface OfferState extends Omit<AskState, 'workout'> {
   /** The India day on which an offer was on the screen. */
   saidDay: string | null;
 }

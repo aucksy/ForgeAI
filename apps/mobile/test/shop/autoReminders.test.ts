@@ -356,7 +356,7 @@ describe('the workout offer and personal training', () => {
     for (const way of ['save', 'scan'] as const) expect(words(way, false)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
     // One time only, also when the gym sets its spot between two runs.
     const first = planGymReminders(input({ settings: on, offer: offer({ counted: 8 }) }));
-    expect(planGymReminders(input({ settings: on, near: true, now: new Date(2026, 9, 24, 8), offer: offer({ counted: 8 }), sent: first.sent })).reminders).toEqual([]);
+    expect(planGymReminders(input({ settings: on, near: 'save', now: new Date(2026, 9, 24, 8), offer: offer({ counted: 8 }), sent: first.sent })).reminders).toEqual([]);
   });
   it('personal training running low (off by default): once per pack (review SHOULD 2)', () => {
     const pt = plan({ current: { planName: 'PT 12', startsOn: '2026-09-01', endsOn: '2027-02-28', ptSessions: 12, ptUsed: 10, trainer: 'Ravi' } });
