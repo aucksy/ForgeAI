@@ -34,12 +34,13 @@ import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
 import { apiPayMine, apiRenewInfo } from './memberPayApi';
-import { keepMembership, readKeptMembership } from './membershipKept';
+import { keepMembership, keepPlanRoom, readKeptMembership } from './membershipKept';
 import { AGE_LINE_MS, MEMBERSHIP_WAIT_HEIGHT, ageRoom, membershipPanels, membershipPlace } from './membershipPlace';
 import { membershipShown } from './membershipShown';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
+import { PlanRoom } from './PlanRoom';
 import { useGymLook, useGymPageShown, useReportReady } from './gymSectionReady';
 import { isNoPlanYet } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
@@ -118,7 +119,10 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [answered, setAnswered] = useState(false);
   // R-1287: the page opens with "Renew my plan" and a fee in this card: with a kept plan they are asked at once, and the
   // picture waits for them (gymEarly.ts). Reported before 'membership', so the page never opens between the two.
+  // With the place of the plan's buttons known (`planRoom`, from the visit before) nothing moves when they come, so the
+  // page does not wait.
   const [moneyAsked, setMoneyAsked] = useState(false);
+  const [planRoom, setPlanRoom] = useState(0);
   useReportReady('money', !moneyAsked);
   useReportReady('membership', answered);
   // R-1287: a visit without a new focus (back from Leaderboard, a tap on a push of the gym) reads again, like a pull.
@@ -143,6 +147,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     setShown(null);
     setOtherOpen(false);
     setAskNote(null);
+    setPlanRoom(0);
     lineRoom.current = null;
   }
 
@@ -164,6 +169,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       const mine = latest.current.next();
       const stillMine = beginGymJob(link.memberKey); // R-1132: the answer is kept only for this phone, account and gym
+      roomMine.current = stillMine;
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
@@ -172,7 +178,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           if (first) {
             setAnswered(true); // R-1287: the page opens from the phone's copy; a later visit waits for the gym
             if (keptOk.answer.ok) {
-              setMoneyAsked(true);
+              if (keptOk.planRoom > 0 && !keptOk.answer.pass) setPlanRoom(keptOk.planRoom);
+              else setMoneyAsked(true);
               askMoneyEarly(link.memberKey, !!keptOk.answer.pass);
             }
           }
@@ -189,6 +196,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         clearTimeout(slow);
         setNoAnswer(noSignal ? 'offline' : null);
+        if (noSignal) setPlanRoom(0); // no buttons in this visit: their place goes
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
           void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
@@ -305,6 +313,11 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const otherNumber = (): void => {
     tryAnotherNumber();
     router.push('/verify-gym?from=gym' as never);
+  };
+
+  const roomMine = useRef<ReturnType<typeof beginGymJob> | null>(null);
+  const keepRoom = (height: number): void => {
+    if (roomMine.current) void keepPlanRoom(link.memberId, height, roomMine.current);
   };
 
   const pageShown = useGymPageShown();
@@ -427,7 +440,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
-      {shown.answer.ok && panels.plan ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {shown.answer.ok && panels.plan ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} room={planRoom} onHeight={keepRoom} /> : null}
+      {/* R-1287: until the gym answers, a grey place as high as the buttons of the visit before. */}
+      {shownKind === 'kept' && shown.answer.ok && planRoom > 0 ? <PlanRoom height={planRoom} /> : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>

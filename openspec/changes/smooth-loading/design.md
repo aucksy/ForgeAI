@@ -298,7 +298,7 @@ With nothing kept, each waits for its answer or the limit.
 - **Nothing kept and the gym has not answered when the gate opens:** a grey card stands in its place (`Skeleton`, 100 % wide, 176 high, `radius.lg`, `marginBottom: space.md`, test id `membership-wait`). For that visit the wrapper keeps `minHeight: 176`, so a shorter real card does not pull "Check in" up. When the read fails with nothing kept, the place goes, as today.
 - **The age line "No internet. As of …":** today it shows on each visit until the gym answers, also with internet. Now its place is kept empty (one caption line high, not read aloud) while the kept answer is on screen, for the whole visit. The words come into that place when the read fails for lack of internet or after `AGE_LINE_MS`; they go when the gym answers.
 - **`GymReportPanel`** uses `useGateHeld` on "has something to show": a late one shows at the next visit, after a pull, or at once after a tap on a gym notification.
-- **`PlanRequestPanel` ("Pause my plan", "Renew my plan", a request) and `MembershipPayPanel` (a fee) never wait** (changed on 26 Dec 2026: they are money, and often the reason why the member opens the tab). New `useMoneyPlace(has): 'card' | 'below' | 'none'` in `gymHeld.ts`. In time: in the membership card, as today. Late, also after a tap on a gym notification: at once, in a card "My membership" right under "Check in" (new `src/shop/gymLate.tsx`: `GymLate` and `GymLateMoney`, test id `gym-late-money`), the plan before the fee. The next visit's picture puts them back into the membership card. The part itself stays in its place in the tree, so what it knows and an open sheet are kept. A place kept from the last known state was not taken: a first fee has no last state, and a kept place would stand empty for a member who has paid.
+- **`PlanRequestPanel` ("Pause my plan", "Renew my plan", a request) and `MembershipPayPanel` (a fee) never wait** (changed on 26 Dec 2026: they are money, and often the reason why the member opens the tab). New `useMoneyPlace(has): 'card' | 'below' | 'none'` in `gymHeld.ts`. In time: in the membership card, as today. Late, also after a tap on a gym notification: at once, in a card with no title right under "Check in" (new `src/shop/gymLate.tsx`: `GymLate` and `GymLateMoney`, test id `gym-late-money`), the plan before the fee. The next visit's picture puts them back into the membership card. The part itself stays in its place in the tree, so what it knows and an open sheet are kept. The plan's buttons have a kept place from the second visit on (15.6); a fee has none: a first fee has no last state, and a kept place would stand empty for a member who has paid.
 
 ## 7. Measuring (F0)
 
@@ -485,6 +485,12 @@ New `src/lib/useOnePicture.ts` (`onePicture({ known, sinceMs })`, pure, and its 
 
 ### 15.4 The grey shapes could not be seen on the light look
 `Skeleton.tsx` drew a white plate of 5.5 % on a cream page. On the light look it is now a dark plate of 7 %. The dark look does not change.
+
+### 15.6 Gym tab: the plan's buttons keep their place (film of 27 Dec 2026, run 52053927789)
+Seen in the film: the page waited 0.9 s for the gym, then a second card "My membership" with "Pause my plan" came under "Check in" and pushed "Message your gym" down, and the text of that row changed while it was on screen.
+- `membershipKept.ts`: the kept answer also holds `planRoom`, how high the buttons stood (`keepPlanRoom`; 0 = none). No new saved name: it goes with the kept answer. The two writers run one after the other.
+- `MembershipCard.tsx`: with a known `planRoom` the page does not wait for the money parts. A grey place of that height (`PlanRoom.tsx`, test id `membership-plan-wait`) stands in the card until the gym answers, and the buttons come into it. Without internet the place goes. With no known place (the first visit after a join) 15.1 stays as it is.
+- `gymHeld.ts`: `useMoneyPlace(has, room)` gives 'card' when there is a place; new `useGateValue`: `GymTalkRow.tsx` keeps its words for the visit.
 
 ### 15.5 The count sees a swap
 `qa/tools/steady.py` prints "swapped % of the page" for each case, and names each film above 3 %: a person must look at it. It is a hint, not a limit: a soft page change can be above it too.

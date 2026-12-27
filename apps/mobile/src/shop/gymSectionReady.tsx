@@ -23,7 +23,7 @@ import { color, space, type } from '@/theme/tokens';
 import { GymReadyContext, useGateHeld, type GymReadyApi } from './gymHeld';
 import { GYM_READY_WORDS, gymGate, lateStore, onGymTap, takeGymTap, type GymGate, type GymGateState, type GymPartKey, type GymReadyKey } from './gymReady';
 
-export { useGateHeld, useGymLook, useGymPageShown, useMoneyPlace } from './gymHeld';
+export { useGateHeld, useGateValue, useGymLook, useGymPageShown, useMoneyPlace } from './gymHeld';
 
 interface GateProps {
   gymCode: string;

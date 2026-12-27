@@ -42,6 +42,7 @@ import {
 import { qaPlanRequestsAnswer } from './membershipQa';
 import { takeEarly } from './gymEarly';
 import { GymLate } from './gymLate';
+import { PlanRoom } from './PlanRoom';
 import { useGymLook, useMoneyPlace, useReportReady } from './gymSectionReady';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
@@ -66,7 +67,23 @@ function NamedRow({ testID, ...rest }: ComponentProps<typeof SheetRow> & { testI
   );
 }
 
-export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
+/**
+ * `room` (R-1287): how high the card keeps a place for the buttons until the gym has answered (0 = no place).
+ * `onHeight`: how high they stand, for the next visit; 0 = there are none.
+ */
+export function PlanRequestPanel({
+  link,
+  hasCurrentPlan,
+  noPlanYet = false,
+  room = 0,
+  onHeight,
+}: {
+  link: GymLink;
+  hasCurrentPlan: boolean;
+  noPlanYet?: boolean;
+  room?: number;
+  onHeight?: (height: number) => void;
+}) {
   const renew = renewWords(noPlanYet);
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
@@ -155,9 +172,19 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
 
   // R-1287: "Renew my plan" shows as soon as the gym answers; when the page was already drawn it stands under "Check in".
   const shows = answer?.ok === true && planPanelShows(answer, planRequestButtons(answer, hasCurrentPlan));
-  const place = useMoneyPlace(shows);
+  const place = useMoneyPlace(shows, room > 0);
+  const answeredOnce = useRef(false);
+  if (answered) answeredOnce.current = true;
+  // The gym answered, and there is no button: the next visit keeps no place. A failed read says nothing.
+  const none = answered && answer != null && !shows;
+  const tell = useRef(onHeight);
+  tell.current = onHeight;
+  useEffect(() => {
+    if (none) tell.current?.(0);
+  }, [none]);
 
-  if (!answer || !answer.ok) return null;
+  if (!answer) return room > 0 && !answeredOnce.current ? <PlanRoom height={room} /> : null;
+  if (!answer.ok) return null;
   const today = answer.day;
   const buttons = planRequestButtons(answer, hasCurrentPlan);
 
@@ -315,7 +342,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const pauseHint = from && to ? null : from ? W.pickEnd : W.pickStart;
 
   const body = (
-    <View style={{ gap: space.sm, marginTop: space.sm }}>
+    <View style={{ gap: space.sm, marginTop: space.sm }} onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
       {decided.map((r) => (
         <Text key={r.id} style={{ ...small, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>
           {requestLine(r, today)}

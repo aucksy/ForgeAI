@@ -49,15 +49,22 @@ export function useGateHeld(has: boolean, now = false): boolean {
   return has && held;
 }
 
+/** R-1287: what a card says stays as the page was drawn; a change waits for the next visit. */
+export function useGateValue<T>(value: T, now = false): T {
+  const gate = useContext(GymReadyContext);
+  return useHeldValue(value, { open: gate?.open ?? false, now: now || (gate?.now ?? true) });
+}
+
 /**
  * R-1287: where a part about money stands. It shows as soon as it has something: 'card' = in the membership card, when it
- * was there in time; 'below' = under "Check in", when it came after the page was drawn (also after a tap on a push).
+ * was there in time, or when the card kept its place (`room`); 'below' = under "Check in", when it came after the page
+ * was drawn (also after a tap on a push).
  */
-export function useMoneyPlace(has: boolean): 'card' | 'below' | 'none' {
+export function useMoneyPlace(has: boolean, room = false): 'card' | 'below' | 'none' {
   const gate = useContext(GymReadyContext);
   // After a tap on a push the picture counts as drawn from its first moment: "Check in" stays there too.
   const drawn = gate != null && (gate.open || (gate.ready && gate.now));
   const inCard = useHeldValue(has, { open: drawn, now: !has || (gate?.away ?? true) });
   if (!has) return 'none';
-  return inCard ? 'card' : 'below';
+  return inCard || room ? 'card' : 'below';
 }

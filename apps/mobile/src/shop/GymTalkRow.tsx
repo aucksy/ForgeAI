@@ -24,7 +24,7 @@ import { MSG_WORDS, messageSides, messagesRowSub, messagesUnread } from './gymMe
 import { TALK_WORDS } from './gymTalk';
 import { refreshTalkUnread, talkUnreadFor, useGymTalk } from './gymTalkSync';
 import type { GymLink } from './types';
-import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
+import { useGateHeld, useGateValue, useGymLook, useReportReady } from './gymSectionReady';
 
 export const TALK_DOT = 18;
 
@@ -109,9 +109,11 @@ export function GymTalkRow({ link, refreshKey }: { link: GymLink; refreshKey: nu
   const sides = messageSides(!!mode, ask?.open === true);
   // R-1287: a row that comes after the page is shown waits for the next visit.
   const held = useGateHeld(sides.length > 0);
+  // The trainer side can answer later than the gym side: the row's words do not change while the member looks.
+  const said = useGateValue(sides, sides.length === 0);
   if (sides.length === 0 || !held) return null;
   const unread = messagesUnread(talkUnread, askUnread);
-  const sub = messagesRowSub(sides, unread, ask?.waiting === true);
+  const sub = messagesRowSub(said.length > 0 ? said : sides, unread, ask?.waiting === true);
   return (
     <View style={{ marginTop: space.md }}>
       <LinkRow

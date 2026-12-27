@@ -216,9 +216,14 @@ The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh 
 - **THEN** a grey card holds the place of the membership above "Check in", and the membership comes into that place
 
 #### Scenario: A fee or "Renew my plan" comes late
-- **WHEN** a member opens the Gym tab on slow internet and the fee or "Renew my plan" arrives after 3 seconds
+- **WHEN** a member opens the Gym tab on slow internet, and a fee, or "Renew my plan" for the first time on this phone, arrives after 3 seconds
 - **THEN** the member sees it on this visit, right under "Check in", and "Check in" does not move
 - **AND** at the next visit it stands in the membership card
+
+#### Scenario: The plan's buttons were there at the visit before
+- **WHEN** a member whose card showed "Pause my plan" or "Renew my plan" at the visit before opens the Gym tab
+- **THEN** the page opens at once, a grey place of the same height stands in the membership card, and the buttons come into it when the gym answers; "Check in" and "Message your gym" do not move, and "Message your gym" does not change its words
+- **AND** without internet the grey place goes
 
 #### Scenario: "Renew my plan" on a good line
 - **WHEN** a member with a kept plan opens the Gym tab for the first time after the app started, and the gym answers within 1.5 seconds

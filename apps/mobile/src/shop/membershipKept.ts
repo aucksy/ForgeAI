@@ -8,18 +8,53 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GymJobStopped } from './gymJobStopped';
 import { MEMBERSHIP_STORAGE_KEY, membershipFromRow, membershipToRow, type MembershipAnswer } from './membership';
 
-export async function readKeptMembership(memberId: string): Promise<{ answer: MembershipAnswer; at: number } | null> {
+let turn: Promise<unknown> = Promise.resolve();
+/** The two writers below read the kept answer first: one after the other, so neither puts an older one back. */
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = turn.then(job);
+  turn = mine.catch(() => undefined); // the caller of `mine` says what went wrong
+  return mine;
+}
+
+/** `planRoom` (R-1287): how high "Pause my plan" and "Renew my plan" stood in the card; 0 = nothing known. */
+export async function readKeptMembership(memberId: string): Promise<{ answer: MembershipAnswer; at: number; planRoom: number } | null> {
   try {
     const raw = await AsyncStorage.getItem(MEMBERSHIP_STORAGE_KEY);
     const v: unknown = raw ? JSON.parse(raw) : null;
     if (!v || typeof v !== 'object') return null;
-    const o = v as { memberId?: unknown; answer?: unknown; at?: unknown };
+    const o = v as { memberId?: unknown; answer?: unknown; at?: unknown; planRoom?: unknown };
     if (o.memberId !== memberId || typeof o.at !== 'number') return null;
     const answer = membershipFromRow(o.answer);
-    return answer ? { answer, at: o.at } : null;
+    return answer ? { answer, at: o.at, planRoom: roomFrom(o.planRoom) } : null;
   } catch (e) {
     console.warn('[ForgeErr] membership: reading the kept answer', e);
     return null;
+  }
+}
+
+/** A height that a card can have; anything else counts as unknown. PURE. */
+export function roomFrom(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 600 ? Math.round(v) : 0;
+}
+
+/**
+ * R-1287: the plan's buttons stood this high, so the next visit keeps their place from its first picture and nothing in
+ * the card or under it moves when the gym answers. It lives in the kept answer: it goes with it.
+ */
+export async function keepPlanRoom(memberId: string, height: number, stillMine?: () => Promise<void>): Promise<void> {
+  try {
+    await inTurn(async () => {
+      const raw = await AsyncStorage.getItem(MEMBERSHIP_STORAGE_KEY);
+      const v: unknown = raw ? JSON.parse(raw) : null;
+      if (!v || typeof v !== 'object' || (v as { memberId?: unknown }).memberId !== memberId) return;
+      const planRoom = roomFrom(height);
+      if (roomFrom((v as { planRoom?: unknown }).planRoom) === planRoom) return;
+      await stillMine?.();
+      await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ ...v, planRoom }));
+    });
+  } catch (e) {
+    if (e instanceof GymJobStopped) return; // not a fault: another gym or account is there now
+    console.warn('[ForgeErr] membership: keeping the place of the buttons', e);
   }
 }
 
@@ -40,12 +75,15 @@ export function deskAddedHer(before: MembershipAnswer | null | undefined, now: M
  */
 export async function keepMembership(memberId: string, answer: MembershipAnswer, opts?: { quiet?: boolean; stillMine?: () => Promise<void> }): Promise<void> {
   try {
-    const before = opts?.quiet ? null : await readKeptMembership(memberId);
     // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
     // (waiting, declined, the desk), so the offline card says what the online one said.
     const raw = membershipToRow(answer);
-    await opts?.stillMine?.();
-    await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now() }));
+    const before = await inTurn(async () => {
+      const kept = await readKeptMembership(memberId);
+      await opts?.stillMine?.();
+      await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now(), ...(kept?.planRoom ? { planRoom: kept.planRoom } : null) }));
+      return opts?.quiet ? null : kept;
+    });
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');
     // The card's module brings most of the app with it: only when there is a card to show, and before the last look.
