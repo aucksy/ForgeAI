@@ -54,6 +54,8 @@ enum WatchWords {
   static let arrow = " ›"
   /// Only spoken: on the page the heart says it.
   static let bpm = "bpm"
+  /// Only spoken, for a grey number: it is not live. The words of the Wear OS watch.
+  static func lastReading(_ bpm: Int) -> String { "last reading \(bpm) beats per minute" }
   static let steps = "steps"
   static let previousTitle = "Previous workout"
   static let nextSet = "Next set"

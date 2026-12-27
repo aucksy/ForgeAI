@@ -200,6 +200,9 @@ final class WatchEngine: @unchecked Sendable {
     locked { restAsk = nil }
   }
 
+  /// The workouts whose end the phone must tell (`RunBook.asks`). They go with each message until the list changes.
+  func setAsks(_ ids: [Int64]) {}
+
   /// At start, when the session is active, and when the phone becomes reachable.
   func connected() {
     locked { send() }
@@ -325,6 +328,9 @@ final class PhoneEngine: @unchecked Sendable {
   var restAsk: RestAsk? {
     locked { newestAsk }
   }
+
+  /// The workouts whose end the watch still asks for, from its newest message. The app answers in `fates`.
+  var asks: [Int64] { [] }
 
   /// The sets the app's rules must still settle.
   var waitingSets: [WatchSet] {

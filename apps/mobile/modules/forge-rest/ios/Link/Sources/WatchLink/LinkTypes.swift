@@ -36,10 +36,12 @@ struct PhoneState: Codable, Equatable, Sendable {
   /// No rest runs, and this is the start of the newest rest that the phone knows is over, ms. "No rest" without it is
   /// no proof: the iPhone app may have just started.
   var restOver: Int64?
+  /// How the workout that closed newest and the ones in the watch's `asks` ended, at most 5; nil = nothing to say.
+  var fates: [LinkFate]?
   var answers: [SetAnswer]
 
   enum CodingKeys: String, CodingKey {
-    case v, link, seq, at, settings, lock, workout, ended, rest, restHeard, restOver, answers
+    case v, link, seq, at, settings, lock, workout, ended, rest, restHeard, restOver, fates, answers
   }
 }
 
@@ -58,6 +60,7 @@ extension PhoneState {
     rest = try box.decodeIfPresent(RestState.self, forKey: .rest)
     restHeard = box.maybe(.restHeard)
     restOver = box.maybe(.restOver)
+    fates = box.maybeList(.fates)
     answers = box.list(.answers)
   }
 
@@ -274,14 +277,39 @@ extension LinkEnded {
   }
 }
 
+/// How a workout ended, as the phone's database says it (plan apple-watch-health-and-testflight, design.md 2.5). Apple
+/// Health gets a workout only after "saved".
+struct LinkFate: Codable, Equatable, Sendable {
+  var id: Int64
+  /// "saved" or "discarded".
+  var how: String
+  /// Only with "saved": the start and the time trained, together, ms.
+  var endedAt: Int64?
+
+  enum CodingKeys: String, CodingKey {
+    case id, how, endedAt
+  }
+}
+
+extension LinkFate {
+  init(from decoder: any Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    id = try box.decode(Int64.self, forKey: .id)
+    how = box.value(.how, or: "")
+    endedAt = box.maybe(.endedAt)
+  }
+}
+
 struct RestState: Codable, Equatable, Sendable {
   var startedAt: Int64
   var endsAt: Int64
   /// The name of what comes after the rest.
   var next: String
+  /// When the iPhone's alert "Rest is over" will show; nil = it will not, or an older phone app.
+  var alertAt: Int64?
 
   enum CodingKeys: String, CodingKey {
-    case startedAt, endsAt, next
+    case startedAt, endsAt, next, alertAt
   }
 }
 
@@ -291,6 +319,7 @@ extension RestState {
     startedAt = try box.decode(Int64.self, forKey: .startedAt)
     endsAt = try box.decode(Int64.self, forKey: .endsAt)
     next = box.value(.next, or: "")
+    alertAt = box.maybe(.alertAt)
   }
 }
 
@@ -364,9 +393,11 @@ struct WatchState: Codable, Equatable, Sendable {
   var more: Int
   /// The newest −15s, +15s or end of a rest that the phone has not heard yet. An older phone app ignores it.
   var restAsk: RestAsk?
+  /// The workouts whose end the watch must still hear, at most 5; nil = none.
+  var asks: [Int64]?
 
   enum CodingKeys: String, CodingKey {
-    case v, watch, seq, app, sets, more, restAsk
+    case v, watch, seq, app, sets, more, restAsk, asks
   }
 }
 
@@ -380,6 +411,7 @@ extension WatchState {
     sets = box.list(.sets)
     more = box.value(.more, or: 0)
     restAsk = box.maybe(.restAsk)
+    asks = box.maybeList(.asks)
   }
 }
 
@@ -492,8 +524,13 @@ extension KeyedDecodingContainer {
 
   /// The list without the items that cannot be read.
   fileprivate func list<T: Decodable>(_ key: Key) -> [T] {
-    let items: [OneOrNothing<T>] = value(key, or: [])
-    return items.compactMap { $0.item }
+    maybeList(key) ?? []
+  }
+
+  /// The same, but nil when there is no list.
+  fileprivate func maybeList<T: Decodable>(_ key: Key) -> [T]? {
+    let items: [OneOrNothing<T>]? = maybe(key)
+    return items?.compactMap { $0.item }
   }
 }
 

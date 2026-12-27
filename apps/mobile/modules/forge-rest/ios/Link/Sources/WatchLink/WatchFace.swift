@@ -5,7 +5,8 @@ import Foundation
 //
 // Times are ms in Int64, as in LinkTypes.swift.
 
-enum Heart: Equatable, Sendable { case bpm(Int), reading, checkStrap }
+/// `held` = the newest number is 7 to 10 seconds old, so it is grey.
+enum Heart: Equatable, Sendable { case bpm(Int), held(Int), reading, checkStrap }
 
 enum Box: Equatable, Sendable { case none, weight, reps }
 

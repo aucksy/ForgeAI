@@ -25,6 +25,11 @@ final class WatchPages {
     didSet { silent.near(phoneNear, now: clock.now()) }
   }
 
+  /// What Apple's session gives now. The watch app sets it; it is in no file and in no message.
+  var heartNow = HeartNow()
+  /// The steps of the day; nil = none. The same.
+  var stepsNow: StepsNow?
+
   private let engine: WatchEngine
   private let storage: any LinkStorage
   private let clock: any LinkClock
@@ -302,6 +307,18 @@ final class WatchPages {
     moments += [rest.endsAt, rest.endsAt + Self.overMs].filter { $0 > now }
     return moments
   }
+
+  // MARK: - The buzz at the end of a rest
+
+  /// The moment at which the rest asks for its buzz; nil = no rest, or it had it. The watch app sleeps until then.
+  func buzzAt(now: Int64) -> Int64? { nil }
+
+  /// Who buzzes now? One answer for each rest; nil = no rest ran out just now, or it had its answer. The caller plays the
+  /// buzz for `.watch` and `.tryWatch`.
+  func buzz(place: WatchPlace, session: Bool, now: Int64) -> Buzzer? { nil }
+
+  /// The iPhone's alert came while MettleUp is in front: true = show nothing (`BuzzRules.hides`).
+  func hides(_ alert: RestAlert, place: WatchPlace, session: Bool, now: Int64) -> Bool { false }
 
   // MARK: - The taps and the crown
 

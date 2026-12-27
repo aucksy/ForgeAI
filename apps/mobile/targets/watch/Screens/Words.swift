@@ -436,7 +436,15 @@ struct TopHeart: View {
     .frame(height: row)
     .offset(x: screen.c(Self.side), y: screen.clockMiddle - row / 2)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: reads ? "\(words.text) \(WatchWords.bpm)" : words.text))
+    .accessibilityLabel(Text(verbatim: spoken))
+  }
+
+  private var spoken: String {
+    switch heart {
+    case .bpm(let beats): return "\(beats) \(WatchWords.bpm)"
+    case .held(let beats): return WatchWords.lastReading(beats)
+    case .reading, .checkStrap: return words.text
+    }
   }
 
   private var reads: Bool {
@@ -451,13 +459,17 @@ struct TopHeart: View {
 
   private var words: Words {
     switch heart {
-    case .bpm(let beats):
-      return Words(
-        "heart", "\(beats)", size: screen.c(15), weight: paint.weight(.bold), color: paint.ink, room: screen.c(60),
-        line: Look.tight, equalWidth: true)
+    case .bpm(let beats): return number(beats, color: paint.ink)
+    case .held(let beats): return number(beats, color: paint.grey)
     case .reading: return state(WatchWords.reading)
     case .checkStrap: return state(WatchWords.checkStrap)
     }
+  }
+
+  private func number(_ beats: Int, color: Color) -> Words {
+    Words(
+      "heart", "\(beats)", size: screen.c(15), weight: paint.weight(.bold), color: color, room: screen.c(60),
+      line: Look.tight, equalWidth: true)
   }
 
   private func state(_ text: String) -> Words {
