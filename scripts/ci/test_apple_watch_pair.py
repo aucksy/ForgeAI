@@ -213,12 +213,13 @@ class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
     def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None, plus=15_000,
-                 accent="", colour_blind=False):
+                 accent="", colour_blind=False, mute=False):
         super().__init__(folder / "MettleUp.app", folder / "out")
         self.quiet = quiet or [0]  # how many looks went by since something happened
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
         self.open = self.watch_open = self.slow = False
         self.told: list = []
+        self.signed = False
         self.sleeps, self.asleep = sleeps, False  # no answers are written after the 20 sets, until the app is opened again
         self.queue, self.finished, self.at = [], [], 5000
         self.last, self.not_saved, self.plus, self.asks = None, [], plus, 0
@@ -229,11 +230,20 @@ class FakeMac(P.Mac):
             (folder / name / "Library" / "Application Support" / "apple-watch-link").mkdir(parents=True)
         if link:
             (folder / "phone/Library/Application Support/apple-watch-link/install-id.json").write_text("{}")
+        if link and not mute:
+            (folder / "phone/Library/Application Support/apple-watch-link/sent-counter.json").write_text("{}")
         self.state_file().write_text(json.dumps({"settings": {"accent": accent}}), encoding="utf-8")
         db = sqlite3.connect(self.database())
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execute("CREATE TABLE watch_sets (id TEXT PRIMARY KEY, set_key TEXT, w REAL, r INTEGER, unit TEXT, at INTEGER, answer TEXT, handled_at INTEGER)")
         db.commit()
+        db.close()
+
+    def answer_sign_in(self):
+        assert not self.open, "the app writes to its database while the test does"
+        super().answer_sign_in()
+        db = sqlite3.connect(self.database())
+        self.signed = bool(db.execute("SELECT value FROM meta WHERE key = 'upgrade_signin_seen'").fetchone())
         db.close()
 
     def state_file(self):
@@ -371,6 +381,8 @@ class FakeMac(P.Mac):
         work = {"1 near": self.near, "2 closed": self.closed, "3 away": self.away, "4 both": self.both,
                 "5 rest": self.rest, "6 gone": self.gone}
         self.hello()
+        if self.mute:
+            return self.finish()
         for name in work:  # part 7 starts from part 3
             self.part(name, work[name])
         return self.finish()
@@ -443,6 +455,18 @@ class Parts(unittest.TestCase):
         _, code, text = self.go(talks=False, link=False)
         self.assertEqual(code, 1, text)
         self.assertIn("our part of the link did not run", text)
+
+    def test_an_iphone_that_never_sends_is_red_with_one_reason_and_no_part_runs(self):
+        mac, code, text = self.go(mute=True)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(mac.finished, [])
+        self.assertIn(f"PART 1 near: NOT RUN - {P.MUTE}", text)
+
+    def test_the_sign_in_page_is_answered_before_the_second_start(self):
+        mac, _, _ = self.go()
+        self.assertTrue(mac.signed)
+        ask = (ROOT / "apps/mobile/src/onboarding/upgradeAsk.ts").read_text(encoding="utf-8")
+        self.assertIn(f"UPGRADE_SEEN_KEY = '{P.SIGN_IN_KEY}'", ask)
 
     def test_a_watch_app_that_sleeps_after_the_20_sets_is_not_red(self):
         _, code, text = self.go(sleeps=True)

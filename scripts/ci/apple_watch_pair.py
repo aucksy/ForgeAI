@@ -40,7 +40,7 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     iPhone's ticks between the watch's first and last set. Under 3 = NOT PROVEN, not a pass.
 12. Nothing crosses, and the test calls that a "no" too early. A new pair first compares its lists of apps; on this slow
     Mac that took 20 minutes after the start, and until then the watch says active=false (run 51647418991: the first
-    message came 3 seconds before the test gave up). So the iPhone gets 10 minutes to put the watch app on the watch by
+    message came 3 seconds before the test gave up). So the iPhone gets 35 minutes to put the watch app on the watch by
     itself, `ping` asks Apple's session itself, past our code, again and again for 20 minutes, and no device starts
     again in between (that begins the 20 minutes anew). Still nothing = the job says so in one line and is not red
     (P3 = no). It IS red when the iPhone app never made its link files: then our part did not run at all.
@@ -50,6 +50,12 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     first waits until the watch's own file holds the new rows.
 15. A new message of the iPhone would take the colour of part 7 away. So part 7 runs while the iPhone is off; it puts
     the watch's file back as it was, also when it fails.
+16. The iPhone app sends nothing while Apple says that there is no watch app, and Apple knows a watch app that was put
+    there by hand only after that first comparing. Run 52045580366 started too early: the watch was heard, the iPhone
+    said nothing, and six parts were red for this one reason. So the parts start only when the iPhone app has sent its
+    state too; if it never does, the job is red with that one line, and no part runs.
+17. The demo has no account, so at its second start the app shows its sign-in page once, with "Not now". `closed` writes
+    that answer into the app's own database, as the button does.
 """
 from __future__ import annotations
 
@@ -72,13 +78,16 @@ QA = Path(__file__).resolve().parents[2] / "apps" / "mobile" / "qa"
 PARTS = ["1 near", "2 closed", "3 away", "4 both", "5 rest", "6 gone", "7 colour"]
 DARK_BLUE = "#0A1F44"
 REST_S = 120
+SIGN_IN_KEY = "upgrade_signin_seen"  # UPGRADE_SEEN_KEY of the app (upgradeAsk.ts)
 DRAFT_KEY = "activeWorkoutDraft"
+MUTE = ("the watch was heard, but the iPhone app never sent its state: Apple still says that there is no watch app (CLOUD), "
+        "or the app does not send; read the lines 'wcd' and 'appconduitd' of iphone-system.log")
 NO_TALK = "the simulators of this Mac do not pass messages"
 ROW_A = "Link Row A"
 ROW_B = "Link Row B"
 TOTAL_S = 115 * 60
-PUT_S = 600  # the iPhone puts the watch app on the watch by itself
-HELLO_S = 1200  # the first message of a new pair
+PUT_S = 2100  # the iPhone puts the watch app on the watch by itself; 26 minutes after the pair was made in run 52045580366
+HELLO_S = 1200  # the first message of a new pair, and the iPhone app's first one
 LATE_S = 600  # after the iPhone was off or its app closed: late is not lost
 
 
@@ -300,6 +309,7 @@ class Mac:
         self.probes: dict[str, str] = {}
         self.results: dict[str, tuple[str, str]] = {}
         self.phone_heard = False
+        self.mute = False  # the watch was heard, and the iPhone app never sent its state
         self.ready = False  # both apps are on the two devices
         self.flow_now: Flow | None = None
         (out / "pictures").mkdir(parents=True, exist_ok=True)
@@ -679,9 +689,14 @@ class Mac:
             self.say(f"  ping {tries}, session: {self.log()['session']}; ping: {self.log()['ping']}; the iPhone's link files: "
                      f"{self.phone_has('install-id.json')}, it has sent its state: {self.phone_has('sent-counter.json')}")
             quiet = self.silent()
-            if not quiet or time.time() - start > HELLO_S or self.left() < 1500:
-                self.say(f"  {'nothing has crossed' if quiet else 'the first message has crossed'} after {time.time() - start:.0f} s")
+            sent = self.phone_has("sent-counter.json")
+            if (sent and not quiet) or time.time() - start > HELLO_S or self.left() < 1500:
+                self.say(f"  {'nothing has crossed' if quiet else 'the first message has crossed'}, and the iPhone app has "
+                         f"{'' if sent else 'NOT '}sent its state, after {time.time() - start:.0f} s")
                 self.picture("0-hello")
+                self.mute = not quiet and not sent
+                if self.mute:
+                    self.results = {p: ("NOT RUN", MUTE) for p in PARTS}
                 return
             if tries % 4 == 0:
                 self.open_phone()
@@ -701,9 +716,19 @@ class Mac:
         flow.finish(300)
         return f"the watch says: {answers[logged[0]]}"
 
+    def answer_sign_in(self) -> None:
+        """"Not now" on the sign-in page that a phone without an account shows once. Only while the app is closed."""
+        db = sqlite3.connect(self.database(), timeout=20)
+        try:
+            with db:
+                db.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (SIGN_IN_KEY, str(int(time.time() * 1000))))
+        finally:
+            db.close()
+
     def closed(self) -> str:
         before = self.open_workout()
         self.close_phone()
+        self.answer_sign_in()
         logged = self.log_sets("logNext", 1, 240)
         woke = self.wait("the closed iPhone app ticks the row by itself", 90, lambda: set(logged) <= ticked(self.saved()[0]))
         arrived = logged[0] in self.inbox()
@@ -1102,6 +1127,8 @@ def main(argv: list[str]) -> int:
     try:
         mac.set_up()
         mac.hello()
+        if mac.mute:
+            return mac.finish()
     except Exception as e:  # the results must come out in every case
         mac.say(f"NOT READY: {type(e).__name__}: {e}")
         if not mac.ready:
