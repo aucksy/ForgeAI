@@ -5,7 +5,9 @@
   "family": "no time limit; one page for two different cases",
   "findings": [
     "D-64",
-    "D-30"
+    "D-30",
+    "B-31",
+    "B-32"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
@@ -19,7 +21,9 @@
     "deploy/panel/gymPage.test.mjs",
     "deploy/panel/serverSilent.test.mjs",
     "openspec/changes/server-says-when-it-is-down",
-    "docs/changes/R-1374.json"
+    "docs/changes/R-1374.json",
+    "deploy/panel/nightlyCleanup.test.mjs",
+    "deploy/panel/webKey.test.mjs"
   ],
   "screens": [
     "Gym web page (web, switched off today)"

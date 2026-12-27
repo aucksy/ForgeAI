@@ -26,7 +26,11 @@ async function silent(work) {
     Object.assign(console, { error: real.error, warn: real.warn });
   }
 }
-const never = (_url, init) => new Promise((_, stop) => init?.signal?.addEventListener('abort', () => stop(init.signal.reason)));
+const never = (_url, init) =>
+  new Promise((_, stop) => {
+    // keepalive-ok: the guard timer of silent() keeps Node alive.
+    init?.signal?.addEventListener('abort', () => stop(init.signal.reason));
+  });
 /** Says 200 at once; the body never comes. */
 const halfWay = (_url, init) => Promise.resolve({ status: 200, ok: true, json: () => never(null, init) });
 const page = () => worker.fetch(new Request('https://join.mettleup.fit/example-fitness'), { GYM_PAGES: 'live' }, { waitUntil() {} });
