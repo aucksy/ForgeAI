@@ -31,7 +31,7 @@
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "docs/changes/R-1253.json",
     "docs/system-map/features.json",
-    "openspec/changes/planned-message-keeps-whatsapp"
+    "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp"
   ],
   "screens": [
     "Messages",
@@ -51,15 +51,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/proposal.md: a message from the assistant and one from the Messages page both lost the way to members without the app; one button in the list repairs both"
+      "evidence": "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp/proposal.md: a message from the assistant and one from the Messages page both lost the way to members without the app; one button in the list repairs both"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/design.md, D1 to D10 and the table of words"
+      "evidence": "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp/design.md, D1 to D10 and the table of words"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: no serious find, 13 smaller ones, all answered"
+      "evidence": "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp/review.md: no serious find, 13 smaller ones, all answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -71,16 +71,16 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered; a second fresh reader: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: assistant-r1253-01 to 05, r1253-10 to 15: the button says when all are done; a cancelled message says that it will not go out; a planned one says when it was written",
+      "evidence": "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp/review.md: a fresh critic, 13 finds, all answered; a second fresh reader: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: assistant-r1253-01 to 05, r1253-10 to 15: the button says when all are done; a cancelled message says that it will not go out; a planned one says when it was written",
       "feel_findings": []
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/planned-message-keeps-whatsapp/verify.md: a fresh reader on c29d09e51, 35 of 35 scenarios PASS"
+      "evidence": "openspec/changes/archive/2026-12-27-planned-message-keeps-whatsapp/verify.md: a fresh reader on c29d09e51, 35 of 35 scenarios PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The words \"{n} without the app: send on WhatsApp\" are in the live panel file. The live list \"Sent in the app\" of the test gym was read: its four messages are older than 7 days, so no button shows, as the plan says. Not seen live: the button itself; no message was planned, because writes on the live panel are closed. The line in the owners' news was forgotten in that deploy; it stands in the next panel change (R-1329, commit cd5dde623)."
     }
   },
   "escapes": []

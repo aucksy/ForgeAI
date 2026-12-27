@@ -164,19 +164,13 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1065: the dues an import adds; waits for its own panel deploy.
-      'pending-import-dues',
+      // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
+      'pending-checkin-by-location',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
-      // R-1314: a form with typed words asks before it closes; waits only for its own panel deploy.
-      'pending-form-asks',
-      // R-1315.
-      'pending-alerts-start-again',
-      // F592: a job that is done leaves Today; waits only for its own panel deploy.
-      'pending-today-rows-end',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -268,9 +262,21 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
-  it('stands on top with one line for each change, and no word of it still waits', () => {
+describe('the deploy of 2026-12-27 (jobs that leave Today, the dues of an import, the price of each branch)', () => {
+  it('stands on top with 13 lines, says nothing of check-in by location, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-27');
+    expect(entry.lines).toHaveLength(13);
+    for (const [i, fact] of ['“Call later” and “Decline”', '"Change buttons" on Today', '“Needs you” on Today', '“Numbers to confirm”', '“Messages to send”', 'how much they owe', 'does not say who has paid', '"Collected" now counts only', 'the right price for each branch', 'A new branch is free', 'asks before it closes the form', 'alerts now start again', 'small round button'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines.map((l) => l.text).join(' ')).not.toMatch(/location/i);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
+  it('stands second with one line for each change, and no word of it still waits', () => {
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-12-26');
     expect(entry.lines).toHaveLength(14);
     for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops', 'for a birth date under 18', 'The button “Check workout code” is no longer', 'within 30 minutes, members now get one pop-up', 'put a shop order back', 'Workout report:', 'sheet with enquiries', 'the form now says which one', 'a short message with a private link', 'also pay by UPI from the receipt link', 'The terms and the data agreement for gyms are new', 'a dot on the bell now tells you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -282,7 +288,7 @@ describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booki
 
 describe('the evening deploy of 25 Dec 2026', () => {
   it('stands next with 10 lines, tells to load the page again once, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[1];
+    const entry = ADMIN_NEWS[2];
     expect(entry.id).toBe('2026-12-25');
     expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
@@ -293,9 +299,9 @@ describe('the evening deploy of 25 Dec 2026', () => {
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[2].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[2].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[3];
+    expect(ADMIN_NEWS[3].id).toBe('2026-12-24d');
+    expect(ADMIN_NEWS[3].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = ADMIN_NEWS[4];
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -322,8 +328,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-27', '2026-12-26', '2026-12-25']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-27', '2026-12-26', '2026-12-25']);
   });
 });
 

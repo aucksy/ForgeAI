@@ -25,7 +25,7 @@ jobs:
   quick:
     name: quick
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,17 +42,23 @@ jobs:
           echo "js=$js" >> "$GITHUB_OUTPUT"
           panel=$(python3 scripts/ci/prepush_fast.py --cloud-panel)
           echo "panel=$panel" >> "$GITHUB_OUTPUT"
+          app=$(python3 scripts/ci/prepush_fast.py --cloud-app)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          server=$(python3 scripts/ci/prepush_fast.py --cloud-server)
+          echo "server=$server" >> "$GITHUB_OUTPUT"
+          browser=$(python3 scripts/ci/prepush_fast.py --cloud-browser)
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: ${{ (steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true') && 'npm' || '' }}
-      # Only for a push that changes a JavaScript test or the gym panel (about a minute).
+          cache: ${{ (steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true') && 'npm' || '' }}
+      # Only for a push that changes a JavaScript test, the gym panel or the member app (about a minute).
       - name: Install JS dependencies
-        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' }}
+        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true' }}
         run: npm ci
       - name: Exercise pictures (RepDB, fetched at build time)
-        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' }}
+        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true' }}
         uses: ./.github/actions/exercise-pictures
       # His yes, 26 Dec 2026: do the parts of the gym panel fit together? The same command as ci.yml, about 1.5 minutes.
       - name: Typecheck (gym panel)
@@ -64,6 +70,30 @@ jobs:
         if: ${{ !cancelled() && steps.range.outputs.panel == 'true' }}
         working-directory: apps/dashboard
         run: npm test
+      # 27 Dec 2026: the same command as ci.yml, about half a minute. The app's whole unit test set (5 minutes) stays there.
+      - name: Typecheck (member app)
+        if: ${{ !cancelled() && steps.range.outputs.app == 'true' }}
+        working-directory: apps/mobile
+        run: npm run typecheck
+      # TF-504, 27 Dec 2026: the same two commands as ci.yml, 25 seconds together.
+      - name: Unit tests (panel server)
+        if: ${{ !cancelled() && steps.range.outputs.server == 'true' }}
+        run: node --test deploy/panel/*.test.mjs scripts/watch/*.test.mjs scripts/backup/*.test.mjs
+      - name: Unit tests (HQ server)
+        if: ${{ !cancelled() && steps.range.outputs.server == 'true' }}
+        run: node --test deploy/hq/*.test.mjs deploy/mail/*.test.mjs apps/hq/test/*.test.mjs
+      # Asked by the Admin chat, 27 Dec 2026: a new browser test ran for the first time in a whole run of 20 to 35 minutes,
+      # and 5 of those runs went red on the test itself. The changed files (up to 5) run alone here, as ci.yml runs them.
+      - name: Changed browser tests (gym panel)
+        if: ${{ !cancelled() && steps.range.outputs.browser != '' }}
+        timeout-minutes: 12
+        working-directory: apps/dashboard
+        env:
+          FILES: ${{ steps.range.outputs.browser }}
+        run: |
+          npm run build
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test $FILES
       # Also after a red typecheck, so one run shows every fault; the job stays red.
       - name: The quick checks
         if: ${{ !cancelled() && steps.range.outcome == 'success' }}

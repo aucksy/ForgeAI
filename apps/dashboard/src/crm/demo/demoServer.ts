@@ -423,6 +423,10 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     updatedByName: DEMO_STAFF.owner.name,
   };
 
+  // ---------------------------------------------------------------- F221: the gym's spot for check-in by location
+  let checkinSpot: { lat: number; lng: number; on: boolean; savedAt: string } | null = null;
+  const spotOut = (): Row => ({ spot: checkinSpot, branches: false });
+
   // ---------------------------------------------------------------- the answers
   const ownerOnly = () => {
     if (role !== 'owner') throw refusal('OWNER_ONLY');
@@ -653,6 +657,20 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         ownerOnly();
         timings = { hours: args.p_hours ?? null, updatedAt: now(), updatedByName: me().name };
         return { ...timings, canEdit: true };
+
+      // Check-in by location (F221)
+      case 'owner_checkin_spot':
+        ownerOnly();
+        return spotOut();
+      case 'owner_save_checkin_spot':
+        ownerOnly();
+        checkinSpot = { lat: Number(args.p_lat), lng: Number(args.p_lng), on: true, savedAt: ist(now()) };
+        return spotOut();
+      case 'owner_set_checkin_spot_on':
+        ownerOnly();
+        if (!checkinSpot) throw refusal('NO_SPOT');
+        checkinSpot = { ...checkinSpot, on: args.p_on === true };
+        return spotOut();
 
       // Bring a friend
       case 'owner_friend_summary': {

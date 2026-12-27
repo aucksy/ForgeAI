@@ -64,13 +64,13 @@
       "evidence": "25 Dec 2026: leads 14, limitsAtOnce 40, HQ logic 53 passed on the laptop; the whole run follows"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review of the night group by a fresh reader, 26 Dec 2026: no serious find; the two counts are named and right, also on a table without the source column",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52062654761 on 1c86a77c7 (27 Dec 2026), all jobs green: leads.test.mjs (3 tests: a full form does not close the other), limitsAtOnce.test.mjs, hqAccess.test.ts (the line of the sign-in code), HQ logic.test.mjs, 0206 database test. Live since 26 Dec 2026: 0206 read back, 5 of 5 parts"
     },
     "G7_delivered": {
       "done": true,

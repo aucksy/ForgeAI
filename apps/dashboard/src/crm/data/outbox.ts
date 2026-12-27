@@ -24,6 +24,7 @@
  */
 import type { CrmSnapshot } from './adapter';
 import type { CrmRecord } from './cloud';
+import { takeOverNear } from '../logic/checkinSpot';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
@@ -452,7 +453,7 @@ export function memberMissingWords(i: OutboxItem, name: string, owner: boolean):
 /**
  * The gym as this desk sees it: the server's rows with everything still waiting on top, in the
  * order it was done (a later change to the same record wins). A check-in waiting for a member who
- * already has one that day on the server shows once (one visit per member per day). PURE: returns a
+ * already has one that day on the server shows once (one visit per member per day; one by location shows as the desk's). PURE: returns a
  * new snapshot.
  */
 export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnapshot {
@@ -476,7 +477,12 @@ export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnaps
       const list = out[key] as { id: string }[];
       if (r.k === 'visit') {
         const v = r.d as Visit;
-        if (list.some((x) => x.id !== v.id && (x as Visit).memberId === v.memberId && (x as Visit).visitedOn === v.visitedOn)) continue;
+        const other = list.findIndex((x) => x.id !== v.id && (x as Visit).memberId === v.memberId && (x as Visit).visitedOn === v.visitedOn);
+        if (other >= 0) {
+          // F221 (D4): the server's one came by location: it shows as the desk's, as it will be once this is sent.
+          list[other] = takeOverNear(list[other] as Visit, v.source);
+          continue;
+        }
       }
       const at = list.findIndex((x) => x.id === r.id);
       if (at >= 0) list[at] = r.d as { id: string };
@@ -663,7 +669,8 @@ function rec<T extends { id: string }>(k: CrmRecord['k'], d: T): CrmRecord {
 
 /**
  * What to send for `item`, against the server's rows as they are now (`server`). PURE.
- *  - check-in: one visit per member per day (another desk's check-in that day wins, nothing is sent).
+ *  - check-in: one visit per member per day (another desk's check-in that day wins, nothing is sent). A visit by
+ *    location (F221) does not win: it is sent back as the desk's own, the same record.
  *  - new member: sent with its own id. Another member with the same mobile reached the server first:
  *    both are kept (never merged), this one marked `duplicateOf`, and the desk gets "Check this member".
  *  - member change: newest wins. Nobody else changed the member: sent. Someone did: the change made
@@ -682,7 +689,10 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const v = r?.d as Visit | undefined;
       if (!v) return { records: [], drop: 'no visit in the item' };
       if (!members.has(v.memberId)) return { records: [], drop: 'the member is no longer in the gym' };
-      if (server.visits.some((x) => x.memberId === v.memberId && x.visitedOn === v.visitedOn)) return { records: [] };
+      const there = server.visits.find((x) => x.memberId === v.memberId && x.visitedOn === v.visitedOn);
+      // F221 (D4): that one came by location: the desk takes it over, with the server's id and first time.
+      if (there?.how === 'near') return { records: [rec('visit', takeOverNear(there, v.source))] };
+      if (there) return { records: [] };
       return { records: [rec('visit', v)] };
     }
     case 'member': {

@@ -15,7 +15,7 @@
     "deploy/panel/aiPrivacy.test.mjs",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "docs/changes/R-1255.json",
-    "openspec/changes/ai-filter-spaced-numbers",
+    "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers",
     "packages/theme/src/aiPrivacy.ts"
   ],
   "screens": [
@@ -36,15 +36,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/ai-filter-spaced-numbers/proposal.md: the import had the same fault (R-1241); this file serves every other AI request, so one repair covers them all"
+      "evidence": "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers/proposal.md: the import had the same fault (R-1241); this file serves every other AI request, so one repair covers them all"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/ai-filter-spaced-numbers/design.md, D1 to D7"
+      "evidence": "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers/design.md, D1 to D7"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/ai-filter-spaced-numbers/review.md: a fresh critic, 24 Dec 2026, 10 finds, each one answered"
+      "evidence": "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers/review.md: a fresh critic, 24 Dec 2026, 10 finds, each one answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -56,16 +56,16 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/ai-filter-spaced-numbers/review.md: a fresh critic put about 320 texts through the old and the new filter on 24 Dec 2026; 10 finds, each repaired or named in design.md. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. It tried 18 texts more. No screen changes.",
+      "evidence": "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers/review.md: a fresh critic put about 320 texts through the old and the new filter on 24 Dec 2026; 10 finds, each repaired or named in design.md. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. It tried 18 texts more. No screen changes.",
       "feel_findings": []
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/ai-filter-spaced-numbers/verify.md: a fresh reader on c29d09e51, 8 of 8 scenarios PASS"
+      "evidence": "openspec/changes/archive/2026-12-27-ai-filter-spaced-numbers/verify.md: a fresh reader on c29d09e51, 8 of 8 scenarios PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The server code of that commit is live. Not tried live: a question with a made-up number, because writes on the live panel are closed; the server tests prove it."
     }
   },
   "escapes": []

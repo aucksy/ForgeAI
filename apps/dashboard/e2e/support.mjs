@@ -73,6 +73,8 @@ const BODY_FNS = [
 ];
 /** R-124 (0036): the gym's opening hours, answered only when `timingsServer` is on. */
 const TIMINGS_FNS = ['owner_gym_timings', 'owner_save_gym_timings'];
+/** F221: the gym's spot for check-in by location, answered only when `spotServer` is on. */
+const SPOT_FNS = ['owner_checkin_spot', 'owner_save_checkin_spot', 'owner_set_checkin_spot_on'];
 /** F147 (0056): the Settings card's count. The friends' enquiries come through crm_pull like any record. */
 const FRIEND_FNS = ['owner_friend_summary'];
 /** F103 step 2 (0059, NOT APPLIED): entry machines, answered only when `entryServer` is on. */
@@ -201,6 +203,11 @@ export class FakeServer {
     this.timingsServer = false;
     /** 0036's gym_timings row: {hours, updatedByName, updatedAt}, or null. */
     this.timings = null;
+    /** F221: does this server have check-in by location? Off by default (PGRST202, like a server before it). */
+    this.spotServer = false;
+    /** The saved spot { lat, lng, on, savedAt } or null; `spotBranches`: the gym has more than one branch. */
+    this.spot = null;
+    this.spotBranches = false;
     /** F147: does this server have 0056 (bring a friend)? Off by default (PGRST202, like a server before it). */
     this.friendServer = false;
     /** 0056 gym_friend_invites: how many members opened their invite. */
@@ -638,6 +645,9 @@ export class FakeServer {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.bodyServer && BODY_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
+    if (!this.spotServer && SPOT_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.friendServer && FRIEND_FNS.includes(fn)) {
@@ -1355,6 +1365,24 @@ export class FakeServer {
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
       }
+      // ---- F221: the gym's one spot (design D2: the owner only, the same refusals).
+      case 'owner_checkin_spot':
+        this.ownerLike(args.p_key);
+        return { spot: this.spot, branches: this.spotBranches };
+      case 'owner_save_checkin_spot': {
+        this.ownerLike(args.p_key);
+        const { p_lat: lat, p_lng: lng, p_accuracy_m: m, p_how: how } = args;
+        if (this.spotBranches) throw new Refusal('BRANCHES');
+        if (typeof lat !== 'number' || typeof lng !== 'number' || lat < 6 || lat > 38 || lng < 68 || lng > 98) throw new Refusal('BAD_SPOT');
+        if (how === 'here' && !(Number.isInteger(m) && m >= 0 && m <= 50)) throw new Refusal('NOT_EXACT');
+        this.spot = { lat, lng, on: true, savedAt: NOW.toISOString() };
+        return { spot: this.spot, branches: false };
+      }
+      case 'owner_set_checkin_spot_on':
+        this.ownerLike(args.p_key);
+        if (!this.spot) throw new Refusal('NO_SPOT');
+        this.spot = { ...this.spot, on: args.p_on === true };
+        return { spot: this.spot, branches: this.spotBranches };
       case 'owner_receipt_link': {
         // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
         if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');
@@ -2014,12 +2042,35 @@ export async function settle(page, { quietMs = 300, maxMs = 5_000 } = {}) {
 }
 
 /**
+ * TF-494: moves the page's clock by `ms` and makes sure that it stays there. Playwright 1.55 has a race: while a timer of the
+ * page is on its way (Chrome holds a nested timer 4 ms), a jump can end first, and then the clock goes silently BACK to the
+ * moment before the jump. About 1 jump in 100, most on a page with few timers: R448-3 (r448-uat.spec.mjs) waited for a line
+ * that needs 20 seconds, and the page had lost 15 of them. So: 20 ms later the page's time is read, and what is missing is
+ * added again.
+ */
+async function moveClock(page, how, jump) {
+  // A jump is a number of ms, or a time as Playwright reads it: '10:00' = 10 minutes.
+  const ms = typeof jump === 'number' ? jump : 1000 * String(jump).split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  // null: the page is just loading another address; Playwright gives the new page its time itself.
+  const pageTime = () => page.evaluate(() => Date.now()).catch(() => null);
+  const before = await pageTime();
+  await page.clock[how](ms);
+  for (let i = 0; before !== null && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    const now = await pageTime();
+    if (now === null || now >= before + ms) return;
+    console.warn(`[clock] the page lost ${before + ms - now} ms of a jump of ${ms} ms; added again`);
+    await page.clock[how](before + ms - now);
+  }
+}
+
+/**
  * Let the app's own timers run as if `ms` had passed (the 15-second refresh, the 60-second "is it
  * still today" check). Only the clock moves; nothing on the page is touched. Settles first (R-887).
  */
 export async function wait(page, ms) {
   await settle(page);
-  await page.clock.fastForward(ms);
+  await moveClock(page, 'fastForward', ms);
 }
 
 /** Move the page's clock forward to a moment (an ISO time with +05:30), firing due timers. Settles first. */
@@ -2027,13 +2078,13 @@ export async function clockTo(page, iso) {
   await settle(page);
   const now = await page.evaluate(() => Date.now());
   const target = new Date(iso).getTime();
-  if (target > now) await page.clock.fastForward(target - now);
+  if (target > now) await moveClock(page, 'fastForward', target - now);
 }
 
 /** page.clock.runFor (every timer in between fires, one by one), after the page settles. */
 export async function runClock(page, ms) {
   await settle(page);
-  await page.clock.runFor(ms);
+  await moveClock(page, 'runFor', ms);
 }
 
 /**
