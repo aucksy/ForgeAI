@@ -4,9 +4,9 @@
     {
       "notice": "2026-12-27",
       "tick": "2026-12-21",
-      "why": "R-1208: check-in by location. This one goes further than the sentence at the top: the position stays on the phone and is not kept, but the visit (the gym and the time) is sent. No new tick, because it is off until the member says yes on the app's own page and in the phone's own question, the gym already gets the date and time of a member's check-ins, and nothing changes for a member who does not switch it on. The line in section 4E (the gym's spot) is only for a gym's owner. R-1327: the sum of what the AI Assistant costs in one month for all free-trial gyms of one owner, under a coded number, is only for gym owners; it changes nothing for a member. R-1265 (27 Dec 2026): in a demo gym, or in a new gym that we do not know yet, the server counts per hour how much is saved, by internet address, against misuse. It holds no name and no record, nobody else gets it, and it is gone after 1 day.",
-      "en": "8631cd167a334921ab294b1c006ffe32cf4ae008832f8e23043de126e090235f",
-      "hi": "1ff67b8c444fcb36ce71c02ac53fd62695704112c8cad99352582e1eba42377a"
+      "why": "R-1208: check-in by location. This one goes further than the sentence at the top: the position stays on the phone and is not kept, but the visit (the gym and the time) is sent. No new tick, because it is off until the member says yes in the phone's own question, after the app's own message says what it is for, the gym already gets the date and time of a member's check-ins, and nothing changes for a member who does not allow it. The line in section 4E (the gym's spot) is only for a gym's owner. R-1327: the sum of what the AI Assistant costs in one month for all free-trial gyms of one owner, under a coded number, is only for gym owners; it changes nothing for a member. R-1265 (27 Dec 2026): in a demo gym, or in a new gym that we do not know yet, the server counts per hour how much is saved, by internet address, against misuse. It holds no name and no record, nobody else gets it, and it is gone after 1 day.",
+      "en": "709ebec20bea6c674542e3771c1dc59d62f6d634ea1cd7d76c80eded5edaa6e1",
+      "hi": "190d3185d5fbbabb609f290da4fee910fa9197369232f2b4ebe9f16a61fec1fb"
     },
     {
       "notice": "2026-12-26",

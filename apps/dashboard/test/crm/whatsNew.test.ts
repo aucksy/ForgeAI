@@ -169,8 +169,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
       'pending-checkin-by-location',
-      // R-1065: the dues an import adds; waits for its own panel deploy.
-      'pending-import-dues',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
       // R-1157: the leaderboard shows the kg you lift; waits for its own panel deploy, before the app release.
@@ -180,12 +178,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
-      // R-1314: a form with typed words asks before it closes; waits only for its own panel deploy.
-      'pending-form-asks',
-      // R-1315.
-      'pending-alerts-start-again',
-      // F592: a job that is done leaves Today; waits only for its own panel deploy.
-      'pending-today-rows-end',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -295,9 +287,21 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
   });
 });
 
-describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
-  it('stands under the Apple news with one line for each change, and no word of it still waits', () => {
+describe('the deploy of 2026-12-27 (jobs that leave Today, the dues of an import, the price of each branch)', () => {
+  it('stands under the Apple news with 13 lines, says nothing of check-in by location, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[1];
+    expect(entry.id).toBe('2026-12-27');
+    expect(entry.lines).toHaveLength(13);
+    for (const [i, fact] of ['“Call later” and “Decline”', '"Change buttons" on Today', '“Needs you” on Today', '“Numbers to confirm”', '“Messages to send”', 'how much they owe', 'does not say who has paid', '"Collected" now counts only', 'the right price for each branch', 'A new branch is free', 'asks before it closes the form', 'alerts now start again', 'small round button'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines.map((l) => l.text).join(' ')).not.toMatch(/location/i);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
+  it('stands under the update of 27 December with one line for each change, and no word of it still waits', () => {
+    const entry = ADMIN_NEWS[2];
     expect(entry.id).toBe('2026-12-26');
     expect(entry.lines).toHaveLength(14);
     for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops', 'for a birth date under 18', 'The button “Check workout code” is no longer', 'within 30 minutes, members now get one pop-up', 'put a shop order back', 'Workout report:', 'sheet with enquiries', 'the form now says which one', 'a short message with a private link', 'also pay by UPI from the receipt link', 'The terms and the data agreement for gyms are new', 'a dot on the bell now tells you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -309,7 +313,7 @@ describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booki
 
 describe('the evening deploy of 25 Dec 2026', () => {
   it('stands next with 10 lines, tells to load the page again once, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[2];
+    const entry = ADMIN_NEWS[3];
     expect(entry.id).toBe('2026-12-25');
     expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
@@ -351,9 +355,9 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    // Six came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-26', '2026-12-25']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-26', '2026-12-25']);
+    // Seven came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-27', '2026-12-26']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-27', '2026-12-26']);
   });
 });
 

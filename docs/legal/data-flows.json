@@ -513,7 +513,7 @@
     },
     {
       "id": "gym-checkins",
-      "what": "QR check-ins (date and time); visits by location: the gym and the time, only for a member who switched it on, sent after the workout is saved, never the member's position (0208, not live yet); and the check-in guards: tries per member and missed numbers",
+      "what": "QR check-ins (date and time); visits by location: the gym and the time, only for a member who allowed it, sent after the workout is saved, never the member's position (0208, not live yet); and the check-in guards: tries per member and missed numbers",
       "from": "member app",
       "to": "gym server (crm_records check-ins; member_checkin_tries; gym_checkin_misses)",
       "platform": "Android, iPhone",
@@ -521,7 +521,7 @@
       "why": "the gym's attendance; stops number guessing",
       "keep_for": "check-ins: as long as the gym keeps them; tries: 10 minutes to 2 days; misses: 1 day",
       "how_deleted": "nightly clean-up for the guards; the gym for check-ins",
-      "switch": "scanning the gym's QR poster; for visits by location, the switch in the Gym tab",
+      "switch": "scanning the gym's QR poster; for visits by location, the location permission of the phone",
       "live_or_test": "live",
       "under18": "keep",
       "notice_section_en": "collect/B",

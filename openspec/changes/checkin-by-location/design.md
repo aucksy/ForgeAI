@@ -170,8 +170,9 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 ## Words (exact; written by hand, Google AI has no credit left, so a fresh reader reads them before the build)
 **Panel card**
 - Title: "Check-in by location"
-- No spot: "Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too."
-- Under it, always: "Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location."
+- No spot: "Set the spot of {gym} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything."
+- Under it, always (Aakash, 27 Dec 2026, question 34: no check-in option in the Gym tab): "When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk."
+- Under that, always: "Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location."
 - Buttons: "Use this spot" (while it reads: "Finding this spot…"); "Paste it from Google Maps"
 - Under the button: "Stand inside your gym with your phone, then tap “Use this spot”."
 - Paste box: label "Spot from Google Maps", hint "In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.", button "Next"
