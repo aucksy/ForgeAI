@@ -1,0 +1,128 @@
+name: Phone with its own server (try-out)
+
+# Only on this branch, never landed (27 Dec 2026): can one cloud machine run the phone AND a small gym server?
+# Nothing of the gym data goes to the live server. Question of the manager, 27 Dec 2026, 07:55 and 08:25.
+on:
+  push:
+    branches: ['try/own-server']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-server-try
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the app to the small server
+        run: python3 scripts/try/own_server.py app
+      - name: A kept app of an earlier try
+        id: kept
+        uses: actions/cache/restore@v4
+        with:
+          key: own-server-apk-${{ hashFiles('apps/mobile/app.json', 'apps/mobile/src/**', 'apps/mobile/android/**', 'packages/**', 'package-lock.json') }}
+          path: qa.apk
+      - uses: actions/setup-node@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+        if: steps.kept.outputs.cache-hit != 'true'
+      - uses: ./.github/actions/exercise-pictures
+        if: steps.kept.outputs.cache-hit != 'true'
+      - name: Build an emulator APK (x86_64)
+        if: steps.kept.outputs.cache-hit != 'true'
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
+          find app/build/outputs/apk/release -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/qa.apk" \;
+      - name: Keep the app for the next try
+        if: steps.kept.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+          path: qa.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: own-server-apk
+          path: qa.apk
+          retention-days: 3
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PARTS: u444 u1136a u458 u239 u630
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the test tools to the small server
+        run: |
+          python3 scripts/try/own_server.py app
+          sudo ip addr add 10.0.2.2/32 dev lo
+          mkdir -p qa-out; nproc; free -m
+      - uses: actions/download-artifact@v4
+        with:
+          name: own-server-apk
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start the small server with all database steps of this branch
+        timeout-minutes: 16
+        run: |
+          s=$(date +%s)
+          bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta > /tmp/start.log 2>&1 || { tail -40 /tmp/start.log; exit 1; }
+          echo "SMALL SERVER ready after $(( $(date +%s) - s )) s"
+          key=$(supabase status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')
+          python3 scripts/try/own_server.py key "$key"
+          curl -s -o /dev/null -w 'answer of 10.0.2.2: %{http_code}\n' -H "apikey: $key" http://10.0.2.2:54321/auth/v1/health
+          free -m; docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ./.github/actions/install-maestro
+      - name: Watch the machine
+        run: |
+          nohup bash -c 'while true; do echo "$(date +%H:%M:%S) load $(cut -d" " -f1 /proc/loadavg) $(free -m | awk "/^Mem/{print \"used \" \$3 \" free \" \$7} /^Swap/{print \"swap \" \$3}" | tr "\n" " ")"; sleep 20; done' > qa-out/machine.txt 2>&1 &
+      - name: Phone tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: QA_ONLY="$PARTS" QA_PROFILE=default bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+      - name: What the small server saw
+        if: always()
+        run: |
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql "$DB" -X -At -c "select 'GYMS ' || count(*) from public.gyms" -c "select 'MEMBERS ' || count(*) from public.gym_members" \
+            -c "select 'CALLS ' || sum(calls) || ' slowest_ms ' || round(max(max_exec_time)::numeric) from extensions.pg_stat_statements where query like '%pgrst_%'" \
+            -c "select 'CALL ' || coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') || ' ' || sum(calls) from extensions.pg_stat_statements where query like '%pgrst_%' group by coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') order by sum(calls) desc limit 40" || true
+          sort -t' ' -k3 -n -r qa-out/machine.txt | head -3; awk '{print $7}' qa-out/machine.txt | sort -n | head -1 | sed 's/^/LEAST FREE MB /'
+      - name: Phone test summary
+        if: always()
+        run: python3 apps/mobile/qa/qa_report.py summary qa-out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-server-qa-out
+          path: qa-out
+          retention-days: 7
