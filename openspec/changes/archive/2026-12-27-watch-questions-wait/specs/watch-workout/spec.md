@@ -200,7 +200,7 @@ While a workout is open, MettleUp is in front and the alerts permission is not g
 - **WHEN** the workout is finished or discarded
 - **THEN** the hold ends, and the watch turns its screen off or dims it by its own rule
 
-### Requirement: The neighbours stay the same
+### Requirement: The neighbours of the watch questions stay the same
 Everything that shares a page, a message or a check with the questions MUST work as before.
 
 #### Scenario: still works: the lock screen
