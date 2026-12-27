@@ -26,9 +26,9 @@ import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../typ
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
 import type { AnswerRow, FollowUp, StartCard } from '../answer';
 import { PAGES, type Line } from '../catalogue';
-import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
+import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDay, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
 import type { MessageWords } from '../api';
-import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, needsDay, pickedPlan, swapDay, type Draft, type MessageDraftA, type PlanData } from '../plan';
+import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, needsDay, pickedPlan, type Draft, type MessageDraftA, type PlanData } from '../plan';
 import { GOAL_WORDS, LEVEL_WORDS, PLAN_DAYS, PLAN_FOCUS_MAX, PLAN_GOALS, PLAN_LEVELS, exerciseCount, type PlanGoal, type PlanLevel } from '../planWriter';
 import type { WorkoutWriterCard } from '../conversation';
 import { WorkoutPlanSheet } from '../../ui/screens/WorkoutPlans';
@@ -735,7 +735,8 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
         <p style={{ margin: '0 0 6px', fontFamily: font.body, fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere' }}>{dr.title || t('(no title yet)')}</p>
         <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{dr.body || t('(no words yet)')}</p>
       </div>
-      {editing ? (
+      {/* R-1391: no typing while the AI writes, because its answer takes the place of the words. */}
+      {editing && card.status !== 'saving' ? (
         <div style={{ padding: `0 ${space.lg}px` }}>
           <TextField label={t('Title')} value={dr.title} onChange={(v) => setWords(v, dr.body)} />
           <TextField label={t('Message')} value={dr.body} multiline onChange={(v) => setWords(dr.title, v)} />
@@ -833,11 +834,7 @@ function DayRow({ turnId, card, dr, data }: { turnId: string; card: DraftCard; d
   const setDay = (day: string) =>
     updateCard(turnId, card.id, (c) => {
       if (c.kind !== 'draft' || c.result.kind !== 'draft' || c.result.draft.tool !== 'draft_message') return c;
-      const now = c.result.draft;
-      const next = withDraft(c, { ...now, day });
-      // His own words: only the day in them changes. The AI's words: made again with the new day line.
-      if (!c.message || c.message.edited) return withDraft(next, { ...now, day, body: swapDay(now.body, now.kind, now.day, day, data.today) });
-      return withMessage(next, c.message, data);
+      return withDay(c, day, data);
     });
   return (
     <div style={{ padding: '11px 0', borderBottom: `1px solid ${color.border}`, display: 'grid', gap: 6 }}>

@@ -71,6 +71,7 @@ export function JoinCodeCard({
   if (!cloud && !canManage) {
     return (
       <Card style={{ marginBottom: flush ? 0 : space.lg }}>
+        {title && <SectionTitle>{title}</SectionTitle>}
         <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
           {t('The member app and shop are not turned on yet. Only an owner can turn them on.')}
         </p>
@@ -81,6 +82,7 @@ export function JoinCodeCard({
   if (!cloud) {
     return (
       <Card style={{ marginBottom: flush ? 0 : space.lg }}>
+        {title && <SectionTitle>{title}</SectionTitle>}
         <div style={{ fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>
           {t('Let members order from your gym in the MettleUp app.')}
         </div>

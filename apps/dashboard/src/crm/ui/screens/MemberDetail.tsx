@@ -552,7 +552,12 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
             </Row>
             <div style={{ marginTop: space.sm, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
               {passCompany ? (
-                t('Comes with {company}. No plan and no dues: {company} pays your gym for each visit.', { company: passCompany })
+                view.outstandingP > 0 ? (
+                  // R-1391 (A-28): money of an earlier plan is still owed, and the tile "Dues" below shows it.
+                  t('Comes with {company}, so no plan is needed: {company} pays your gym for each visit. They still owe your gym {amount}.', { company: passCompany, amount: formatINR(view.outstandingP) })
+                ) : (
+                  t('Comes with {company}. No plan and no dues: {company} pays your gym for each visit.', { company: passCompany })
+                )
               ) : current ? (
                 <>
                   {current.planName} · {formatDay(current.startsOn)} → {formatDay(current.endsOn)}

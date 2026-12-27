@@ -826,7 +826,7 @@ export function MemberFormSheet({
         />
       </Grid>
       <Grid min={220}>
-        <DayField label={t('Date of birth (optional)')} value={form.dateOfBirth} onChange={set('dateOfBirth')} error={errorFor('dateOfBirth')} />
+        <DayField label={t('Date of birth (optional)')} value={form.dateOfBirth} onChange={set('dateOfBirth')} error={errorFor('dateOfBirth')} hint={t('Needed for the birthday wish.')} />
         <TextField label={t('Email (optional)')} value={form.email} onChange={set('email')} type="email" inputMode="email" error={errorFor('email')} />
       </Grid>
       {guardian.show && (

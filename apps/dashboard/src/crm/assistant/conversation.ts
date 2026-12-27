@@ -17,13 +17,13 @@ import { oneOrMany } from '../logic/plural';
 import { useSyncExternalStore } from 'react';
 
 import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow, type StartCard } from './answer';
-import { line, pageById, pagePath, type Action, type Line } from './catalogue';
+import { line, pageById, pagePath, type Action, type Line, type ToolInputs } from './catalogue';
 import type { MessageWords } from './api';
-import type { DateISO } from '../logic/dates';
-import { dayMonth, weekdayOf } from '../logic/messageWords';
+import { isValidDateISO, type DateISO } from '../logic/dates';
+import { dayMonth, weekdayDayMonth, weekdayOf } from '../logic/messageWords';
 import { planAskFrom, type PlanAsk } from './planWriter';
 import type { WorkoutPlanDraft } from '../types';
-import { isDraftTool, messageWords, planAction, type Draft, type PlanData, type PlanResult } from './plan';
+import { isDraftTool, messageWords, planAction, swapDay, swapDayIn, type Draft, type PlanData, type PlanResult } from './plan';
 import type { StepResult } from './execute';
 
 export type CardStatus = 'open' | 'saving' | 'done' | 'failed' | 'cancelled';
@@ -32,7 +32,7 @@ export type CardStatus = 'open' | 'saving' | 'done' | 'failed' | 'cancelled';
 export interface MessageState {
   words: MessageWords;
   lang: 'en' | 'hi' | 'both';
-  /** He changed the words by hand: a language switch asks before throwing them away. */
+  /** He changed the words by hand: a rewrite and a language switch start from his words (`editedWords`, R-1391). */
   edited: boolean;
   /** Rewrites asked for this card (MAX_REWRITES at most, 03-design §2 B). */
   rewrites: number;
@@ -43,6 +43,8 @@ export interface MessageState {
    * on the card asks for that language once more. Gone once any language is picked or the words come.
    */
   missed?: 'hi' | 'both';
+  /** R-1391: the language whose words are older than the owner's own edits (`staleLang`). */
+  stale?: 'en' | 'hi';
 }
 
 /** Rewrites one message card may ask for (03-design §2 B). */
@@ -62,7 +64,7 @@ export function shownLang(lang: MessageState['lang'], words: MessageWords): Mess
 
 /** What tapping a language chip on a message card does. */
 export type LangPick =
-  /** The words are there: the card shows that language now (as before). */
+  /** The words are there: the card shows that language now, with his own edits kept (R-1391). */
   | { kind: 'switch'; next: MessageState }
   /** No Hindi words yet: the AI writes them first (a rewrite, free like a question); the chip moves when they come. */
   | { kind: 'write'; lang: 'hi' | 'both'; how: string; words: MessageWords }
@@ -70,6 +72,133 @@ export type LangPick =
   | { kind: 'cap' }
   /** A rewrite or a send is already running: wait for it. */
   | { kind: 'busy' };
+
+type DraftCardModel = Extract<CardModel, { kind: 'draft' }>;
+
+/**
+ * The day line that the card adds by itself ("Gym closed: Tomorrow, Sunday 15 Nov."), off the top of `body`. Only when
+ * it stands there exactly: with one word of his own on that line, the line is his. PURE.
+ */
+function noDayLine(body: string, card: DraftCardModel, lang: 'en' | 'hi'): string {
+  const d = card.result.kind === 'draft' && card.result.draft.tool === 'draft_message' ? card.result.draft : null;
+  const date = d && isValidDateISO(d.day) ? weekdayDayMonth(d.day, lang) : null;
+  const [top, ...rest] = body.split('\n');
+  const mine = date !== null && new RegExp(`^(Gym closed|Timing change|जिम बंद|समय में बदलाव): ((Today|Tomorrow|आज|कल), )?${date}[.।]$`).test(top.trim());
+  return (mine && rest.join('\n').trim()) || body;
+}
+
+const letters = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;
+const hindiIn = (s: string): number => letters(s, /[\u0900-\u097F]/g);
+const latinIn = (s: string): number => letters(s, /[A-Za-z]/g);
+
+/**
+ * The two parts of a message in both languages: the English on top, the Hindi below. The line where the most letters
+ * stand on their own side, so a "नमस्ते" in the English and a "Gold plan" in the Hindi stay where they are. PURE.
+ */
+export function splitBoth(body: string): { en: string; hi: string } {
+  if (!hindiIn(body)) return { en: body.trim(), hi: '' };
+  const lines = body.split('\n');
+  // Each line gives its bigger script: above 0 is a Hindi line, below 0 an English one.
+  const side = lines.map((l) => hindiIn(l) - latinIn(l));
+  let score = side.reduce((n, x) => n + x, 0);
+  let best = score;
+  let at = 0;
+  lines.forEach((l, i) => {
+    // The cut is before line i. Two cuts that are as good: the empty line between the parts.
+    if (score > best || (score === best && l.trim() === '' && lines[at]?.trim() !== '')) {
+      best = score;
+      at = i;
+    }
+    score -= 2 * side[i];
+  });
+  if (score > best) at = lines.length;
+  return { en: lines.slice(0, at).join('\n').trim(), hi: lines.slice(at).join('\n').trim() };
+}
+
+/** "Offer / ऑफ़र": the two titles. One title with no Hindi half is the English one. PURE. */
+function splitTitle(title: string): { title_en: string; title_hi: string } {
+  const cut = title.indexOf(' / ');
+  const right = cut < 0 ? '' : title.slice(cut + 3).trim();
+  return hindiIn(right) > latinIn(right) ? { title_en: title.slice(0, cut).trim(), title_hi: right } : { title_en: title, title_hi: '' };
+}
+
+/**
+ * R-1391 (C-35): the message's words with what the owner typed on the card. `shown`: the title and body on the card
+ * now. With Both, the box holds the English and then the Hindi (`splitBoth`). PURE.
+ */
+export function editedWords(card: DraftCardModel, shown: { title: string; body: string }): MessageWords {
+  const msg = card.message;
+  if (!msg) return { title_en: shown.title, body_en: shown.body, title_hi: '', body_hi: '' };
+  const { words, lang } = msg;
+  if (!msg.edited) return words;
+  if (lang === 'en') return { ...words, title_en: shown.title, body_en: noDayLine(shown.body, card, 'en') };
+  if (lang === 'hi') return { ...words, title_hi: shown.title, body_hi: noDayLine(shown.body, card, 'hi') };
+  const same = shown.title === messageWords({ ...card.action.input, ...words, lang: 'both' } as ToolInputs['draft_message'], 'both').title;
+  const titles = same ? { title_en: words.title_en, title_hi: words.title_hi } : splitTitle(shown.title);
+  const { en, hi } = splitBoth(shown.body);
+  return { ...titles, body_en: noDayLine(en, card, 'en'), body_hi: noDayLine(hi, card, 'hi') };
+}
+
+/**
+ * The language whose words are older than his own edits (R-1391): he changed the English, so the Hindi still says the
+ * old thing. Kept on the card (`stale`) when he taps a language. Null: both say the same. PURE.
+ */
+export function staleLang(card: DraftCardModel, words: MessageWords): 'en' | 'hi' | null {
+  const msg = card.message;
+  if (!msg) return null;
+  const differs = (a: string, b: string): boolean => a.trim() !== b.trim();
+  const en = differs(words.body_en, msg.words.body_en) || differs(words.title_en, msg.words.title_en);
+  const hi = differs(words.body_hi, msg.words.body_hi) || differs(words.title_hi, msg.words.title_hi);
+  const old = en === hi ? (en ? null : (msg.stale ?? null)) : en ? 'hi' : 'en';
+  return old && words[old === 'hi' ? 'body_hi' : 'body_en'].trim() ? old : null;
+}
+
+/**
+ * What "Shorter", "More polite", the offer's last date and "Add Hindi" send: the words he sees, never the AI's first
+ * words (R-1391, C-35). A language that is older than his edits is written again from his words. PURE.
+ */
+export function rewriteAsk(card: DraftCardModel, shown: { title: string; body: string }, how: string): { words: MessageWords; how: string } {
+  const words = editedWords(card, shown);
+  const old = staleLang(card, words);
+  if (old === 'hi') return { words: { ...words, title_hi: '', body_hi: '' }, how: how.includes('Hindi') ? how : `${how}. Write the same message in Hindi too.` };
+  if (old === 'en') return { words: { ...words, title_en: '', body_en: '' }, how: `${how}. Write the same message in English too.` };
+  return { words, how };
+}
+
+/** What the card takes from the AI's answer. Asked only for the Hindi, his English stays as it is, word for word. PURE. */
+export function takeRewrite(asked: { words: MessageWords; how: string }, got: MessageWords): MessageWords {
+  return asked.how === ADD_HINDI_HOW && asked.words.body_en.trim() ? { ...got, title_en: asked.words.title_en, body_en: asked.words.body_en } : got;
+}
+
+/**
+ * Another day on a "Gym closed" or "Timing change" card. His own words: only the day in them changes. The AI's words:
+ * made again with the new day line, and the old date inside them changes too (R-1391). PURE.
+ */
+export function withDay(card: DraftCardModel, day: string, d: PlanData): DraftCardModel {
+  if (card.result.kind !== 'draft' || card.result.draft.tool !== 'draft_message') return card;
+  const now = card.result.draft;
+  const swap = (s: string): string => swapDayIn(s, now.kind, now.day, day, d.today);
+  const msg = card.message;
+  const words = msg ? { title_en: swap(msg.words.title_en), body_en: swap(msg.words.body_en), title_hi: swap(msg.words.title_hi), body_hi: swap(msg.words.body_hi) } : null;
+  if (!msg || !words || msg.edited) {
+    const draft = { ...now, day, title: swap(now.title), body: swapDay(now.body, now.kind, now.day, day, d.today) };
+    return { ...withDraft(card, draft), message: msg && words ? { ...msg, words } : null };
+  }
+  return withMessage(withDraft(card, { ...now, day }), { ...msg, words }, d);
+}
+
+/**
+ * R-1391 (A-66): what the task keeps when he taps Send or Save, so History and the credits list name what went out: the
+ * title he typed and the amount he saved, not the AI's first ones. PURE.
+ */
+export function savedAction(card: DraftCardModel): { tool: string; input: unknown } {
+  const draft = card.result.kind === 'draft' ? card.result.draft : null;
+  if (draft?.tool === 'add_expense') return { tool: card.action.tool, input: { ...card.action.input, amount: draft.amountP / 100, date: draft.spentOn, note: draft.note } };
+  if (draft?.tool !== 'draft_message' || !card.message?.edited) return card.action;
+  const words = editedWords(card, draft);
+  // A message changed in Hindi goes out in Hindi only: the old English title is not its name.
+  return { tool: card.action.tool, input: { ...card.action.input, ...words, ...(card.message.lang === 'hi' ? { title_en: '', body_en: '' } : {}) } };
+}
 
 /**
  * Tapping English, Hindi or Both. `shown`: the title and body on the card now (his own edits, when he made any, so
@@ -79,10 +208,14 @@ export function pickLang(card: Extract<CardModel, { kind: 'draft' }>, lang: Mess
   const msg = card.message;
   if (!msg) return null;
   if (card.status === 'saving') return { kind: 'busy' };
-  if (lang === 'en' || msg.words.body_hi.trim()) return { kind: 'switch', next: { ...msg, lang, edited: false, writing: undefined, missed: undefined } };
+  const words = editedWords(card, shown);
+  const hindi = words.body_hi.trim() !== '';
+  const stale = staleLang(card, words) ?? undefined;
+  // He changed the English: the Hindi there is of the old words, so it is written again while a rewrite is left.
+  const oldHindi = hindi && stale === 'hi' && msg.rewrites < MAX_REWRITES;
+  if (lang === 'en' || (hindi && !oldHindi)) return { kind: 'switch', next: { ...msg, words, lang, edited: false, writing: undefined, missed: undefined, stale } };
   if (msg.rewrites >= MAX_REWRITES) return { kind: 'cap' };
-  const words = msg.edited ? { title_en: shown.title, body_en: shown.body, title_hi: '', body_hi: '' } : msg.words;
-  return { kind: 'write', lang, how: ADD_HINDI_HOW, words };
+  return { kind: 'write', lang, how: ADD_HINDI_HOW, words: oldHindi ? { ...words, title_hi: '', body_hi: '' } : words };
 }
 
 export type CardModel =
@@ -308,6 +441,9 @@ export const LANG_WORDS = {
   // Fresh eyes (14 Nov 2026): "Try again" pointed at no button. It says what Send does now, and the button is beside it.
   failed: 'The Hindi words could not be written. The message will go in English only, unless you try again.',
   retry: 'Try Hindi again',
+  // R-1391: he changed one language by hand, and the other one goes out too.
+  oldHindi: 'You changed only the English words. The Hindi words are still the old ones. Read them before you send.',
+  oldEnglish: 'You changed only the Hindi words. The English words are still the old ones. Read them before you send.',
   cap: 'This message was changed 5 times, so Hindi cannot be added here. Ask the AI Assistant again for the message in Hindi.',
 } as const;
 
@@ -316,6 +452,10 @@ export function langNote(card: Extract<CardModel, { kind: 'draft' }>): string | 
   const msg = card.message;
   if (!msg) return null;
   if (msg.writing && card.status === 'saving') return LANG_WORDS.writing;
+  const draft = card.result.kind === 'draft' && card.result.draft.tool === 'draft_message' ? card.result.draft : null;
+  const old = draft && card.status === 'open' ? staleLang(card, editedWords(card, draft)) : null;
+  // Only when the old words go out: the message is in both languages, or in the old one.
+  if (old && (msg.lang === 'both' || msg.lang === old)) return old === 'hi' ? LANG_WORDS.oldHindi : LANG_WORDS.oldEnglish;
   if (msg.words.body_hi.trim()) return null;
   return msg.rewrites >= MAX_REWRITES ? LANG_WORDS.cap : LANG_WORDS.free;
 }
@@ -461,6 +601,18 @@ export function updateTurn(id: string, change: (t: Turn) => Turn): void {
 export function updateCard(turnId: string, cardId: string, change: (c: CardModel) => CardModel): void {
   updateTurn(turnId, (t) => ({ ...t, cards: t.cards.map((c) => (c.id === cardId ? change(c) : c)) }));
 }
+
+/** R-1391 (C-35): what he typed in the ask box and did not send. In memory only, for one panel, like the turns. */
+let typed: { key: string; text: string } | null = null;
+
+export const typedText = (key: string): string => (typed?.key === key ? typed.text : '');
+
+export function keepTyped(key: string, text: string): void {
+  typed = text ? { key, text } : null;
+}
+
+/** What he said and did not send, after what stands in the box already. PURE. */
+export const withHeard = (text: string, heard: string, max = 600): string => [text.trim(), heard.trim()].filter(Boolean).join(' ').slice(0, max);
 
 /** Start again (the "New chat" button). */
 export function clearTurns(): void {

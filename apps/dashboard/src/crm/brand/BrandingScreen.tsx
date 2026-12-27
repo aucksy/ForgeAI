@@ -59,7 +59,7 @@ export function BrandingScreen() {
       {cloud ? (
         <BrandingForm ownerKey={cloud.ownerKey} cloudGymId={cloud.gymId} gymName={cloud.name} />
       ) : (
-        <JoinCodeCard title="Turn on the member app first" />
+        <JoinCodeCard title={t('Turn on the member app first')} />
       )}
     </>
   );

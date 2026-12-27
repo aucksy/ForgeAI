@@ -16,7 +16,7 @@ import type { MemberView } from '../../types';
 import { leftLine, useAllowance } from '../allowance';
 import { aiTasks, type AiTaskRow, type AiWallet } from '../api';
 import { EXAMPLE_GROUPS, EXAMPLES } from '../catalogue';
-import { clearTurns } from '../conversation';
+import { clearTurns, keepTyped, typedText, withHeard } from '../conversation';
 import { jobLine } from '../jobs';
 import { todaySuggestions } from '../suggestions';
 import { isVoiceSupported } from '../voice';
@@ -64,7 +64,12 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const compact = useIsCompact();
   const { data, reload } = useAssistantData(assistKey);
   const [tab, setTab] = useState<'ask' | 'history'>('ask');
-  const [text, setText] = useState('');
+  // R-1391 (C-35): closing the side panel or leaving the page keeps what he typed.
+  const [text, setBox] = useState(() => typedText(assistKey));
+  const setText = (s: string): void => {
+    keepTyped(assistKey, s);
+    setBox(s);
+  };
   const [credits, setCredits] = useState(false);
   const [voice, setVoice] = useState(false);
   const [examples, setExamples] = useState(false);
@@ -85,9 +90,14 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const send = (words: string, spoken = false): void => {
     const s = words.trim();
     if (!s || asking || full) return;
-    setText('');
+    // A suggestion or a spoken request leaves what he was typing in the box.
+    const own = spoken || s === text.trim();
+    if (s === text.trim()) setText('');
     setTab('ask');
-    void convo.ask(s, spoken);
+    // No answer came (no internet, the day's questions are used): his words come back, unless he typed something new.
+    void convo.ask(s, spoken).then((ok) => {
+      if (!ok && own && !typedText(assistKey)) setText(s);
+    });
   };
 
   // A sentence handed over from the Today card or "Make it": put it in, and ask it when asked to.
@@ -379,7 +389,10 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
       {voice ? (
         <VoiceSheet
           assistKey={assistKey}
-          onClose={() => setVoice(false)}
+          onClose={(heard) => {
+            setVoice(false);
+            if (heard) setText(withHeard(text, heard));
+          }}
           onSend={(words) => {
             setVoice(false);
             send(words, true);

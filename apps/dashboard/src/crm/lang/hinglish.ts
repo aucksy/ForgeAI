@@ -644,6 +644,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Female: 'Mahila',
   Other: 'Anya',
   'Date of birth (optional)': 'Janam taarikh (zaroori nahi)',
+  'Needed for the birthday wish.': 'Birthday wish ke liye zaroori hai.',
   'Email (optional)': 'Email (zaroori nahi)',
   'Address (optional)': 'Pata (zaroori nahi)',
   'Emergency contact (optional)': 'Emergency mein kisko call karein (zaroori nahi)',
@@ -1126,6 +1127,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No dues on a pass': 'Pass par koi dues nahi',
   'Comes with {company}. No plan and no dues: {company} pays your gym for each visit.':
     '{company} se aate hain. Na plan, na baaki paise: {company} har visit ke paise aapke gym ko deti hai.',
+  'Comes with {company}, so no plan is needed: {company} pays your gym for each visit. They still owe your gym {amount}.':
+    '{company} se aate hain, isliye plan zaroori nahi: {company} har visit ke paise aapke gym ko deti hai. Aapke gym ke {amount} abhi baaki hain.',
   '{company} visit': '{company} visit',
   'Pass visits': 'Pass visits',
   'Back to visits': 'Visits par wapas',
@@ -1392,6 +1395,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'More festive': 'Aur tyohaar jaisa',
   'Add Hindi': 'Hindi jodo',
   // R-501 (14 Nov 2026): Hindi or Both on a message the AI wrote in English. Words: owner checks at UAT.
+  'You changed only the English words. The Hindi words are still the old ones. Read them before you send.': 'Aapne sirf English ke shabd badle hain. Hindi ke shabd abhi purane hain. Bhejne se pehle unhe padh lijiye.',
+  'You changed only the Hindi words. The English words are still the old ones. Read them before you send.': 'Aapne sirf Hindi ke shabd badle hain. English ke shabd abhi purane hain. Bhejne se pehle unhe padh lijiye.',
   'To send it in Hindi, tap Hindi or Both. The AI writes the Hindi words first, for free.': 'Hindi mein bhejne ke liye Hindi ya Dono dabao. AI pehle Hindi mein likhega, free mein.',
   'Writing the Hindi words…': 'Hindi mein likh rahe hain…',
   // Fresh eyes (14 Nov 2026): the failure line says what Send does now, and "Try Hindi again" sits under it.

@@ -1213,6 +1213,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
       },
+      {
+        // R-1391 (kept-words).
+        text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
+      },
     ],
   },
   {

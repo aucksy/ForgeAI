@@ -203,3 +203,8 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   "who is inside" list each member once. A question about days that have not come gets the card "These days have not come yet." and no 0. All of
   this is worked out in the panel. The AI helper on a gym page says "pays online or at the gym" only while online payment on the join page is on.
   The AI's tools and the credits are the same. No new data goes to any AI.
+- 27 Dec 2026, R-1391: "Shorter", "More polite", "Add Hindi" and the language buttons send the words that the owner typed on the card (before: the
+  AI's first words). The other language is then written again from them. A message, a rewrite and the helper on a gym page never promise a
+  result for the body. A rewrite reads up to 1,000 letters (before: 300);
+  its answer is at most 300. When only the Hindi is asked, the English stays word for word. When the voice service is down, the seconds of the
+  clip go back to the day's speaking time, for at most 20 clips a day; a clip that is not sound keeps its seconds used. The credits are the same.

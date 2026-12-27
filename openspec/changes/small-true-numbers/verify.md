@@ -1,6 +1,6 @@
 # Verify: small-true-numbers (R-1390)
 
-Runs: small try-out 52120017937 on 64c8151ea (27 Dec 2026): 4,852 unit tests, 17 browser tests and all database tests green. The first try-out (52116445457) and the second (52118606641) were red: one real small fault and four mistakes in new tests, all repaired (review.md). The whole run comes before land/.
+Runs: small try-out 52120017937 on 64c8151ea (27 Dec 2026): 4,852 unit tests, 17 browser tests and all database tests green. The first try-out (52116445457) and the second (52118606641) were red: one real small fault and four mistakes in new tests, all repaired (review.md). After the screen reader's repairs: small try-out 52126057344 on 1002970d3 (27 Dec 2026, 20:31), all green. The whole run comes before land/.
 
 PASS = an assert covers the THEN lines. PARTLY = one THEN line has no assert. NOT PROVEN = no assert.
 Short names: UNIT = apps/dashboard/test/crm/smallTrueNumbers.test.ts, BROWSER = apps/dashboard/e2e/small-true-numbers.spec.mjs (phone 360 dark and computer), DB = supabase/tests/0224_small_true_numbers.sql.
@@ -17,7 +17,7 @@ The new tests were not run on the old code. They expect a button, words and func
 | a trial week with a yearly plan after it | UNIT "not when a long plan is booked after it" | PASS |
 | the message to that member | UNIT "the message names the last day of the plan, never today" (English and Hindi) | PASS |
 | still works: a booked renewal | UNIT "still works: a running plan with a booked renewal is not ending" | PASS |
-| the owner cancels a plan with ₹2,000 owed | UNIT "a plan with ₹2,000 owed"; BROWSER "a cancelled plan with money owed says written off" (tile and page) | PASS |
+| the owner cancels a plan with ₹2,000 owed | UNIT "a plan with ₹2,000 owed"; BROWSER "a cancelled plan with money owed says written off" (tile and page; the page names the member, the plan, the day and the sum) | PASS |
 | a sale corrected on the same day; a full refund; a wrong plan is replaced; the cancel is undone; a plan cancelled before this panel | UNIT "no words for ..." (8 cases) and "a full refund does not change the line of the days before" | PASS |
 | a receipt was corrected long ago | UNIT "a receipt that was cancelled and written again is not money that went back" | PASS |
 | the member comes back weeks later | UNIT "a plan sold weeks later is a new sale" | PASS |
@@ -42,7 +42,7 @@ The new tests were not run on the old code. They expect a button, words and func
 
 ## Pictures
 
-r1390-phone-1 to 7 and r1390-computer-1 to 7, read on 27 Dec 2026. One repair from them: the button said "Not collected", which looks like a state next to the tag "Collected"; it says "Mark as not collected" now.
+r1390-phone-1 to 7 and r1390-computer-1 to 7, read on 27 Dec 2026. One repair from them: the button said "Not collected", which looks like a state next to the tag "Collected"; it says "Mark as not collected" now. Read again after the screen reader (run 52126057344): the card says "Collected yesterday", the question has the button's own words, "Fees due" names the written-off plan, and "All branches" offers "Help and feedback". No new fault.
 
 ## Live look
 

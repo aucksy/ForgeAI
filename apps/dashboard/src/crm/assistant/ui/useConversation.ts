@@ -23,7 +23,7 @@ import { askAssistant, rewriteMessage, writePlan as askForPlan, type AssistFail,
 import type { StartCard } from '../answer';
 import { line } from '../catalogue';
 import { buildAssistContext } from '../context';
-import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, startedAlready, startedCards, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
+import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, rewriteAsk, savedAction, startedAlready, startedCards, takeRewrite, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
 import { executeTask, saveTask, type ExecuteDeps } from '../execute';
 import { aiPlanDraft, type PlanData } from '../plan';
 import { gymExerciseList, planLang, planRequestBody, writtenPlan } from '../planWriter';
@@ -49,7 +49,8 @@ function hideIfOff(f: AssistFail): void {
 
 export interface Conversation {
   turns: Turn[];
-  ask: (text: string, spoken: boolean) => Promise<void>;
+  /** False: no answer came, so the ask box gets the words back (R-1391). */
+  ask: (text: string, spoken: boolean) => Promise<boolean>;
   /** R-593: an idea's "See who": its member list, worked out here (no AI, no credit). */
   show: (request: string, list: ShowList) => void;
   /**
@@ -108,7 +109,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
   const ask = useCallback(
     async (text: string, spoken: boolean) => {
       const request = text.trim().slice(0, 600);
-      if (!request) return;
+      if (!request) return true;
       const id = newId();
       addTurn(key, { id, request, spoken, status: 'asking', cards: [], note: '', fail: null });
       const lang: 'en' | 'hi' = hasDevanagari(request) || getLang() === 'hinglish' ? 'hi' : 'en';
@@ -121,7 +122,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         if (r.reason === 'no_credits') openCredits();
         if (full) noteFull(data.today);
         updateTurn(id, (t) => ({ ...t, status: 'failed', fail: r.words, notice: full }));
-        return;
+        return false;
       }
       noteLeft(data.today, r.left);
       const cards = cardsFor(r.actions, data, newId, request);
@@ -140,6 +141,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
           void saveTask(deps, { id: c.taskId, request, spoken, actions: [c.action] });
         }
       }
+      return true;
     },
     [key, data, deps, openCredits],
   );
@@ -174,7 +176,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       const draft = card.result.draft;
       updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...c, status: 'saving', outcome: null } : c));
       // Saved again with the drafts as he left them (a changed amount, a picked member).
-      await saveTask(deps, { id: card.taskId, request: turn?.request ?? '', spoken: turn?.spoken ?? false, actions: [card.action] });
+      await saveTask(deps, { id: card.taskId, request: turn?.request ?? '', spoken: turn?.spoken ?? false, actions: [savedAction(card)] });
       try {
         const r = await executeTask({ id: card.taskId, drafts: [draft] }, data, deps);
         if (r.ok) {
@@ -217,7 +219,9 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       updateCard(turnId, card.id, (c) =>
         c.kind === 'draft' ? { ...c, status: 'saving', outcome: null, message: c.message ? { ...c.message, writing: want?.lang, missed: undefined } : c.message } : c,
       );
-      const r = await rewriteMessage(key, want?.words ?? msg.words, how);
+      const draft = card.result.kind === 'draft' && card.result.draft.tool === 'draft_message' ? card.result.draft : null;
+      const asked = want ? { words: want.words, how } : draft ? rewriteAsk(card, draft, how) : { words: msg.words, how };
+      const r = await rewriteMessage(key, asked.words, asked.how);
       if (r.ok) noteLeft(data.today, r.left);
       else if (isDayLimit(r.reason)) noteFull(data.today);
       if (!r.ok) {
@@ -231,7 +235,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         );
         return;
       }
-      const words = { title_en: r.title_en, body_en: r.body_en, title_hi: r.title_hi, body_hi: r.body_hi };
+      const words = takeRewrite(asked, { title_en: r.title_en, body_en: r.body_en, title_hi: r.title_hi, body_hi: r.body_hi });
       // "Add Hindi": the card shows both languages once the Hindi words are there. Hindi or Both: that language.
       const { next, outcome } = afterRewrite(msg, words, how, want?.lang);
       updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...withMessage(c, next, data), status: 'open', outcome } : c));
