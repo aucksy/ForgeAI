@@ -41,10 +41,15 @@ appId: com.mettleup.app
           timeout: 60000
       # Her workouts are there: the list of all workouts is not empty.
       - openLink: "mettleup://history"
-      # in-view: the first workout stands at the top of the list
+      # The link opens her Profile: the list stands below the numbers, so the look goes down (TF-513, run 52110924921).
+      # in-view: the title at the top of the page that opens
       - extendedWaitUntil:
-          visible: ".*(Push|Pull|Legs).*"
+          visible: "^Profile$"
           timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*(Push|Pull|Legs).*"
       - takeScreenshot: rel-r1291-02-gone-workouts-stay
 - runFlow:
     when:

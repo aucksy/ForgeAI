@@ -2706,7 +2706,7 @@ jobs:
         id: r1140
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1140,')
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 60   # seven cases take 32 min, a slow Mac is ready only after 11 (52112012696 hit 40 at the last case)
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
