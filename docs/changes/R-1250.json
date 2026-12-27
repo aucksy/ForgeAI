@@ -7,7 +7,7 @@
     "FN-A3-notes-claude-1-01",
     "FN-L3-server-database-3-03",
     "FN-L4-panel-ui-shell-01",
-    "openspec/changes/owner-sees-every-look"
+    "openspec/changes/archive/2026-12-27-owner-sees-every-look"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
@@ -26,7 +26,7 @@
     "deploy/panel/helpArticles.js",
     "docs/changes/R-1250.json",
     "docs/system-map/features.json",
-    "openspec/changes/owner-sees-every-look"
+    "openspec/changes/archive/2026-12-27-owner-sees-every-look"
   ],
   "screens": [
     "Help and feedback (gym panel)"
@@ -48,15 +48,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/owner-sees-every-look/proposal.md; the card, Settings, the two help articles, the home page and the data agreement read for the same subject"
+      "evidence": "openspec/changes/archive/2026-12-27-owner-sees-every-look/proposal.md; the card, Settings, the two help articles, the home page and the data agreement read for the same subject"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/owner-sees-every-look/design.md; no new control, only words and one list by time"
+      "evidence": "openspec/changes/archive/2026-12-27-owner-sees-every-look/design.md; no new control, only words and one list by time"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/owner-sees-every-look/review.md: three fresh readers, 24 Dec 2026, each find answered"
+      "evidence": "openspec/changes/archive/2026-12-27-owner-sees-every-look/review.md: three fresh readers, 24 Dec 2026, each find answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -68,16 +68,16 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/owner-sees-every-look/review.md: three fresh readers; a second fresh reader of the joined panel: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1250-01 to 09: the sentence about what is not in the list has the size of the list now",
+      "evidence": "openspec/changes/archive/2026-12-27-owner-sees-every-look/review.md: three fresh readers; a second fresh reader of the joined panel: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1250-01 to 09: the sentence about what is not in the list has the size of the list now",
       "feel_findings": []
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/owner-sees-every-look/verify.md: 14 of 14 scenarios PASS; row 14 with the real browser tests J51h and J51i of run 51794160614"
+      "evidence": "openspec/changes/archive/2026-12-27-owner-sees-every-look/verify.md: 14 of 14 scenarios PASS; row 14 with the real browser tests J51h and J51i of run 51794160614"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The card \"MettleUp access\" was read in the live test gym: it says what the list holds, and under it \"The person who runs MettleUp’s systems can also read or change records without support access. Those reads and changes are not in this list.\" The line in the owners' news was forgotten in that deploy; it stands in the next panel change (R-1329, commit cd5dde623)."
     }
   },
   "escapes": []

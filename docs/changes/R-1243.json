@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "a sentence on a new screen that leads nowhere",
   "findings": [
-    "openspec/changes/new-screens-say-the-next-step"
+    "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
@@ -33,7 +33,7 @@
     "docs/system-map/features.json",
     "docs/system-map/gaps.json",
     "docs/system-map/impact.json",
-    "openspec/changes/new-screens-say-the-next-step"
+    "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step"
   ],
   "screens": [
     "Check-in poster page (/c/<code>)",
@@ -58,15 +58,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/new-screens-say-the-next-step/proposal.md: all 12 finds of the fresh picture review of 24 Dec 2026, 07:56"
+      "evidence": "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step/proposal.md: all 12 finds of the fresh picture review of 24 Dec 2026, 07:56"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/new-screens-say-the-next-step/design.md; no new screen"
+      "evidence": "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/new-screens-say-the-next-step/review.md"
+      "evidence": "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step/review.md"
     },
     "G3_tests_first": {
       "done": true,
@@ -78,7 +78,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/new-screens-say-the-next-step/review.md: fresh critic (9 finds, all repaired) and fresh verifier with the pictures of run 51493449420, 24 Dec 2026",
+      "evidence": "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step/review.md: fresh critic (9 finds, all repaired) and fresh verifier with the pictures of run 51493449420, 24 Dec 2026",
       "feel_findings": [
         {
           "screen": "AI credits sheet",
@@ -108,11 +108,11 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/new-screens-say-the-next-step/verify.md (fresh verifier, 24 Dec 2026, 08:29): 11 of 13 pass; the other 2 were repaired after it: the mixed list in HQ (hq-system-uat.spec.mjs, R-1234) and the scenario about a failed help answer (brokenBody.test.mjs). Run 51497537245"
+      "evidence": "openspec/changes/archive/2026-12-27-new-screens-say-the-next-step/verify.md (fresh verifier, 24 Dec 2026, 08:29): 11 of 13 pass; the other 2 were repaired after it: the mixed list in HQ (hq-system-uat.spec.mjs, R-1234) and the scenario about a failed help answer (brokenBody.test.mjs). Run 51497537245"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live with HQ 26 Dec 2026, 21:48 and the gym panel 22:21 IST (d76034db1); read on the live poster page and panel 27 Dec, 00:20"
     }
   },
   "escapes": []
