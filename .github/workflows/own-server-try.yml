@@ -70,7 +70,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: m
-        run: echo "matrix=$(python3 scripts/ci/qa_shards.py matrix '' '' '')" >> "$GITHUB_OUTPUT"
+        run: >-
+          echo 'matrix={"include": [{"shard": "logo-1", "parts": "br inv invf", "only": "", "extra": ""},
+          {"shard": "logo-2", "parts": "none", "only": "", "extra": "u782b u517 uatc u1140"}]}' >> "$GITHUB_OUTPUT"
 
   phone:
     needs: [plan, build]
