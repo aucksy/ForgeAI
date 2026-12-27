@@ -17,7 +17,7 @@ import { formatINR } from '../../logic/money';
 import { MIN_VOID_REASON } from '../../logic/receiptRules';
 import { onlineReceiptLine } from '../../pay/payWords';
 import type { Payment } from '../../types';
-import { Button, ErrorBanner, Sheet, TextField, color, font } from '../kit';
+import { Button, ErrorBanner, Sheet, TextField, color, font, space } from '../kit';
 
 /** A reason shorter than this is not a reason anyone can act on months later (the server's rule too, 0021). */
 const MIN_REASON = MIN_VOID_REASON;
@@ -106,7 +106,7 @@ export function VoidPaymentSheet({
         The receipt stays in the list, marked cancelled. Its number is never used again.
       </p>
       {onlineLine && (
-        <p data-testid="void-paid-online" style={{ margin: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
+        <p data-testid="void-paid-online" style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
           {onlineLine}
         </p>
       )}

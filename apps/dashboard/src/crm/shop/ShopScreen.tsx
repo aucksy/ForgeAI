@@ -138,6 +138,12 @@ function OrdersSection() {
   const giveBack = useMemo(() => orders.filter((o) => mustGoBack(orderMoney(o, paidList))), [orders, paidList]);
   // The last one is marked: its list is gone, so the page shows all the orders.
   const filter = picked === 'money-back' && giveBack.length === 0 ? 'all' : picked;
+  // "Show them" picks the first chip. On a phone the row may stand scrolled to its end, so it goes back to the start.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current?.querySelector('[role="group"]');
+    if (filter === 'money-back' && row) row.scrollLeft = 0;
+  }, [filter]);
   const rows = useMemo(() => (filter === 'money-back' ? giveBack : filterOrders(orders, filter)), [orders, filter, giveBack]);
 
   return (
@@ -156,7 +162,7 @@ function OrdersSection() {
         </Card>
       )}
 
-      <div style={{ marginBottom: space.lg }}>
+      <div ref={chips} style={{ marginBottom: space.lg }}>
         <ChipToggle
           label="Show orders"
           value={filter}
@@ -426,6 +432,7 @@ function MoneyBack({ order, money, payKey }: { order: Order; money: Extract<Orde
 
 function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) {
   const { cloud, setOrderStatus, flash } = useShop();
+  const owner = useRole() === 'owner';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = cloud?.ownerKey ?? null;
@@ -487,8 +494,8 @@ function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) 
         {' sees “Cancelled” in the app. This cannot be undone.'}
       </p>
       {(money.kind === 'paid' || money.kind === 'part' || money.kind === 'over') && (
-        <p data-testid="shop-cancel-paid" style={{ margin: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
-          {`${order.memberName} paid ${formatINR(money.paidP)} online for this order. To cancel it does not send the money back. The owner must send it back.`}
+        <p data-testid="shop-cancel-paid" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
+          {`${order.memberName} paid ${formatINR(money.paidP)} online for this order. Cancelling the order does not send the money back. ${owner ? 'You' : 'The owner'} must send it back.`}
         </p>
       )}
     </Sheet>

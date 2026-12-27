@@ -123,7 +123,7 @@ for (const size of SIZES) {
     await card(page, 7).getByRole('button', { name: 'Cancel order, order 7' }).click();
     let ask = sheet(page, 'Cancel order 7?');
     await see(ask.getByTestId('shop-cancel-paid'));
-    await expect(ask).toContainText('Meena Joshi paid ₹900 online for this order. To cancel it does not send the money back. The owner must send it back.');
+    await expect(ask).toContainText('Meena Joshi paid ₹900 online for this order. Cancelling the order does not send the money back. You must send it back.');
     await shot(page, `${size.name}-2-cancel-a-paid-order`, false);
     await ask.getByRole('button', { name: 'Keep it' }).click();
     await expect(ask).toBeHidden();
@@ -157,6 +157,7 @@ for (const size of SIZES) {
     // The two cancelled orders and the one that was paid two times say what to do; the owner marks one.
     await expect(main(page)).toContainText('3 orders have online money that must go back.');
     await page.getByTestId('shop-give-back-open').click();
+    await expect(tab(page, /^Money back/)).toBeInViewport({ ratio: 0.9 }); // in-view
     await expect(card(page, 10).getByTestId('shop-give-back')).toContainText('Kabir Rao paid ₹900 too much online. This money must go back.');
     const back = card(page, 8).getByTestId('shop-give-back');
     await expect(back).toContainText('₹900 was paid online. This money must go back to Dev Patel.');
@@ -175,6 +176,10 @@ for (const size of SIZES) {
     await expect(card(desk, 8)).toContainText('Tell the owner. Only the owner can send it back.');
     await expect(desk.getByTestId('shop-given-back')).toHaveCount(0);
     await shot(desk, `${size.name}-4-staff`);
+    // The desk reads that the owner sends the money back, not "you".
+    await card(desk, 10).getByRole('button', { name: 'Cancel order, order 10' }).click();
+    await expect(sheet(desk, 'Cancel order 10?').getByTestId('shop-cancel-paid')).toContainText('The owner must send it back.');
+    await sheet(desk, 'Cancel order 10?').getByRole('button', { name: 'Keep it' }).click();
 
     await back.getByTestId('shop-given-back').click();
     await expect(card(page, 8)).toHaveCount(0);
