@@ -458,7 +458,7 @@ export interface HeldItem {
 }
 
 /** R-1363: why the server takes nothing at all now: MettleUp paused the gym, or the gym's MettleUp plan ran out. */
-export type DeskBlocked = 'paused' | 'plan' | null;
+export type DeskBlocked = 'paused' | 'plan' | 'waits' | null;
 
 /** Step 3: everything the banner and the screens need about this desk's waiting list. */
 export interface DeskState {
@@ -703,7 +703,9 @@ export class CloudCrmData implements CrmData {
       paidP: s.paidP,
       canPayOffline: this.desk !== null && Boolean(this.opts.outbox),
       list: waitingList(this.items),
-      blocked: s.waiting > s.held ? this.blockedBy : null,
+      // 'waits': each thing has its own line with a reason (it waits for the person who took it, or for space).
+      blocked:
+        s.waiting <= s.held ? null : (this.blockedBy ?? (this.offlineSince === null && this.items.every((i) => stuck.has(i.id) || i.waitReason) ? 'waits' : null)),
     };
   }
 

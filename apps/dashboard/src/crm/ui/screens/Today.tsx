@@ -39,7 +39,7 @@ import { usePoll } from '../../shop/ShopProvider';
 import { JoinCodeCard } from '../../shop/JoinCode';
 import { ShopTodayCard } from '../../shop/ShopTodayCard';
 import { useCrm } from '../../store';
-import { atRiskList, isRegisterInUse, riskReasonShort } from '../../logic/attendance';
+import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet, riskReasonShort } from '../../logic/attendance';
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
 import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
@@ -183,6 +183,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // An empty list means "nobody has drifted" or "we have no attendance to read" —
   // two completely different messages.
   const registerUsed = useMemo(() => isRegisterInUse(snapshot.visits, today), [snapshot.visits, today]);
+  const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
 
   // Owner, 1 Nov 2026: a brand-new gym is not shown a wall of zeros (its first steps are on Set up your gym, R-526).
   // The tiles and lists come back by themselves with the first member, sale, payment, visit or enquiry.
@@ -473,8 +474,12 @@ export function TodayScreen({ request }: { request?: string } = {}) {
           {atRisk.length === 0 ? (
             registerUsed ? (
               <EmptyState
-                title={t('Nobody is losing the habit')}
-                body={t('Every member with a running plan is coming as usual, or is on a freeze.')}
+                title={t(quiet ? JUST_QUIET_TITLE : 'Nobody is losing the habit')}
+                body={
+                  quiet
+                    ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
+                    : t('Every member with a running plan is coming as usual, or is on a freeze.')
+                }
               />
             ) : (
               // Claiming that nobody stays away would be inventing evidence this gym

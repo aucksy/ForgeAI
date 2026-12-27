@@ -19,7 +19,10 @@
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/attendance.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
     "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
     "apps/dashboard/test/crm/assistant/awayIdea.test.ts",
     "apps/dashboard/test/crm/attendance.test.ts",
     "apps/dashboard/test/crm/demo.test.ts",
@@ -32,7 +35,9 @@
   ],
   "screens": [
     "Member page",
-    "Visits: Losing the habit"
+    "Visits: Losing the habit",
+    "Today: Losing the habit",
+    "Your numbers: stopped coming"
   ],
   "neighbour_screens": [
     "AI Assistant: who has not come"

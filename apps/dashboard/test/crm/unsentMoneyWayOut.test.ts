@@ -2,17 +2,17 @@
  * unsent-money-has-a-way-out (R-1363, 27 Dec 2026): money that waits on one device always has words and a next step:
  * on the sign-in page of a signed-out device, for the owner's other branch, and in a gym where nothing can be sent.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const who = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'staff' }));
+vi.mock('../../src/crm/auth/AuthProvider', async (original) => ({ ...(await original<Record<string, unknown>>()), useRole: () => who.role }));
 
 import type { RecordPaymentInput, SellMembershipInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
-import { leftHereOf, memoryOutbox, type OutboxItem } from '../../src/crm/data/outbox';
+import { browserLeftHere, leftHereOf, memoryOutbox, type OutboxItem } from '../../src/crm/data/outbox';
 import type { MemberDraft } from '../../src/crm/types';
 import { leftHereLine, moneyOnTheirPhoneWords, otherBranchWords } from '../../src/crm/ui/leftHere';
 import { blockedSignOutWords, blockedWords, DeskBar, opensPage } from '../../src/crm/ui/offline';
@@ -21,7 +21,13 @@ import { cannotLeaveBranch, offlineInfoOf } from '../../src/crm/ui/offlineContex
 const TODAY = '2026-12-23';
 const NOW = Date.parse('2026-12-23T12:00:00+05:30');
 
+// Only the date is set, so timers and promises run as always (TF-097).
+beforeEach(() => {
+  who.role = 'owner';
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -121,10 +127,10 @@ const draft = (fullName: string, phone: string) =>
   ({ fullName, phone, email: null, gender: 'female', dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null, joinedOn: TODAY, photoUri: null, notes: null, archived: false }) as MemberDraft;
 
 /** Asha's ₹2,000, taken with no internet; the internet is back and nothing was sent yet. */
-async function waiting(archived = false) {
+async function waiting(archived = false, opts: Partial<ConstructorParameters<typeof CloudCrmData>[2]> = {}) {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const server = new Server();
-  const desk = new CloudCrmData('k', server, { outbox: memoryOutbox(), now: () => NOW, today: () => TODAY, wait: async () => undefined, person: { staffId: 's1', name: 'Ramesh', role: 'owner' } });
+  const desk = new CloudCrmData('k', server, { outbox: memoryOutbox(), now: () => NOW, today: () => TODAY, wait: async () => undefined, person: { staffId: 's1', name: 'Ramesh', role: 'owner' }, ...opts });
   await desk.load();
   await desk.prepareOfflinePayments();
   await desk.createPlan({ name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 500_000, joiningFeeP: 0, description: null, active: true, sortOrder: 1 });
@@ -215,18 +221,98 @@ describe('"Open their page" (D4)', () => {
   });
 });
 
-describe('every reason that stops or holds something has words (the way out)', () => {
-  const src = readFileSync(join(__dirname, '../../src/crm/data/cloud.ts'), 'utf8').replace(/\r\n/g, '\n');
-  const start = src.indexOf('private async flushOutbox(');
-  const body = src.slice(start, src.indexOf('\n  /**', start));
-  it('a new way to wait or stop in flushOutbox needs its words in the bar, and then a new number here', () => {
-    expect(start).toBeGreaterThan(0);
-    // waitReason: the clock is ahead, and the item's own reason (both are lines of the bar); space full is one line.
-    expect(body.match(/waitReason: (?!null)/g)).toHaveLength(2);
-    // held: the member is on no list, the server's refusal in words, "check this member" (each is a line of the bar).
-    expect(body.match(/held: (?!null)/g)).toHaveLength(3);
-    // Stopped for all: paused or the plan (the blocked line), else "Sending".
-    expect(body.match(/this\.blockedBy = '/g)).toHaveLength(2);
-    expect(body.match(/stopped = true/g)).toHaveLength(1);
+describe('each answer of the server leaves a way out', () => {
+  /** What stands in the bar: a line with the reason, or "Sending" for a short fault. */
+  const answers: Record<string, 'line' | 'sending'> = {
+    SUSPENDED: 'line',
+    PLAN_READ_ONLY: 'line',
+    PLAN_BASIC: 'line',
+    GYM_FULL: 'line',
+    BAD_DATE: 'line',
+    TOO_OLD: 'line',
+    OVER_DUE: 'line',
+    INVALID: 'line',
+    '503 Service Unavailable': 'sending',
+  };
+  for (const [code, says] of Object.entries(answers)) {
+    it(`${code}: ${says}`, async () => {
+      const { server, desk } = await waiting();
+      server.refuse = () => code;
+      await desk.refresh();
+      const s = desk.deskState();
+      expect(bar(desk).includes('Internet is back. Sending'), bar(desk)).toBe(says === 'sending');
+      // "Sign out" and the branch switch wait only while the things are on their way.
+      expect(cannotLeaveBranch(offlineInfoOf(s))).toBe(says === 'sending');
+      expect(s.waiting).toBe(1);
+    });
+  }
+});
+
+describe('money that waits for another person', () => {
+  it('the next person at the desk may sign out: it stays here, and an owner sends it one time, in the name of the taker', async () => {
+    const outbox = memoryOutbox();
+    const { server, desk } = await waiting(false, { outbox, person: { staffId: 's1', name: 'Ravi', role: 'owner' } });
+    expect(desk.deskState().waiting).toBe(1);
+    const as = (person: { staffId: string; name: string; role: 'owner' | 'staff' }) =>
+      new CloudCrmData('k', server, { outbox, now: () => NOW, today: () => TODAY, wait: async () => undefined, person });
+    who.role = 'staff';
+    const sunita = as({ staffId: 's2', name: 'Sunita', role: 'staff' });
+    await sunita.load();
+    await sunita.refresh();
+    expect(sunita.deskState()).toMatchObject({ waiting: 1, stuck: 0, blocked: 'waits' });
+    expect(bar(sunita)).toContain('Ravi');
+    expect(bar(sunita)).not.toContain('Sending');
+    expect(blockedSignOutWords('waits', 1)).toBe(
+      '1 saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
+    );
+    expect([...server.rows.values()].filter((x) => x.r.k === 'payment')).toHaveLength(0);
+    who.role = 'owner';
+    const owner = as({ staffId: 's3', name: 'Meena', role: 'owner' });
+    await owner.load();
+    await owner.refresh();
+    expect(owner.deskState()).toMatchObject({ waiting: 0, blocked: null });
+    const paid = [...server.rows.values()].filter((x) => x.r.k === 'payment');
+    expect(paid).toHaveLength(1);
+    expect(paid[0].r.d).toMatchObject({ collectedByName: 'Ravi', amountP: 200_000 });
+  });
+
+  it('no internet: the sign-out waits, as before', async () => {
+    const outbox = memoryOutbox();
+    const { server } = await waiting(false, { outbox, person: { staffId: 's1', name: 'Ravi', role: 'owner' } });
+    const sunita = new CloudCrmData('k', server, { outbox, now: () => NOW, today: () => TODAY, wait: async () => undefined, person: { staffId: 's2', name: 'Sunita', role: 'staff' } });
+    await sunita.load();
+    await sunita.refresh();
+    server.down = true;
+    await sunita.refresh().catch(() => undefined);
+    expect(sunita.deskState()).toMatchObject({ offline: true, blocked: null });
+    expect(cannotLeaveBranch(offlineInfoOf(sunita.deskState()))).toBe(true);
+  });
+
+  it('a list of another gym is not read into this one', async () => {
+    const outbox = memoryOutbox();
+    const { server } = await waiting(false, { outbox, person: { staffId: 's1', name: 'Ravi', role: 'owner' } });
+    const next = new Server();
+    next.gym = { ...next.gym, gymId: 'g2', name: 'Shakti Gym' };
+    const other = new CloudCrmData('k2', next, { outbox, now: () => NOW, today: () => TODAY, wait: async () => undefined, person: { staffId: 'x', name: 'Anil', role: 'owner' } });
+    await other.load();
+    await other.refresh();
+    expect(other.deskState()).toMatchObject({ waiting: 0, held: [], waits: [] });
+    expect([...next.rows.values()].filter((x) => x.r.k === 'payment')).toHaveLength(0);
+    expect([...server.rows.values()].filter((x) => x.r.k === 'payment')).toHaveLength(0);
+  });
+});
+
+describe('a browser that cannot tell what it holds (D2)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('no store, or a store that does not open: no line, and nothing breaks', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('indexedDB', undefined);
+    expect(await browserLeftHere()).toEqual([]);
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        throw new Error('SecurityError');
+      },
+    });
+    expect(await browserLeftHere()).toEqual([]);
   });
 });

@@ -39,6 +39,10 @@ In a gym that uses its register, 3 or more days in a row with no visit of anybod
 - WHEN a freeze ended on day 3 of a 7-day closure
 - THEN the days are counted from the end of the freeze, without the closed days after it
 
+#### Scenario: nobody is on the list after a closure
+- WHEN nobody checked in for 3 days or more, up to yesterday or until less than a week ago, and no member is on the list
+- THEN the empty list names these days and asks to add visits that were not written down, and does not say that everybody is coming as usual
+
 ### Requirement: The colour of "Last visit" agrees with the label
 On a member's page, "Last visit" SHALL be red for a member with a running plan only when the label is "Slipping", "Gone quiet", or "Not settled in" after 14 days away.
 

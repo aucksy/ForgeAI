@@ -6,7 +6,7 @@ Paths under apps/dashboard/src/crm.
 logic/attendance.ts, new pure `quietDays(visits, today): ReadonlySet<DateISO>`.
 1. `days` = all days up to `today` with a visit of anybody AT THIS GYM: a visit with `atGymId` (the member trained at another branch) does not count. A location check-in counts: somebody was there. No day: empty set.
 2. A stretch = `MIN_QUIET_STRETCH_DAYS` (3) or more days in a row without such a day, after the first of `days`, up to and with yesterday. Today never counts: the day is not over.
-3. For each stretch, look at the days before it: from `max(first day ever, stretch start - 56)` to the day before the stretch. The stretch counts only when the register was kept there: at least `MIN_REGISTER_DAYS` (5) of these days have a visit, AND at least half of them (`have * 2 >= length`), AND at most 1 other stretch starts in them.
+3. For each stretch, look at the days before it: from `max(first day ever, stretch start - 56)` to the day before the stretch. The stretch counts only when the register was kept there: at least `MIN_REGISTER_DAYS` (5) of these days have a visit, AND at least half of them (`have * 2 >= length`), AND at most 1 other stretch starts in them. The days of a stretch that counted before are left out of `length` (code review, 27 Dec: 4 closed days soon after a closure of 5 weeks).
 4. All days of the stretches that count and that end in the last 366 days go into the set.
 
 Worked out by hand (gym comes every day but Sunday, 60 days or more of history):
@@ -23,10 +23,12 @@ Worked out by hand (gym comes every day but Sunday, 60 days or more of history):
 | A new gym: 4 visit days, then 5 empty days | nothing: fewer than 5 |
 | One visit on day 3 of a 7-day closure | days 4 to 7 (4 days). Accepted: somebody was there |
 
+**The empty list** (code review, 27 Dec: a broken entry machine must not read "everybody is coming as usual"). New pure `justQuiet(visits, today)`: the last such stretch, while it goes on or ended less than a week ago. Then Visits, Today and "Your numbers" say: "Nobody is on this list now" / "Nobody checked in from {from} to {to}. These days do not count as staying away. If members did come, add their visits." (Hinglish too).
+
 ## D2. The one rule reads it
 `awayFacts(member, memberships, days, today, quiet)`: `quiet` is a needed argument, not an optional one, so no caller can forget it. Tests that call it get an empty set; no expected number changes.
 - `awayDaysN` = days from `countFrom` to `today`, less the days d in `quiet` with `countFrom < d <= today`; never below 0. During a freeze 0, as today.
-- `freezeDaysInWindowN` counts a covered day of the window also when it is in `quiet`; each day one time. Its loop must run when there is a freeze OR `quiet` is not empty. So a new member is not "Not settled in" for the closed days. Its comment says so.
+- `freezeDaysInWindowN` counts a covered day of the window also when it is in `quiet`; each day one time. With no freeze only the quiet days are looked at, so a big gym stays fast. So a new member is not "Not settled in" for the closed days. Its comment says so.
 - `attendanceProfile(member, memberships, visits, today, quiet, windowDays?)`. `atRiskList` works out `quiet` one time from all `visits` that it gets. ownerNumbers.ts gives it the visits up to an older day, so it stays right for that day.
 - assistant/answer.ts `awayDays(..., quiet)`: the caller (`membersInGroup`) and assistant/suggestions.ts work it out one time for a list.
 - ui/screens/MemberDetail.tsx: `quietDays(snapshot.visits, today)` in a useMemo of its own.

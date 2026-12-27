@@ -29,6 +29,9 @@ import {
   hourHistogram,
   hourLabel,
   isRegisterInUse,
+  JUST_QUIET_BODY,
+  JUST_QUIET_TITLE,
+  justQuiet,
   registerFor,
   riskReason,
   riskTotals,
@@ -794,6 +797,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
     () => isRegisterInUse(snapshot.visits, today),
     [snapshot.visits, today],
   );
+  const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
 
   const totals = useMemo(() => riskTotals(rows), [rows]);
   const shown = useMemo(() => rows.filter((r) => band === 'all' || r.band === band), [rows, band]);
@@ -828,8 +832,12 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title="Nobody is losing the habit"
-            body="Every member with a running plan is coming as usual, or is on a freeze."
+            title={quiet ? t(JUST_QUIET_TITLE) : 'Nobody is losing the habit'}
+            body={
+              quiet
+                ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
+                : 'Every member with a running plan is coming as usual, or is on a freeze.'
+            }
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />
         ) : (

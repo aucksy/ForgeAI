@@ -7,7 +7,7 @@ Read proposal.md, design.md and the spec first. Nothing heavy on the laptop. Cop
 - [ ] 1.2 The same file: `deskState().blocked` with the fake server of offlineReview.test.ts: SUSPENDED, PLAN_READ_ONLY, PLAN_NO_NEW_MEMBERS, 503, then the server works again. Proof: red before 2.2.
 - [ ] 1.3 The same file: `onList` for a member on the list, an archived one, one that is not there, a refused new member. Proof: red before 2.2.
 - [ ] 1.3b The same file: `cannotLeaveBranch` (offline, waiting, waiting and paused, nothing). Proof: red before 2.2.
-- [ ] 1.4 The same file, a source test: each reason that stops or holds an item in `flushOutbox` of data/cloud.ts (`waitReason`, `held`, `stopped`) has words in DeskBar or a written reason. Proof: red when one is taken out.
+- [ ] 1.4 The same file: for each answer of the server the bar says a reason or "Sending", and the sign-out waits only while it says "Sending". Money of another person: the next desk person can sign out, and an owner sends it one time. Proof: red before 2.2.
 - [ ] 1.5 apps/dashboard/e2e/unsent-money-way-out.spec.mjs, phone 360x800 dark and computer 1280x900: the scenarios of the spec, with the fake server of e2e/support.mjs and the way of e2e/offline-money-said.spec.mjs. Proof: green try-out in the cloud, pictures read.
 
 ## 2. Build

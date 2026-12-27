@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerAsk, membersInGroup } from '../../src/crm/assistant/answer';
 import type { ToolInputs } from '../../src/crm/assistant/catalogue';
 import type { CrmSnapshot } from '../../src/crm/data/adapter';
-import { attendanceProfile, lastVisitIsLate, NO_QUIET_DAYS, patternSummary, quietDays, riskBandFor } from '../../src/crm/logic/attendance';
+import { attendanceProfile, justQuiet, lastVisitIsLate, NO_QUIET_DAYS, patternSummary, quietDays, riskBandFor } from '../../src/crm/logic/attendance';
 import { audienceMembers } from '../../src/crm/logic/audience';
 import { addDays, diffDays } from '../../src/crm/logic/dates';
 import { stoppedComingOn } from '../../src/crm/logic/ownerNumbers';
@@ -34,6 +34,9 @@ const register = (from: number, to: number, closed: number[] = []): Visit[] =>
     .filter((n) => weekday(n) !== 0 && !closed.includes(n))
     .map((n) => visit('filler', n));
 const nth = (visits: Visit[], today = 0): number[] => [...quietDays(visits, D(today))].map((d) => diffDays(DAY0, d)).sort((a, b) => a - b);
+
+/** Monday to Saturday of the week before. */
+const CLOSED = range(-7, -2);
 
 describe('the days when nobody came (design D1)', () => {
   it('DAY0 is a Monday', () => expect(weekday(0)).toBe(1));
@@ -88,6 +91,20 @@ describe('the days when nobody came (design D1)', () => {
     expect(nth(visits, -3)).toEqual([-6, -5, -4]);
   });
 
+  it('4 closed days a few weeks after a closure of 5 weeks: both count, the long one is no proof of a bad register', () => {
+    expect(nth(register(-100, 0, [...range(-50, -16), ...range(-4, -2)]))).toEqual([...range(-50, -15), ...range(-4, -1)]);
+  });
+
+  it('the empty list names the closed days while they go on, and for a week after', () => {
+    const visits = register(-100, 20, CLOSED);
+    const seen = (day: number) => visits.filter((v) => v.visitedOn <= D(day));
+    expect(justQuiet(seen(-4), D(-4))).toEqual({ from: D(-8), to: D(-5) });
+    for (const day of [0, 3, 6]) expect(justQuiet(seen(day), D(day)), `day ${day}`).toEqual({ from: D(-8), to: D(-1) });
+    expect(justQuiet(seen(7), D(7))).toBeNull();
+    expect(justQuiet(register(-100, 0), D(0))).toBeNull();
+    expect(justQuiet([], D(0))).toBeNull();
+  });
+
   it('a visit dated later than today changes nothing', () => {
     expect(nth([...register(-100, 0, range(-7, -2)), visit('one', 5)])).toEqual(range(-8, -1));
   });
@@ -99,7 +116,6 @@ const YEAR: Membership[] = [makeMembership({ id: 'ms', memberId: 'asha', startsO
 const asha = (over: Partial<Member> = {}): Member => makeMember({ id: 'asha', fullName: 'Asha Verma', joinedOn: D(-300), ...over });
 /** Every other open day up to `last`, for two months. */
 const upTo = (last: number): Visit[] => range(last - 60, last).filter((n) => (last - n) % 2 === 0 && weekday(n) !== 0).map((n) => visit('asha', n));
-const CLOSED = range(-7, -2);
 
 /** The people on each list for one day, by each way there is: the lists and the menu, the messages, the assistant. */
 function everywhere(member: Member, plans: Membership[], visits: Visit[], day: number): { lists: number; messages: number; assistant: number } {
