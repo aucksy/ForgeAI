@@ -6658,7 +6658,15 @@ qa_runs u1051 && ! qa_runs uat && { upart u1051 part_u1051; }
 # taps, films and, after all films, counts them with tools/steady.py. A case that cannot be filmed leaves its line
 # "case not filmed: why" and the next one goes on; the part is red at its end when one is missing.
 # Evidence: qa-out/uload/ (films, last pictures, rows.jsonl, table.txt, missing.txt).
+# qa/uload-pick.txt on a lab/ branch ("A-c3 A-c4") = film only these cases; no such file = all. It never goes to main.
+ul_wanted() {  # each argument = one or more names; true when one of them is picked
+  [ -s "$QA_DIR/uload-pick.txt" ] || return 0
+  local n
+  for n in $*; do grep -qwF -- "$n" "$QA_DIR/uload-pick.txt" && return 0; done
+  return 1
+}
 ul_state() {  # $1 = CASE of uload-c-open.yaml, $2 = the cases that need it (for the line when it fails)
+  ul_wanted "$2" || return 1
   uat_flow "uload_$1_$((UL_N += 1))" uload-c-open.yaml -e "CASE=$1" && { free_maestro; return 0; }
   echo "$2 case not filmed: the flow uload-c-open.yaml CASE=$1 did not end well" | tee -a "$UL/missing.txt" "$OUT/timeline.txt"
   return 1
@@ -6666,6 +6674,7 @@ ul_state() {  # $1 = CASE of uload-c-open.yaml, $2 = the cases that need it (for
 ul_film() {  # $1 = setting, $2 = case, $3 = films, then more arguments
   local s="$1" c="$2" n="$3"
   shift 3
+  ul_wanted "$s-$c" || return 0
   python3 "$QA_DIR/tools/uload_film.py" film --dir "$UL" --setting "$s" --case "$c" --films "$n" "$@" 2>&1 | tee -a "$OUT/timeline.txt"
 }
 ul_look() {  # $1 = font scale; 1080 px at density 480 = 360 dp wide
@@ -6687,6 +6696,7 @@ ul_slow() {  # $1 = ms for each read of the phone's database, from the next star
 }
 ul_again() {  # $1 = setting, $2 = case (it leaves a workout open), $3 = films: the workout is discarded after each film
   local i
+  ul_wanted "$1-$2" || return 0
   for i in $(seq 1 "$3"); do
     ul_film "$1" "$2" 1 --first "$i"
     ul_state c9 "$1-$2 after film $i" || return 1
@@ -6747,7 +6757,9 @@ ul_cases() {
   python3 "$QA_DIR/uat_gym.py" sign-out U 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
   # A new member with no data, then the same member in a gym with its own look.
   ul_look 1.3
-  if uat_flow uload_new uload-a-seed.yaml -e HISTORY=no; then
+  if ! ul_wanted "A-c12 A-c15"; then
+    log "ULOAD: no new member in this list"
+  elif uat_flow uload_new uload-a-seed.yaml -e HISTORY=no; then
     free_maestro
     ul_film A c12 3
     if qa_gym brand && uat_flow uload_own uload-b-gym.yaml -e "BCODE=$BCODE" -e "BGYM=$BGYM"; then
