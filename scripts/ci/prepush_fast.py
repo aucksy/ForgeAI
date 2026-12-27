@@ -304,6 +304,17 @@ def needs_panel(files):
     return any(PANEL.match(f) for f in files)
 
 
+# 27 Dec 2026: a green quick check hid type errors of the member app; the big check found them (run 52079015274). What
+# the app's typecheck reads: its own files (not the Android folder), packages/, and the server functions its tests import.
+APP = re.compile(r"^(?:apps/mobile/(?!android/).+\.[cm]?tsx?|apps/mobile/(?:(?:src|test|modules)/.+|[^/]+)\.json"
+                 r"|packages/.+\.(?:[cm]?tsx?|json)|supabase/functions/.+\.ts|package(?:-lock)?\.json)$")
+
+
+def needs_app(files):
+    """PURE. True when these changed (also removed or renamed) files can break the member app's typecheck."""
+    return any(APP.match(f) for f in files)
+
+
 # ---------------------------------------------------------------- doing it
 
 def git(*args, cwd=ROOT, timeout=60):
@@ -1023,6 +1034,11 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
         print("true" if needs_panel(files) else "false")
+        return 0
+    if "--cloud-app" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        print("true" if needs_app(files) else "false")
         return 0
     if "--cloud" in argv:
         return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())
