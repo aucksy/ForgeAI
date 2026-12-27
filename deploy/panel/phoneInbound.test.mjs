@@ -9,7 +9,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { AGAIN_MS, INBOUND_PURPOSES, KEEP_MS, MESSAGE, REPLY, VERIFIED, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, KEEP_MS, MESSAGE, REPLY, VERIFIED, WRONG_NUMBER, deleteOldInbound, emptyGivenProofs, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -621,7 +621,7 @@ test('clean-up: rows older than 2 days go', quiet(async () => {
   assert.equal(await deleteOldInbound(s.WEB, T0 + 3 * 86_400_000), 1);
 }));
 
-test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; a changed one gets help; a wrong number gets nothing', quiet(async () => {
+test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; a changed one gets help; a wrong number gets one answer', quiet(async () => {
   const s = setup({ WHATSAPP_TOKEN: 'fake-token', WHATSAPP_PHONE_NUMBER_ID: '111' });
   const sent = [];
   const fake = async (url, init) => {
@@ -630,9 +630,10 @@ test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; 
   };
   const r = await startFor(s, OWNER);
   const text = `MettleUp code ${r.body.code}`;
-  // Wrong number: no reply (that phone is not the person who is waiting).
+  // Wrong number: one answer that says so (R-1373), tested below.
   assert.equal((await inboundMessages(s.env, hookBody('919000000002', text), T0 + 1000, silent, fake))[0], 'wrong_number');
-  assert.equal(sent.length, 0);
+  assert.equal(sent.length, 1);
+  assert.equal(sent.pop().body.text.body, WRONG_NUMBER.pin);
   // A changed message from the waiting number: the help line.
   assert.equal((await inboundMessages(s.env, hookBody('919000000001', 'hello'), T0 + 1500, silent, fake))[0], 'no_code');
   assert.equal(sent.length, 1);
@@ -643,6 +644,48 @@ test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; 
   assert.equal(sent[1].url, 'https://graph.facebook.com/v27.0/111/messages');
   assert.deepEqual(sent[1].body, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '919000000001', type: 'text', text: { preview_url: false, body: VERIFIED.pin } });
   assert.match(VERIFIED.pin, /Go back to the MettleUp page to set your new PIN/);
+}));
+
+test('R-1373 reply: a code from another number gets one true answer for each try, with no number in it', quiet(async () => {
+  for (const purpose of INBOUND_PURPOSES) {
+    const s = setup({ WHATSAPP_TOKEN: 'fake-token', WHATSAPP_PHONE_NUMBER_ID: '111' });
+    const sent = [];
+    const fake = async (url, init) => {
+      sent.push(JSON.parse(init.body));
+      return new Response('{}', { status: 200 });
+    };
+    const r = await startFor(s, OWNER, purpose);
+    const text = `MettleUp code ${r.body.code}`;
+    // Three messages at the same moment (she taps Send again and again): one answer, to the sender.
+    const all = await Promise.all([0, 1, 2].map(() => inboundMessages(s.env, hookBody('919000000002', text), T0 + 1000, silent, fake)));
+    assert.deepEqual(all.flat(), ['wrong_number', 'wrong_number', 'wrong_number']);
+    assert.equal(sent.length, 1, purpose);
+    assert.equal(sent[0].to, '919000000002');
+    assert.equal(sent[0].text.body, WRONG_NUMBER[purpose]);
+    assert.ok(!/\d/.test(WRONG_NUMBER[purpose]), 'no digit: never the typed number');
+    // The right number still verifies with the same code.
+    assert.equal((await inboundMessages(s.env, hookBody('919000000001', text), T0 + 2000, silent, fake))[0], 'verified');
+    assert.equal(sent.length, 2);
+  }
+  // The gym knows only one of his numbers: the other one would open no gym. And a tricked person must not finish the trick.
+  assert.match(WRONG_NUMBER.member, /If your gym has the number of this WhatsApp, start again in the app and type it\./);
+  for (const text of Object.values(WRONG_NUMBER)) assert.match(text, /If you did not (start this yourself|ask for a new PIN), do not send the message again\.$/);
+}));
+
+test('F590: the newest message decides the hint: a changed message says "no_code", a wrong number after it does not', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER);
+  await inboundMessages(s.env, hookBody('919000000001', 'hello'), T0 + 1000, silent);
+  assert.equal((await statusOf(s, r.body.id, { now: T0 + 1500 })).body.hint, 'no_code');
+  await inboundMessages(s.env, hookBody('919000000002', `MettleUp code ${r.body.code}`), T0 + 2000, silent);
+  const st = (await statusOf(s, r.body.id, { now: T0 + 2500 })).body;
+  assert.equal(st.state, 'wrong_number');
+  assert.equal(st.hint, undefined);
+  // And back: the typed number answers with changed words. The page must not say "another number" now.
+  await inboundMessages(s.env, hookBody('919000000001', 'hello again'), T0 + 3000, silent);
+  const last = (await statusOf(s, r.body.id, { now: T0 + 3500 })).body;
+  assert.equal(last.state, 'waiting');
+  assert.equal(last.hint, 'no_code');
 }));
 
 test('reply: Meta refusing it (131042) or no send key changes nothing; the page still turns green', quiet(async () => {

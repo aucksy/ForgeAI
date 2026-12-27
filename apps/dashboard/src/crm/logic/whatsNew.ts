@@ -110,6 +110,9 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
       },
       {
+        text: 'If a member types one number but sends the WhatsApp message from another number, WhatsApp now answers and says what to do. Before, no answer came.',
+      },
+      {
         text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
         go: { label: 'Open Messages & offers', path: '/messages' },
       },

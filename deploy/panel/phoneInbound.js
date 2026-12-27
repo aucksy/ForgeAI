@@ -395,7 +395,7 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
       const seen = {};
       const result = await oneMessage(env, secret, from, text, now, log, seen);
       results.push(result);
-      const reply = result === 'verified' ? VERIFIED[seen.purpose] ?? VERIFIED.join : REPLY[result];
+      const reply = replyFor(result, seen);
       if (reply) await replyText(env, from, reply, log, fetcher);
     } catch (e) {
       log.error(`[phone-inbound] message from=${tail(from)} could not be checked`, e instanceof Error ? e.message : e);
@@ -422,6 +422,24 @@ export const VERIFIED = {
   member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not start this yourself, someone else can open your gym membership and any saved workouts. Write to us now at contact@mettleup.fit.',
   join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
 };
+
+/**
+ * R-1373: the code came from another number than the typed one. Before, we stayed silent here: the person saw nothing in
+ * WhatsApp and waited. It never says the typed number, or any digit of it. The code still works from the right number.
+ */
+export const WRONG_NUMBER = {
+  pin: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. Copy your message with the code and send it from the WhatsApp with the number that you typed. If you typed a wrong number, start again on the page. If you did not ask for a new PIN, do not send the message again.',
+  signup: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. To use the number of this WhatsApp, start again on the page and type it. Or copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+  member: 'This WhatsApp has a different number from the one that you typed in the MettleUp app, so your number is not verified yet. If your gym has the number of this WhatsApp, start again in the app and type it. If not, copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+  join: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. To use the number of this WhatsApp, start again on the page and type it. Or copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+};
+
+/** What we answer in WhatsApp, or undefined for silence. One answer for each try: only its first wrong message gets one. PURE. */
+export function replyFor(result, seen = {}) {
+  if (result === 'verified') return VERIFIED[seen.purpose] ?? VERIFIED.join;
+  if (result === 'wrong_number') return seen.wrong === 1 ? WRONG_NUMBER[seen.purpose] ?? WRONG_NUMBER.join : undefined;
+  return REPLY[result];
+}
 
 export async function replyText(env, to, text, log = console, fetcher = fetch) {
   if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !/^\d{8,15}$/.test(String(to))) return false;
@@ -468,20 +486,24 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
         }
         return 'none';
       }
-      // Counted in the statement: messages at the same moment are each counted.
+      // Counted in the statement: messages at the same moment are each counted. no_code = 0: the newest message decides
+      // what the page says (F590).
       const counted = await env.WEB.prepare(
-        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
+        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, no_code = 0, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
       )
         .bind(MAX_WRONG, row.id_key)
         .first();
       const wrong = Number(counted?.wrong_msgs ?? row.wrong_msgs);
+      seen.purpose = row.purpose;
+      seen.wrong = counted ? wrong : null; // null: another message ended this try at the same moment
       log.warn(`[phone-inbound] code sent from a different number (${wrong} of ${MAX_WRONG}) from=${tail(from)}`);
       return 'wrong_number';
     }
   }
   // No code, or a code that is not waiting (changed, expired, or already used): if this number is waiting, say so.
+  // The newest message decides here too: an earlier wrong number no longer shows.
   if (!senderKey) return 'none';
-  const marked = await env.WEB.prepare(`UPDATE phone_inbound SET no_code = 1 WHERE phone_key = ? AND state IN ${LIVE} AND expires_at > ?`).bind(senderKey, now).run();
+  const marked = await env.WEB.prepare(`UPDATE phone_inbound SET no_code = 1, state = 'waiting' WHERE phone_key = ? AND state IN ${LIVE} AND expires_at > ?`).bind(senderKey, now).run();
   if (Number(marked?.meta?.changes ?? 0) > 0) {
     log.warn(`[phone-inbound] a message from a waiting number had no right code from=${tail(from)}`);
     return 'no_code';
