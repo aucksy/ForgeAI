@@ -100,10 +100,7 @@ describe('the words', () => {
     expect(settings).toContain('watch: watchRowLine(watch, watchOlder)');
     const page = readFileSync(resolve(__dirname, '../../src/app/settings/watch.tsx'), 'utf8');
     for (const f of [settings, page]) expect(f).toContain('readWatchUpdate(Constants.expoConfig?.version)');
-    expect(page).toContain('updateOnWatch(targetNode(stale))');
-    expect(page).toContain('stepWords(stepAfter(r))');
-    // The row has its name for phone tests, and its tap is the one that asks the watch.
-    expect(page).toContain('onPress={onOlder} testID="watch-older"');
+    // What the page does with the answer is drawn in watchPage.test.ts.
   });
 
   it('R-1277: "Open MettleUp on my watch" is off: the words do not promise that it opens by itself', () => {

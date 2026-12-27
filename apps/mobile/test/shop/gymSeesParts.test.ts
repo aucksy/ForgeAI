@@ -14,9 +14,9 @@ import { gymSeesParts, gymSeesSub, type GymSeesInput, type GymSeesParts } from '
 const src = (f: string): string => readFileSync(resolve(__dirname, '../../src', f), 'utf8');
 /** Every question has ended with no answer (offline), and each switch is off. */
 const QUIET: GymSeesInput = {
-  board: 'none', matesLive: false, nameOn: false, sharing: false, trainersOn: false, machinesOn: false, machines: null, trainer: false, ended: true,
+  board: 'none', matesLive: false, nameOn: false, sharing: false, trainersOn: false, machinesOn: false, machines: null, machinesAsked: true, trainer: false, ended: true,
 };
-const NONE: GymSeesParts = { intro: false, name: false, mates: false, machines: false, trainers: false, notLive: false, nothing: false, asking: false };
+const NONE: GymSeesParts = { card: false, name: false, mates: false, machines: false, trainers: false, notLive: false, nothing: false, asking: false };
 
 describe('a gym with no leaderboard', () => {
   const HIDDEN: GymSeesInput = { ...QUIET, board: 'hidden', machines: false };
@@ -26,7 +26,7 @@ describe('a gym with no leaderboard', () => {
   });
 
   it('with Busy machines on: its switch shows, also when the member switched it off', () => {
-    expect(gymSeesParts({ ...HIDDEN, machines: true })).toEqual({ ...NONE, intro: true, machines: true, notLive: true });
+    expect(gymSeesParts({ ...HIDDEN, machines: true })).toEqual({ ...NONE, card: true, machines: true, notLive: true });
   });
 
   it('with Busy machines off: no switch for it, though the choice of the member is on', () => {
@@ -45,13 +45,13 @@ describe('a gym with no leaderboard', () => {
 
 describe('the phone is offline', () => {
   it('each switch that is on shows', () => {
-    expect(gymSeesParts({ ...QUIET, nameOn: true })).toEqual({ ...NONE, intro: true, name: true });
+    expect(gymSeesParts({ ...QUIET, nameOn: true })).toEqual({ ...NONE, card: true, name: true });
     expect(gymSeesParts({ ...QUIET, trainersOn: true })).toEqual({ ...NONE, trainers: true });
-    expect(gymSeesParts({ ...QUIET, machinesOn: true })).toEqual({ ...NONE, intro: true, machines: true });
+    expect(gymSeesParts({ ...QUIET, machinesOn: true })).toEqual({ ...NONE, card: true, machines: true });
   });
 
   it('gym mates: the name switch shows with it, because its line names that switch', () => {
-    expect(gymSeesParts({ ...QUIET, sharing: true })).toEqual({ ...NONE, intro: true, name: true, mates: true });
+    expect(gymSeesParts({ ...QUIET, sharing: true })).toEqual({ ...NONE, card: true, name: true, mates: true });
   });
 
   it('nothing is on: the page says what to do, and nothing about the leaderboard (nobody knows)', () => {
@@ -74,7 +74,19 @@ describe('the gym has not answered yet', () => {
   it('a switch that is on shows at once', () => {
     expect(gymSeesParts({ ...QUIET, board: 'waiting', ended: false, trainersOn: true })).toEqual({ ...NONE, trainers: true });
     // The gym may still say that it has no Busy machines.
-    expect(gymSeesParts({ ...QUIET, board: 'waiting', ended: false, machinesOn: true })).toEqual({ ...NONE, asking: true });
+    expect(gymSeesParts({ ...QUIET, board: 'waiting', machinesAsked: false, ended: false, machinesOn: true })).toEqual({ ...NONE, asking: true });
+  });
+});
+
+describe('the question about Busy machines ended with no answer (code read, 28 Dec 2026)', () => {
+  it('its switch shows while it is on, whatever the leaderboard answered: the next answer of the gym would send', () => {
+    for (const board of ['waiting', 'live', 'hidden', 'none'] as const) {
+      expect([board, gymSeesParts({ ...QUIET, board, machinesOn: true }).machines]).toEqual([board, true]);
+      expect([board, gymSeesParts({ ...QUIET, board }).machines]).toEqual([board, false]);
+      // Not asked to the end: the gym may still say that it has none.
+      expect([board, gymSeesParts({ ...QUIET, board, machinesOn: true, machinesAsked: false }).machines]).toEqual([board, false]);
+      expect([board, gymSeesParts({ ...QUIET, board, machinesOn: true, machines: false }).machines]).toEqual([board, false]);
+    }
   });
 });
 
@@ -82,9 +94,9 @@ describe('a gym with a leaderboard (as before)', () => {
   const live: GymSeesInput = { ...QUIET, board: 'live', machines: false, machinesOn: true };
 
   it('the name switch, and the other switches that the gym has', () => {
-    expect(gymSeesParts(live)).toEqual({ ...NONE, intro: true, name: true });
-    expect(gymSeesParts({ ...live, matesLive: true, machines: true, trainer: true })).toEqual({ ...NONE, intro: true, name: true, mates: true, machines: true, trainers: true });
-    expect(gymSeesParts({ ...live, sharing: true })).toEqual({ ...NONE, intro: true, name: true, mates: true });
+    expect(gymSeesParts(live)).toEqual({ ...NONE, card: true, name: true });
+    expect(gymSeesParts({ ...live, matesLive: true, machines: true, trainer: true })).toEqual({ ...NONE, card: true, name: true, mates: true, machines: true, trainers: true });
+    expect(gymSeesParts({ ...live, sharing: true })).toEqual({ ...NONE, card: true, name: true, mates: true });
   });
 
   it('the line of the row', () => {

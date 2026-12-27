@@ -115,6 +115,7 @@ export default function GymSeesPage() {
     trainersOn: useWasOn(trainersShared),
     machinesOn: useWasOn(machinesShared),
     machines,
+    machinesAsked,
     trainer: trainer !== null,
     ended: machinesAsked && trainersAsked,
   });
@@ -167,7 +168,7 @@ export default function GymSeesPage() {
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   return (
     <SettingsPage title={BOARD_WORDS.seesTitle}>
-      {parts.intro ? (
+      {parts.card ? (
         <>
           {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
           <Text style={body}>{BOARD_WORDS.seesIntro}</Text>

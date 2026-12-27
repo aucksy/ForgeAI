@@ -13,6 +13,11 @@ const gym = vi.hoisted(() => ({
   wait: null as Promise<void> | null,
   machines: null as { on: boolean } | null,
   trainer: null as { trainer: string | null } | null,
+  /** The people of "Ask a trainer", and whether the gym's server said that it has no such thing. */
+  choices: null as object | null,
+  noAsk: false,
+  /** The line under each switch, by its title. */
+  under: new Map<string, string | undefined>(),
   heard: new Set<() => void>(),
   sent: [] as string[],
 }));
@@ -27,8 +32,10 @@ vi.mock('@/components/settings/SettingsPage', async () => {
 vi.mock('@/components/settings/SettingRow', async () => {
   const { createElement: el } = await import('react');
   return {
-    ToggleRow: (p: { title: string; value: boolean; onChange: (v: boolean) => void }) =>
-      el('Pressable', { testID: p.title, onPress: () => p.onChange(!p.value) } as object, el('Text', null, `${p.title}: ${p.value ? 'on' : 'off'}`)),
+    ToggleRow: (p: { title: string; caption?: string; value: boolean; onChange: (v: boolean) => void }) => {
+      gym.under.set(p.title, p.caption);
+      return el('Pressable', { testID: p.title, onPress: () => p.onChange(!p.value) } as object, el('Text', null, `${p.title}: ${p.value ? 'on' : 'off'}`));
+    },
   };
 });
 vi.mock('@/shop/gymStore', async () => ({ useGymShop: await (await import('../helpers/draw')).storePart({ link: { memberKey: 'k1', gymId: 'g1', gymName: 'QA UAT Gym', joinCode: 'ABC123' } }) }));
@@ -53,7 +60,8 @@ vi.mock('@/shop/mateSync', () => ({ matesAreLive: () => false, onMatesLiveChange
 vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => gym.machines }));
 vi.mock('@/shop/trainerSync', () => ({
   readTrainerStatus: async (): Promise<Status | null> => gym.trainer,
-  readAskChoices: async () => null,
+  readAskChoices: async () => gym.choices,
+  askServerKnownMissing: () => gym.noAsk,
   shareWithTrainers: async () => void gym.sent.push('trainers'),
   askTrainerForHelp: async () => 'sent',
 }));
@@ -93,7 +101,8 @@ async function open(on: Record<string, boolean> = {}): Promise<Drawn> {
   return page;
 }
 beforeEach(() => {
-  Object.assign(gym, { live: false, board: 'none', wait: null, machines: null, trainer: null, sent: [] });
+  Object.assign(gym, { live: false, board: 'none', wait: null, machines: null, trainer: null, choices: null, noAsk: false, sent: [] });
+  gym.under.clear();
   gym.heard.clear();
 });
 afterEach(() => {
@@ -111,8 +120,28 @@ describe('no internet since the app opened', () => {
     await p.settle();
     expect(p.words()).toContain(`${TRAINERS}: off`);
     expect(prefs.getState()).toMatchObject({ shareWithTrainers: false, trainerSharePending: true });
+    // What the gym always sees is on the page in each case: the page has no switch for it.
+    expect(p.words()).toContain(B.seesIntro);
     // Nobody can answer now: no help button.
     expect(p.words()).not.toContain(TRAINER_WORDS.helpButton);
+  });
+
+  it('trainer sharing says all that the phone sends, also when nobody can answer (code read, 28 Dec 2026)', async () => {
+    const p = await open({ shareWithTrainers: true });
+    await p.until(() => p.words().includes(`${TRAINERS}: on`));
+    await p.settle();
+    expect(gym.under.get(TRAINERS)).toBe(TRAINER_WORDS.shareCaptionRecent);
+  });
+
+  it('the leaderboard answered before the phone went offline: the machines switch shows while it is on', async () => {
+    gym.board = 'live';
+    gym.live = true;
+    const p = await open({ shareMachineUse: true });
+    await p.until(() => p.words().includes(`${B.machinesSwitch}: on`));
+    await p.tap(B.machinesSwitch);
+    await p.settle();
+    expect(p.words()).toContain(`${B.machinesSwitch}: off`);
+    expect(prefs.getState()).toMatchObject({ shareMachineUse: false });
   });
 
   it('the name is on: the switch shows, and stays after the tap', async () => {
@@ -134,7 +163,7 @@ describe('no internet since the app opened', () => {
   it('nothing is on: the page says what to do', async () => {
     const p = await open();
     await p.until(() => p.words().includes(B.nothingToSwitch));
-    expect(p.words()).toEqual([B.seesTitle, B.nothingToSwitch]);
+    expect(p.words()).toEqual([B.seesTitle, B.seesIntro, B.nothingToSwitch]);
   });
 });
 
@@ -143,7 +172,7 @@ it('the gym has not answered yet: the page says that it asks, and then what it h
   gym.wait = new Promise<void>((done) => (go = done));
   gym.board = 'live';
   const p = await open();
-  expect(p.words()).toEqual([B.seesTitle, B.asking]);
+  expect(p.words()).toEqual([B.seesTitle, B.seesIntro, B.asking]);
   go();
   await p.until(() => p.words().includes(`${B.nameSwitch}: off`));
   expect(p.words()).not.toContain(B.asking);
@@ -167,4 +196,18 @@ it('a gym with a leaderboard, Busy machines and trainers: every switch, as befor
   const p = await open({ shareMachineUse: true });
   await p.until(() => p.words().includes(`${TRAINERS}: off`) && p.words().includes(`${B.machinesSwitch}: on`));
   expect(p.words()).toEqual([B.seesTitle, B.seesIntro, B.machinesLine, `${B.nameSwitch}: off`, `${B.machinesSwitch}: on`, `${TRAINERS}: off`]);
+});
+
+it('the line under the trainers switch: the short one only when the server said that it takes no recent workouts', async () => {
+  Object.assign(gym, { board: 'live', live: true, trainer: { trainer: null } });
+  for (const [choices, noAsk, line] of [
+    [{ people: [] }, false, TRAINER_WORDS.shareCaptionRecent],
+    [null, true, TRAINER_WORDS.shareCaption],
+  ] as const) {
+    Object.assign(gym, { choices, noAsk });
+    const p = await open({ shareWithTrainers: true });
+    await p.until(() => p.words().includes(`${TRAINERS}: on`) && gym.under.get(TRAINERS) === line);
+    p.unmount();
+    page = null;
+  }
 });

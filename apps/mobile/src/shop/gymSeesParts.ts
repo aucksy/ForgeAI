@@ -21,6 +21,8 @@ export interface GymSeesInput {
   machinesOn: boolean;
   /** Has the gym Busy machines on? null: no answer. */
   machines: boolean | null;
+  /** The question about the machines has ended, with an answer or without. */
+  machinesAsked: boolean;
   /** The gym's server has the trainer view, and it answered. */
   trainer: boolean;
   /** The questions about the trainers and the machines have ended, with an answer or without. */
@@ -28,7 +30,8 @@ export interface GymSeesInput {
 }
 
 export interface GymSeesParts {
-  intro: boolean;
+  /** The first card: it holds the name, gym mates and machines switches. */
+  card: boolean;
   name: boolean;
   mates: boolean;
   machines: boolean;
@@ -54,7 +57,7 @@ export function gymSeesParts(i: GymSeesInput): GymSeesParts {
   const notLive = i.board === 'hidden';
   const quiet = !name && !mates && !machines && !trainers && !notLive;
   const nothing = quiet && i.ended && i.board !== 'waiting';
-  return { intro: name || mates || machines, name, mates, machines, trainers, notLive, nothing, asking: quiet && !nothing };
+  return { card: name || mates || machines, name, mates, machines, trainers, notLive, nothing, asking: quiet && !nothing };
 }
 
 /** The line under the row "What my gym can see": the leaderboard's words only once it answered. PURE. */
