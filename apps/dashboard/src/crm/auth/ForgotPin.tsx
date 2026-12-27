@@ -217,6 +217,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     try {
       const already = await signInWhenSaved(before, checked.ten, pin);
       if (already) {
+        setBusy(false);
         homeAfterSignIn();
         return adopt(already, { online: true });
       }
@@ -441,6 +442,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
     try {
       const already = await signInWhenSaved(before, sentTo, pin);
       if (already) {
+        setBusy(false);
         homeAfterSignIn();
         return adopt(already, { online: true });
       }

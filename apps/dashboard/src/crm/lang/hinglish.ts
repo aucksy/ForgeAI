@@ -915,8 +915,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'The free days will be added soon. Each winner will get a message in the app.': 'Free din jaldi jud jayenge. Har winner ko app mein message milega.',
   'The free days are on each winner’s plan. Each winner got a message in the app.':
     'Free din har winner ke plan mein jud gaye hain. Har winner ko app mein message mila.',
-  'The free days are on the plan of each winner whose line says “added”. They got a message in the app.':
-    'Jis winner ki line mein “jud gaye” likha hai, uske plan mein free din jud gaye hain. Unhe app mein message mila.',
+  'The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.':
+    'Jis winner ki line mein “jud gaye” ya “haath se diye gaye” likha hai, uske plan mein free din jud gaye hain. Unhe app mein message mila.',
   'No free days were given.': 'Koi free din nahi diye gaye.',
   'Nobody has reached the goal yet.': 'Abhi tak koi goal tak nahi pahuncha.',
   'Reached the goal ({n}):': 'Goal tak pahunche ({n}):',
@@ -1050,6 +1050,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
   'Your last change was saved just now (the internet came back). Check the screen before doing it again.':
     'Aapka pichhla badlav abhi save hua (internet wapas aa gaya). Dobara karne se pehle screen dekho.',
+  'This plan was changed a moment ago. Open the member’s page and look at its last day before you add days.':
+    'Yeh plan abhi-abhi badla gaya hai. Din jodne se pehle member ka page kholein aur uska aakhri din dekhein.',
   // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
   '{first} can now use the app as your member. We changed the number on the record.':
     '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',

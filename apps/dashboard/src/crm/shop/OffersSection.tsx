@@ -133,7 +133,7 @@ export function OffersSection() {
   );
 
   // R-1369: the member got days by hand since they joined the offer: asked first if these were the reward.
-  const [asking, setAsking] = useState<{ offer: WorkoutOffer; member: OfferMember; hand: { days: number; at: number; reason: string } } | null>(null);
+  const [rewardQuestion, setRewardQuestion] = useState<{ offer: WorkoutOffer; member: OfferMember; hand: { days: number; at: number; reason: string } } | null>(null);
 
   const names = useMemo(() => new Map(snapshot.members.map((m) => [m.id, m.fullName])), [snapshot.members]);
 
@@ -177,7 +177,7 @@ export function OffersSection() {
     } finally {
       setBusy(null);
     }
-    if (hand) setAsking({ offer: o, member: m, hand });
+    if (hand) setRewardQuestion({ offer: o, member: m, hand });
     else await give(o, m);
   };
 
@@ -287,10 +287,10 @@ export function OffersSection() {
           }}
         />
       ))}
-      {asking && key && (
+      {rewardQuestion && key && (
         <Sheet
           title="Was this the reward?"
-          onClose={() => setAsking(null)}
+          onClose={() => setRewardQuestion(null)}
           footer={
             <>
               <Button
@@ -299,8 +299,8 @@ export function OffersSection() {
                 needsInternet
                 data-testid="offer-by-hand-yes"
                 onClick={() => {
-                  const { offer: o, member: m, hand } = asking;
-                  setAsking(null);
+                  const { offer: o, member: m, hand } = rewardQuestion;
+                  setRewardQuestion(null);
                   void act(`give:${m.rosterId}`, async () => {
                     await api.markRewardByHand(key, o.id, m.rosterId, hand.days);
                     return 'Marked as given. No more days were added.';
@@ -314,18 +314,18 @@ export function OffersSection() {
                 needsInternet
                 data-testid="offer-by-hand-no"
                 onClick={() => {
-                  const { offer: o, member: m } = asking;
-                  setAsking(null);
+                  const { offer: o, member: m } = rewardQuestion;
+                  setRewardQuestion(null);
                   void give(o, m);
                 }}
               >
-                {`No, give ${countOf(asking.offer.rewardDays, 'more day')}`}
+                {`No, give ${countOf(rewardQuestion.offer.rewardDays, 'more day')}`}
               </Button>
             </>
           }
         >
           <p data-testid="offer-by-hand" style={{ ...quiet, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
-            {`${names.get(asking.member.rosterId) ?? 'This member'} got ${countOf(asking.hand.days, 'extra day')} by hand on ${formatDay(dateISOFromEpoch(asking.hand.at))} (${asking.hand.reason}).`}
+            {`${names.get(rewardQuestion.member.rosterId) ?? 'This member'} got ${countOf(rewardQuestion.hand.days, 'extra day')} by hand on ${formatDay(dateISOFromEpoch(rewardQuestion.hand.at))} (${rewardQuestion.hand.reason}).`}
           </p>
           <p style={{ ...quiet, marginTop: space.sm, fontSize: 14, color: color.ink }}>If this was the reward for the workouts, no more days are needed.</p>
         </Sheet>

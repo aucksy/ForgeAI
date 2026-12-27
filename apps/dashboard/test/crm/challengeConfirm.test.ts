@@ -95,7 +95,7 @@ describe('the words', () => {
     expect(prizeNote(ended([h('A', confirm)]), false, true)).toBe('The owner gives each winner the 7 free days here. Ask them to look at this list.');
     // Once all are decided, the earlier lines come back.
     expect(prizeNote(ended([h('A', added), h('B', skipped)]), true, true)).toBe(
-      'The free days are on the plan of each winner whose line says “added”. They got a message in the app.',
+      'The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.',
     );
     // C-37: every winner skipped: nobody got days, and nobody got a message.
     expect(prizeNote(ended([h('A', skipped), h('B', skipped)]), true, true)).toBe('No free days were given.');

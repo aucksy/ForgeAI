@@ -282,7 +282,7 @@ export function handDaysFor(m: Pick<OfferMember, 'rosterId' | 'joinedOn'>, membe
   for (const x of memberships) {
     const at = x.extraDaysAt;
     if (x.memberId !== m.rosterId || x.cancelled || isPtMembership(x) || typeof at !== 'number' || at < since) continue;
-    const lines = (x.notes ?? '').split('\n').map(extensionLine).filter((l) => l !== null && !SERVER_REWARD.test(l.reason));
+    const lines = (x.notes ?? '').split('\n').map(extensionLine).filter((l): l is NonNullable<typeof l> => l !== null && !SERVER_REWARD.test(l.reason));
     const line = lines.filter((l) => x.extraDays === undefined || x.extraDays === null || l.days === x.extraDays).pop();
     if (!line || NO_REWARD.test(line.reason)) continue;
     if (!best || at > best.at) best = { days: line.days, at, reason: line.reason };
