@@ -2,13 +2,11 @@
  * R-1277 (D-68), against REAL SQLite: with the demo on the phone, the file "Save as a spreadsheet", the gym's report and
  * the text for an AI hold only the member's own workouts. The demo's workouts belong to nobody.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { addDays, todayISO } from '@/lib/date';
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
-
-vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
 
 const MEMBER: OnboardingInput = {
   name: 'Test Member',
