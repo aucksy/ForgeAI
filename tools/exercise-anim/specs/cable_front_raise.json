@@ -1,42 +1,81 @@
 {
  "key": "cable_front_raise",
  "name": "Cable Front Raise",
+ "style": "muscle",
  "primary": [
   "front_delts"
  ],
  "secondary": [
   "chest"
  ],
- "scene": {
-  "cables": [
-   {
-    "loc": [
-     0,
-     0.55
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
     ],
-    "pulley_h": 0.12,
-    "face": [
-     0,
-     -1
-    ]
-   }
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
   ]
  },
  "props": {
   "bar": {
-   "type": "cable",
-   "handle": "bar",
-   "column": 0,
-   "length": 0.6
+   "type": "rope",
+   "lead": true,
+   "r": 0.016,
+   "wheel": [
+    0,
+    0.4,
+    0.12
+   ],
+   "length": 0.4,
+   "below": true,
+   "up": 0.07,
+   "low": 0.05
   }
  },
  "camera": {
-  "yaw": 60,
-  "pitch": 10,
+  "yaw": 35,
+  "pitch": 14,
   "lens": 50,
   "fill": 0.9,
-  "res": 640,
-  "samples": 20
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
  },
  "timing": {
   "fps": 30,
@@ -46,139 +85,631 @@
     "start"
    ],
    [
-    1,
+    1.1,
     "end"
    ],
    [
-    2,
+    1.3,
+    "end"
+   ],
+   [
+    2.9,
+    "start"
+   ],
+   [
+    3.0,
     "start"
    ]
   ]
  },
- "defaults": {},
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "raise_rope"
+ },
+ "leg_solver": "direct",
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.0,
+    0.95
+   ],
+   "rot": [
+    3,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.23,
+     -0.02,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     16
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.43000000000000005,
+    -1.07,
+    0.9
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {}
+ },
  "poses": {
   "start": {
-   "feet": {
-    "L": {
-     "at": [
-      0.19,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      8
-     ]
-    },
-    "R": {
-     "at": [
-      -0.19,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -8
-     ]
-    }
-   },
-   "knees": {
-    "L": [
-     0.24,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.24,
-     -1.0,
-     0.52
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
     ]
    },
-   "hands": {
-    "L": {
-     "prop": "bar",
-     "axis": [
-      -1,
-      0,
-      0
-     ],
-     "arm": {
-      "elev": 15,
-      "plane": 95,
-      "elbow": 8,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.0,
+     -0.4015,
+     0.8977
+    ],
+    "pivot": [
+     0.2121,
+     -0.1036,
+     1.4377
+    ],
+    "pole": [
+     1.0,
+     -0.5987,
+     -0.039
+    ],
+    "rope": {
+     "x": 0.055,
+     "dir": [
+      0.1018,
+      -0.8833,
+      0.4577
+     ]
     }
    }
   },
   "end": {
-   "feet": {
-    "L": {
-     "at": [
-      0.19,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      8
-     ]
-    },
-    "R": {
-     "at": [
-      -0.19,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -8
-     ]
-    }
-   },
-   "knees": {
-    "L": [
-     0.24,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.24,
-     -1.0,
-     0.52
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     2
     ]
    },
-   "hands": {
-    "L": {
-     "prop": "bar",
-     "axis": [
-      -1,
-      0,
-      0
-     ],
-     "arm": {
-      "elev": 88,
-      "plane": 95,
-      "elbow": 8,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.0,
+     -0.7231,
+     1.4243
+    ],
+    "pivot": [
+     0.213,
+     -0.1032,
+     1.4443
+    ],
+    "pole": [
+     1.0,
+     -0.1671,
+     -0.5119
+    ],
+    "rope": {
+     "x": 0.07,
+     "dir": [
+      0.0148,
+      -0.0356,
+      0.9993
+     ]
     }
    }
   }
  },
- "research": "Back to a low pulley 0.55 m behind, feet a little wider than hips so the cable runs between the knees. Rope, neutral grip, hands ~0.25 m apart. Start: arms straight (elbow 8), hands in front of the thighs (elev 18 / plane 120). End: arms straight out in front at shoulder height (elev 88 / plane 100), thumbs up (axis [0,0,1]). 13 Nov (R-490): straight bar instead of the rope (the rope ends stood up out of the fists), overhand, hands shoulder-width; side camera so the cable runs back between the legs."
+ "machine": {
+  "parts": [
+   {
+    "name": "post M",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.07,
+     2.06
+    ],
+    "at": [
+     0.0,
+     0.5614,
+     1.03
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor bar M",
+    "shape": "box",
+    "size": [
+     0.09,
+     0.52,
+     0.05
+    ],
+    "at": [
+     0.0,
+     0.6464,
+     0.025
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor cross bar M",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.09,
+     0.04
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.02
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "top bar M",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.31,
+     0.06
+    ],
+    "at": [
+     0.0,
+     0.6464,
+     2.09
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "cross piece M",
+    "shape": "box",
+    "size": [
+     0.27,
+     0.06,
+     0.05
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     2.085
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "slider M",
+    "shape": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.13
+    ],
+    "at": [
+     0.0,
+     0.5614,
+     0.1543
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel arm M",
+    "shape": "box",
+    "size": [
+     0.028,
+     0.09,
+     0.05
+    ],
+    "at": [
+     0.0,
+     0.4814,
+     0.1543
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel M",
+    "shape": "cyl",
+    "size": [
+     0.05,
+     0.03
+    ],
+    "at": [
+     0.0,
+     0.4364,
+     0.1543
+    ],
+    "mat": "rubber",
+    "rot": [
+     0,
+     0,
+     -90.0
+    ]
+   },
+   {
+    "name": "foot of the plates M",
+    "shape": "box",
+    "size": [
+     0.26,
+     0.13,
+     0.022
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.062
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "guide rod M0",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     -0.09,
+     0.7314,
+     0.05
+    ],
+    "b": [
+     -0.09,
+     0.7314,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "guide rod M1",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     0.09,
+     0.7314,
+     0.05
+    ],
+    "b": [
+     0.09,
+     0.7314,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "plate 1 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.09
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 2 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.128
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 3 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.166
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 4 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.204
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 5 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.242
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 6 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.28
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 7 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     0.0,
+     0.7314,
+     0.318
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 8 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.356
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 9 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.394
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 10 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.432
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 11 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.47
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 12 M",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.508
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "cable M",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "prop": "bar_eye",
+     "loc": [
+      0,
+      0,
+      0
+     ]
+    },
+    "b": [
+     0.0,
+     0.4,
+     0.12
+    ],
+    "mat": "rubber",
+    "check": false,
+    "role": "cable"
+   },
+   {
+    "name": "cable to the plates M",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "counter": "bar",
+     "wheel": [
+      0.0,
+      0.4,
+      0.12
+     ],
+     "length": 0.6192,
+     "rest": [
+      0.0,
+      0.7314,
+      0.508
+     ]
+    },
+    "b": [
+     0.0,
+     0.7314,
+     2.06
+    ],
+    "mat": "rubber",
+    "check": false
+   }
+  ]
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FRONT": "1",
+  "FA_SIDE": "1"
+ }
 }
