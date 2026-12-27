@@ -81,7 +81,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **WHEN** the member renamed the folder and the gym sends a new version, with or without a new name
 - **THEN** the folder keeps the member's name
 #### Scenario: F6c a folder from before this change
-- **WHEN** the folder holds no name from the gym yet, and a new version comes
+- **WHEN** the folder holds no name from the gym yet, and a new version comes with a plan name that is not the folder's name
 - **THEN** the folder keeps its name, now and at later renames by the trainer: the phone cannot know who gave the old name
 #### Scenario: F6d a folder from before this change, before the rename
 - **WHEN** the folder holds no name from the gym yet, the gym sends the same version again, and the folder has the plan's name
@@ -94,7 +94,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **AND** no word promises that an update exists, because Play can be later than the phone
 #### Scenario: F7c two watches
 - **WHEN** one connected watch has an older MettleUp than the phone, and another one has no MettleUp
-- **THEN** the page "Your watch" has both rows: "Install on watch", and the one about the older version
+- **THEN** Settings says "Install on watch" under "Your watch", and its page has both rows: that one, and the one about the older version
 #### Scenario: still works: a watch that is up to date
 - **WHEN** the watch has the phone's version, or Wear OS cannot say
 - **THEN** the row says "Installed", as before

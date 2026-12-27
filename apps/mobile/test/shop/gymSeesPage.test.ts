@@ -16,6 +16,8 @@ const gym = vi.hoisted(() => ({
   /** The people of "Ask a trainer", and whether the gym's server said that it has no such thing. */
   choices: null as object | null,
   noAsk: false,
+  /** The last question about the trainers was asked. */
+  askedAll: false,
   /** The line under each switch, by its title. */
   under: new Map<string, string | undefined>(),
   heard: new Set<() => void>(),
@@ -65,7 +67,7 @@ vi.mock('@/shop/trainerSync', () => ({
   shareWithTrainers: async () => void gym.sent.push('trainers'),
   askTrainerForHelp: async () => 'sent',
 }));
-vi.mock('@/shop/askAccessRead', () => ({ readAskAccess: async () => null }));
+vi.mock('@/shop/askAccessRead', () => ({ readAskAccess: async () => ((gym.askedAll = true), null) }));
 vi.mock('@/tracker/phone/phonePrefs', async () => {
   const { create } = await import('zustand');
   return {
@@ -101,7 +103,7 @@ async function open(on: Record<string, boolean> = {}): Promise<Drawn> {
   return page;
 }
 beforeEach(() => {
-  Object.assign(gym, { live: false, board: 'none', wait: null, machines: null, trainer: null, choices: null, noAsk: false, sent: [] });
+  Object.assign(gym, { live: false, board: 'none', wait: null, machines: null, trainer: null, choices: null, noAsk: false, askedAll: false, sent: [] });
   gym.under.clear();
   gym.heard.clear();
 });
@@ -128,7 +130,7 @@ describe('no internet since the app opened', () => {
 
   it('trainer sharing says all that the phone sends, also when nobody can answer (code read, 28 Dec 2026)', async () => {
     const p = await open({ shareWithTrainers: true });
-    await p.until(() => p.words().includes(`${TRAINERS}: on`));
+    await p.until(() => gym.askedAll && p.words().includes(`${TRAINERS}: on`));
     await p.settle();
     expect(gym.under.get(TRAINERS)).toBe(TRAINER_WORDS.shareCaptionRecent);
   });
@@ -204,9 +206,11 @@ it('the line under the trainers switch: the short one only when the server said 
     [{ people: [] }, false, TRAINER_WORDS.shareCaptionRecent],
     [null, true, TRAINER_WORDS.shareCaption],
   ] as const) {
-    Object.assign(gym, { choices, noAsk });
+    Object.assign(gym, { choices, noAsk, askedAll: false });
     const p = await open({ shareWithTrainers: true });
-    await p.until(() => p.words().includes(`${TRAINERS}: on`) && gym.under.get(TRAINERS) === line);
+    await p.until(() => gym.askedAll && p.words().includes(`${TRAINERS}: on`));
+    await p.settle();
+    expect(gym.under.get(TRAINERS)).toBe(line);
     p.unmount();
     page = null;
   }

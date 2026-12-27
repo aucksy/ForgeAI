@@ -8,9 +8,13 @@ A fresh reader with no context, 28 Dec 2026, 04:31 to 04:35, on 0278b7edd (yes o
 | 3 | The paragraph about what the gym always sees is not on the page when only the trainers switch shows, or no switch | Middle | Repaired: it is always there |
 | 4 | A plan renamed by the trainer around the app update keeps its old name for good; the words of F6c read as a promise | Small | The words of F6c say it plainly now. Accepted: the phone cannot know who gave the old name, and the member's own name must never be lost |
 | 5 | Two watches, one older and one without MettleUp: the row about the older version is hidden | Small | Repaired. The page is drawn in watchPage.test.ts |
-| 6 | The name switch turned off while the demo is loaded: the mark "the gym has not heard" is cleared, and nothing is sent | Rare, older than this change | Not in this change. With the demo loaded the phone sends nothing at all, and the first push after the demo carries the switch as it stands then (leaderboardPush.ts). The mark only decides whether that push waits up to 10 minutes. It is on the list for the next small change (R-1278) |
+| 6 | The name switch turned off while the demo is loaded: the mark "the gym has not heard" is cleared, and nothing is sent | Rare, older than this change | Not in this change. With the demo loaded the phone sends no numbers to the leaderboard, so a name that is on there stays there until the demo is gone. The first push after the demo carries the switch as it stands then (leaderboardPush.ts). The mark only decides whether that push waits up to 10 minutes. It is on the list for the next small change (R-1278) |
 
 No find: the photo copy, the demo in files, the gym widget, the rep range, the hidden exercises. The reader did not open Android's settings page behind "Battery".
 
+## The same reader on the repairs (80b0ed9a9 to 33768d781)
+Finds 1, 2, 3 and 5 are closed; no serious find. Four small points: the words of F6c were too wide (corrected); F7c now names the Settings line too; two caption tests could end before the answer came (they wait for it now); my answer to find 6 was too wide (corrected). Accepted: at a gym with no Busy machines the switch can show for one visit, when the page opens during another read; its words ("If your gym turns on Busy machines") stay true.
+
+## Weak tests
 The reader named tests that only read the source text (tapsAndWords.test.ts, parts of watchInstall.test.ts and phase4Plans.test.ts). The page "Your watch" is drawn now. The taps of the others are in the phone run of task 3.3.
 
