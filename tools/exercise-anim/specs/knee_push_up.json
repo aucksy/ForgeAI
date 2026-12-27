@@ -249,7 +249,8 @@
   "FA_EQ_STROKE": "5",
   "FA_FRONT": "1",
   "FA_FACE_LINE": "1",
-  "FA_HEM": ".19"
+  "FA_HEM": ".19",
+  "FA_FILM_MAT": "1"
  },
  "hinge": {
   "knees": [

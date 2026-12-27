@@ -129,7 +129,9 @@ def floor_mat():
     return root
 
 
-if look.DRAWN and mode == "stills":
+# Recipe env FA_FILM_MAT = 1: the film has the mat of the stills too. Without it a body that lies on the floor floats on
+# white (glute bridge and push-ups, 27 Dec 2026). Off for every older recipe.
+if look.DRAWN and (mode == "stills" or (mode == "full" and os.environ.get("FA_FILM_MAT") == "1")):
     _m = floor_mat()
     if _m is not None:
         objs += list(_m.children)

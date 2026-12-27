@@ -443,6 +443,7 @@
   "FA_EQ_STROKE": "5",
   "FA_LEG": "1",
   "FA_HAM": "1",
-  "FA_HEM": "0.15"
+  "FA_HEM": "0.15",
+  "FA_FILM_MAT": "1"
  }
 }

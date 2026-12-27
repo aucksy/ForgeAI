@@ -546,6 +546,7 @@
   "FA_LEG": "1",
   "FA_HAM": "1",
   "FA_HEM": "0.15",
-  "FA_ONE_SIDE": "L"
+  "FA_ONE_SIDE": "L",
+  "FA_FILM_MAT": "1"
  }
 }
