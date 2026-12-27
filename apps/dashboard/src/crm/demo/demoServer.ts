@@ -590,6 +590,8 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       case 'owner_set_order_status': {
         const o = orders.find((x) => x.order_id === args.p_order);
         if (!o) throw refusal('GONE');
+        // 0224: a collected order goes back to ready only; a cancelled one stays.
+        if (o.status === 'cancelled' || (o.status === 'collected' && args.p_status !== 'ready')) throw refusal('BAD_STEP');
         o.status = args.p_status;
         o.updated_at = ist(now());
         if (args.p_status === 'cancelled') o.cancelled_by = 'gym';

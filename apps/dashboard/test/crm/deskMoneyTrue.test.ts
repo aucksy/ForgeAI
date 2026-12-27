@@ -253,7 +253,7 @@ describe('a member who booked their next plan is renewed', () => {
   it('Riya: in no "ending" list, tile or message, paid or not', () => {
     const v = viewOf([running(), next('2027-01-02')]);
     expect(needsAttentionToday(v)).toBe(false);
-    expect(endingSoon(v)).toBe(false);
+    expect(endingSoon(v, TODAY)).toBe(false);
     for (const t of ['exp-today', 'exp-1-3', 'exp-4-7', 'exp-8-15'] as const) expect(inTile(v, t, TODAY)).toBe(false);
     expect(inTile(v, 'active', TODAY)).toBe(true);
     expect(messageKindsFor(v, false)).not.toContain('ending');
@@ -316,7 +316,7 @@ describe('"in the next 7 days" is one count', () => {
     const s = snap([m], [started(1000, { endsOn: addDays(TODAY, days) })]);
     const views = viewsOf(s);
     const n = counted ? 1 : 0;
-    expect(views.filter((v) => endingSoon(v))).toHaveLength(n);
+    expect(views.filter((v) => endingSoon(v, TODAY))).toHaveLength(n);
     expect(weekNumbers(s, views, TODAY).endingThisWeek).toBe(n);
     expect(branchSummary('gym_1', 'Main', s, TODAY).endingSoon).toBe(n);
     expect(acrossBranches([{ gymId: 'gym_1', name: 'Main', snap: s }], 'ending', TODAY)).toHaveLength(n);

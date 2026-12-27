@@ -76,6 +76,7 @@ export function WhatsAppSheet({
     return messageKindsFor(view, isBirthdayToday(view.member.dateOfBirth, today), {
       away,
       yearsWithGym: yearsWithGym(view.member.joinedOn, today),
+      today,
     });
   }, [view, today, snapshot.members, snapshot.memberships, snapshot.visits]);
   const first = startWith && kinds.includes(startWith) ? startWith : kinds[0];

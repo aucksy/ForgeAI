@@ -195,8 +195,12 @@ export function JoinCodeCard({
         <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink }}>{gymLink.kind === 'page' ? t('Your gym’s web page') : t('Your gym’s join link')}</div>
         <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
           {gymLink.kind === 'page'
-            ? t('People see your fees, timings and photos on a phone or a computer, and ask to join. They pay at the desk.')
-            : t('People pick a plan on a phone or a computer and send it to you. They pay at the desk.')}
+            ? joinPay
+              ? t('People see your fees, timings and photos on a phone or a computer, and ask to join. They pay online or at the desk.')
+              : t('People see your fees, timings and photos on a phone or a computer, and ask to join. They pay at the desk.')
+            : joinPay
+              ? t('People pick a plan on a phone or a computer and send it to you. They pay online or at the desk.')
+              : t('People pick a plan on a phone or a computer and send it to you. They pay at the desk.')}
         </div>
         <div style={{ marginTop: space.sm }}>
           <Button variant="ghost" onClick={() => window.open(whatsAppHref(gymLinkMessage(cloud.name, gymLink, cloud.joinCode, joinOrigin, joinPay)), '_blank', 'noopener')}>

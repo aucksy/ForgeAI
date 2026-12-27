@@ -153,6 +153,8 @@ export function PayMettleUpScreen() {
   const half = load.state === 'ready' ? load.data.halfPrice : null;
   const price = priceOf(plan, billing, half === true) ?? 0;
   const priceLine = branchPriceLine(half, branches.length);
+  // R-1390: a wrong amount makes MettleUp ask again, so the plan stays unpaid longer. A part payment is still allowed.
+  const typedP = amountTouched ? amountFromText(amount) : null;
   // The amount box follows the picked plan until the owner types in it.
   useEffect(() => {
     if (!amountTouched) setAmount(amountText(price));
@@ -407,6 +409,7 @@ export function PayMettleUpScreen() {
                   setAmount(v);
                 }}
                 error={amountError}
+                hint={typedP !== null && typedP !== price ? `The price above is ${formatINR(price)}. Look at the amount again before you send it.` : undefined}
               />
               <div>
                 <Button needsInternet disabled={sending} onClick={() => void send()}>

@@ -3,7 +3,7 @@
  * PURE: every group is worked out from what the admin app already holds — no server change.
  *
  * The groups Indian owners already think in (GoGym4U, GymBook lists): everyone, a running plan,
- * plans ending within 7 days, plans that ended in the last 30 days, members who stopped coming (the
+ * plans ending within 7 days, plans that ended in the last 45 days, members who stopped coming (the
  * Away list, logic/attendance.ts), one plan, one batch, birthdays today.
  *
  * STEP 1 LIMIT, said on the screen: a message in the MettleUp app still goes to EVERY app member (the
@@ -17,6 +17,7 @@
 import { atRiskList } from './attendance';
 import { inBatch } from './batches';
 import { isBirthdayToday } from './homeTiles';
+import { endsInDays, WINBACK_WINDOW_DAYS } from './membership';
 import { isPtPlan } from './pt';
 import type { DateISO } from './dates';
 import type { Member, MemberView, Membership, Plan, Visit } from '../types';
@@ -32,7 +33,8 @@ export interface Audience {
 }
 
 export const ENDING_WITHIN_DAYS = 7;
-export const ENDED_WITHIN_DAYS = 30;
+/** R-1390 (R-852 Q1, 2 Dec 2026): "ended recently" is one number on every page. */
+export const ENDED_WITHIN_DAYS = WINBACK_WINDOW_DAYS;
 
 export const AUDIENCE_LABEL: Record<AudienceType, string> = {
   everyone: 'Everyone',
@@ -60,12 +62,14 @@ export interface AudienceData {
 /**
  * Plan ends today or within the next 7 days (0 = today is the last day). R-1186: the one rule for "in the next 7 days"
  * (Today, the Monday summary, All branches, Messages, the assistant). A member whose next plan is booked is not ending.
+ * R-1390 (R-852 Q5): a short plan that has not started and ends inside the days counts too. `today` is needed for it.
  */
-export function endingSoon(v: MemberView, within = ENDING_WITHIN_DAYS): boolean {
-  return v.renewsOn === null && v.coversUntil !== null && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= within;
+export function endingSoon(v: MemberView, today: DateISO, within = ENDING_WITHIN_DAYS): boolean {
+  const left = endsInDays(v, today);
+  return left !== null && left <= within;
 }
 
-/** Plan ended between yesterday and 30 days ago, and nothing covers today. */
+/** Plan ended between yesterday and 45 days ago, and nothing covers today. */
 export function endedRecently(v: MemberView, within = ENDED_WITHIN_DAYS): boolean {
   return v.state === 'expired' && v.daysRemaining !== null && v.daysRemaining < 0 && v.daysRemaining >= -within;
 }
@@ -98,7 +102,7 @@ export function audienceMembers(a: Audience, d: AudienceData): MemberView[] {
     case 'active':
       return d.views.filter((v) => v.state === 'active' || v.state === 'expiring');
     case 'ending7':
-      return d.views.filter((v) => endingSoon(v));
+      return d.views.filter((v) => endingSoon(v, d.today));
     case 'ended30':
       return d.views.filter((v) => endedRecently(v));
     case 'away': {

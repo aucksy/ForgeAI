@@ -44,6 +44,7 @@ import {
   trendShape,
   windowFor,
   windowWords,
+  writtenOffWords,
   type BusyHours,
   type HourRow,
   type NumberId,
@@ -384,7 +385,7 @@ export function NumbersSection() {
             key={id}
             id={id}
             value={formatINR(f.owed.totalP)}
-            sub={`${countOf(f.owed.people, 'member')} · ${moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince)}`}
+            sub={[countOf(f.owed.people, 'member'), moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince), writtenOffWords(f.owed.writtenOff)].filter(Boolean).join(' · ')}
             tone={f.owed.totalP > 0 ? 'warn' : 'plain'}
             onOpen={open}
             picture={<Sparkline points={f.owed.trend} stroke={lineColor(f.owed.totalP > 0 ? 'warn' : 'plain')} label={trendWords(f.owed.trend, (v) => formatINR(v))} fromZero={false} />}
@@ -687,6 +688,11 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
           )
         ) : (
           <BigTrend id={id} figures={figures} />
+        )}
+        {id === 'owed' && writtenOffWords(figures.owed.writtenOff) !== '' && (
+          <p data-testid="owed-written-off" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+            {writtenOffWords(figures.owed.writtenOff)}
+          </p>
         )}
       </Card>
 

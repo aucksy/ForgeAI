@@ -351,7 +351,7 @@ function renderGyms() {
       tile('Gyms', `${s.gyms}`, `${s.newWeek} new this week`, 'all'),
       tile('Members', s.members.toLocaleString('en-IN'), `${s.membersApp.toLocaleString('en-IN')} in the member app`),
       ready ? tile(`Free trials ending in ${ENDING_SOON_DAYS} days`, `${s.endingSoon}`, `${s.onTrial} on a free trial`, 'ending') : null,
-      ready ? tile('Trial ended, not paid', `${s.ended}`, 'call them about a plan', 'ended') : null,
+      ready ? tile('Trial or plan ended, not paid', `${s.ended}`, 'call them about a plan', 'ended') : null,
       ready ? tile('Paying', `${s.paying}`, 'monthly, yearly or lifetime', 'paying') : null,
       tile('Need a look', `${s.needLook}`, 'paused, warnings, not checked', 'look')),
     ready || base.length === 0 ? null : note(NOT_READY_WORDS, 'warn'),
