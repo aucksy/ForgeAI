@@ -11,6 +11,7 @@
 import { countOf } from '../../logic/plural';
 import { useState } from 'react';
 
+import { isPlanChanged } from '../../logic/deskAsk';
 import { useCrm } from '../../store';
 import { addDays, formatDay, relativeDay } from '../../logic/dates';
 import { parseCount } from '../../logic/money';
@@ -36,7 +37,7 @@ function reasonText(reason: Reason, other: string): string {
 }
 
 export function ExtendMembershipSheet({
-  membership,
+  membership: opened,
   onClose,
   onDone,
 }: {
@@ -45,12 +46,16 @@ export function ExtendMembershipSheet({
   /** Handed the number of days added, for the caller's toast. */
   onDone: (days: number) => void;
 }) {
-  const { today, extendMembership } = useCrm();
+  const { snapshot, today, extendMembership } = useCrm();
   const [reason, setReason] = useState<Reason>('medical');
   const [other, setOther] = useState('');
   const [daysText, setDaysText] = useState('7');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // R-1367: the days count from the last day that stands on this page. When that day changed since (another desk, or an earlier
+  // tap whose answer was lost), the save stops, and from then on the page shows the plan as it is now. No other failure does that.
+  const [refused, setRefused] = useState(false);
+  const membership = (refused && snapshot?.memberships.find((m) => m.id === opened.id)) || opened;
 
   const days = parseCount(daysText, 1, 365);
   const newEnd = days !== null ? addDays(membership.endsOn, days) : null;
@@ -62,10 +67,11 @@ export function ExtendMembershipSheet({
     setSaving(true);
     setError(null);
     try {
-      await extendMembership(membership.id, days, reasonText(reason, other));
+      await extendMembership(membership.id, days, reasonText(reason, other), undefined, membership.endsOn);
       onDone(days);
       onClose();
     } catch (e) {
+      if (isPlanChanged(e)) setRefused(true);
       setError(e instanceof Error ? e.message : 'Could not add the days to this membership. Please try again.');
     } finally {
       setSaving(false);

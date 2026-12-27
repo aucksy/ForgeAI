@@ -62,13 +62,14 @@ import { findDuplicatePhone } from '../logic/members';
 import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
 import { takeOverNear } from '../logic/checkinSpot';
+import { PLAN_CHANGED_START } from '../logic/deskAsk';
 import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOfVisit, passFields, settlePassVisits } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { alreadyRewarded, friendMarkIn, friendMarkOf, referralOf } from '../logic/referrals';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
-import { planUndo } from '../logic/undoImport';
+import { planUndo, priceBack, priceRaised } from '../logic/undoImport';
 import { IMPORT_NOTE, looksLikePt, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, readPlanRows, similarPlanName } from '../logic/importTerms';
 import { formatINR } from '../logic/money';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
@@ -548,9 +549,9 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async undoImport(importId: string, max: number = Number.POSITIVE_INFINITY): Promise<UndoImportResult> {
+  async undoImport(importId: string, max: number = Number.POSITIVE_INFINITY, inUse?: ReadonlySet<string>): Promise<UndoImportResult> {
     return this.update((db) => {
-      const plan = planUndo(db, importId);
+      const plan = planUndo(db, importId, inUse);
       let room = max;
       const take = (ids: string[]): Set<string> => {
         const out = new Set(ids.slice(0, Math.max(0, room)));
@@ -571,10 +572,11 @@ export class LocalCrmData implements CrmData {
         if (both) changed.add(msId);
         room -= both ? 2 : 1;
       }
-      const withReceipts = new Set(plan.payments.map((id) => msOf.get(id)));
-      const balanceOnly = [...old.values()].filter((m) => !withReceipts.has(m.id) && m.owedAgain?.balances.some((b) => b.importId === importId)).map((m) => m.id);
-      const balances = take(balanceOnly);
+      const balances = take(plan.balances);
       for (const id of balances) changed.add(id);
+      // R-1367: the old price comes back when the last receipt of this import is off the plan, not before.
+      const waits = new Set(plan.payments.filter((id) => !pay.has(id)).map((id) => msOf.get(id)));
+      const prices = take(plan.prices.filter((id) => !waits.has(id)));
       const ms = take(plan.memberships);
       const mem = take(plan.members);
       const pl = take(plan.plans);
@@ -587,14 +589,25 @@ export class LocalCrmData implements CrmData {
       db.members = db.members.filter((m) => !mem.has(m.id));
       db.plans = db.plans.filter((p) => !pl.has(p.id));
       for (const id of changed) undoOldPlanPrice(old.get(id)!, importId, gone.get(id) ?? 0, db.payments);
-      const all = plan.payments.length + plan.memberships.length + plan.members.length + plan.plans.length;
+      let pricesBack = 0;
+      for (const m of db.memberships) {
+        if (!prices.has(m.id)) continue;
+        const paidP = db.payments.filter((p) => p.membershipId === m.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+        const back = priceBack(m, importId, paidP);
+        if (back.priceP !== m.priceP) pricesBack += 1;
+        m.priceP = back.priceP;
+        if (back.priceWas) m.priceWas = back.priceWas;
+        else delete m.priceWas;
+      }
+      const all = plan.payments.length + plan.memberships.length + plan.members.length + plan.plans.length + plan.prices.length;
       return {
         payments: pay.size,
         memberships: ms.size,
         members: mem.size,
         plans: pl.size,
+        prices: pricesBack,
         kept: plan.kept,
-        more: pay.size + ms.size + mem.size + pl.size < all || balances.size < balanceOnly.length,
+        more: pay.size + ms.size + mem.size + pl.size + prices.size < all || balances.size < plan.balances.length,
       };
     });
   }
@@ -700,6 +713,7 @@ export class LocalCrmData implements CrmData {
             return;
           }
           let amount = term.paidP;
+          const priceBeforeP = same.priceP;
           if (whole) {
             // R-1065: the plan's rows were read together (`readPlanRows`). Never more than the file's own
             // payments, so a row that is sent again adds nothing.
@@ -741,6 +755,13 @@ export class LocalCrmData implements CrmData {
             // No price in this row: the price is what was paid, so no due is made up. R-1065: a higher
             // price an earlier row gave stays, or the rest of a real due would be lost.
             same.priceP = Math.max(same.priceP, paidSoFar + amount);
+          }
+          // R-1367: the price of a plan from an earlier file went up: keep the old one for "Undo this import".
+          // Or an earlier file raised it and this file says the same price: the mark says so, so undoing the earlier one leaves it.
+          const says = whole ? whole.paidP + whole.dueP : (term.totalP ?? (term.priceKnown ? term.priceP : null));
+          const again = says === same.priceP && !!same.priceWas?.length && !same.priceWas.some((w) => w.importId === importId);
+          if (same.importId !== importId && notChased === null && !same.owedAgain && (same.priceP !== priceBeforeP || again)) {
+            same.priceWas = priceRaised(same.priceWas, importId, priceBeforeP, same.priceP);
           }
           // updatedAt stays: "Undo this import" reads a later save as the gym's own change.
           if (amount <= 0) {
@@ -1115,7 +1136,7 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership> {
+  async extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }, seenEndsOn?: DateISO): Promise<Membership> {
     return this.update((db) => {
       const membership = db.memberships.find((m) => m.id === id);
       if (!membership) throw new NotFoundError('That membership');
@@ -1135,6 +1156,11 @@ export class LocalCrmData implements CrmData {
       const friend = friendMarkIn(reason);
       const e = friend ? db.enquiries.find((x) => friendMarkOf(x.id) === friend && referralOf(x)?.memberId === membership.memberId) : undefined;
       if (e && (referralOf(e)?.rewardGiven || alreadyRewarded(db.memberships, db.enquiries, membership.memberId, e))) return { ...membership };
+      // R-1367 (A-34): the desk gives days on the last day it SEES. When another desk moved that day a moment ago (online this
+      // runs again on the newest records), the same freeze would count twice: stop, and let the person look.
+      if (seenEndsOn && membership.endsOn !== seenEndsOn) {
+        throw new Error(`${PLAN_CHANGED_START} It now ends on ${formatDay(membership.endsOn)}. Look at it, then add the days again if they are still needed.`);
+      }
       // Gym plans and PT packs run side by side (logic/pt.ts), so they never block each other. Only a
       // later GYM plan blocks a gym plan. A PT pack is never blocked: packs may overlap (sessions are
       // counted per pack and used oldest first), and extending an old pack under a new one is exactly

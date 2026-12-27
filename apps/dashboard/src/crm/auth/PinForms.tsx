@@ -88,19 +88,23 @@ export function SetPinSheet({
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // C-55: the server can ask for the current PIN when this page did not (the PIN was set on another device): the box comes then.
+  const [asked, setAsked] = useState(false);
+  const withCurrent = needsCurrent || asked;
 
   const save = async () => {
-    if (needsCurrent && current.length !== 6) return setError('Type your current PIN first.');
+    if (withCurrent && current.length !== 6) return setError('Type your current PIN first.');
     const bad = newPinError(pin, again, phone);
     if (bad) return setError(bad);
     setBusy(true);
     setError(null);
     try {
-      await authApi.setMyPin(sessionKey, pin, needsCurrent ? current : undefined);
+      await authApi.setMyPin(sessionKey, pin, withCurrent ? current : undefined);
       onSaved();
     } catch (e) {
       console.warn('[ForgeErr] staff_set_pin', e);
       if (authErrorCode(e) === 'BAD_KEY') onLost?.();
+      if (authErrorCode(e) === 'NEED_CURRENT') setAsked(true);
       setError(authErrorWords(e));
       setBusy(false);
     }
@@ -123,7 +127,7 @@ export function SetPinSheet({
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {intro && <p style={bodyText}>{intro}</p>}
-      {needsCurrent && (
+      {withCurrent && (
         <TextField
           label="Your current PIN"
           type="password"
@@ -139,11 +143,22 @@ export function SetPinSheet({
         again={again}
         onPin={setPin}
         onAgain={setAgain}
-        label={needsCurrent ? 'Your new PIN (6 digits)' : 'Choose a 6-digit PIN'}
+        label={withCurrent ? 'Your new PIN (6 digits)' : 'Choose a 6-digit PIN'}
       />
     </Sheet>
   );
 }
+
+/** Under "Your current PIN": the way out for a person who forgot it (Staff & sign-in, and after a code sign-in). */
+export function forgotPinHelp(isOwner: boolean): string {
+  return isOwner
+    ? 'Forgot it? Make yourself a sign-in code in the list below, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one. Stuck? Email MettleUp at contact@mettleup.fit.'
+    : 'Forgot it? Ask your gym owner for a sign-in code, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one.';
+}
+
+/** The same help on the question after a code sign-in: no list is below it. */
+export const FORGOT_AFTER_CODE =
+  'Forgot it? Sign out, then tap “Forgot your PIN?” on the sign-in page.';
 
 /**
  * R-448: the words of "Choose a new PIN?", offered once after a code sign-in by someone who already has a PIN
@@ -186,6 +201,7 @@ export function PinPrompt() {
         sessionKey={session.ownerKey}
         phone={person.phone}
         needsCurrent={false}
+        forgot={FORGOT_AFTER_CODE}
         title={kind === 'new' ? NEW_PIN_PROMPT.title : 'Set your own PIN'}
         intro={
           kind === 'new'

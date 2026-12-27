@@ -140,7 +140,7 @@ export const ALL_HELP_ARTICLES = [
       '4. On "Check and save", tap "Change" to fix a part. Batch, email and more are under "More details". ' +
       '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
       // R-1317: when two people wait with one number, the server goes by the first name (migration 0212).
-      'A number on your list asks "Is this the same person?" For a family with one number, tap "No, this is someone else", and write the first name as in their app. ' +
+      'A number on your list asks if it is the same person. For a family with one number, tap "No, this is someone else", and write the first name as in their app. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members", such as "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },
@@ -159,11 +159,13 @@ export const ALL_HELP_ARTICLES = [
     title: 'Renew a membership or collect a payment',
     text:
       'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the full or part amount in "Received now", pick "Paid by", then tap "Confirm". ' +
-      'A member with no plan shows "Sell membership" instead of "Renew". ' +
-      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
+      'A member with no plan shows "Sell membership" instead. ' +
+      'To collect dues, open the member, tap "Collect payment", type the "Amount received", pick "Paid by", tap "Save payment". ' +
       'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
       // R-1183 (offline-money-said 3.1): there is no article of its own on work without internet; this is where the desk looks.
-      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money.',
+      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money. ' +
+      // R-1363.
+      'On a signed-out phone, the sign-in page says it: the owner signs in there.',
   },
   {
     id: 'online-payments',
@@ -235,12 +237,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Check a member in',
     text:
-      'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
+      'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 mobile digits. 3. Tap "Check in". ' +
       'Or open the member\'s page and tap "Check in". ' +
-      'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
-      'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
-      'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
-      'The "Losing the habit" tab lists members who stopped coming.',
+      'Members check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it at the door. ' +
+      'A member scans it. A phone without the app shows how to get it. The app finds them by the number in Members. ' +
+      'App check-ins show in the register with an "App" tag. Two scans a day count once. ' +
+      // R-1364.
+      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, usually do not count.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
   },
   {
@@ -356,8 +359,8 @@ export const ALL_HELP_ARTICLES = [
     title: 'New people join online, on a phone or a computer ("Your gym’s join link")',
     text:
       'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
-      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
-      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". Or "Call later" or "Decline".',
+      'They type their name, verify their number with WhatsApp, pick a plan and a start day. They pay at the desk. ' +
+      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details and plan. Type what they paid and tap "Approve and make member". Or "Call later" or "Decline". Already added by hand? Tap "Close the request".',
   },
   {
     // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).
@@ -543,7 +546,7 @@ export const ALL_HELP_ARTICLES = [
       'The fastest way: open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge, such as "Workout habit". "Change" picks its goal, days or free days. "Turn off" stops it. ' +
       'To make your own, tap "New challenge", pick "What counts", the "First day", "How many days" and the goal, then tap "Start challenge". ' +
       'Members see it in the MettleUp app within 10 minutes. ' +
-      'The page also shows the "Leaderboard · last 30 days". "Copy this list" copies it for WhatsApp. Only the owner can start or change a challenge.',
+      'Gave the free days by hand? Tap "Mark as given". "Copy this list" copies the "Leaderboard · last 30 days" for WhatsApp. Only the owner can change a challenge.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -589,10 +592,10 @@ export const ALL_HELP_ARTICLES = [
     title: 'Change your gym details and admin settings',
     text:
       'Open Settings (on a phone, under More). ' +
-      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own MettleUp plan. ' +
+      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own plan. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
+      '"MettleUp access", on Help and feedback, lists what MettleUp looked at or changed.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -1187,7 +1190,7 @@ export const ALL_HELP_ARTICLES = [
       'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
       'Admin app: tap More, then "Help and feedback". ' +
       'A question may get an answer at once. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked or changed something. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {

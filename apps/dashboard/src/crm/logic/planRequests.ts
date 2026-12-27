@@ -124,6 +124,13 @@ export function requestWhat(r: Pick<PlanRequestRow, 'kind' | 'from' | 'to' | 'pl
   return `Renew: ${r.planName ?? 'a plan'}`; // member-words
 }
 
+/** R-1369 (D-10): a pause whose last day is over still waits. Approve can be right (they stayed away), so this is a line only. PURE. */
+export function pauseIsOver(r: Pick<PlanRequestRow, 'kind' | 'status' | 'to'>, today: DateISO): boolean {
+  return r.kind === 'freeze' && r.status === 'pending' && !!r.to && r.to < today;
+}
+export const PAUSE_OVER_WORDS = 'These dates are over. Approve only if they really stayed away: it adds the days to their plan.'; // member-words
+export const PAUSE_OVER_DESK = 'These dates are over.';
+
 /** What the request is, in two words: the first words of its line on Today. PURE. */
 export function requestKindWords(kind: PlanRequestKind): string {
   return kind === 'freeze' ? 'Pause request' : 'Renewal request'; // member-words

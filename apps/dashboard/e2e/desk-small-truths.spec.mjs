@@ -304,7 +304,7 @@ for (const look of LOOKS) {
       await pay.getByLabel('Amount received').fill('1000');
       await pay.getByRole('button', { name: 'Save payment' }).tap();
       await expect(pay).toBeHidden({ timeout: 25_000 });
-      server.hqStatus = 'suspended'; // the internet is back, and the server takes nothing yet
+      server.savesNothing = true; // the internet is back, and the server takes nothing yet
       await page.context().setOffline(false);
       server.reconnect();
       const sending = page.getByText('Sending 1 saved on this device');
@@ -325,7 +325,7 @@ for (const look of LOOKS) {
       await expect.poll(() => sameLoad(page).catch(() => true), { timeout: 15_000 }).toBe(false);
       expect(asked, 'the saved form is closed, so nothing is asked').toEqual([]);
       await see(sending, { timeout: 25_000 });
-      server.hqStatus = 'active';
+      server.savesNothing = false;
       const paid = () => server.rows('payment').filter((p) => p.amountP === 100_000);
       await expect.poll(() => paid().length, { timeout: 25_000 }).toBe(1);
       await expect(sending).toHaveCount(0, { timeout: 25_000 });
@@ -457,7 +457,7 @@ for (const look of LOOKS) {
       await pay.getByLabel('Amount received').fill('1000');
       await pay.getByRole('button', { name: 'Save payment' }).tap();
       await expect(pay).toBeHidden({ timeout: 25_000 });
-      first.hqStatus = 'suspended';
+      first.savesNothing = true;
       offline = false;
       await page.context().setOffline(false);
       await see(page.getByText('Internet is back. Sending 1 saved on this device'), { timeout: 25_000 });
@@ -487,7 +487,7 @@ for (const look of LOOKS) {
       await shot(page, look, 'branch-added-wait', openNew);
 
       // All is sent: it opens again by itself, with no reload.
-      first.hqStatus = 'active';
+      first.savesNothing = false;
       await wait(page, 61_000); // the panel tries again by itself, at most a minute later
       await expect(openNew).toBeEnabled({ timeout: 25_000 });
       expect(first.rows('payment').filter((p) => p.amountP === 100_000)).toHaveLength(1);

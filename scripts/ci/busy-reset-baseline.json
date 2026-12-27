@@ -10,7 +10,7 @@
     "apps/dashboard/src/crm/pay/PaymentsScreen.tsx::save::Pending",
     "apps/dashboard/src/crm/shop/ProductSheet.tsx::save::Saving",
     "apps/dashboard/src/crm/ui/screens/DietPlans.tsx::MemberDietCard/inline::Starting",
-    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx::PastImports/inline::Asking",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx::start::Asking",
     "apps/mobile/src/app/import/index.tsx::onDeleteProgress::Removing",
     "apps/mobile/src/app/routines/[id].tsx::retryLoad::Loading",
     "apps/mobile/src/app/routines/view/[id].tsx::RoutinePreviewScreen/inline/inline::Loading",

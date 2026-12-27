@@ -95,7 +95,7 @@ interface CrmContextValue {
   createMembers: (drafts: readonly MemberDraft[]) => Promise<Member[]>;
   /** Data migration: imported memberships and receipts (see CrmData.importTerms). */
   importTerms: (items: readonly ImportTermItem[], importId: string) => Promise<ImportTermsResult>;
-  undoImport: (importId: string) => Promise<UndoImportResult>;
+  undoImport: (importId: string, inUse?: ReadonlySet<string>) => Promise<UndoImportResult>;
   updateMember: (id: string, patch: Partial<MemberDraft>, moveFrom?: string | null) => Promise<Member>;
   setMemberArchived: (id: string, archived: boolean) => Promise<void>;
   createPlan: (draft: PlanDraft) => Promise<void>;
@@ -117,7 +117,7 @@ interface CrmContextValue {
   addExpense: (draft: ExpenseDraft) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
   /** R-1201: `pause` = the days a member asked for in the app (data/adapter.ts). */
-  extendMembership: (id: string, days: number, reason: string, pause?: { from: string; to: string }) => Promise<void>;
+  extendMembership: (id: string, days: number, reason: string, pause?: { from: string; to: string }, seenEndsOn?: string) => Promise<void>;
   /** R-1182: the days given by hand were this pause request (its mark in the plan's notes; no change of days). */
   markPauseByHand: (membershipId: string, requestId: string, pause?: { from: string; to: string }) => Promise<void>;
   moveMembershipStart: (id: string, newStart: string) => Promise<void>;
@@ -454,7 +454,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       createMember: (draft) => mutate((a) => a.createMember(draft)),
       createMembers: (drafts) => mutate((a) => a.createMembers(drafts)),
       importTerms: (items, importId) => mutate((a) => a.importTerms(items, importId)),
-      undoImport: (importId) => mutate((a) => a.undoImport(importId)),
+      undoImport: (importId, inUse) => mutate((a) => a.undoImport(importId, undefined, inUse)),
       updateMember: (id, patch, moveFrom) => mutate((a) => a.updateMember(id, patch, moveFrom)),
       // F103 step 2 (entry machines): each act that can change who may come in tells the machine job
       // (ui/EntryMachineJob.tsx), which does nothing while the gym has no machine.
@@ -487,8 +487,8 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       updateEnquiry: async (id, patch) => void (await mutate((a) => a.updateEnquiry(id, patch))),
       addExpense: async (draft) => void (await mutate((a) => a.addExpense(draft))),
       removeExpense: async (id) => void (await mutate((a) => a.removeExpense(id))),
-      extendMembership: async (id, days, reason, pause) => {
-        await mutate((a) => a.extendMembership(id, days, reason, pause));
+      extendMembership: async (id, days, reason, pause, seenEndsOn) => {
+        await mutate((a) => a.extendMembership(id, days, reason, pause, seenEndsOn));
         noteAccessChange({ membershipId: id });
       },
       markPauseByHand: async (membershipId, requestId, pause) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId, pause))),

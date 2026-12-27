@@ -340,6 +340,7 @@ const KNOWN: Record<string, string> = {
   'shop/OffersSection.tsx saveOffer x2': 'a new record, or one setting',
   'shop/ProductSheet.tsx saveProduct x1': 'the server refuses an older version',
   'shop/ShopProvider.tsx setOrderStatus x1': 'one setting',
+  'shop/ShopProvider.tsx setProductActive x1': 'one setting (closing the shop takes each product off sale)',
   'shop/ShopScreen.tsx setProductActive x1': 'one setting',
   'shop/ShopScreen.tsx setProductPhoto x1': 'one setting',
   'ui/AlertsCards.tsx saveAlertSettings x1': 'own changes',

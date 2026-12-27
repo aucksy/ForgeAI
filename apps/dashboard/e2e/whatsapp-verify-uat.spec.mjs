@@ -112,7 +112,14 @@ async function fakeResetPin(page, server) {
     const phone = String(args.p_proof ?? '').split('.')[2];
     const p = server.people.get(phone);
     const bad = server.pinProblem(args.p_pin, phone);
-    const body = !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, now: true, people: 1 });
+    // R-1366: the PIN is saved and the check is used up, but the answer never reaches the page.
+    if (calls.loseAnswer) {
+      calls.loseAnswer = false;
+      calls.used = args.p_proof;
+      Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false });
+      return route.abort('internetdisconnected');
+    }
+    const body = calls.used === args.p_proof ? { error: 'BAD_PROOF' } : !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, now: true, people: 1 });
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   return calls;
@@ -217,6 +224,11 @@ test('Verify with WhatsApp, phone: Forgot PIN from the message to a new PIN', as
   expect(resets).toEqual([]);
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
   await forgot.getByLabel('Type the PIN again').fill('314159');
+  // R-1366 (C-55): the server saves the PIN, and then the internet goes before the answer comes. The next tap signs in with
+  // the new PIN. Before, it said "This verification has run out", and the person had to begin again.
+  resets.loseAnswer = true;
+  await forgot.getByRole('button', { name: 'Save new PIN' }).click();
+  await expect(alert).toContainText('Can’t reach the internet.');
   await forgot.getByRole('button', { name: 'Save new PIN' }).click();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   expect(resets).toHaveLength(1);
@@ -226,6 +238,29 @@ test('Verify with WhatsApp, phone: Forgot PIN from the message to a new PIN', as
   // Asking stopped once the number was checked.
   await page.waitForTimeout(3000);
   expect(w.polls).toBe(pollsAtDone);
+});
+
+test('R-1366, phone: the PIN was saved but the answer was lost; another PIN after that needs a new check', async ({ page }) => {
+  const { w, server, resets } = await signedOutOwner(page);
+  const forgot = await openForgot(page);
+  await forgot.getByLabel('Your mobile number').fill(OWNER_PHONE);
+  await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).click();
+  await see(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' }));
+  w.state = 'verified';
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
+  await forgot.getByLabel('Type the PIN again').fill('314159');
+  resets.loseAnswer = true;
+  await forgot.getByRole('button', { name: 'Save new PIN' }).click();
+  await expect(forgot.getByRole('alert')).toContainText('Can’t reach the internet.');
+  // Now a different PIN: the check is used up, so the page says it and starts again. The first PIN stays.
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('271828');
+  await forgot.getByLabel('Type the PIN again').fill('271828');
+  await forgot.getByRole('button', { name: 'Save new PIN' }).click();
+  await expect(forgot.getByRole('alert')).toHaveText('This verification has run out. Tap "Verify with WhatsApp" to verify your number again.');
+  await see(forgot.getByRole('button', { name: 'Verify with WhatsApp' }));
+  expect(server.people.get(OWNER_TEN).pin).toBe('314159');
+  expect(resets).toHaveLength(2);
 });
 
 test('Verify with WhatsApp, phone: the code runs out, too many tries, a different number', async ({ page }) => {

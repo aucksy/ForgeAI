@@ -60,7 +60,16 @@ begin
   update public.shop_orders set status = 'ready' where order_id = o2.order_id;
   o1 := public.member_place_order(km, lines, oid1);
   fails := fails || pg_temp.t20_is('1j ready order handed back', (o1.order_id = o2.order_id)::text, 'true');
-  checks := checks + 10;
+  -- R-1365: the gym disconnects its shop, so every product is off sale. A phone that still shows the old shelf gets no order.
+  update public.shop_products set active = false where product_id = pid;
+  begin
+    perform public.member_place_order(kc, lines, gen_random_uuid());
+    fails := fails || ' 1k an order for a product that is off sale:accepted';
+  exception when others then
+    fails := fails || pg_temp.t20_is('1k an order for a product that is off sale', sqlerrm, 'GONE');
+  end;
+  update public.shop_products set active = true where product_id = pid;
+  checks := checks + 11;
 
   -- ---------------------------------------------------------------- C6-6 one member per join
   j1 := public.member_join('T20GYA', 'Rahul', null, jid);

@@ -29,7 +29,7 @@ import { GymPicker } from './GymPicker';
 import { PickGymError, type GymChoice } from './gymPick';
 import { NewPinWaiting, type Waiting } from './NewPinWaiting';
 import { PhoneCodeFailure, askNewPin, phoneCodeMode, phoneCodeWords, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
-import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
+import { authErrorCode, authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
 import { LATE_PIN_MS, NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 
 /** Which WhatsApp way is on: 'off' until the Worker says otherwise (asked once per screen). */
@@ -136,6 +136,35 @@ export function ForgotPinForm({ startPhone = '', onBack, mode = 'send' }: { star
   return <ForgotPinByCode startPhone={startPhone} onBack={onBack} />;
 }
 
+/**
+ * C-55: the WhatsApp check works once. `sure`: the server said that the PIN is saved, so the next tap only signs in, at the
+ * same gym. Not sure: the answer of the save got lost, so the next tap first tries to sign in with this PIN.
+ */
+interface SavedPin {
+  pin: string;
+  gymId: string | undefined;
+  sure: boolean;
+}
+
+/** The save's answer got lost: is the new PIN in place? The sign-in when it is, or null: then the save runs again. */
+async function signInWhenSaved(saved: SavedPin | null, ten: string, pin: string) {
+  if (!saved || saved.sure || saved.pin !== pin) return null;
+  try {
+    return await authApi.signIn(ten, pin, saved.gymId);
+  } catch (e) {
+    // No internet, "Which gym?", a PIN that starts later or a login that rests: the caller says it. Else: save it now.
+    if (e instanceof PickGymError || ['OFFLINE', 'IDLE_LOGIN', 'PIN_WAITS'].includes(authErrorCode(e))) throw e;
+    return null;
+  }
+}
+
+/** A clear "no" to the save: this PIN is not in place. Any other failure leaves the doubt (signInWhenSaved). */
+const forgetWhenRefused = (saved: { current: SavedPin | null }) => (e: unknown): never => {
+  const refused = e instanceof SignInError || e instanceof PickGymError || (e instanceof PhoneCodeFailure && ['WRONG_CODE', 'NOT_AVAILABLE'].includes(e.code));
+  if (refused) saved.current = null;
+  throw e;
+};
+
 /** "Verify with WhatsApp": the person sends us one message; then a new PIN. */
 function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: () => void }) {
   const { adopt } = useAuth();
@@ -144,6 +173,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   const [trap, setTrap] = useState('');
   const [begun, setBegun] = useState<Begun | null>(null);
   const [checked, setChecked] = useState<{ ten: string; proof: string } | null>(null);
+  /** The PIN that this check saved already, and for which gym (C-55). */
+  const savedPin = useRef<SavedPin | null>(null);
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
@@ -186,16 +217,32 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     if (pinBad) return setError(t(pinBad));
     setBusy(true);
     setError(null);
-    let pinSet = false;
+    // C-55: the check works once. When this PIN is saved and only the sign-in failed, the next tap only signs in.
+    const before = savedPin.current;
+    let pinSet = before?.pin === pin;
+    let at = pinSet ? before?.gymId : gymId;
     try {
-      const asked = await askNewPin(checked.proof, pin, gymId);
-      if (!asked.now) {
-        // The page of the waiting PIN comes in place of this form.
+      const already = await signInWhenSaved(before, checked.ten, pin);
+      if (already) {
         setBusy(false);
-        return setWaiting({ ten: checked.ten, pin, gymId, ask: asked });
+        homeAfterSignIn();
+        return adopt(already, { online: true });
       }
-      pinSet = true;
-      const signed = await authApi.signIn(checked.ten, pin, gymId);
+      pinSet = pinSet && before?.sure === true;
+      if (!pinSet) {
+        at = gymId ?? at;
+        savedPin.current = { pin, gymId: at, sure: false };
+        const asked = await askNewPin(checked.proof, pin, at).catch(forgetWhenRefused(savedPin));
+        if (!asked.now) {
+          // The page of the waiting PIN comes in place of this form.
+          setBusy(false);
+          return setWaiting({ ten: checked.ten, pin, gymId: at, ask: asked });
+        }
+        pinSet = true;
+        savedPin.current = { pin, gymId: at, sure: true };
+        setChoices(null);
+      }
+      const signed = await authApi.signIn(checked.ten, pin, at);
       homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
@@ -209,6 +256,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
         // The gym server did not take the proof (used, or too old): check the number again.
         setChoices(null);
         setChecked(null);
+        savedPin.current = null;
         setBegun(null);
         setError(t(CHECK_RAN_OUT));
       } else if (e instanceof SignInError && e.code === 'IDLE_LOGIN') {
@@ -362,6 +410,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
   const [proof, setProof] = useState<string | null>(null);
+  /** The PIN that this check saved already, and for which gym (C-55). */
+  const savedPin = useRef<SavedPin | null>(null);
   const [busy, setBusy] = useState(false);
   // R-653 (0121): the number is on two or more gym businesses: "Which gym?" gets the new PIN.
   const [choices, setChoices] = useState<GymChoice[] | null>(null);
@@ -383,6 +433,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       setSentTo(ten);
       setCode('');
       setProof(null);
+      savedPin.current = null;
     } catch (e) {
       setError(phoneCodeWords(e));
     } finally {
@@ -397,19 +448,35 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
     if (pinBad) return setError(t(pinBad));
     setBusy(true);
     setError(null);
-    let pinSet = false;
+    // C-55: the check works once. When this PIN is saved and only the sign-in failed, the next tap only signs in.
+    const before = savedPin.current;
+    let pinSet = before?.pin === pin;
+    let at = pinSet ? before?.gymId : gymId;
     try {
-      // A refused PIN (too easy) keeps the proof, so the code is not asked for again.
-      const p = proof ?? (await verifyPhoneCode(sentTo, 'pin', code));
-      setProof(p);
-      const asked = await askNewPin(p, pin, gymId);
-      if (!asked.now) {
-        // The page of the waiting PIN comes in place of this form.
+      const already = await signInWhenSaved(before, sentTo, pin);
+      if (already) {
         setBusy(false);
-        return setWaiting({ ten: sentTo, pin, gymId, ask: asked });
+        homeAfterSignIn();
+        return adopt(already, { online: true });
       }
-      pinSet = true;
-      const signed = await authApi.signIn(sentTo, pin, gymId);
+      pinSet = pinSet && before?.sure === true;
+      if (!pinSet) {
+        at = gymId ?? at;
+        // A refused PIN (too easy) keeps the proof, so the code is not asked for again.
+        const p = proof ?? (await verifyPhoneCode(sentTo, 'pin', code));
+        setProof(p);
+        savedPin.current = { pin, gymId: at, sure: false };
+        const asked = await askNewPin(p, pin, at).catch(forgetWhenRefused(savedPin));
+        if (!asked.now) {
+          // The page of the waiting PIN comes in place of this form.
+          setBusy(false);
+          return setWaiting({ ten: sentTo, pin, gymId: at, ask: asked });
+        }
+        pinSet = true;
+        savedPin.current = { pin, gymId: at, sure: true };
+        setChoices(null);
+      }
+      const signed = await authApi.signIn(sentTo, pin, at);
       homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
@@ -421,6 +488,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       } else if (e instanceof PhoneCodeFailure) {
         if (e.code === 'WRONG_CODE') {
           setChoices(null);
+          savedPin.current = null;
           if (proof) setProof(null);
         }
         setError(phoneCodeWords(e));
