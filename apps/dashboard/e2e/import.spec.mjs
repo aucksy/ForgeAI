@@ -51,6 +51,8 @@ test('J18 import plans and payments: a payments list with a running total and tw
   // R-1065: what Ravi still owes is said before the import; the file says what was paid, so nothing is asked.
   await expect(main).toContainText('This import adds ₹1,500 in dues for 1 member.');
   await expect(page.getByTestId('r1065-question')).toHaveCount(0);
+  // R-1244: a file with no birth dates has no line about members under 18.
+  await expect(page.getByTestId('import-under-18')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add 2 members' }).tap();
   await expect(main).toContainText('2 added, 0 skipped');
