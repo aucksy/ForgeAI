@@ -251,7 +251,11 @@ describe('the winners list', () => {
     expect(COUNTED_FROM_PHONE).toBe('Counted from each member’s phone. Check a surprising number with the member before giving free days.');
     expect(countedWords('workouts')).toBe(COUNTED_FROM_PHONE);
     expect(countedWords('kg')).toBe(COUNTED_FROM_PHONE);
-    // 0091: a check-in challenge counts the gym's own visit register.
+    // 0223: a check-in challenge counts the gym's own visit register, however the visit came (R-1380).
+    expect(COUNTED_FROM_REGISTER).toContain('one visit a day, however the member checked in');
+    // Who can take part, and what to do with a number that looks wrong (R-1380).
+    expect(COUNTED_FROM_REGISTER).toContain('the same number as in your Members list');
+    expect(COUNTED_FROM_REGISTER).toContain('Check a surprising number with the member');
     expect(countedWords('checkins')).toBe(COUNTED_FROM_REGISTER);
     expect(COUNTED_FROM_REGISTER).toMatch(/visit register/);
     const page = readFileSync(fileURLToPath(new URL('../../src/crm/ui/screens/Challenges.tsx', import.meta.url)), 'utf8');

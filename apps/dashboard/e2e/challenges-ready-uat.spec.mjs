@@ -5,7 +5,7 @@
 // day after the challenge in its way ends); the card then says On and the challenge shows above the leaderboard.
 // "Turn off" asks first, then stops it. "Change" opens the card's numbers (goal, first day, days, free days) and
 // turns it on. Desk staff see the cards but no buttons. Check-in cards ("Check-in habit", "Regular month") show only
-// when the gym's server counts visits (supabase 0091, NOT live: owner_challenges answers `checkins: true`).
+// when the gym's server counts visits (supabase 0223, NOT live: owner_challenges answers `checkins: true`).
 // Phone and computer, light and dark, English and Hinglish.
 import { mkdirSync } from 'node:fs';
 
@@ -35,7 +35,7 @@ function addDays(iso, n) {
 }
 
 /**
- * The gym server's challenge calls as 0037/0047/0048 (and 0091 for `checkins`) answer them, kept in memory.
+ * The gym server's challenge calls as 0037/0047/0048 (and 0223 for `checkins`) answer them, kept in memory.
  * `saved` collects every owner_save_challenge payload, `cancelled` every owner_cancel_challenge id.
  */
 async function challengeServer(page, { canEdit = true, checkins = false, challenges = [] } = {}) {

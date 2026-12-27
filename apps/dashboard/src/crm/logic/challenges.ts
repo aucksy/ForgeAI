@@ -14,8 +14,8 @@ import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, type Date
 import { countOf } from './plural';
 
 /**
- * What a challenge counts. 'checkins' (visits: days the gym's register shows the member, at the desk or with the QR
- * code) only once the gym's server has 0091 (ChallengesAnswer.checkins). The leaderboard itself ranks only workouts
+ * What a challenge counts. 'checkins' (visits: days the gym's register shows the member, however the visit came:
+ * location, QR code, desk or door) only once the gym's server has 0223 (ChallengesAnswer.checkins). The leaderboard itself ranks only workouts
  * and kg (BoardMeasure).
  */
 export type ChallengeMeasure = 'workouts' | 'kg' | 'checkins';
@@ -31,7 +31,7 @@ export const CHALLENGE_LIMITS = {
   /** The app counts at most 3 workouts a day, so 31 days cannot reach more than 93. */
   workoutsGoalMax: 93,
   kgGoalMax: 1_860_000,
-  /** 0091: one visit a day at most, so 31 days cannot reach more than 31. */
+  /** 0223: one visit a day at most, so 31 days cannot reach more than 31. */
   checkinsGoalMax: 31,
 } as const;
 
@@ -89,7 +89,7 @@ export interface ChallengesAnswer {
   canEdit: boolean;
   /** F143: the gym's server adds the free days by itself when a challenge ends (0047 is applied). */
   autoRewards: boolean;
-  /** 0091: the gym's server can count visits (check-ins), so check-in challenges can be offered. */
+  /** 0223: the gym's server can count visits (check-ins), so check-in challenges can be offered. */
   checkins: boolean;
   /** Newest first. */
   challenges: Challenge[];
@@ -402,7 +402,7 @@ export function reachedWords(c: Pick<Challenge, 'hitters' | 'entrants'> & Partia
   const n = c.hitters.length;
   if (c.entrants === 0) {
     return c.measure === 'checkins'
-      ? t('No member with the MettleUp app has checked in during these days yet.')
+      ? t('No visits counted yet. A member needs the MettleUp app, with the same number as in your Members list.')
       : t('No member has logged a workout in these days yet.');
   }
   if (n === 0) {
@@ -555,9 +555,9 @@ export function challengeErrorWords(err: unknown): string | null {
 
 /** Under the winners list: the numbers come from members' phones, so a surprising one is worth a word with the member. */
 export const COUNTED_FROM_PHONE = 'Counted from each member’s phone. Check a surprising number with the member before giving free days.';
-/** 0091: a check-in challenge counts the gym's own visit register, not the phone. */
+/** 0223: a check-in challenge counts the gym's own visit register, not the phone. */
 export const COUNTED_FROM_REGISTER =
-  'Counted from your visit register: one visit a day, at the desk or with the QR code. Only members who use the MettleUp app take part.';
+  'Counted from your visit register: one visit a day, however the member checked in. A member needs the MettleUp app, with the same number as in your Members list. Check a surprising number with the member before giving free days.';
 
 /** The line under the winners list for this challenge, in the owner's language. */
 export function countedWords(measure: ChallengeMeasure): string {

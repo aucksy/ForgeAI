@@ -229,7 +229,7 @@ describe('0091: a challenge that counts visits', () => {
     expect(valueWords('checkins', 12)).toBe('12 visits');
     expect(measureLabel('checkins')).toBe('Visits');
     expect(askWords({ measure: 'checkins', goal: 12, prizeDays: 7 })).toBe('Check in on 12 days to win 7 free days');
-    expect(reachedWords({ hitters: [], entrants: 0, measure: 'checkins' })).toBe('No member with the MettleUp app has checked in during these days yet.');
+    expect(reachedWords({ hitters: [], entrants: 0, measure: 'checkins' })).toBe('No visits counted yet. A member needs the MettleUp app, with the same number as in your Members list.');
   });
 
   it('switching to Visits keeps a goal the owner typed, and moves one still at the starting number', () => {

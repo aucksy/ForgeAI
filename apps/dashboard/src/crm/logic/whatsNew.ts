@@ -1200,6 +1200,16 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1380 (visits-count-in-challenges): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0223.
+    id: 'pending-visit-challenges',
+    lines: [
+      {
+        text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+    ],
+  },
+  {
     // R-1369 (done-another-way): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0222.
     id: 'pending-done-another-way',
     lines: [

@@ -1,4 +1,4 @@
--- Check-in challenges test (0091, R-561 item 6: ready-made challenges). Runs in CI after every migration
+-- Check-in challenges test (0091, since 27 Dec 2026 in 0223: a running visits challenge gives the app no "hitters"; R-561 item 6: ready-made challenges). Runs in CI after every migration
 -- (scripts/ci/db_checks.sh); can also be pasted into the live SQL Editor. It ALWAYS ends in an error, so it changes nothing:
 --   "RESULT PASS (n checks)"  - everything worked; the error only undoes the test rows;
 --   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
@@ -117,8 +117,8 @@ begin
   -- broken day do not count). She reached the goal. Rahul: 1. Priya: no linked number, 0. Neel: his number is on no
   -- live member of the list (archived), 0.
   r := public.member_board(kasha);
-  checks := checks + 1; fails := fails || pg_temp.t89_is('3asha', (r->'challenge'->>'measure') || '/' || (r->'challenge'->>'myValue') || '/' || (r->'challenge'->>'hit') || '/' || (r->'challenge'->>'hitters'),
-    'checkins/3/true/1');
+  checks := checks + 1; fails := fails || pg_temp.t89_is('3asha', (r->'challenge'->>'measure') || '/' || (r->'challenge'->>'myValue') || '/' || (r->'challenge'->>'hit') || '/' || coalesce(r->'challenge'->>'hitters', '-'),
+    'checkins/3/true/-');
   r := public.member_board(krahul);
   checks := checks + 1; fails := fails || pg_temp.t89_is('3rahul', (r->'challenge'->>'myValue') || '/' || (r->'challenge'->>'hit'), '1/false');
   r := public.member_board(kpriya);
@@ -141,7 +141,7 @@ begin
   perform pg_temp.t89_visit(ga, 't89-v14', 't89-r-rahul', 1);
   perform pg_temp.t89_visit(ga, 't89-v15', 't89-r-rahul', 2);
   r := public.member_board(krahul);
-  checks := checks + 1; fails := fails || pg_temp.t89_is('3rahul3', (r->'challenge'->>'myValue') || '/' || (r->'challenge'->>'hit') || '/' || (r->'challenge'->>'hitters'), '3/true/2');
+  checks := checks + 1; fails := fails || pg_temp.t89_is('3rahul3', (r->'challenge'->>'myValue') || '/' || (r->'challenge'->>'hit') || '/' || coalesce(r->'challenge'->>'hitters', '-'), '3/true/-');
 
   -- Gym B sees nothing of gym A, and gym A's challenge counts none of gym B's visits.
   r := public.owner_challenges(kob);

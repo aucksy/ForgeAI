@@ -719,7 +719,7 @@ function ChallengeForm({
   start: ChallengeDraft;
   /** A ready-made card's form: its name and what counts stay as they are; Save turns it on. */
   ready: boolean;
-  /** 0091: the gym's server can count visits, so "Visits" is offered. */
+  /** 0223: the gym's server can count visits, so "Visits" is offered. */
   checkins: boolean;
   today: string;
   onClose: () => void;
@@ -776,7 +776,7 @@ function ChallengeForm({
     d.measure === 'kg'
       ? t('Total kg a member lifts in these days, counted from the app.')
       : d.measure === 'checkins'
-        ? t('A member counts once a day, at the desk or with the QR code.')
+        ? t('A member counts once a day, however they check in.')
         : t('The app counts up to 3 workouts a day for each member.');
 
   return (
