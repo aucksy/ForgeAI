@@ -449,6 +449,7 @@ export async function replyText(env, to, text, log = console, fetcher = fetch) {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'text', text: { preview_url: false, body: text } }),
+      signal: AbortSignal.timeout(8_000), // R-1374: the number is verified already; a silent Meta holds nothing up
     });
     if (r.ok) {
       log.log(`[phone-inbound] reply sent to=${tail(to)}`);
