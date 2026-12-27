@@ -258,7 +258,7 @@ def calf_picture(primary, secondary, P, N, K, A, border=float(os.environ.get("FA
 
 
 def _draw(charts, primary, secondary, P, N, S, E, border, fibre):
-    lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []
+    lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []; LIT.clear(); LIT.update(lit)
     for chart, B in charts:
         X, Y = np.meshgrid(np.arange(B[0], B[1], MM) + MM / 2, np.arange(B[2], B[3], MM) + MM / 2); im = np.zeros(X.shape + (3,))
         for nm in ORDER:
@@ -319,6 +319,9 @@ def calf_loops(P, faces, leg_w, K, A):
     return np.array(out)
 
 
+LIT = {MUSCLE_OF[k] for k in os.environ.get("FA_LIT", "").split(",") if k in MUSCLE_OF}   # the worked shapes: from the recipe (FA_LIT), or from the last call of pictures()
+
+
 def loops(P, N, faces, arm_w, S, E):
     """per face corner: (trunk uv, arm uv), 0..1, for faces = list of index lists; arm_w = share of arm bones per point"""
     t = trunk_xy(P); a, r = arm_xy(P, S, E); ut = []; ua = []
@@ -331,6 +334,7 @@ def loops(P, N, faces, arm_w, S, E):
         q = np.column_stack([np.abs(P[:, 0]), P[:, 2]]); c = _curve([v for v in SHAPES["chest"][1]], True); chest = np.where(N[:, 1] < -.05, _dist(q[:, 0], q[:, 1], c, True), -9.)
         if FULL: chest = np.full(len(P), -9.); oncap = np.where(np.abs(P[:, 0]) > .10, oncap, -9.)   # not the neck, which lies behind the shoulder on this chart
         cuv, tuv = np.column_stack(n(cxy, AR)), np.column_stack(n(txy, AR))
+        onarm = np.max([_dist(a[:, 0], a[:, 1] + k * 2 * np.pi * RA, _curve(resolve(SHAPES[m][1], "arm", P, N, S, E), True), True) for m in ("biceps", "triceps") if m in LIT for k in (-1, 0, 1)] + [np.full(len(P), -9.)], 0)   # worked biceps and triceps: the cap must not take a strip off them (27 Dec 2026)
     if TRAPS:   # the faces under this shape and just round it
         kxy = trap_xy(P); kuv = np.column_stack(n(kxy, AR)); look = N[:, 1] * np.cos(TV) + N[:, 2] * np.sin(TV)
         onback = np.where((P[:, 2] > 1.31) & (P[:, 2] < 1.70) & (look > -.05) & (P[:, 1] > -.055) & (np.abs(P[:, 0]) < .24), _dist(kxy[:, 0], kxy[:, 1], _curve(resolve(SHAPES["traps"][1], "trap", P, N, S, E), True), True), -9.)
@@ -340,12 +344,13 @@ def loops(P, N, faces, arm_w, S, E):
         c = P[f].mean(0)
         if TRAPS and onback[f].max() > -.008 and onback[f].min() > -1:
             ua += [tuple(q) for q in np.clip(kuv[f], 0, 1)]; continue
-        if SIDE and max(oncap[f].max(), ontop[f].max()) > max(-.008, chest[f].max()):   # the nearer shape has the face
+        mine = SIDE and w > .5 and r[f].max() < .15 and a[f][:, 0].max() < AR[1] - .005 and onarm[f].max() > max(-.004, oncap[f].max(), ontop[f].max())
+        if SIDE and not mine and max(oncap[f].max(), ontop[f].max()) > max(-.008, chest[f].max()):   # the nearer shape has the face
             ua += [tuple(q) for q in (cuv if oncap[f].max() >= ontop[f].max() else tuv)[f]]; continue
-        if FRONT:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
+        if FRONT and not mine:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
             if N[f][:, 1].mean() < -.05 and 1.30 < c[2] < 1.56 and abs(c[0]) < (.325 if c[2] > 1.365 else .20):
                 ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + FH[0], P[f][:, 2] + FH[1]]), AR))]; continue
-        elif REAR and N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
+        elif REAR and not mine and N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
             ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + SH[0], P[f][:, 2] + SH[1]]), AR))]; continue
         if w > .5 and r[f].max() < .15 and a[f][:, 0].max() < AR[1] - .005:
             v = au[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); v = np.clip(v, 0, 1); ua += [tuple(q) for q in v]

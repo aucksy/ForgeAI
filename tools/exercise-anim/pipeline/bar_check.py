@@ -16,7 +16,7 @@ import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 a = sys.argv[sys.argv.index("--") + 1:]
 spec = json.load(open(a[0], encoding="utf-8"))
-for k_, v_ in {**({"FA_STYLE": spec["style"]} if spec.get("style") else {}), **spec.get("env", {})}.items():   # before the look is loaded
+for k_, v_ in {"FA_LIT": ",".join(spec.get("primary", []) + spec.get("secondary", [])), **({"FA_STYLE": spec["style"]} if spec.get("style") else {}), **spec.get("env", {})}.items():   # before the look is loaded
     os.environ.setdefault(k_, v_ if isinstance(v_, str) else json.dumps(v_))
 import bpy
 import numpy as np
@@ -175,7 +175,7 @@ for f in range(n):
                     ev = ch[nm_].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); bed = next(((M_, s_) for _, role, M_, s_ in machine if role == "seat"), None)
                     g_["shoe" if nm_ == "shoes" else "hair"] = float(H[H[:, 0] > 0][:, 2].min()) if nm_ == "shoes" else float(H[:, 2].min() if bed is None else BG.box(H, *bed).min())
         if SEATED:
-            g_.update(BG.seat_frame(P, part, machine, WM.values()))
+            g_.update(BG.seat_frame(P, part, machine, WM.values() if DB else [], None if DB else (c, bar)))
         if posts:
             own = part["hand"] & (rest[:, 0] < 0); g_.update(BG.post_frame(P, posts, own, HF["R"], (code >= 0) & ~own, WM.values()))
         if OTHER:   # the empty right hand of a one-arm curl
