@@ -132,7 +132,10 @@ class Clip:
                 self.props[name] = PO_TYPES[p["type"]][0]("FA_" + name, **kw)
                 continue
             if p["type"] == "dumbbell":
-                self.props[name] = P.dumbbell("FA_" + name)
+                if p.get("empty"):   # only the place of one hand: another prop draws what it holds (27 Dec 2026, trap bar)
+                    self.props[name] = bpy.data.objects.new("FA_" + name, None); bpy.context.scene.collection.objects.link(self.props[name])
+                else:
+                    self.props[name] = P.dumbbell("FA_" + name)
                 if p.get("lead"):
                     # one dumbbell per hand that LEADS it (25 Dec 2026, curls): "db_L", "db_R" (one alone = the other hand is
                     # empty); its way and the turn of the palm stand in the pose, see arc.py
@@ -150,6 +153,8 @@ class Clip:
             elif p["type"] == "trap_bar":
                 kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("handle_gap", "plates", "plate_t")}
                 self.props[name] = P.trap_bar("FA_" + name, **kw)
+                if p.get("follow"):   # "bar": {"type": "trap_bar", "follow": true, "handle_gap": 2 x hand x}: stays level between two hands that lead ("db_L", "db_R" with "empty": true) (27 Dec 2026)
+                    self.between = self.props[name]
             elif p["type"] == "landmine":
                 # "lm": {"type": "landmine", "pivot": [x, y, z], "grip_from_tip": 0.1}: one bar end in a floor pivot, the
                 # hand(s) on the loaded end; the bar runs from the pivot through the fist(s) every frame
@@ -495,6 +500,8 @@ class Clip:
                 self.hand_obs[s].matrix_world = R.frame_from(at, ax, Vector((0, 0, 1)))
         if self.lever["type"] == "free":
             self.lever_ob.matrix_world = Matrix.Translation(Vector((0, *pose["lever"]["at"][1:])))
+        if getattr(self, "between", None):
+            self.between.matrix_world = Matrix.Translation((self.hand_goal["L"] + self.hand_goal["R"]) / 2)
         R.update()
         for name, pieces in getattr(self, "stirrups", {}).items():
             q = arc.side(pose["lever"], name[-1]); now = self.stirrup_now[name] = arc.stirrup(self.spec["props"][name], q["at"], arc.handle(q), name[-1]); c = self.hand_goal[name[-1]]; w = Vector(now["wheel"]); w.x *= 1 if name[-1] == "L" else -1

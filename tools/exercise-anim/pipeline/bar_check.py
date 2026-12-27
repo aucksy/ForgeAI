@@ -39,6 +39,9 @@ fingers = {}
 for i, t in enumerate(top):
     if t.startswith("finger"):
         fingers.setdefault(t[6] + t[-1], []).append(i)
+for p in spec["props"].values():   # two hands on one trap bar
+    if p.get("follow"):
+        BG.TRAP.update(gap=p["handle_gap"])
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] in ("dumbbell", "stirrup") or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine

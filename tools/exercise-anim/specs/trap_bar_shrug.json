@@ -1,126 +1,237 @@
 {
-  "key": "trap_bar_shrug",
-  "name": "Trap Bar Shrug",
-  "primary": [
-    "traps"
-  ],
-  "secondary": [
-    "forearms"
-  ],
-  "props": {
-    "bar": {
-      "type": "trap_bar"
-    }
+ "key": "trap_bar_shrug",
+ "name": "Trap Bar Shrug",
+ "style": "muscle",
+ "primary": [
+  "traps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
   },
-  "camera": {
-    "lens": 50,
-    "fill": 0.9,
-    "res": 640,
-    "samples": 20,
-    "yaw": -150,
-    "pitch": 15
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "db_L": {
+   "type": "dumbbell",
+   "lead": true,
+   "empty": true
   },
-  "timing": {
-    "fps": 30,
-    "keys": [
-      [
-        0,
-        "start"
-      ],
-      [
-        1,
-        "end"
-      ],
-      [
-        2,
-        "start"
-      ]
+  "db_R": {
+   "type": "dumbbell",
+   "lead": true,
+   "empty": true
+  },
+  "bar": {
+   "type": "trap_bar",
+   "follow": true,
+   "handle_gap": 0.63
+  }
+ },
+ "camera": {
+  "yaw": 160,
+  "pitch": 14,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    0.8,
+    "end"
+   ],
+   [
+    1.8,
+    "end"
+   ],
+   [
+    3.1,
+    "start"
+   ],
+   [
+    3.3,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "shrug_trap"
+ },
+ "defaults": {
+  "feet": {
+   "L": {
+    "at": [
+     0.13,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     12
     ]
+   }
   },
-  "defaults": {
-    "feet": {
-      "L": {
-        "at": [
-          0.15,
-          -0.01,
-          0.074
-        ],
-        "rot": [
-          0,
-          0,
-          6
-        ]
-      }
-    },
-    "knees": {
-      "L": [
-        0.16,
-        -1.0,
-        0.52
-      ]
-    }
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
   },
-  "poses": {
-    "start": {
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            0,
-            1,
-            0
-          ],
-          "arm": {
-            "elev": 9,
-            "plane": 0,
-            "elbow": 3,
-            "bend": [
-              0,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      },
-      "bones": {
-        "clavicle.L": [
-          0,
-          0,
-          0
-        ]
-      }
-    },
-    "end": {
-      "bones": {
-        "clavicle.L": [
-          0,
-          0,
-          16
-        ]
-      },
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            0,
-            1,
-            0
-          ],
-          "arm": {
-            "elev": 9,
-            "plane": 0,
-            "elbow": 3,
-            "bend": [
-              0,
-              1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      }
-    }
+  "bones": {},
+  "root": {
+   "loc": [
+    0.0,
+    0.0176,
+    0.9784
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
   },
-  "research": "Trap bar handles 0.63 m apart: arms hang straight, 9 deg out from the sides (hands at x +-0.315), neutral grip. End: shoulders shrugged up (collarbone Z +20). 13 Nov 2026 (pics-fixes): first render showed no shrug (shoulder joint at 1.546 in both stills); start now sets the collarbones to 0 explicitly and the end turns them 30 deg; the report logs the collarbone's real turn. 13 Nov 2026 (pics-fixes, run 43452574049): the collarbone turn now works (shoulder joint 1.474 -> 1.580) but 30 deg lifted the shoulders 10.6 cm, up to the ears, and the deltoids bulged like shoulder pads; 16 deg lifts them ~5.5 cm. The camera moves behind his right shoulder (yaw -150) so the lit upper traps show. 13 Nov 2026 fresh review (look A, 384 px), NOT yet applied because renders were paused for the new look: FAIL - start and end look the same (shoulders rise 5.8 cm = 5-8 px). Exaggerate the end shrug (clavicle about 24 deg) and keep the rear camera."
+  "knees": {
+   "L": [
+    0.3201,
+    -1.0149,
+    0.9899
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.315,
+     -0.04,
+     0.8418
+    ],
+    "pole": [
+     0.35,
+     -0.9,
+     0
+    ],
+    "way": "line",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "handle": [
+     -0.0,
+     -1.0,
+     0.0
+    ]
+   },
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.315,
+     -0.04,
+     0.9204
+    ],
+    "pole": [
+     0.35,
+     -0.9,
+     0
+    ],
+    "way": "line",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "handle": [
+     -0.0,
+     -1.0,
+     0.0
+    ]
+   },
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     24
+    ]
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_TRAPS": "1",
+  "FA_FORE": "1",
+  "FA_HEM": "0.15"
+ },
+ "leg_solver": "direct"
 }

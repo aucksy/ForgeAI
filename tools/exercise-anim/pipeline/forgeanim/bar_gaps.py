@@ -255,8 +255,25 @@ def trunk_lean(low, neck):
 DUMBBELL = ((0., .080, .0165), (.070, .082, .026), (.082, .112, .088), (.114, .138, .074), (.138, .162, .030))   # props.dumbbell: from, to (off the middle), radius
 
 
-def weight(P, M, parts=DUMBBELL):
-    """distance to a dumbbell; M = its matrix, the handle along its own X"""
+TRAP = {}   # {"gap": m between the two handles} when the hands hold one trap bar (27 Dec 2026): weight() then measures props.trap_bar, level, with its middle between the hands
+
+
+def trap_gap(P, M, handles=True):
+    """distance to the rods and plates of the trap bar; M = the matrix of one hand"""
+    c = np.array([0., M[1, 3], M[2, 3]]); R_ = .56; a = np.radians(np.arange(0, 361, 60)); H = c + np.column_stack([R_ * np.cos(a), R_ * np.sin(a), 0 * a]); hx = TRAP["gap"] / 2
+    o = np.min([capsule(P, H[i], H[i + 1], .016) for i in range(6)], 0); q = P - c; x = np.abs(q[:, 0]); u = np.maximum(R_ + .035 - x, x - R_ - .08); v = np.hypot(q[:, 1], q[:, 2]) - .225
+    o = np.minimum(o, np.where((u > 0) & (v > 0), np.hypot(u, v), np.maximum(u, v)))
+    for s in (1, -1):
+        for y in (.125, -.125): o = np.minimum(o, capsule(P, c + [s * hx, y, 0], c + [s * (R_ - .28 * .125 / .485), y, 0], .014))
+        if handles: o = np.minimum(o, capsule(P, c + [s * hx, -.125, 0], c + [s * hx, .125, 0], .0165))
+    return o
+
+
+def weight(P, M, parts=None):
+    """distance to a dumbbell; M = its matrix, the handle along its own X; parts = None (all), "plates" (all but the handle) or a list as DUMBBELL"""
+    if TRAP and (parts is None or isinstance(parts, str)):
+        return trap_gap(P, M, parts is None)
+    parts = DUMBBELL if parts is None else DUMBBELL[1:] if isinstance(parts, str) else parts
     q = (P - M[:3, 3]) @ M[:3, :3]; a = np.abs(q[:, 0]); d = np.hypot(q[:, 1], q[:, 2]); o = np.full(len(P), 9.)
     for x0, x1, r in parts:
         u = np.maximum(x0 - a, a - x1) if x0 else a - x1; v = d - r; o = np.minimum(o, np.where((u > 0) & (v > 0), np.hypot(u, v), np.maximum(u, v)))
@@ -299,14 +316,14 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
     else:
         r = {k: 9. for k in ("bar_trunk", "bar_head", "bar_arm", "bar_leg", "plate_body", "two_weights")}; r["finger_gap"] = -9.; r["finger_in"] = -9.
         for s, M in weights.items():
-            M = np.asarray(M, float); d = weight(P, M); e = weight(P, M, DUMBBELL[1:])
+            M = np.asarray(M, float); d = weight(P, M); e = weight(P, M, "plates")
             for k in ("trunk", "head", "leg"): r["bar_" + k] = min(r["bar_" + k], float(d[part[k]].min()))
             r["bar_arm"] = min(r["bar_arm"], float(e[part["arm"]].min())); r["plate_body"] = min(r["plate_body"], float(e[part["hand"]].min()))   # plates to forearms, plates to fists
             q = (P - M[:3, 3]) @ M[:3, :3]; h = np.hypot(q[:, 1], q[:, 2]) - DUMBBELL[0][2]; h = np.where(np.abs(q[:, 0]) < DUMBBELL[1][0], h, 9.)
             f = {k: float(h[i].min()) for k, i in fingers[s].items()}; w = max(f, key=f.get)
             if f[w] > r["finger_gap"]: r["finger_gap"], r["loose"] = f[w], w + s
             r["finger_in"] = max(r["finger_in"], -min(f.values()), -float(h[part["hand"]].min()))
-        if len(weights) == 2: r["two_weights"] = float(weight(weight_points(np.asarray(weights["L"], float)), np.asarray(weights["R"], float)).min())
+        if len(weights) == 2: r["two_weights"] = 9. if TRAP else float(weight(weight_points(np.asarray(weights["L"], float)), np.asarray(weights["R"], float)).min())
     N = normals(P, F)
     for k in ("arm_trunk", "fore_upper"): r[k] = min(small_gap(P, N, *v[k]) for v in sets.values())
     q = P[foot]; a = np.radians(toe); y = (q - np.asarray(ankle, float)) @ np.array([np.sin(a), -np.cos(a), 0]); r["heel"] = float(q[y < 0][:, 2].min()); r["ball"] = float(q[y > .08][:, 2].min())
@@ -454,10 +471,11 @@ HANGS["db_romanian"] = ((65, 82), 32, 18, (-.20, -.02), .06, .12)
 HANGS["db_deadlift"] = ((40, 62), 105, 100, (-.32, -.10), .08, .08)   # down to the shins, beside the legs
 DBS = {"db_row": dict(foot=(-.12, .12), touch=(-.004, .03)), "db_romanian": dict(foot=(-.16, .02), front=(-.06, .14), sink=(-1., .10)),
        "db_deadlift": dict(foot=(-.06, .06), front=(-.06, .14), sink=(.15, .42), fold=65)}
+HANGS["trap"] = ((40, 60), 110, 105, (-.36, -.10), .13, .08); DBS["trap"] = dict(DBS["db_deadlift"], sink=(.20, .48), plate=.225)   # trap bar (27 Dec 2026): starts on the floor, the handles go straight up beside the legs
 # a squat with a weight at each side: deep = hip joint under the knee joint at the bottom (m; 0 = thighs level), toes = knees off the toe line while bent, at most (deg)
 HANGS["db_squat"] = ((22, 42), 125, 120, (-.36, -.08), .14, .08)
 DBS["db_squat"] = dict(foot=(-.06, .06), front=(-.06, .16), sink=(.30, .56), fold=90, deep=(-.02, .06), toes=10)
-SHRUGS = {"shrug_bar": (-.035, .02), "shrug_db": (-.06, .06)}   # standing shrugs (26 Dec 2026): bar or weights against the middle of the foot (m)
+SHRUGS = {"shrug_bar": (-.035, .02), "shrug_db": (-.06, .06), "shrug_trap": (-.06, .06)}   # standing shrugs (26 Dec 2026): bar or weights against the middle of the foot (m)
 # a split stance with a weight at each side (26 Dec 2026): left foot flat in front, right foot behind. Limits from coaching knowledge, set before any measuring:
 # floor = skin of the back knee over the floor at the bottom (m), thigh = front hip joint under the knee joint at the bottom (m, 0 = level), front / back = knee bend at the bottom (deg), top = both knees standing, at most (deg),
 # lean = trunk, least / most (deg), shin = front shin leans forward at the bottom (deg), pitch = back heel is up (deg), ankle = back foot bent up against its shin, at most (deg), between = hips between front ankle (0) and back foot (1)
@@ -712,7 +730,8 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         if hang:
             C += [("trunk at the bottom, lean (deg)", st["lean"], hang[0][0] < st["lean"] < hang[0][1]), ("knees bend, least / most (deg)" if "fold" in db else "knees stay soft, bend least / most (deg)", two("knee_bend"), mx("knee_bend") < hang[1] and mx("knee_bend") - mn("knee_bend") < hang[2] and st["knee_bend"] > db.get("fold", -1)),
                   ("bar at the bottom against the knee joint, - = below (m)", st["bar_knee"], hang[3][0] < st["bar_knee"] < hang[3][1]), ("hips go back (m)", st["hip_y"] - top["hip_y"], st["hip_y"] - top["hip_y"] > hang[5]),
-                  ("hips go down (m)" if "fold" in db else "hips hardly sink (m)", top["hip_z"] - st["hip_z"], SINK[0] < top["hip_z"] - st["hip_z"] < SINK[1]), ("plates never reach the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02)]
+                  ("hips go down (m)" if "fold" in db else "hips hardly sink (m)", top["hip_z"] - st["hip_z"], SINK[0] < top["hip_z"] - st["hip_z"] < SINK[1]), ("plates never reach the floor, lowest (m)", mn("plate_low"), mn("plate_low") > .02) if "plate" not in db else
+                  ("plates on the floor at the bottom, never in it (m)", (round(min(r["bar"][2] for r in rows) - db["plate"], 4), round(st["bar"][2] - db["plate"], 4)), min(r["bar"][2] for r in rows) - db["plate"] > -.002 and st["bar"][2] - db["plate"] < .003)]
             if "deep" in db:
                 deep = max(r["hip_under_knee"] for r in rows) - st["hip_under_knee"]; off = max(abs(r["knee_out"]) for r in rows if r["hip_under_knee"] > -.30)
                 C += [("thighs level at the bottom, hip joint under the knee joint (m)", st["hip_under_knee"], db["deep"][0] < st["hip_under_knee"] < db["deep"][1]), ("deepest point is in the stop at the bottom (m deeper)", deep, deep < .001),
@@ -834,7 +853,7 @@ def shrug_checks(rows, start, end, jump, up, down, move, bar=True):
     C = [("shoulders rise (m)", rise, .045 < rise < .10), ("the weight rises with them, less by at most 1.5 cm (m)", way, rise - .015 < way < rise + .015), ("shoulders go straight up, forward and back in all (m)", max(y) - min(y), max(y) - min(y) < .025),
          ("arms stay long, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 17), ("trunk upright and still, lean least / most (deg)", two("lean"), -4 < mn("lean") and mx("lean") < 4 and mx("lean") - mn("lean") < .5),
          ("knees soft and still, bend least / most (deg)", two("knee_bend"), mx("knee_bend") < 14 and mx("knee_bend") - mn("knee_bend") < .5), (w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), (w + " to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .003),
-         (w + " stays close to the legs, farthest (m)", mx("bar_leg"), mx("bar_leg") < (.055 if bar else .08)), (w + (" to the arms, nearest (m)" if bar else " plates to the forearms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > (.005 if bar else .002)),
+         (w + " stays close to the legs, farthest (m)", mx("bar_leg"), mx("bar_leg") < (.055 if bar else .13 if TRAP else .08)), (w + (" to the arms, nearest (m)" if bar else " plates to the forearms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > (.005 if bar else .002)),
          ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0)), (w + " against the middle of the foot, + = nearer the heel, least / most (m)", two("bar_foot"), FOOT[0] < mn("bar_foot") and mx("bar_foot") < FOOT[1])]
     if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
