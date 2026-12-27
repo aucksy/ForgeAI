@@ -30,21 +30,21 @@ class DeployGate(unittest.TestCase):
 
     def test_still_works_the_deploy_check(self):
         """R-1196: the mail Worker has the check too; an unknown name is refused before anything is asked of git."""
-        self.assertEqual(G.NAMES, ("panel", "hq", "gate", "mail"))
+        self.assertEqual(G.NAMES, ("panel", "hq", "gate", "mail", "clips"))
         import contextlib
         import io
         for argv in (["deploy_gate.py", "post"], ["deploy_gate.py"]):
             said = io.StringIO()
             with contextlib.redirect_stdout(said):
                 self.assertEqual(G.main(argv), 2)
-            self.assertIn("panel|hq|gate|mail", said.getvalue())
+            self.assertIn("panel|hq|gate|mail|clips", said.getvalue())
 
     def test_every_worker_runs_the_gate_before_its_deploy(self):
         """wrangler deploy runs build.command first and stops when it fails: no Worker may lose it."""
         for name in G.NAMES:
             with open(os.path.join(ROOT, "deploy", name, "wrangler.jsonc"), encoding="utf-8") as f:
                 raw = f.read()
-            self.assertRegex(raw, r'"build":\s*\{\s*"command":\s*"python \.\./\.\./scripts/ci/deploy_gate\.py '
+            self.assertRegex(raw, r'"build":\s*\{\s*"command":\s*"(?:python \.\./\.\./scripts/clips_site\.py verify && )?python \.\./\.\./scripts/ci/deploy_gate\.py '
                              + name + '"', name)
         workers = {d for d in os.listdir(os.path.join(ROOT, "deploy"))
                    if os.path.isfile(os.path.join(ROOT, "deploy", d, "wrangler.jsonc"))}

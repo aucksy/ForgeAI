@@ -40,7 +40,7 @@ Build at medium effort. No decision is open. Order: 1, then 2; 3 needs 2.1; the 
 - [ ] 6.2 Fresh check of each scenario (Android and iPhone), one PASS row with its picture or run id in `verify.md`, then `land/clips`.
 
 ## Open from build
-1. **Solved (MAIN, 25 Dec 2026): the site has its own card, R-1296** (tasks 1.1 to 1.6). Its commits name R-1296, so the site can go live before the phone tests of R-1295, which need the live site.
+1. **Solved (MAIN, 25 Dec 2026): the site has its own card, R-1348** (tasks 1.1 to 1.6; its commits say R-1296, a number that main uses for a sign-in repair since 25 Dec). Its commits name R-1348, so the site can go live before the phone tests of R-1295, which need the live site.
 2. **The app's copy of the list is not made yet.** `clips_site.py app` works, but `clipList.generated.ts` is app code, so task 2.1 runs it and commits it. Until then `check` is red and its test is skipped; after that the test runs on each push.
 3. **Older numbers come from the git history of `list-1.json`** (the plan did not say from where). `build` needs the full history and refuses a cut copy. A copy that is cut before 24 Dec 2026 (the laptop's) has every list, so it counts as whole; one that is cut later is refused with the way to get the rest. A number that reached main must have its two files on the release, or `build` stops; `upload` takes the older numbers from the same history, so it finds this first.
 4. **`rev` starts at 23,** because `add` ran one time for each film. Harmless: only "higher than before" counts.
