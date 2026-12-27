@@ -42,7 +42,7 @@ describe('the welcome buttons keep their old behaviour', () => {
     expect(screen).toContain('<RestoreBackupPanel');
   });
   it('the demo stays one tap (and one question) away', () => {
-    expect(screen).toContain('<TextLink label="Load demo data instead" faint onPress={onLoadDemo} />');
+    expect(screen).toContain('<TextLink label="Load demo data instead" faint onPress={() => void onLoadDemo()} />');
   });
   it('the Google Drive note shows only when the Google button looks in Google Drive', () => {
     expect(screen).toContain('const driveNoteShown = isDriveConfigured() && !accountOffered(');

@@ -1,6 +1,6 @@
 /**
  * R-1143: one weekly goal. The Workout tab and the coach use the member's own goal, else the days a week that the
- * followed plan itself states, else no goal; both count the days trained since Monday.
+ * followed plan itself states, else no goal; both count the workouts since Monday (R-1346: before, the days).
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -158,20 +158,23 @@ describe('on the phone', () => {
     expect(await goalOfPlan()).toBeNull();
   });
 
-  it('the coach gets the goal and the days done: two workouts on one day are 1 day', async () => {
+  it('the coach and the Workout tab count workouts: two on one day are 2', async () => {
     const id = await follow(2, { daysPerWeek: 3 });
     await twoWorkoutsNow();
     const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
     const first = await snapshot();
-    expect(first.weekGoal).toEqual({ goal: 3, daysDone: 1 });
+    expect(first.weekGoal).toEqual({ goal: 3, workoutsDone: 2 });
     expect(first.workoutsThisWeek).toBe(2);
+    const { getWorkoutCounts } = await import('@/tracker/services/upNextService');
+    const { todayISO } = await import('@/lib/date');
+    expect(await getWorkoutCounts(todayISO())).toEqual({ total: 2, thisWeek: 2 });
     // The other facts are still there.
     for (const k of ['streakDays', 'calories', 'protein', 'recovery', 'strength', 'weeklyVolumeKg', 'bodyWeightKg', 'lastWorkout']) expect(first, k).toHaveProperty(k);
     // The own goal wins; off again, the plan's days count again.
     useTrackerPrefs.getState().setWeeklyGoal(4);
-    expect((await snapshot()).weekGoal).toEqual({ goal: 4, daysDone: 1 });
+    expect((await snapshot()).weekGoal).toEqual({ goal: 4, workoutsDone: 2 });
     useTrackerPrefs.getState().setWeeklyGoal(null);
-    expect((await snapshot()).weekGoal).toEqual({ goal: 3, daysDone: 1 });
+    expect((await snapshot()).weekGoal).toEqual({ goal: 3, workoutsDone: 2 });
     // Neither: no goal.
     const { unfollowFolder } = await import('@/tracker/db/folderRepo');
     await unfollowFolder(id);

@@ -55,11 +55,11 @@ The list of new bests SHALL hold the "Heaviest weight" records that the phone sh
 - **THEN** each member has one line, and the order is as before: asked for help, no workout for some days, new best, no workouts yet, the rest
 
 ### Requirement: One weekly goal
-The Workout tab and the coach SHALL use the member's own goal, else the days a week that the followed plan itself states, else no goal. Both SHALL count the days trained since Monday.
+The Workout tab and the coach SHALL use the member's own goal, else the days a week that the followed plan itself states, else no goal. Both SHALL count the workouts since Monday (R-1346, 27 Dec 2026; before: the days).
 
 #### Scenario: a plan and no own goal
 - **WHEN** a member follows a ready 3-day plan of 2 routines, has no own goal and did 1 workout
-- **THEN** Up next says "This week: 1 of 3 workouts" and the coach gets the goal 3 and 1 day done
+- **THEN** Up next says "This week: 1 of 3 workouts" and the coach gets the goal 3 and 1 workout done
 
 #### Scenario: a plan that states no days
 - **WHEN** a member with no own goal follows an own folder with one routine, an imported folder with seven routines, or a plan from the gym
@@ -67,7 +67,7 @@ The Workout tab and the coach SHALL use the member's own goal, else the days a w
 
 #### Scenario: two workouts on one day
 - **WHEN** a member with the goal 3 did two workouts today and none before in this week
-- **THEN** Up next says "This week: 1 of 3 workouts" and the coach gets 1 day done of 3
+- **THEN** Up next says "This week: 2 of 3 workouts", the home-screen widget says "2 of 3", and the coach gets 2 workouts done of 3
 
 #### Scenario: the own goal wins
 - **WHEN** the member sets 4 as the weekly goal

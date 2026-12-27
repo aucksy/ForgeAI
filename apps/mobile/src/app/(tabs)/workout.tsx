@@ -138,7 +138,7 @@ export default function WorkoutScreen() {
   const [startKinds, setStartKinds] = useState<'unknown' | 'failed' | { routineIds: (string | null)[]; gymPlan: boolean }>('unknown');
   const [upAnswered, setUpAnswered] = useState(false);
   const [stalled, setStalled] = useState(0);
-  const [counts, setCounts] = useState<{ total: number; daysThisWeek: number } | null>(null);
+  const [counts, setCounts] = useState<{ total: number; thisWeek: number } | null>(null);
   const [starting, setStarting] = useState(false);
   // R-58: the one muscle tip for the routine up next (most days none), and that routine's id.
   const [tip, setTip] = useState<MuscleTip | null>(null);
@@ -330,7 +330,7 @@ export default function WorkoutScreen() {
       open,
       editing,
       weeklyGoal: weeklyGoal ?? planGoal,
-      doneThisWeek: counts?.daysThisWeek ?? null,
+      doneThisWeek: counts?.thisWeek ?? null,
       hasWorkouts: counts ? counts.total > 0 : null,
       demo,
     }),

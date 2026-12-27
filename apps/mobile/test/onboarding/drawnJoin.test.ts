@@ -60,7 +60,7 @@ vi.mock('@/shop/PosterScanner', () => ({ PosterScanner: () => null }));
 vi.mock('@/tracker/components/SwitcherCard', () => ({ choosePendingImport: () => undefined }));
 vi.mock('@/onboarding/components/WelcomePhone', () => ({ WelcomePhone: () => null }));
 vi.mock('@/onboarding/components/ErasedNote', () => ({ ErasedNote: () => null }));
-vi.mock('@/onboarding/db/dataActions', () => ({ countOwnWorkouts: async () => 0, hasMemberProfile: async () => false }));
+vi.mock('@/onboarding/db/dataActions', () => ({ countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => false }));
 vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
 vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));

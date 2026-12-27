@@ -193,3 +193,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
   gym. No test question is sent. No new data goes to any AI.
 - 25 Dec 2026, R-1210: a card that sends the owner to the member's page now has a button to it.
+- 27 Dec 2026, R-1346: the coach's `weekGoal` counts the workouts since Monday (`workoutsDone`), as the Workout tab and Progress say; before, it
+  counted the days (`daysDone`). No new data goes to the AI.
