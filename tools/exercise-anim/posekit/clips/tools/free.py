@@ -131,7 +131,7 @@ def build(p,quick=False):
         if h is not None: at=list(h)
         elif ho is not None: at=(o_+T@np.array(ho,float)).tolist()
         elif u_ is not None:   # directions of the upper arm and the forearm in the room (left-hand values): the elbow holds still when "upper" does
-            f_=p.get("fore"+s,p.get("fore")); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))-.0045; a_=un(np.array(u_,float)); at=S_+L1*a_+L2*un(np.array(f_,float)); w=un(at-S_); k_=a_-w*(a_@w); po=(T.T@k_).tolist() if np.linalg.norm(k_)>.02 else po; at=at.tolist()
+            f_=p.get("fore"+s,p.get("fore")); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))+p.get("reach",-.0045); a_=un(np.array(u_,float)); at=S_+L1*a_+L2*un(np.array(f_,float)); w=un(at-S_); k_=a_-w*(a_@w); po=(T.T@k_).tolist() if np.linalg.norm(k_)>.02 else po; at=at.tolist()
         else: at=FK.arm(q,s,g.get("up",0),g.get("fwd",0),g.get("bend",10))
         q["hand."+s]=[*at,*ax,*po]
     if quick: return q
@@ -176,6 +176,20 @@ def u_at(t):
     for (t0,p0,*_),(t1,p1,*kd) in zip(K_,K_[1:]):
         if t0<=t<=t1: a,z=S["poses"][p0]["flow"]["u"],S["poses"][p1]["flow"]["u"]; return a+(z-a)*(globals()["ease"]((t-t0)/(t1-t0),*(kd[:1] or ["smooth"])) if t1>t0 else 0)
     return S["poses"][K_[-1][1]]["flow"]["u"]
+def near_parts(f,P):
+    """every part of the machine to the skin, nearest (m, - = inside); a pad may press 25 mm in, a hard part 4 mm, a part in the hands ("hold") is not asked"""
+    q=q_at(u_at(f/30)); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; X=P[isb]; o={}
+    for p in S["machine"]["parts"]:
+        if p.get("hold") or p.get("check") is False: continue
+        v=1e9
+        for m in((1,-1) if p.get("mirror") else (1,)):
+            if "a" in p:
+                a,b_=(np.array(wh(p[k]),float)*[m,1,1] for k in "ab"); d=b_-a; t=np.clip(((X-a)@d)/max(1e-9,d@d),0,1); v=min(v,float(np.linalg.norm(X-a-t[:,None]*d,axis=1).min())-p["size"][0])
+            else:
+                M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
+        o[p["name"]]=v
+    return o
+LOOK={"parts"}
 def measure(step):
     F_=next((json.loads(x[7:]) for x in ARGV if x.startswith("limits=")),None) or LIM.get(KEY) or FC.FLOWS.get(KEY); n=int(round(K_[-1][0]*30)); fs=sorted({*range(0,n,step),*(min(n-1,int(round(k[0]*30))) for k in K_)}); rows=[]; PP={}
     if F_ is None: print("NO LIMITS in flow_checks.FLOWS for",KEY); F_={}
@@ -183,6 +197,8 @@ def measure(step):
     jump=max((float(np.linalg.norm(PP[f]-2*PP[f-1]+PP[f-2],axis=1)[isb].max()) for f in range(2,n)),default=0.) if step==1 else 0.
     at={k[1]:fs.index(min(n-1,int(round(k[0]*30)))) for k in reversed(K_)}; tm={f"{p}>{q_}":round(t1-t0,2) for (t0,p,*_),(t1,q_,*_) in zip(K_,K_[1:])}; ch=FC.checks(rows,F_,at,jump,tm); bad=0
     for nm_,r in at.items(): print("pose",nm_,{k:(round(v,3) if isinstance(v,float) else v) for k,v in rows[r].items() if not k.startswith("@") and k!="mass"},"mass",[round(x,3) for x in rows[r]["mass"]])
+    if S["machine"]["parts"] and "parts" in LOOK:
+        nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//12)]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0]}; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
     for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):
