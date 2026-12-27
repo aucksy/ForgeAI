@@ -91,6 +91,6 @@ The privacy notice MUST name the join record's time, the health tick and the gym
 - WHEN a member opens the app after the text change
 - THEN the app does not ask again
 
-#### Scenario: still works: owners are not asked again
-- WHEN an owner signs in after the text change
-- THEN the panel does not ask them to accept the agreement again
+#### Scenario: owners are asked one time, for the version of 24 Dec 2026
+- WHEN an owner who accepted an older version signs in
+- THEN the panel asks them one time to accept version 2026-12-24 and says why; after that it does not ask again

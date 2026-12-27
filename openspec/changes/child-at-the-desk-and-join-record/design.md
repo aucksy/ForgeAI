@@ -119,4 +119,4 @@ C12. `docs/legal/terms.body.html` stays: it speaks of the app.
 | A person asks for a second free trial | none | still works: a person asks for a second free trial (`supabase/tests/0088_join_trial.sql`) |
 | The nightly clean-up | none for the other rules, one more gym function | still works: the nightly clean-up (`supabase/tests/0136_keep_rules.sql`) |
 | Members see no new tick | none, the date of the notice stays | still works: members see no new tick (`apps/mobile/test/shop/termsReask.test.ts`) |
-| Owners are not asked again | none, the version of the agreement stays | still works: owners are not asked again (`apps/dashboard/test/crm/legalPages.test.ts`) |
+| Owners and the agreement (changed 27 Dec 2026) | asked one time: R-1252 put the line about members under 18 into its new version, 2026-12-24 | owners are asked one time (`apps/dashboard/e2e/terms.spec.mjs`, J75) |

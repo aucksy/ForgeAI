@@ -42,7 +42,7 @@ The join page SHALL count a good verification also when its answer is slow or ge
 - **THEN** it asks nothing, and it asks at once when it is back
 
 #### Scenario: too many tries for one number
-- **WHEN** a person asks for a 4th verification of one number within an hour
+- **WHEN** a person asks for a 4th verification of one number from one network within an hour
 - **THEN** the page says "Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk.", in Hindi with the same meaning
 
 #### Scenario: the verification has ended
