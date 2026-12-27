@@ -45,7 +45,8 @@ for p in spec["props"].values():   # two hands on one trap bar
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; CUP = "cup" in bar; DB = bar["type"] in ("dumbbell", "stirrup") or FREE or CUP; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
-if BENCH and BG.BENCHES[MOVE].get("floor"):   # no bench: the floor itself is what the back lies on
+STAND = BENCH and BG.BENCHES[MOVE].get("stand")   # a bench move done on the feet (27 Dec 2026): every rule about a pad falls away
+if BENCH and BG.BENCHES[MOVE].get("floor") or STAND:   # no bench: the floor itself is what the back lies on
     F_ = np.eye(4); F_[2, 3] = -.05; machine.append(("floor", "pad", F_, [4., 4., .1]))
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 ONE = bool(BG.BENTS.get(MOVE, {}).get("one"));   # one knee and one flat hand on a bench, see kneel_frame
@@ -314,6 +315,8 @@ if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and MOVE not in BG.
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
            ("wrist off straight, worst (deg)", mx("wrist_L") if ONE or OTHER or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist"), (mx("wrist_L") if ONE or OTHER or BG.CALVES.get(MOVE, {}).get("wall") else both("wrist")) < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else BG.WRISTS.get(MOVE, 25))), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
            ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
+if STAND:
+    CHECKS = [c for c in CHECKS if " pad" not in c[0] and " bench" not in c[0]]
 for nm, val, good in CHECKS:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)
 

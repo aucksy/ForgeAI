@@ -1397,6 +1397,7 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            "ext_ez_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(.02, .13), head=.09, out=(-.04, .06), wide=.08, rolls=True),
            "ext_cup_up": dict(bench=80, ext=True, upright=True, cup=True, bend=(95, 140), lean=(-5, 20), crown=(-.30, .06), face=(-.46, -.12), head=.21, out=(-.10, .06), wide=.21),   # one dumbbell in both palms (27 Dec 2026): the hands meet in the middle, so the elbows come in a little as the arms get long
            "ext_cup": dict(bench=0, ext=True, gap=.02, cup=True, bend=(68, 135), lean=(-5, 60), crown=(-.10, .20), face=(-.30, .12), head=.16, out=(-.10, .06), wide=.21),   # the same on a flat bench
+           "ext_cup_stand": dict(bench=90, ext=True, upright=True, cup=True, stand=True, bend=(95, 140), lean=(-14, 20), crown=(-.30, .06), face=(-.46, -.12), head=.21, out=(-.10, .06), wide=.21),   # the sitting one, on the feet: no bench, so no rule about a pad
            "pull_cup": dict(bench=0, ext=True, pull=True, gap=.02, cup=True, bend=(15, 40), lean=(-5, 100), crown=(.10, .45), face=(-.40, .05), head=.16, out=(-.12, .06), wide=.21),   # pullover: the arms stay almost straight, the shoulder does the work
            "ext_db_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-14, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # the same with a dumbbell in one hand
            "ext_bar_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # sitting upright, the bar goes down behind the head (27 Dec 2026)
@@ -1480,8 +1481,9 @@ BENCHES.update({k: BENCHES[b] for k, (b, _) in RAILS.items()})
 
 def rails(judge):
     def with_rails(rows, start, end, jump, down, up, move, **k):
-        most = RAILS.get(move, (0, {}))[1]
-        return [(n, v, ok or any(t in n and -.02 < (min(v) if isinstance(v, (list, tuple)) else v) and (max(v) if isinstance(v, (list, tuple)) else v) < m for t, m in most.items())) for n, v, ok in judge(rows, start, end, jump, down, up, move, **k)]
+        most = RAILS.get(move, (0, {}))[1]; got = judge(rows, start, end, jump, down, up, move, **k)
+        if BENCHES[move].get("stand"): got = [c for c in got if " pad" not in c[0] and " bench" not in c[0]]
+        return [(n, v, ok or any(t in n and -.02 < (min(v) if isinstance(v, (list, tuple)) else v) and (max(v) if isinstance(v, (list, tuple)) else v) < m for t, m in most.items())) for n, v, ok in got]
     return with_rails
 
 
