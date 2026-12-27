@@ -1102,9 +1102,10 @@ def thrust_frame(P, F, rest, top, sets, joints, pts, things, move, bar=None, c=N
     if bar is not None:
         c = np.asarray(c, float); body = trunk | leg; dist = np.hypot(P[:, 1] - c[1], P[:, 2] - c[2]); near = body & (np.abs(P[:, 0]) < bar.get("pad", (0, .19))[1]); w = flat(c) - flat(p["hip"])
         r.update(pad_gap=float(dist[near].min()) - bar["pad"][0], bar_hip=float(np.linalg.norm(w)), bar_up=float(w @ up), bar_low=float(c[2] - max(bar.get("plates", (0,)))), pad_hand=float(P[hand, 0].min()) - bar["pad"][1])
-        if Q["load"] == "db":   # one dumbbell across the hips, a flat hand on each end
+        if Q["load"] == "db":   # one dumbbell across the hips, a closed hand round each head (27 Dec 2026; before: a flat hand on each end)
+            M = np.eye(4); M[:3, 3] = c; hold = weight(P[hand], M, ((0., bar["inner"], .016), (bar["inner"], *bar["pad"][::-1]))); r["pad_hand"] = float(hold.min())
             near = np.asarray(F); near = near[(body & (rest[:, 2] > .55) & (rest[:, 2] < 1.4))[near].all(1)]
-            r.update(hip_in=small_gap(P, N, np.where(hand)[0], near), end_far=max(float(P[on(q) & left, 0].min()) for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5")) - bar["pad"][1], end_mid=float(np.hypot(*(P[on("metacarpal", "finger3-1") & left].mean(0) - c)[1:])), wrist_b=d(u(Wr - E) @ u(P[on("finger3-1") & left].mean(0) - Wr)))
+            r.update(hip_in=small_gap(P, N, np.where(hand)[0], near), end_far=max(float(hold[on(q)[hand]].min()) for q in ("metacarpal", "finger1", "finger2", "finger3", "finger4", "finger5")), wrist_b=d(u(Wr - E) @ u(P[on("finger3-1") & left].mean(0) - Wr)))
     return r
 
 
@@ -1122,7 +1123,7 @@ def thrust_checks(rows, start, end, jump, up, down, move):
     else:
         C += [("upper back on the floor, least / most (m)", *inn("back_low", -.004, .003)), ("shoulders stay on their place (m)", move_("back_at"), move_("back_at") < .03), ("head on the floor, skin (hair under it), least / most (m)", *inn("head_low", .000, .012)), ("head still (m)", move_("head_at"), move_("head_at") < .015)]
     if Q.get("load") == "db":
-        C += [("dumbbell on the hips: gap to the skin (shorts between), least / most (m)", *inn("pad_gap", -.006, .022)), ("dumbbell in the fold of the hips, along the trunk from the hip joint, least / most (m)", *inn("bar_up", -.03, .21)), ("palm and every finger on the end of the dumbbell, farthest (m)", mx("end_far"), mx("end_far") < .004), ("hand in the dumbbell, deepest (m)", -mn("pad_hand"), -mn("pad_hand") < .003), ("hand not in the belly or thigh, nearest to the skin (m)", mn("hip_in"), mn("hip_in") > -.003), ("palm on the middle of the end, off by (m)", mx("end_mid"), mx("end_mid") < .06), ("dumbbell over the floor (m)", mn("bar_low"), mn("bar_low") > .01), ("elbow bend (deg)", *inn("bend_p", 25, 130)), ("wrist bend (deg)", mx("wrist_b"), mx("wrist_b") < 60)]
+        C += [("dumbbell on the hips: gap to the skin (shorts between), least / most (m)", *inn("pad_gap", -.006, .022)), ("dumbbell in the fold of the hips, along the trunk from the hip joint, least / most (m)", *inn("bar_up", -.03, .21)), ("palm, thumb and every finger on the head of the dumbbell, farthest (m)", mx("end_far"), mx("end_far") < .002), ("hand in the dumbbell, deepest (m)", -mn("pad_hand"), -mn("pad_hand") < .003), ("hand not in the belly or thigh, nearest to the skin (m)", mn("hip_in"), mn("hip_in") > -.003), ("dumbbell over the floor (m)", mn("bar_low"), mn("bar_low") > .01), ("elbow bend (deg)", *inn("bend_p", 25, 130)), ("wrist bend (deg)", mx("wrist_b"), mx("wrist_b") < 60)]
     elif Q.get("load"):
         C += [("pad on the hips: gap to the skin (shorts between), least / most (m)", *inn("pad_gap", -PAD_SOFT, .022)), ("bar in the fold of the hips, along the trunk from the hip joint, least / most (m)", *inn("bar_up", -.03, .21)), ("pad to the hands (m)", mn("pad_hand"), mn("pad_hand") > .005), ("plates over the floor (m)", mn("bar_low"), mn("bar_low") > .01)]
         if "bar_trunk" in rows[0]:
