@@ -177,14 +177,15 @@ def u_at(t):
         if t0<=t<=t1: a,z=S["poses"][p0]["flow"]["u"],S["poses"][p1]["flow"]["u"]; return a+(z-a)*(globals()["ease"]((t-t0)/(t1-t0),*(kd[:1] or ["smooth"])) if t1>t0 else 0)
     return S["poses"][K_[-1][1]]["flow"]["u"]
 def near_parts(f,P):
-    """every part of the machine to the skin, nearest (m, - = inside); a pad may press 25 mm in, a hard part 4 mm, a part in the hands ("hold") is not asked"""
-    q=q_at(u_at(f/30)); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; X=P[isb]; o={}
+    """every part of the machine to the skin, nearest (m, - = inside); a pad may press 25 mm in, a hard part 4 mm, a part in the hands ("hold") is not asked, a weight in the hands ("held") is asked without the skin of the hands"""
+    q=q_at(u_at(f/30)); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; XA=P[isb]; XH=P[isb&~(M_["hand.L"]|M_["hand.R"])]; o={}
     for p in S["machine"]["parts"]:
         if p.get("hold") or p.get("check") is False: continue
+        X=XH if p.get("held") else XA
         v=1e9
         for m in((1,-1) if p.get("mirror") else (1,)):
             if "a" in p:
-                a,b_=(np.array(wh(p[k]),float)*[m,1,1] for k in "ab"); d=b_-a; t=np.clip(((X-a)@d)/max(1e-9,d@d),0,1); v=min(v,float(np.linalg.norm(X-a-t[:,None]*d,axis=1).min())-p["size"][0])
+                a,b_=(np.array(wh(p[k]),float)*[m,1,1] for k in "ab"); d=b_-a; l=max(1e-9,float(np.linalg.norm(d))); d=d/l; t=(X-a)@d; Y=np.stack([np.linalg.norm(X-a-t[:,None]*d,axis=1)-p["size"][0],np.abs(t-l/2)-l/2],1); v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
             else:
                 M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
         o[p["name"]]=v
