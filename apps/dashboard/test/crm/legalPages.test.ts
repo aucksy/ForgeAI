@@ -188,20 +188,20 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
   });
 
   // R-1208 (F221): check-in by location, in section 4B of both languages and on the page; the promise about the steps stays.
-  it('R-1208 the privacy page: check-in by location is off until you switch it on, and the position is not sent', () => {
+  it('R-1208 the privacy page: check-in by location is off until you allow it, and the position is not sent', () => {
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
     const lines: [string, string, string[], string[]][] = [
       [src('privacy.body.html'), 'If you join a gym', [
-        "<li><strong>Check-in by location (only if you switch it on).</strong> When you start a workout, and once more about 10 minutes later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, and when. You can switch this off in the Gym tab at any time, and use the QR poster.</li>",
-        '<td>QR poster: always. Check-in by location: only if you switch it on</td><td>Leave the gym. Check-in by location: switch it off in the Gym tab</td>',
+        "<li><strong>Check-in by location (only if you allow it).</strong> Before the app looks at your location for the first time, it tells you what this is for. Then your phone asks you. If you say no, your workout still starts. If you allow it: when you start a workout, and at most once more, 10 minutes or later after that, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, when, and that it came by location. You can switch this off at any time: in your phone's settings, remove MettleUp's permission to use your location. After that, you can scan the gym's QR poster or check in at the front desk.</li>",
+        '<td>QR poster: always. Check-in by location: only if you allow it</td><td>Leave the gym. Check-in by location: remove the location permission in your phone\'s settings</td>',
       ], [
         '<li>The gym\'s spot for check-in by location: when the owner taps "Use this spot", the browser reads this device\'s exact location once. We save it, and how exact it is, only after "Yes, save", as the place of the gym. A new spot takes the place of the old one, and the spot is deleted with the gym. The apps of the gym\'s own members get the spot. The comparison with a member\'s own position happens on that member\'s phone.</li>',
         'Section 4E: what we save when a gym\'s owner sets the gym\'s spot.',
         '<tr><td>Check-in by location (section 4B): your phone looks at your exact location, and your gym gets the visit</td><td>Your consent, ', 'If you allow it on the watch, the watch also shows the steps it counted today', 'MettleUp does not save or send your steps.']],
       [src('privacy-hi.body.html'), '', [
-        '<li><strong>Check-in by location (लोकेशन से चेक-इन, सिर्फ़ तब, जब आप इसे चालू करें)।</strong>',
+        '<li><strong>Check-in by location (लोकेशन से चेक-इन, सिर्फ़ तब, जब आप इसकी अनुमति दें)।</strong>',
         'आपकी लोकेशन ख़ुद न हमें भेजी जाती है, न आपके जिम को, और वह रखी भी नहीं जाती।',
-        '<td>QR पोस्टर: हमेशा। लोकेशन से चेक-इन: सिर्फ़ तब, जब आप इसे चालू करें</td><td>जिम छोड़ दें। लोकेशन से चेक-इन: Gym टैब में बंद करें</td>',
+        '<td>QR पोस्टर: हमेशा। लोकेशन से चेक-इन: सिर्फ़ तब, जब आप इसकी अनुमति दें</td><td>जिम छोड़ दें। लोकेशन से चेक-इन: अपने फोन की सेटिंग्स में MettleUp की लोकेशन की अनुमति हटा दें</td>',
       ], [
         '<li>लोकेशन से चेक-इन (Check-in by location) के लिए जिम की जगह: जब मालिक "Use this spot" दबाते हैं, तो ब्राउज़र इस डिवाइस की सटीक लोकेशन एक बार पढ़ता है। हम उसे, और वह कितनी सटीक है, "Yes, save" दबाने के बाद ही सेव करते हैं, जिम की जगह के रूप में। नई जगह सेव करने पर पुरानी हट जाती है, और जिम मिटाने पर यह भी मिट जाती है। यह जगह जिम के अपने मेंबरों के ऐप को मिलती है, और मेंबर की लोकेशन से इसकी तुलना उसी मेंबर के फोन पर होती है।</li>',
         'सेक्शन 4E: जब जिम के मालिक जिम की जगह सेट करते हैं, तब हम क्या सेव करते हैं।',

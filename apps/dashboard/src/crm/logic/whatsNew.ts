@@ -1205,7 +1205,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-checkin-by-location',
     lines: [
       {
-        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows it in the app, works out at your gym and saves the workout is checked in automatically. It is for gyms with one branch for now.',
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
         go: { label: 'Open Settings', path: '/settings' },
         feature: true,
       },
