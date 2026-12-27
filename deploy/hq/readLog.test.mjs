@@ -127,6 +127,53 @@ test('a full answer covers only up to its last line, so the next pull goes on fr
   assert.equal(calls.ingest[0].p_items.length, LIMIT);
 });
 
+// R-1262: every log query counts against Supabase's free allowance, so a fresh record is left alone.
+test('a fresh record is left alone: no log query, the server is told it was checked (which checks the switch)', async () => {
+  const { fetchImpl, calls } = stand([], { covered: '2026-11-16T05:40:00.000Z' });
+  assert.deepEqual(await runReadLog(ENV, { fetchImpl, now: NOW }), { calls: 2, skipped: 'nothing-new' });
+  assert.equal(calls.logs.length, 0);
+  assert.equal(calls.ingest.length, 1);
+  assert.deepEqual(calls.ingest[0].p_items, []);
+  assert.equal(calls.ingest[0].p_from, '2026-11-16T05:40:00.000Z');
+  assert.equal(calls.ingest[0].p_covered_to, '2026-11-16T05:40:00.000Z');
+  assert.equal(calls.ingest[0].p_error, null);
+});
+
+test('a record 30 minutes behind is read', async () => {
+  const { fetchImpl, calls } = stand([{ body: { result: [] } }], { covered: '2026-11-16T05:33:00.000Z' });
+  await runReadLog(ENV, { fetchImpl, now: NOW });
+  assert.equal(calls.logs.length, 1);
+});
+
+test('a full answer catches up at the next run, however fresh its last line is', async () => {
+  const { fetchImpl, calls } = stand([{ body: { result: [] } }], { covered: '2026-11-16T05:48:59.999Z' });
+  await runReadLog(ENV, { fetchImpl, now: NOW });
+  assert.equal(calls.logs.length, 1);
+});
+
+test('a failed pull is tried again 10 minutes later', async () => {
+  const refused = { status: 401, body: { message: 'Unauthorized' } };
+  const { fetchImpl, calls } = stand([refused, refused]);
+  await runReadLog(ENV, { fetchImpl, now: NOW });
+  await runReadLog(ENV, { fetchImpl, now: NOW + 10 * 60 * 1000 });
+  assert.equal(calls.logs.length, 2);
+  // A failure hands over "nothing more covered", so the server's cursor cannot move past unread lines.
+  for (const i of calls.ingest) assert.equal(i.p_covered_to, i.p_from);
+});
+
+test('a switch check the server refuses is an error, never a good run', async () => {
+  const { fetchImpl } = stand([], { covered: '2026-11-16T05:40:00.000Z' });
+  const failing = async (url, init) =>
+    String(url).endsWith('/rest/v1/rpc/hq_db_reads_ingest') ? new Response('{"message":"down"}', { status: 500 }) : fetchImpl(url, init);
+  assert.deepEqual(await runReadLog(ENV, { fetchImpl: failing, now: NOW }), { calls: 2, skipped: 'error' });
+});
+
+test('no cursor yet: the log is read', async () => {
+  const { fetchImpl, calls } = stand([{ body: { result: [] } }], { covered: '' });
+  await runReadLog(ENV, { fetchImpl, now: NOW });
+  assert.equal(calls.logs.length, 1);
+});
+
 test('a refused query form is tried once in the older form; a refused key is noted on the server, never printed', async () => {
   const row = { id: 'l1', timestamp: 1794807600000000, event_message: line(3, 1, 'READ', 'SELECT', 'public.gyms', 'select name from gyms'), user_name: 'postgres', session_id: 'a.b' };
   let s = stand([{ body: { error: { message: 'Unknown identifier log_attributes' } } }, { body: { result: [row] } }]);
