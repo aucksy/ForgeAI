@@ -15,7 +15,7 @@ The app reads a list of two old clips that is fixed in the app, and downloads th
 
 ## What Changes
 - A new, separate Cloudflare site with files only (no program): `clips.mettleup.fit`.
-- The files: `<key>.v<N>.mp4` (720 px, no sound), `<key>.v<N>.still.webp` (the first frame), and one list, `list-1.json`.
+- The files: `<key>.v<N>.mp4` (960 px, no sound), `<key>.v<N>.still.webp` (the first frame), and one list, `list-1.json`.
 - The app shows the film with the video part that it already has, and no longer the animated picture.
 - The app's own sounds set their sound mode each time on the iPhone, because a film changes that mode for the whole app.
 - The app reads the list at most one time a day. A list inside the app is the start and the reserve.
@@ -45,11 +45,12 @@ None. No spec names the clips today.
 2. "I reckon all the animations together will be large size, right? Will Supabase store it with the limited storage we have?" (25 Dec 2026, about 20:00 IST, main chat). Answer given: not Supabase, our own site on Cloudflare.
 3. "The actual professional animations actually highlight the muscles with a color that will be activated" (24 Dec 2026, main chat). He picked orange.
 4. R-947 (clip folder limit, out of iCloud) was on hold since 10 Dec 2026; his start message of 23 Dec 2026, 17:23 IST, is the yes "to plan, build and put into the main code every fix for the audit list". Only the clip part is switched on here.
+5. "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here" (27 Dec 2026, about 19:15 IST, main chat, after "Cable chest press does not look right"). So: no clip reaches a member before an independent review of its movement says OK.
 
 ## Gate
 - Lane: Standard (no money, no member data, no login)
 - Source: new work
-- Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
+- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3 (Mobile Apps; the main chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217 planned it and gave tasks 2.1 to 6.2 to this chat on 27 Dec 2026, 19:12)
 - Critic review: goldfish-critic, 25 Dec 2026, 15 finds, all answered in review.md
 - Owner yes: the words in lock point 1; how we build it is ours since 25 Dec 2026, about 18:35 IST ("for implementation questions, you do not have to ask me"). The new address goes live only with his yes for that live step.
 - No new design: the clip stands in the same place and frame as today; the look of the clips has his yes (24 and 25 Dec 2026)
