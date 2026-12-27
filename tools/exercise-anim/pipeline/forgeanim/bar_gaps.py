@@ -1002,6 +1002,7 @@ PULLEYS = {"fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=
            "elbow_curl_one": dict(kind="elbow", up0=(-.72, -.45), up1=(-.24, .05), lean=(-4, 8), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (-.06, .14)), still=.09),
            "elbow_push_one": dict(kind="elbow", up0=(-.36, -.08), up1=(-.72, -.45), lean=(2, 14), from_=(20, 85), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.02, .16)), still=.04),
            "cable_press": dict(kind="press", up0=(-.30, -.08), up1=(-.14, .04), lean=(2, 16), from_=(-25, 25), bend0=(80, 125), bend1=(4, 22)),   # both hands straight forward from beside the chest
+           "elbow_cross_one": dict(kind="elbow", up0=(-.16, .10), up1=(-.16, .10), lean=(-4, 8), from_=(-25, 25), bend0=(85, 125), bend1=(4, 22), el=((-.04, .26), (.10, .30)), still=.24),   # the hand goes from the other shoulder out to the side; the upper arm turns out with it
            "elbow_kick_one": dict(kind="elbow", up0=(-.50, -.20), up1=(-.25, .08), lean=(60, 80), from_=(-60, 5), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.34, -.15)), still=.04),   # bent over, the upper arm lies along the trunk
            "elbow_curl_high": dict(kind="elbow", up0=(-.10, .18), up1=(-.05, .36), lean=(-4, 8), from_=(-5, 60), bend0=(5, 25), bend1=(100, 145), el=((.18, .32), (-.06, .14)), still=.05),
            "elbow_curl_behind": dict(kind="elbow", up0=(-.72, -.45), up1=(-.30, .05), lean=(-4, 10), from_=(-88, -5), bend0=(5, 25), bend1=(100, 145), el=((-.04, .10), (-.16, .06)), still=.12)}
