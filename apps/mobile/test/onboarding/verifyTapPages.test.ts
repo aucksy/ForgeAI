@@ -176,7 +176,7 @@ describe('(b) one record for each running check', () => {
 
 describe('(c) here: the page stays in place of the card', () => {
   const T = 1_000_000;
-  const at = (away: { away: boolean; backAt: number | null }, gone: boolean) => ({ id: 'x', away, gone });
+  const at = (away: { away: boolean; backAt: number | null }, gone: boolean) => ({ id: 'x', away, gone, lineAt: null });
   const FRONT = { away: false, backAt: null };
 
   it('front, and the iPhone question over the app: the page stays', async () => {

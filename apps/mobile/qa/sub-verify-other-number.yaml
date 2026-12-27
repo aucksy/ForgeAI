@@ -1,8 +1,8 @@
 # Sub-flow (called with runFlow; not a part of its own), Android and iPhone. other-whatsapp-number task 3.1 (R-1138, F590; the
 # owner on 27 Dec 2026: "the verification is stuck on the screen"): the member is back from WhatsApp, and the server says that
 # the message came from another number (mettleup://qa-plan?find=other, test builds only; the caller opened that link).
-#  30 the card with the typed number; 31 "Open WhatsApp again" and back: "Verifying your number…", no blame; 32 still the
-#  other number after 20 s: the card again; 33 "Use another number": the box is empty with the keyboard up.
+#  30 the card with the typed number; 31 "Open WhatsApp again" and back: "Verifying your number…", no blame; 32 still no
+#  right message after 20 s: the card again, with its second title; 33 "Use another number": the box is empty with the keyboard up.
 # The browser stands in for WhatsApp. SHOT = the start of the picture names, from the caller. No `env:` here (trap 22).
 appId: com.mettleup.app
 ---
@@ -48,6 +48,8 @@ appId: com.mettleup.app
     visible:
       id: "wa-check-other-number"
     timeout: 40000
+# in-view: the title of the same card
+- assertVisible: "^There is still no message from your number$"
 - takeScreenshot: ${SHOT}-32-still-other
 - runFlow:
     file: sub-see-id.yaml

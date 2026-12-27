@@ -19,11 +19,11 @@ When the WhatsApp message of a number check comes from another number, the waiti
 
 #### Scenario: Sends it again from the wrong number
 - **WHEN** the second message comes from the other number too
-- **THEN** the card is back 20 seconds after coming back
+- **THEN** the card is back 20 seconds after coming back, with the title "There is still no message from your number"
 
 #### Scenario: The wrong WhatsApp opens
 - **WHEN** the phone has two WhatsApp apps and opens the wrong one
-- **THEN** the card tells her to hold the message to copy it, and the message can be copied
+- **THEN** the card tells her to hold the message to copy it and to send it to MettleUp, and shows "Send to" and "Message" on two lines; each can be copied without its label
 
 #### Scenario: Right number, no code
 - **WHEN** after a wrong message a message with no code comes from the right number

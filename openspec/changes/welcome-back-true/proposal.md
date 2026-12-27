@@ -60,4 +60,4 @@ The faults of D6 were found by reading, not by him.
 - Source: his test (F474)
 - No new design: no new page; two lines of words, one label and one error line change
 - Preview: no: two lines of words, one label and one error line change; no new screen
-- Critic review: not done for this folder yet (task 0.1)
+- Critic review: done, goldfish-critic, 27 Dec 2026, 17 findings, plan repaired (review.md)

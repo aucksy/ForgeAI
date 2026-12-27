@@ -16,6 +16,7 @@ import { createElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CheckStatus } from '@/shop/findGym';
+import { dropTrack } from '@/onboarding/waCheckTrack';
 import type { SignInOutcome } from '@/store/accountStore';
 
 type Camera = { granted: boolean; canAskAgain: boolean; status: string };
@@ -271,6 +272,8 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   phone.reset();
+  // The made-up server gives each case the same check ids; a real one never does.
+  for (let n = 1; n < 10; n += 1) dropTrack(`0a1b2c3d-0000-4000-8000-00000000000${n}`);
   srv.meta.clear();
   Object.assign(srv, {
     params: {},
@@ -571,13 +574,28 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(p.words()).toContain('Your message came from another number');
     expect(p.words()).toContain('The number in the app is 98765 00121. Send the message from the WhatsApp with this number.');
     expect(p.text()).not.toMatch(/Send the message in WhatsApp|different number/);
-    expect(p.text()).toContain('MettleUp code 123451');
+    expect(p.words()).toEqual(expect.arrayContaining(['Send to:', 'Message:', 'MettleUp code 123451']));
     expect(p.has('wa-check-ended-start-again')).toBe(false);
     expect(p.has(box)).toBe(false);
     await p.tap('wa-check-waiting-open');
     expect(phone.opened).toHaveLength(2);
     expect(phone.opened[1]).toBe(phone.opened[0]);
     expect(srv.checks).toEqual([ME]);
+  });
+  it.each(PAGES)('%s, F590, wrong for the second time: the title says that her message is still not here', async (_name, id, box) => {
+    const p = await answered(id, box, { state: 'wrong_number' });
+    // Another app in front, and back: nothing new was tried, so the title stays.
+    await toWhatsAppAndBack(p);
+    expect(p.words()).toContain('Your message came from another number');
+    await p.tap('wa-check-waiting-open');
+    await toWhatsAppAndBack(p);
+    expect(p.has('wa-check-other-number')).toBe(false);
+    expect(p.words()).toContain('Verifying your number…');
+    await later(p, 21_000);
+    expect(p.has('wa-check-other-number')).toBe(true);
+    expect(p.words()).toContain('There is still no message from your number');
+    expect(p.words()).not.toContain('Your message came from another number');
+    expect(p.has('wa-check-use-another')).toBe(true);
   });
   it.each(PAGES)('%s, F590, "Use another number": the box is back and empty, and nothing starts by itself', async (_name, id, box) => {
     const p = await answered(id, box, { state: 'wrong_number' });

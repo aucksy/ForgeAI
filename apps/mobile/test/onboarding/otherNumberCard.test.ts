@@ -66,10 +66,13 @@ describe('the words', () => {
   it('a screen reader says the title one time, and the message can be copied', () => {
     const v = read('onboarding/components/WaCheckWaiting.tsx');
     const page = v.slice(v.indexOf(') : other ? ('), v.indexOf("phase === 'opening' ?"));
-    expect(v).toContain('useAnnounce(other ? WA_CHECK_WORDS.otherTitle : null);');
+    expect(v).toContain('useAnnounce(other ? otherWords : null);');
     expect(page).toContain('testID="wa-check-other-number"');
     expect(page).toContain('testID="wa-check-use-another"');
-    expect(page).toContain('<Text selectable');
+    expect(page).toContain('label={WA_CHECK_WORDS.copyTo}');
+    expect(page).toContain('label={WA_CHECK_WORDS.copyMessage}');
+    // Only the value is copied, never its label.
+    expect(v.slice(v.indexOf('function CopyLine'), v.indexOf('export function WaCheckWaiting'))).toMatch(/\{`\$\{label\}:`\}<\/Text>\s*<Text selectable/);
     expect(page).not.toContain('accessibilityLiveRegion');
   });
 });
