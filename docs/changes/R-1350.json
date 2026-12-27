@@ -1,0 +1,103 @@
+{
+  "id": "R-1350",
+  "title": "The gym panel, HQ and notice part of app version 0.88.0 goes live before the app",
+  "lane": "full",
+  "family": "The panel, HQ and the notices must be live before a test link or a release of the app that needs them (hard rule of 21 Dec 2026)",
+  "findings": [
+    "openspec/changes/version-088-joins"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). Not a yes for the live step: that has its own question",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "PROGRESS.md",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/public/data-agreement.html",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/challengesHinglish.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/qa/uat-rel-r630-b-terms-sheet.yaml",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/src/shop/termsReask.ts",
+    "apps/mobile/test/shop/joinAgreement.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/hq/apns.js",
+    "deploy/hq/apns.test.mjs",
+    "deploy/hq/failedAlerts.test.mjs",
+    "deploy/hq/push.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/hq/pushHealth.js",
+    "deploy/hq/pushWait.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/changes/R-1350.json",
+    "docs/legal/data-agreement.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "openspec/changes/version-088-joins"
+  ],
+  "screens": [
+    "Gym join page (web)",
+    "Challenges (gym panel)",
+    "What's new (gym panel)",
+    "Privacy notice (web)",
+    "Data agreement (web)",
+    "Help pages (web)",
+    "Terms sheet (member app)"
+  ],
+  "neighbour_screens": [
+    "HQ System",
+    "Settings (member app)"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "web pages, gym panel and server; in the app only the words and the date of the terms sheet, one file for both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/version-088-joins/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/version-088-joins/design.md and tasks 5.0 and 5.1; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/version-088-joins/review.md; each part has its own reviewed plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "the tests came with their parts, each red first (R-1098 run 50722141749, R-1138, R-1157, R-1139)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

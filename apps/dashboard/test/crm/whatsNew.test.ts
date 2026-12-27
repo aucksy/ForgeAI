@@ -1,4 +1,7 @@
 // R-148: "What's new" in the admin app (logic/whatsNew.ts, ui/WhatsNew.tsx).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { canOpen } from '../../src/crm/auth/permissions';
@@ -166,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
       'pending-checkin-by-location',
+      // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
+      'pending-iphone-gym-alerts',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
@@ -262,11 +267,28 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
+describe('F444: owners hear beforehand that Apple will carry their messages', () => {
+  it('stands in the update of 28 December, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
+    const entry = newsOf('2026-12-28');
+    const line = entry.lines[17].text;
+    const date = /after (\d{1,2} [A-Z][a-z]+ \d{4})/i.exec(line)![1];
+    for (const fact of ['Apple will carry', 'data agreement', 'do not need to do anything']) expect(line, fact).toContain(fact);
+    for (const p of ['docs/legal/data-agreement.body.html', 'docs/legal/privacy.body.html', 'deploy/panel/helpArticles.js', 'apps/mobile/src/shop/termsReask.ts']) {
+      expect(readFileSync(resolve(__dirname, '../../../..', p), 'utf8').toLowerCase(), p).toContain(`after ${date}`.toLowerCase());
+    }
+    // The agreement's own "Last updated" line says that Apple came in; its Version stays (no new "I agree", design R13).
+    const agreement = readFileSync(resolve(__dirname, '../../../..', 'docs/legal/data-agreement.body.html'), 'utf8');
+    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: section 3 now also names Apple/);
+    // At least 7 days between the news and the date.
+    expect(Date.parse(`${date} UTC`) - Date.parse(entry.id)).toBeGreaterThanOrEqual(7 * 86_400_000);
+  });
+});
+
 describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)', () => {
   it('stands on top with its line first, and never says "check" for WhatsApp', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-28');
-    expect(entry.lines).toHaveLength(15);
+    expect(entry.lines).toHaveLength(18);
     expect(entry.lines[0].text).toContain('verify your number with WhatsApp and come back a few minutes late');
     expect(entry.lines[0].text).not.toMatch(/check/i);
     // R-1373.
@@ -274,14 +296,14 @@ describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)',
   });
 
   it('then the lines that the deploy of 25 Dec forgot (R-1253, R-1251, R-1250), with their buttons', () => {
-    const all = ADMIN_NEWS[0].lines;
+    const all = newsOf('2026-12-28').lines;
     const lines = [...all.slice(10, 13), all[14]];
     for (const [i, fact] of ['a WhatsApp button for members without the app', 'first 2 personal messages a day', 'Every challenge winner', 'exactly which looks at your records'].entries()) expect(lines[i].text, fact).toContain(fact);
     expect(lines.map((l) => l.go?.path ?? null)).toEqual(['/messages', null, null, '/feedback']);
   });
 
   it('and the lines of R-1363 to R-1369 and R-1380: nothing of online payments, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[0];
+    const entry = newsOf('2026-12-28');
     const lines = [...entry.lines.slice(2, 10), entry.lines[13]];
     for (const [i, fact] of ['each open order', 'Joined online', 'free days by hand', 'taken without internet', 'closed for 3 days', 'can now count visits', 'Undo this import', 'the same name', 'the list now also shows'].entries()) expect(lines[i].text, fact).toContain(fact);
     expect(entry.lines.map((l) => l.text).join(' ')).not.toMatch(/paid online|pay online/i);
@@ -290,9 +312,19 @@ describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)',
   });
 });
 
+describe('R-1157: the update of 28 December tells what "Kg lifted" counts from app version 0.88.0', () => {
+  it('both lines name old and new versions, and no word of it still waits', () => {
+    const lines = newsOf('2026-12-28').lines.slice(15, 17);
+    expect(lines[0].text).toContain('From app version 0.88.0, "Kg lifted" counts only the added weight');
+    expect(lines[0].go?.path).toBe('/challenges');
+    expect(lines[1].text).toContain('Older app versions still count body weight');
+    expect(ADMIN_NEWS_PENDING.map((e) => e.id)).not.toContain('pending-leaderboard-kg');
+  });
+});
+
 describe('the deploy of 2026-12-27 (jobs that leave Today, the dues of an import, the price of each branch)', () => {
-  it('stands second with 13 lines, says nothing of check-in by location, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[1];
+  it('has 13 lines, says nothing of check-in by location, and no word of it still waits', () => {
+    const entry = newsOf('2026-12-27');
     expect(entry.id).toBe('2026-12-27');
     expect(entry.lines).toHaveLength(13);
     for (const [i, fact] of ['“Call later” and “Decline”', '"Change buttons" on Today', '“Needs you” on Today', '“Numbers to confirm”', '“Messages to send”', 'how much they owe', 'does not say who has paid', '"Collected" now counts only', 'the right price for each branch', 'A new branch is free', 'asks before it closes the form', 'alerts now start again', 'small round button'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -303,8 +335,8 @@ describe('the deploy of 2026-12-27 (jobs that leave Today, the dues of an import
 });
 
 describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booking, a cancel with no internet, a member under 18, the workout code, fewer pop-ups, the receipt link, our reply on the bell)', () => {
-  it('stands third with one line for each change, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[2];
+  it('stands under the update of 27 December with one line for each change, and no word of it still waits', () => {
+    const entry = newsOf('2026-12-26');
     expect(entry.id).toBe('2026-12-26');
     expect(entry.lines).toHaveLength(14);
     for (const [i, fact] of ['short Hindi videos for new members', 'book or cancel a personal-training class', 'cancel a receipt and the internet stops', 'for a birth date under 18', 'The button “Check workout code” is no longer', 'within 30 minutes, members now get one pop-up', 'put a shop order back', 'Workout report:', 'sheet with enquiries', 'the form now says which one', 'a short message with a private link', 'also pay by UPI from the receipt link', 'The terms and the data agreement for gyms are new', 'a dot on the bell now tells you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -316,7 +348,7 @@ describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booki
 
 describe('the evening deploy of 25 Dec 2026', () => {
   it('stands next with 10 lines, tells to load the page again once, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[3];
+    const entry = newsOf('2026-12-25');
     expect(entry.id).toBe('2026-12-25');
     expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
@@ -327,9 +359,11 @@ describe('the evening deploy of 25 Dec 2026', () => {
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[4].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[4].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[5];
+    // By id, not by place: newer deploys stand on top.
+    const ids = ADMIN_NEWS.map((e) => e.id);
+    expect(ids.indexOf('2026-12-24c')).toBe(ids.indexOf('2026-12-24d') + 1);
+    expect(newsOf('2026-12-24d').lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = newsOf('2026-12-24c');
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
