@@ -2502,7 +2502,7 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-join-answer failed (exit $rc), see maestro-r1131c.log"; fi
           exit $rc
 
-      # R-1208 (checkin-by-location, task 0.2): the 17 pictures of check-in by location for the owner's yes, the iPhone twin of
+      # R-1208 (checkin-by-location, task 3.18): the 13 pictures of check-in by location for the owner's yes, the iPhone twin of
       # Android's part u1208d. ios-r1208-first.yaml joins a fresh online test gym; then location is allowed, the phone stands at
       # one place, and ios-r1208-near.yaml runs once for each group of states, so a red one does not stop the others. KEEP_APP=1:
       # a second try must never take the app, and its gym, away. The last lines name every picture that is missing. The big

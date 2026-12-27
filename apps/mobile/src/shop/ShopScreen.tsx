@@ -381,6 +381,7 @@ function GymShop({ link }: { link: GymLink }) {
                     </View>
                   }
                   onPress={() => router.push('/scan')}
+                  testID="gym-check-in"
                 />
               </View>
             </NotByLocation>

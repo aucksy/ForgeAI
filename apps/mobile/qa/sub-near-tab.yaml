@@ -24,11 +24,16 @@ appId: com.mettleup.app
     commands:
       # in-view: the row directly above the one that the scroll above brought whole on the screen
       - assertVisible: "^Check in(, Scan the gym.*)?$"
+      # in-view: the same row
+      - assertVisible:
+          id: "gym-check-in"
 - runFlow:
     when:
       true: ${ROW == 'no'}
     commands:
       - assertNotVisible: "^Check in(, Scan the gym.*)?$"
+      - assertNotVisible:
+          id: "gym-check-in"
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${SHOT}
