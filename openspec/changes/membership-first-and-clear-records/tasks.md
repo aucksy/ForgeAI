@@ -2,6 +2,9 @@
 
 Read design.md first. Areas: apps/mobile, deploy/panel, .github, scripts. Nothing heavy on the laptop: one small test file at a time. Each new test is red on the code before its change.
 
+
+Join of the newest main (27 Dec 2026, 77dd88918): it carries finished work of other changes, nothing of this one. Areas that the join carries: .github, apps/dashboard, deploy/hq, scripts, supabase. Proof: the full build check of this branch.
+
 ## 1. Member app: the Gym tab (Android and iPhone, shared code)
 - [x] 1.1 `apps/mobile/src/shop/gymTab.ts`: design D1, the order and the comment. Proof: test `apps/mobile/test/shop/gymSections.test.ts`: the first case now expects `['My gym', 'Shop', 'Ranking']` and `gymSectionShown(null, true)` is 'gym'; new cases: a list that arrives keeps "My gym" (`gymSectionShown(null, false)` and `gymSectionShown(null, true)` are both 'gym'), and "Shop" asked for while it is off gives 'gym'; the kept request: ask for 'shop', then her pick 'gym' through `requestGymSection`, and a page that mounts again gets 'gym'; ask for 'shop', then another `link.memberId`, and `want` is null.
 - [x] 1.2 `apps/mobile/src/shop/ShopScreen.tsx`: design D2, the one line `tagline`; design D1, `onChange={requestGymSection}`, the effect, the subscribe in `apps/mobile/src/shop/gymSectionRequest.ts`, and the comments; the comments of design D11 in `apps/mobile/src/app/_layout.tsx`, `apps/mobile/src/app/verify-gym.tsx` and `apps/mobile/src/tracker/services/workoutDetail.ts`. Proof: test `apps/mobile/test/shop/r517GymHeader.test.ts` expects `const tagline = section === 'shop' ? 'Pay at the desk' : 'Your gym';`.

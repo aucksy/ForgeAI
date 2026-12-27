@@ -166,6 +166,8 @@ WRITE_ACTIVE_CALORIES_BURNED, READ_WEIGHT, READ_STEPS, READ_SLEEP, READ_HEART_RA
 and weight management" ticked, and a text for each permission; the two heart rate texts name the watch app. ACTIVITY_RECOGNITION is not there:
 no uploaded build asks for it yet. "Data safety" (last edited 25 Nov 2026): 8 data types, encrypted in transit, deletion link given; the store page
 names "Health info and Fitness info" as collected. The steps on the watch stay on the watch, so "Data safety" needs no new line.
+**26 Dec 2026, 22:45 IST:** ACTIVITY_RECOGNITION is now in the "Health apps" form (steps of the day on the watch). It went to Google in the same
+review as version 0.87.0 of the phone app and the watch app.
 Service providers (Supabase, Cloudflare, Google, Groq, Anthropic, Meta) are not "sharing" in Play's terms.
 
 ## 5. Decisions only the owner can make
