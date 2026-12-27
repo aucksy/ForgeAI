@@ -4,6 +4,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 27 Dec 2026 (00:00 to 05:50 IST): the panel of the evening and check-in by location, Admin Panel and HQ chat
+- No landing went red for a fault of this chat, and nothing went live. All red runs were on test branches. The whole run of both parts was green (52004121133).
+- PROCESS, 21 min: four quick checks red for the card only (51992606717, 51993093437, 51997559598, 52012779639; TF-480). A card named a screen with other words than its own list, or put a find on the later list.
+- Faulty tests, 24 min: TF-477, TF-478 and TF-479 (runs 51992606694, 52010277153, 52010277227, 52011019117, 52012779662), all in small try-outs. They are in time-lost-to-faulty-tests.md.
+- REAL SLIP, caught before main: a new button on Visits had no hidden test name (52011019117). Repaired in 72ee34f4b.
+- Stops next time: (1) the card check runs on the laptop (one minute) before each push, also before a small try-out; (2) a change of words looks for the old words in all tests first, in Hindi too.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch and Websites chats. Each chat writes its own.
+
 ## 27 Dec 2026 (00:00 to 05:45 IST): pictures, films and the 0.88.0 join, Mobile Apps chat
 - No landing went red because of this chat, and nothing was released here. All red runs were on test branches. The cloud minutes of a public repo cost no money, but we have only 40 machines at one time.
 - PROCESS, the biggest one, about 7,000 machine minutes on 4 runs: each push to a lab/ branch starts a whole try-out round by itself, about 26 Android phones and the iPhones. I pushed only for pictures and films. The rounds were 51992119680 (2,774 minutes), 52006990584 (3,510), 52014283281 (730) and 52019570854 (16). I stopped all four. At about 04:00 two of them held all 40 machines, and the landing robot and the tests of the Watch chat waited for them.
