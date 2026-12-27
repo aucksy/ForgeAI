@@ -8,6 +8,7 @@ Read at 1124d4e97; c899072c9 changed only papers. Paths are under apps/mobile/. 
 |---|---|---|
 | D1 the link of a new Android screen (MainActivity, +native-intent) | Resume workout shortcut, Start shortcut, workout widget, gym join link, check-in poster, terms page, app start with no link, share a file to import, iPhone links | still works: Resume workout shortcut, Start shortcut and workout widget; still works: gym join link, check-in poster and terms page; still works: app start with no link and share a file to import; still works: iPhone links (launchLink.test.ts, termsFirst.test.ts, part `uk`, trial `ios-r942`) |
 | D2 the mark of a lost sign-in (accountMeta, copySync, account) | Settings Backup and restore, sign out, Bring back my workouts, Not now for 3 days, one notice at a time, copy after a workout | still works: Settings Backup and restore, sign out and Bring back my workouts; still works: Not now for 3 days and one notice at a time; still works: copy after a workout (r942BackupStoppedCard.test.ts, cloudCopy.test.ts, part `u942`, trial `ios-r942`) |
+| D3 the news on the update page (updatePrompt, updateStore) | update page of a copy from GitHub, "Later" and the update line | still works: update page of a copy from GitHub, "Later" and the update line |
 
 Panel, HQ, watches and website: not touched. No server call has a new name or field.
 
@@ -25,6 +26,8 @@ Panel, HQ, watches and website: not touched. No server call has a new name or fi
 | No internet | no card: the app does not know that the sign-in is lost |
 | During a workout | no change: no copy runs then |
 | No account, sample data, under 18 | as before |
+| Google Play gives 0.87.0, GitHub has 0.88.0 | "Version 0.87.0 is ready", with no news lines |
+| Google Play gives the newest version | that version with its news lines |
 
 ## Other side
 
@@ -120,3 +123,12 @@ A tenth moment is new: `src/store/accountStore.ts`, `bringBack`, in `if (r.ok)`:
 `src/components/settings/AccountCard.tsx`, directly after its `useFocusEffect` and above the two early returns (lines 66 and 67; a hook under them would run only sometimes): `useEffect(() => onSignInMark(() => { if (!useAccount.getState().busy) void useAccount.getState().refreshStatus(); }), []);`. During a sign-in from this card nothing moves early: the end of the sign-in reads the state, as before.
 
 Test build only: `mettleup://qa-backup?lost=1&after=<seconds>` goes back to the page at once and writes the mark that many seconds later, with a plain `setTimeout`. With `after`, `lost=0` keeps the stand-in account (only the mark goes), so "Backup and restore" can be read before and after. With no `after` it works as before: `lost=0` clears the account too.
+
+## D3. The update page tells only the news of its own version (R-1347, audit D-76)
+
+The news file on GitHub is about the newest version. Google Play can still give an older one, for example while it reviews. Before, a member with a copy from Google Play read news of a version that she could not get.
+
+- `versionOfPlayBuild(code)` makes "0.87.0" from the build number 87000, by the formula of `android/app/build.gradle`. A number under 1000 is no release: the answer is null.
+- `newsFor`: with a known version the lines show only when the file is about that very version. Without one the old rule stays: any version newer than this app.
+- `updateStore.ts` gives Play's version to `newsFor` and to `findReleaseNews`, which then asks again after 30 minutes when the saved news are about another version, as it does for GitHub.
+- An iPhone never shows this page. No words change.

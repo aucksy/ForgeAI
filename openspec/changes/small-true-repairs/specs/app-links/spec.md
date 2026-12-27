@@ -56,3 +56,18 @@ The app SHALL keep all other ways to open a page (today).
 #### Scenario: still works: iPhone links
 - **WHEN** she opens a link on iPhone
 - **THEN** its page opens, and the next start with no link opens nothing old
+
+### Requirement: The update page tells the news of the version that the member gets
+The app SHALL show the news lines on the update page only when they are about the version that is offered.
+
+#### Scenario: Google Play gives an older version than GitHub
+- **WHEN** Google Play offers 0.87.0 and the news file is about 0.88.0
+- **THEN** the page says "Version 0.87.0 is ready" and shows no news lines
+
+#### Scenario: Google Play gives the newest version
+- **WHEN** Google Play offers 0.88.0 and the news file is about 0.88.0
+- **THEN** the page shows that version and its news lines
+
+#### Scenario: still works: update page of a copy from GitHub, "Later" and the update line
+- **WHEN** a copy from GitHub finds a newer version, or the member taps "Later"
+- **THEN** the page shows that version with its news, and the line on the Workout tab stays until the app is updated

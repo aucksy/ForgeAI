@@ -15,6 +15,7 @@ import {
   markFor,
   markShown,
   newsFor,
+  versionOfPlayBuild,
   popupDue,
   qaStandInBehind,
   readMark,
@@ -132,11 +133,30 @@ describe('R-336: the words on the full screen and the line', () => {
     expect(newsFor({ kind: 'github', version: '0.75.0', current: '0.72.0', news })).toEqual({ version: '0.75.0', behind: 3, lines: ['a', 'b', 'c'] });
     // GitHub offers 0.74.0 but the file is already 0.75.0: no rows.
     expect(newsFor({ kind: 'github', version: '0.74.0', current: '0.72.0', news })).toEqual({ version: '0.74.0', behind: 2, lines: [] });
-    // Play gives only a build number: the file's version counts versions behind.
+    // A Play build number that says no version: the file's version counts versions behind.
     expect(newsFor({ kind: 'play', version: null, current: '0.72.0', news })).toEqual({ version: '0.75.0', behind: 3, lines: ['a', 'b', 'c'] });
     // The file cannot be read, or it is not newer than this app: no rows, 1 behind, no version for Play.
     expect(newsFor({ kind: 'play', version: null, current: '0.72.0', news: null })).toEqual({ version: null, behind: 1, lines: [] });
     expect(newsFor({ kind: 'play', version: null, current: '0.75.0', news })).toEqual({ version: null, behind: 1, lines: [] });
+  });
+
+  it('R-1347 (D-76): Google Play gives an older version than GitHub: its own version shows, without the news of the newer one', () => {
+    const news = { version: '0.88.0', lines: ['a', 'b'] };
+    const offered = versionOfPlayBuild(87_000);
+    expect(offered).toBe('0.87.0');
+    expect(newsFor({ kind: 'play', version: offered, current: '0.86.0', news })).toEqual({ version: '0.87.0', behind: 1, lines: [] });
+    // Play has the newest one: the lines show. No news file: the version alone.
+    expect(newsFor({ kind: 'play', version: versionOfPlayBuild(88_000), current: '0.86.0', news })).toEqual({ version: '0.88.0', behind: 2, lines: ['a', 'b'] });
+    expect(newsFor({ kind: 'play', version: offered, current: '0.86.0', news: null })).toEqual({ version: '0.87.0', behind: 1, lines: [] });
+  });
+
+  it('R-1347: the version of a Play build, by the formula of build.gradle', () => {
+    expect(versionOfPlayBuild(33_000)).toBe('0.33.0');
+    expect(versionOfPlayBuild(86_012)).toBe('0.86.12');
+    expect(versionOfPlayBuild(1_002_003)).toBe('1.2.3');
+    for (const odd of [45, 0, -1, 87_000.5, Number.NaN, null, undefined]) expect(versionOfPlayBuild(odd)).toBeNull();
+    const gradle = readFileSync(join(__dirname, '../../android/app/build.gradle'), 'utf8');
+    expect(gradle).toContain('MAJOR*1_000_000 + MINOR*1_000 + PATCH');
   });
 
   it('the orange line: Update, downloading, Restart, after the workout', () => {

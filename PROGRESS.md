@@ -55,6 +55,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   the account copy also holds how a member counts and logs library exercises ("as typed" or two dumbbells), so a new phone
   shows the same totals, records and week; a backup file keeps its own.
   What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
+- R-1347 (audit D-76; openspec/changes/small-true-repairs; Android): the update page shows the news only when they are about the
+  version that Google Play gives. No line in What's new.
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."
