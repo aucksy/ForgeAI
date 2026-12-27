@@ -67,16 +67,24 @@
       "evidence": "maskMatch, enquiries, challenges tests, supabase/tests/0219_every_open_order.sql and three browser tests: each is red with the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, no serious point). The pictures assistant-r1366-*.png and the pictures of the PIN steps read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant: the choice of a member",
+          "what": "7 members with one name: 2 of them could not be picked, and the count was wrong",
+          "status": "fixed",
+          "fix": "the true count shows, and \"Show all\" opens every one of them; two with the same full name also show the end of the mobile number"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/nobody-is-left-out/verify.md: the assistant, PIN and enquiry tests, and the database test of 0219. Not live yet."
     },
     "G7_delivered": {
       "done": false,

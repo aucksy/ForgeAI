@@ -8,6 +8,7 @@ A waiting line SHALL say when the work looks done, ask one question, and close w
 #### Scenario: a join request of a person on the list with a plan
 - WHEN the desk taps "Close the request" and says OK
 - THEN the request closes with the member's id, and no member, plan or receipt is added
+- AND "Close the request" is the strong button, and "Make member" is the quiet one
 
 #### Scenario: a family number
 - WHEN more people on the list have the number and none has the same first name

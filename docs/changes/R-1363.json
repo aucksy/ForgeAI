@@ -65,8 +65,8 @@
       "evidence": "test/crm/unsentMoneyWayOut.test.ts and e2e/unsent-money-way-out.spec.mjs: the old code has none of the lines (a paused gym says \"Sending\", a removed person's phone says nothing)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
       "done": true,
@@ -93,8 +93,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. The proof of each scenario is in openspec/changes/unsent-money-has-a-way-out/verify.md; its unit and browser tests are green in the same run. Not live yet."
     },
     "G7_delivered": {
       "done": false,

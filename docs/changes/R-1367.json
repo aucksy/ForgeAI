@@ -71,16 +71,36 @@
       "evidence": "undoImport.test.ts, supabase/tests/0220_who_is_in_use.sql, import.spec.mjs R-1367: red with the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 12 points, all answered). The pictures r1367-01 to 03 and desk-lists-*-another-desk-was-faster read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Import members from Excel: Past imports",
+          "what": "The question named \"0 plans with dates, 0 receipts and 0 plan names\"",
+          "status": "fixed",
+          "fix": "the question and the answer name only what there is (\"3 members\")"
+        },
+        {
+          "screen": "Import members from Excel: Past imports",
+          "what": "The question touched the buttons below it",
+          "status": "fixed",
+          "fix": "there is a gap above the buttons"
+        },
+        {
+          "screen": "A member: Freeze / extra days",
+          "what": "The person can tap again after \"another desk was faster\"",
+          "status": "not_a_problem",
+          "why": "the words tell them to look first, and the sheet shows the new last day; a second freeze can be wanted"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/undo-puts-back/verify.md: undoImport.test.ts, import.spec.mjs, desk-lists-and-amounts.spec.mjs, and the database test of 0220. Not live yet."
     },
     "G7_delivered": {
       "done": false,

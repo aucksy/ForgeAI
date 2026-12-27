@@ -57,16 +57,48 @@
       "evidence": "deploy/panel/payToldRight.test.mjs: 18 of 19 red on the old server text, 19 green on the new; onlineMoneyTold.test.ts; online-money-told.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 12 points, all repaired). A second fresh reader of the finished code found one serious money fault (cash could be taken for an order that is paid online), one middle and three small ones; all are repaired in 7834d47b9 (review.md, second read). The 14 pictures r1381-*.png (phone and computer) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Shop: orders",
+          "what": "An order that was paid two times said only \"paid 900 too much\"",
+          "status": "fixed",
+          "fix": "it says what was paid, what the order costs and what must go back"
+        },
+        {
+          "screen": "Shop: orders",
+          "what": "\"Money given back\" read like a state, not like a button",
+          "status": "fixed",
+          "fix": "the button says \"Mark as given back\""
+        },
+        {
+          "screen": "Shop: Cancel order",
+          "what": "The warning about the money touched the text above it, and the owner read \"The owner must send it back\"",
+          "status": "fixed",
+          "fix": "it has room, and the owner reads \"You must send it back\" and where Shop shows how"
+        },
+        {
+          "screen": "Shop: orders",
+          "what": "\"Collected (paid)\" is the same button when a part is paid online",
+          "status": "not_a_problem",
+          "why": "it is the known name of that step; the line above it says what to take, and the answer after the tap says the amount"
+        },
+        {
+          "screen": "Cancel this receipt?",
+          "what": "The example in the reason field does not fit an online payment",
+          "status": "not_a_problem",
+          "why": "the field is an example only, as on every receipt; the line about the online money stands above it"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/online-money-told-right/verify.md: payToldRight.test.mjs (20 tests), onlineMoneyTold.test.ts, and online-money-told.spec.mjs at phone and computer width. Not live yet."
     },
     "G7_delivered": {
       "done": false,

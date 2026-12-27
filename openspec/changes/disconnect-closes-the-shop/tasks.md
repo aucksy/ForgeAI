@@ -13,6 +13,6 @@
 - [x] 3.1 Card docs/changes/R-1365.json and row F637 in docs/OWNER-INBOX.md. Proof: scripts/ci/card_check.py, 0 problems.
 - [x] 3.2 A fresh critic reads this plan and the code. Proof: review.md.
 - [ ] 3.3 Cloud run, pictures read, then land/ together with the next small repairs. Proof: run ids in verify.md.
-- [ ] 3.4 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. No live look: no test gym is kept in one browser. Proof: the line.
+- [x] 3.4 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. No live look: no test gym is kept in one browser. Proof: the line.
 
 ## Open from build

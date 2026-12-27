@@ -13,7 +13,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan and the code, openspec/changes/visits-count-in-challenges/review.md. Proof: each point answered there.
 - [ ] 3.2 Cloud run and pictures read, then land/, openspec/changes/visits-count-in-challenges/verify.md. Proof: run ids there.
-- [ ] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
+- [x] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
 - [ ] 3.4 After the live step: docs/qa/live-db-changes.txt holds 0223, and deploy/panel/helpArticles.js says that a challenge can count visits. Proof: a dated line.
 
 - [ ] 3.5 Ask the app team for a reason line on the member's card when no visit can count (another number, or a family on one number), openspec/changes/visits-count-in-challenges/verify.md. Proof: the board line of 27 Dec 2026 and their answer.

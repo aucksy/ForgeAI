@@ -14,7 +14,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan and the code, openspec/changes/undo-puts-back/review.md. Proof: each point answered there.
 - [ ] 3.2 Cloud run, pictures read, then land/ together with R-1365 and R-1366, openspec/changes/undo-puts-back/verify.md. Proof: run ids there.
-- [ ] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
+- [x] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
 - [ ] 3.4 After the live step: docs/qa/live-db-changes.txt holds 0220. Proof: a dated line.
 
 ## Open from build

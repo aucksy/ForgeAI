@@ -50,16 +50,24 @@
       "evidence": "supabase/tests/0223 and 0091; challenges.test.ts \"however the member checked in\""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan, the database step and the code on 27 Dec 2026 (review.md, 10 points, all answered), and a second fresh reader of the finished code: no find. The 9 pictures *-challenges-ready-* read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Challenges: new challenge, Visits",
+          "what": "The three choices of what is measured have no label above them",
+          "status": "not_a_problem",
+          "why": "they stand right below the name of the challenge as before this change, and each choice says what it counts"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/visits-count-in-challenges/verify.md: challenges-ready-uat.spec.mjs, and the database tests of 0223 and 0091. Not live yet."
     },
     "G7_delivered": {
       "done": false,

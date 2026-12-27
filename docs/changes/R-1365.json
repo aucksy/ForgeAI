@@ -44,16 +44,30 @@
       "evidence": "test/crm/closeShop.test.ts and e2e/disconnect-shop.spec.mjs: the old code forgets the key at once and takes nothing off sale"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, no P1). The 8 pictures shop-off-*.png (phone and computer: the question, half done, an open order, done) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Settings, Sign-in & data: the box \"Disconnect the shop?\"",
+          "what": "With an order still open the products are off sale already, and the words did not say how to keep the shop",
+          "status": "fixed",
+          "fix": "the words end with: \"To keep the shop, put the products back on sale in Shop.\""
+        },
+        {
+          "screen": "Settings, Sign-in & data: the box \"Disconnect the shop?\"",
+          "what": "The box names Shop but has no button to it",
+          "status": "not_a_problem",
+          "why": "Shop has its place in the menu, and the words name it"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/disconnect-closes-the-shop/verify.md: closeShop.test.ts and disconnect-shop.spec.mjs at phone and computer width. Not live yet."
     },
     "G7_delivered": {
       "done": false,

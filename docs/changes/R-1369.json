@@ -70,16 +70,30 @@
       "evidence": "supabase/tests/0222; the R-1369 parts of 5 unit test files; e2e/done-another-way.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 12 points, all answered). The 14 pictures r1369-*.png (phone and computer) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Today and Enquiries: Joined online",
+          "what": "A person who is on the list with a plan: the strong button was \"Make member\", which adds them a second time",
+          "status": "fixed",
+          "fix": "\"Close the request\" is the strong button then, and \"Make member\" is the quiet one"
+        },
+        {
+          "screen": "Messages & offers: Workout offer",
+          "what": "\"Was this the reward?\": the strong button gave the days a second time",
+          "status": "fixed",
+          "fix": "\"Yes, it is done\" is the strong button; the same in the thank-you days for a friend"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/done-another-way/verify.md: done-another-way.spec.mjs at phone and computer width, and the database test of 0222. Not live yet."
     },
     "G7_delivered": {
       "done": false,

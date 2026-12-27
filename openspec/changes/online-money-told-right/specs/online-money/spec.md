@@ -55,6 +55,14 @@ The Shop page SHALL say "Paid online" on an order that is paid, and SHALL NOT as
 - WHEN the member paid and the desk taps "Collected (paid)" or "Make a payment link"
 - THEN nothing is saved or made, the page says what is paid, and the next tap goes on
 
+#### Scenario: the payment comes in at the moment of the tap
+- WHEN the panel's own check brings the payment while the server answers the tap
+- THEN the page still says it first, and the order is not handed over and not cancelled by that tap
+
+#### Scenario: the panel does not know yet if online payments are on
+- WHEN the desk hands over or cancels an order before that answer came
+- THEN the server is asked about the order too, and with no answer the desk goes on
+
 #### Scenario: too much is paid
 - WHEN more than the total is paid online, or a payment comes in after the hand-over
 - THEN the card says how much is too much and that it must go back
