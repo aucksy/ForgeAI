@@ -1,0 +1,23 @@
+name: Database tests (try-out)
+# Only on this branch, never landed: every migration, then the named tests.
+on:
+  push:
+    branches: ['check/try/db-tests']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The log rows
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 -f supabase/tests/uat_log_rows.sql 2>&1 | tail -5 | tee out.txt
+          grep -q "RESULT PASS" out.txt
