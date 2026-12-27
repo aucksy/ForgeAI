@@ -2,7 +2,7 @@
  * F394: the welcome could not read who is signed in on this phone (onboarding/accountWait decides when). "Try again"
  * reads it again; "Sign in again" opens the sign-in screen, which writes the account again. Android and iPhone alike.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { GhostButton, PrimaryButton } from '@/components/ui';
@@ -34,22 +34,9 @@ export function AccountStuck({ onRetry, onSignIn }: { onRetry: () => void; onSig
   );
 }
 
-/** R-1291: "Welcome back" could not be saved on this phone. Her saved profile is kept; "Try again" saves it once more. */
-export function SetupNotSaved({ onRetry }: { onRetry: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  // The lock is a ref, as in the join form: two taps in one frame both read the old state.
-  const working = useRef(false);
-  const again = async (): Promise<void> => {
-    if (working.current) return;
-    working.current = true;
-    setBusy(true);
-    try {
-      await onRetry();
-    } finally {
-      working.current = false;
-      setBusy(false);
-    }
-  };
+/** R-1291: "Welcome back" could not be saved on this phone. Her saved profile is kept; "Try again" saves it once more; `busy` = that
+ *  save is at work (the lock against a second one is in saveSetupAgain, because Android Back saves too). */
+export function SetupNotSaved({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-not-saved">
       <SpokenOnce text={`${N.title} ${N.line}`} />
@@ -58,7 +45,7 @@ export function SetupNotSaved({ onRetry }: { onRetry: () => Promise<void> }) {
       </Text>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkMuted, textAlign: 'center', lineHeight: 22 }}>{N.line}</Text>
       <View style={{ alignSelf: 'stretch', marginTop: space.md }}>
-        <PrimaryButton label={N.retry} onPress={() => void again()} loading={busy} testID="welcome-not-saved-retry" />
+        <PrimaryButton label={N.retry} onPress={onRetry} loading={busy} testID="welcome-not-saved-retry" />
       </View>
     </View>
   );

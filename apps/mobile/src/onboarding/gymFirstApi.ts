@@ -1676,10 +1676,14 @@ async function onFound(): Promise<void> {
   }
 }
 
-/** R-1291: "Try again" after "We could not save your setup": the same end once more. Never throws. */
+/**
+ * R-1291: "Try again" or Android Back on "We could not save your setup": the same end once more. One save at a time: the
+ * lock is in the store, so a tap, a second tap and Back all see it, also when the page is drawn afresh. Never throws.
+ */
 export async function saveSetupAgain(): Promise<void> {
-  const f = useStraightIn.getState().saveFailed;
-  if (!f) return;
+  const { saveFailed: f, saving } = useStraightIn.getState();
+  if (!f || saving) return;
+  useStraightIn.setState({ saving: true });
   const land = (on: boolean): void =>
     f.verified ? useGymFirst.setState({ landVerified: on ? f.gymName : null }) : useGymFirst.setState({ landOnGym: on });
   land(true);
@@ -1691,9 +1695,10 @@ export async function saveSetupAgain(): Promise<void> {
     useStraightIn.setState({ saveFailed: null });
   } catch (e) {
     console.warn('[gym-first] the setup could not be saved again', e);
+    // `saveFailed` is still there: the words stay on the page.
     land(false);
-    // The words stay on the page. A new object, so the button is free again.
-    useStraightIn.setState({ saveFailed: { ...f } });
+  } finally {
+    useStraightIn.setState({ saving: false });
   }
 }
 

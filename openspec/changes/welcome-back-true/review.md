@@ -38,3 +38,18 @@ A fresh reader read the code of ffa66040c. Six finds; five are repaired the same
 | 6 | `workoutsSince` counts only workouts that started after the reset | Not now: see "Open from build" in tasks.md |
 
 Also: faults 4 and 5 of the plan were tested only by reading source text. Each has a test on the drawn page now (drawnJoin); both passed at once, so the code was right.
+
+## Second review of the code, 27 Dec 2026
+
+A fresh reader read the code of fecc9267a. Six finds, all repaired the same day.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | After a verified join whose save failed, Android Back does nothing on "We could not save your setup" | Repaired: on that page Back does the same as "Try again", for each way that leads there, and a verified join keeps its landing. Test: drawnJoin, red before |
+| 2 | Android Back while "Try again" works starts a second save | Repaired: the lock is in the store, not in the button; the button reads it. Test: drawnJoin, red before |
+| 3 | The question about the kept page is asked again each time the gym's colours draw the app afresh | Repaired: once in each run of the app; a page of a sign-in in the same run is not asked about. Test: drawnJoin (2 cases, red before), welcomeBackKeeps |
+| 4 | When the erase lets the gym go, the app is drawn afresh and the sign-in buttons work before the erase ended | Repaired: the spinner is held outside the page until the erase ended or failed. Test: drawnJoin (2 cases, red before) |
+| 5 | The erase clears the account in memory, but not the saved profile | Repaired: nothing stays behind for the next set-up. Test: eraseSavedProfile, red before |
+| 6 | No test on the drawn page for the two moments of the second question | Added: drawnRestore. The code was right; the test is red when either moment is taken out |
+
+The full check of fecc9267a (run 52095558363) was red on three tests: a catch with no reason written above it (welcomeBackMark.ts), the test key `qa_account_state` in no list of the backup, and one case of drawnJoin that gave its answer before the app had asked the question. All three are repaired.

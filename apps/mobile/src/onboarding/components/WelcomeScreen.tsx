@@ -114,6 +114,7 @@ import { finishStraightIn, keepWelcomeBack, usePhoneSignInShown, useStraightIn }
 import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
 import { showLaterNote } from '../laterNote';
 import { savePendingGym } from '../pendingGym';
+import { useBackSettling } from '../welcomeBackMark';
 import { backPickWaiting } from '../backPick';
 import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
 import { peekPendingInvite, takePendingInvite } from '@/shop/pendingInvite';
@@ -338,13 +339,15 @@ export function WelcomeScreen() {
   // finishes the mark (finishWelcomeBack). While the mark is read, a signed-in phone does not start the setup steps
   // ('checking'); 'none' = read (a mark, if any, is now in `back`). R-1291: 'settling' = there is a mark, and the server
   // is asked about its account (3 s at most) or the phone is emptied: a spinner and no button, as in the restore gate.
+  // Once in each run; `settling` of the store holds the spinner when the gym's colours draw this page afresh meanwhile.
   const [backHold, setBackHold] = useState<'checking' | 'settling' | 'none'>('checking');
+  const settling = useBackSettling((s) => s.settling) || backHold === 'settling';
   useEffect(() => {
     void import('../welcomeBackMark')
       .then(async (m) => {
         const mark = await m.readWelcomeBack();
         // R-1291 (fault 1): the gym started this test member again: the page starts new, this one keeps its spinner.
-        if (mark) setBackHold('settling');
+        if (mark && !m.backMarkAnswered()) setBackHold('settling');
         if (mark && (await m.settleBackMark())) return;
         if (mark) setBack(mark.back);
         else {
@@ -384,6 +387,7 @@ export function WelcomeScreen() {
   // R-587 review (G1): joined straight in, but the setup was not saved: the 3 questions, with why.
   const needsSteps = useStraightIn((s) => s.needsSteps);
   const saveFailed = useStraightIn((s) => s.saveFailed);
+  const saving = useStraightIn((s) => s.saving === true);
   const [stepsNote, setStepsNote] = useState<string | null>(null);
   /** R-998 feel review: the phone check brought the account back: no Google restore under "Welcome back". */
   const [phoneCameBack, setPhoneCameBack] = useState(false);
@@ -714,7 +718,7 @@ export function WelcomeScreen() {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // R-1291: only the spinner is on the page: Back waits, as every button.
-      if (backHold === 'settling') return true;
+      if (settling) return true;
       if (restoring) {
         if (!restoreBusy.current) setRestoring(false);
         return true;
@@ -722,6 +726,11 @@ export function WelcomeScreen() {
       if (!started) {
         // R-587: a found member is being joined to the gym: Back waits.
         if (useStraightIn.getState().gymName != null) return true;
+        // R-1291: "We could not save your setup": Back does the same as "Try again"; one save at a time.
+        if (useStraightIn.getState().saveFailed) {
+          void saveSetupAgain();
+          return true;
+        }
         // R-1055 (D8): a join step moves her on: Verify later, Start again, Skip for now; checking waits.
         if (joinBack.current) return joinBack.current();
         // "Join my gym" / "Bring workouts" go back to the main screen.
@@ -749,7 +758,7 @@ export function WelcomeScreen() {
     return () => sub.remove();
     // goTo and backToStart only touch setters and refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, skipName, restoring, started, view, othersOpen, kept, signedInHere, backHold]);
+  }, [step, skipName, restoring, started, view, othersOpen, kept, signedInHere, settling]);
 
   const onNext = (): void => {
     const p = stepProblem(step, draft, units);
@@ -878,6 +887,7 @@ export function WelcomeScreen() {
     !started &&
     !otherView &&
     backHold === 'none' &&
+    !settling &&
     back == null &&
     entering == null &&
     !restoring &&
@@ -938,7 +948,7 @@ export function WelcomeScreen() {
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
-  if (backHold === 'settling') {
+  if (settling) {
     return (
       <Screen scroll={false}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="restore-settling">
@@ -996,7 +1006,7 @@ export function WelcomeScreen() {
           {!started && saveFailed ? (
             <Animated.View key="notSaved" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
               {/* ---------------------------------------------------------------- R-1291 the setup could not be saved */}
-              <SetupNotSaved onRetry={saveSetupAgain} />
+              <SetupNotSaved onRetry={() => void saveSetupAgain()} busy={saving} />
             </Animated.View>
           ) : !started && view === 'phone' && phoneOn ? (
             <Animated.View key="phone" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>

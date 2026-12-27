@@ -186,7 +186,8 @@ function deviceSteps(): EraseStep[] {
         const { isAccountConfigured, signOutAccount } = await import('@/cloud/account');
         if (isAccountConfigured()) await signOutAccount();
         const { useAccount } = await import('@/store/accountStore');
-        useAccount.setState({ account: null, status: null, note: null });
+        // R-1291: `welcomeProfile` too: nothing stays behind for the next set-up.
+        useAccount.setState({ account: null, status: null, note: null, welcomeProfile: null });
       },
     },
     {

@@ -102,11 +102,11 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: the setup cannot be saved
 - **WHEN** the save fails at the end of "Welcome back": after a verified join, "Verify later", "Continue without a gym" or no gym found
-- **THEN** the page says "We could not save your setup" and "Nothing is lost. Try again.", no setup question shows, and "Try again" opens the app with the saved profile; two quick taps save one time
+- **THEN** the page says "We could not save your setup" and "Nothing is lost. Try again.", no setup question shows, and "Try again" opens the app with the saved profile; two quick taps, or Android Back while "Try again" works, save one time
 
 #### Scenario: the save works through Android Back
 - **WHEN** "We could not save your setup" shows and the member taps Android Back, and that save works
-- **THEN** the app opens with the saved profile, and "We could not save your setup" does not come back
+- **THEN** the app opens with the saved profile, after a verified join with the verified card, and "We could not save your setup" does not come back
 
 #### Scenario: nothing stays behind after an erase
 - **WHEN** the phone is erased after a save that failed
@@ -119,6 +119,10 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 #### Scenario: a spinner while the kept page is not sure yet
 - **WHEN** the app opens again on "Welcome back, {name}" and asks the server about the account
 - **THEN** only a spinner shows, with no form, no button and no answer to Android Back, until the server answered (3 seconds at most) or, after a reset, until the phone is empty; with no internet "Welcome back" shows after that time
+
+#### Scenario: the gym's colours change on the kept page
+- **WHEN** the app is drawn afresh in other colours, after the answer or while the phone is emptied
+- **THEN** after the answer the page shows again with no second question; while the phone is emptied only the spinner shows, until the erase ended or failed
 
 #### Scenario: still works: Verify later keeps the saved profile
 - **WHEN** a returning member taps "Verify later" or Android Back

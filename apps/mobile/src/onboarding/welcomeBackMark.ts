@@ -8,6 +8,8 @@
  * never on the sign-in screen and never half set up. While it is set, MERGE_PENDING stays '1': nothing on this phone is
  * sent before the saved profile is applied in full.
  */
+import { create } from 'zustand';
+
 import { getMeta, setMeta } from '@/db';
 import type { OnboardingInput } from './form';
 import type { WelcomeBack } from './signFirst';
@@ -60,7 +62,33 @@ export function parseWelcomeBackMark(raw: string | null | undefined): WelcomeBac
   }
 }
 
+/**
+ * R-1291: the question about the kept page is asked once in each run of the app. True = answered (also with "no answer"),
+ * or the mark was written in this run: the page was not kept from an earlier one. A redraw in the gym's colours then
+ * shows the page at once. An erase needs no reset: the next mark is written in this same run.
+ */
+let answered = false;
+let running: Promise<boolean> | null = null;
+
+/**
+ * True from the question until its end, with the erase if there is one: the welcome shows only a spinner. Outside the
+ * screen, as the restore gate's `settling`: the erase lets the gym go, its colours go, and the welcome is drawn afresh.
+ */
+export const useBackSettling = create<{ settling: boolean }>()(() => ({ settling: false }));
+
+export function backMarkAnswered(): boolean {
+  return answered;
+}
+
+/** For tests: the app starts again. */
+export function newRunOfBackMark(): void {
+  answered = false;
+  running = null;
+  useBackSettling.setState({ settling: false });
+}
+
 export async function saveWelcomeBack(mark: WelcomeBackMark): Promise<void> {
+  answered = true;
   await setMeta(WELCOME_BACK_KEY, JSON.stringify(mark));
 }
 
@@ -71,9 +99,22 @@ export async function readWelcomeBack(): Promise<WelcomeBackMark | null> {
 /**
  * R-1291 (fault 1): the app was closed on "Welcome back, {name}", and the gym of a test member started them again
  * meanwhile. Only that answer, with no workout after it, empties the phone and starts the page new; every other answer
- * (also none) changes nothing. The gym of a scanned QR stays. True = the page starts new. Never throws.
+ * (also none) changes nothing. The gym of a scanned QR stays. True = the page starts new. Never throws. Once in each run
+ * of the app; a welcome that is drawn afresh meanwhile waits for the same end.
  */
-export async function settleBackMark(): Promise<boolean> {
+export function settleBackMark(): Promise<boolean> {
+  if (running) return running;
+  if (answered) return Promise.resolve(false);
+  useBackSettling.setState({ settling: true });
+  running = lookAtBackMark().finally(() => {
+    answered = true;
+    running = null;
+    useBackSettling.setState({ settling: false });
+  });
+  return running;
+}
+
+async function lookAtBackMark(): Promise<boolean> {
   try {
     const { getStoredAccount } = await import('@/cloud/accountMeta');
     const stored = await getStoredAccount();
@@ -86,6 +127,7 @@ export async function settleBackMark(): Promise<boolean> {
     await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
     useOnboarding.setState((s) => ({ welcomeRound: s.welcomeRound + 1 }));
     return true;
+    // unread-ok: a look or an erase that failed changes nothing: the kept page shows, and the next start asks again.
   } catch (e) {
     console.warn('[ForgeErr] welcome back: the account could not be looked up; the page stays', e);
     return false;

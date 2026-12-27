@@ -119,6 +119,8 @@ export const useStraightIn = create<{
   needsSteps: { firstName: string; gymName: string } | null;
   /** R-1291: "Welcome back" could not be saved: the page says so and tries again, never the setup questions. */
   saveFailed: SaveFailed | null;
+  /** R-1291: a save of "Try again" or Android Back is at work (gymFirstApi.saveSetupAgain): never a second one. */
+  saving?: boolean;
 }>(() => ({
   gymName: null,
   needsSteps: null,

@@ -29,6 +29,9 @@ const srv = vi.hoisted(() => ({
   setUp: [] as { name: string; gymName?: string | null }[],
   /** How many saves of the setup fail from now on. */
   saveFails: 0,
+  /** Each save of the setup that started, also one that fails; `saveWait`: a slow phone holds it. */
+  saves: 0,
+  saveWait: null as Promise<void> | null,
   /** R-1291: the answer about the account of the kept "Welcome back", and the erase after 'reset'. */
   account: async (): Promise<unknown> => ({ ok: true, data: { state: 'here' } }),
   erase: async (): Promise<string[]> => [],
@@ -103,6 +106,8 @@ vi.mock('@/onboarding/store/onboardingStore', async () => ({
     busy: false,
     welcomeRound: 0,
     complete: async (v: { name: string; gymName?: string | null }) => {
+      srv.saves += 1;
+      if (srv.saveWait) await srv.saveWait;
       if (srv.saveFails > 0) {
         srv.saveFails -= 1;
         throw new Error('the phone is full');
@@ -128,7 +133,6 @@ vi.mock('@/store/accountStore', async () => ({
 
 import { ACCOUNT_KEY, MERGE_PENDING_KEY } from '@/cloud/accountMeta';
 import { SETUP_NOT_SAVED } from '@/onboarding/accountWait';
-import { SetupNotSaved } from '@/onboarding/components/AccountStuck';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
 import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
 import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
@@ -142,7 +146,7 @@ import { useStraightIn } from '@/onboarding/phoneSignInApi';
 import { SIGN_FIRST_WORDS as W } from '@/onboarding/signFirst';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { BACK_FIND_WORDS } from '@/onboarding/welcomeBack';
-import { saveWelcomeBack } from '@/onboarding/welcomeBackMark';
+import { newRunOfBackMark, saveWelcomeBack } from '@/onboarding/welcomeBackMark';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
 import { peekPendingInvite, setPendingInvite } from '@/shop/pendingInvite';
@@ -192,13 +196,14 @@ const typeName = async (p: Drawn, first: string, last: string): Promise<void> =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   phone.reset();
-  Object.assign(srv, { runs: [], checks: [], looks: [], offline: false, joins: [], setUp: [], saveFails: 0, account: async () => ({ ok: true, data: { state: 'here' } }), erase: async () => [] });
+  Object.assign(srv, { runs: [], checks: [], looks: [], offline: false, joins: [], setUp: [], saveFails: 0, saves: 0, saveWait: null, account: async () => ({ ok: true, data: { state: 'here' } }), erase: async () => [] });
   srv.meta.clear();
   srv.meta.set(AGREED_KEY, agreementRecord(Date.now()));
   forgetGymFirst();
   setPendingInvite(null);
   useAccount.setState({ account: null });
-  useStraightIn.setState({ gymName: null, needsSteps: null, saveFailed: null });
+  useStraightIn.setState({ gymName: null, needsSteps: null, saveFailed: null, saving: false });
+  newRunOfBackMark();
   useLaterNote.setState({ note: null });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -264,6 +269,7 @@ describe('the slow sign-in answers during setup', () => {
     await saveWelcomeResume({ step: 1, units: null, draft: { ...welcomeDraft(), name: 'Asha Rao' } });
     expect(await readWelcomeResume()).not.toBeNull();
     await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: {} as never });
+    newRunOfBackMark();
     useAccount.setState({ account: ACCOUNT as never });
     const p = await open();
     // The mark is read after the page is drawn (TF-450).
@@ -438,13 +444,19 @@ describe('the join page of a second gym (host: the app)', () => {
 describe('R-1291: the kept page "Welcome back, {name}"', () => {
   const NAME = 'Welcome back, Priya';
   /** The app was closed on that page; `gym`: a scanned QR waits too. It is drawn as the root layout draws it. */
+  const root = (look: number): ReactElement => {
+    const Root = (): ReactElement => createElement(WelcomeScreen, { key: `${look}-${useOnboarding((s) => s.welcomeRound)}` });
+    return createElement(Root);
+  };
+  /** The gym's colours change: the root layout makes the whole app afresh (its key is the colours' `epoch`). */
+  const newColours = (p: Drawn): Promise<void> => p.redraw(root(2));
   const openKept = async (gym = false): Promise<Drawn> => {
     await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: { name: 'Priya Sharma', gymName: 'Iron Paradise' } as never });
+    newRunOfBackMark();
     srv.meta.set(ACCOUNT_KEY, JSON.stringify(ACCOUNT));
     useAccount.setState({ account: ACCOUNT as never });
     if (gym) setPendingInvite('IRONPA');
-    const Root = (): ReactElement => createElement(WelcomeScreen, { key: useOnboarding((s) => s.welcomeRound) });
-    const p = draw(createElement(Root));
+    const p = draw(root(1));
     page = p;
     return p;
   };
@@ -454,6 +466,35 @@ describe('R-1291: the kept page "Welcome back, {name}"', () => {
     await later(p, 1_000);
     return p;
   };
+  /**
+   * The question, answered by the test. The spinner comes before it: the app loads the part that asks in between, which
+   * takes real time in the first test that needs it. So a test waits for `asked` before it answers or moves the clock.
+   */
+  const question = (): { asked: () => number; say: (a: unknown) => void } => {
+    let count = 0;
+    let say: (a: unknown) => void = () => undefined;
+    const answer = new Promise<unknown>((r) => (say = r));
+    srv.account = () => {
+      count += 1;
+      return answer;
+    };
+    return { asked: () => count, say: (a) => say(a) };
+  };
+  /** The erase after "reset": it waits for the test, as the question does. */
+  const slowErase = (): { runs: () => number; end: () => void; fail: () => void } => {
+    let runs = 0;
+    let end: () => void = () => undefined;
+    let fail: () => void = () => undefined;
+    const done = new Promise<string[]>((r, bad) => {
+      end = () => r([]);
+      fail = () => bad(new Error('locked'));
+    });
+    srv.erase = () => {
+      runs += 1;
+      return done;
+    };
+    return { runs: () => runs, end: () => end(), fail: () => fail() };
+  };
   const only = (p: Drawn): void => {
     expect(p.has('restore-settling')).toBe(true);
     expect(p.words()).toEqual([]);
@@ -461,42 +502,93 @@ describe('R-1291: the kept page "Welcome back, {name}"', () => {
   };
 
   it.each([false, true])('the server thinks: only the spinner, and Android Back does nothing; then the page (a scanned gym waits: %s)', async (gym) => {
-    let say: (a: unknown) => void = () => undefined;
-    srv.account = () => new Promise((r) => (say = r));
+    const q = question();
     const p = await openKept(gym);
-    await p.until(() => p.has('restore-settling'));
+    await p.until(() => q.asked() === 1);
     await later(p, 2_000);
     only(p);
     expect(phone.back()).toBe(true);
     await later(p, 500);
     only(p);
-    say({ ok: true, data: { state: 'here' } });
+    q.say({ ok: true, data: { state: 'here' } });
     await p.until(() => p.has('join-quiet'));
     expect(p.has('restore-settling')).toBe(false);
     expect([srv.setUp, srv.joins]).toEqual([[], []]);
   });
   it('the answer is "reset": the spinner stays until the phone is empty, then the new member pages', async () => {
-    let emptied: () => void = () => undefined;
     srv.account = async () => ({ ok: true, data: { state: 'reset', at: 1000 } });
-    srv.erase = () => new Promise((r) => (emptied = () => r([])));
+    const erase = slowErase();
     const p = await openKept(true);
-    await p.until(() => p.has('restore-settling'));
+    await p.until(() => erase.runs() === 1);
     await later(p, 8_000);
     only(p);
     srv.meta.clear();
     useAccount.setState({ account: null });
-    emptied();
+    erase.end();
     await p.until(() => p.has('sign-first'));
     expect(p.has('restore-settling')).toBe(false);
     expect(p.text()).not.toContain('Priya');
     expect(peekPendingInvite()).toBe('IRONPA');
   });
+  it('the gym goes in the erase, so its colours draw the app afresh: the spinner stays until the phone is empty', async () => {
+    srv.account = async () => ({ ok: true, data: { state: 'reset', at: 1000 } });
+    const erase = slowErase();
+    const p = await openKept();
+    await p.until(() => erase.runs() === 1);
+    srv.meta.clear();
+    useAccount.setState({ account: null });
+    await newColours(p);
+    await later(p, 8_000);
+    only(p);
+    expect(phone.back()).toBe(true);
+    erase.end();
+    await p.until(() => p.has('sign-first'));
+    expect([p.has('restore-settling'), erase.runs()]).toEqual([false, 1]);
+  });
+  it('never for good: the erase fails after the app was drawn afresh, and the kept page shows', async () => {
+    srv.account = async () => ({ ok: true, data: { state: 'reset', at: 1000 } });
+    const erase = slowErase();
+    const p = await openKept();
+    await p.until(() => erase.runs() === 1);
+    await newColours(p);
+    only(p);
+    erase.fail();
+    await p.until(() => p.text().includes(NAME));
+    expect([p.has('restore-settling'), erase.runs()]).toEqual([false, 1]);
+  });
+  it("the gym's colours draw the app afresh after the answer: the page again, and no second question", async () => {
+    const q = question();
+    q.say({ ok: true, data: { state: 'here' } });
+    const p = await shownKept();
+    expect(q.asked()).toBe(1);
+    await newColours(p);
+    await p.until(() => p.text().includes(NAME));
+    await later(p, 1_000);
+    expect([q.asked(), p.has('restore-settling')]).toEqual([1, false]);
+  });
+  it('she signed in a moment ago, in this run of the app: her page is not a kept one, so a redraw asks nothing', async () => {
+    const q = question();
+    const p = await openKept();
+    await p.until(() => q.asked() === 1);
+    q.say({ ok: true, data: { state: 'here' } });
+    await p.until(() => p.text().includes(NAME));
+    newRunOfBackMark();
+    await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: { name: 'Priya Sharma', gymName: 'Iron Paradise' } as never });
+    await newColours(p);
+    await p.until(() => p.text().includes(NAME));
+    await later(p, 1_000);
+    expect(q.asked()).toBe(1);
+  });
   it('no internet: the page after the 3 seconds of the question, and nothing goes', async () => {
     const erase = vi.fn(async () => []);
     srv.erase = erase;
-    srv.account = () => new Promise((r) => setTimeout(() => r({ ok: false, failure: 'offline' }), 3_000));
+    let asked = 0;
+    srv.account = () => {
+      asked += 1;
+      return new Promise((r) => setTimeout(() => r({ ok: false, failure: 'offline' }), 3_000));
+    };
     const p = await openKept();
-    await p.until(() => p.has('restore-settling'));
+    await p.until(() => asked === 1);
     await later(p, 2_900);
     only(p);
     await later(p, 200);
@@ -518,20 +610,48 @@ describe('R-1291: the kept page "Welcome back, {name}"', () => {
     expect(useStraightIn.getState().saveFailed).toBeNull();
     expect(p.has('welcome-not-saved')).toBe(false);
   });
-  it('two taps on "Try again" in one frame save one time', async () => {
-    let done: () => void = () => undefined;
-    const retry = vi.fn(() => new Promise<void>((r) => (done = r)));
-    const p = draw(createElement(SetupNotSaved, { onRetry: retry }));
-    page = p;
+  /** "Verify later" with a save that fails: "We could not save your setup" shows. */
+  const notSaved = async (): Promise<Drawn> => {
+    const p = await shownKept();
+    srv.saveFails = 1;
+    await p.tap('join-quiet-later');
+    await p.until(() => p.has('welcome-not-saved'));
+    expect(srv.saves).toBe(1);
+    return p;
+  };
+  /** A slow phone: the next saves wait until the test lets them go. */
+  const slowSave = (): (() => void) => {
+    let go: () => void = () => undefined;
+    srv.saveWait = new Promise<void>((r) => (go = r));
+    return () => go();
+  };
+  it('two taps on "Try again" in one frame, then Android Back: one save, and the button is off until it ends', async () => {
+    const p = await notSaved();
+    const go = slowSave();
     const tap = p.byId('welcome-not-saved-retry').onPress as () => void;
     tap();
     tap();
-    await p.settle();
-    expect(retry).toHaveBeenCalledTimes(1);
-    done();
-    await p.settle();
+    await p.until(() => srv.saves === 2);
+    expect(p.byId('welcome-not-saved-retry').disabled).toBe(true);
+    expect(phone.back()).toBe(true);
+    await later(p, 1_000);
+    expect(srv.saves).toBe(2);
+    go();
+    await p.until(() => srv.setUp.length > 0);
+    await later(p, 100);
+    expect([srv.saves, srv.setUp.length, p.has('welcome-not-saved')]).toEqual([2, 1, false]);
+  });
+  it('the save of Android Back fails too: the page stays, its button is free, and "Try again" works', async () => {
+    const p = await notSaved();
+    srv.saveFails = 1;
+    expect(phone.back()).toBe(true);
+    await p.until(() => srv.saves === 2);
+    await later(p, 100);
+    expect([p.has('welcome-not-saved'), p.byId('welcome-not-saved-retry').disabled]).toEqual([true, false]);
     await p.tap('welcome-not-saved-retry');
-    expect(retry).toHaveBeenCalledTimes(2);
+    await p.until(() => srv.setUp.length > 0);
+    await later(p, 100);
+    expect([srv.saves, p.has('welcome-not-saved')]).toEqual([3, false]);
   });
 
   it.each(['android', 'ios'] as const)('%s: no gym has her number: the whole note is on the page long enough to read it', async (os) => {
@@ -566,6 +686,20 @@ describe('R-1291: the kept page "Welcome back, {name}"', () => {
     await p.tap('join-quiet-other-ways');
     await p.until(() => srv.setUp.length > 0);
     expect([srv.setUp[0].gymName, srv.joins]).toEqual(['Iron Paradise', []]);
+  });
+  it('a verified join, and the save fails: Android Back saves it, and the app opens as for a verified member', async () => {
+    const p = await foundOther();
+    // The made-up answer of a test build: it joins with no WhatsApp proof.
+    useGymFirst.setState({ qa: true });
+    srv.saveFails = 1;
+    await p.tap('join-quiet-go');
+    await p.until(() => p.has('welcome-not-saved'));
+    expect([srv.joins, srv.saves, useGymFirst.getState().landVerified]).toEqual([['BBB222'], 1, null]);
+    expect(phone.back()).toBe(true);
+    await p.until(() => srv.setUp.length > 0);
+    await later(p, 100);
+    expect([srv.saves, srv.setUp[0].gymName, useGymFirst.getState().landVerified]).toEqual([2, 'Bright Gym', 'Bright Gym']);
+    expect([p.has('welcome-not-saved'), srv.joins]).toEqual([false, ['BBB222']]);
   });
   it('her proof is too old (fault 5): the form comes back and says why; nothing is joined', async () => {
     const p = await foundOther();

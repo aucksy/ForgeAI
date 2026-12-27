@@ -39,12 +39,15 @@ vi.mock('@/onboarding/store/onboardingStore', () => ({
   },
 }));
 
-import { settleBackMark, WELCOME_BACK_KEY } from '@/onboarding/welcomeBackMark';
+import { newRunOfBackMark, settleBackMark, useBackSettling, WELCOME_BACK_KEY } from '@/onboarding/welcomeBackMark';
 
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8').replace(/\r\n/g, '\n');
 const part = (text: string, from: string, to: string): string => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
 
-beforeEach(() => Object.assign(f, { meta: { [WELCOME_BACK_KEY]: 'x' }, metaFails: false, stored: { userId: 'u1' }, step: 'stay', busy: false, erased: 0, linksKept: 0, round: 0 }));
+beforeEach(() => {
+  newRunOfBackMark();
+  Object.assign(f, { meta: { [WELCOME_BACK_KEY]: 'x' }, metaFails: false, stored: { userId: 'u1' }, step: 'stay', busy: false, erased: 0, linksKept: 0, round: 0 });
+});
 
 describe('fault 1: the gym started a test member again while the app was closed on this page', () => {
   it('only the answer "erase" empties the phone; the scanned gym stays and the page starts new', async () => {
@@ -63,8 +66,17 @@ describe('fault 1: the gym started a test member again while the app was closed 
     expect(await settleBackMark()).toBe(false);
     f.stored = { userId: 'u1' };
     f.busy = true;
+    newRunOfBackMark();
     expect(await settleBackMark()).toBe(false);
     expect(f.erased).toBe(0);
+  });
+  it('once in each run of the app, and the spinner ends with the answer', async () => {
+    const first = settleBackMark();
+    expect(useBackSettling.getState().settling).toBe(true);
+    expect(await Promise.all([first, settleBackMark()])).toEqual([false, false]);
+    f.step = 'erase';
+    expect(await settleBackMark()).toBe(false);
+    expect([f.erased, useBackSettling.getState().settling]).toEqual([0, false]);
   });
   it('the welcome asks before it draws the page, and is drawn anew by its round', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
@@ -89,7 +101,7 @@ describe('fault 6: a save that fails never replaces the saved profile', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w.indexOf('{!started && saveFailed ? (')).toBeGreaterThan(0);
     expect(w.indexOf('{!started && saveFailed ? (')).toBeLessThan(w.indexOf("!started && view === 'phone' && phoneOn ? ("));
-    expect(w).toContain('<SetupNotSaved onRetry={saveSetupAgain} />');
+    expect(w).toContain('<SetupNotSaved onRetry={() => void saveSetupAgain()} busy={saving} />');
     const words = src('onboarding/accountWait.ts');
     for (const s of ['We could not save your setup', 'Nothing is lost. Try again.']) expect(words).toContain(s);
     expect(src('onboarding/components/AccountStuck.tsx')).toContain('testID="welcome-not-saved-retry"');
