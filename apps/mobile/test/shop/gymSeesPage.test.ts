@@ -88,7 +88,7 @@ const TRAINERS = TRAINER_WORDS.shareSwitch;
 let page: Drawn | null = null;
 async function open(on: Record<string, boolean> = {}): Promise<Drawn> {
   prefs.setState({ showNameOnBoard: false, shareWorkoutsWithGym: false, shareWithTrainers: false, shareMachineUse: false, trainerSharePending: false, boardNamePending: false, ...on });
-  page = draw(createElement(GymSeesPage as () => null));
+  page = draw(createElement(GymSeesPage));
   await page.settle();
   return page;
 }

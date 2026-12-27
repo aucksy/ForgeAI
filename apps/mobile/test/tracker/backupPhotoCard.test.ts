@@ -54,7 +54,7 @@ const PLAIN = ['Backup and restore', 'the account', 'Download my data', 'Restore
 
 let page: Drawn | null = null;
 async function open(): Promise<Drawn> {
-  page = draw(createElement(BackupPage as () => null));
+  page = draw(createElement(BackupPage));
   await page.settle();
   return page;
 }
