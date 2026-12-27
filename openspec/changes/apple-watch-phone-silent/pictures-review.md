@@ -30,4 +30,26 @@ Apple's service on the iPhone did not know the watch app yet, so our app sent no
 section 6, 27 Dec). The test is repaired; the proof comes from the next run.
 
 ## The fresh reader (task 5.4)
-Not done yet.
+27 Dec 2026, a reader without the plan, all 13 pages on 40 and 46 mm. Nothing is cut. The two colour pictures of the pair test are still open: they come with the next run.
+
+| Page | Wanted | What the reader would do | Result |
+|---|---|---|---|
+| W70 | open the app on my phone, my sets are safe | "Keep resting"; the line "gives no reason" | partly: "Saved on your watch" stands on this page for 2 seconds before it, and the picture cannot show that |
+| W71 | the same | "Walk to the locker, or ignore it"; "2 sets are safe on the watch" | right |
+| W29 | update the app on my phone | "Tap OK and update later"; "my sets are safe" | right |
+| W37 | go on with the next set | "Lift, then tap the big tick" | right |
+| W76 | Done can be tapped | "Lift, then tap the tick. The black tick is very clear" | right |
+
+Gym colours: "Blue, green and white each match across their page", every coloured button can be read.
+
+The finds, answered:
+1. W77 "stops other workout apps" worries: it is true (Apple runs one workout app at a time), and hiding it would be worse. It belongs to R-1168, whose real pictures the owner still sees. There also: is a way to say no needed ("Not now")?
+2. W71 "can I go on?": the page comes only after the final set, so there is no next set. Stays.
+3. W70: one quiet line has room for five words (135.9 of 138 points on 40 mm). The reason stands there first, for 2 seconds. Stays.
+4. W78, W37 "Saved" over the next set, two ticks: chosen in R-1167; small tick and word "Saved" are for the set before. Stays; to look at again after the first real use.
+5. W24 has no exercise name: a small gap, only when both sides logged the same set. Not changed now.
+6. W74 no exercise name: it is the same exercise as before the rest; the name comes only with another exercise (`apple-watch-screens/design.md`, "Rest over"). Stays.
+7. W73, W75, W70 "Next" does not look like a button: it has an arrow and works as the approved rest page. Stays.
+8. 40 mm, "Previous" without kg: planned (`apple-watch-screens/design.md`, line 223): it does not fit at 12 points, and "kg" stands beside the number of the next set. Stays.
+9. W29 long text: four short lines, "safe" comes first. Stays.
+10. Steps without a period, D73 faint when dimmed, white clock (Apple's): stays; steps are part of R-1168.
