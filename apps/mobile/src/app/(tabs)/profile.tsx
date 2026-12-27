@@ -134,19 +134,44 @@ function ProgressRow({ id, title, sub, icon, onPress }: { id: string; title: str
  * One of the three numbers beside the photo (Hevy's Workouts · Followers · Following row). The
  * three always share ONE row in equal columns: at a large phone font size the label and number
  * shrink to fit instead of wrapping, so "Records" can never drop alone onto a second row
- * (owner's phone, 12 Oct 2026).
+ * (owner's phone, 12 Oct 2026). R-1345: with `onPress` (only "Records") it is a button with a small arrow.
  */
-function Stat({ label, value, unit, spoken }: { label: string; value: string; unit?: string; spoken?: string }) {
+function Stat({ label, value, unit, spoken, onPress }: { label: string; value: string; unit?: string; spoken?: string; onPress?: () => void }) {
+  const said = spoken ?? `${label}: ${value}`;
+  const word = (
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
+      {label}
+    </Text>
+  );
+  const number = (
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>
+      {value}
+      {unit ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{` ${unit}`}</Text> : null}
+    </Text>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={said} style={{ flex: 1, minWidth: 0 }}>
+        {word}
+        {number}
+      </View>
+    );
+  }
   return (
-    <View accessible accessibilityLabel={spoken ?? `${label}: ${value}`} style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
-        {label}
-      </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>
-        {value}
-        {unit ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{` ${unit}`}</Text> : null}
-      </Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={said}
+      accessibilityHint="Opens the list of your records"
+      testID="profile-records"
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        {word}
+        <Icon name="chevron-right" size={12} color={color.inkMuted} />
+      </View>
+      {number}
+    </Pressable>
   );
 }
 
@@ -434,7 +459,7 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Stat label="Workouts" value={fmtInt(header.workouts)} />
                 <Stat label="Streak" value={fmtInt(header.weeksInARow)} unit={header.weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(header.weeksInARow)}`} />
-                <Stat label="Records" value={fmtInt(header.records)} />
+                <Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} />
               </View>
             </View>
           </View>

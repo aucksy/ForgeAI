@@ -1,5 +1,6 @@
 /**
- * Every record, newest first, under month headings (Phase 3). Opened from Progress → Records
+ * Every record, newest first, under month headings (Phase 3). R-1345: one row is one set, with a label for each
+ * record it earned, so the labels add up to the total. Opened from Progress → Records
  * → "See all". Tap a record → its exercise page, where each record also opens the workout it
  * was set in. Audit Phase 5 (PG-06, PG-14): opened with `from` / `to` (and a `label` such as
  * "the last 30 days" or "September 2026") it lists exactly that span — "See all 14" opens 14.
@@ -12,13 +13,15 @@ import { Badge } from '@/components/LookBadge';
 import { useLoad } from '@/lib/useLoad';
 import { goBack } from '@/lib/goBack';
 import { tinyDateWithYear } from '@/lib/date';
+import { fmtInt } from '@/lib/format';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
-import { liftsBeatingBest, liftsUpText, recordsTotal } from '@/tracker/engine/headline';
+import { recordsFromExercisesText, recordsTotal } from '@/tracker/engine/headline';
 import { filterRecords } from '@/tracker/engine/progressTop';
 import { RECORD_LABEL } from '@/tracker/engine/records';
-import { recordDetailText, recordValueText, withMonthHeadings } from '@/tracker/services/recordText';
-import { getRecordEvents } from '@/tracker/services/recordsService';
+import { recordSetRows, type RecordSetRow } from '@/tracker/engine/recordSets';
+import { recordPartText, recordRowSpoken, recordRowValue, withMonthHeadings } from '@/tracker/services/recordText';
+import { getRecordEvents, type RecordEventRow } from '@/tracker/services/recordsService';
 import { useBubbleRoom } from '@/components/BubbleRoom';
 
 export default function RecordsScreen() {
@@ -35,18 +38,13 @@ export default function RecordsScreen() {
   const label = typeof params.label === 'string' && params.label.length > 0 ? params.label : null;
   const rows = all ? filterRecords(all, from, to) : null;
   const span = scoped ? (label ? ` in ${label}` : '') : '';
-  // D-05 slice 2 (R-792): the one records total, so Profile's "Records" and Charts' "in all" match this page.
-  const shown = rows ? recordsTotal(rows) : 0;
+  const sets = rows ? recordSetRows(rows) : [];
 
   return (
     <Screen
       title="Records"
-      // D10: the total counts LIFTS; every record each one set is listed below.
-      subtitle={
-        rows && rows.length > 0
-          ? `${liftsUpText(liftsBeatingBest(rows))}${span} · ${shown} ${shown === 1 ? 'record' : 'records'}, newest first`
-          : undefined
-      }
+      // D-05 slice 2 (R-792): the one records total, so Profile's "Records" and Charts match this page.
+      subtitle={rows && rows.length > 0 ? `${recordsFromExercisesText(rows)}${span}, newest first` : undefined}
       scroll={false}
       onBack={() => goBack(router, '/profile')}
     >
@@ -65,14 +63,19 @@ export default function RecordsScreen() {
         </View>
       ) : (
         <FlatList
-          data={withMonthHeadings(rows)}
+          data={withMonthHeadings(sets)}
           keyExtractor={(it) => it.key}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: space.xxl + bubbleRoom }}
+          ListHeaderComponent={
+            sets.length < rows.length ? (
+              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>One set can earn more than one record.</Text>
+            ) : null
+          }
           ListFooterComponent={
             scoped && all && all.length > rows.length ? (
               <View style={{ marginTop: space.lg }}>
-                <GhostButton label={`See all ${all.length} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
+                <GhostButton label={`See all ${fmtInt(recordsTotal(all))} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
               </View>
             ) : null
           }
@@ -90,48 +93,57 @@ export default function RecordsScreen() {
                 {item.title}
               </Text>
             ) : (
-              <Pressable
-                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.row.exerciseId } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.row.exerciseName}, ${RECORD_LABEL[item.row.kind]}, ${recordValueText(item.row, item.row.info)}`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                  paddingVertical: space.sm,
-                  paddingHorizontal: space.md,
-                  marginBottom: space.sm,
-                  borderRadius: radius.md,
-                  backgroundColor: color.surface,
-                  borderWidth: 1,
-                  borderColor: color.border,
-                }}
-                testID="records-button"
-              >
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-                    {item.row.exerciseName}
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                    <Badge label={RECORD_LABEL[item.row.kind]} tone="accent" />
-                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
-                      {recordDetailText(item.row, item.row.info) ?? ''}
-                    </Text>
-                  </View>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }}>
-                    {recordValueText(item.row, item.row.info)}
-                  </Text>
-                  <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 2 }}>
-                    {tinyDateWithYear(item.row.dateISO)}
-                  </Text>
-                </View>
-              </Pressable>
+              <RecordRow row={item.row} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.row.exerciseId } })} />
             )
           }
         />
       )}
     </Screen>
+  );
+}
+
+/** One set: the exercise, one line for each record it earned (its text wraps, it is never cut), and the set with its day. */
+function RecordRow({ row, onPress }: { row: RecordSetRow<RecordEventRow>; onPress: () => void }) {
+  const { exerciseName, info } = row.hits[0];
+  const date = tinyDateWithYear(row.dateISO);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={recordRowSpoken(exerciseName, date, row.hits, info)}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        minHeight: 48,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.md,
+        marginBottom: space.sm,
+        borderRadius: radius.md,
+        backgroundColor: color.surface,
+        borderWidth: 1,
+        borderColor: color.border,
+      }}
+      testID="records-button"
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+          {exerciseName}
+        </Text>
+        {row.hits.map((hit, i) => {
+          const text = recordPartText(hit, info, row.hits.length === 1);
+          return (
+            <View key={`${hit.kind}-${i}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 2 }}>
+              <Badge label={RECORD_LABEL[hit.kind]} tone="accent" />
+              {text ? <Text style={{ flexShrink: 1, fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>{text}</Text> : null}
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ maxWidth: '45%', alignItems: 'flex-end' }}>
+        <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink, textAlign: 'right' }}>{recordRowValue(row.hits, info)}</Text>
+        <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 2, textAlign: 'right' }}>{date}</Text>
+      </View>
+    </Pressable>
   );
 }

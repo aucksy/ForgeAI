@@ -45,7 +45,7 @@ vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no serv
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ demo: false }) } }));
 vi.mock('@/plan/memberPlanStore', () => ({ noteMembership: () => undefined }));
 vi.mock('@/shop/gymStore', () => ({
-  useGymShop: { getState: () => ({ link: h.link }) },
+  useGymShop: { getState: () => ({ link: h.link }), subscribe: () => () => undefined },
 }));
 // The real rule of gymActions.gymLetGo: only the gym that holds this key goes.
 vi.mock('@/shop/gymActions', () => ({

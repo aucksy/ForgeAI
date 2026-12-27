@@ -26,8 +26,9 @@ import { fmtVol, fmtW, liftedWords } from '@/lib/units';
 import { useLoad } from '@/lib/useLoad';
 import { useUnits } from '@/lib/useUnits';
 import { chart, color, radius, space, type } from '@/theme/tokens';
-import { liftsBeatingBest, recordsTotal } from '@/tracker/engine/headline';
+import { liftsBeatingBest, recordsFromExercisesText } from '@/tracker/engine/headline';
 import { RECORD_LABEL } from '@/tracker/engine/records';
+import { previewRows, recordSetRows } from '@/tracker/engine/recordSets';
 import { SegmentedControl } from '@/tracker/components/SegmentedControl';
 import { changeText, durationText } from '@/tracker/engine/reports';
 import {
@@ -53,7 +54,7 @@ import { useOpenPeriod } from '@/tracker/components/useOpenPeriod';
 import { barRange, historyRangeText } from '@/tracker/lib/historyRange';
 import { monthOf } from '@/tracker/lib/months';
 import { getFirstWorkoutDate } from '@/tracker/services/historyFeed';
-import { recordValueText } from '@/tracker/services/recordText';
+import { recordRowValue } from '@/tracker/services/recordText';
 import { getRecordEvents } from '@/tracker/services/recordsService';
 import { earlierReports, getMonthCounts, reportIndex } from '@/tracker/services/reportsService';
 import { countWorkoutsBetween, getMainExercises, getStatSessions } from '@/tracker/services/statisticsService';
@@ -150,7 +151,7 @@ export default function StatisticsScreen() {
     const earlier = earlierReports(months, today, idx);
     const workoutsIn = (year: number | null) =>
       year != null ? [...d.monthCounts.entries()].filter(([m]) => m.startsWith(String(year))).reduce((n, [, c]) => n + c, 0) : 0;
-    const recent = d.events.slice(0, RECENT_RECORDS);
+    const recent = previewRows(recordSetRows(d.events), RECENT_RECORDS);
 
     return (
       <>
@@ -277,7 +278,7 @@ export default function StatisticsScreen() {
         <StatHeading
           title="Records"
           // D-05 slice 2 (R-792): the one records total, as Profile and the Records page.
-          sub={d.events.length > 0 ? `${fmtInt(recordsTotal(d.events))} in all` : undefined}
+          sub={d.events.length > 0 ? recordsFromExercisesText(d.events) : undefined}
           action={d.events.length > 0 ? { label: 'See all', spoken: 'See all records', onPress: () => router.push('/records') } : undefined}
         />
         {recent.length === 0 ? (
@@ -286,10 +287,10 @@ export default function StatisticsScreen() {
           <View style={{ gap: space.sm }}>
             {recent.map((r) => (
               <LinkRow
-                key={`${r.exerciseId}-${r.kind}-${r.dateISO}-${r.startedAt ?? 0}`}
-                title={r.exerciseName}
-                sub={`${RECORD_LABEL[r.kind]} · ${tinyDateWithYear(r.dateISO, today)}`}
-                value={recordValueText(r, r.info)}
+                key={r.key}
+                title={r.hits[0].exerciseName}
+                sub={`${r.hits.map((h) => RECORD_LABEL[h.kind]).join(', ')} · ${tinyDateWithYear(r.dateISO, today)}`}
+                value={recordRowValue(r.hits, r.hits[0].info)}
                 onPress={() => openExercise(r.exerciseId)}
               />
             ))}

@@ -53,10 +53,10 @@ describe('R-517: the gym name is bigger and bold, with "Your gym" small under it
     expect(header).toMatch(/numberOfLines=\{2\}/);
   });
 
-  it('the tagline is its own line under the name (phone tests wait for "Pay at the desk")', () => {
+  it('the tagline is its own line under the name ("Pay at the desk" on the Shop, "Your gym" on My gym and Ranking)', () => {
     expect(header).toMatch(/<Text style=\{\{ fontFamily: type\.bodyMedium, fontSize: type\.size\.sub, color: color\.inkSecondary \}\}>\{tagline\}<\/Text>/);
     expect(shop).toMatch(/<GymHeaderMark tagline=\{tagline\} \/>/);
-    expect(shop).toMatch(/const tagline = shopOn \? 'Pay at the desk' : 'Your gym';/);
+    expect(shop).toContain("const tagline = section === 'shop' ? 'Pay at the desk' : 'Your gym';"); // R-1345: only over the Shop
   });
 
   it('TalkBack still says "Your gym: <name>" (what the phone tests look for on every tab)', () => {

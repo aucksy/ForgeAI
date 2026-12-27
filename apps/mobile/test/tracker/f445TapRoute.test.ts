@@ -17,7 +17,7 @@ vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState
 // The gym store as the phone reads it back: `hydrated` false = a cold start before the saved link is read.
 vi.mock('@/shop/gymStore', () => ({
   useGymShop: {
-    getState: () => ({ link: h.link }),
+    getState: () => ({ link: h.link }), subscribe: () => () => undefined,
     persist: {
       hasHydrated: () => h.hydrated,
       onFinishHydration: (fn: () => void) => {

@@ -8,8 +8,8 @@
  *    lists something (category chips, a 2-column grid, the bag top right). The bell (gym messages)
  *    stays top right. The last good product list is kept, so the tab opens at once and reads offline.
  *    Leaving the gym lives in Settings → Your gym only (A4).
- *  - R-225 (30 Oct 2026): the joined page has its own tabs: Shop (first and opened first when the gym's
- *    shop is on: My orders and the products), My gym (the rest above), Leaderboard.
+ *  - R-225 (30 Oct 2026): the joined page has its own tabs. F435 (R-1345): My gym (opened first: the rest
+ *    above), then Shop when the gym's shop is on (My orders and the products), then Ranking.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
 import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
-import { useGymSectionRequest } from './gymSectionRequest';
+import { requestGymSection, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
 import { GymHeaderMark } from './GymHeaderMark';
@@ -216,14 +216,14 @@ function GymShop({ link }: { link: GymLink }) {
   const orderCount = useGymShop((s) => s.orders.length);
   const unread = useGymInbox((s) => unreadCount(inboxFor(s, link.memberId)));
   const [filter, setFilter] = useState<Filter>('all');
-  // R-225: Shop (first when on) · My gym · Leaderboard. The member's pick holds while the tab is open.
+  // F435 (R-1345): My gym · Shop (when on) · Ranking. The member's pick holds while the app is open: it is the newest
+  // request (gymSectionRequest.ts), so a page that mounts again (dark mode, a new look) shows it.
   const [picked, setPicked] = useState<GymSection | null>(null);
   const section = gymSectionShown(picked, shopOn);
-  // A reminder tap or a What's new button asked for one part (also when the tab is already open).
+  // Her pick, a reminder tap or a What's new button asked for one part (also when the tab is already open).
   const asked = useGymSectionRequest((s) => s.n);
   useEffect(() => {
-    const want = useGymSectionRequest.getState().want;
-    if (want) setPicked(want);
+    setPicked(useGymSectionRequest.getState().want);
   }, [asked]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
@@ -308,7 +308,8 @@ function GymShop({ link }: { link: GymLink }) {
   const look = useGymTheme((s) => s.look);
   const branded = look?.gymId === link.gymId && isBranded(look.brand);
   // UAT A-03 (30 Oct 2026): "shop" was said three times on one screen (this line, the tab, a heading).
-  const tagline = shopOn ? 'Pay at the desk' : 'Your gym';
+  // R-1345: "Pay at the desk" is about the shop, so it stands only there (a plan can be paid by UPI on My gym).
+  const tagline = section === 'shop' ? 'Pay at the desk' : 'Your gym';
 
   return (
     <Screen
@@ -358,7 +359,25 @@ function GymShop({ link }: { link: GymLink }) {
         ) : null}
         {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
 
-        <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
+        <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={requestGymSection} />
+        {/* A1: once, for a member whose tab used to say "Shop": where the shop is now (R-1345: on My gym, the part she sees first). */}
+        {section === 'gym' && shopOn && shopHint ? (
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
+            <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{HINT_TEXT.shopInGym}</Text>
+            <Pressable
+              onPress={() => {
+                setShopHint(false);
+                dismissHint('shopInGym').catch((e: unknown) => console.warn('[gym] could not save the hint', e));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Got it. Hide this note"
+              style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+              testID="shop-screen-got-it-hide-this-note"
+            >
+              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Got it</Text>
+            </Pressable>
+          </Card>
+        ) : null}
         {section === 'gym' ? (
           // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
           // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
@@ -424,23 +443,6 @@ function GymShop({ link }: { link: GymLink }) {
             {shopOn ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
             {shopOn ? (
               <>
-                {shopHint ? (
-                  <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
-                    <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{HINT_TEXT.shopInGym}</Text>
-                    <Pressable
-                      onPress={() => {
-                        setShopHint(false);
-                        dismissHint('shopInGym').catch((e: unknown) => console.warn('[gym] could not save the hint', e));
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel="Got it. Hide this note"
-                      style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
-                      testID="shop-screen-got-it-hide-this-note"
-                    >
-                      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Got it</Text>
-                    </Pressable>
-                  </Card>
-                ) : null}
                 <ProductGrid products={products} filter={filter} onFilter={setFilter} onOpen={(id) => router.push({ pathname: '/shop/[id]', params: { id } })} emptyText="Your gym has nothing in its shop yet." />
               </>
             ) : null}

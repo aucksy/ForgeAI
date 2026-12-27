@@ -69,6 +69,10 @@ describe('on the Workout tab', () => {
     expect(pickNotice({ planEnds: true }, TODAY, TODAY)).toBe('planEnds');
     expect(pickNotice({ backup: true }, TODAY, TODAY)).toBeNull();
   });
+  it('R-1345: a tap asks for "My gym", where her plan is, also when she picked Shop before', () => {
+    const card = readFileSync(join(__dirname, '..', '..', 'src', 'shop', 'PlanEndsCard.tsx'), 'utf8');
+    expect(card).toMatch(/requestGymSection\('gym'\);\s+router\.push\('\/shop'\);/);
+  });
   it('the tab draws it in the notice slot', () => {
     const tab = readFileSync(join(__dirname, '..', '..', 'src', 'app', '(tabs)', 'workout.tsx'), 'utf8');
     expect(tab).toMatch(/<PlanEndsCard hidden=\{notice !== 'planEnds'\} onWant=\{want\('planEnds'\)\} \/>/);

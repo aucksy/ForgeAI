@@ -229,6 +229,15 @@ describe('F199 Profile holds what the Progress tab held', () => {
     expect(profile).toMatch(/reportRows\(months, today\)/);
     expect(profile).toMatch(/pathname: '\/report\/\[period\]'/);
   });
+  it('R-1345: the number Records at the top opens the list, and only that number', () => {
+    expect(profile.match(/<Stat label="[^"]*"[^\n]*onPress=/g)).toHaveLength(1);
+    expect(profile).toContain(`<Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} />`);
+    const stat = profile.slice(profile.indexOf('function Stat('), profile.indexOf('function MonthHeading('));
+    expect(stat).toContain('accessibilityRole="button"');
+    expect(stat).toContain('accessibilityHint="Opens the list of your records"');
+    expect(stat).toContain('testID="profile-records"');
+    expect(stat).toContain('minHeight: 48');
+  });
   it('the Today line shows only for a chip with a mode', () => {
     expect(profile).toMatch(/const todayMode = todayModeFor\(metric\)/);
     expect(profile).toMatch(/\{goal && todayMode \? <TodayGoalLine/);

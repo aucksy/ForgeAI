@@ -9,7 +9,7 @@
  * member closes it, 'done' never shows it.
  *
  *  - progressTab: on Profile, "Your charts are now in the Progress tab." (retired by F199: no longer shown)
- *  - shopInGym:   on the Gym tab above its shop, for a member whose tab used to say "Shop".
+ *  - shopInGym:   on the Gym tab, on My gym, for a member whose tab used to say "Shop".
  *  - progressInProfile (F199, owner R-403, 8 Nov 2026): on Profile, above the chart, for a member who had
  *    the Progress tab: "Progress is now on your Profile, below the chart."
  */
@@ -20,7 +20,7 @@ export type LayoutHint = 'progressTab' | 'shopInGym' | 'progressInProfile';
 
 export const HINT_TEXT: Readonly<Record<LayoutHint, string>> = {
   progressTab: 'Your charts are now in the Progress tab.',
-  shopInGym: 'Your gym’s shop is now inside the Gym tab.',
+  shopInGym: 'Your gym’s shop is now in the Gym tab, under “Shop”.',
   progressInProfile: 'Progress is now on your Profile, below the chart.',
 };
 

@@ -156,6 +156,17 @@ describe('A5: the one-time "it moved" hints', () => {
   });
 });
 
+describe('R-1345: the one-time note about the shop stands on My gym', () => {
+  it('says where the shop is, right under the row of parts, one time', () => {
+    expect(HINT_TEXT.shopInGym).toBe('Your gym’s shop is now in the Gym tab, under “Shop”.');
+    const shop = readFileSync(join(__dirname, '..', '..', 'src', 'shop', 'ShopScreen.tsx'), 'utf8');
+    expect(shop.split('HINT_TEXT.shopInGym')).toHaveLength(2);
+    expect(shop).toContain("{section === 'gym' && shopOn && shopHint ? (");
+    expect(shop.indexOf('HINT_TEXT.shopInGym')).toBeGreaterThan(shop.indexOf('<SegmentedTabs'));
+    expect(shop.indexOf('HINT_TEXT.shopInGym')).toBeLessThan(shop.indexOf('<GymReadyGate'));
+  });
+});
+
 describe('A12: one notice at a time above Up next, one extra line inside it', () => {
   const today = '2026-10-26';
   it('the order: the link just tapped, What’s new, the backup reminder (R-336: a new version is the orange line, not a notice)', () => {

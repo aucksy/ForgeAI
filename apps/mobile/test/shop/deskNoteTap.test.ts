@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ demo: false }) } }));
 vi.mock('@/shop/gymStore', () => ({
   useGymShop: {
-    getState: () => ({ link: { gymName: 'Crispy Curves' } }),
+    getState: () => ({ link: { gymName: 'Crispy Curves' } }), subscribe: () => () => undefined,
     persist: { hasHydrated: () => true, onFinishHydration: () => () => undefined },
   },
 }));

@@ -21,7 +21,8 @@ import { cancelOrderTap } from './orderTap';
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { displayName, itemsText, orderTimeText, rupees } from './money';
-import { QuietLine, leave } from './ShopParts';
+import { QuietLine } from './ShopParts';
+import { browseShop, leaveShopPage } from './shopPart';
 import { apiPayCheck, apiPayMine } from './memberPayApi';
 import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type MemberPayRequest, type PayKnown } from './memberPay';
 import { OrderPay } from './PayPanel';
@@ -177,7 +178,7 @@ function GymOrders() {
     });
 
   return (
-    <Screen title="My orders" onBack={() => leave(router, '/shop')} scroll={false} noPad>
+    <Screen title="My orders" onBack={() => leaveShopPage(router)} scroll={false} noPad>
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -197,7 +198,7 @@ function GymOrders() {
         {orders.length === 0 ? (
           <View>
             <EmptyState icon="list" title="No orders yet" body="Orders you place in your gym's shop show here." />
-            <GhostButton label="Browse the shop" onPress={() => leave(router, '/shop')} />
+            <GhostButton label="Browse the shop" onPress={() => browseShop(router)} />
           </View>
         ) : (
           orders.map((o) => {

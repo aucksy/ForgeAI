@@ -11,7 +11,7 @@
  *    ("+1.2 kg in 30 days"), coloured by the member's goal.
  */
 import { tinyDate } from '@/lib/date';
-import { shownDiff, trimNum } from '@/lib/format';
+import { fmtInt, shownDiff, trimNum } from '@/lib/format';
 import { kgToShown, weightUnitOf } from '@/lib/units';
 import type { Goal, UnitSystem } from '@/types/models';
 
@@ -29,14 +29,24 @@ export function liftsBeatingBest(events: readonly { exerciseId: string; dateISO:
 }
 
 /**
- * D-05 slice 2 (R-792, 9 Dec 2026): THE records count. A number labelled "Records" counts records, one per
- * row of the member's Records list: Profile's header, the Charts card ("87 in all"), the Records page
- * ("87 records"), each workout card and each workout's page. So the workout cards add up to the header, and
- * the header is the number of rows the member finds. A sentence about lifts still counts lifts
+ * D-05 slice 2 (R-792, 9 Dec 2026): THE records count. A number labelled "Records" counts records, one for
+ * each label in the member's Records list, not one for each row (R-1345: one row is one set, and a set can earn more
+ * than one record): Profile's header, Charts and the Records page ("87 records from 12 exercises"), each workout card
+ * and each workout's page. So the workout cards add up to the header, and the header is the number of labels in the list. A sentence about lifts still counts lifts
  * (`liftsBeatingBest`, D10: "4 lifts beat their best this week"). PURE.
  */
 export function recordsTotal(events: readonly unknown[]): number {
   return events.length;
+}
+
+/**
+ * R-1345: "711 records from 32 exercises", on Charts and on the Records page. The records are `recordsTotal`: one for
+ * each label in the list, not one for each row. "Exercises", because runs and holds count too. PURE.
+ */
+export function recordsFromExercisesText(events: readonly { exerciseId: string; dateISO: string }[]): string {
+  const records = recordsTotal(events);
+  const exercises = liftsBeatingBest(events);
+  return `${fmtInt(records)} ${records === 1 ? 'record' : 'records'} from ${fmtInt(exercises)} ${exercises === 1 ? 'exercise' : 'exercises'}`;
 }
 
 /** The same count for each workout (sessionId -> records), from ONE read of every record. PURE. */

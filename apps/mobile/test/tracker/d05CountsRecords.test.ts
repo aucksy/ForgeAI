@@ -3,7 +3,7 @@
  *
  *  - Slice 2, records: Profile's header said "Records 40" (lifts that beat their best, added workout by workout),
  *    the Records page said "87 records" and Charts said "87 in all". Every number labelled "Records" now counts
- *    records, one per row of the Records list (`recordsTotal`, `recordsByWorkout`): Profile, Charts, the Records
+ *    records, one per label in the Records list (`recordsTotal`, `recordsByWorkout`; R-1345: one row is one set): Profile, Charts, the Records
  *    page, each workout card and each workout's page, so the cards add up to the header.
  *  - Slice 3, "the last 3 months": Profile's chart counts whole Monday weeks (owner rule R-500/C2-2), so it covers
  *    91 to 97 days, while Statistics' "Last 3 months" is exactly 91 days. The Profile line now names the day it
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { recordsByWorkout, recordsTotal } from '@/tracker/engine/headline';
+import { recordsByWorkout, recordsFromExercisesText, recordsTotal } from '@/tracker/engine/headline';
 import { chartBars, chartTotalCaptionText, type ChartSession } from '@/tracker/engine/historyChart';
 import { detailStats } from '@/tracker/services/workoutDetail';
 
@@ -35,14 +35,29 @@ describe('slice 2: one records total on Profile, Charts and the Records page', (
     expect(recordsTotal([])).toBe(0);
   });
 
-  it('Profile header, Charts "N in all" and the Records page all read recordsTotal', () => {
+  it('R-1345: Charts and the Records page say the total and its exercises in one way', () => {
+    const many = (records: number, exercises: number) => Array.from({ length: records }, (_, i) => ({ exerciseId: `e${i % exercises}`, dateISO: '2026-12-01' }));
+    expect(recordsFromExercisesText(many(711, 32))).toBe('711 records from 32 exercises');
+    expect(recordsFromExercisesText(many(1, 1))).toBe('1 record from 1 exercise');
+    expect(recordsFromExercisesText(many(3, 1))).toBe('3 records from 1 exercise');
+    expect(recordsFromExercisesText(many(1204, 48))).toBe('1,204 records from 48 exercises');
+  });
+
+  it('R-1345: Charts shows the newest set of 3 different exercises', () => {
+    const stats = read('src/app/stats.tsx');
+    expect(stats).toContain('previewRows(recordSetRows(d.events), RECENT_RECORDS)');
+    expect(stats).not.toContain('d.events.slice(0, RECENT_RECORDS)');
+  });
+
+  it('Profile header, Charts and the Records page all read recordsTotal', () => {
     expect(read('src/tracker/services/profileService.ts')).toMatch(/records: recordsTotal\(events\)/);
     const stats = read('src/app/stats.tsx');
-    expect(stats).toMatch(/fmtInt\(recordsTotal\(d\.events\)\)\} in all/);
+    expect(stats).toMatch(/recordsFromExercisesText\(d\.events\)/);
+    expect(stats).not.toMatch(/in all`/);
     expect(stats).not.toMatch(/fmtInt\(d\.events\.length\)/);
     const records = read('src/app/records.tsx');
-    expect(records).toMatch(/recordsTotal\(rows\)/);
-    expect(records).toMatch(/\$\{shown\} \$\{shown === 1 \? 'record' : 'records'\}/);
+    expect(records).toMatch(/\$\{recordsFromExercisesText\(rows\)\}\$\{span\}, newest first/);
+    expect(records).toMatch(/See all \$\{fmtInt\(recordsTotal\(all\)\)\} records/);
     expect(records).not.toMatch(/\$\{rows\.length\} \$\{rows\.length === 1/);
   });
 

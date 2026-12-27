@@ -1,0 +1,130 @@
+{
+  "id": "R-1345",
+  "title": "The Gym tab opens on My gym, and the records explain themselves",
+  "lane": "standard",
+  "family": "WISH: the parts and numbers of the app say what they are",
+  "findings": [
+    "openspec/changes/membership-first-and-clear-records",
+    "F435",
+    "F363",
+    "F364"
+  ],
+  "approved_by": "\"If most of the data issues and privacy issues and security issues, the serious ones are done, let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (24 Dec 2026, 20:09 IST)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gymTab.ts",
+    "apps/mobile/src/shop/gymSectionRequest.ts",
+    "apps/mobile/src/shop/shopPart.ts",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/shop/BagScreen.tsx",
+    "apps/mobile/src/shop/OrdersScreen.tsx",
+    "apps/mobile/src/shop/ProductScreen.tsx",
+    "apps/mobile/src/shop/PlanEndsCard.tsx",
+    "apps/mobile/src/lib/layoutHints.ts",
+    "apps/mobile/src/tracker/engine/recordSets.ts",
+    "apps/mobile/src/tracker/engine/headline.ts",
+    "apps/mobile/src/tracker/services/recordText.ts",
+    "apps/mobile/src/tracker/services/workoutDetail.ts",
+    "apps/mobile/src/app/records.tsx",
+    "apps/mobile/src/app/stats.tsx",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/verify-gym.tsx",
+    "apps/mobile/test/shop/gymSections.test.ts",
+    "apps/mobile/test/shop/r517GymHeader.test.ts",
+    "apps/mobile/test/shop/planEnds.test.ts",
+    "apps/mobile/test/shop/deskAskFront.test.ts",
+    "apps/mobile/test/shop/deskNoteTap.test.ts",
+    "apps/mobile/test/lib/releaseA.test.ts",
+    "apps/mobile/test/tracker/r1345RecordSets.test.ts",
+    "apps/mobile/test/tracker/d05CountsRecords.test.ts",
+    "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
+    "apps/mobile/test/tracker/f445TapRoute.test.ts",
+    "apps/mobile/qa/xj-sub-my-orders.yaml",
+    "apps/mobile/qa/xj-sub-order.yaml",
+    "apps/mobile/qa/xc-sub-to-bag.yaml",
+    "apps/mobile/qa/xc-2c-orders-closed.yaml",
+    "apps/mobile/qa/brand-theme.yaml",
+    "apps/mobile/qa/invite-a.yaml",
+    "apps/mobile/qa/invite-b.yaml",
+    "apps/mobile/qa/redesign-r.yaml",
+    "apps/mobile/qa/xj-1-join-order.yaml",
+    "apps/mobile/qa/phase3-d.yaml",
+    "apps/mobile/qa/uat-gym-tab-join.yaml",
+    "apps/mobile/qa/ios-gym-tab-join.yaml",
+    "apps/mobile/qa/uat-1a-more.yaml",
+    "apps/mobile/qa/uat-1a-signup.yaml",
+    "apps/mobile/qa/uat-rel-14-pass-member.yaml",
+    "apps/mobile/qa/uat-rel-8-gym-plan.yaml",
+    "apps/mobile/qa/uat-rel-r782-i-results.yaml",
+    "apps/mobile/qa/uat-rel-r878-d-checkin.yaml",
+    "apps/mobile/qa/uat-rel-r917-controls.yaml",
+    "apps/mobile/qa/uat-rel-r917-found.yaml",
+    "apps/mobile/qa/uat-rel-r1345-gym-tab.yaml",
+    "apps/mobile/qa/uat-rel-r1345-records.yaml",
+    "apps/mobile/qa/ios-r1345.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/ios.yml",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/nightly.py",
+    "deploy/panel/helpArticles.js",
+    "PROGRESS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-phone-300.json",
+    "docs/system-map/journeys/F-phone-107.json",
+    "docs/system-map/journeys/F-phone-1728.json",
+    "openspec/changes/membership-first-and-clear-records"
+  ],
+  "screens": [
+    "Gym tab",
+    "Records",
+    "Charts",
+    "Profile"
+  ],
+  "neighbour_screens": [
+    "Bag",
+    "My orders",
+    "Product",
+    "Workout tab"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design (Gate line in the proposal)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md of the change, 27 Dec 2026: 12 finds, all repaired in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "27 Dec 2026: gymSections 8 cases, r517GymHeader 1, planEnds 1, releaseA 1, d05CountsRecords 3, f199ProgressInProfile 1 and the new r1345RecordSets were red on the old code, all green on the new"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "App code built 27 Dec 2026 on build/share-gym; the phone flows and the system map are still open"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

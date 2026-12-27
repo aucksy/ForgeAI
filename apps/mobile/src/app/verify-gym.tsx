@@ -59,7 +59,7 @@ export default function VerifyGymScreen() {
     const next = gone ? '/workout' : link ? afterJoinPath(link.joinCode, params.then) : '/shop';
     const fromGym = (Array.isArray(params.from) ? params.from[0] : params.from) === 'gym';
     const to = found && fromGym && next === '/workout' ? '/shop' : next;
-    // Found on the Gym tab: "My gym" with the plan, not the Shop a gym with products opens on.
+    // Found on the Gym tab: "My gym" with the plan, also when Shop was picked before.
     if (found && to === '/shop') requestGymSection('gym');
     router.replace(to as never);
     if (found && to === '/workout') showVerifiedNote(link?.gymName ?? '');

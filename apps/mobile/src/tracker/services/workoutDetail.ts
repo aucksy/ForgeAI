@@ -66,7 +66,8 @@ export function detailStats(
   out.push({ label: 'Sets', value: fmtInt(data.workingSetCount) });
   // Fresh-eyes review (5 Nov 2026): "Records 15" here against "Records 11" on Profile. D-05 slice 2 (R-792,
   // 9 Dec 2026): every "Records" number counts records (`recordsTotal`), here, on the feed card, Profile,
-  // Charts and the Records page, so this workout's number is its rows in the Records list.
+  // Charts and the Records page, so this workout's number is its labels in the Records list
+  // (R-1345: one set stands there one time, with a label for each record).
   const records = recordsTotal(data.records ?? []);
   if (records > 0) out.push({ label: 'Records', value: fmtInt(records) });
   return out;

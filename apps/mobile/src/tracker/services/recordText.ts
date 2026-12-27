@@ -119,6 +119,33 @@ export function recordDetailText(hit: RecordHit, ctx: RecordTextContext): string
   }
 }
 
+// ------------------------------------------------ R-1345: one row is one set, with a label for each record it earned
+
+/**
+ * The big text of a row: one record, its own number, as always. More records of one set: the set itself
+ * ("35 kg × 14"); a run or a hold has no reps, so it says its first record's number.
+ */
+export function recordRowValue(hits: readonly RecordHit[], ctx: RecordTextContext): string {
+  const first = hits[0];
+  const byTimeOrDistance = ctx.logType === 'time' || ctx.logType === 'distance' || ctx.logType === 'time_distance';
+  if (hits.length > 1 && first.set && first.set.reps > 0 && !byTimeOrDistance) return recordValueText({ ...first, kind: 'best_set' }, ctx);
+  return recordValueText(first, ctx);
+}
+
+/**
+ * The grey text next to one label, or null. `alone`: it is the row's only record, so the big text says its number.
+ * With more labels the big text is the set, so each label says its own number here and none gets lost.
+ */
+export function recordPartText(hit: RecordHit, ctx: RecordTextContext, alone: boolean): string | null {
+  return alone || hit.kind === 'rep_record' || hit.kind === 'best_set' ? recordDetailText(hit, ctx) : recordValueText(hit, ctx);
+}
+
+/** The row for a screen reader: "Cable Crunch, 35 kg × 14, 9 Dec 2026. Rep record, more weight for these reps. Best set, ..." */
+export function recordRowSpoken(name: string, date: string, hits: readonly RecordHit[], ctx: RecordTextContext): string {
+  const parts = hits.map((h) => [RECORD_LABEL[h.kind], recordPartText(h, ctx, hits.length === 1)].filter(Boolean).join(', '));
+  return `${[`${name}, ${recordRowValue(hits, ctx)}, ${date}`, ...parts].join('. ')}.`;
+}
+
 /** The pop-up line: "Best set · 85 kg × 8". */
 export function recordToastLabel(hit: RecordHit, ctx: RecordTextContext): string {
   return `${RECORD_LABEL[hit.kind]} · ${recordValueText(hit, ctx)}`;
