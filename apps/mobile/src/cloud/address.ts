@@ -44,6 +44,10 @@ type Fetch = typeof fetch;
 export const STAMP = 'X-Forge-Proxy';
 /** A request through our address cancelled after this long counts as "our address hangs". */
 export const HANG_MS = 10_000;
+/** The sign-in request ends after this long: on a very weak signal it had no end, and no second try could start. */
+export const SIGN_IN_LIMIT_MS = 30_000;
+/** Saving Apple's name to the account, in the middle of a sign-in. */
+export const NAME_LIMIT_MS = 10_000;
 /** The harmless test call that proves a newer address of ours works (no key, changes nothing). */
 export const PROBE_PATH = '/auth/v1/health';
 
@@ -123,6 +127,26 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
     console.warn(`[ForgeErr] our server address ${p} failed (${why}); ${next} for 10 minutes`, e ?? '');
   };
 
+  /**
+   * A sign-in answered "too many" (429) was not done, so it may be asked one time more, at Supabase's own address.
+   * No answer there in HANG_MS (some networks shut that address): the first answer stands. Never throws.
+   */
+  const secondSignIn = async (target: string, init: RequestInit | undefined, answer: Response): Promise<Response> => {
+    const stop = new AbortController();
+    const end = (): void => stop.abort();
+    const timer = setTimeout(end, HANG_MS);
+    init?.signal?.addEventListener('abort', end);
+    try {
+      // The clock and the caller's own end stay on after the headers: the text of the answer can still hang.
+      return await call(target, { ...init, signal: stop.signal });
+    } catch (e) {
+      clearTimeout(timer);
+      init?.signal?.removeEventListener('abort', end);
+      console.warn('[ForgeErr] the second try of a sign-in got no answer; the first answer stands', e);
+      return answer;
+    }
+  };
+
   /** One harmless call through a newer address; it is used once the gym server answers through it. */
   const probe = (p: string): void => {
     if (probing.has(p)) return;
@@ -171,10 +195,38 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
     try {
       const res = await call(target, init);
       if (proxyFailed(res)) fail(active, `answer ${res.status} without the gym server's stamp`);
+      else if (res.status === 429 && url.startsWith('/auth/v1/', first.length)) return await secondSignIn(direct + url.slice(first.length), init, res);
       return res;
     } catch (e) {
       const aborted = !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';
       if (!aborted || now() - started >= HANG_MS) fail(active, aborted ? 'no answer in 10 s' : 'no answer', e);
+      throw e;
+    }
+  }) as unknown as Fetch;
+}
+
+/** How long a request of a sign-in may take (ms); null = no sign-in request, passed on as it is. */
+function signInLimit(url: string, method: string | undefined): number | null {
+  if (url.includes('/auth/v1/token?grant_type=id_token') || url.includes('/auth/v1/verify')) return SIGN_IN_LIMIT_MS;
+  // Apple's name goes to the account before the sign-in is done (appleSignIn.ts): it is nice to have, so it ends sooner.
+  return method === 'PUT' && url.includes('/auth/v1/user') ? NAME_LIMIT_MS : null;
+}
+
+/**
+ * The requests of a sign-in end after their limit (signInLimit); every other request is passed on as it is. The clock
+ * goes on after the headers came: the phone's fetch hands back the answer before its text is in.
+ */
+export function endsSignIn(base: Fetch): Fetch {
+  const call = base as unknown as (input: unknown, init?: RequestInit) => Promise<Response>;
+  return (async (input: unknown, init?: RequestInit) => {
+    const limit = init?.signal ? null : signInLimit(urlOf(input), init?.method);
+    if (limit === null) return call(input, init);
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), limit);
+    try {
+      return await call(input, { ...init, signal: stop.signal });
+    } catch (e) {
+      clearTimeout(timer);
       throw e;
     }
   }) as unknown as Fetch;

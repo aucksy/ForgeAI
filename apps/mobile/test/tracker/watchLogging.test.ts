@@ -121,7 +121,7 @@ describe('the phone ticks the watch\'s numbers', () => {
   });
 
   it('review fix: reps only from the watch and no weight anywhere is never saved as 0 kg', () => {
-    const repsOnly = { ...req, log: { w: null, r: 9, rpe: null, unit: 'kg' as const } };
+    const repsOnly = { ...req, values: 'none', log: { w: null, r: 9, rpe: null, unit: 'kg' as const } };
     const d = decideRestDone(repsOnly, w([set('a1')]), hints({ a1: null }), START + 1_000);
     expect(d).toMatchObject({ do: 'open', missing: 'weight' });
     const q = decideQueuedTick(
@@ -242,5 +242,56 @@ describe('R-1179: a weight that he did not change on the watch', () => {
     expect(two?.mainSets.length).toBe(2);
     expect(two?.ramp).toBe(false);
     expect(workout(fromPhone, fromWatch, fromPhone, fromWatch)?.mainSets.length).toBe(4);
+  });
+
+  /**
+   * R-1274 (openspec watch-small-faults-3, V14): the plan says no help or no added weight, so the watch shows an empty
+   * weight box and sends no weight. The hint of now is still the 5 kg of the workout before.
+   */
+  describe('R-1274: a box that was empty on the watch', () => {
+    const assisted = (o: Partial<DraftSet> = {}): DraftExercise => bench(o, { name: 'Assisted Pull-up', logType: 'assisted' });
+    const weighted = bench({}, { name: 'Weighted Pull-up', logType: 'weighted' });
+    const noWeight = log(null, 'kg');
+    const none = hintSignature(kilos(0));
+    const step = (e: DraftExercise, values: string | null) =>
+      decideRestDone({ workout: START, exKey: 'a', setKey: 'a1', endsAt: 0, at: AT, open: false, label: null, values, log: noWeight }, live(e), hints({ a1: kilos(5) }), AT);
+
+    it('an assisted exercise is saved with no help', () => {
+      expect(box(assisted(), kilos(0), 'metric')).toBeNull();
+      expect(saved(assisted(), kilos(5), noWeight, none)).toBe(0);
+    });
+
+    it('a weighted exercise is saved with no added weight', () => {
+      expect(box(weighted, kilos(0), 'metric')).toBeNull();
+      expect(saved(weighted, kilos(5), noWeight, none)).toBe(0);
+    });
+
+    it('a card with no hint at all is an empty box too', () => {
+      expect(step(assisted(), 'none')).toMatchObject({ do: 'tick', fill: null });
+    });
+
+    it('an open row carries no hint (`values` null): its empty box of help stays empty too', () => {
+      expect(step(assisted(), null)).toMatchObject({ do: 'tick', fill: null });
+      expect(step(weighted, null)).toMatchObject({ do: 'tick', fill: null });
+    });
+
+    it('still works: a normal exercise on a card that said nothing about its numbers takes the hint of now', () => {
+      expect(saved(bench(), kilos(5), noWeight, null)).toBe(5);
+    });
+
+    it('still works: a weight typed on the row of the phone wins', () => {
+      const d = step(assisted({ weightKg: 7 }), none);
+      expect(d.do).toBe('tick');
+      expect(tickValues('assisted', set('a1', { weightKg: 7 }), d.do === 'tick' ? d.fill : null)).toMatchObject({ ok: true, weightKg: 7, reps: 8 });
+    });
+
+    it('still works: a normal exercise with no weight anywhere opens the row and never saves 0 kg', () => {
+      expect(saved(bench(), null, noWeight, 'none')).toBe('open');
+    });
+
+    it('still works: the same Done 20 minutes later, and from the queue, is saved with no help', () => {
+      expect(saved(assisted(), kilos(5), noWeight, none, 20 * 60_000)).toBe(0);
+      expect(savedFromQueue(assisted(), kilos(0), noWeight)).toBe(0);
+    });
   });
 });

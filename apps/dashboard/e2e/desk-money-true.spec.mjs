@@ -141,6 +141,7 @@ async function leaveSale(sale) {
     await see(sale.getByTestId(`r978-step-body-${step}`));
   }
   await sale.getByTestId('sell-cancel').click();
+  await sale.getByTestId('form-close-yes').click(); // R-1314: words were typed
   await expect(sale).toBeHidden();
 }
 
@@ -246,13 +247,14 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       const sale = await openSale(page);
       await sale.getByLabel('Received now').fill('1500');
       await expect(sale.getByTestId('sale-this-plan')).toHaveText('This plan is paid in full');
-      await expect(sale.getByTestId('sale-other-due')).toContainText('Still due on their other plans');
+      await expect(sale.getByTestId('sale-other-due')).toHaveText('Still due on Quarterly₹1,000'); // R-1203: the one old plan by its name
       await expect(sale.getByTestId('sale-other-due')).toContainText('₹1,000');
       await expect(sale.getByTestId('sale-other-booked')).toContainText('Booked, not started');
       await expect(sale.getByTestId('sale-other-booked')).toContainText('₹1,500');
       await see(sale.getByTestId('sale-other-booked'));
       await pic('9-renew-dev', false);
       await sellTo(sale, 'check');
+      await expect(sale.getByTestId('r978-check-other-due')).toContainText('Still due on Quarterly');
       await expect(sale.getByTestId('r978-check-other-due')).toContainText('₹1,000');
       await expect(sale.getByTestId('r978-check-other-booked')).toContainText('₹1,500');
       await pic('10-renew-dev-check', false);
@@ -265,7 +267,8 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       await sale.getByLabel('Received now').fill('500');
       await expect(sale.getByTestId('sale-this-plan')).toContainText('Still due on this plan');
       await expect(sale.getByTestId('sale-this-plan')).toContainText('₹1,000');
-      await expect(sale.getByTestId('sale-other-due')).toContainText('₹1,000');
+      // R-1203: her old plan has the name of the new one, so its first day stands with it.
+      await expect(sale.getByTestId('sale-other-due')).toHaveText('Still due on Monthly (from 1 Dec 2026)₹1,000');
       await see(sale.getByTestId('sale-other-due'));
       await pic('11-renew-meena-part', false);
       await sale.getByLabel('Received now').fill('1500');
@@ -418,9 +421,11 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     // Not sure: the app list cannot be read. The desk is not stopped, and the words say "If".
     server.offline.add('owner_app_members');
     collect = await openCollect(page);
+    // R-1314: an amount that was typed and went to the app is not "lost": the form closes with no question (leaveCollect).
+    await collect.getByLabel('Amount received').fill('800');
     await collect.getByTestId('send-to-app').click();
     await expect(collect.getByTestId('send-to-app-sent')).toHaveText('Sent. If Dev has the MettleUp app, they see it under My membership. Tap Save payment when the money shows.', { timeout: 15_000 });
-    expect(asked.map((b) => b.memberId)).toEqual(['dev']);
+    expect(asked.map((b) => [b.memberId, b.amountP])).toEqual([['dev', 80_000]]);
     await shot(page, `${size.name}-21-send-to-app-not-sure`, false);
     await leaveCollect(collect);
     server.offline.delete('owner_app_members');
@@ -455,7 +460,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     const sale = await openSale(page);
     await sale.getByTestId('sale-full').click();
     await expect(sale.getByTestId('sale-this-plan')).toHaveText('Is plan ka poora pay ho gaya');
-    await expect(sale.getByTestId('sale-other-due')).toContainText('Unke doosre plans par abhi baaki');
+    await expect(sale.getByTestId('sale-other-due')).toContainText('Quarterly par abhi baaki');
     await expect(sale.getByTestId('sale-other-booked')).toContainText('Book hua, shuru nahi hua');
     await see(sale.getByTestId('sale-other-booked'));
     await shot(page, `${size.name}-25-hinglish-renew`, false);

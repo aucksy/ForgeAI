@@ -229,7 +229,7 @@ test('J15 collections for a date range, by who took the money; the Excel file ad
   const col = (name) => head.indexOf(name);
   expect(head).toEqual([
     'Receipt no', 'Date', 'Member', 'Mobile', 'Membership', 'Method', 'Reference',
-    'Amount (INR)', 'Cancelled amount (INR)', 'Status', 'Taken by',
+    'Amount (INR)', 'Cancelled amount (INR)', 'Imported amount (INR)', 'Status', 'Taken by',
   ]);
   expect(rows).toHaveLength(4);
   const amount = rows.reduce((t, r) => t + Number(r[col('Amount (INR)')]), 0);

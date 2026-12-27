@@ -23,13 +23,14 @@
 import { countOf } from './plural';
 import type { Gender, Member, MemberDraft } from '../types';
 import { csvDocument } from './csv';
-import { addDays, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
+import { addDays, dateISOFromEpoch, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
 import { DuplicatePhoneError, EARLIEST_DATE, PartialSaveError } from '../data/adapter';
 import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
-import { termFromRow, type ImportTerm } from './importTerms';
+import { IMPORTED_PLAN_NAME, similarPlanName, termFromRow, type ImportTerm, type PriceOnlyAnswer } from './importTerms';
 import { ID_REMOVED, scrubIds } from './importIds';
+import { isUnder18 } from './guardian';
 
 // ---------------------------------------------------------------- fields
 
@@ -457,10 +458,13 @@ const NOT_MONEY_HEADER = / (id|no|nos|sr|s no|sno|serial|code|roll|receipt|invoi
 /**
  * A fees cell as paise (admin audit C7-5, 16 Oct 2026): "Rs. 1,500/-", "Rs 1500", "INR 1500",
  * "₹1,500", "1500 (paid)", "1500/- only", "1.5k", "1.2 lakh". Null when it is not an amount. PURE.
+ * R-1201: "1499,50" has a decimal comma (₹1,499.50); a comma that groups ("150,000", "1,00,000") goes, as before.
  */
 export function parseImportMoney(raw: string): number | null {
   let t = raw.normalize('NFKC').toLowerCase();
-  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ').replace(/[₹,]/g, '');
+  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ');
+  t = t.replace(/^(\D*\d{3,}),(\d{1,2})(?!\d|,)/, '$1.$2');
+  t = t.replace(/[₹,]/g, '');
   t = t.replace(/rupees|rupee|rs\.?|inr|only|paid/g, ' ').replace(/\s+/g, '');
   if (!t) return null;
   const scaled = /^(\d+(?:\.\d+)?)(k|l|lakh|lakhs|lac|lacs)$/.exec(t);
@@ -469,6 +473,14 @@ export function parseImportMoney(raw: string): number | null {
     return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
   }
   return parseRupeeInput(t);
+}
+
+/**
+ * R-1065: in a balance column a dash or "Nil" is how Excel and old gym software write zero ("₹ -"), so nothing is due.
+ * Only there: in a paid column a dash can mean that nothing was paid. PURE.
+ */
+export function parseImportBalance(raw: string): number | null {
+  return /^\s*(?:(?:₹|rs\.?)\s*)?(?:[-–—]|nil)\s*$/i.test(raw) ? 0 : parseImportMoney(raw);
 }
 
 /**
@@ -934,6 +946,14 @@ export interface ImportRow {
   needsBranch?: boolean;
 }
 
+/**
+ * R-1065: the first answer to "Have they paid?". A file with a paid or balance column leaves it blank
+ * for people who still owe; a file with no such column says nothing, and its members have usually paid.
+ */
+export function defaultPriceOnlyAnswer(map: Pick<ColumnMap, 'amount' | 'due' | 'paidFlag'>): PriceOnlyAnswer {
+  return map.amount === null && map.due === null && map.paidFlag === null ? 'paid' : 'owe';
+}
+
 export interface ImportPlan {
   rows: ImportRow[];
   counts: { add: number; duplicate: number; problem: number };
@@ -1192,6 +1212,7 @@ export function planImport(
   };
   const seen = new Map<string, { row: number; name: string; cells: string }>();
   const out: ImportRow[] = [];
+  const undatedMoney: { phone: string; name: string; plan: string; gymId: string | undefined }[] = [];
 
   for (const { row, rowNumber } of taken) {
     const problems: string[] = [];
@@ -1340,7 +1361,7 @@ export function planImport(
     // 15 Oct 2026 (data migration): the plan with its dates becomes a real membership, and what
     // was paid a real receipt (`termFromRow`). Only a plan the row cannot date stays in the notes.
     // C7-5: "Rs. 1,500/-" and the like are read; a fees cell that still can't be read is said.
-    const money = (f: ImportField) => (text(f) ? parseImportMoney(text(f)) : null);
+    const money = (f: ImportField) => (text(f) ? (f === 'due' ? parseImportBalance : parseImportMoney)(text(f)) : null);
     for (const f of ['total', 'amount', 'due'] as const) {
       if (text(f) && money(f) === null) {
         warnings.push(
@@ -1373,6 +1394,7 @@ export function planImport(
       paidP,
       dueP: money('due'),
       paidOn,
+      payingBlank: !text('amount') && !text('due') && !text('paidFlag'),
     });
     // No joining-date column: the plan's start is a better joining date than today.
     if (map.joinedOn === null && term && term.startsOn >= EARLIEST_DATE && term.startsOn <= today) joinedOn = term.startsOn;
@@ -1472,6 +1494,10 @@ export function planImport(
       continue;
     }
 
+    if (!term && (text('amount') || text('due') || text('paidFlag'))) {
+      undatedMoney.push({ phone: draft.phone, name: draft.fullName, plan: text('plan'), gymId });
+    }
+
     // #41: a mobile repeats only within one branch (the same person may train at two branches).
     const seenKey = `${gymId ?? ''}\u0001${draft.phone}`;
     const earlier = seen.get(seenKey);
@@ -1505,6 +1531,16 @@ export function planImport(
       }
     }
     out.push({ rowNumber, cells, name: fullName, status: existing ? 'duplicate' : 'add', draft, existing, sameAsRow: null, problems, warnings, term: rowTerm, ...where });
+  }
+
+  // R-1065: a row that says something about paying but could not be dated (its money is only in the
+  // notes) still speaks for the plan: "Yes, they have paid" must not cover a part payment.
+  for (const u of undatedMoney) {
+    for (const r of out) {
+      if (!r.term?.priceOnly || !r.draft || r.draft.phone !== u.phone || r.gymId !== u.gymId || !samePersonName(r.draft.fullName, u.name)) continue;
+      if (u.plan && r.term.planName !== IMPORTED_PLAN_NAME && !similarPlanName(r.term.planName, u.plan)) continue;
+      r.term = { ...r.term, priceOnly: false };
+    }
   }
 
   // Admin audit C7-38 (16 Oct 2026): with no joining-date column, a member joins on their EARLIEST
@@ -1577,8 +1613,18 @@ export function termsPreview(rows: readonly ImportRow[]): { members: number; nam
   };
 }
 
-/** One plain line: what happens to this row. */
-export function rowVerdict(row: ImportRow): string {
+/**
+ * R-1207 line 4: does a new plan from this day bring an archived member back? Only when it starts on the day he was
+ * archived, or later: somebody may have archived him on purpose while an older plan ran. Archiving writes `updatedAt`; a
+ * later edit moves that day too, and then the answer is no, never a wrong return. PURE.
+ */
+export function planBringsBack(member: Pick<Member, 'archived' | 'updatedAt'>, startsOn: DateISO): boolean {
+  const day = dateISOFromEpoch(member.updatedAt);
+  return member.archived && day !== '' && startsOn >= day;
+}
+
+/** One plain line: what happens to this row. `planToday`: the day of now when this import saves plans (the owner's), else null. */
+export function rowVerdict(row: ImportRow, planToday: DateISO | null = null): string {
   if (row.status === 'add') return 'Will be added';
   // #36: a problem row can be fixed on the screen now ("Rows to check"), so it is not "skipped" yet.
   if (row.status === 'problem') return row.ownerSkipped ? 'Skipped' : 'Not added yet. See “Rows to check”';
@@ -1590,6 +1636,9 @@ export function rowVerdict(row: ImportRow): string {
     return `Same mobile as row ${row.sameAsRow} — skipped`;
   }
   const who = row.existing?.fullName ?? '';
+  if (row.existing && planToday !== null && row.term && row.term.endsOn >= planToday && planBringsBack(row.existing, row.term.startsOn)) {
+    return `Already a member (${who}, archived). Back on your Members list if this plan is new`; // member-words
+  }
   return row.existing?.archived
     ? `Already a member (${who}, archived)`
     : `Already a member (${who})`;
@@ -1613,6 +1662,18 @@ export function fillBlanksPatch(existing: Member, draft: MemberDraft): Partial<M
   const fresh = Object.entries(draft.extra ?? {}).filter(([k, v]) => v && blank(had[k]));
   if (fresh.length > 0) patch.extra = { ...had, ...Object.fromEntries(fresh) };
   return patch;
+}
+
+/**
+ * R-1244: how many people this file brings in, or fills in, with a birth date under 18: the desk asks a parent or
+ * guardian of each one after the import. Each person once (a repeat row is the same person). No row is refused. PURE.
+ */
+export function under18InFile(rows: readonly ImportRow[], dupMode: 'skip' | 'fill', today: DateISO): number {
+  return rows.filter((r) => {
+    if (!r.draft || r.sameAsRow !== null) return false;
+    if (r.status === 'add') return isUnder18(r.draft.dateOfBirth, today);
+    return dupMode === 'fill' && r.existing !== null && isUnder18(fillBlanksPatch(r.existing, r.draft).dateOfBirth, today);
+  }).length;
 }
 
 // ---------------------------------------------------------------- files out

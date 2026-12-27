@@ -5,7 +5,7 @@
 // the same, and nothing ever went to the gym server.
 import { expect, test } from '@playwright/test';
 
-import { addMember, bottomBar, expectFitsPhone, open } from './support.mjs';
+import { addMember, bottomBar, expectFitsPhone, open, see, sheet } from './support.mjs';
 
 const REAL_SESSION = {
   gymId: '6f1c2d9e-3b7a-4c58-9a10-5d2e8b0c7f41',
@@ -139,4 +139,33 @@ test('J-DEMO-c Branding has its own place: the sidebar on a computer, More on a 
   await branding.click();
   await expect(branding.locator('span').first()).toHaveAttribute('aria-current', 'page');
   await expect(side.getByRole('link', { name: /^Settings/ }).locator('span').first()).not.toHaveAttribute('aria-current', 'page');
+});
+
+// R-1267: the demo books like a real gym: the ready message opens, and nothing goes to the gym server.
+test('J-DEMO-d a personal training session is booked in the demo and its message is ready', async ({ page }) => {
+  const calls = watchServerCalls(page);
+  await page.goto('./demo');
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  await open(page, 'Trainers');
+  await page.getByRole('main').getByRole('button', { name: /^Open .* page$/ }).first().tap();
+  // The next whole week: this week has only one bookable day on a Sunday, and on a Saturday after 10:30 pm.
+  await page.getByRole('main').getByRole('button', { name: 'Next week' }).tap();
+  await see(page.getByRole('main').getByText(/^Bookings, week of /));
+  await page.getByRole('main').getByRole('button', { name: /^Book with / }).tap();
+  const book = sheet(page, 'Book personal training');
+  const row = book.getByRole('button', { name: /10 personal-training classes left/ }).first();
+  const name = (await row.locator('span').first().textContent()).trim();
+  await row.tap();
+  // Its Tuesday at 3 pm: no session of the demo is at that time, and it is outside the hours of both trainers.
+  await book.getByLabel('Day').selectOption({ index: 1 });
+  await book.getByLabel('Start time').selectOption({ label: '3:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await book.getByRole('button', { name: 'Book anyway' }).tap();
+  const tell = sheet(page, 'Session booked');
+  await expect(tell.getByTestId('pt-tell')).toContainText(`Booked: ${name} with `);
+  await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/is booked for .*3 pm to 4 pm\./);
+  await see(tell.getByRole('link', { name: 'Send on WhatsApp' }));
+  await tell.getByRole('button', { name: 'Done' }).tap();
+  await expect(tell).toBeHidden();
+  expect(calls, 'the demo must never call the gym server').toEqual([]);
 });

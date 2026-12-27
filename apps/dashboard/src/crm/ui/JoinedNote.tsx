@@ -136,7 +136,9 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
   if (!done || done.member.id !== memberId) return null;
   // R-978: "No plan yet: sell one from this page" goes once a plan is sold from this page (it was true only at joining).
   if (!done.sold && snapshot.memberships.some((m) => m.memberId === memberId)) return null;
-  const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
+  // The name as it is now: it can be corrected while this note shows.
+  const member = snapshot.members.find((m) => m.id === memberId) ?? done.member;
+  const note = journeyDone({ ...done, member, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.accentBright }}>
       <div data-testid="r978-joined-note" style={{ fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink, display: 'grid', gap: space.sm }}>

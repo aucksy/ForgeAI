@@ -226,7 +226,7 @@ test('G4 policy pages (refunds, shipping and delivery, contact, about), phone', 
     await page.goto(`https://gyms.mettleup.fit/${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     const main = page.locator('main');
-    await expect(main).toContainText('Last updated: 13 November 2026.');
+    await expect(main).toContainText(`Last updated: ${path === 'refund' || path === 'about' ? '24 December' : '13 November'} 2026.`);
     await expect(main).not.toContainText(/DRAFT|TO CONFIRM|\[date|not approved/i);
     const nav = page.locator('nav');
     for (const item of ['Privacy notice', 'Terms', 'Data agreement', 'Refunds', 'Shipping and delivery', 'Contact', 'About', 'Delete your account']) {
@@ -268,7 +268,7 @@ for (const [name, path, sel, en, hi] of [
   });
 }
 
-test('G6 R-1237: the member website says "coming soon" on an iPhone only (until the App Store version is out)', async ({ browser }) => {
+test('G6 R-1237: the member website names TestFlight on an iPhone only (R-1325; until the App Store version is out)', async ({ browser }) => {
   const UA = {
     iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
     android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36',
@@ -280,14 +280,28 @@ test('G6 R-1237: the member website says "coming soon" on an iPhone only (until 
     await page.goto('https://gyms.mettleup.fit/member-site/index.html');
     const notes = page.locator('.note.ios');
     await expect(notes).toHaveCount(2);
-    if (phone === 'android') await expect(notes.first()).toBeHidden();
-    else {
-      for (const [lang, words] of [['en', 'You are on an iPhone. The MettleUp iPhone app is coming soon.'], ['hi', 'आप iPhone पर हैं।']]) {
+    // R-1328: what is only true on an Android phone is not on an iPhone (the lines, and "Get it on Google Play" with its steps).
+    const androidOnly = page.locator('.android-only');
+    await expect(androidOnly).toHaveCount(9);
+    for (const a of await androidOnly.all()) await (phone === 'android' ? see(a) : expect(a).toBeHidden());
+    if (phone === 'android') {
+      await expect(notes.first()).toBeHidden();
+      await expect(page.locator('.iphone-only')).toBeHidden();
+    } else {
+      // Every word that shows, not only the marked parts: nothing sends an iPhone to Google Play.
+      expect(await page.locator('body').innerText()).not.toMatch(/Google Play|For Android phones/);
+      for (const [lang, words, link] of [['en', 'Until then, get it with TestFlight, Apple’s free app for test versions.', 'Get it with TestFlight'], ['hi', 'तब तक इसे TestFlight से लें।', 'TestFlight से ऐप लें']]) {
         if (lang === 'hi') await page.locator('#lang').click();
-        for (const n of await notes.all()) await expect(n).toContainText(words);
+        await expect(page.locator('.iphone-only')).toContainText('TestFlight');
+        for (const n of await notes.all()) {
+          await expect(n).toContainText(words);
+          // The Worker sends an iPhone from here to TestFlight (deploy/panel/appLink.js), later to the App Store.
+          await expect(n.getByRole('link', { name: link, exact: true })).toHaveAttribute('href', 'https://app.mettleup.fit/app');
+        }
         await see(notes.first());
         await noSideways(page);
         await page.screenshot({ path: `${DIR}/r1237-member-iphone-${lang}.png` });
+        await page.locator('#get').screenshot({ path: `${DIR}/r1328-member-iphone-get-${lang}.png` });
       }
     }
     expect(errors).toEqual([]);

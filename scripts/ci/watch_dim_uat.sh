@@ -15,6 +15,7 @@
 #
 # Usage: watch_dim_uat.sh <apk> <out-dir>
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/watch_ask.sh"
 
 APK="$1"
 OUT="$2"
@@ -40,7 +41,7 @@ count() { # pattern: how many diary lines match
   echo "${n:-0}"
 }
 front() {
-  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -1 | tr -d '\r'
+  grep -m1 -E "mCurrentFocus" <<< "$(ask 'mCurrentFocus' window)"
 }
 dark() { # 1 if the picture is (nearly) all black
   python3 - "$1" <<'PY' 2>/dev/null || echo 0

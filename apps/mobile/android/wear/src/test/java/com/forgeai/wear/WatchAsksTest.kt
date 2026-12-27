@@ -181,4 +181,125 @@ class WatchAsksTest {
     prefs().edit().clear().putBoolean("asked", true).commit()
     assertFalse("the old app asked it", WatchAsks.alertsLeft(ctx))
   }
+
+  // ---- R-1274: the button on the calm page (T1, T14)
+
+  private val alerts = WatchAsks.Offer.ALERTS
+  private val heartRate = WatchAsks.Offer.HEART_RATE
+  private val alarms = WatchAsks.Offer.ALARMS
+  private val steps = WatchAsks.Offer.STEPS
+
+  @Test
+  fun theOfferIsTheBiggestLossFirst() {
+    val all = setOf(steps, alarms, heartRate, alerts)
+    val none = emptySet<WatchAsks.Offer>()
+    assertEquals(alerts, WatchAsks.offer(all, none))
+    assertEquals(heartRate, WatchAsks.offer(all, setOf(alerts)))
+    assertEquals(alarms, WatchAsks.offer(all, setOf(alerts, heartRate)))
+    assertEquals(steps, WatchAsks.offer(all, setOf(alerts, heartRate, alarms)))
+    assertNull("all put off", WatchAsks.offer(all, all))
+    assertNull("nothing is off", WatchAsks.offer(none, none))
+    assertEquals("only what is off", steps, WatchAsks.offer(setOf(steps), none))
+  }
+
+  @Test
+  fun notNowToAlertsPutsTheAlarmsOffToo() {
+    assertEquals(setOf(alerts, alarms), WatchAsks.putOff(emptySet(), alerts))
+    assertEquals(setOf(heartRate), WatchAsks.putOff(emptySet(), heartRate))
+    assertEquals("what was put off before stays", setOf(steps, heartRate), WatchAsks.putOff(setOf(steps), heartRate))
+  }
+
+  @Test
+  fun aNoFasterThanAFingerHadNoBox() {
+    assertTrue(WatchAsks.noBox(0L))
+    assertTrue(WatchAsks.noBox(999L))
+    assertFalse(WatchAsks.noBox(1_000L))
+    assertFalse(WatchAsks.noBox(-1L))
+  }
+
+  @Test
+  fun theButtonWaitsForTheQuestions() {
+    fun ready(what: WatchAsks.Offer?, waited: Boolean = true, done: Boolean = false, can: Boolean? = null, stepsWaited: Boolean = false) =
+      WatchAsks.offerReady(waited = waited, what = what, stepsDone = done, stepsCan = can, stepsWaited = stepsWaited)
+    assertFalse("the first questions still wait", ready(alerts, waited = false, done = true, can = true, stepsWaited = true))
+    assertFalse("nothing to offer", ready(null, done = true, can = true, stepsWaited = true))
+    assertTrue("the steps question is done", ready(alerts, done = true))
+    assertFalse("the steps question still comes", ready(alerts, can = true, stepsWaited = true))
+    assertFalse("no word about steps yet", ready(alerts))
+    assertTrue("no word about steps after 3 seconds", ready(alerts, stepsWaited = true))
+    assertTrue("this watch cannot count", ready(alerts, can = false))
+    assertTrue("steps on a watch that can count", ready(steps, done = true, can = true))
+    assertFalse("steps with no word yet", ready(steps, done = true, stepsWaited = true))
+    assertFalse("steps on a watch that cannot count", ready(steps, done = true, can = false, stepsWaited = true))
+  }
+
+  @Test
+  fun theButtonSaysWhatItTurnsOn() {
+    assertEquals("Turn on rest alerts", WatchCopy.offer(alerts))
+    assertEquals("Turn on heart rate", WatchCopy.offer(heartRate))
+    assertEquals("Get alerts on time", WatchCopy.offer(alarms))
+    assertEquals("Turn on steps", WatchCopy.offer(steps))
+    // scripts/ci/watch_feel.sh knows the third question by this beginning.
+    for (what in WatchAsks.Offer.values()) assertFalse("$what", WatchCopy.offer(what).startsWith("Turn on Alarms"))
+  }
+
+  @Test
+  fun aButtonThatRests() {
+    val day = 24L * 60 * 60 * 1000
+    val putOffAt = 1_761_650_000_000L
+    assertTrue("at once", WatchAsks.rests(putOffAt, putOffAt))
+    assertTrue("after 29 days", WatchAsks.rests(putOffAt, putOffAt + 29 * day))
+    assertFalse("at exactly 30 days", WatchAsks.rests(putOffAt, putOffAt + 30 * day))
+    assertFalse("after 31 days", WatchAsks.rests(putOffAt, putOffAt + 31 * day))
+    assertFalse("never put off", WatchAsks.rests(0L, putOffAt))
+    assertFalse("never put off, on a clock at its start", WatchAsks.rests(0L, 1_000L))
+    assertFalse("the clock went back", WatchAsks.rests(putOffAt, putOffAt - 1L))
+    assertNull(WatchAsks.restKey(alerts))
+    assertNull(WatchAsks.restKey(alarms))
+    assertEquals("offerRestHr", WatchAsks.restKey(heartRate))
+    assertEquals("offerRestSteps", WatchAsks.restKey(steps))
+  }
+
+  /** V17 with what the watch saves: each look reads the date again, as a new start of MettleUp does. */
+  @Test
+  fun theDateOfNotNowIsSavedReadAndForgotten() {
+    val day = 24L * 60 * 60 * 1000
+    val at = 1_761_650_000_000L
+    for (what in listOf(heartRate, steps)) {
+      val other = if (what == steps) heartRate else steps
+      assertFalse("$what: never put off", WatchAsks.offerRests(prefs(), what, at))
+      WatchAsks.startRest(prefs(), what, at)
+      assertTrue("$what: a new start a day later", WatchAsks.offerRests(prefs(), what, at + day))
+      assertFalse("$other has its own date", WatchAsks.offerRests(prefs(), other, at + day))
+      assertFalse("$what: 31 days later", WatchAsks.offerRests(prefs(), what, at + 31 * day))
+      // It was on in between: off again, it is offered at once.
+      WatchAsks.forgetRest(prefs(), what)
+      assertFalse("$what: on, and off again", WatchAsks.offerRests(prefs(), what, at + day))
+    }
+    for (what in listOf(alerts, alarms)) {
+      WatchAsks.startRest(prefs(), what, at)
+      assertFalse("$what never rests", WatchAsks.offerRests(prefs(), what, at))
+    }
+    assertTrue("nothing is left", prefs().all.isEmpty())
+  }
+
+  /** V2 and V3: the answer of the watch's own box, and the page after it. The tests run on Android 14. */
+  @Test
+  fun whenAndroidShowsNoBoxAnyMoreThePageLeadsToTheSettings() {
+    for ((what, key) in listOf(alerts to "notifBlocked", heartRate to "hrBlocked", steps to "stepsBlocked")) {
+      assertEquals(key, WatchAsks.blockedKey(what))
+      assertFalse("$what: Android still asks", WatchAsks.needsSettings(prefs(), what))
+      assertTrue("$what: a no in the box", WatchAsks.boxSaidNo(prefs(), what, on = false, ms = 3_000L))
+      assertTrue("$what: a fast no, and Android still asks", WatchAsks.boxSaidNo(prefs(), what, on = false, ms = 100L))
+      assertFalse("$what: a yes", WatchAsks.boxSaidNo(prefs(), what, on = true, ms = 3_000L))
+      prefs().edit().putBoolean(key, true).commit()
+      assertTrue("$what: Android asks no more", WatchAsks.needsSettings(prefs(), what))
+      assertFalse("$what: no box was there, so nobody said no", WatchAsks.boxSaidNo(prefs(), what, on = false, ms = 100L))
+      assertTrue("$what: the second no, in the box", WatchAsks.boxSaidNo(prefs(), what, on = false, ms = 3_000L))
+    }
+    assertTrue("the alarms have only a switch in the settings", WatchAsks.needsSettings(prefs(), alarms))
+    prefs().edit().clear().commit()
+    assertTrue("alerts before Android 13", WatchAsks.needsSettings(prefs(), alerts, sdk = 32))
+    assertFalse("heart rate has a box there", WatchAsks.needsSettings(prefs(), heartRate, sdk = 32))
+  }
 }

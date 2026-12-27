@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, openMember, openSettings, sell, sheet, startOnlineGym, openApp } from './support.mjs';
+import { addDeskPerson, addMember, addPlan, DESK, expectFitsPhone, openApp, openMember, openSettings, secondPhone, sell, sheet, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -183,4 +183,21 @@ test('F103 step 2: entry machines, not ready, add, numbers, online and offline, 
   await expect(page.getByText('Back gate removed.')).toBeVisible();
   await expect(main.getByTestId('entry-machine')).toHaveCount(1);
   expect(server.entryMachines.map((x) => x.id)).toEqual(['mac-1']);
+});
+
+// R-1207, line 9: the front desk can open this page too, so it also gets a way to reach MettleUp.
+test('R-1207: the front desk on Entry machines, not ready: the e-mail link and the button to Help and feedback', async ({ page, browser }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addDeskPerson(page);
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone);
+  await go(desk, '/settings/entry');
+  const ways = desk.getByRole('main').getByTestId('entry-not-ready').getByTestId('write-to-mettleup');
+  await expect(ways.getByRole('link', { name: 'contact@mettleup.fit' })).toHaveAttribute('href', 'mailto:contact@mettleup.fit');
+  await expectFitsPhone(desk, 'on Entry machines, not ready, the front desk');
+  await shot(desk, 'phone-entry-1b-not-ready-desk');
+  await ways.getByRole('button', { name: 'Open Help and feedback' }).tap();
+  await expect(desk).toHaveURL(/#\/feedback$/);
+  await expect(desk.getByRole('heading', { level: 1, name: 'Help and feedback' })).toHaveCount(1);
 });

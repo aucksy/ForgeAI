@@ -21,6 +21,7 @@
     "bar-chart": "testID built in apps/mobile/src/components/charts/BarChart.tsx:313; found by 12a A6.1 on 18 Dec 2026",
     "wa-check-slow": "testID built in apps/mobile/src/onboarding/components/WaCheckWaiting.tsx:103; found by 12a A6.1 on 18 Dec 2026",
     "gym-desk-ask-card": "testID built in apps/mobile/src/shop/MembershipCard.tsx:265 (only while the desk has her request); R-1131, 24 Dec 2026",
+    "help-video-join-help": "testID built in apps/mobile/src/components/HelpVideoRow.tsx:51 (help-video-<kind>-<spot>; spot help = HelpVideosSection); R-1334, 25 Dec 2026",
     "gym-talk-unread": "testID built in apps/mobile/src/shop/GymTalkRow.tsx:31; found by 12a A6.1 on 18 Dec 2026",
     "new-dot-tab-profile": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
     "new-dot-row-health": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",

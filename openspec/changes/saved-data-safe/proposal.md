@@ -1,5 +1,7 @@
 # saved-data-safe: a member's data is never lost or changed with no word (F462, R-947 app part, audit C-46, C-67, D-87, D-68)
 
+**Split on 25 Dec 2026, by the order of the main manager:** rows 4 to 7 of the table below (deletes, repairs, failed reads, own workouts only) are not built and are now card R-1289, openspec/changes/deletes-and-own-workouts. This plan now stands only for code that is on main. The split proves nothing.
+
 ## Owner summary
 
 **Your words (23 Dec 2026):** "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md."

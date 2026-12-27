@@ -15,6 +15,8 @@ import {
   soldPlanOf,
   takenBackLine,
   takenBackPays,
+  type RenewPayState,
+  type SoldPlan,
 } from '../../src/crm/logic/renewPay';
 import { renewAsFee, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import type { PayRequest, RenewPay } from '../../src/crm/pay/payApi';
@@ -233,5 +235,38 @@ describe('B1 + B4: said paid by UPI is saved once; "nothing to collect" checks t
     expect(renewApproveNote(paidState, 500000)).toBe('Approve sets up the plan. This payment then becomes its receipt by itself. The plan now costs ₹5,000, so ₹500 is still due after it.');
     expect(renewApproveNote(paidState, 400000)).toBe('They paid ₹4,500, but the plan now costs ₹4,000. After Approve, sort it under "Paid online, receipt not made".');
     expect(renewApproveNote(saidState, 450000)).toBe('Check your bank or UPI app first. After Approve, tap Save payment here.');
+  });
+
+  // old-dues-said (R-1203, F384): Meena owes ₹1,000 on Starter and paid ₹4,500 for the new plan.
+  const covered = { unpaidP: 0, totalP: 450000, receiptSaved: false };
+  it.each<[string, RenewPayState, SoldPlan | null, string, string]>([
+    ['paid online', paidState, { ...covered, unpaidP: 450000 }, 'Paid online, so there is nothing to collect.', 'Paid online. This plan is paid in full.'],
+    ['paid online, the plan is not on this device yet', paidState, null, 'Paid online, so there is nothing to collect.', 'Paid online.'],
+    ['UPI payment saved', saidState, { ...covered, receiptSaved: true }, 'This payment is saved, so there is nothing to collect.', 'This payment is saved. This plan is paid in full.'],
+    [
+      'UPI payment on a plan that is paid already',
+      saidState,
+      covered,
+      'This plan is already paid in full, so there is nothing to collect. If this UPI payment is extra, give it back.',
+      'This plan is already paid in full. If this UPI payment is extra, do not give it back yet: look at what they still owe below.',
+    ],
+    [
+      'UPI payment of more than the plan costs',
+      saidState,
+      { unpaidP: 400000, totalP: 400000, receiptSaved: false },
+      'Check your bank or UPI app. They paid ₹4,500, ₹500 more than this plan costs now: save ₹4,000 on their member page and give the extra back.',
+      'Check your bank or UPI app. They paid ₹4,500, ₹500 more than this plan costs now: save ₹4,000 on their member page. Do not give the ₹500 back yet: look at what they still owe below.',
+    ],
+    ['paid at the desk', { kind: 'none' }, covered, 'This plan is fully paid, so there is nothing to collect.', 'This plan is fully paid.'],
+  ])('R-1203 %s: "nothing to collect" and "give it back" only when no old money is owed', (_name, state, sold, without, withOld) => {
+    expect(renewDoneNote(state, sold)).toBe(without);
+    expect(renewDoneNote(state, sold, 0)).toBe(without);
+    expect(renewDoneNote(state, sold, 100000)).toBe(withOld);
+  });
+
+  it('R-1203: sentences that already ask for money do not change with old money', () => {
+    const partly = { unpaidP: 500000, totalP: 500000, receiptSaved: false };
+    expect(renewDoneNote(paidState, partly, 100000)).toBe(renewDoneNote(paidState, partly));
+    expect(renewDoneNote({ kind: 'none' }, partly, 100000), '"Collect the fee at the desk", as before').toBeNull();
   });
 });

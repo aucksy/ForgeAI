@@ -25,14 +25,16 @@ import { newRequestId } from '../../data/local';
 import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { HeldMoneyLine } from '../offline';
 import { useOffline } from '../offlineContext';
-import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import type { PayRequest } from '../../pay/payApi';
-import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
+import { justPaidOnline, onlineReference, receiptMethod, upiPlanNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
 import { referenceLabel, referenceToSave, upiToFor } from '../../logic/oneForm';
 import { t } from '../../lang/lang';
+import { STUCK_WORDS } from '../../data/cloud';
+import { anyText, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 
 /** R-1183: the amount box while money of this member waits on this device. */
 export const HELD_AMOUNT_WORDS = {
@@ -91,6 +93,11 @@ export function CollectPaymentSheet({
   const [paidOn, setPaidOn] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // R-1314: what the last save left behind. Nothing sets them back while the form is open.
+  const [kept, setKept] = useState(false);
+  const [mayLand, setMayLand] = useState(false);
+  const [askedText, setAskedText] = useState<string | null>(null);
+  const closeAsk = useCloseAsk({ typed: anyText(amountText === askedText ? '' : amountText, reference), saving, kept, mayLand, savedName: null }, onClose);
   // C7-1: one id for this sheet's save. "No internet" can still have saved it (the background
   // refresh sends it later); pressing again then finds that receipt instead of making a second.
   const [requestId] = useState(newRequestId);
@@ -185,6 +192,8 @@ export function CollectPaymentSheet({
       onCollected?.(payment);
       onClose();
     } catch (e) {
+      if (e instanceof Error && e.message === STUCK_WORDS) setKept(true);
+      if (saveMayLand(e)) setMayLand(true);
       setError(e instanceof Error ? e.message : 'Could not save this payment. Please try again.');
     } finally {
       setSaving(false);
@@ -194,10 +203,15 @@ export function CollectPaymentSheet({
   if (owing.length === 0) {
     return (
       <Sheet title="Collect payment" onClose={onClose}>
-        <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-          <strong style={{ color: color.ink }}>{view.member.fullName}</strong>{' '}
-          has no dues. Every membership is fully paid.
-        </p>
+        {/* R-1202: the last due was not surely saved (the internet dropped): that is said, never "no dues". */}
+        {error ? (
+          <ErrorBanner>{error}</ErrorBanner>
+        ) : (
+          <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            {/* R-1207, line 11: never "fully paid": a cancelled plan can have money that nobody collects now. */}
+            {t('{name} owes nothing now.', { name: view.member.fullName })}
+          </p>
+        )}
       </Sheet>
     );
   }
@@ -205,10 +219,11 @@ export function CollectPaymentSheet({
   return (
     <Sheet
       title="Collect payment"
-      onClose={onClose}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={closeAsk.leave}>
             Cancel
           </Button>
           <Button onClick={submit} disabled={saving}>
@@ -265,10 +280,11 @@ export function CollectPaymentSheet({
           memberId={view.member.id}
           payRef={selected.membership.id}
           label={selected.membership.planName}
-          note={upiReceiptNote(nextReceiptNo(snapshot.payments, today, snapshot.gym.receiptPrefix))}
+          note={upiPlanNote(view.member.fullName, selected.membership.planName)}
           memberName={view.member.fullName}
           phone={view.member.phone}
           onUpiShown={() => payBy('upi')}
+          onAsked={() => setAskedText(amountText)}
           onPaid={savePaidOnline}
         />
       )}

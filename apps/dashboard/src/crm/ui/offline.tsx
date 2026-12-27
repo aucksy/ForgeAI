@@ -13,6 +13,7 @@ import type { DeskState, HeldItem } from '../data/cloud';
 import type { HeldMoney, RefusedMember, WaitingRow } from '../data/outbox';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { formatINR } from '../logic/money';
+import { gymFullWaitsWords } from '../shop/gymFull';
 import { Button, Card, EmptyState, PageHeader, Pill, color, font, space } from './kit';
 import { useOffline } from './offlineContext';
 import { useCrm } from '../store';
@@ -20,6 +21,13 @@ import { useCrm } from '../store';
 /** "3 waiting to send" (things, not only payments). */
 export function waitingWords(n: number): string {
   return `${n} waiting to send`;
+}
+
+/** From when the details on screen are: "7:42 pm", and on another day "25 Dec, 7:42 pm" (R-1316). PURE. */
+export function detailsFrom(at: number, now: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
 /** The calm first line of the bar while offline: "Offline: 3 waiting to send." PURE. */
@@ -41,6 +49,7 @@ export function waitingRowWords(row: WaitingRow): string {
     case 'sale':
       return money ? `Plan sold, ${money} paid${receipt}` : 'Plan sold';
     case 'push':
+      if (row.cancel) return `Cancel of receipt ${row.receiptNo ?? ''}${money ? `, ${money}` : ''} (not confirmed yet)`;
       return `Payment${money ? ` ${money}` : ''} (not confirmed yet)${receipt}`;
     default:
       return `Payment${money ? ` ${money}` : ''}${receipt}`;
@@ -151,7 +160,7 @@ export function RefusedMemberNote({ phone, style }: { phone: string | null; styl
   );
 }
 
-type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt'>;
+type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt' | 'hasReceipt' | 'memberMissing'>;
 
 /** "₹2,000 taken on 23 Dec 2026", or "₹2,500 taken in 2 payments". PURE. */
 function moneyTaken(m: { amountP: number; at: number; n: number }): string {
@@ -163,8 +172,18 @@ export function heldMemberMoneyWords(h: MemberHeld): string | null {
   return h.moneyWithIt ? `${moneyTaken(h.moneyWithIt)} waits with this member and is not saved.` : null;
 }
 
+/** R-1207 (D19): the member may hold a paper for money that goes with this item: what to do first. Empty: no money. PURE. */
+function receiptOutWords(h: MemberHeld): string {
+  if (h.hasReceipt && !h.memberMissing) return ' The member may have this receipt. Tell them, or tap “Save as cancelled receipt” instead.';
+  return h.moneyWithIt || h.hasReceipt ? ' The member may have a receipt for this money. Tell them first.' : '';
+}
+
 /** The question before "Yes, remove it": names everything that goes. PURE. */
 export function removeHeldWords(h: MemberHeld): string {
+  return `${heldGoesWords(h)}${receiptOutWords(h)}`;
+}
+
+function heldGoesWords(h: MemberHeld): string {
   if (h.moneyWithIt) {
     return `Remove ${h.memberName} from this device for good? Their plan and ${moneyTaken(h.moneyWithIt)} will be gone too. They were never saved.`;
   }
@@ -206,11 +225,13 @@ export function DeskBar({
       setFailed(e instanceof Error ? e.message : 'That didn’t work. Please try again.');
     });
   };
-  const at = new Date(state.savedAt || state.since || Date.now()).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const at = detailsFrom(state.savedAt || state.since || Date.now(), Date.now());
   const showOffline = state.offline;
   // R-1183: what is not saved is never "waiting to send".
   const toSend = state.waiting - state.stuck;
   const sending = toSend - state.waits.length;
+  // The gym's space is full: one line for all of them (the names are in "See what is waiting").
+  const noSpace = state.waits.filter((w) => w.noSpace).length;
   const nameOf = (id: string) => state.heldMoney.find((h) => h.memberId === id)?.memberName ?? names(id);
   const unsentOnline = !state.offline && sending > 0;
   if (!showOffline && !unsentOnline && state.held.length === 0 && state.waits.length === 0 && state.notes.length === 0 && !allSent) return null;
@@ -238,6 +259,7 @@ export function DeskBar({
           device and sent when the internet is back. Other things wait. Details shown are from {at}.
         </div>
       )}
+      {noSpace > 0 && <div data-testid="no-space-line">{gymFullWaitsWords(noSpace)}</div>}
       {state.list.length > 0 && (
         <div>
           <Button variant="quiet" onClick={() => setListOpen((o) => !o)}>
@@ -252,7 +274,7 @@ export function DeskBar({
       {unsentOnline && <div>Internet is back. Sending {sending} saved on this device…</div>}
       {allSent && !showOffline && !unsentOnline && <div>All sent. Everything saved on this device is now online.</div>}
       {failed && <div role="alert" style={{ color: color.criticalText }}>{failed}</div>}
-      {state.waits.map((w) => (
+      {state.waits.filter((w) => !w.noSpace).map((w) => (
         <div key={w.id} style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
           <span style={{ flex: '1 1 220px', minWidth: 0 }}>
             <strong>{names(w.memberId)}:</strong> {w.words}

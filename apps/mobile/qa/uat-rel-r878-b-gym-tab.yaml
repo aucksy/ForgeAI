@@ -33,10 +33,12 @@ appId: com.mettleup.app
       FIND: '^Close the scanner$'
 - takeScreenshot: rel-r878-b1-gym-tab-no-camera
 - tapOn: '^Type a gym code$'
-# in-view: back on the Gym tab's card, its code box open (focused, so it sits in view above the keyboard)
-- extendedWaitUntil:
-    visible: '^Join your gym$'
-    timeout: 20000
+# Back on the Gym tab's card, its code box open. On a phone with large text the page moves up so that the box stays above
+# the keyboard; the title can then stand above the edge, so sub-see looks for it down and up.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join your gym$'
 - runFlow:
     file: sub-see.yaml
     env:

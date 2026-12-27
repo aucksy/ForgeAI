@@ -5,7 +5,7 @@
  * visit; only the person the server links, only for a number typed today, see linkVisitor); No leaves
  * them unlinked and records no visit. A visit that fails to save shows a short notice. Owner and desk
  * alike. Pending ones only; hidden when there are none, until the gym server has 0048, and when
- * signed out of the cloud. Read again with Today (every minute, and when the page comes back).
+ * signed out of the cloud. When the app user's first name is not the member's, one line says so (R-1259). Read again with Today (every minute, and when the page comes back).
  * Rules and words: logic/phoneLinks.ts.
  */
 
@@ -15,6 +15,7 @@ import { useAuth } from '../auth/AuthProvider';
 import {
   answerPhoneLink,
   linkErrorWords,
+  linkOtherName,
   linkQuestion,
   linkVisitor,
   linkWho,
@@ -81,6 +82,9 @@ export function PhoneLinksCard() {
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{linkWho(r)}</div>
                   <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{linkQuestion(r)}</div>
+                  {linkOtherName(r, snapshot.members) ? (
+                    <div data-testid="link-other-name" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, marginTop: 4 }}>{W.otherName}</div>
+                  ) : null}
                 </div>
                 <Row gap={space.sm} wrap={false}>
                   <Button variant="ghost" disabled={busy !== null} onClick={() => decide(r, 'declined')} ariaLabel={`${W.no}: ${linkWho(r)}`}>

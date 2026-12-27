@@ -65,6 +65,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   update_seen: 'app update prompt (seen flag)',
   update_later: 'app update prompt ("Later" pressed)',
   update_whats_new: "app update screen: the newest release's What's new lines (R-336; asked again on each phone)",
+  help_videos: 'links of the Hindi help videos (R-1334; the same for everyone, asked again on each phone)',
   feedback_sender: 'this phone\'s anonymous feedback id',
   help_questions: 'this phone\'s help questions with their answers and replies (R-319; each reply is read with this phone\'s anonymous id, which a backup does not carry)',
   feedback_button: 'floating feedback button on/off (R-149; on by default, a phone preference)',
@@ -119,6 +120,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
+  'forgeai-find-gym-check': 'J2: the running WhatsApp check of Find my gym (the number she typed and her first name; this phone only, removed when it ends, when she leaves the page, signs out or erases)',
   'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice, where the join goes on to; 24 h at most; this phone only, dropped when it ends)',
   'forgeai-gym-left': 'R-1055: she left for the gym\'s join page or front desk (gym code, kind, time; never a number; 24 h at most; this phone only)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',
@@ -152,7 +154,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
   'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
   'mettleup-erase-left': 'R-680: what an erase could not finish, done at the next start (this phone only; never anything about the person)',
-  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild); tried again on this phone",
+  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild, a gym link); tried again on this phone",
   'mettleup-talk-alerted': 'R-764: how many gym conversations were unread at the last check, so a reply pops up once (bookkeeping)',
 };
 

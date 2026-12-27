@@ -10,6 +10,11 @@ appId: com.mettleup.app
     clearState: true
     arguments:
       forgeStoreKitTest: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
 - runFlow: apple-signin-close.yaml
 - extendedWaitUntil:
     visible: "^Skip$|^Other ways to start$|Get stronger every week"
@@ -20,6 +25,8 @@ appId: com.mettleup.app
     env:
       TAG: "life"
 
+# Every way back carries forgeStoreKitTest too. An app that still runs does not read it. When iOS closed the app, this is
+# a new start: without it Plus is off, and the Plan page closes itself (run 51839777598: "MettleUp Plus is off here").
 # 1. Home, then back after 90 seconds.
 - pressKey: Home
 - extendedWaitUntil:
@@ -28,7 +35,27 @@ appId: com.mettleup.app
     optional: true
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
+# Run 51804353429 (TF-417; before it TF-202 and TF-315): the cloud iPhone gave the app no time in the background, so
+# iOS closed it and the app started again on the Workout tab. That is iOS, not the app: open the Plan page again, as a
+# member does. The strict check below stays the same.
+- extendedWaitUntil:
+    visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Which body parts do you want to train\\?$"
+    timeout: 30000
+    optional: true  # the strict check follows
+- runFlow:
+    when:
+      visible: "^Which body parts do you want to train\\?$"
+    commands:
+      - takeScreenshot: plus-life-01a-ios-closed-the-app
+      - openLink: "mettleup://plus"
+      # removed-check: the wait and the tap on "Open" moved into this sub-flow, where the page MUST open (TF-402)
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Your plan$|^Get MettleUp Plus$"
 - extendedWaitUntil:
     visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
     timeout: 20000
@@ -51,6 +78,8 @@ appId: com.mettleup.app
     duration: 400
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
 - extendedWaitUntil:
     visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
@@ -71,6 +100,8 @@ appId: com.mettleup.app
     optional: true
 - launchApp:
     stopApp: false
+    arguments:
+      forgeStoreKitTest: true
 - runFlow: apple-signin-close.yaml
 - tapOn:
     text: "^(Cancel|Not Now)$"

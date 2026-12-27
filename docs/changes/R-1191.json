@@ -6,7 +6,7 @@
   "findings": [
     "F588",
     "F593",
-    "openspec/changes/news-line-close",
+    "openspec/changes/archive/2026-12-27-news-line-close",
     "openspec/changes/desk-side-of-joining"
   ],
   "approved_by": "\"And there was no way to remove it.\" (owner, 23 Dec 2026, 22:39 IST); ranked P2 by the main manager",
@@ -22,7 +22,7 @@
     "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
     "docs/changes/R-1191.json",
     "docs/system-map/features.json",
-    "openspec/changes/news-line-close",
+    "openspec/changes/archive/2026-12-27-news-line-close",
     "apps/dashboard/src/crm/logic/alertInbox.ts",
     "apps/dashboard/src/crm/logic/memberJourney.ts",
     "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
@@ -56,15 +56,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/news-line-close/proposal.md; the same family was looked at: requests (must stay) and \"Joined online\" trials (own actions)"
+      "evidence": "openspec/changes/archive/2026-12-27-news-line-close/proposal.md; the same family was looked at: requests (must stay) and \"Joined online\" trials (own actions)"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/news-line-close/design.md"
+      "evidence": "openspec/changes/archive/2026-12-27-news-line-close/design.md"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/news-line-close/review.md (goldfish-critic, 24 Dec 2026: 3 A, 7 B, 4 C)"
+      "evidence": "openspec/changes/archive/2026-12-27-news-line-close/review.md (goldfish-critic, 24 Dec 2026: 3 A, 7 B, 4 C)"
     },
     "G3_tests_first": {
       "done": true,
@@ -84,8 +84,8 @@
       "evidence": "run 51443093033 green: test/crm/alertInbox.test.ts, e2e/bell-inbox-uat.spec.mjs (f588-*.png) and \"F593\" in e2e/r1189-desk-side.spec.mjs; pictures read"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The code of this change is in the live panel. Today of the test gym had no news line at that moment, so the X itself was not seen live."
     }
   },
   "escapes": [],

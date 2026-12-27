@@ -33,10 +33,12 @@ import {
   type MachineSetup,
   type OwnMachineDraft,
 } from '../../logic/busyMachines';
+import { ownMachines } from '../../logic/ownForms';
 import * as machinesApi from '../../shop/machinesApi';
 import { errorWords } from '../../shop/logic';
 import { Button, Card, CheckField, EmptyState, ErrorBanner, Grid, PageHeader, SearchField, SectionTitle, TextField, Toast, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; saved: MachineSetup };
 
@@ -162,6 +164,8 @@ function MachinesReadOnly({ saved }: { saved: MachineSetup }) {
 
 function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: MachineSetup; onSaved: (s: MachineSetup) => void }) {
   const [draft, setDraft] = useState<MachineDraft>(() => draftFrom(saved));
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<MachineDraft[]>([]);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -172,7 +176,8 @@ function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved:
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const changed = machinesChanged(draft, saved);
+  const changed = machinesChanged(draft, saved) || tried.length > 0;
+  useUnsavedWork(changed);
   const counted = countedInDraft(draft);
   const byId = useMemo(() => new Map(saved.machines.map((m) => [m.id, m])), [saved]);
   const q = search.trim().toLowerCase();
@@ -192,9 +197,23 @@ function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved:
     setSaving(true);
     setError(null);
     try {
-      const answer = await machinesApi.saveMachineSetup(ownerKey, draft.enabled, payload);
+      // Only what was changed here goes on top of the newest list (R-1205).
+      const newest = await machinesApi.getMachineSetup(ownerKey);
+      if (newest === 'missing' || !newest.canEdit) throw new Error('no answer for the machines');
+      const sent = ownMachines(saved, draft, newest, tried);
+      if (!sent.payload) {
+        // The problem is about what another device saved too, so the form shows that as well.
+        onSaved(newest);
+        setDraft(sent.form);
+        setTried([]);
+        return setError(sent.problem);
+      }
+      setTried([...tried, draft]);
+      const answer = await machinesApi.saveMachineSetup(ownerKey, sent.enabled, sent.payload);
+      setTried([]);
       onSaved(answer);
       setDraft(draftFrom(answer));
+      forgetTyped();
       setToast(MACHINES_SAVED);
     } catch (e) {
       console.warn('[ForgeErr] busy machines: saving', e);

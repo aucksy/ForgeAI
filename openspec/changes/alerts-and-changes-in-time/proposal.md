@@ -1,5 +1,7 @@
 # alerts-and-changes-in-time: the member sees what the gym changed, and hears the alert (audit D-57, C-57, D-62, C-27, D-51, C-58)
 
+**Split on 25 Dec 2026, by the order of the main manager:** part 2 (the alerts are heard, Undo stays longer) is not built and is now card R-1290, openspec/changes/alerts-are-heard. This plan now stands only for code that is on main. The split proves nothing.
+
 ## Mentor view
 
 - Right problem: yes. Members train with the app each day since 23 Dec 2026. A pop-up that says "Tap to see it" and then shows the old plan makes the gym look wrong.

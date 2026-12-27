@@ -107,7 +107,7 @@ begin
     'truefalsefalse');
 
   -- 3. The setting: daily at 11:00 am by default; only the owner changes it.
-  checks := checks + 1; fails := fails || pg_temp.t76_is('3default', public.owner_alert_settings(ko)::text,
+  checks := checks + 1; fails := fails || pg_temp.t76_is('3default', (public.owner_alert_settings(ko) - 'devices' - 'mine')::text,
     '{"ok": true, "mode": "daily", "minute": 660, "canEdit": true, "weekday": 1}');
   checks := checks + 1; fails := fails || pg_temp.t76_is('3desk', public.owner_alert_settings(kdesk)->>'canEdit', 'false');
   checks := checks + 1; fails := fails || pg_temp.t76_is('3person', public.owner_alert_settings(kpo)->>'canEdit', 'true');

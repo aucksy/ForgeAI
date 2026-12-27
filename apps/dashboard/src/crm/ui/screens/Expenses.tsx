@@ -17,12 +17,16 @@ import {
   categoryLabel,
   categoryOptions,
   expensesInMonth,
+  gstInDays,
+  monthBounds,
   monthSummary,
   monthTitle,
   shiftMonth,
+  shopOrdersCut,
   totalsByCategory,
 } from '../../logic/expenses';
 import { formatINR, formatINRShort, parseRupeeInput } from '../../logic/money';
+import { t } from '../../lang/lang';
 import { EARLIEST_DATE } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
 import type { Expense, ExpenseCategory } from '../../types';
@@ -73,6 +77,25 @@ export function ExpensesScreen() {
   const summary = useMemo(() => monthSummary(snapshot.payments, expenses, month, orders), [snapshot.payments, expenses, month, orders]);
   const rows = useMemo(() => expensesInMonth(expenses, month), [expenses, month]);
   const byCategory = useMemo(() => totalsByCategory(expenses, month), [expenses, month]);
+
+  // R-1207, line 14: a gym's prices include GST, so its profit does too. The line under Profit says so.
+  const { from, to } = monthBounds(month);
+  const gst = gstInDays(snapshot.payments, from, to, snapshot.gym.gstin);
+  const loss = summary.profitP < 0;
+  const profitSub =
+    loss && gst
+      ? t('Spent more than collected. Includes the GST you collected')
+      : loss
+        ? t('Spent more than collected')
+        : gst
+          ? t('Includes the GST you collected')
+          : undefined;
+
+  // R-1207, line 37: the server gives only the newest 300 shop orders, so an old or a busy month can miss some.
+  const collectedSub = [
+    ...(summary.shopP > 0 ? [`Fees ${formatINRShort(summary.feesP)} + shop ${formatINRShort(summary.shopP)}`] : []),
+    ...(shopOrdersCut(orders, from) ? [t('Only the newest 300 shop orders are counted.')] : []),
+  ].join('. ');
 
   const isThisMonth = month === thisMonth;
   const addButton = <Button needsInternet onClick={() => setAdding(true)}>+ Add expense</Button>;
@@ -132,11 +155,7 @@ export function ExpensesScreen() {
           value={formatINRShort(summary.collectedP)}
           fullValue={formatINR(summary.collectedP)}
           tone="good"
-          sub={
-            summary.shopP > 0
-              ? `Fees ${formatINRShort(summary.feesP)} + shop ${formatINRShort(summary.shopP)}`
-              : undefined
-          }
+          sub={collectedSub || undefined}
         />
         <StatTile
           label="Expenses"
@@ -148,8 +167,8 @@ export function ExpensesScreen() {
           label="Profit"
           value={formatINRShort(summary.profitP)}
           fullValue={formatINR(summary.profitP)}
-          tone={summary.profitP < 0 ? 'critical' : 'accent'}
-          sub={summary.profitP < 0 ? 'Spent more than collected' : undefined}
+          tone={loss ? 'critical' : 'accent'}
+          sub={profitSub}
         />
       </Grid>
 

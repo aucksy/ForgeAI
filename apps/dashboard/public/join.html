@@ -31,7 +31,9 @@
   saved as 'hinglish' (an older saved 'hi' counts as Hinglish); words from the owner's approved prototype where it has them.
 -->
 <style>
-  :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
+  :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; --link:var(--accent); }
+  /* R-1328: this page is always dark; a gym's dark colour stays readable as a word on it. */
+  @supports (color:color-mix(in srgb, red 50%, blue)) { :root { --link:color-mix(in srgb, var(--accent) 45%, #FFFFFF); } }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
   main { max-width:440px; min-height:100vh; min-height:100dvh; margin:0 auto; padding:20px 20px 32px; display:flex; flex-direction:column; }
@@ -39,22 +41,29 @@
   .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .logo { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:36px auto 0; flex:0 0 auto; }
   .logo img { max-width:76px; max-height:76px; object-fit:contain; }
-  .logo span { font-size:40px; font-weight:800; color:var(--accent); }
+  .logo span { font-size:40px; font-weight:800; color:var(--link); }
   h1 { margin:20px 0 0; text-align:center; font-size:26px; line-height:32px; font-weight:800; text-wrap:balance; overflow-wrap:anywhere; }
   .sub { margin:10px 8px 0; text-align:center; font-size:16px; line-height:23px; color:var(--ink2); }
   .grow { flex:1; min-height:40px; }
   .btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:58px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:700; text-decoration:none; padding:10px 16px; cursor:pointer; text-align:center; }
   .help { margin:12px 8px 0; text-align:center; font-size:14px; line-height:20px; color:var(--muted); }
-  .link { color:var(--accent); font-weight:600; text-decoration:none; background:none; border:0; font:inherit; padding:0; cursor:pointer; }
+  .link { color:var(--link); font-weight:600; text-decoration:none; background:none; border:0; font:inherit; padding:0; cursor:pointer; }
   .center { text-align:center; }
   .late { margin:12px 0 0; font-size:15px; }
   .codehelp { margin:16px 0 0; text-align:center; font-size:15px; }
   .panel { margin-top:10px; padding:14px; border-radius:14px; background:var(--surface); border:1px solid var(--line); text-align:left; }
   .panel p { margin:0; font-size:15px; line-height:22px; color:var(--ink2); }
   .coderow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }
-  .code { font-family:ui-monospace,Menlo,monospace; font-size:26px; font-weight:800; letter-spacing:4px; color:var(--accent); }
+  .code { font-family:ui-monospace,Menlo,monospace; font-size:26px; font-weight:800; letter-spacing:4px; color:var(--link); }
   .copy { min-height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
   .become { margin:18px 0 0; text-align:center; font-size:15px; color:var(--ink2); }
+  .become .link { text-decoration:underline; } /* R-1328: a navy or black gym colour becomes grey here; the line says that it is a link */
+  .video { display:flex; align-items:center; width:100%; min-height:64px; margin:20px 0 0; padding:10px 16px; border-radius:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); text-decoration:none; text-align:left; }
+  .video svg { width:28px; height:28px; flex:0 0 auto; margin-right:14px; color:var(--link); } /* no flex gap: an old Chrome (under 84) has none */
+  .video span { display:flex; flex-direction:column; min-width:0; }
+  .video b { font-size:16px; line-height:24px; font-weight:700; }
+  .video small { font-size:14px; line-height:20px; color:var(--ink2); }
+  #computer .video { max-width:320px; margin-left:auto; margin-right:auto; } /* as wide as the store buttons above it */
   .card { margin-top:28px; padding:18px; border-radius:14px; background:var(--surface); border:1px solid var(--line); }
   .card .head { font-size:17px; font-weight:700; }
   .card p { margin:8px 0 0; font-size:15px; line-height:22px; color:var(--ink2); }
@@ -71,7 +80,7 @@
   .store b { font-size:17px; }
   .store.soon { background:transparent; color:var(--ink2); border-style:dashed; }
   .store.soon .tag { margin-left:auto; font-size:12px; font-weight:700; color:#1F0D05; background:#F0570F; border-radius:999px; padding:4px 10px; }
-  .pill:focus-visible, .btn:focus-visible, .link:focus-visible, .copy:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .pill:focus-visible, .btn:focus-visible, .link:focus-visible, .copy:focus-visible, .store:focus-visible, .video:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 </head>
 <body>
@@ -92,6 +101,12 @@
     <!-- F480: Google Play did not open (by hand); the member comes back because Google Play refused an old phone. -->
     <p class="late center hide" id="by-hand" data-t="byHand"></p>
     <p class="late center hide" id="old-phone" data-t="oldPhone"></p>
+    <!-- R-1334: "how to join" in Hindi on YouTube, only when the Worker wrote its link into the page. The big line is always
+         in Hindi letters: it is for the person who does not read the page's language. On a computer: under the stores. -->
+    <a class="video hide" id="video" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 6.2v7.6c0 .4.4.6.7.4l6-3.8c.3-.2.3-.6 0-.8l-6-3.8c-.3-.2-.7 0-.7.4Z" fill="currentColor" fill-rule="evenodd"/></svg>
+      <span><b lang="hi">जिम कैसे जॉइन करें? वीडियो देखें</b> <small data-t="video"></small></span>
+    </a>
     <!-- R-911 (owner yes, 5 Dec 2026 ~13:30 IST): the gym code only after this tap. -->
     <div class="codehelp" id="codehelp">
       <button class="link" type="button" id="codehelp-toggle" aria-expanded="false" aria-controls="codehelp-panel" data-t="trouble"></button>
@@ -163,6 +178,7 @@
       trouble: 'Gym not showing in the app?', yourCode: 'Your gym code',
       codeHow: 'Open the MettleUp app and finish the first steps. Tap "Gym", tap "Type a gym code", type this code, and tap "Next":',
       copy: 'Copy', copied: 'Copied',
+      video: 'Hindi video on YouTube',
       notMember: 'Not a member yet?', become: 'Become a member',
       iTitle: 'iPhone app coming soon',
       iLine: "This link will open the app when it's ready. Until then, your gym's front desk can add you as a member.",
@@ -189,6 +205,7 @@
       codeHow: 'MettleUp app kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, yeh code type karein, aur "Next" par tap karein:',
       copy: 'Copy karein',
       copied: 'Copy ho gaya',
+      video: 'Hindi video, YouTube par khulega',
       notMember: 'Abhi member nahi hain?',
       become: 'Member banein',
       iTitle: 'iPhone app jald aa raha hai',
@@ -417,11 +434,11 @@
     document.head.appendChild(s);
   }
 
-  // R-513: "Become a member" only when that page works for this gym (0077 applied, gym open, a plan to pick).
+  // R-513: "Become a member" only when that page works for this gym (0077 applied, gym open, a plan or a free trial to pick: R-1328).
   function becomeIfOpen(c) {
     fetch(API.replace(/gym_preview$/, 'self_join_preview'), { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (g) { if (g && g.gymName && g.closed === false && g.plans && g.plans.length) show('become-wrap', true); })
+      .then(function (g) { if (g && g.gymName && g.closed === false && ((g.plans && g.plans.length) || g.trial)) show('become-wrap', true); })
       .catch(function () { /* quiet: no answer = the line stays hidden; Join still works */ });
   }
 
@@ -446,6 +463,7 @@
     show('old-phone', true);
     $('codehelp-toggle').setAttribute('data-t', 'yourCode'); // the code is the next step now, not help for later
     $('codehelp-toggle').textContent = t('yourCode');
+    if (window.__VIDEO__) $('phone').appendChild($('video')); // R-1334: nothing stands between the steps and the code
     openCodeHelp();
   }
   // The person left after the tap and is back: something did open, so no "did not open" line, and the gym code stays closed.
@@ -487,6 +505,9 @@
     show('computer', s === 'computer');
     show('bad', s === 'bad');
     show('offline', s === 'down');
+    // R-1334: a computer has the row under the stores; with no answer from the gym server it stands under "Try again".
+    if (window.__VIDEO__ && (s === 'computer' || s === 'down')) $(s === 'down' ? 'offline' : s).appendChild($('video'));
+    show('video', !!window.__VIDEO__ && !ios && s !== 'bad');
     if (s === 'down') { show('codehelp', false); show('help', false); }
     drawWords();
   }
@@ -540,6 +561,7 @@
   });
   $('retry').addEventListener('click', function () { location.reload(); });
 
+  if (window.__VIDEO__) $('video').href = window.__VIDEO__;
   drawWords();
   if (!code) { render(null); return; }
   if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }

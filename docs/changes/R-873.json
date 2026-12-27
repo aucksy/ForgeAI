@@ -68,15 +68,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Built; wear-build 51430108458 (1,100 watch tests, 0 failures) and ci 51430116050 on 053378ab9. The run of the joined branch build/watch-questions-wait is still to do"
+      "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/f378-watch-rest-screen/code-review.md (fresh review of both watch changes, 23 Dec 2026); pictures L10, L22, L48, L49 read"
+      "evidence": "code: openspec/changes/f378-watch-rest-screen/code-review.md (both watch changes); pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+      "feel_findings": [
+        {
+          "screen": "Watch: next set (first set of the next exercise)",
+          "what": "Five lines of small text over the numbers with a long name",
+          "status": "not_a_problem",
+          "why": "The longest name of the list on the smallest watch; nothing touches, and the numbers are the biggest thing on the page"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "openspec/changes/watch-weight-reps-always/verify.md: 19 scenarios, 18 PASS, 1 not proven (W5: the grey Done while the set is on its way has no picture). The run of the joined branch is still to do"
+      "done": true,
+      "evidence": "openspec/changes/watch-weight-reps-always/verify.md: 19 scenarios, 19 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
     },
     "G7_delivered": {
       "done": false,

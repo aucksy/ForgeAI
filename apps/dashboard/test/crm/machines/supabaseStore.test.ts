@@ -75,7 +75,7 @@ describe('small pieces', () => {
     expect(isValidCommand(null)).toBe(false);
   });
   it('the register shows "Machine" beside a machine entry', () => {
-    expect(visitSourceTag('machine')).toBe('Machine');
-    expect(visitSourceTag('desk')).toBeNull();
+    expect(visitSourceTag({ source: 'machine' })).toBe('Machine');
+    expect(visitSourceTag({ source: 'desk' })).toBeNull();
   });
 });

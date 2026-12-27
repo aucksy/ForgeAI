@@ -6,9 +6,16 @@
  * tick was a hairline next to a solid Money block.
  */
 
-export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp';
+export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp' | 'play';
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  // R-1212: "Watch on YouTube": a play sign.
+  play: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M10.2 8.8v6.4l5-3.2-5-3.2Z" fill="currentColor" />
+    </>
+  ),
   // R-579 (15 Nov 2026): Share app link on WhatsApp: the chat bubble with its phone.
   whatsapp: (
     <>

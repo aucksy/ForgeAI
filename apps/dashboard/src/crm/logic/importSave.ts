@@ -12,13 +12,23 @@
  */
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
-import { fillBlanksPatch, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
+import { saysGymFull } from '../shop/gymFull';
+import type { PriceOnlyAnswer } from './importTerms';
+import { fillBlanksPatch, planBringsBack, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
+import { bringBackAfterSale } from './selling';
 
 /** What one branch's store must do for an import (useCrm() for the open branch, dataFor() for the rest). */
 export interface ImportSaver {
   createMembers(drafts: readonly MemberDraft[]): Promise<Member[]>;
   updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member>;
   importTerms(items: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult>;
+  setMemberArchived(id: string, archived: boolean): Promise<unknown>;
+}
+
+/** A member as "Import finished" names him. */
+export interface NamedMember {
+  id: string;
+  fullName: string;
 }
 
 export interface BranchSaveResult {
@@ -34,6 +44,10 @@ export interface BranchSaveResult {
   stopped: string | null;
   /** The branch could not be opened (its rows all wait). */
   openError: string | null;
+  /** R-1207 line 4: archived members who are on the Members list again, because this file gave them a new plan. */
+  back?: NamedMember[];
+  /** Archived members with a new plan who stay archived (archived while that plan ran, or the save failed). */
+  stillArchived?: NamedMember[];
 }
 
 export interface SkippedRow {
@@ -41,6 +55,11 @@ export interface SkippedRow {
   reason: string;
   /** Not saved because something failed: "Try again" sends it. False = left out on purpose. */
   waiting: boolean;
+  /**
+   * R-1065: only its blank details wait. Its plan and payment were sent once with the whole file and are
+   * not sent again: saved, or failed, and then the page asks for "Undo this import" and a new import.
+   */
+  termSent?: boolean;
 }
 
 export interface ImportSaveResult {
@@ -54,14 +73,57 @@ export interface ImportSaveResult {
 export const NOT_SAVED =
   'Not saved. Saving stopped, maybe because the internet went off. Tap “Try again”, or import this file again. Members already added are skipped.';
 
+/** The gym's space on MettleUp is full: the page says so above the rows, and the internet has nothing to do with it. */
+export const NOT_SAVED_ABOVE = 'Not saved. The reason is above.'; // member-words
+
+/** Why a row was not saved, from the words that the page shows above the rows. */
+const notSavedReason = (stopped: string | null): string => (saysGymFull(stopped) ? NOT_SAVED_ABOVE : NOT_SAVED);
+
 /** After this many fills in a row fail, the rest of that branch's fills wait (the internet is gone). */
 const FILL_FAILS_IN_A_ROW = 3;
+
+/**
+ * R-1207 line 4: the archived members who got a new running plan come back to the Members list. Never throws: their plans
+ * are saved already. Two rounds, because a save that failed may have gone through late, and that also stops the next one.
+ */
+async function bringBack(
+  saver: Pick<ImportSaver, 'setMemberArchived'>,
+  came: NonNullable<ImportTermsResult['cameWithPlan']>,
+  list: readonly ImportRow[],
+): Promise<Pick<BranchSaveResult, 'back' | 'stillArchived'>> {
+  const back: NamedMember[] = [];
+  const stillArchived: NamedMember[] = [];
+  let waiting: NamedMember[] = [];
+  for (const { id, fullName, startsOn } of came) {
+    // As the file was checked against: not archived there means that another desk archived him after that, on purpose.
+    const known = list.find((r) => r.existing?.id === id)?.existing;
+    (known && planBringsBack(known, startsOn) ? waiting : stillArchived).push({ id, fullName });
+  }
+  for (let round = 1; round <= 2 && waiting.length > 0; round += 1) {
+    const left: NamedMember[] = [];
+    let failsInARow = 0;
+    for (const m of waiting) {
+      if (failsInARow < FILL_FAILS_IN_A_ROW && (await bringBackAfterSale({ id: m.id, archived: true }, (x, a) => saver.setMemberArchived(x, a))) === 'back') {
+        back.push(m);
+        failsInARow = 0;
+      } else {
+        left.push(m);
+        failsInARow += 1;
+      }
+    }
+    waiting = left;
+  }
+  stillArchived.push(...waiting);
+  return { ...(back.length > 0 ? { back } : {}), ...(stillArchived.length > 0 ? { stillArchived } : {}) };
+}
 
 export interface SaveImportInput {
   rows: readonly ImportRow[];
   dupMode: 'skip' | 'fill';
   role: 'owner' | 'staff';
   importId: string;
+  /** R-1065: the owner's answer for the plans with a price and nothing about paying. */
+  priceOnlyAnswer?: PriceOnlyAnswer;
   /** The store for a branch ('' or the open branch's id = the open branch). Rejects when it can't be opened. */
   saverFor: (gymId: string) => Promise<ImportSaver>;
   /** A branch's name, for the reasons. */
@@ -141,7 +203,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     done += adds.length;
     input.onProgress?.(Math.min(done, total), total);
     for (const r of outcome.duplicates) skipped.push({ row: r, reason: 'Already a member.', waiting: false });
-    for (const r of outcome.notSaved) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of outcome.notSaved) skipped.push({ row: r, reason: notSavedReason(outcome.stopped), waiting: true });
     result.added = outcome.added.length;
     result.lastSavedRow = outcome.added.reduce((max, r) => Math.max(max, r.rowNumber), 0);
     result.stopped = outcome.stopped;
@@ -151,7 +213,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     let failsInARow = 0;
     for (const row of fills) {
       if (failsInARow >= FILL_FAILS_IN_A_ROW) {
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
         tick(1);
         continue;
       }
@@ -168,7 +230,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
         console.warn(`[ForgeErr] import members: row ${row.rowNumber} not filled in`, e);
         failsInARow += 1;
         result.stopped ??= e instanceof Error && e.message ? e.message : 'Saving stopped.';
-        skipped.push({ row, reason: NOT_SAVED, waiting: true });
+        skipped.push({ row, reason: notSavedReason(result.stopped), waiting: true });
       }
       tick(1);
     }
@@ -188,17 +250,20 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     const termRows = list.filter((r) => r.term && r.draft && (saved.has(r) || r.existing !== null || r.sameAsRow !== null)).sort((a, b) => a.rowNumber - b.rowNumber);
     const ready = termRows.filter(inBranch);
     // A repeat row whose member was not saved waits with that member.
-    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
+    for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: notSavedReason(result.stopped), waiting: true });
     if (ready.length > 0 && role === 'owner') {
+      const sent = new Set(ready);
+      for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSent = true;
       try {
         result.terms = await saver.importTerms(
-          ready.map((r) => ({ phone: r.draft!.phone, term: r.term! })),
+          ready.map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: input.priceOnlyAnswer } })),
           importId,
         );
       } catch (e) {
         console.warn('[ForgeErr] import members: plans and payments not saved', gymId, e);
         result.termsError = e instanceof Error && e.message ? e.message : 'Saving stopped.';
       }
+      Object.assign(result, await bringBack(saver, result.terms?.cameWithPlan ?? [], list));
     } else if (termRows.length > 0 && role !== 'owner') {
       termsForStaff = true;
     }
@@ -207,6 +272,8 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
   skipped.sort((a, b) => a.row.rowNumber - b.row.rowNumber);
   return { branches, skipped, termsForStaff };
 }
+
+const eachOnce = (list: readonly NamedMember[]): NamedMember[] => list.filter((m, i) => list.findIndex((x) => x.id === m.id) === i);
 
 /**
  * "Try again" sent only the waiting rows: put its answer together with the first one. PURE.
@@ -238,6 +305,11 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
         : r.terms;
     }
     b.termsError = r.termsError ?? b.termsError;
+    const back = eachOnce([...(b.back ?? []), ...(r.back ?? [])]);
+    const still = eachOnce([...(b.stillArchived ?? []), ...(r.stillArchived ?? [])]).filter((m) => !back.some((x) => x.id === m.id));
+    if (back.length > 0) b.back = back;
+    if (still.length > 0) b.stillArchived = still;
+    else delete b.stillArchived;
   }
   const skipped = [...kept, ...retry.skipped].sort((a, b) => a.row.rowNumber - b.row.rowNumber);
   return { branches, skipped, termsForStaff: first.termsForStaff || retry.termsForStaff };
@@ -245,5 +317,5 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
 
 /** The rows "Try again" sends: every row that waits. PURE. */
 export function rowsToRetry(result: ImportSaveResult): ImportRow[] {
-  return result.skipped.filter((s) => s.waiting).map((s) => s.row);
+  return result.skipped.filter((s) => s.waiting).map((s) => (s.termSent ? { ...s.row, term: null } : s.row));
 }

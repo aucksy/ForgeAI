@@ -9,7 +9,7 @@
 
 import { firstName } from '../shop/invite';
 import { addDays, isValidDateISO, type DateISO } from './dates';
-import { DEFAULT_DIAL_CODE, normalizeName, normalizePhone } from './members';
+import { DEFAULT_DIAL_CODE, normalizeName, normalizePhone, numberHit } from './members';
 import type { Enquiry, EnquiryDraft, EnquiryLostReason, EnquirySource } from '../types';
 import { declinedOf } from './decline';
 
@@ -145,8 +145,7 @@ export function enquiriesFindPath(name: string): string {
 export function matchesEnquiry(e: Pick<Enquiry, 'name' | 'phone'>, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && e.phone.replace(/\D/g, '').includes(digits)) return true;
+  if (numberHit(e.phone, q)) return true;
   return e.name.toLowerCase().includes(q);
 }
 

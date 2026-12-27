@@ -66,8 +66,8 @@
    "feel_findings": []
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/verify.md: R5 PASS (a rest that ended 2 seconds before the restart buzzes once: WatchLinkTest and the check R-restart on 3 cloud watches, with its picture) and R6 PASS (a rest that ended a minute before stays quiet), wear-build 51363116098. On main with c095b8d58 (25 Dec 2026): ci 51752900248, wear-build 51750222977 (1,312 watch tests, 3 cloud watches), watch-feel 51757874884 and Android phone rounds 51752991829 and 51752994415, all green."
   },
   "G7_delivered": {
    "done": false,

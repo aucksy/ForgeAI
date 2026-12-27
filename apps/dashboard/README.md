@@ -31,9 +31,8 @@ The **service-role/secret key is never used here.**
 ## Owner onboarding (how an owner gets data)
 An owner needs a `profiles` row with `role='owner'` + a `gym_id`. Two paths:
 
-1. **In-app (recommended):** sign up (email + password) → the app shows **"Create your
-   gym"** → it calls the `create_gym` RPC (which makes the gym and sets you as owner)
-   → you get a **join code** to share. Members enter that code in the MettleUp app.
+1. **Closed since 0206 (R-1265):** the old "Create your gym" screen and its `create_gym` RPC are not used. A gym is made
+   in the admin app with "Set up a new gym".
 2. **Adopt the existing test gym (IRON01):** after signing up, run this once in the
    Supabase SQL editor to make your account the owner of the seeded test gym:
    ```sql

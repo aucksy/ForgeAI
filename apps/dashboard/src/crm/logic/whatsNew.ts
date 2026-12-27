@@ -102,6 +102,145 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The panel deploy of question 30 (R-1311, R-1313 to R-1316, R-1065, R-1310, R-1259, R-1210 line 4), after 0211 and 0215; 0209 follows it.
+    // R-1208 (check-in by location) is in the same deploy; its line waits for the app. Words: member-words.
+    id: '2026-12-27',
+    lines: [
+      {
+        text: 'On Today, a person under “Joined online” now has “Call later” and “Decline”. With “Call later” you pick a day, and the person is back on Today on that day.',
+      },
+      {
+        text: '"Change buttons" on Today now sets the quick buttons for every phone and computer of your gym. Open it once and tap "Done" to share your buttons.',
+      },
+      {
+        text: '“Needs you” on Today now tells you how many people to call today. Tap the line to see them.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        // R-1259: live since the panel of 26 Dec 2026, which had no line for it.
+        text: '“Numbers to confirm” on Today now tells you when the name in the app is not the name on your member list. Before you tap “Yes, it’s theirs”, ask this person for their full name.',
+      },
+      {
+        text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
+      },
+      {
+        text: 'When you import members from Excel, you now see how much they owe before you add them. Tap "See who" to read every name.',
+        go: { label: 'Open Import members', path: '/members/import' },
+      },
+      {
+        text: 'If your file has a price but does not say who has paid, the import page asks you once. Members do not show as owing money by mistake.',
+      },
+      {
+        text: '"Collected" now counts only the money you took in MettleUp. Payments from your old records stay on the member\'s page, marked "Imported".',
+      },
+      {
+        // R-1313.
+        text: '“Pay MettleUp” now shows the right price for each branch. Your first branch pays the full price, and each extra branch pays half.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      {
+        // R-1310.
+        text: 'A new branch is free until your first branch’s free trial ends, and for at least 7 days. After that it needs its own MettleUp plan, at half price. “Add a branch” now shows the day.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'If you typed something in a member, payment or enquiry form, the panel asks before it closes the form.',
+      },
+      {
+        text: 'On a shared computer, alerts now start again when the next person from your gym signs in. If the admin app is open all day on your desk, reload the page once now.',
+      },
+      {
+        // R-1210 line 4: the round invite button.
+        text: 'On a phone, the invite button is now a small round button with a QR sign, so it covers less of the page.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
+    // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
+    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-26',
+    lines: [
+      {
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        text: 'When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send.',
+      },
+      {
+        text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
+      },
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+      {
+        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+      },
+      {
+        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+      {
+        text: 'The terms and the data agreement for gyms are new (24 Dec 2026). They now say who can reach your gym’s records for work on our servers. One owner accepts them once for the whole business. Staff are not asked.',
+      },
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
+    // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
+    // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.',
+      },
+      {
+        text: 'When an alert rings, the open page now shows the new request, order or complaint at once.',
+      },
+      {
+        text: 'When you edit a member, a plan or your gym details, MettleUp now saves only what you changed. Please load the page again once on each computer (Reload), so that it has this version.',
+      },
+      {
+        text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.',
+      },
+      {
+        text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.',
+      },
+      {
+        text: 'An Excel import now shows each new plan with its length before you add the list.',
+      },
+      {
+        text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.',
+      },
+      {
+        text: 'Requests from the app now say what they are and who asks, for example "Pause request from Ravi Kumar". Your member gets your answer on their Android phone within seconds.',
+      },
+      {
+        text: 'When a member changes from one pass company to another, the earlier visits now stay with the company they were made for.',
+        go: { label: 'Open Pass visits', path: '/attendance/pass' },
+      },
+      {
+        text: 'We also repaired many small things in Members, Visits, the Sell form, Messages & offers and the AI Assistant.',
+      },
+    ],
+  },
+  {
     // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
     id: '2026-12-24d',
     lines: [
@@ -171,7 +310,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       // R-1190 (F586)
       {
-        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        text: 'Every page now has a button at the bottom right: “Invite & QR poster” on a computer, and a small round button with a QR sign on a phone. It opens your gym’s invite link and QR poster.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
       },
       // R-1189 (F582, F583)
@@ -1061,15 +1200,14 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
-    // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
-    id: 'pending-receipt-link',
+    // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
+    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
+    id: 'pending-checkin-by-location',
     lines: [
       {
-        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
-      },
-      {
-        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Open Settings', path: '/settings' },
+        feature: true,
       },
     ],
   },

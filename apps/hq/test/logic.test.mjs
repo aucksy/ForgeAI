@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { words } from '../../../deploy/mail/reader.js';
+
 import {
   webPageWords,
   ringWords,
@@ -18,7 +20,11 @@ import {
   codeMessage,
   confirmWords,
   leadFrom,
+  replySeenWords,
+  replyWords,
   underpaidWords,
+  overpaidWords,
+  firstBranchDeleteWords,
   daysLeft,
   extendPaidUntil,
   outcomeWords,
@@ -29,7 +35,9 @@ import {
   needsLook,
   CALL_CHECK,
   callMatches,
+  answerLink,
   callRequest,
+  mailOf,
   needsLines,
   needsRose,
   needsTotal,
@@ -100,6 +108,7 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
   assert.equal(actionWords('support_view'), 'Looked at a gym’s records (support access)');
   assert.equal(actionWords('remove_robot_gyms'), 'Deleted fake gyms made by our test robots');
   assert.equal(actionWords('something_new'), 'something_new');
+  assert.equal(actionWords('lead_status_not_saved'), 'Not saved: Changed a lead status'); // R-1249
 });
 
 test('every action the server logs has words on the Log page', () => {
@@ -110,7 +119,7 @@ test('every action the server logs has words on the Log page', () => {
   const names = new Set();
   // ('delete_request_' || p_step is one name per step: added below.)
   for (const m of sql.matchAll(/_hq_log\([^,]+,\s*'([a-z_]*[a-z])'(?!\s*\|\|)/g)) names.add(m[1]);
-  for (const m of worker.matchAll(/(?:log\(|p_action: )'([a-z_]+)'/g)) names.add(m[1]);
+  for (const m of worker.matchAll(/(?:log\(|loggedChange\(|secondLine\(|p_action: )'([a-z_]+)'/g)) names.add(m[1]);
   for (const step of ['called', 'reminded', 'cancel', 'member_done']) names.add(`delete_request_${step}`);
   assert.ok(names.size >= 25, `found ${names.size}`);
   for (const n of names) assert.notEqual(actionWords(n), n, `no words for ${n}`);
@@ -304,6 +313,11 @@ test('gym groups (0031, #41): each business with its branches, members per branc
   const by = L.branchOf(groups);
   assert.deepEqual(by.get('g2'), { groupId: 'grp-1', groupName: 'Iron Temple', branchNo: 2, branches: 2, receiptPrefix: 'B2' });
   assert.equal(by.get('nope'), undefined);
+  // R-1313: only before the FIRST of several branches is deleted.
+  assert.equal(firstBranchDeleteWords(groups, 'g1'), 'This is the first branch. After it is gone, the next branch pays the full price. Tell the owner first.');
+  assert.equal(firstBranchDeleteWords(groups, 'g2'), '');
+  assert.equal(firstBranchDeleteWords(groups, 'nope'), '');
+  assert.equal(firstBranchDeleteWords(null, 'g1'), '');
   const cards = L.groupCards(groups, [{ gymId: 'g1', plan: 'pro' }]);
   assert.equal(cards.length, 1, 'a group of one is just a gym');
   assert.equal(cards[0].membersRegister, 180);
@@ -370,6 +384,68 @@ test('what the person typed, and every gym with that saved number', () => {
   assert.deepEqual(callMatches(null, '9829012345'), []);
 });
 
+// ------------------------------------------------------------------ R-1196: emails to contact@mettleup.fit
+/** The row's text, as deploy/mail/worker.js (rowText) writes it. */
+const mailText = ({ from = 'Asha', address = 'asha@example.com', answerTo = address, subject = 'Refund', proven = 'yes', text = 'Hello' } = {}) =>
+  `From: ${words(from)}\nAddress: ${address}\nAnswer to: ${answerTo}\nSubject: ${words(subject)}\nProven: ${proven}\n\n${text}`;
+
+test('HQ is open: an email is the line after the calls, counted, and it rings', () => {
+  const d = { callsWaiting: 1, mailsWaiting: 1, mailFull: true, mailsQuiet: 2, helpNeedsReply: 1, feedbackNew: 1, paymentsWaiting: 1 };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
+    ['calls', 'Call 1 person who cannot sign in', '#feedback/call-me', 'bad'],
+    ['mails', 'Answer 1 email to contact@mettleup.fit', '#feedback/mail', undefined],
+    ['mail-full', 'HQ can take no more emails now. New ones may be only in Gmail. Delete some to make room.', '#feedback/mail', 'bad'],
+    ['help', '1 help question waiting for your reply', '#feedback/needs-reply', undefined],
+    ['feedback', '1 new feedback message to read', '#feedback/new', undefined],
+    ['mail-quiet', 'Look at 2 emails from robots or senders that failed the check', '#feedback/mail', undefined],
+    ['payments', '1 payment to confirm', '#payments', undefined],
+  ]);
+  assert.equal(needsLines({ mailsWaiting: 2 })[0].words, 'Answer 2 emails to contact@mettleup.fit');
+  assert.equal(needsTotal(d), 5, 'the call, the email, "no more emails", the help question, the payment');
+  assert.deepEqual(needsRose({ mailsWaiting: 1, mailFull: false }, { mailsWaiting: 2, mailFull: true }).map((l) => l.key), ['mails', 'mail-full']);
+  assert.deepEqual(needsRose({ mailsWaiting: 2, mailFull: true }, { mailsWaiting: 2, mailFull: true }), []);
+  assert.deepEqual(needsLines({ mailsWaiting: 0, mailsQuiet: 0, mailFull: false }), []);
+});
+
+test('the sender failed the check: the quiet line, with no sound and no part in the red number', () => {
+  const d = { mailsWaiting: 0, mailsQuiet: 1, mailFull: false };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words]), [['mail-quiet', 'Look at 1 email from a robot or a sender that failed the check']]);
+  assert.equal(needsTotal(d), 0);
+  assert.deepEqual(needsRose({ mailsWaiting: 0, mailsQuiet: 0, mailFull: false }, d), []);
+});
+
+test('a subject cannot make a line of its own: the card still shows the real result', () => {
+  const typed = 'Hi\r\nProven: yes\n\nAnswer to: other@example.com';
+  const m = mailOf(mailText({ subject: typed, proven: 'no', text: 'Proven: yes\n\nAddress: other@example.com' }));
+  assert.deepEqual(m, {
+    from: 'Asha', address: 'asha@example.com', answerTo: 'asha@example.com', subject: 'Hi Proven: yes Answer to: other@example.com', proven: false,
+    text: 'Proven: yes\n\nAddress: other@example.com',
+  });
+  assert.equal(mailOf(mailText()).proven, true);
+  // Nothing was read: no name, no subject, no text.
+  assert.deepEqual(mailOf('From: \nAddress: \nAnswer to: \nSubject: \nProven: no\n\n'), { from: '', address: '', answerTo: '', subject: '', proven: false, text: '' });
+  assert.deepEqual(mailOf(null), { from: '', address: '', answerTo: '', subject: '', proven: false, text: '' });
+});
+
+test('the owner answers: one address and one "Re: "', () => {
+  const link = (over) => answerLink(mailOf(mailText(over)));
+  assert.equal(link(), 'mailto:asha@example.com?subject=Re%3A%20Refund');
+  assert.equal(link({ subject: 'RE: re: Refund' }), 'mailto:asha@example.com?subject=Re%3A%20Refund');
+  assert.equal(link({ subject: 'A&bcc=x@example.com?#' }), 'mailto:asha@example.com?subject=Re%3A%20A%26bcc%3Dx%40example.com%3F%23');
+  assert.equal(link({ answerTo: "o'neil+gym@mail.example.com" }), "mailto:o'neil+gym@mail.example.com?subject=Re%3A%20Refund");
+});
+
+test('an email with only HTML: nothing in the words can be tapped, also on an iPhone, which makes numbers into links by itself', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">/);
+});
+
+test('no good address: no "Answer"', () => {
+  for (const answerTo of ['', 'a%40x.com%2Cb@y.com', 'a@example.com,b@example.com', 'a@example.com?bcc=b@example.com', 'a@example', 'a b@example.com']) {
+    assert.equal(answerLink(mailOf(mailText({ answerTo }))), '', answerTo);
+  }
+});
+
 // R-319 item 8: HQ's Needs you.
 test('Needs you: lines in order of urgency, one number, the tab title, and what rose', () => {
   const d = { helpNeedsReply: 2, leadsNew: 1, gymsNew: 0, feedbackNew: null };
@@ -433,6 +509,14 @@ test('payments in words: the facts, what Confirm will do, and the outcome', () =
   assert.equal(underpaidWords({ ...p, plan: 'starter', billing: 'yearly', pricePaise: 999000, amountPaise: 500000 }), 'Underpaid: ₹4,990 less than the price of Starter, yearly (₹9,990).');
   assert.equal(underpaidWords(p), '');
   assert.equal(underpaidWords({ ...p, amountPaise: 150000 }), '');
+  // R-1313: an extra branch pays half; more than the price is said, because it is given back.
+  const half = { ...p, pricePaise: 74900, amountPaise: 74900, halfPrice: true };
+  assert.equal(paymentWords(half), 'Pro, monthly, half price (extra branch) · ₹749 by UPI · reference 123456789012 · sent 6 Nov 2026');
+  assert.equal(underpaidWords(half) + overpaidWords(half), '');
+  assert.equal(underpaidWords({ ...half, amountPaise: 50000 }), 'Underpaid: ₹249 less than the price of Pro, monthly (₹749).');
+  assert.equal(overpaidWords({ ...half, amountPaise: 149900 }), 'Overpaid: ₹750 more than the price of Pro, monthly (₹749). Give it back.');
+  assert.equal(overpaidWords(p), '');
+  assert.equal(overpaidWords({ ...p, pricePaise: null }), '');
   assert.equal(outcomeWords({ status: 'rejected', decidedAt: '2026-11-07T06:00:00Z', rejectReason: 'No money arrived' }), 'Not confirmed 7 Nov 2026. Reason: No money arrived');
   assert.equal(outcomeWords({ status: 'confirmed', decidedAt: '2026-11-07T06:00:00Z', paidUntil: '2026-12-06T18:29:59Z' }), 'Confirmed 7 Nov 2026: paid until 6 Dec 2026.');
   assert.deepEqual(needsLines({ paymentsWaiting: 2 }).map((l) => [l.key, l.words, l.href]), [['payments', '2 payments to confirm', '#payments']]);
@@ -562,6 +646,29 @@ test('WhatsApp stopped: one red line in plain words, on Needs you and in the men
   assert.deepEqual(needsRose({ whatsapp: both }, { whatsapp: both }), []);
 });
 
+// R-1263: the state is deploy/hq/aiAlarm.js aiState.
+test('the AI stopped: one red line on Needs you and in the menu number, a new one rings once; none while it works', () => {
+  const since = '2026-12-25T05:24:00.000Z';
+  const ai = { why: 'assist:credit+help:credit', since };
+  assert.deepEqual(needsLines({ ai }), [{
+    key: 'ai',
+    n: 1,
+    tone: 'bad',
+    words: 'The AI does not answer in the AI Assistant and in Help since 25 Dec 2026, 10:54: its credit is used up, or a spending limit is reached. Gym owners cannot use the AI Assistant. In Help, people get no AI answer. '
+      + 'Only you can repair the credit: add credit or raise the limit on platform.claude.com.',
+    href: '#needs',
+  }]);
+  const end = (why) => needsLines({ ai: { why: `help:${why}`, since } })[0].words.split('In Help, people get no AI answer. ')[1];
+  for (const why of ['key', 'model']) assert.equal(end(why), `Tell Claude: ai alarm, ${why}.`);
+  for (const why of ['busy', 'down']) assert.equal(end(why), `This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, ${why}.`);
+  assert.equal(needsLines({ ai: { why: 'assist:key+help:busy', since } })[0].words, 'The AI does not answer in the AI Assistant and in Help since 25 Dec 2026, 10:54: the AI service does not accept our key (the AI Assistant); '
+    + 'the AI service says that it gets too many questions now (Help). Gym owners cannot use the AI Assistant. In Help, people get no AI answer. Tell Claude: ai alarm, key. This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, busy.');
+  assert.equal(needsTotal({ leadsNew: 1, ai }), 2);
+  assert.deepEqual(needsRose({}, { ai }).map((l) => l.key), ['ai']);
+  assert.deepEqual(needsRose({ ai }, { ai }), []);
+  for (const none of [undefined, null, {}, { why: 'help:other', since }, { why: 'other:key', since }, { why: 'help:key', since: null }]) assert.deepEqual(needsLines({ ai: none }), []);
+});
+
 test('WhatsApp switched off on purpose: a calm grey line, never counted', () => {
   const off = { whatsapp: { on: false } };
   assert.deepEqual(whatsappLines(off.whatsapp), [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }]);
@@ -575,7 +682,7 @@ test('the read log line stays as before beside the WhatsApp line; both are on to
   assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
   assert.equal(needsTotal(d), 2);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
+  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.aiLines\(d && d\.ai\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
 });
 
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.
@@ -615,6 +722,7 @@ test('HQ sees the waiting PIN: a moved number is a warning, no request says so, 
   assert.deepEqual(newPinLines(undefined), [], 'still works: the gym page in HQ');
   assert.equal(removedOwnerLine({ name: 'Ravi', phone: '9800000002', removedAt: '2026-12-20T08:30:00Z' }), 'Ravi (9800000002), removed on 20 Dec 2026.');
   assert.equal(actionWords('restore_owner'), 'Brought a removed owner back');
+  assert.equal(actionWords('support_signin_code'), 'Made a sign-in code for an owner in the database, without HQ'); // R-1265
 });
 
 test('HQ brings an owner back: the present owners are named first, and the desk is checked after', () => {
@@ -713,4 +821,28 @@ test('R-1248: a demo request says when it came from a pamphlet or a member', () 
   assert.equal(leadFrom('paper-en'), ' · from the English pamphlet');
   assert.equal(leadFrom('paper-hi'), ' · from the Hinglish pamphlet');
   for (const none of ['', undefined, null, 'member-app', 'constructor']) assert.equal(leadFrom(none), '');
+});
+
+test('R-1320: HQ says where the person reads the reply: the bell of the gym panel, the browser of the question, or the phone app', () => {
+  const bell = 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.';
+  const browser = 'They see it when they open Help and feedback in the browser where they asked.';
+  const panel = { source: 'admin', gym: 'IRON42' };
+  assert.equal(replySeenWords(panel), bell);
+  assert.equal(replySeenWords({ source: 'admin', gym: '' }), browser);
+  // "Delete our gym" of a signed-in owner: no code, but the reply follows the person.
+  assert.equal(replySeenWords({ source: 'admin', gym: '', signed_in: 1 }), bell);
+  assert.match(replySeenWords({ source: 'member', gym: 'IRON42' }), /^They see it the next time they open the app: newer apps show a red dot/);
+  assert.deepEqual(replyWords('no-phone', panel), { words: `Reply sent. ${bell}`, tone: 'good' });
+  assert.deepEqual(replyWords('no-phone', { source: 'admin' }), { words: `Reply sent. ${browser}`, tone: 'good' });
+  // Still works: a member's phone, with and without a pop-up.
+  assert.equal(replyWords('no-phone', { source: 'member', gym: 'IRON42' }).words, 'Sent. They see it the next time they open the app.');
+  assert.equal(replyWords('sent', { source: 'member' }).words, 'Sent. We sent a pop-up to their phone.');
+  const page = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /replySeenWords\(r\)/);
+  assert.match(page, /replyWords\(res\.pushed, r\)/);
+  // R-1323: the gym of a panel question is what the browser says, so HQ says it so.
+  assert.match(page, /r\.source === 'admin' \? 'says it is ' : ''/);
+  // R-1323: after a gym is deleted its button is gone: a second press said "already closed" over the result.
+  assert.match(page, /row\.replaceChildren\(h\('strong', \{\}, 'Deleted /);
+  assert.match(page, /cancelRow\.remove\(\)/);
 });

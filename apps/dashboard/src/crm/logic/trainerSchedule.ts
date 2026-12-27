@@ -541,7 +541,7 @@ export const TRAINER_WORDS = {
   offBody: 'Put your gym online first (Settings → Sign-in & data).',
   missingTitle: 'Trainer pages are not ready for your gym yet',
   missingBody:
-    'MettleUp has not switched on trainer pages and personal-training bookings for your gym yet. Nothing you do here is saved. Message MettleUp on WhatsApp if you want it for your gym.',
+    'MettleUp has not switched on trainer pages and personal-training bookings for your gym yet. Nothing you do here is saved. Write to MettleUp if you want it for your gym.',
   errorTitle: 'Could not load your trainers',
   noTrainersTitle: 'No trainers yet',
   noTrainersOwner: 'Open Staff & sign-in and tick "Trainer" next to each trainer. They show here with their own page.',
@@ -554,4 +554,11 @@ export const TRAINER_WORDS = {
   noMembers: 'No personal-training members yet. A member shows here when the owner picks this trainer on the member’s page, or sells a personal-training plan with this trainer’s name.',
   booked: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
     `Booked: ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
+  /** R-1267: the answer of the first try was lost, and that try is what the server has. */
+  savedFirst: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
+    `Your first try was saved: ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}. For another time or member, cancel this booking and book again.`,
+  /** R-1267: the first try was saved, its answer was lost, and another desk cancelled it before the second tap. */
+  firstCancelled: 'Your first try was saved, and then it was cancelled on another device. This class is not booked now. Tap "Book" to book it again.',
+  cancelled: (member: string, trainer: string, day: DateISO, start: number, length: number) =>
+    `Booking cancelled. ${member} with ${trainer}, ${dayChip(day)}, ${rangeWords(start, length)}.`,
 };

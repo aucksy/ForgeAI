@@ -448,7 +448,7 @@ ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}">` : ''}
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <style>${css(p.accent, ink)}</style>
 <script type="application/ld+json">${scriptJson(ld)}</script>
-<script type="application/json" id="gym-data">${scriptJson({ slug: p.slug, gymName: p.gymName, url, chat: !!chat })}</script>
+<script type="application/json" id="gym-data">${scriptJson({ slug: p.slug, gymName: p.gymName, url, chat: !!chat, phone: p.phone })}</script>
 <script type="module" src="${assetBase}/gym-page/page.js"></script>
 </head>
 <body>

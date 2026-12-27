@@ -68,6 +68,22 @@ function quiet(fn) {
   };
 }
 
+test('R-1200: the page data carries the gym\'s number only when the gym shows it', () => {
+  const dataOf = (html) => JSON.parse(/<script type="application\/json" id="gym-data">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const shown = renderGymPage(pageFrom(RAW), { nowMs: THU_EVENING });
+  assert.equal(dataOf(shown).phone, '9000000001');
+  assert.equal(dataOf(shown).slug, 'example-fitness-sector-12');
+  for (const contact of [undefined, {}, { phone: null, whatsapp: false }]) {
+    const html = renderGymPage(pageFrom({ ...RAW, contact }), { nowMs: THU_EVENING });
+    assert.equal(dataOf(html).phone, null);
+    assert.doesNotMatch(html, /90000 ?00001/);
+  }
+  // Not a mobile number: null, and its digits stand nowhere in the page.
+  const odd = renderGymPage(pageFrom({ ...RAW, contact: { phone: '5550001234', whatsapp: true } }), { nowMs: THU_EVENING });
+  assert.equal(dataOf(odd).phone, null);
+  assert.doesNotMatch(odd, /5550001234/);
+});
+
 test('slug: name and area in small letters, never a reserved word, falls back to the gym code', () => {
   assert.equal(gymSlug('Example Fitness', 'Sector 12'), 'example-fitness-sector-12');
   assert.equal(gymSlug('Power & Café  Gym!!', ''), 'power-and-cafe-gym');
@@ -262,6 +278,30 @@ test('switched on: a published page is drawn with strict headers; a missing func
   assert.equal(r2.status, 503);
   const none = rpcOf({ status: 200, data: null });
   assert.equal((await handleGymPageHost(get(url.pathname), env, ctx, url, none.rpc, { cache: null })).status, 404);
+}));
+
+test('R-1328: a page with no plan: "Become a member" only when the gym server has a free trial; asked for only then', quiet(async () => {
+  const env = { GYM_PAGES: 'live' };
+  const url = new URL('https://join.mettleup.fit/example-fitness-sector-12');
+  const open = { ...RAW, joinOnline: true, joinCode: 'QA0002' };
+  const draw = async (raw, preview) => {
+    const { calls, rpc } = rpcOf((fn) => {
+      if (fn === 'gym_page_public') return { status: 200, data: [raw] };
+      if (preview instanceof Error) throw preview;
+      return preview;
+    });
+    const r = await handleGymPageHost(get(url.pathname), env, ctx, url, rpc, { nowMs: THU_EVENING, cache: null, pickMs: 20 });
+    return { button: (await r.text()).includes('Become a member'), asked: calls.filter((c) => c.fn === 'self_join_preview').length };
+  };
+  const gym = { gymName: 'Example Fitness', closed: false };
+  assert.deepEqual(await draw(open, { status: 200, data: { ...gym, plans: [] } }), { button: true, asked: 0 }, 'a page with plans: as before, no second question');
+  const empty = { ...open, plans: [] };
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [] } }), { button: false, asked: 1 }, 'nothing to pick: no button to a page that says no');
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [], trial: { days: 3 } } }), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, { status: 200, data: { ...gym, plans: [{ id: 'a' }] } }), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, { status: 500, data: null }), { button: true, asked: 1 }, 'no good answer: as before');
+  assert.deepEqual(await draw(empty, new Error('down')), { button: true, asked: 1 });
+  assert.deepEqual(await draw(empty, new Promise(() => {})), { button: true, asked: 1 }, 'a gym server that hangs does not hang the page');
 }));
 
 test('the question form: sent once checked; NOT_READY before the gym server has it; a daily limit per address', quiet(async () => {

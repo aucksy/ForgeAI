@@ -16,7 +16,7 @@
 import { oneOrMany } from '../logic/plural';
 import { useSyncExternalStore } from 'react';
 
-import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow } from './answer';
+import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow, type StartCard } from './answer';
 import { line, pageById, pagePath, type Action, type Line } from './catalogue';
 import type { MessageWords } from './api';
 import type { DateISO } from '../logic/dates';
@@ -100,6 +100,8 @@ export type CardModel =
       outcome: Line | null;
       steps: StepResult[];
       message: MessageState | null;
+      /** The request behind this card: it can name the plan that money is for (R-1207). */
+      said?: string;
     }
   | { kind: 'ask_back'; id: string; question: string; options: string[] }
   | { kind: 'open_page'; id: string; why: string; steps: string[]; path: string | null; name: string }
@@ -187,13 +189,16 @@ function startLang(a: Extract<Action, { tool: 'draft_message' }>, d: PlanData): 
  * The cards for one answer of the AI, in its order. `newId` makes ids (crypto.randomUUID in the panel). PURE.
  * R-485: one answer per how-to. When the AI also shows where to do it (open_page, with its steps and button),
  * the "Help and feedback answers it" card is dropped: the owner saw two buttons for one question.
+ * `said`: the owner's request.
  */
-export function cardsFor(actions: readonly Action[], d: PlanData, newId: () => string): CardModel[] {
-  const cards = cardsOf(actions, d, newId);
+export function cardsFor(actions: readonly Action[], d: PlanData, newId: () => string, said = ''): CardModel[] {
+  // Two payments in one request: a plan named for one member must not steer the money of the other (R-1207).
+  const heard = actions.filter((a) => a.tool === 'record_payment').length > 1 ? '' : said;
+  const cards = cardsOf(actions, d, newId, heard);
   return cards.some((c) => c.kind === 'open_page') ? cards.filter((c) => c.kind !== 'help') : cards;
 }
 
-function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): CardModel[] {
+function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string, said: string): CardModel[] {
   const cards: CardModel[] = [];
   for (const action of actions) {
     const id = newId();
@@ -227,7 +232,7 @@ function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): 
     }
     if (!isDraftTool(action.tool)) continue;
     const requestId = newId();
-    const result = planAction(action, d, requestId);
+    const result = planAction(action, d, requestId, null, said);
     if (!result) continue;
     const message: MessageState | null =
       action.tool === 'draft_message'
@@ -238,7 +243,7 @@ function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): 
             rewrites: 0,
           }
         : null;
-    cards.push({ kind: 'draft', id, action, taskId: newId(), requestId, result, status: 'open', outcome: null, steps: [], message });
+    cards.push({ kind: 'draft', id, action, taskId: newId(), requestId, result, status: 'open', outcome: null, steps: [], message, said });
   }
   return cards;
 }
@@ -250,7 +255,7 @@ export function chooseOnCard(card: CardModel, chosenId: string, d: PlanData): Ca
     return result && result.kind !== 'help' ? { ...card, result } : card;
   }
   if (card.kind === 'draft') {
-    const result = planAction(card.action, d, card.requestId, chosenId);
+    const result = planAction(card.action, d, card.requestId, chosenId, card.said);
     return result ? { ...card, result } : card;
   }
   if (card.kind === 'plan_writer' && card.what === 'workout') {
@@ -258,6 +263,32 @@ export function chooseOnCard(card: CardModel, chosenId: string, d: PlanData): Ca
     return v ? { ...card, memberId: v.member.id, options: [] } : card;
   }
   return card;
+}
+
+/**
+ * The card of an answer's own button ("Renew Asha"): for exactly that member and that plan. No AI. PURE.
+ * None when the member is not on the list any more (archived after the answer): never another person of that name.
+ */
+export function startedCards(start: StartCard, d: PlanData, newId: () => string, said: string): CardModel[] {
+  if (!d.views.some((v) => v.member.id === start.memberId && !v.member.archived)) return [];
+  return cardsFor([start.action], d, newId, said).map((c) => {
+    const card = chooseOnCard(c, start.memberId, d);
+    if (!start.membershipId || card.kind !== 'draft' || card.result.kind !== 'draft' || card.result.draft.tool !== 'record_payment') return card;
+    // checkDraft says it when nothing is owed for this plan now.
+    return { ...card, result: { ...card.result, draft: { ...card.result.draft, membershipId: start.membershipId } } };
+  });
+}
+
+/** A double tap on such a button: its card stands at the end of the talk and waits for the owner. */
+export function startedAlready(key: string, start: StartCard, said: string): boolean {
+  const end = turnsKey === key ? turns.at(-1) : undefined;
+  if (!end || end.request !== said) return false;
+  return end.cards.some((c) => {
+    if (c.kind !== 'draft' || c.result.kind !== 'draft' || (c.status !== 'open' && c.status !== 'saving')) return false;
+    const dr = c.result.draft;
+    if (dr.tool === 'renew') return start.action.tool === 'renew' && dr.memberId === start.memberId;
+    return dr.tool === 'record_payment' && start.action.tool === 'record_payment' && dr.memberId === start.memberId && dr.membershipId === start.membershipId;
+  });
 }
 
 /** A message card in another language, or with new words: the draft's title and body made again. PURE. */

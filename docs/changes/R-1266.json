@@ -1,0 +1,71 @@
+{
+  "id": "R-1266",
+  "title": "The member card's WhatsApp message comes in the gym's own message language; the backup status says which way worked",
+  "lane": "light",
+  "family": "a new way was added and one old place was not told",
+  "findings": [
+    "check-server-A2: member card message; proof 2.3 of nightly-copy-in-pieces"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/memberCard.ts",
+    "apps/dashboard/src/crm/ui/MemberCardSheet.tsx",
+    "apps/dashboard/test/crm/memberCard.test.ts",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "docs/changes/R-1266.json"
+  ],
+  "screens": [
+    "Member page: Member card (the WhatsApp text only)"
+  ],
+  "neighbour_screens": [
+    "Messages & offers"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "servers and HQ only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git grep of the message language: receipts, ready messages and one-by-one lists follow it; the member card did not"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no change on the screen: the same words, also in Hindi, in the form of logic/whatsapp.ts"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "light lane"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/memberCard.test.ts (R-1266) and backup.test.mjs name the new answer"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "25 Dec 2026: memberCard.test 12 passed, backup/status 2 passed on the laptop; the whole run follows"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

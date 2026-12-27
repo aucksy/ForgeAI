@@ -60,6 +60,8 @@ CAUSES = {
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
     "fixture-fixed-date": "a phone-test fixture with a fixed date aged into a day-based app rule (the 6-week break, the "
                           "Previous date); lock: date the fixture from the phone's day (qa/tools/shift_hevy_dates.py)",
+    "real-day-in-a-test": "a test that runs on the real day holds only on some days of the week or hours of the day; lock: "
+                          "e2e_lint.py refuses a day picked by its place in a list; a test on a fixed day uses fixClock",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
@@ -71,6 +73,10 @@ CAUSES = {
                             "read in the app's code; lock: the flow makes its own start state and checks it (row 4 is there, "
                             "row 5 is not) before the first step that needs it",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
+    "wrong-run-input": "a run was started by hand with a wrong input (a trial or part name that does not exist); lock: the "
+                       "name check at the start of the workflow stops it before the build",
+    "old-release-lacks-new-file": "a test that builds an older release calls a script or file that the older tag does not "
+                                  "have; lock: the step takes it from the commit of the run",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
 }
@@ -543,7 +549,8 @@ def next_number(*row_lists):
 
 
 def id_problems(rows, main_rows):
-    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault. PURE."""
+    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault; and for a run id on
+    2+ rows (R-1294: main went red twice on 25 Dec 2026, runs 51807391546 and 51810159382). PURE."""
     out, count = [], {}
     for r in rows:
         count[r.get("id")] = count.get(r.get("id"), 0) + 1
@@ -557,6 +564,14 @@ def id_problems(rows, main_rows):
             named.add(rid)
             out.append(f"{rid} on this branch is another fault than {rid} on main "
                        f"({str(m.get('signature', ''))[:80]}): {RENUMBER}")
+    held = {}
+    for r in rows:
+        for run in r.get("runs") or ():
+            held.setdefault(run, []).append(str(r.get("id")))
+    for run, ids in sorted(held.items(), key=lambda kv: str(kv[0])):
+        if len(ids) > 1:
+            out.append(f"run {run} stands in {len(ids)} rows ({', '.join(ids)}): one run belongs to one row, so write "
+                       f"its faults in one row")
     return out
 
 

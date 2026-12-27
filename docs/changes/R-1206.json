@@ -1,0 +1,103 @@
+{
+  "id": "R-1206",
+  "title": "A request from the app says what it is and who asks, and a pause can be asked for",
+  "lane": "full",
+  "family": "A state shown as a one-time notice; a list that a new thing must join",
+  "findings": [
+    "F402",
+    "F401",
+    "F403"
+  ],
+  "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 3 of the report of 09:38 = A, requests with a name). The live database step and the panel deploy wait for his evening yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/join-answer-bell.spec.mjs",
+    "apps/dashboard/e2e/request-names-kind.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/hq/push.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "docs/changes/R-1206.json",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-panel-711.json",
+    "supabase/migrations/0199_pause_stays.sql",
+    "supabase/tests/0199_pause_stays.sql"
+  ],
+  "screens": [
+    "Today, Needs you",
+    "Plan requests on Today"
+  ],
+  "neighbour_screens": [
+    "Member page",
+    "Sell a plan",
+    "Phone pop-ups of the member app"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The root causes in the plan"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md of the plan; no new screen. The owner said yes to the words with their picture on 25 Dec 2026"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "A fresh critic read the plan on 24 Dec 2026; its 19 finds are answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. The needs, bell and pushProxy tests, supabase/tests/0199 and e2e/request-names-kind.spec.mjs: they expect the kind and the name in the line, and an answer that are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "The panel and database part (step 0199). The part in the member app is not in this card's code yet; it goes with an app release"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 25 Dec 2026, no serious find, the finds are repaired. Pictures: the 17 pictures f402-*.png read on 25 Dec 2026 by two fresh readers (skills impeccable and ui-ux-pro-max)",
+      "feel_findings": [
+        {
+          "screen": "Plan requests on Today",
+          "what": "\"Open their page\" had no button: now Open member",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51"
+        },
+        {
+          "screen": "Today, Needs you",
+          "what": "Two requests of one person in one list",
+          "status": "not_a_problem",
+          "why": "Test data: they are made on purpose."
+        },
+        {
+          "screen": "Plan requests on Today",
+          "what": "No name in the line that counts several requests; the amount does not stand after the kind of plan",
+          "status": "not_a_problem",
+          "why": "The line counts by kind, as planned. Name, plan and money stand in each request."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 20 PASS, 1 PARTLY, 0 FAIL. The second run has e2e/desk-proofs-2.spec.mjs and small tests for rows that were open before. Only in PARTLY: the time of 10 seconds. 24 more promises belong to the member app part. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

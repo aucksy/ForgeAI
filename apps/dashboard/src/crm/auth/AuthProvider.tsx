@@ -17,7 +17,7 @@ import { STORAGE_KEY } from '../data/local';
 import { CLOUD_GYM_KEY, clearCloudGym, readCloudGym, writeCloudGym, type CloudGym } from '../shop/cloudGym';
 import { browserSavedCopy } from '../data/savedCopy';
 import { clearBranchKeys } from '../branches/logic';
-import { clearPushMarker } from '../logic/pushKeepAlive';
+import { clearPushMarker, readPushMarker, releaseAlertsOf, rememberDevice } from '../logic/pushKeepAlive';
 import { cleanOnSignOut } from '../logic/signOutClean';
 import * as authApi from './api';
 import { keepBrowserKnown } from './newPin';
@@ -159,9 +159,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const key = readCloudGym()?.ownerKey;
     if (key) await authApi.signOut(key);
     forgetBranchKeys(key, true);
-    // R-1097 1b (E22): a signed-out device is never saved for alerts again by the keep-alive.
+    // R-1097 1b (E22): a signed-out device is never saved for alerts again by the keep-alive. R-1200: the device only
+    // remembers for which gym alerts were on; read here, after the wait, because a check may write the marker during it.
+    const was = readPushMarker();
     clearPushMarker();
     clearCloudGym();
+    rememberDevice(was);
     forgetOfflineCopy();
     cleanOnSignOut(); // R-850: the next person on this computer sees none of these help questions
     setNotice('You are signed out of this device.');
@@ -171,7 +174,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lost = useCallback(() => {
     if (isDemoLocked()) return; // R-119
     const key = readCloudGym()?.ownerKey ?? null;
+    const was = readPushMarker();
     clearCloudGym();
+    rememberDevice(was);
     forgetOfflineCopy();
     cleanOnSignOut(); // R-850
     forgetBranchKeys(key, false);
@@ -181,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(SIGNED_OUT_WORDS);
     // UAT U-A14: a person the owner REMOVED gets their own words (they can't come back with a code).
     void authApi.keyStatus(key).then((status) => {
+      if (status === 'removed' || status === 'signed_out') releaseAlertsOf(key);
       if (status === 'removed') setNotice((now) => (now === SIGNED_OUT_WORDS ? lostWords(status) : now));
     });
   }, []);

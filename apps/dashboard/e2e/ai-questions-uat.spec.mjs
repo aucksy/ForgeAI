@@ -128,7 +128,7 @@ async function installWorker(page, state) {
 
 // The help pages' answers deploy/panel/helpPages.js writes for "How do I add a new member?" (owner / staff).
 const PAGE = 'Add a new member, or find one\n1. Tap Members, then tap "Add member".\n2. Type the name and mobile number, pick the plan, and tap Save.';
-const OWNER_ANSWER = `Your gym has no AI credits left, so this answer is from the help pages. To get more, open AI Assistant and tap your credits at the top.\n\nThis help page may answer your question:\n\n${PAGE}\n\nWe read every message and reply as soon as we can.`;
+const OWNER_ANSWER = `Your gym has no AI credits left, so this answer is from the help pages. To get more, write to us here how many credits you want.\n\nThis help page may answer your question:\n\n${PAGE}\n\nWe read every message and reply as soon as we can.`;
 const STAFF_ANSWER = `Your gym has no AI credits left, so this answer is from the help pages. Ask your gym owner to get more AI credits.\n\nThis help page may answer your question:\n\n${PAGE}\n\nWe read every message and reply as soon as we can.`;
 
 /** /api/help: a question with a sign-in key is counted; this gym has no credit, so the help pages answer. */
@@ -210,7 +210,7 @@ test('AI questions on the credits: as before until 0078, then the price, who ask
   await page.getByLabel('Your message').fill('How do I add a new member?');
   await page.getByRole('button', { name: 'Send', exact: true }).tap();
   const reply = main.getByRole('status').filter({ hasText: 'This help page may answer your question' });
-  await expect(reply).toContainText('To get more, open AI Assistant and tap your credits at the top.');
+  await expect(reply).toContainText('To get more, write to us here how many credits you want.');
   await expect(reply).toContainText('Add a new member, or find one');
   await expect(reply).not.toContainText('Answer written by AI');
   await expect(reply.getByRole('button', { name: 'Open AI Assistant' })).toBeVisible();
@@ -247,6 +247,7 @@ test('AI questions on the credits: as before until 0078, then the price, who ask
   const deskReply = desk.getByRole('main').getByRole('status').filter({ hasText: 'This help page may answer your question' });
   await expect(deskReply).toContainText('Ask your gym owner to get more AI credits.');
   await expect(deskReply.getByRole('button', { name: 'Open AI Assistant' })).toHaveCount(0);
+  await expect(deskReply.getByRole('button', { name: 'Ask for credits' })).toHaveCount(0);
   expect(deskSent.at(-1).key.length).toBeGreaterThan(15);
   await shots(desk, '08-help-desk', true);
   await desk.context().close();

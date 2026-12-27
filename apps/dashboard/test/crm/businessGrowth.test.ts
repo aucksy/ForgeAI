@@ -10,6 +10,7 @@ import {
   endOutcome,
   formatMetric,
   growthCsvRows,
+  metricHint,
   shownValue,
   growthReport,
   mettleUpStart,
@@ -117,7 +118,7 @@ function visit(memberId: string, day: string, fromRegister = false): Visit {
  *   Dec    4000     A B = 2            A B     -                                          -
  *   Jan    2000     A C = 2            C       A renewed (Feb 1), B lost (14 Jan)          4 (2 from the register)
  *   Feb    6000     A C = 2            -       C renewed (5 Mar, inside 15 days)           -
- *   Mar    2000     (start month, in neither average)
+ *   Mar    0        (2000 imported; start month, in neither average)
  *   Apr    1500     A C D = 3          D       -                                          6
  *          (a 999 receipt cancelled; E's day pass and A's PT pack never count)
  *   May    4500     A D E = 3          E       C lost (4 May), D renewed (20 May)         9
@@ -151,7 +152,8 @@ function handGym(gymStart = '2026-03-10'): GrowthSnapshot {
       pay('D', '2026-04-11', 999, true),
       pay('E', '2026-05-02', 3000),
       pay('D', '2026-05-20', 1500),
-    ],
+      // R-1065: only money from before the start came in by import.
+    ].map((p) => (p.paidOn < gymStart ? p : { ...p, importId: null })),
     visits: [
       visit('A', '2026-01-05', true),
       visit('A', '2026-01-06', true),
@@ -223,8 +225,9 @@ describe('month by month', () => {
     expect(row('2026-06').to).toBe(TODAY);
   });
 
+  // R-1065: March is the start month and its 2,000 receipt was imported, so it is not money collected here.
   it('money collected: receipts by their date, the cancelled one left out', () => {
-    expect(r.rows.map((x) => x.moneyP / 100)).toEqual([4000, 2000, 6000, 2000, 1500, 4500, 0]);
+    expect(r.rows.map((x) => x.moneyP / 100)).toEqual([4000, 2000, 6000, 0, 1500, 4500, 0]);
   });
 
   it('active members on the last day of the month (today for this month); an archived member stays in the past', () => {
@@ -311,7 +314,7 @@ describe('before MettleUp vs since MettleUp', () => {
   it('says it in plain words, only the numbers it has', () => {
     expect(summaryLead(r)).toBe('Since you started MettleUp in March 2026, compared with the months before:');
     expect(summaryLines(r)).toEqual([
-      'Money collected: down 25% a month',
+      'Fees collected: down 25% a month',
       'Active members: up 1 (2 to 3)',
       'Renewals: down from 67% to 50%',
       'Visits per member: up from 2.0 to 2.5 a month',
@@ -365,8 +368,38 @@ describe('the Excel file', () => {
     const rows = growthCsvRows(r);
     expect(rows).toHaveLength(r.rows.length);
     for (const row of rows) expect(row).toHaveLength(GROWTH_CSV_HEADERS.length);
-    expect(rows[4]).toEqual([monthLabel('2026-04'), 'Since MettleUp', 'Yes', 1500, 3, 1, 0, 0, 0, 0, '', 6, 2]);
+    expect(rows[4]).toEqual([monthLabel('2026-04'), 'Since MettleUp', 'Yes', 1500, 3, 1, 0, 0, 0, 0, '', 6, 2, 'Yes']);
     expect(rows[6].slice(0, 3)).toEqual(['Jun 2026', 'Since MettleUp', 'No, so far']);
+    expect(rows[6].at(-1)).toBe('Not yet');
+  });
+
+  it('R-1202: a month that is not final keeps all its numbers and says "Not yet" in the last column', () => {
+    const gym: GrowthSnapshot = {
+      ...handGym(),
+      members: ['K', 'L', 'M'].map((id) => member(id, '2026-04-01', false)),
+      memberships: [
+        term('K', '2026-04-11', '2026-05-10'), // took a new plan: renewed
+        term('K', '2026-05-12', '2026-08-11'),
+        term('L', '2026-04-05', '2026-05-04'), // 15 days are over: lost
+        term('M', '2026-04-29', '2026-05-28'), // still inside the 15 days
+      ],
+    };
+    const at = (today: string) => growthCsvRows(growthReport(gym, today)).find((r) => r[0] === 'May 2026')!;
+    const cell = (row: unknown[], name: (typeof GROWTH_CSV_HEADERS)[number]) => row[GROWTH_CSV_HEADERS.indexOf(name)];
+    const notYet = at('2026-06-05');
+    expect(cell(notYet, 'Month finished')).toBe('Yes');
+    expect([7, 8, 9, 10].map((i) => notYet[i])).toEqual([1, 1, 1, 50]);
+    expect(cell(notYet, 'Final')).toBe('Not yet');
+    expect(cell(at('2026-06-15'), 'Final')).toBe('Not yet');
+    expect(cell(at('2026-06-16'), 'Final')).toBe('Yes');
+    expect(GROWTH_CSV_HEADERS.at(-1)).toBe('Final');
+  });
+
+  it('R-1202: the lines under the names say how the page counts', () => {
+    expect(metricHint('active')).toBe(
+      'Members with a running plan on the last day of the month (this month: today). Plans shorter than 7 days are not counted. Members you archived later are counted, and so are pass members with a running plan. So the number on Today can be different.',
+    );
+    expect(metricHint('joined')).toBe('Members who joined in the month, including those you archived later.');
   });
 });
 

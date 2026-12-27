@@ -13,14 +13,17 @@
  * VOIDED MONEY NEVER COUNTS. A voided receipt is subtracted from nothing and added
  * to nothing — it is reported separately, with its own count, so the total the
  * report shows can always be reconciled against the ledger rows underneath it.
+ *
+ * IMPORTED MONEY IS HISTORY (R-1065). A receipt an import made is in no total here, cancelled or not; it
+ * stays in the list and the export, marked "Imported".
  */
 
 import type { Member, Membership, Payment, PaymentMethod } from '../types';
-import { addDays, diffDays, endOfMonth, startOfMonth, toISO, partsOf, type DateISO } from './dates';
+import { addDays, diffDays, endOfMonth, formatDay, startOfMonth, toISO, partsOf, type DateISO } from './dates';
 import { bookedP, isChased, owedSince, unpaidForMembership } from './membership';
-import { phoneDigits, phoneForExport } from './members';
+import { numberHit, phoneForExport } from './members';
 import { paiseToRupees, sumPaise, type Paise } from './money';
-import { methodLabel, PAYMENT_METHODS } from './payments';
+import { methodLabel, PAYMENT_METHODS, takenHere } from './payments';
 
 // ---------------------------------------------------------------- ranges
 
@@ -115,7 +118,7 @@ export interface DayTotal {
 
 export interface CollectionSummary {
   range: DateRange;
-  /** Money actually received — voided receipts excluded. */
+  /** Money actually received — voided and imported receipts excluded. */
   netP: Paise;
   /** Receipts that count. */
   receiptsN: number;
@@ -152,8 +155,8 @@ export function collectionSummary(
   const normalized = normalizeRange(range);
   const rows = paymentsInRange(payments, normalized);
 
-  const live = rows.filter((p) => !p.voided);
-  const voided = rows.filter((p) => p.voided);
+  const live = rows.filter(takenHere);
+  const voided = rows.filter((p) => p.voided && !p.importId);
 
   const methodTotals = new Map<PaymentMethod, MethodTotal>();
   for (const method of PAYMENT_METHODS) {
@@ -256,8 +259,7 @@ export function ledgerMatchesQuery(row: LedgerRow, query: string): boolean {
   if (row.member && row.member.fullName.toLowerCase().includes(q)) return true;
   if (row.payment.collectedByName && row.payment.collectedByName.toLowerCase().includes(q)) return true;
 
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && row.member && phoneDigits(row.member.phone).includes(digits)) return true;
+  if (row.member && numberHit(row.member.phone, q)) return true;
 
   return false;
 }
@@ -267,15 +269,18 @@ export function ledgerMatchesQuery(row: LedgerRow, query: string): boolean {
  * ticked, the Amount column used to carry cancelled receipts too, so the accountant's column total
  * came to more than Collected, by exactly the cancelled money. Now Amount is the money that counts
  * (0 for a cancelled receipt) and the cancelled money has its own column: Amount always adds up to
- * Collected, and nothing is hidden. PURE.
+ * Collected, and nothing is hidden. R-1065: imported money has its own column for the same reason; a
+ * cancelled imported receipt is in no column, and its status says so. PURE.
  */
 export const RECEIPT_EXPORT_HEADERS = [
   'Receipt no', 'Date', 'Member', 'Mobile', 'Membership', 'Method', 'Reference',
-  'Amount (INR)', 'Cancelled amount (INR)', 'Status', 'Taken by',
+  'Amount (INR)', 'Cancelled amount (INR)', 'Imported amount (INR)', 'Status', 'Taken by',
 ] as const;
 
 export function receiptExportRow(r: LedgerRow): (string | number)[] {
   const { payment } = r;
+  const imported = !!payment.importId;
+  const cancelled = `cancelled: ${payment.voidReason ?? 'no reason given'}`;
   return [
     payment.receiptNo,
     payment.paidOn,
@@ -286,9 +291,10 @@ export function receiptExportRow(r: LedgerRow): (string | number)[] {
     payment.reference ?? '',
     // Numbers, not formatted strings: the accountant has to be able to sum these columns
     // without stripping ₹ and commas out of them first.
-    payment.voided ? 0 : paiseToRupees(payment.amountP),
-    payment.voided ? paiseToRupees(payment.amountP) : 0,
-    payment.voided ? `Cancelled: ${payment.voidReason ?? 'no reason given'}` : 'Received',
+    takenHere(payment) ? paiseToRupees(payment.amountP) : 0,
+    payment.voided && !imported ? paiseToRupees(payment.amountP) : 0,
+    imported && !payment.voided ? paiseToRupees(payment.amountP) : 0,
+    imported ? (payment.voided ? `Imported, ${cancelled}` : 'Imported') : payment.voided ? `C${cancelled.slice(1)}` : 'Received',
     payment.collectedByName ?? '',
   ];
 }
@@ -415,6 +421,14 @@ export interface MemberDueRow {
 /** Due now: every group except "Booked, not started". */
 function isDueRow(r: DueRow): boolean {
   return r.bucket !== 'upcoming';
+}
+
+/**
+ * R-1207: the end of the assistant's own payment request, which names one plan ("for Gold from 1 Oct 2026").
+ * English always: it stands in the request, not on a button. The panel reads it back to find that plan. PURE.
+ */
+export function owedFor(m: Pick<Membership, 'planName' | 'startsOn'>): string {
+  return `for ${m.planName} from ${formatDay(m.startsOn)}`;
 }
 
 export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {

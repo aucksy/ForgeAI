@@ -52,6 +52,7 @@ import { color, space, type } from '@/theme/tokens';
 
 import { EasyWeekNote } from '@/tracker/components/EasyWeekNote';
 import { GymWodCard } from '@/tracker/components/GymWodCard';
+import { FirstWorkoutVideo } from '@/tracker/components/FirstWorkoutVideo';
 import { MuscleTipNote } from '@/tracker/components/MuscleTipNote';
 import { SavedWorkoutCard } from '@/tracker/components/SavedWorkoutCard';
 import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/components/SwitcherCard';
@@ -570,6 +571,7 @@ export default function WorkoutScreen() {
             cardSize={cardSize}
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
+            helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}
           />
 
           {/* F438 (owner, 18 Dec 2026, Preview test): "Coming from Hevy or Strong?" sits at the bottom, after the

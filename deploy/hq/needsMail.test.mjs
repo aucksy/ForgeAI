@@ -34,7 +34,7 @@ const quietly = async (fn) => {
 function hq() {
   const sql = new DatabaseSync(':memory:');
   for (const f of readdirSync(DIR).filter((x) => x.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, DIR), 'utf8'));
-  const w = { data: new Map(), writes: 0, mails: [], payments: 0, gyms: [], mailFails: false, kvRefuses: false, asked: [], waits: [] };
+  const w = { sql, data: new Map(), writes: 0, mails: [], payments: 0, gyms: [], mailFails: false, kvRefuses: false, asked: [], waits: [] };
   const put = (k, v) => {
     if (w.kvRefuses) throw new Error('KV put failed');
     w.writes += 1;
@@ -63,6 +63,8 @@ function hq() {
   };
   w.ask = (text = 'How do I add a plan?') => sql.prepare("INSERT INTO feedback (at, source, text, status, covered) VALUES ('2026-12-24', 'admin', ?, 'question', 'no')").run(text);
   w.call = () => sql.prepare("INSERT INTO feedback (at, source, text, screen) VALUES ('2026-12-24', 'admin', 'Gym: Iron Den\nNumber: 9876500003', 'sign-in/call-me')").run();
+  let mails = 0;
+  w.mail = (kind = 'person') => sql.prepare("INSERT INTO feedback (at, source, text, screen, status, ip_hash, input) VALUES ('2026-12-24', 'email', 'From: Ravi\nAddress: ravi@example.com\nAnswer to: ravi@example.com\nSubject: Refund\nProven: yes\n\nHello', 'mail/contact', 'mail', ?, ?)").run(`mail:${mails += 1}`, kind);
   w.idea = () => sql.prepare("INSERT INTO feedback (at, source, text, status) VALUES ('2026-12-24', 'member', 'More plans', 'new')").run();
   w.lead = () => sql.prepare("INSERT INTO leads (at, phone, gym, city) VALUES ('2026-12-24', '9876500001', 'Iron Den', 'Pune')").run();
   w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
@@ -88,7 +90,7 @@ test('a gym asks for help: one email with the words of HQ, and no name, number o
     from: { email: 'alarm@mettleup.fit', name: 'MettleUp alarm' },
     to: 'simpleapps108@gmail.com',
     subject: 'MettleUp HQ: 1 help question waiting for your reply, 1 new lead to call',
-    text: 'This waits for you in HQ:\n- 1 help question waiting for your reply\n- 1 new lead to call\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\nYou get this email only when something new comes in: at most one an hour, and none from 10 pm to 8 am.',
+    text: 'This waits for you in HQ:\n- 1 help question waiting for your reply\n- 1 new lead to call\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\nYou get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am.',
   }]);
   await w.run(T0 + 10 * MIN);
   assert.equal(w.mails.length, 1, 'the same questions again: no second email');
@@ -104,6 +106,68 @@ test('R-1194: an owner who cannot sign in stands first in the email, without the
   w.answerAll();
   await w.run(T0 + HOUR);
   assert.equal(w.mails.length, 1);
+});
+
+test('R-1196: HQ is closed: the email of HQ names the count, under its hours and its one-hour limit, without sender or subject', async () => {
+  const w = hq();
+  w.mail('robot');
+  w.mail('doubt');
+  await w.run(T0);
+  assert.equal(w.mails.length, 0, 'a robot or a sender that failed the check sends nothing');
+  w.mail();
+  await w.run(T0 + 10 * MIN);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: 1 email to answer']);
+  assert.match(w.mails[0].text, /^This waits for you in HQ:\n- Answer 1 email to contact@mettleup\.fit\n\nOpen HQ/);
+  assert.ok(!/ravi|refund|hello/i.test(JSON.stringify(w.mails)));
+  w.mail();
+  for (const m of [20, 40, 60]) await w.run(T0 + m * MIN);
+  assert.equal(w.mails.length, 1, 'at most one an hour');
+  await w.run(T0 + 70 * MIN);
+  assert.equal(w.subjects().at(-1), 'MettleUp HQ: 2 emails to answer');
+  w.mail();
+  await w.run(NIGHT);
+  assert.equal(w.mails.length, 2, 'not by night');
+  await w.run(MORNING);
+  assert.equal(w.mails.length, 3);
+});
+
+test('R-1196: HQ can take no more emails: one email says so, not by night, and again only after there was room', async () => {
+  const w = hq();
+  w.old = (n) => { for (let i = 0; i < n; i += 1) w.mail('robot'); };
+  w.old(3000);
+  w.sql.exec("UPDATE feedback SET status = 'done'");
+  await w.run(NIGHT - 24 * HOUR);
+  assert.equal(w.mails.length, 0, 'not by night');
+  await w.run(T0);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: HQ has no room for more emails']);
+  await w.run(T0 + 2 * HOUR);
+  assert.equal(w.mails.length, 1, 'still full: no second email');
+  w.sql.exec("DELETE FROM feedback WHERE id = 1");
+  await w.run(T0 + 3 * HOUR);
+  w.old(1);
+  await w.run(T0 + 4 * HOUR);
+  assert.equal(w.mails.length, 2, 'there was room, and it is full again');
+});
+
+test('R-1196: a request for a call does not wait for the hour, but it waits for the morning', async () => {
+  const w = hq();
+  w.mail();
+  await w.run(T0);
+  assert.equal(w.mails.length, 1);
+  w.call();
+  await w.run(T0 + 10 * MIN);
+  assert.equal(w.subjects().at(-1), 'MettleUp HQ: Call 1 person who cannot sign in');
+  assert.match(w.mails.at(-1).text, /- Answer 1 email to contact@mettleup\.fit/, 'what waits since before stands there too');
+  await w.run(T0 + 20 * MIN);
+  assert.equal(w.mails.length, 2, 'the same call again: no email');
+  w.ask();
+  await w.run(T0 + 30 * MIN);
+  assert.equal(w.mails.length, 2, 'a help question waits for the hour');
+  w.call();
+  await w.run(NIGHT);
+  assert.equal(w.mails.length, 2, 'from 10 pm to 8 am nothing');
+  await w.run(MORNING);
+  assert.equal(w.mails.length, 3);
 });
 
 test('at most one email an hour; what came in meanwhile is in the next one', async () => {
@@ -258,15 +322,16 @@ test('the email also says what waits since before, after the new things', () => 
 });
 
 test('R-1245: the alert: 2 new things at most, then how many more; never longer than 120 letters', () => {
-  const all = needsLines({ callsWaiting: 2, helpNeedsReply: 12, leadsNew: 1, gymsNew: 3, paymentsWaiting: 1, faults: { last: new Date(T0).toISOString(), day: 2 }, pushDown: { why: 'key', since: T0 } }, T0);
+  const all = needsLines({ callsWaiting: 2, mailsWaiting: 1, mailFull: 1, helpNeedsReply: 12, leadsNew: 1, gymsNew: 3, paymentsWaiting: 1, faults: { last: new Date(T0).toISOString(), day: 2 }, pushDown: { why: 'key', since: T0 } }, T0);
   const say = (keys) => needsMail(all, keys).alert;
   assert.equal(say(['calls']), 'Call 2 people who cannot sign in.');
   assert.equal(say(['help', 'leads']), '12 help questions waiting for your reply, 1 new lead to call.');
   assert.equal(say(['calls', 'help', 'leads', 'gyms']), 'Call 2 people who cannot sign in, 12 help questions waiting for your reply, and 2 more.');
+  assert.equal(say(['mails', 'mail-full']), '1 email to answer, HQ has no room for more emails.');
   const keys = all.map((l) => l.key);
   for (let i = 1; i < 2 ** keys.length; i++) {
     const words = say(keys.filter((_, n) => (i >> n) & 1));
-    assert.ok(words.length <= 120 && /^[A-Z0-9].*\.$/.test(words) && !/http|Tell Claude/.test(words), words);
+    assert.ok(words.length <= 120 && /^[A-Z0-9].*\.$/.test(words) && !/http|Tell Claude|mettleup\.fit|\.\.|\.,/.test(words), words);
   }
 });
 

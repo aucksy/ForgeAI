@@ -1,0 +1,135 @@
+{
+  "id": "R-1140",
+  "title": "A verified member is linked to her gym also after a bad connection, and the terms page stays in front of a gym page",
+  "lane": "full",
+  "family": "D-69 (the link to the gym's list is tried once) and F348 (two pages that open at the start have no order)",
+  "findings": [
+    "openspec/changes/found-member-gets-linked",
+    "D-69",
+    "F348"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gymLinkOwed.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/shop/gymAddedYouApi.ts",
+    "apps/mobile/src/shop/termsFirst.ts",
+    "apps/mobile/src/shop/termsTickRun.ts",
+    "apps/mobile/src/lib/outboxSenders.ts",
+    "apps/mobile/src/onboarding/gymFirst.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/+native-intent.tsx",
+    "apps/mobile/test/shop/gymLinkOwed.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/mobile/test/shop/findGymClaimNote.test.ts",
+    "apps/mobile/test/onboarding/r1055QaNotOnListProof.test.ts",
+    "apps/mobile/test/shop/gymAddedYou.test.ts",
+    "apps/mobile/test/shop/termsFirst.test.ts",
+    "apps/mobile/test/shop/termsSheetOnce.test.ts",
+    "apps/mobile/test/shop/joinReferrerStep.test.ts",
+    "apps/mobile/test/lib/d46Outbox.test.ts",
+    "apps/mobile/test/lib/launchLink.test.ts",
+    "apps/mobile/test/onboarding/keptProof.test.ts",
+    "apps/mobile/test/onboarding/r1103LandOnWorkout.test.ts",
+    "apps/mobile/test/onboarding/f445Landing.test.ts",
+    "apps/mobile/qa/uat-r1140-link-late.yaml",
+    "apps/mobile/qa/uat-r1140-terms-first.yaml",
+    "apps/mobile/qa/ios-r1140-link-late.yaml",
+    "apps/mobile/qa/ios-r1140-terms-first.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/ios.yml",
+    "scripts/ci/qa_shards.py",
+    "docs/system-map/features.json",
+    "docs/designs/R-812.md",
+    "PROGRESS.md",
+    "openspec/changes/found-member-gets-linked/tasks.md",
+    "openspec/changes/found-member-gets-linked/verify.md"
+  ],
+  "screens": [
+    "Join your gym",
+    "Verify your gym membership",
+    "Welcome",
+    "We've updated our terms"
+  ],
+  "neighbour_screens": [
+    "Find my gym",
+    "Gym tab",
+    "Workout"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; both phones try again only while the app is open",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/found-member-gets-linked/proposal.md, The faults are still there, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/found-member-gets-linked/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "fresh critic, 24 Dec 2026: 11 findings, 4 must-fix, all answered; openspec/changes/found-member-gets-linked/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "gymLinkOwed, findGymClaimNote, gymAddedYou, keptProof, findGym, termsFirst: red on the old code, green in the code check 51920083887 of 66f92b20d"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on main as part of 66f92b20d, code check 51920083887 green"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review, 24 Dec 2026: 7 points, all repaired with a test (review.md). Pictures rel-r1140-01 to 04 (Android 51901529828) and ios-r1140-01 to 04 (iPhone 51901554318) read, also by a first-time reader",
+      "feel_findings": [
+        {
+          "screen": "We've updated our terms",
+          "what": "\"Get coaching\" is off here and on at the join page of another gym",
+          "status": "not_a_problem",
+          "why": "two gyms: this page shows her choice at her present gym, the other gym has its own switches, in view before the button"
+        },
+        {
+          "screen": "We've updated our terms",
+          "what": "the page lists no changes",
+          "status": "not_a_problem",
+          "why": "the words of this page are the approved ones and this card did not change them; Terms and Privacy notice open from the page"
+        },
+        {
+          "screen": "Join your gym",
+          "what": "the line about the number is shorter than on Find my gym",
+          "status": "not_a_problem",
+          "why": "decided in join-one-journey D22: this gym has her number on its list already"
+        },
+        {
+          "screen": "Join your gym",
+          "what": "\"We will keep trying\" shows no turning sign",
+          "status": "not_a_problem",
+          "why": "the line says that the app tries and that the button tries at once; the good answer closes the page by itself"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/found-member-gets-linked/verify.md: 40 of 40 scenarios PASS, by a fresh helper that built nothing. Runs: the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture); code check 51920083887 of the added tests"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

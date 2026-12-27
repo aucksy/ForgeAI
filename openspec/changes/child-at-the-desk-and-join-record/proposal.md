@@ -11,7 +11,7 @@
 - When the desk types a birth date under 18, "Add member" shows one small box: "Parent or guardian who agreed". The desk types the name to save. We keep the name, the day and who at the desk asked.
 - A child who is on a list already stays there. The desk sees the empty box with a calm line at the next edit. Nothing stops.
 - The member's page of a child says who agreed and when, or "Not asked yet".
-- The join record is deleted after 12 months. For a free trial we keep only the number, the gym and the day, so that nobody gets a second free trial.
+- The join record is deleted after 12 months. For a free trial we keep only a coded form of the number, the gym and the day, so that nobody gets a second free trial (main manager, 24 Dec 2026, 08:58).
 - The privacy notice and the data agreement for gyms say all of this in plain words.
 
 **Questions for you:** none. The main manager decided both on 24 Dec 2026, 07:52 (privacy is ours to decide).
@@ -27,7 +27,7 @@ The rule is right and small. A name is a better proof than a tick, and it is one
 - R-978: "Add member" keeps its steps; the birth date stays optional under "More details". Kept.
 - 0136: the nightly clean-up runs only after a good backup. Kept.
 - The date of the notice stays 21 Dec 2026, the version that members ticked. Kept: this text corrects and shortens, it asks for no new consent. A dated line in section 13 says so openly.
-- The version of the data agreement stays 2026-12-12. The law already gives this duty to the gym (section 1: the gym is the Data Fiduciary); the new line only says it in plain words, with an open date at the end of the page, as in R-1241.
+- Changed 27 Dec 2026: the data agreement has the version 2026-12-24, because R-1252 (who can reach the records) put this line into its own new version. So each owner is asked one time. The first plan was: the version stays 2026-12-12. The law already gives this duty to the gym (section 1: the gym is the Data Fiduciary); the new line only says it in plain words, with an open date at the end of the page, as in R-1241.
 - "Share app link" on the page of a child stays: hiding it needs the owner's yes. The app itself refuses a child.
 
 ## Out of scope

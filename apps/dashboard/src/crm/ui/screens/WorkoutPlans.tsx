@@ -79,6 +79,7 @@ import {
   space,
   TOUCH,
 } from '../kit';
+import { AppReachLine } from '../AppReachLine';
 import { useWodServer } from './useWodServer';
 import { WorkoutOfTheDayCard } from './WorkoutOfTheDay';
 
@@ -119,6 +120,7 @@ export function WorkoutPlansScreen() {
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
+      <AppReachLine plans margin={`0 0 ${space.xs}px`} />
       <p style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{membersSeeIt(online)}</p>
 
       {/* F151: today's workout for everyone (hidden until the server has 0051). */}

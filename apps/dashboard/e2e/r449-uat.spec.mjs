@@ -103,7 +103,7 @@ test.describe('R449 phone (375 px, Android Chrome)', () => {
     const access = heading(page, 'MettleUp access');
     await expect(access).toBeVisible();
     expect(await top(access)).toBeGreaterThan(await top(page.getByRole('button', { name: 'Send', exact: true })));
-    await expect(page.getByText('MettleUp has never opened your records.')).toBeVisible();
+    await expect(page.getByText('MettleUp support has not opened your records in the last 2 years.')).toBeVisible();
     // Regression: letting support look and closing it still work from here.
     await page.getByRole('button', { name: 'Let MettleUp support look (1 hour)' }).click();
     await sheet(page, 'Let MettleUp support look?').getByRole('button', { name: 'Yes, for 1 hour' }).click();

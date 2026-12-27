@@ -105,7 +105,7 @@ HQ reads: from `deploy/hq`,
 
 | Date | Copy day | Tables | Rows | Sign-in accounts | Web tables / rows | Gym totals match | Result | Minutes |
 |---|---|---|---|---|---|---|---|---|
-| 23 Dec 2026 (21:43-21:59 UTC 22 Dec) | 2026-12-23 | 123 | 9,522 | 13 | 20 tables, 1,020 rows (+ 9 d1_migrations rows, never restored) | Yes: DAB8DE and 3A9DE2 match live, except 11 rows the 21:30:22 UTC clean-up deleted after the copy (6 access log, 4 desk reveals, 1 once key) | PASS: every row of every table identical, gym and web. Found: the steps below stopped at the setup rows (step 4 added) | 16 |
+| 23 Dec 2026 (21:43-21:59 UTC 22 Dec) | 2026-12-23 | 123 | 9,522 | 13 | 20 tables, 1,020 rows (+ 9 d1_migrations rows, never restored) | Yes: the real gym and 3A9DE2 match live, except 11 rows the 21:30:22 UTC clean-up deleted after the copy (6 access log, 4 desk reveals, 1 once key) | PASS: every row of every table identical, gym and web. Found: the steps below stopped at the setup rows (step 4 added) | 16 |
 
 ### Web database part of the drill
 1. With R2 on: `node scripts/backup/restore.mjs --r2 <day> <private folder>` (the four BACKUP_R2_* values in the

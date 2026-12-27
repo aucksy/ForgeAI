@@ -6,15 +6,18 @@
  * Server side: supabase/migrations/0031_branches.sql.
  */
 
+import { onlyDigits } from '@forgeai/theme';
 import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
 import { lateMembers } from '../logic/collections';
-import { addDays, type DateISO } from '../logic/dates';
+import { addDays, dateISOFromEpoch, formatDay, type DateISO } from '../logic/dates';
 import { endingSoon } from '../logic/audience';
 import { collectedOn, inTile } from '../logic/homeTiles';
+import { numberHit } from '../logic/members';
 import { buildMemberView } from '../logic/membership';
 import type { Paise } from '../logic/money';
 import type { Member, MemberView } from '../types';
+import { takenHere } from '../logic/payments';
 
 type Row = Record<string, unknown>;
 
@@ -35,6 +38,27 @@ export interface BranchList {
   /** The signed-in person is an owner: may open other branches and add one. */
   canOpen: boolean;
   branches: BranchRow[];
+  /** The last day of the free trial of a branch made now (0209; owners only). Missing from a server without it. */
+  newBranchTrialEndsOn?: DateISO;
+}
+
+/** The line in "Add a branch" about the free trial, the plan and the price. PURE. */
+export function newBranchPlanWords(endsOn: DateISO | undefined): string {
+  const trial = endsOn ? `Its free trial ends on ${formatDay(endsOn)}.` : 'Its free trial ends when your first branch’s does.';
+  return `${trial} After that it needs its own MettleUp plan, at half price.`;
+}
+
+/**
+ * R-1310: the open branch pays half price: each branch but the first of the list, which is the oldest one there is.
+ * Not the receipt code: a branch keeps "B2" also when the first branch is gone. PURE.
+ */
+export function isExtraBranch(branches: readonly { isCurrent: boolean }[]): boolean {
+  return branches.length > 1 && branches[0].isCurrent === false;
+}
+
+/** The day in India of a time the server sent; anything that is not a full time gives no day. */
+function dayOfTime(v: unknown): DateISO | undefined {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? dateISOFromEpoch(Date.parse(v)) || undefined : undefined;
 }
 
 function str(v: unknown): string {
@@ -67,6 +91,7 @@ export function branchListFromRow(raw: unknown, fallback: { gymId: string; name:
     groupName: str(r.groupName) || fallback.name,
     canOpen: r.canOpen === true,
     branches,
+    newBranchTrialEndsOn: dayOfTime(r.newBranchTrialEndsAt),
   };
 }
 
@@ -179,7 +204,7 @@ export function branchSummary(
   const month = today.slice(0, 7);
   const dues = lateMembers(snap.members, snap.memberships, snap.payments, today);
   let collectedMonthP = 0;
-  for (const p of snap.payments) if (!p.voided && p.paidOn.slice(0, 7) === month) collectedMonthP += p.amountP;
+  for (const p of snap.payments) if (takenHere(p) && p.paidOn.slice(0, 7) === month) collectedMonthP += p.amountP;
   let inToday = 0;
   for (const other of allSnaps) {
     for (const v of other.snap.visits) {
@@ -228,7 +253,7 @@ export interface BranchMemberRow {
 
 export type AcrossList = 'ending' | 'expired' | 'owing';
 
-/** Who to call across every branch: plans ending in 7 days, expired in the last 30, or owing. PURE. */
+/** Who to call across every branch: plans ending in 7 days (soonest first), expired in the last 30 (newest first), or owing. PURE. */
 export function acrossBranches(
   branches: readonly { gymId: string; name: string; snap: CrmSnapshot }[],
   list: AcrossList,
@@ -271,7 +296,9 @@ export function acrossBranches(
   return out.sort((a, b) =>
     list === 'owing'
       ? b.dueP - a.dueP || a.view.member.fullName.localeCompare(b.view.member.fullName)
-      : (a.view.daysRemaining ?? 0) - (b.view.daysRemaining ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
+      : list === 'expired'
+        ? (b.view.current?.endsOn ?? '').localeCompare(a.view.current?.endsOn ?? '') || a.view.member.fullName.localeCompare(b.view.member.fullName)
+        : (a.view.daysRemaining ?? 0) - (b.view.daysRemaining ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
   );
 }
 
@@ -283,12 +310,11 @@ export function searchAcross(
   max = 50,
 ): BranchMemberRow[] {
   const q = query.trim().toLowerCase();
-  const digits = q.replace(/\D/g, '');
-  if (q.length < 3 && digits.length < 3) return [];
+  if (q.length < 3 && onlyDigits(q).length < 3) return [];
   const out: BranchMemberRow[] = [];
   for (const b of branches) {
     const hit = (m: Member) =>
-      m.fullName.toLowerCase().includes(q) || (digits.length >= 3 && m.phone.replace(/\D/g, '').includes(digits));
+      m.fullName.toLowerCase().includes(q) || numberHit(m.phone, q);
     for (const view of branchViews({ ...b.snap, members: b.snap.members.filter(hit) }, today)) {
       out.push({ gymId: b.gymId, branchName: b.name, view });
       if (out.length >= max) return out;
@@ -372,7 +398,7 @@ export function branchErrorWords(code: string): string | null {
     case 'NAME_TAKEN':
       return 'A branch with this name already exists. Pick another name.';
     case 'TOO_MANY':
-      return 'You already have 10 branches, the most for now. Message MettleUp on WhatsApp if you need more.';
+      return 'You already have 10 branches, the most for now. Write to MettleUp from Help and feedback if you need more.';
     case 'STAFF_ELSEWHERE':
       return 'This mobile number is on another branch’s staff list. Remove it there first, then add them as an owner.';
     case 'NOT_ALLOWED':

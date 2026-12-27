@@ -90,7 +90,7 @@ for (const size of ['phone', 'computer']) {
       expect(opened[0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
       const text = decodeURIComponent(opened[0].split('?text=')[1]);
       expect(text).toContain('last week (26 Oct to 1 Nov)');
-      expect(text).toContain('Money collected: ₹');
+      expect(text).toContain('Fees collected: ₹');
       expect(text).toContain('Plans ending in the next 7 days:');
       await expectFitsPhone(page, 'on Today');
 
@@ -105,7 +105,7 @@ for (const size of ['phone', 'computer']) {
       expect(copyTop).toBeLessThan(await topOf(page, 'Your gym’s records'));
       await expect(page.getByRole('heading', { name: 'Keep a copy of your data' })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Download all your gym’s data' }).tap();
+      await page.getByRole('button', { name: 'Download main records' }).tap();
       await expect(page.getByText('Last downloaded on 2 Nov 2026 from this browser.')).toBeVisible();
       await shot(page, `${size}-2-settings-data`);
     });

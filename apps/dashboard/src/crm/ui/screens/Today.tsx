@@ -43,6 +43,7 @@ import { atRiskList, isRegisterInUse, riskReasonShort } from '../../logic/attend
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
 import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
+import { takenHere } from '../../logic/payments';
 import { formatPhone, initials, phoneDigits } from '../../logic/members';
 import type { Member } from '../../types';
 import {
@@ -63,10 +64,14 @@ import {
 } from '../kit';
 import { HeldMoneyMark, WaitingMoneyLine } from '../offline';
 import { NumbersSection } from '../OwnerNumbers';
+import { MessagedMark } from '../MessagedMark';
 import { WhatsAppSheet } from '../WhatsAppSheet';
 import { cameInWithProblem, type CameInRow } from '../../logic/cameInToday';
 import { isMonday, weekNumbers, weekSummaryText } from '../../logic/weekSummary';
 import { whatsAppHref } from '../../shop/invite';
+import { useMessageMarks, useWrittenOrder } from '../../shop/messageMarks';
+import { writtenLast, wroteAbout } from '../../logic/messageMarks';
+import { validateE164 } from '../../logic/members';
 import { useHasFeature } from '../../plan/GymPackProvider';
 import { ProNote } from '../../plan/ProNote';
 import { Link, navigate } from '../router';
@@ -103,9 +108,16 @@ function FeesDueTodayLine() {
 export function TodayScreen({ request }: { request?: string } = {}) {
   // R-1124: the join request a tap on its alert opened: its form opens by itself (JoinedOnlineCard).
   const [joinToOpen, setJoinToOpen] = useState<JoinToOpen | null>(null);
+  // F592: the join request an alert asks for, before the page goes to its row (it may have a later day).
+  const [joinToShow, setJoinToShow] = useState<JoinToOpen | null>(null);
   // F478: the same for a request to be added as a member (DeskAskCard).
   const [deskToOpen, setDeskToOpen] = useState<JoinToOpen | null>(null);
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
+  // R-1199: this page reads who opened WhatsApp for whom; a plain "Message" opens an empty chat, so it has no kind.
+  const { noteOpened } = useMessageMarks();
+  // F592: the people somebody wrote to stand at the end of their list. It changes only while nobody touches the page.
+  const written = useWrittenOrder();
+  const messaged = (memberId: string) => noteOpened(memberId, 'other');
   const compact = useIsCompact();
   const numbersOn = useHasFeature('yourNumbers');
   // Billing step 1 (R-384): grace / basic mode / read-only, only once PLAN_GATE_ON is on.
@@ -125,7 +137,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
 
     const thisMonth = monthKey(today);
     const collectedThisMonth = sumPaise(
-      snapshot.payments.filter((p) => !p.voided && monthKey(p.paidOn) === thisMonth).map((p) => p.amountP),
+      snapshot.payments.filter((p) => takenHere(p) && monthKey(p.paidOn) === thisMonth).map((p) => p.amountP),
     );
 
     const visitsToday = snapshot.visits.filter((v) => v.visitedOn === today).length;
@@ -150,8 +162,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // is a win-back campaign, not a phone call this morning — and a list that never
   // forgets anyone is a list the owner stops opening.
   const renewals = useMemo(
-    () => memberViews.filter((v) => needsAttentionToday(v)).sort(compareByAttention),
-    [memberViews],
+    () => writtenLast(memberViews.filter((v) => needsAttentionToday(v)).sort(compareByAttention), (v) => v.member.id, written),
+    [memberViews, written],
   );
 
   const duesList = useMemo(
@@ -164,8 +176,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // memberships are fine and they have quietly stopped coming — which is the thing
   // an owner cannot see without this product.
   const atRisk = useMemo(
-    () => atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today),
-    [snapshot.members, snapshot.memberships, snapshot.visits, today],
+    () => writtenLast(atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today), (r) => r.member.id, written),
+    [snapshot.members, snapshot.memberships, snapshot.visits, today, written],
   );
 
   // An empty list means "nobody has drifted" or "we have no attendance to read" —
@@ -193,7 +205,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
       />
 
       {/* R-1124: opens the request a bell card, an alert or a line of "Needs you" names; a small card only when that cannot be done. */}
-      <RequestLander request={request} onJoin={setJoinToOpen} onDesk={setDeskToOpen} />
+      <RequestLander request={request} onShow={setJoinToShow} onJoin={setJoinToOpen} onDesk={setDeskToOpen} />
 
       {/* R-97 (0030): the owner's free trial, in words (nothing locks when it ends). */}
       {/* R-319 item 8a: everything waiting for the desk or the owner, at the top (hidden when nothing waits). */}
@@ -240,7 +252,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
       {/* R-513: people who filled the gym's "Become a member" page, one tap to make them a member (owner and
           desk). Hidden when nobody is waiting. */}
       <div id="needs-online-joins">
-        <JoinedOnlineCard open={joinToOpen} />
+        <JoinedOnlineCard open={joinToOpen} show={joinToShow} />
       </div>
 
       {/* R-1082: members whose verified number is not on the list asked the desk from the app (owner and desk).
@@ -406,6 +418,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                         : t('No membership')
                     }
                     tone={v.state === 'expired' ? color.criticalText : color.warning}
+                    onMessage={messaged}
                   />
                   <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
                 </div>
@@ -439,6 +452,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                     member={v.member}
                     detail={t('{amount} due', { amount: formatINR(v.dueNowP) })}
                     tone={color.warning}
+                    onMessage={messaged}
                   />
                   <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
                 </div>
@@ -459,11 +473,11 @@ export function TodayScreen({ request }: { request?: string } = {}) {
           {atRisk.length === 0 ? (
             registerUsed ? (
               <EmptyState
-                title={t('Everybody is training')}
-                body={t('Every member with a running plan is coming as usual.')}
+                title={t('Nobody is losing the habit')}
+                body={t('Every member with a running plan is coming as usual, or is on a freeze.')}
               />
             ) : (
-              // Claiming everyone is training would be inventing evidence this gym
+              // Claiming that nobody stays away would be inventing evidence this gym
               // has not yet produced.
               <EmptyState
                 title={t('Start checking members in')}
@@ -478,6 +492,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                   member={r.member}
                   detail={riskReasonShort(r)}
                   tone={r.band === 'settling_in' ? color.criticalText : color.warning}
+                  onMessage={messaged}
                 />
               ))}
             </div>
@@ -529,6 +544,7 @@ function CameInCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: r.noPlan ? color.criticalText : color.warning, textWrap: 'pretty' }}>
                     {cameInDetail(r)}
                   </div>
+                  <MessagedMark memberId={r.view.member.id} />
                   <HeldMoneyMark memberId={r.view.member.id} />
                 </div>
               </span>
@@ -600,28 +616,44 @@ function WeekSummaryCard() {
  * gone when there is nobody to message. R-608 (16 Nov 2026): with the automatic birthday wish on, only the birthdays
  * it will not reach are counted (logic/autoWish.ts), as on the AI Assistant's idea; none: no row. Online and not
  * answered yet: no birthday row for that moment.
+ * F592: only the people who are left count: not those somebody opened WhatsApp for with the same message in the last 3 days.
+ * Once somebody is written to, a member without a full mobile number does not keep the line: WhatsApp cannot reach them.
  */
 function MessageNudges() {
   const { memberViews, today } = useCrm();
   const role = useRole();
   const wish = useAutoWish();
   const ids = wish instanceof Set ? wish : null;
-  const counts = useMemo(
-    () => ({
-      birthdays:
-        wish === 'waiting' ? 0 : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids))).length,
-      ending: memberViews.filter((v) => endingSoon(v)).length,
-    }),
-    [memberViews, today, wish, ids],
-  );
+  const { markOf } = useMessageMarks();
+  const counts = useMemo(() => {
+    const now = Date.now();
+    const wishes = wish === 'waiting' ? [] : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids)));
+    const plans = memberViews.filter((v) => endingSoon(v));
+    const left = (list: typeof plans, kind: 'birthday' | 'ending') => {
+      const open = list.filter((v) => !wroteAbout(markOf(v.member.id), kind, now));
+      return open.length === list.length ? open.length : open.filter((v) => validateE164(v.member.phone) !== null).length;
+    };
+    return { birthdays: left(wishes, 'birthday'), allBirthdays: wishes.length, ending: left(plans, 'ending'), allEnding: plans.length };
+  }, [memberViews, today, wish, ids, markOf]);
   if (!canOpen(role, '/messages') || (counts.birthdays === 0 && counts.ending === 0)) return null;
-  const birthdayText = ids
+  const birthdayText = counts.birthdays < counts.allBirthdays
+    ? counts.birthdays === 1
+      ? t('1 more birthday wish to send today')
+      : t('{n} more birthday wishes to send today', { n: counts.birthdays })
+    : ids
     ? counts.birthdays === 1
       ? t('1 member gets no automatic birthday wish today')
       : t('{n} members get no automatic birthday wish today', { n: counts.birthdays })
     : counts.birthdays === 1
       ? t('1 birthday today')
       : t('{n} birthdays today', { n: counts.birthdays });
+  const endingText = counts.ending < counts.allEnding
+    ? counts.ending === 1
+      ? t('1 more member to remind before their plan ends')
+      : t('{n} more members to remind before their plan ends', { n: counts.ending })
+    : counts.ending === 1
+      ? t('1 plan ends in the next 7 days')
+      : t('{n} plans end in the next 7 days', { n: counts.ending });
   const rows = [
     counts.birthdays > 0 && {
       text: birthdayText,
@@ -629,7 +661,7 @@ function MessageNudges() {
       to: '/messages/birthday',
     },
     counts.ending > 0 && {
-      text: counts.ending === 1 ? t('1 plan ends in the next 7 days') : t('{n} plans end in the next 7 days', { n: counts.ending }),
+      text: endingText,
       action: t('Remind them'),
       to: '/messages/ending',
     },
@@ -686,7 +718,13 @@ function RewardNudge() {
   );
 }
 
-function PersonRow({ member, detail, tone }: { member: Member; detail: string; tone: string }) {
+function PersonRow({ member, detail, tone, onMessage }: {
+  member: Member;
+  detail: string;
+  tone: string;
+  /** "Message" was tapped (R-1199). The link opens by itself; nothing here holds it up. */
+  onMessage: (memberId: string) => void;
+}) {
   return (
     <Row gap={space.md} wrap={false}>
       <Link to={`/members/${member.id}`}>
@@ -709,6 +747,7 @@ function PersonRow({ member, detail, tone }: { member: Member; detail: string; t
             </div>
             {/* `pretty` keeps a lone last word ("ago") off a line of its own. */}
             <div style={{ fontFamily: font.body, fontSize: 12, color: tone, textWrap: 'pretty' }}>{detail}</div>
+            <MessagedMark memberId={member.id} />
           </div>
         </span>
       </Link>
@@ -718,6 +757,8 @@ function PersonRow({ member, detail, tone }: { member: Member; detail: string; t
         target="_blank"
         rel="noreferrer"
         title={`WhatsApp ${formatPhone(member.phone)}`}
+        data-testid="today-message"
+        onClick={() => onMessage(member.id)}
         style={{
           fontFamily: font.body,
           fontSize: 12,

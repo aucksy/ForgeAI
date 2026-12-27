@@ -9,6 +9,7 @@ import {
   cleanReference,
   mettleUpUpiLink,
   overviewFromRow,
+  branchPriceLine,
   payErrorWords,
   paymentFromRow,
   paymentStatus,
@@ -51,6 +52,22 @@ describe('prices (the approved list, #30 A)', () => {
     expect(priceOf('ai', 'monthly')).toBeNull();
     expect(priceOf('ai', 'yearly')).toBeNull();
     expect(priceOf('pro', 'lifetime')).toBeNull();
+  });
+
+  it('R-1313 an extra branch pays half, down to a whole rupee', () => {
+    expect([priceOf('starter', 'monthly', true), priceOf('starter', 'yearly', true), priceOf('pro', 'monthly', true), priceOf('pro', 'yearly', true)]).toEqual([
+      49_900, 499_500, 74_900, 749_500,
+    ]);
+    expect(priceOf('ai', 'monthly', true)).toBeNull();
+  });
+
+  it('R-1313 the line under the price; a server that does not say it gives none', () => {
+    expect(branchPriceLine(true, 3)).toBe('{branch} is an extra branch, so it pays half price. Pay for each branch separately.');
+    expect(branchPriceLine(false, 3)).toBe('{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.');
+    expect(branchPriceLine(false, 1)).toBe('The price for one branch. Each extra branch pays half.');
+    expect(branchPriceLine(null, 3)).toBeNull();
+    const row = (halfPrice: unknown) => overviewFromRow({ ok: true, payTo: null, payments: [], halfPrice }).halfPrice;
+    expect([row(true), row(false), row(undefined), row('true')]).toEqual([true, false, null, null]);
   });
 });
 
@@ -132,7 +149,9 @@ describe('the "I have paid" form', () => {
   });
 
   it('turns the server refusals into words', () => {
-    expect(payErrorWords({ message: 'DUPLICATE_REFERENCE' })).toMatch(/already sent/);
+    expect(payErrorWords({ message: 'DUPLICATE_REFERENCE' })).toBe(
+      'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.',
+    );
     expect(payErrorWords({ message: 'NOT_OPEN' })).toMatch(/not available yet/);
     expect(payErrorWords({ message: 'TOO_MANY' })).toMatch(/3 payments waiting/);
     expect(payErrorWords(new Error('OWNER_ONLY'))).toBe('Only the gym owner can pay MettleUp.');

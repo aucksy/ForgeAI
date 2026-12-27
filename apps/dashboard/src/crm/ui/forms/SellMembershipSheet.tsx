@@ -28,8 +28,9 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
-import { bookedForMember, dueNowForMember, endDateForPlan } from '../../logic/membership';
-import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
+import { oldDueLabel } from '../../logic/oldDueWords';
+import { bringBackAfterSale, discountPaise, discountTooHigh, discountTooHighWords, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, joiningFeeProblem, overPaidWords, PAID_UPFRONT, saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
@@ -37,12 +38,15 @@ import { initialPlanFor } from '../../logic/memberFormPlan';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
 import type { SellMembershipInput, SellMembershipResult } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
-import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
-import { upiReceiptNote } from '../../pay/payWords';
+import { upiPlanNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
+import { STUCK_WORDS } from '../../data/cloud';
+import { anyText, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { HeldMoneyLine } from '../offline';
+import { useOffline } from '../offlineContext';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
@@ -114,7 +118,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   );
 
   // R-1186: this sale is not saved yet, so these are always the member's other plans. Both are 0 for a new person.
-  const otherDueP = useMemo(() => dueNowForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDues = useMemo(() => oldDuesOf(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDueP = oldDueTotalP(otherDues);
   const otherBookedP = useMemo(() => bookedForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
 
   // R-1097: the add-member form passes pickFirst false: no plan is picked unless the member picked one in the app.
@@ -144,6 +149,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const [joiningText, setJoiningText] = useState('');
   // null = never typed: blank, as live Sell (R-978 parity row 19: the same default on every way in).
   const [collectTyped, setCollectTyped] = useState<string | null>(null);
+  // R-1314: "Received now" was typed by hand. "Full", "Nothing now" and the UPI QR are taps, not words that can be lost.
+  const [amountTyped, setAmountTyped] = useState(false);
   // R-978 parity (row 23): the plan's own note ("Notes about this plan"), saved on the membership, as Sell's Notes.
   const [notes, setNotes] = useState('');
   // C7-28: the same start as the Collect sheet (Cash), so cash taken at a sale is never counted as UPI.
@@ -169,8 +176,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   // R-893 G5 (feel review, 4 Dec 2026): a lower price IS the discount, so the Discount box shows that gap and takes
   // nothing more (never two different discount numbers on one sheet); clearing the price box gives the box back.
   const typedDiscount = ownLower || discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
+  // R-1207 (D38): more off than the plan costs cannot be saved, so it gives no price, no total and no UPI QR.
+  const tooHigh = typedDiscount !== null && baseP !== null && discountTooHigh(baseP, typedDiscount, percent);
   // Percent: rupees = floor(price x % / 100), whole rupees; the stored value is rupees.
-  const discountP = typedDiscount === null || baseP === null ? null : discountPaise(baseP, typedDiscount, percent);
+  const discountP = typedDiscount === null || baseP === null || tooHigh ? null : discountPaise(baseP, typedDiscount, percent);
   const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
   // Everything off the plan's price (a price set lower, then the Discount box), or the box alone off a higher price.
   const shownDiscountP =
@@ -179,11 +188,25 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const joiningP =
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
 
-  const totalP = priceP !== null && joiningP !== null ? priceP + joiningP : null;
+  // R-1207 (D38): a joining fee that this desk may not lower gives no total too.
+  const feeWords = joiningP === null ? null : joiningFeeProblem(role, memberships.length > 0, joiningP, defaults?.joiningFeeP ?? null);
+  const totalP = priceP !== null && joiningP !== null && !feeWords ? priceP + joiningP : null;
   const collectText = collectTyped ?? '';
   const collectP = collectText.trim() === '' ? 0 : parseRupeeInput(collectText);
   const endsOn = plan && isValidDateISO(startsOn) ? endDateForPlan(startsOn, plan) : null;
-  const balanceP = totalP !== null && collectP !== null ? Math.max(0, totalP - collectP) : null;
+  const overPaid = totalP !== null && collectP !== null && collectP > totalP;
+  const balanceP = totalP !== null && collectP !== null && !overPaid ? totalP - collectP : null;
+  /** What the UPI QR asks for: what they pay now, or the whole total. Null = a number is wrong, so no QR. */
+  const payNowP = totalP === null || collectP === null || overPaid ? null : collectP > 0 ? collectP : totalP;
+  /** The problem to say while the desk types. Not `problem`: that one moves the form to its step. */
+  const live: SaleProblem | null =
+    tooHigh && baseP !== null
+      ? { field: 'priceP', message: discountTooHighWords(baseP) }
+      : feeWords
+        ? { field: 'joiningFeeP', message: feeWords }
+        : overPaid
+          ? { field: 'collectNowP', message: overPaidWords() }
+          : null;
   const dueNeeded = balanceP !== null && balanceP > 0;
   // R-893 G5: "Paid upfront" only for a sale paid in full now; with money still due it is not offered (and not kept).
   const reasonOptions: readonly string[] = dueNeeded ? DISCOUNT_REASONS.filter((r) => r !== PAID_UPFRONT) : DISCOUNT_REASONS;
@@ -205,6 +228,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
    * true = ready to save.
    */
   const check = (): boolean => {
+    if (live) {
+      setProblem(live);
+      return false;
+    }
     if (upiWaiting) {
       setProblem({ field: 'collectNowP', message: t(SALE_WORDS.upiSeenFirst, { amount: formatINR(collectP!) }) });
       return false;
@@ -271,6 +298,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
       setDiscountText('');
       setJoiningText('');
       setCollectTyped(null);
+      setAmountTyped(false);
       setProblem(null);
     },
     setStartsOn: (v: string) => {
@@ -285,15 +313,17 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     otherReason, setOtherReason: (v: string) => { setOtherReason(v.slice(0, DISCOUNT_REASON_MAX)); changed(); },
     reasonOptions, needsReason,
     joiningText, setJoiningText: (v: string) => { setJoiningText(v); changed(); },
-    collectText, setCollectText: (v: string) => { setCollectTyped(v); setProblem(null); },
+    collectText, setCollectText: (v: string, byHand = false) => { setCollectTyped(v); setAmountTyped(byHand && v.trim() !== ''); setProblem(null); },
+    /** R-1314: words that closing the form would lose. A tap on a plan, a day or a way to pay is not typing. */
+    typed: amountTyped || anyText(priceText, discountText, joiningText, notes, reference, otherReason),
     // A number typed for one way of paying never moves to another (card digits saved as a UPI number).
     method, setMethod: (next: PaymentMethod) => { if (next !== method) setReference(''); setMethod(next); }, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
     dueOn, setDueOn: (v: string) => { setDueOn(v); setProblem(null); },
     reference, setReference,
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
-    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDueP, otherBookedP,
-    upiTo, problem, setProblem, warned, check, input,
+    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
+    payNowP, live, upiTo, problem, setProblem, warned, check, input,
   };
 }
 
@@ -399,9 +429,10 @@ export function SalePaymentFields({
   /** They use the MettleUp app: the pay-by hint says the app reminds them too. */
   appUser?: boolean;
 }) {
-  const { snapshot, today } = useCrm();
+  const { today } = useCrm();
   const { plan, defaults, role, priceOpen, ownLower, shownDiscountP, discountP, percent, totalP, collectP, balanceP, dueNeeded, joiningP } = sale;
-  const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
+  const errorFor = (field: SaleProblem['field']) =>
+    sale.problem?.field === field ? sale.problem.message : sale.live?.field === field ? sale.live.message : null;
   const feeP = joiningP ?? defaults?.joiningFeeP ?? 0;
   // R-978 ask B: shown only when asked for (or when it already holds something to look at).
   const [feeOpen, setFeeOpen] = useState(false);
@@ -616,20 +647,22 @@ export function SalePaymentFields({
           <TextField
             label="Received now"
             value={sale.collectText}
-            onChange={sale.setCollectText}
+            onChange={(v) => sale.setCollectText(v, true)}
             inputMode="decimal"
             placeholder="0"
             prefix="₹"
             error={errorFor('collectNowP')}
           />
-          <Row gap={space.sm}>
-            <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
-              {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
-            </Button>
-            <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
-              {t('Nothing now')}
-            </Button>
-          </Row>
+          <div style={{ marginTop: space.sm }}>
+            <Row gap={space.sm}>
+              <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
+                {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
+              </Button>
+              <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
+                {t('Nothing now')}
+              </Button>
+            </Row>
+          </div>
           {collectP !== null && collectP > 0 && (
             <div style={{ marginTop: space.md }}>
               <div style={label}>Paid by</div>
@@ -639,7 +672,8 @@ export function SalePaymentFields({
                   {t(SALE_WORDS.goesTo, { upi: sale.upiTo })}
                 </div>
               )}
-              {sale.method === 'upi' && (
+              {/* Not for a sum over the total: that number is wrong, so nobody ticks that they saw it. */}
+              {sale.method === 'upi' && totalP !== null && collectP <= totalP && (
                 <div style={{ marginTop: space.sm }}>
                   <CheckField checked={sale.upiSeen} onChange={sale.setUpiSeen}>
                     {t(SALE_WORDS.upiSeen, { amount: formatINR(collectP) })}
@@ -662,7 +696,7 @@ export function SalePaymentFields({
         <TextField
           label="Received now"
           value={sale.collectText}
-          onChange={sale.setCollectText}
+          onChange={(v) => sale.setCollectText(v, true)}
           inputMode="decimal"
           placeholder="0"
           hint="Leave blank if they will pay later. It will show in Dues."
@@ -691,15 +725,16 @@ export function SalePaymentFields({
       )}
 
       {/* F79 (R-328): a UPI QR for what they pay now (the whole total when nothing is typed). A payment
-          link needs a saved membership: save with nothing received, then Collect payment makes one. */}
+          link needs a saved membership: save with nothing received, then Collect payment makes one.
+          R-1207 (D38): null when a number cannot be saved: then no QR and no link. */}
       {!cashNow && (
       <CollectOnline
-        amountP={collectP !== null && collectP > 0 ? collectP : totalP}
+        amountP={sale.payNowP}
         kind="fee"
         memberId={memberId}
         payRef={null}
         label={plan?.name ?? ''}
-        note={upiReceiptNote(nextReceiptNo(snapshot.payments, isValidDateISO(sale.paidOn) ? sale.paidOn : today, snapshot.gym.receiptPrefix))}
+        note={upiPlanNote(memberName, plan?.name)}
         memberName={memberName}
         phone={phone}
         autoUpi={stepped && sale.method === 'upi' && collectP !== null && collectP > 0}
@@ -758,6 +793,9 @@ export function SalePaymentFields({
   );
 }
 
+/** R-1203 (F384): "Still due on Starter" for one old plan, "Still due on their other plans" for more. */
+const otherDueWords = (sale: Sale): string => oldDueLabel(sale.otherDues, sale.plan?.name ?? null) ?? t(SALE_WORDS.otherPlansDue);
+
 /**
  * R-1186: the member still owes on other plans, so "Nothing due" would be wrong. This plan first, then the money that
  * is due now on the others, then the money for a plan that has not started.
@@ -767,7 +805,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
   const row = (testId: string, label: string, value: string | null, ink: string) => (
     <div data-testid={testId}>
       <Row>
-        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1 }}>{label}</span>
+        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label}</span>
         {value !== null && <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: ink }}>{value}</span>}
       </Row>
     </div>
@@ -781,7 +819,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
           : null}
       {otherDueP > 0 && (
         <>
-          {row('sale-other-due', t(SALE_WORDS.otherPlansDue), formatINR(otherDueP), color.warning)}
+          {row('sale-other-due', otherDueWords(sale), formatINR(otherDueP), color.warning)}
           <div style={hintStyle}>{t(SALE_WORDS.otherPlansHint)}</div>
         </>
       )}
@@ -841,10 +879,11 @@ export function SellMembershipSheet({
   /** R-513: open on this start day (the one picked on the "Become a member" page); the usual day otherwise. */
   initialStartsOn?: string;
   onClose: () => void;
-  /** Handed the sale, including the receipt when money was taken at the counter. */
-  onSold?: (result: SellMembershipResult) => void;
+  /** Handed the sale, including the receipt when money was taken at the counter, and if an archived member came back. */
+  onSold?: (result: SellMembershipResult, back: BackOnList) => void;
 }) {
-  const { sellMembership, prepareOffline } = useCrm();
+  const { sellMembership, setMemberArchived, prepareOffline } = useCrm();
+  const { offline } = useOffline();
   // Offline front desk (review SHOULD 5): the first money sheet opened online gives this device its
   // own receipt series, so it can take payments if the internet goes later.
   useEffect(() => prepareOffline(), [prepareOffline]);
@@ -852,6 +891,10 @@ export function SellMembershipSheet({
   const taker = takerOf(useAuth().session);
   const sale = useSale({ memberId: view.member.id, initialPlanId, initialStartsOn });
   const [saving, setSaving] = useState(false);
+  // R-1314: what the last save left behind. Nothing sets them back while the form is open.
+  const [kept, setKept] = useState(false);
+  const [mayLand, setMayLand] = useState(false);
+  const closeAsk = useCloseAsk({ typed: sale.typed, saving, kept, mayLand, savedName: null }, onClose);
   // R-978 redesign (11 Dec 2026): selling or renewing uses the same steps as adding a person, without Number and Name:
   // Plan -> Payment -> Check and save, with the live bill beside them.
   const compact = useIsCompact();
@@ -870,9 +913,13 @@ export function SellMembershipSheet({
     sale.setProblem(null);
     try {
       const result = await sellMembership(sale.input(view.member.id, taker));
-      onSold?.(result);
+      // The sale first, then the list: a failed sale never brings somebody back.
+      const back = await bringBackAfterSale(view.member, setMemberArchived);
+      onSold?.(result, back);
       onClose();
     } catch (e) {
+      if (e instanceof Error && e.message === STUCK_WORDS) setKept(true);
+      if (saveMayLand(e)) setMayLand(true);
       sale.setProblem({ field: 'plan', message: e instanceof Error ? e.message : 'Could not save this membership.' });
     } finally {
       setSaving(false);
@@ -915,13 +962,14 @@ export function SellMembershipSheet({
     { key: 'check', summary: null },
   ];
   const stepNo = SELL_STEPS.indexOf(step) + 1;
-  const total = sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const total = sale.totalP !== null ? formatINR(sale.totalP) : '—';
   const bill = <JourneyBill name={view.member.fullName} phone={phoneShown} sale={sale} withSale />;
 
   return (
     <Sheet
       title={sale.defaults?.isRenewal ? 'Renew membership' : 'Sell membership'}
-      onClose={onClose}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       wide
       steps
       footer={
@@ -931,7 +979,7 @@ export function SellMembershipSheet({
               {t('Back')}
             </Button>
           ) : (
-            <Button variant="ghost" onClick={onClose} data-testid="sell-cancel">
+            <Button variant="ghost" onClick={closeAsk.leave} data-testid="sell-cancel">
               Cancel
             </Button>
           )}
@@ -955,6 +1003,12 @@ export function SellMembershipSheet({
     >
       {/* R-1183: a plan or money taken here that the server refused: said before the desk sells it again. */}
       <HeldMoneyLine memberId={view.member.id} style={{ marginBottom: space.md }} />
+      {/* desk-day-fixes: not offline, because he cannot be restored then (the member's page says it after the sale). */}
+      {view.member.archived && !offline && (
+        <p data-testid="sell-brings-back" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {t('{name} is archived. When you save this plan, they come back to your Members list.', { name: view.member.fullName })}
+        </p>
+      )}
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
@@ -995,7 +1049,7 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
-                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={t(SALE_WORDS.otherPlansDue)} value={formatINR(sale.otherDueP)} />}
+                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={otherDueWords(sale)} value={formatINR(sale.otherDueP)} />}
                 {sale.otherBookedP > 0 && <CheckRow testId="r978-check-other-booked" label={t(SALE_WORDS.otherPlansBooked)} value={formatINR(sale.otherBookedP)} />}
               </div>
             </>

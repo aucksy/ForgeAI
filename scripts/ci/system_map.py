@@ -66,6 +66,7 @@ AREAS = [
     ("deploy/panel/", "Panel server", SERVER),
     ("deploy/hq/", "HQ server", SERVER),
     ("deploy/gate/", "Gate server", SERVER),
+    ("deploy/mail/", "Mail server", SERVER),  # R-1196
     ("supabase/migrations/", "Database changes (Supabase)", SQL),
     ("supabase/functions/", "Server functions (Supabase)", CODE),
     ("packages/", "Shared code", CODE),

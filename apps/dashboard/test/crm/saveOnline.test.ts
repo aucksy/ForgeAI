@@ -71,6 +71,11 @@ describe('where the money can be saved: the member’s plans with something due'
     expect(opts[0]).toMatchObject({ saveP: 150000, extraP: 50000, planName: 'Gold' });
     expect(saveOptions(req(), 'm1', ms, [])[0]).toMatchObject({ membershipId: 'ms-new', saveP: 150000, extraP: 0 });
   });
+  it('the plan that was paid for comes first, also when a later plan is booked', () => {
+    const ms = [{ ...plan('ms-now'), startsOn: '2026-12-01' }, { ...plan('ms-booked'), startsOn: '2027-01-01' }];
+    expect(saveOptions(req({ kind: 'fee', ref: 'ms-now' }), 'm1', ms, []).map((o) => o.membershipId)).toEqual(['ms-now', 'ms-booked']);
+    expect(saveOptions(req({ kind: 'renew', ref: 'req-1' }), 'm1', ms, []).map((o) => o.membershipId), 'it names no plan: newest first').toEqual(['ms-booked', 'ms-now']);
+  });
   it('none when nothing is due, no member is known, or it is test-mode money', () => {
     expect(saveOptions(req(), 'm1', [plan('ms-1')], [receipt({})])).toEqual([]);
     expect(saveOptions(req(), null, [plan('ms-1')], [])).toEqual([]);

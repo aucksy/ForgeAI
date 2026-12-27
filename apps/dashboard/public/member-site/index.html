@@ -97,6 +97,9 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .note{margin-top:14px;font:600 14px/1.45 var(--text);color:var(--ink3);max-width:34em}
 .note.ios{color:var(--gold)}
+.android-only[hidden],.iphone-only[hidden]{display:none!important}
+.kicker:has(.android-only[hidden]){padding-right:8px}
+.note.ios a{display:table;padding:12px 0;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font:700 14px var(--text);color:var(--ink2)}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:16px;height:16px;color:var(--good)}
@@ -265,15 +268,15 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 <section class="hero" aria-labelledby="h1">
   <div class="wrap">
     <div>
-      <span class="kicker"><b data-hi="फ़्री">FREE</b><span data-hi="Android फ़ोन के लिए">For Android phones</span></span>
+      <span class="kicker"><b data-hi="फ़्री">FREE</b><span class="android-only" data-hi="Android फ़ोन के लिए">For Android phones</span></span>
       <h1 id="h1" data-hi="अपना &lt;span class=&quot;hot&quot;&gt;पिछला वर्कआउट&lt;/span&gt; बीट करें।">Beat your <span class="hot">last workout.</span></h1>
       <p class="claim" data-hi="MettleUp एक फ़्री वर्कआउट लॉग है। &lt;strong&gt;हर सेट पर पिछली बार का वज़न और रेप्स दिखते हैं&lt;/strong&gt;, ताकि आपको पता हो कि आज कितना उठाना है।">MettleUp is a free workout log. <strong>Every set shows your weight and reps from last time</strong>, so you know what to lift today.</p>
       <div class="ctas">
         <a class="btn" href="https://app.mettleup.fit/app" data-dl><svg aria-hidden="true"><use href="#i-down"/></svg><span data-hi="फ़्री में ऐप लें">Get the app, free</span></a>
         <a class="btn ghost" href="#watch" data-hi="वॉच ऐप देखें">See the watch app</a>
       </div>
-      <p class="note" data-hi="Android फ़ोन के लिए, Google Play पर।">For Android phones, on Google Play.</p>
-      <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp का iPhone ऐप जल्द आ रहा है। अभी यह पेज किसी Android फ़ोन पर खोलें।">You are on an iPhone. The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.</p>
+      <p class="note android-only" data-hi="Android फ़ोन के लिए, Google Play पर।">For Android phones, on Google Play.</p>
+      <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp जल्द App Store पर आ रहा है। तब तक इसे TestFlight से लें। TestFlight, Apple की फ़्री ऐप है, टेस्ट वर्शन के लिए। &lt;a href=&quot;https://app.mettleup.fit/app&quot;&gt;TestFlight से ऐप लें&lt;/a&gt;">You are on an iPhone. MettleUp is coming to the App Store soon. Until then, get it with TestFlight, Apple’s free app for test versions. <a href="https://app.mettleup.fit/app">Get it with TestFlight</a></p>
       <p class="trust">
         <span><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="फ़्री">Free</span></span>
         <span><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="बिना इंटरनेट भी चलता है">Works without internet</span></span>
@@ -404,22 +407,22 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
     <div>
       <span class="eyebrow" data-hi="2 मिनट में शुरू">Start in 2 minutes</span>
       <h2 id="get-h" class="h2" data-hi="ऐप लीजिए, &lt;span class=&quot;hot&quot;&gt;फ़्री।&lt;/span&gt;">Get the app, <span class="hot">free.</span></h2>
-      <ol class="steps">
+      <ol class="steps android-only">
         <li><span data-hi="&lt;strong&gt;“Google Play से ऐप लें”&lt;/strong&gt; दबाइए।">Tap <strong>“Get it on Google Play”</strong>.</span></li>
         <li><span data-hi="Google Play में &lt;strong&gt;Install&lt;/strong&gt; दबाइए।">In Google Play, tap <strong>Install</strong>.</span></li>
         <li><span data-hi="MettleUp खोलिए, साइन इन कीजिए और पहला वर्कआउट शुरू कीजिए।">Open MettleUp, sign in and start your first workout.</span></li>
       </ol>
-      <div class="ctas">
+      <div class="ctas android-only">
         <a class="btn" href="https://app.mettleup.fit/app" data-dl><svg aria-hidden="true"><use href="#i-down"/></svg><span data-hi="Google Play से ऐप लें">Get it on Google Play</span></a>
       </div>
-      <p class="note" data-hi="Android फ़ोन के लिए।">For Android phones.</p>
+      <p class="note android-only" data-hi="Android फ़ोन के लिए।">For Android phones.</p>
       <p class="small" id="whats-free" style="margin-top:12px" data-hi="पहले 30 दिन हर फ़ीचर फ़्री है। कार्ड की ज़रूरत नहीं। उसके बाद आपका वर्कआउट लॉग, हिस्ट्री और बैकअप फ़्री रहते हैं। वॉच ऐप और कुछ एक्स्ट्रा फ़ीचर तभी फ़्री रहते हैं जब आपका जिम MettleUp पर हो।">Every feature is free for your first 30 days. No card needed. After that, your workout log, your history and your backup stay free. The watch app and some extras stay free only if your gym uses MettleUp.</p>
-      <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp का iPhone ऐप जल्द आ रहा है। अभी यह पेज किसी Android फ़ोन पर खोलें।">You are on an iPhone. The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.</p>
+      <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp जल्द App Store पर आ रहा है। तब तक इसे TestFlight से लें। TestFlight, Apple की फ़्री ऐप है, टेस्ट वर्शन के लिए। &lt;a href=&quot;https://app.mettleup.fit/app&quot;&gt;TestFlight से ऐप लें&lt;/a&gt;">You are on an iPhone. MettleUp is coming to the App Store soon. Until then, get it with TestFlight, Apple’s free app for test versions. <a href="https://app.mettleup.fit/app">Get it with TestFlight</a></p>
     </div>
     <ul class="plat" aria-label="Where MettleUp works" data-hi-label="MettleUp कहाँ चलता है">
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><b data-hi="Android फ़ोन">Android phone</b><span data-hi="Google Play पर।">On Google Play.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span></li>
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-apple"/></svg></span><span><b data-hi="iPhone और Apple Watch">iPhone and Apple Watch</b><span data-hi="हम इन पर काम कर रहे हैं।">We are working on them.</span></span><span class="tag soon" data-hi="जल्द">Coming soon</span></li>
+      <li class="android-only"><span class="pi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><b data-hi="Android फ़ोन">Android phone</b><span data-hi="Google Play पर।">On Google Play.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
+      <li class="android-only"><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span></li>
+      <li><span class="pi"><svg aria-hidden="true"><use href="#i-apple"/></svg></span><span><b data-hi="iPhone और Apple Watch">iPhone and Apple Watch</b><span class="android-only" data-hi="हम इन पर काम कर रहे हैं।">We are working on them.</span><span class="iphone-only" hidden data-hi="App Store का ऐप जल्द आ रहा है। तब तक इसे TestFlight से लें।">The App Store version is coming soon. Until then, use TestFlight.</span></span><span class="tag soon" data-hi="जल्द">Coming soon</span></li>
     </ul>
   </div>
 </section>
@@ -468,7 +471,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 </footer>
 
 <div class="dock" id="dock">
-  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span data-hi="Android फ़ोन के लिए">For Android phones</span></p>
+  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span class="android-only" data-hi="Android फ़ोन के लिए">For Android phones</span></p>
   <a class="btn sm" href="https://app.mettleup.fit/app" data-dl data-hi="ऐप लें">Get the app</a>
 </div>
 

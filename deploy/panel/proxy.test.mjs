@@ -1,6 +1,7 @@
 // node --test deploy/panel  (CI: ci.yml "Panel Worker tests"). The block-proof address, R-55.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { STAMP, SUPABASE, forwardHeaders, handleProxy, isProxyPath, targetUrl } from './proxy.js';
@@ -189,7 +190,15 @@ test('pushAfter tells HQ only after a successful send or offer, and never change
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_save_offer'), 200), true);
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_answer_question'), 200), true); // R-533: a reply goes at once
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_answer_question'), 400), false);
+  assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_confirm_challenge_reward'), 200), true); // R-1251: a prize goes at once
+  assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_confirm_challenge_reward'), 400), false);
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_send_message'), 400), false);
+  // F402: the other answers of the desk too; never when the server refused, and never for a read.
+  for (const call of ['owner_decide_plan_request', 'owner_request_report', 'owner_set_order_status', 'owner_talk_reply', 'owner_save_diet_plan', 'owner_save_measurement']) {
+    assert.equal(wantsPush(...at(`/sb/rest/v1/rpc/${call}`), 200), true, call);
+    assert.equal(wantsPush(...at(`/sb/rest/v1/rpc/${call}`), 400), false, call);
+    assert.equal(wantsPush(...at(`/sb/rest/v1/rpc/${call}`, 'GET'), 200), false, call);
+  }
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/member_messages'), 200), false);
   assert.equal(wantsPush(...at('/sb/rest/v1/rpc/owner_send_message', 'GET'), 200), false);
 
@@ -213,4 +222,44 @@ test('pushAfter tells HQ only after a successful send or offer, and never change
     console.warn = warn;
   }
   assert.deepEqual(kicks, [['https://hq.mettleup.fit/push/run', 'POST']]);
+});
+
+// F402: the answer to a pause request waited up to a minute because nobody added its call to PUSH_RPCS. So every kind of
+// note that the database writes for a member (member_push_notes) stands here with the desk call that sends it at once, or
+// with the reason why it may wait for HQ's next minute. A new kind makes this test red until somebody decides.
+const MINUTE = 'minute run: ';
+const NOTE_KINDS = {
+  plan_request: 'owner_decide_plan_request',
+  report_request: 'owner_request_report',
+  order: 'owner_set_order_status',
+  gym_reply: 'owner_talk_reply',
+  diet_plan: 'owner_save_diet_plan',
+  measurement: 'owner_save_measurement',
+  workout_plan: `${MINUTE}written by a save of the gym records (crm_push), which every desk calls all day`,
+  joined: `${MINUTE}written by a save of the gym records (crm_push), which every desk calls all day`,
+  desk_added: `${MINUTE}written by a save of the gym records (crm_push), which every desk calls all day`,
+  desk_ask: `${MINUTE}written by a save of the gym records (crm_push), which every desk calls all day`,
+  fee_request: `${MINUTE}HQ writes it in that same run`,
+  challenge: `${MINUTE}one save can write 3,000 notes, and nobody waits for it`,
+};
+
+test('every note for a member goes at once, or says why not', async () => {
+  const { PUSH_RPCS } = await import('./proxy.js');
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const found = new Map();
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql'))) {
+    const sql = readFileSync(new URL(file, dir), 'utf8');
+    for (const m of sql.matchAll(/_push_note\(\s*[^,]+,\s*[^,]+,\s*'([a-z_]+)'/g)) found.set(m[1], file);
+    for (const m of sql.matchAll(/(perform\s+(?:public\.)?)?_push_note_rosters\(([^;]*);/g)) {
+      const kind = /^\s*'([a-z_]+)',/m.exec(m[2]);
+      if (kind) found.set(kind[1], file);
+      // A call (not the function itself or its rights) whose kind cannot be read must not pass in silence.
+      else assert.ok(!m[1], `${file}: a call of _push_note_rosters without a kind on its own line`);
+    }
+  }
+  for (const [kind, file] of found) assert.ok(NOTE_KINDS[kind], `${file} writes the note "${kind}": add its desk call to PUSH_RPCS, or the reason why it may wait`);
+  for (const [kind, call] of Object.entries(NOTE_KINDS)) {
+    assert.ok(found.has(kind), `no database file writes the note "${kind}" any more`);
+    if (!call.startsWith(MINUTE)) assert.ok(PUSH_RPCS.includes(call), `${kind}: ${call} is not in PUSH_RPCS`);
+  }
 });

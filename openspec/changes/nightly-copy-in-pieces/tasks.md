@@ -17,7 +17,7 @@ Commit subjects: `R-1229 F560: <what>`. Tests first; write the red line under th
 
 - [ ] 2.1 0188 in the SQL editor: compare the file, run, read back the five functions, their rights, the two tables and the timer. NO make call by hand (the record of looks, 0097, shows a read by hand to every gym owner): the first night makes the first copy, and the old way stands behind it. Proof: `docs/qa/live-db-changes.txt`.
 - [ ] 2.2 HQ deploy from `deploy/hq` (`npx --offline wrangler deploy`, the way back noted first). Proof: the live version in `docs/qa/live-db-changes.txt` next to 0188, HQ opens, `/backup/status` answers.
-- [ ] 2.3 The morning after: the KV entry `status` has `ok: true`, `how: "pieces"`; `/backup/status` is fresh; the side tables are empty; the CPU time of the 03:00 run in Cloudflare. Proof: `verify.md`.
+- [x] 2.3 (27 Dec 2026: the nightly HQ log at 03:00:13 IST has "[backup] stored ... how pieces, pieces 1, bytes 4102740, makeMs 2677, readMs 3413"; `/backup/status` answers lastRunOk true, fresh true, how "pieces"; at 03:40 IST the side tables have 0 rows (hq_stage.pieces, hq_stage.run) and the timer of 03:40 succeeded; Cloudflare shows about 33 ms of CPU time and 10 s in all for the 03:00 run. That is more than the 10 ms the free plan names; the run was not stopped (0 errors in 24 hours), but Cloudflare does not promise this. If it stops one night, the watch sends its mail and the old copy stays) The morning after: the KV entry `status` has `ok: true`, `how: "pieces"`; `/backup/status` is fresh; the side tables are empty; the CPU time of the 03:00 run in Cloudflare. Proof: `verify.md`.
 - [ ] 2.4 One real restore of that copy on the test project (the monthly drill). Proof: the drill table in `docs/BACKUP-RESTORE.md`.
 
 ## Open from build

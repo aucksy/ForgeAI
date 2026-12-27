@@ -302,6 +302,22 @@ test('the scheduled check finds an open link paid; a member sees only their own 
   assert.equal(after.url, null);
 });
 
+test('R-1199: a request that the desk closed is gone from the member\'s own list, on time or late; the other plan stays', async () => {
+  const n = net();
+  const e = env({ PAYMENTS_MASTER_KEY: '' });
+  const t0 = Date.now();
+  await call(e, '/api/pay/desk', { key: OWNER_KEY, upiId: 'gym@okhdfc', payee: 'Iron Temple' }, n, t0);
+  const ask = async (ref) => (await call(e, '/api/pay/request', { key: DESK_KEY, kind: 'fee', memberId: 'm-1', ref, amountP: 150000, label: ref }, n, t0)).body.request.id;
+  const ids = [await ask('ms-now'), await ask('ms-late'), await ask('ms-other')];
+  const seen = async () => (await call(e, '/api/pay/mine', { memberKey: MEMBER_KEY }, n, t0 + 120000)).body.requests.map((r) => r.id).sort();
+  assert.deepEqual(await seen(), [...ids].sort());
+  // Cash with internet, then cash that was taken without internet 60 seconds ago.
+  assert.equal((await call(e, '/api/pay/settle', { key: DESK_KEY, kind: 'fee', ref: 'ms-now', amountP: 150000, dueP: 150000 }, n, t0 + 60000)).body.closed, 1);
+  assert.deepEqual(await seen(), [ids[1], ids[2]].sort());
+  assert.equal((await call(e, '/api/pay/settle', { key: DESK_KEY, kind: 'fee', ref: 'ms-late', agoS: 60, leftP: 0 }, n, t0 + 120000)).body.closed, 1);
+  assert.deepEqual(await seen(), [ids[2]]);
+});
+
 test('a member pays a shop order: the amount is the order total from the gym server', async () => {
   const n = net();
   const e = env({ PAYMENTS_MASTER_KEY: '' });
