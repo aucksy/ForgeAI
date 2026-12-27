@@ -326,7 +326,7 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
         if len(weights) == 2: r["two_weights"] = 9. if TRAP else float(weight(weight_points(np.asarray(weights["L"], float)), np.asarray(weights["R"], float)).min())
     N = normals(P, F)
     for k in ("arm_trunk", "fore_upper"): r[k] = min(small_gap(P, N, *v[k]) for v in sets.values())
-    q = P[foot]; a = np.radians(toe); y = (q - np.asarray(ankle, float)) @ np.array([np.sin(a), -np.cos(a), 0]); r["heel"] = float(q[y < 0][:, 2].min()); r["ball"] = float(q[y > .08][:, 2].min())
+    q = P[foot]; a = np.radians(toe); y = (q - np.asarray(ankle, float)) @ np.array([np.sin(a), -np.cos(a), 0]); r["heel"] = float(q[y < 0][:, 2].min()); r["ball"] = float(q[y > .08][:, 2].min()) if (y > .08).any() else 9.   # on the knees the foot points back
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); m = 1 if s == "L" else -1
         r["el_fwd_" + s], r["el_out_" + s] = float(S[1] - E[1]), float(m * (E[0] - S[0])); r["radius_" + s] = float(np.hypot(*(H - E)[1:])); r["reach_" + s] = float(np.linalg.norm(H - E)); r["hand_up_" + s] = float(H[2] - S[2])
@@ -1040,7 +1040,8 @@ def cable_checks(rows, start, end, jump, up, down, move):
 # up0 / up1 = hand against the shoulder joint at the start / the end, up (m); fwd1 = the same, forward, at the end; lean = trunk forward (deg); from_ = where the cable comes from against the hand at the start (deg over level, least / most)
 PULLEYS = {# on a bench between or before pulleys (27 Dec 2026): the body and the bench come from a looked-at recipe; bench parts have the role "bench"
            "fly_bench": dict(kind="bench_fly", up0=(-.05, .25), up1=(.50, .70), lean=(-100, -72), from_=(-75, -15)), "fly_bench_incline": dict(kind="bench_fly", up0=(-.05, .25), up1=(.50, .70), lean=(-70, -42), from_=(-75, -15)),
-           "skull_rope": dict(kind="elbow", up0=(-.02, .40), up1=(.48, .70), lean=(-100, -72), from_=(-70, -5), bend0=(95, 130), bend1=(4, 22), el=((-.16, .06), (-.14, .08)), still=.05),
+           "skull_rope": dict(kind="elbow", up0=(-.02, .40), up1=(.48, .70), lean=(-100, -72), from_=(-70, -5), bend0=(85, 130), bend1=(4, 22), el=((-.16, .06), (-.14, .08)), still=.05),
+           "rear_seat": dict(kind="rear", up0=(-.66, -.20), up1=(-.14, .08), lean=(45, 80), from_=(-60, 5)),
            "preacher_one": dict(kind="elbow", up0=(-.62, -.30), up1=(-.12, .20), lean=(4, 24), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (.10, .30)), still=.03),
            "fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=(6, 20), from_=(15, 70)), "fly_low": dict(kind="fly", up0=(-.60, -.35), up1=(-.22, .02), lean=(2, 16), from_=(-75, -10)),
            "fly_one": dict(kind="fly", up0=(-.14, .06), up1=(-.18, .04), lean=(-4, 10), from_=(-15, 15), across=.0), "raise_cross": dict(kind="lateral", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 8), from_=(-60, 0)),
@@ -1051,6 +1052,10 @@ PULLEYS = {# on a bench between or before pulleys (27 Dec 2026): the body and th
            # only the elbow bends (27 Dec 2026): bend0 / bend1 = elbow bend at the start / end (deg), el = place of the elbow against the shoulder joint: (out, forward), still = the elbow moves at most (m)
            "elbow_curl_one": dict(kind="elbow", up0=(-.72, -.45), up1=(-.24, .05), lean=(-4, 8), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (-.06, .14)), still=.09),
            "elbow_push_one": dict(kind="elbow", up0=(-.36, -.08), up1=(-.72, -.45), lean=(2, 14), from_=(20, 85), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.02, .16)), still=.04),
+           "row_cable_one": dict(kind="row", up0=(-.50, -.25), up1=(-.46, -.24), lean=(6, 28), from_=(-55, -10), bend0=(5, 25), bend1=(80, 128)),   # standing, a low pulley in front, the hand comes to the side of the belly (27 Dec 2026)
+           # on both knees before a tower (27 Dec 2026)
+           "pulldown_kneel_one": dict(kind="pulldown", kneel=True, up0=(.38, .62), up1=(-.16, .06), lean=(-4, 16), from_=(35, 88), bend0=(4, 22), bend1=(100, 145)), "pulldown_kneel": dict(kind="pulldown", kneel=True, up0=(.38, .62), up1=(-.20, .04), lean=(-4, 16), from_=(35, 88), bend0=(4, 22), bend1=(100, 145)),
+           "over_rope_kneel": dict(kind="elbow", kneel=True, up0=(-.02, .34), up1=(.34, .62), lean=(8, 24), from_=(-15, 50), bend0=(100, 132), bend1=(4, 22), el=((-.16, .06), (.06, .27)), still=.05),
            "cable_press": dict(kind="press", up0=(-.30, -.08), up1=(-.14, .04), lean=(2, 16), from_=(-25, 25), bend0=(80, 125), bend1=(4, 22)),   # both hands straight forward from beside the chest
            "elbow_cross_one": dict(kind="elbow", up0=(-.16, .10), up1=(-.16, .10), lean=(-4, 8), from_=(-25, 25), bend0=(85, 125), bend1=(4, 22), el=((-.04, .26), (.10, .30)), still=.24),   # the hand goes from the other shoulder out to the side; the upper arm turns out with it
            "over_rope": dict(kind="elbow", up0=(-.02, .34), up1=(.34, .62), lean=(8, 24), from_=(-15, 50), bend0=(100, 132), bend1=(4, 22), el=((-.16, .06), (.06, .27)), still=.05),   # facing away from the tower, the rope behind the head
@@ -1097,6 +1102,9 @@ def pulley_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, handles, t
         if role == "bench":   # the body lies or sits on it; only the cable keeps away
             r["bench_body"] = min(r.get("bench_body", 9.), q); r["bench_cable"] = min([r.get("bench_cable", 9.)] + [float({"box": box, "cyl": cyl}[shape](e + (u - e) * np.linspace(0, 1, 40)[:, None], M, s).min()) for e, u in ends]); continue
         if q < r["frame_body"]: r["frame_body"], r["frame_part"] = q, nm
+    down = np.zeros(len(P), bool); down[foot] = True; r["foot_low"] = float(P[foot][:, 2].min())
+    if foot_r is not None: down[foot_r] = True
+    r["knee_low"] = float(P[part["leg"] & ~down][:, 2].min())   # on the knees: the skin under them
     A, B = (P[own[s]][::4] for s in "LR"); r["arms"] = min(float(np.sqrt(((A[i:i + 200, None] - B[None]) ** 2).sum(2)).min()) for i in range(0, len(A), 200))
     return r
 
@@ -1105,7 +1113,7 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
     """up, down = seconds of the way to "end" and back; sides = the hands that work"""
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; lim = PULLEYS[move]; kind = lim["kind"]; s = [x for x in sides if "bend_" + x in A]; n = [i for i in range(2) if f"out_{i}" in A]
     at = lambda k, r: [round(r[k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); every = lambda k: [mn(k + x) for x in s] + [mx(k + x) for x in s]; rnd = lambda v, k=4: [round(x, k) for x in v]
-    rise = max(abs(r[f"rise_{i}"] - (r[f"out_{i}"] - A[f"out_{i}"])) for r in rows for i in n); way_ = [mx(f"rise_{i}") for i in n]; ang = [a for r in rows for a in r["grip_angle"]]; over = [round(A[f"over_{i}"], 1) for i in n]; rope = move in ("raise_rope", "face_pull", "over_rope", "skull_rope")
+    rise = max(abs(r[f"rise_{i}"] - (r[f"out_{i}"] - A[f"out_{i}"])) for r in rows for i in n); way_ = [mx(f"rise_{i}") for i in n]; ang = [a for r in rows for a in r["grip_angle"]]; over = [round(A[f"over_{i}"], 1) for i in n]; rope = move in ("raise_rope", "face_pull", "over_rope", "skull_rope", "over_rope_kneel", "pulldown_kneel")
     C = [("rest of the handle to its hand, nearest (m)", mn("rest_hand"), mn("rest_hand") > .001), ("cable to its own hand and arm, nearest (m)", mn("cable_own"), mn("cable_own") > .005), ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .06),
          ("cable to trunk and legs, nearest (m); the shorts stand off up to 0.02", mn("cable_body"), mn("cable_body") > (.025 if move == "raise_rope" else .02)), ("handle to the head, nearest (m)", mn("handle_head"), mn("handle_head") > .03), ("handle to trunk, legs and the other arm, nearest (m)", mn("handle_body"), mn("handle_body") > .02),
          ("eye off the line hand - wheel, worst (m)", mx("line"), mx("line") < .001), ("plates rise as much as the cable is pulled, worst (m)", rise, rise < .001), ("way of the plates, each cable (m)", rnd(way_), min(way_) > .25), ("plates never under their rest (m)", min(mn(f"rise_{i}") for i in n), min(mn(f"rise_{i}") for i in n) > -.001),
@@ -1114,7 +1122,7 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
     if "bench_body" in A: C += [("body on the bench, deepest (m)", mn("bench_body"), -.035 < mn("bench_body") and mx("bench_body") < .004), ("cable to the bench, nearest (m)", mn("bench_cable"), mn("bench_cable") > .03)]
     if not rope: C += [("cable against the grip, least / most (deg)", (min(ang), max(ang)), 60 <= min(ang) and max(ang) <= 120)]
     if len(n) == 2: C += [("cable to the other cable, nearest (m)", mn("cables"), mn("cables") > .01), ("handle to the other handle and its cable, nearest (m)", mn("handles"), mn("handles") > .01)]
-    if len(s) == 1 or move in ("rear_fly", "raise_cross", "raise_y"): C += [("cable to the other arm, nearest (m)", mn("cable_arm"), mn("cable_arm") > .02)]
+    if len(s) == 1 or move in ("rear_fly", "rear_seat", "raise_cross", "raise_y"): C += [("cable to the other arm, nearest (m)", mn("cable_arm"), mn("cable_arm") > .02)]
     C += [("hand against the shoulder joint at the start, up (m)", at("hand_up_", A), within(at("hand_up_", A), *lim["up0"])), ("hand against the shoulder joint at the end, up (m)", at("hand_up_", Z), within(at("hand_up_", Z), *lim["up1"]))]
     even = max(mx("bend_" + x) - mn("bend_" + x) for x in s)
     if kind == "fly":
@@ -1139,15 +1147,23 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
     elif kind == "press":
         C += [("elbow bend at the start (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("arms nearly straight at the end, elbow bend (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("hands beside the chest at the start, forward of the shoulder joint (m)", at("hand_fwd_", A), within(at("hand_fwd_", A), .10, .30)),
               ("arms straight forward at the end, hand forward of the shoulder joint (m)", at("hand_fwd_", Z), min(at("hand_fwd_", Z)) > .48), ("hands in front of the shoulders at the end, out from the shoulder joint (m)", at("hand_out_", Z), within(at("hand_out_", Z), -.12, .06)), ("elbows under the shoulders at the start (m)", at("el_up_", A), within(at("el_up_", A), -.27, -.08))]
+    elif kind == "pulldown":
+        C += [("arm long at the start, elbow bend (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("elbow bend at the end (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("the elbow comes down beside the body, over the shoulder joint at the end (m)", at("el_up_", Z), max(at("el_up_", Z)) < -.16),
+              ("elbow close to the side at the end, out from the shoulder joint (m)", at("el_out_", Z), within(at("el_out_", Z), -.06, .17)), ("the hand ends in front of the shoulder, forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), .06, .30))]
+    elif kind == "row":
+        C += [("arm long at the start, elbow bend (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("elbow bend at the end (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("arm reaches forward at the start, hand forward of the shoulder joint (m)", at("hand_fwd_", A), min(at("hand_fwd_", A)) > .36),
+              ("the elbow goes behind the body, forward of the shoulder joint at the end (m)", at("el_fwd_", Z), max(at("el_fwd_", Z)) < -.12), ("elbow close to the side, out from the shoulder joint, all frames (m)", rnd(every("el_out_")), within(every("el_out_"), -.10, .13)), ("the hand ends beside the belly, forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.06, .16))]
     elif kind == "rear":
         C += [("elbows a little bent and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 32) and even < 14), ("arms crossed at the start, hand past the middle line (m)", at("hand_past_", A), min(at("hand_past_", A)) > .02), ("arms in line with the body at the end, hand forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.12, .10)), ("arms out to the side at the end (m)", at("hand_out_", Z), min(at("hand_out_", Z)) > .45)]
     else:
         C += [("arms long at the start, elbow bend (deg)", at("bend_", A), within(at("bend_", A), 5, 25)), ("elbows high at the end, over the shoulder joint (m)", at("el_up_", Z), within(at("el_up_", Z), -.05, .12)), ("elbows out to the side at the end (m)", at("el_out_", Z), min(at("el_out_", Z)) > .17),
               ("rope ends beside the ears at the end: hand off the middle line (m)", [round(-v, 4) for v in at("hand_past_", Z)], within([-v for v in at("hand_past_", Z)], .13, .30)), ("hands beside the ears, forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.02, .20))]
     if rope: C += [("the rope keeps its length, least / most (m)", two("strand"), mx("strand") - mn("strand") < .001), ("turn of the rope at the fist, most (deg)", mx("rope_turn"), mx("rope_turn") < 70)]
-    if "foot_r" in A: v = [r["foot_r"][0] for r in rows]; C += [("skin of the right foot to the floor, least / most (m)", (min(v), max(v)), -.004 < min(v) and max(v) < .002)]
+    knees = lim.get("kneel")
+    if knees: C += [("skin of the knees to the floor, least / most (m)", two("knee_low"), -.004 < mn("knee_low") and mx("knee_low") < .003), ("skin of the feet to the floor, least / most (m)", two("foot_low"), -.004 < mn("foot_low") and mx("foot_low") < .004)]
+    if "foot_r" in A and not knees: v = [r["foot_r"][0] for r in rows]; C += [("skin of the right foot to the floor, least / most (m)", (min(v), max(v)), -.004 < min(v) and max(v) < .002)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
-                ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                *([] if knees else [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("the way back is slower (s)", (up, down), down > up * 1.2)]
 
 
