@@ -15,7 +15,7 @@
  ],
  "approved_by": "\"Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST). The pages whose parts it uses: \"1A 2A\" (owner, 24 Dec 2026, 20:43 IST). The gym's colour: decided 25 Dec 2026, DECISIONS.md.",
  "status": "active",
- "commits": ["5ae23828e", "237e6ab89", "c6bbec558", "97fd35a9d", "f8aef3957", "8e54c0b73", "352896476", "aadf75bcd"],
+ "commits": ["58399a016", "7efe93a04", "5ae23828e", "237e6ab89", "c6bbec558", "97fd35a9d", "f8aef3957", "8e54c0b73", "352896476", "aadf75bcd", "f440246a7", "ae3190533", "d93e2bc69", "942972e42", "bf95aa232"],
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "project_path": "D:/Apps/ForgeAI/wt-watch-native",
@@ -109,12 +109,12 @@
    "evidence": "openspec/changes/apple-watch-phone-silent/review.md (fresh reader, 25 Dec 2026: 14 points, and a 15th from the main chat, each answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red first: run 51731167755 on c6bbec558, 53 tests red as wanted and no other (openspec/changes/apple-watch-phone-silent/wanted-red.txt at that commit); green after: 51732946512 on d93e2bc69, 259 Swift tests, 0 failures"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "the watch app built in 52045580366 and ran with the iPhone app in 52108379874; Swift tests 51732946512"
   },
   "G5_review": {
    "done": false,

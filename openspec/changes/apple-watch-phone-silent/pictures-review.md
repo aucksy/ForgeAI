@@ -24,13 +24,25 @@ No find `cut`, `clash`, `small`, `gym` or `clock` in `report.md`. The finds of W
 Read by eye: the blue gym has no orange left (W72, W73, W74, W77, D73), the green gym neither (W75), a white gym has a black tick on a white Done button (W76), with no gym the page stays orange (W78).
 W77 has also `balance` on 46 mm (34.5 points free over the page, 30.1 under it): the same page as W41 in another colour. Answer: stays, 4 points are not seen by eye.
 
+The pictures ran again in 52072915374 (27 Dec 2026): every page is equal to the page of the morning's run; only the clock and the contact sheets differ. No new find.
+
 ## The talk test (job `pair`)
-Run 52045580366 is red: parts 1 to 6 failed, because the watch never got the workout. By all signs a fault of the test:
-Apple's service on the iPhone did not know the watch app yet, so our app sent nothing (facts: `apple-watch-foundation/design.md`,
-section 6, 27 Dec). The test is repaired; the proof comes from the next run.
+**Green: run 52108379874 on 206938980, 27 Dec 2026** (job 161125787222; `result.txt` and the log read, the pictures looked at). An iPhone and an Apple Watch, both simulated; no real watch was used.
+
+| Part | Result | What was seen |
+|---|---|---|
+| 1 near | PASS | the set goes to the iPhone and the answer comes back |
+| 2 closed | PASS | the same with the watch app closed |
+| 3 away | PASS | three sets wait on the watch; on the return their three rows come within 0.5 s |
+| 4 both | PASS | 12 taps of the iPhone fell between the 20 sets of the watch; 20 of 20 answers; picture: "Waiting: 0, Answer: saved" |
+| 5 rest | PASS | the rest moved by 15 s, then ended, on both sides |
+| 6 gone | PASS | "Not saved / This workout is no longer on your phone. Your set was 20 kg × 8. / OK", also after a new start |
+| 7 colour | PASS | log: gym #3473E1 for #0A1F44, and none without a gym |
+
+The red runs before it (52045580366, 52072915374, 52084889544, 52099423223) were faults of the test, not of the app: rows TF-486, TF-502, TF-506 and TF-511. The facts: `apple-watch-foundation/design.md`, section 6.
 
 ## The fresh reader (task 5.4)
-27 Dec 2026, a reader without the plan, all 13 pages on 40 and 46 mm. Nothing is cut. The two colour pictures of the pair test are still open: they come with the next run.
+27 Dec 2026, a reader without the plan, all 13 pages on 40 and 46 mm. Nothing is cut. The two colour pictures of the pair test came later, in run 52108379874. The main chat looked at them, not the fresh reader: `7-colour-3473E1-watch.png` has a blue box edge, a blue Done button and a blue crown bar, and no orange; `7-colour-none-watch.png` is the same page in orange.
 
 | Page | Wanted | What the reader would do | Result |
 |---|---|---|---|
