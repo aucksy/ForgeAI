@@ -207,6 +207,9 @@ class FakeFlow:
     def finish(self, limit):
         self.mac.finished.append(self.name)
 
+    def taps(self):
+        return self.mac.taps
+
     def stop(self):
         pass
 
@@ -215,12 +218,14 @@ class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
     def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None, plus=15_000,
-                 accent="", colour_blind=False, mute=False):
+                 accent="", colour_blind=False, mute=False, wordless=0, slow_taps=False):
         super().__init__(folder / "MettleUp.app", folder / "out")
         self.quiet = quiet or [0]  # how many looks went by since something happened
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
         self.open = self.watch_open = self.slow = False
         self.told: list = []
+        self.wordless, self.looks = wordless, 0  # so many times the second "look" comes without our words
+        self.taps, self.slow_taps = [], slow_taps
         self.signed = False
         self.sleeps, self.asleep = sleeps, False  # no answers are written after the 20 sets, until the app is opened again
         self.queue, self.finished, self.at = [], [], 5000
@@ -280,6 +285,8 @@ class FakeMac(P.Mac):
         for _, row in P.rows_of(draft):
             if row["key"] == key:
                 row.update(done=True, doneAt=self.at)
+        if key == "aw_a_1" and not (self.slow_taps and len(self.taps) > 3):
+            self.taps.append(self.at)
         self.write(draft, sets)
 
     def line(self, text):
@@ -332,6 +339,11 @@ class FakeMac(P.Mac):
             self.open = True
             return self.deliver()
         self.watch_open = True
+        self.looks += args[1] == "look" and bool(self.not_saved)
+        if self.looks == 2 and self.wordless:
+            self.looks, self.wordless = 1, self.wordless - 1
+            return None
+        self.line("listening")
         if args[1] in ("restPlus", "restEnd", "look"):
             return self.real_pages(args[1])
         self.asleep = self.sleeps and args[1] == "logTwenty"
@@ -565,6 +577,32 @@ class Parts(unittest.TestCase):
     def test_a_watch_app_that_sleeps_after_the_20_sets_is_not_red(self):
         _, code, text = self.go(sleeps=True)
         self.assertEqual(code, 0, text)
+
+    def test_a_watch_app_that_apple_opened_without_our_words_is_opened_again(self):
+        """Run 52099423223: the page was right, and the test waited for lines that could not come."""
+        _, code, text = self.go(wordless=1)
+        self.assertEqual(code, 0, text)
+        self.assertIn("PART 6 gone: PASS", text)
+
+    def test_a_watch_app_that_never_writes_is_red(self):
+        _, code, text = self.go(wordless=99)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"PART 6 gone: FAIL - look 2")
+
+    def test_too_few_taps_between_the_sets_prove_nothing(self):
+        _, _, text = self.go(slow_taps=True)
+        self.assertRegex(text, r"PART 4 both: NOT PROVEN - TEST: only \d taps")
+
+    def test_the_times_of_the_taps_come_from_maestro(self):
+        step = lambda what, status, at: {"command": {what: {}}, "metadata": {"status": status, "timestamp": at}}
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "ios-aw-both").mkdir()
+            (Path(folder) / "ios-aw-both" / "commands.json").write_text(json.dumps([
+                step("tapOnElement", "COMPLETED", 5), step("tapOnElement", "FAILED", 6),
+                step("takeScreenshotCommand", "COMPLETED", 7), step("tapOnElement", "COMPLETED", 8)]))
+            flow = P.Flow.__new__(P.Flow)
+            flow.folder = Path(folder)
+            self.assertEqual(flow.taps(), [5, 8])
 
     def test_the_files_of_each_part_are_kept(self):
         with tempfile.TemporaryDirectory() as folder:

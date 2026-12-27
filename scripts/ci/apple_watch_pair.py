@@ -94,6 +94,7 @@ TOTAL_S = 115 * 60
 OWN_S = 3000  # Apple's own try to put the watch app on the watch; it failed 39 minutes after the pair was made in run 52072915374
 HELLO_S = 1200  # the first message of a new pair
 STATE_S = 300  # the iPhone app's own state, after the workout is open
+WORDS_S = 30  # the first line of a watch app that has our words; it comes in about 1 s
 LATE_S = 600  # after the iPhone was off or its app closed: late is not lost
 
 
@@ -518,12 +519,23 @@ class Mac:
         return self.folder(self.watch, WATCH_ID) / "Documents" / "link-test.log"
 
     def command(self, name: str) -> None:
-        """Opens the watch app with `-linkTest <name>` and an empty log."""
-        self.sim("terminate", self.watch, WATCH_ID, must=False)
-        self.keep_log()
-        self.log_file().unlink(missing_ok=True)
-        self.open_app(self.watch, WATCH_ID, "-linkTest", name)
-        self.say(f"  the watch app is opened with '{name}'")
+        """Opens the watch app with `-linkTest <name>` and an empty log. Apple itself opens the watch app for a message of
+        the iPhone. When that falls between our end and our start, our start only brings that app to the front: it has not
+        got our words and writes no line (run 52099423223, part 6). With our words it writes its first line in about 1 s."""
+        for attempt in (1, 2, 3):
+            self.sim("terminate", self.watch, WATCH_ID, must=False)
+            self.keep_log()
+            self.log_file().unlink(missing_ok=True)
+            self.open_app(self.watch, WATCH_ID, "-linkTest", name)
+            self.say(f"  the watch app is opened with '{name}'")
+            end = time.time() + WORDS_S
+            while not self.text():
+                if time.time() > end:
+                    break
+                time.sleep(0.5)
+            else:
+                return
+            self.say(f"  no line of the watch app in {WORDS_S} s: Apple had opened it without our words (try {attempt})")
 
     def text(self) -> str:
         file = self.log_file() if WATCH_ID not in self.data else self.data[WATCH_ID] / "Documents" / "link-test.log"
@@ -921,10 +933,14 @@ class Mac:
                    allowed=("saved", "already", "differs"), ignore=frozenset([row]))
         _, handled = self.saved()
         times = [h["at"] for h in handled if h["set_key"] in logged]
-        met = [t for t in seen if min(times) <= t <= max(times)]
-        if len(met) < 3:
-            raise Unproven(f"TEST: only {len(met)} ticks of the iPhone fell between the 20 sets of the watch")
-        return (f"{len(met)} ticks (and as many unticks) of the iPhone fell between the 20 sets of the watch; "
+        between = lambda at: [t for t in at if min(times) <= t <= max(times)]
+        # A tick stands in the database for about 3 s only, so our looks miss some (run 52099423223: 9 taps, 2 ticks seen).
+        # Maestro's own file has the time of each tap; one tap ticks the row, the next one unticks it.
+        met, ticked = between(flow.taps()), between(seen)
+        if len(met) < 6 or not ticked:
+            raise Unproven(f"TEST: only {len(met)} taps of the iPhone ({len(ticked)} ticks seen in its database) fell between "
+                           "the 20 sets of the watch")
+        return (f"{len(met)} taps (tick, untick) of the iPhone fell between the 20 sets of the watch; "
                 f"{at_once} of 20 answers came while the watch app stayed open")
 
     def press(self, name: str) -> tuple[int, dict]:
@@ -1118,6 +1134,16 @@ class Flow:
 
     def text(self) -> str:
         return self.file.read_text(encoding="utf-8", errors="replace")
+
+    def taps(self) -> list[int]:
+        """When each tap that worked was made (ms), from Maestro's own file. Call it after finish()."""
+        out = []
+        for file in self.folder.rglob("commands.json"):
+            for step in json.loads(file.read_text(encoding="utf-8")):
+                note = step.get("metadata", {})
+                if "tapOnElement" in step.get("command", {}) and note.get("status") == "COMPLETED":
+                    out.append(int(note["timestamp"]))
+        return out
 
     def ended(self) -> bool:
         """True when it has ended for good."""
