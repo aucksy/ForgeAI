@@ -481,7 +481,7 @@ Cause: the store says "a workout is open" before the workout page is drawn (0.5 
 - A saved workout that comes back after a restart never holds.
 
 ### 15.3 Profile opens as one picture (F6 of section 14, taken forward)
-New `src/lib/useOnePicture.ts` (`onePicture({ known, sinceMs })`, pure, and its hook) and `src/components/ui/OnePicture.tsx`. The page is drawn unseen until its eight parts have their first answer (name and numbers, chart, workouts, months, goal, note, backup card, badges), or `PLACE_FAIL_MS`. Grey shapes stand there from `QUIET_MS`. The title and its three buttons never wait. A part that failed counts as answered and shows its own "Try again". Later visits refresh in place, as before.
+New `src/lib/useOnePicture.ts` (`onePicture({ known, sinceMs })`, pure, and its hook) and `src/components/ui/OnePicture.tsx`. The page is drawn unseen until its eight parts have their first answer (name and numbers, chart, workouts, months, goal, note, backup card, badges), or `PLACE_FAIL_MS`. Grey shapes stand there from `QUIET_MS`, counted beside the app's own work (`withDelay`), so they also come while the page is being built. Then the page comes in while the shapes go, both in `FADE_MS`, so the place is never empty between them; the page is one sheet in that moment (`needsOffscreenAlphaCompositing`), else Android shows the shadow of each card as a grey frame. The title and its three buttons never wait. A part that failed counts as answered and shows its own "Try again". Later visits refresh in place, as before.
 
 ### 15.4 The grey shapes could not be seen on the light look
 `Skeleton.tsx` drew a white plate of 5.5 % on a cream page. On the light look it is now a dark plate of 7 %. The dark look does not change.

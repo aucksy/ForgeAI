@@ -32,5 +32,10 @@ export function FadeFromGrey({ on, style, children }: { on: boolean; style?: Sty
     if (fades) strength.value = withTiming(1, { duration: FADE_MS, reduceMotion: motionMode(false) });
   }, [fades, strength]);
   const seen = useAnimatedStyle(() => ({ opacity: strength.value }));
-  return <Animated.View style={[style, seen]}>{children}</Animated.View>;
+  // One sheet while it is half clear: else Android shows each card's shadow as a grey frame.
+  return (
+    <Animated.View needsOffscreenAlphaCompositing style={[style, seen]}>
+      {children}
+    </Animated.View>
+  );
 }

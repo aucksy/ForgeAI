@@ -23,6 +23,8 @@ const ALLOWED = [
   'components/chat/MessageBubble.tsx',
   'components/ui/UndoBar.tsx',
   'onboarding/components/WelcomeScreen.tsx',
+  // R-1208: the visit line answers the save of the workout; its place is kept.
+  'shop/NearSavedLine.tsx',
   'tracker/components/RecordToast.tsx',
 ];
 
@@ -55,6 +57,17 @@ describe('what takes the place of grey shapes fades in', () => {
     expect(fade).toMatch(/withTiming\(1, \{ duration: FADE_MS/);
     expect(fade).toContain('({ opacity: strength.value })');
     expect(fade).not.toMatch(/translate|scale|transform/);
+  });
+  it('a page and its grey shapes change places in one soft step: never empty between them, no grey frame round a card', () => {
+    const one = read('components/ui/OnePicture.tsx');
+    expect(one).toMatch(/page\.value = withTiming\(1, soft\);\s*shapes\.value = withTiming\(0, soft\);/);
+    // The shapes go from the page only after the step.
+    expect(one).toContain('setTimeout(() => setGreyUp(false), FADE_MS + 40)');
+    expect(one).toContain('{greyUp ? (');
+    // The wait before the shapes does not stand still while the page is being built.
+    expect(one).toContain('withDelay(QUIET_MS, withTiming(1,');
+    for (const f of [one, fade]) expect(f).toMatch(/<Animated\.View\s+needsOffscreenAlphaCompositing/);
+    expect(one).not.toMatch(/translate|scale|transform/);
   });
   it('the Workout tab: Up next, the body-part card and the routines, each from its own grey place', () => {
     const tab = read('app/(tabs)/workout.tsx');
