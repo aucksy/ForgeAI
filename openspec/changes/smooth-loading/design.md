@@ -476,7 +476,7 @@ Cause: the page opened from the kept plan (6.2), and the buttons and the fee wer
 
 ### 15.2 A tap on Start: one change, not two
 Cause: the store says "a workout is open" before the workout page is drawn (0.5 to 2 seconds on the cloud phone). The tab drew "Workout in progress" and "Resume workout" in between.
-- New pure `src/tracker/lib/startHold.ts` and hook `src/tracker/components/useStartHold.ts`. The tab stays as it was until `START_COVERED_MS` = 1000 after it lost the focus, or until it has the focus again. The page was not asked for within `START_OPENS_MS` = 300 (a start on the watch): the card shows then. It never holds longer than `START_HOLD_MAX_MS` = 6000.
+- New pure `src/tracker/lib/startHold.ts` and hook `src/tracker/components/useStartHold.ts`. The tab stays as it was until the workout page covers it (`transitionEnd` of `session/active` in `_layout.tsx`, `workoutPageCovers()`), or until it has the focus again. A fixed second after the lost focus was too short: in 3 of 5 films of 27 December (run 52094677450) the tab turned for 0.3 seconds before the page was drawn. The page was not asked for within `START_OPENS_MS` = 300 (a start on the watch): the card shows then. It never holds longer than `START_HOLD_MAX_MS` = 6000.
 - `workoutStart.ts`: `workoutPageAskedAt()`. `workout.tsx`: `active` is false while it holds; the busy sign stays on Start; taps on the page do nothing while it holds.
 - A saved workout that comes back after a restart never holds.
 

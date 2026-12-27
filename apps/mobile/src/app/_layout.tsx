@@ -309,6 +309,7 @@ function PathNote(): null {
 }
 import { followLook, startAppearance, useAppearance } from '@/theme/appearance';
 import { NO_SWIPE_BACK } from '@/lib/swipeBack';
+import { workoutPageCovers } from '@/tracker/services/workoutStart';
 import { tokenScheme } from '@/theme/brandTokens';
 import { dismissOpening, setWorkoutCheck, showWaitingLook, startGymTheme, useGymTheme } from '@/theme/gymTheme';
 import { color } from '@/theme/tokens';
@@ -914,6 +915,12 @@ function RootFrame({ ready, startSlow, status, gate, upView }: { ready: boolean;
             contentStyle: { backgroundColor: color.bg },
             animation: 'fade_from_bottom',
           }}
+          // R-1287: only now the workout page covers the Workout tab, so the tab may turn (useStartHold).
+          screenListeners={({ route }) => ({
+            transitionEnd: (e: { data?: { closing: boolean } }) => {
+              if (route.name === 'session/active' && e.data?.closing === false) workoutPageCovers();
+            },
+          })}
         >
           {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
           {NO_SWIPE_BACK.map((name) => (

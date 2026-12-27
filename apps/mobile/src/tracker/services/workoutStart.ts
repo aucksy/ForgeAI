@@ -23,6 +23,22 @@ export function workoutPageAskedAt(): number {
   return lastOpen;
 }
 
+let coveredAt = Number.NEGATIVE_INFINITY;
+const coverHears = new Set<() => void>();
+/** R-1287: the page change to the workout page is over: it covers the page behind it (`_layout.tsx`, transitionEnd). */
+export function workoutPageCovers(now: number = Date.now()): void {
+  coveredAt = now;
+  coverHears.forEach((hear) => hear());
+}
+/** When that was, -Infinity before the first time. */
+export function workoutPageCoveredAt(): number {
+  return coveredAt;
+}
+export function onWorkoutPageCovers(hear: () => void): () => void {
+  coverHears.add(hear);
+  return () => void coverHears.delete(hear);
+}
+
 /** Open the workout screen once. Returns false when a second tap was ignored. */
 export function openActiveWorkout(
   nav: { push: (path: typeof ACTIVE_WORKOUT_PATH) => void; replace: (path: typeof ACTIVE_WORKOUT_PATH) => void },

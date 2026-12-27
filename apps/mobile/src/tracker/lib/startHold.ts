@@ -6,8 +6,6 @@
 
 /** The start asks for the workout page at once. Not by then: nobody opens it (a start on the watch), so the card shows. */
 export const START_OPENS_MS = 300;
-/** After the tab lost the focus: the page change is over, nobody sees the tab turn. */
-export const START_COVERED_MS = 1000;
 /** The page did not come at all: the tab shows "Resume workout" in every case. */
 export const START_HOLD_MAX_MS = 6000;
 
@@ -18,9 +16,11 @@ export function holdsStart(i: {
   openedAt: number;
   /** When the tab lost the focus, or null while it has it. */
   blurredAt: number | null;
+  /** When the workout page covered this tab (workoutStart.ts): from then on nobody sees the tab turn. */
+  coveredAt: number;
   now: number;
 }): boolean {
   if (i.startedAt == null || i.now - i.startedAt >= START_HOLD_MAX_MS) return false;
-  if (i.blurredAt != null) return i.now - i.blurredAt < START_COVERED_MS;
+  if (i.blurredAt != null) return i.coveredAt < i.startedAt;
   return i.openedAt >= i.startedAt || i.now - i.startedAt < START_OPENS_MS;
 }
