@@ -491,9 +491,9 @@ def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR
               ("weight at chest height at the top, hand against the shoulder joint, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.17, -.04)), ("elbows about shoulder height at the top, up (m)", at("el_up_", end), within(at("el_up_", end), -.09, .05)),
               ("elbows out to the side at the top (m)", at("el_out_", end), min(at("el_out_", end)) > .17), ("elbows stay over the hands on every frame, least (m)", lead, lead > .04), ("weight stays close to the body, farthest (m)", close, close < .07)]
     else:
-        far = "hand_out_" if move == "lateral" else "hand_fwd_"
-        C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_")), within(every("bend_"), 5, 28) and max(mx("bend_" + x) - mn("bend_" + x) for x in s) < 10), ("hand against the shoulder joint at the top, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.07, .05)),
-              ("hand never higher than at the shoulder joint + 5 cm (m)", max(mx("hand_up_" + x) for x in s), max(mx("hand_up_" + x) for x in s) < .05), ("arm goes out to the " + ("side" if move == "lateral" else "front") + " (m)", at(far, end), min(at(far, end)) > .45),
+        far = "hand_out_" if move == "lateral" else "hand_fwd_"; high = .05 if move == "lateral" else .15   # front: up to about 10 cm over the shoulder joint (expert-*.jsonl 086, 27 Dec 2026)
+        C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_")), within(every("bend_"), 5, 28) and max(mx("bend_" + x) - mn("bend_" + x) for x in s) < 10), ("hand against the shoulder joint at the top, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.07, high)),
+              (f"hand never higher than at the shoulder joint + {round(high * 100)} cm (m)", max(mx("hand_up_" + x) for x in s), max(mx("hand_up_" + x) for x in s) < high), ("arm goes out to the " + ("side" if move == "lateral" else "front") + " (m)", at(far, end), min(at(far, end)) > .45),
               ("elbow not under the hand at the top (m)", [round(a - b, 4) for a, b in zip(at("el_up_", end), at("hand_up_", end))], min(a - b for a, b in zip(at("el_up_", end), at("hand_up_", end))) > -.03)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
@@ -1076,7 +1076,7 @@ PULLEYS = {# on a bench between or before pulleys (27 Dec 2026): the body and th
            "over_one": dict(kind="elbow", up0=(.02, .40), up1=(.48, .74), lean=(-4, 12), from_=(-80, -30), bend0=(100, 135), bend1=(4, 22), el=((-.06, .12), (-.08, .16)), still=.05),   # low pulley behind, the hand behind the head, the elbow points up
            "elbow_kick_one": dict(kind="elbow", up0=(-.50, -.20), up1=(-.25, .08), lean=(60, 80), from_=(-60, 5), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.34, -.15)), still=.04),   # bent over, the upper arm lies along the trunk
            "elbow_curl_high": dict(kind="elbow", up0=(-.10, .18), up1=(-.05, .36), lean=(-4, 8), from_=(-5, 60), bend0=(5, 25), bend1=(100, 145), el=((.18, .32), (-.06, .14)), still=.05),
-           "elbow_curl_behind": dict(kind="elbow", up0=(-.72, -.45), up1=(-.30, .05), lean=(-4, 10), from_=(-88, -5), bend0=(5, 25), bend1=(100, 145), el=((-.04, .10), (-.16, .06)), still=.12)}
+           "elbow_curl_behind": dict(kind="elbow", up0=(-.72, -.45), up1=(-.30, .05), lean=(-4, 10), from_=(-60, 20), bend0=(5, 25), bend1=(100, 145), el=((-.04, .10), (-.16, .06)), still=.12)}
 
 
 def line_gap(a, b, c, d, n=60):

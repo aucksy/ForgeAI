@@ -7,7 +7,7 @@ A RELATIVE = CH[key] = dict(base=..., only what differs). lean = trunk leans bac
 import sys,os,json,copy,time,re,math
 T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
 CH={
- "leg_press":dict(name="Leg Press",kind="press",primary=["quads"],secondary=["glutes","adductors"],yaw=126,pitch=22,hipsin=.0025,root=.42,lean=-63,way=45,knee=(12.5,91),shin=27,feet=.205,neck=(8,6),hand=(.30,.07,-.06),slant=None,pole=(.5,-.8,-.2),seat=50,unpainted=["glutes"],
+ "leg_press":dict(name="Leg Press",kind="press",primary=["quads"],secondary=["glutes","adductors"],yaw=126,pitch=22,hipsin=.0025,root=.42,lean=-63,way=45,knee=(14,91),plateup=.02,shin=27,feet=.205,neck=(8,6),hand=(.30,.07,-.06),slant=None,pole=(.5,-.8,-.2),seat=50,unpainted=["glutes"],
    keys=[[0,"start"],[1.6,"end","smoother"],[1.8,"end"],[3.0,"start","smoother"]]),
  "leg_extension":dict(name="Leg Extension",kind="extension",primary=["quads"],secondary=[],yaw=50,pitch=20,root=.62,lean=-12,knee=(91,7.5),thigh=6,seat=5,pad=(.05,.21,.09),flex=8,neck=(6,6),hand=(.29,.09,-.07),slant=None,pole=(.45,-.85,-.2),
    keys=[[0,"start"],[1.0,"end"],[1.3,"end"],[2.9,"start"],[3.0,"start"]]),
@@ -93,7 +93,7 @@ def machine():
     if PRESS:
         rx=C.get("rail",.345); ru=C.get("railup",-.24); A0=np.array(S["poses"]["start"]["feet"]["L"]["at"]); A1=np.array(S["poses"]["end"]["feet"]["L"]["at"]); sl=lambda s,u,x=0.:np.array([x,H[1],H[2]])+TV*s+UP*u; sA=float((A0-H)@TV); uA=float((A0-H)@UP)
         s0=(fl+.02-(H[2]+UP[2]*ru))/TV[2]; s1=sA+C.get("railend",.29); foot=lambda x,s,u:{"bone":"foot.L","off":r1(sl(s+sA,u,x)-A0)}   # s from the ankle along the way, u from the hips' line
-        rp=[round(C["way"]-180,3),0,0]; uc=uA+.085; uD=uA+C.get("disc",-.13); f0,f1=sl(s0,ru),sl(s1,ru); yb=float(bb(lb)[1])-.02
+        rp=[round(C["way"]-180,3),0,0]; uc=uA+C.get("plateup",.085); uD=uA+C.get("disc",-.13); f0,f1=sl(s0,ru),sl(s1,ru); yb=float(bb(lb)[1])-.02
         P_+=[box("foot plate",[.74,.42,.03],foot(0,SOLE+.015,uc),"iron",rot=rp,role="foot"),box("sled frame",[.05,uc+.12-ru,.045],foot(.22,SOLE+.055,(uc+.12+ru)/2),rot=rp,role="slide",mirror=True),box("sled cross piece",[.62,.06,.045],foot(0,SOLE+.055,ru+.075),rot=rp,role="slide"),
              box("slider",[.07,.06,.15],foot(rx,SOLE+.055,ru),"iron",rot=rp,role="slide",mirror=True),box("slider arm",[rx-.19,.05,.045],foot((rx+.22)/2,SOLE+.055,ru+.0),rot=rp,role="slide",mirror=True),
              rod("plate pin",.022,foot(.20,SOLE+.12,uD),foot(.52,SOLE+.12,uD),"chrome",role="load",mirror=True),box("pin holder",[.05,.10,.10],foot(.22,SOLE+.115,uD),rot=rp,role="slide",mirror=True)]
