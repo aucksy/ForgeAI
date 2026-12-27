@@ -137,7 +137,7 @@ for (const look of LOOKS) {
     await see(list.getByRole('link', { name: 'Open WhatsApp for Asha Verma' }));
     await see(list.getByText(APP_TOO, { exact: true }));
     await shot(page, look, '3-one-by-one');
-    await list.getByRole('button', { name: 'Skip', exact: true }).click();
+    await list.getByRole('button', { name: 'Skip Asha Verma', exact: true }).click();
     await see(list.getByRole('link', { name: 'Open WhatsApp for Dev Mehta' }));
     await expect(list.getByText(APP_TOO, { exact: true })).toHaveCount(0);
 
@@ -200,7 +200,7 @@ for (const look of LOOKS) {
     server.answer = (fn, args) => (fn === 'owner_ai_wallet' ? { ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5, packs: [], recent: [] } : base(fn, args));
     let limit = false;
     const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    await page.route('**/api/assist', (route) => route.fulfill(limit ? json(429, { reason: 'limit' }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 })));
+    await page.route('**/api/assist', (route) => route.fulfill(limit ? json(429, { reason: 'limit', error: "You have used today's free questions. Your credits are safe. Ask again tomorrow.", perDay: 40 }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 })));
     // Today first: an address opened before the first answer about the credits goes back to Today.
     await fresh(page, look, '/');
     await go(page, '/assistant');
@@ -236,10 +236,9 @@ for (const look of LOOKS) {
     const server = await gym(page);
     putMember(server, 'mem-asha', 'Asha Verma', '+919829011001', '2026-10-31');
     let wod = { day: TODAY, name: 'Leg day', dayType: 'legs', exercises: [{ name: 'Squat', catalogKey: null, logType: 'weight_reps', sets: 3, repMin: 8, repMax: 10, primary: ['Quads'], restSec: null, note: null }], note: null, byName: null, updatedAt: NOW.getTime() };
-    const plan = server.rows('plan')[0];
     const pause = {
-      id: 'req-1', kind: 'pause', from: '2026-10-19', to: '2026-10-25', planId: plan.id, planName: 'Gold', status: 'pending', createdAt: NOW.getTime() - 3_600_000,
-      decidedAt: null, rosterId: 'mem-asha', memberName: 'Asha Verma', decidedBy: null, membershipId: 'ms-mem-asha', startsOn: null, endsOn: null,
+      id: 'req-1', kind: 'freeze', from: '2026-10-20', to: '2026-10-27', planId: null, planName: null, status: 'pending', createdAt: NOW.getTime() - 3_600_000,
+      decidedAt: null, rosterId: 'mem-asha', memberName: 'Asha Verma', decidedBy: null, membershipId: null, startsOn: null, endsOn: null,
     };
     const base = server.answer.bind(server);
     const mine = { owner_gym_wods: () => ({ today: TODAY, wods: [wod] }), owner_save_gym_wod: (a) => (wod = { ...a.p_wod, byName: null, updatedAt: NOW.getTime() }), owner_plan_requests: () => [pause] };
