@@ -2031,7 +2031,7 @@ function PastImports() {
             )}
           </div>
           {asking === imp.importId && ask && (
-            <div style={{ marginTop: space.sm }}>
+            <div style={{ marginTop: space.sm, display: 'grid', gap: space.md }}>
               <p style={{ ...muted, color: color.ink }}>
                 {`This removes what this file added: ${n(ask.members.length, 'member')}, ${n(ask.memberships.length, 'plan')} with dates, ${n(ask.payments.length, 'receipt')} and ${n(ask.plans.length, 'plan name')} from Plans.`}
                 {keptWords(ask.kept)}
