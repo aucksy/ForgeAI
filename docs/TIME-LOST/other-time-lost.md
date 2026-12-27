@@ -4,6 +4,16 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
+- No release, and nothing went live. No landing was held up by a red run of this chat.
+- Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.
+- PROCESS, the biggest one, 112 machine minutes: round 5 of the speed proof for database step 0218 (52157682762) gave no answer. Each measure started from a fresh copy, so it measured mostly the first save of a gym, and the first save is slow by design. Round 6 (52165141865, 115 minutes) gave the answer: the step does not help, and it is dropped.
+- PROCESS, 98 machine minutes: the full check of land/night-tests (52162412585) was stopped after 20 minutes, because main moved and the robot joined the new main. The new check was green.
+- PROCESS, 3 min: two quick checks of the speed proof branch were red (52157682680, 52165141880). A try-out commit held a database file and named no card. That branch never lands, so nothing was repaired.
+- REAL BUG: none found by a red run in these hours.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch, Admin and Exercise Animations chats. Each chat writes its own.
+- Stops next time: (1) before a long measure, one short round must show that the thing we want to measure really happens in it; (2) a test of "in one moment" holds the reads too, not only the writes; (3) a try-out commit names its card in the subject.
+
 ## 28 Dec 2026 (00:00 to 02:50 IST): the next gym panel, Admin Panel and HQ chat
 - No landing went red because of this chat, and nothing went live or was released. All red runs were small try-outs and quick checks on test branches.
 - Faulty tests, 103 min: TF-522 and TF-523 (seven runs). They are in time-lost-to-faulty-tests.md. The cost for us: three rounds for one new browser file, where the target is two.
