@@ -32,5 +32,12 @@ The silence was a choice of 8 Nov 2026 ("that phone is not the person who is wai
 ## Impact
 `deploy/panel/phoneInbound.js` and its test. Still works: the right number after a wrong one, five wrong messages end the try, a changed message gets its help line, Meta refuses the answer.
 
-## Later: WhatsApp user names (not in this change)
-Meta leaves the phone number out when the person has a user name and had no contact with us for 30 days. That is every new member with a user name. Meta then sends `from_user_id` and no `from`. Our server drops such a message today, and the app waits 10 minutes in silence. In the last 7 days it came 0 times. Plan: read the code from such a message, tell the app its own true words ("WhatsApp did not send us your number"), and ask for the number with Meta's button `request_contact_info`. Never call it "a different number".
+## Later: WhatsApp user names (own change, not in this one)
+**Fact (Meta's page on business-scoped user ids, read 27 Dec 2026):** when a person has a user name and had no contact with us for 30 days, Meta leaves the phone number out. That is every new member with a user name. The message then has `from_user_id` and no `from`.
+**Today:** our server drops such a message, and the app waits 10 minutes in silence. In the last 7 days it came 0 times.
+**Plan, no app update needed:**
+1. Read the code from such a message. Count it as its own kind, never as "a different number".
+2. Answer to the user id (field `recipient`) with Meta's button "share my number" (`request_contact_info`). The share puts the person in our contact book at Meta, so the next message has the number.
+3. Verify only on a message that has `from`. A shared contact alone never verifies: Meta does not promise that it is the person's own number. So the answer after the share says: "Thank you. Now send your message with the code one more time."
+4. The app reads a new hint `no_number` and says its own true words: "WhatsApp did not send us your number."
+**Before the build:** try steps 2 and 3 with one real WhatsApp that has a user name (needs a person with such a phone), because Meta's page does not promise when the number comes back.
