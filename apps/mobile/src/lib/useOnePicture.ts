@@ -35,6 +35,7 @@ export function useOnePicture(known: readonly boolean[]): Phase {
     const timers = [QUIET_MS, PLACE_FAIL_MS].map((ms) => setTimeout(() => look((n) => n + 1), ms + 5));
     return () => timers.forEach(clearTimeout);
   }, []);
+  console.log(`[QA] one picture ${known.map((k) => (k ? 1 : 0)).join('')} ${Date.now() - openedAt}`);
   const phase = shown.current ? 'shown' : onePicture({ known, sinceMs: Date.now() - openedAt });
   if (phase === 'shown') shown.current = true;
   return phase;
