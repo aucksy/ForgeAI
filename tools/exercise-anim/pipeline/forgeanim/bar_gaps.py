@@ -320,7 +320,9 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
 # curls whose hand or trunk does not stay as in a standing curl (26 Dec 2026, recipe "check": {"curl": name}); limits set before measuring. top = hand over the shoulder joint, fwd / side = the elbow moves
 # at most, out = elbow out from the shoulder joint, arc = the distance that must not change ("reach_" = in space), upright = upper arm off upright at the start (deg, at most), across = hand past the middle of the body at the top (m, at least)
 CURL_KINDS = {"cross": dict(top=(-.20, .02), fwd=.12, side=.05, out=(-.04, .09), arc="reach_", across=0.),
-              "incline": dict(fwd=.05, upright=8)}
+              "incline": dict(fwd=.05, upright=8),
+              # drag curl (27 Dec 2026): the elbows go back, the bar goes up along the body. touch = bar in the skin at most, close = bar off the skin of thighs and trunk on any frame at most (the shorts fill up to 0.022), back = elbow goes back at least
+              "drag": dict(top=(-.24, -.08), fwd=.35, side=.05, out=(-.03, .10), arc=None, touch=-.002, close=.03, back=.12)}
 
 
 def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR", reach=.008, kind=None):
@@ -330,17 +332,18 @@ def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="L
     span = lambda k: max(mx(k + x) - mn(k + x) for x in s); at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; w = "bar" if bar else "dumbbell"
     lo, hi = max(mn("bend_" + x) for x in s), min(mx("bend_" + x) for x in s); top = [max(r["hand_up_" + x] for r in rows) for x in s]; out = [mn("el_out_" + x) for x in s] + [mx("el_out_" + x) for x in s]
     q = {**dict(top=(-.16, .04), fwd=.08, side=.02, out=(-.01, .09), arc="radius_"), **CURL_KINDS.get(kind, {})}
-    C = [(w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), (w + " to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > cloth),
+    C = [(w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > q.get("touch", .005)), (w + " to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > cloth),
          (w + " to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), (w + (" to the arms, nearest (m)" if bar else " plates to the forearms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > (.005 if bar else .002)),
          ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0))]
     if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
     return C + [("arms nearly straight at the bottom, elbow bend (deg)", lo, 5 < lo < 25), ("arms well bent at the top, elbow bend (deg)", hi, 105 < hi < 145),
                 ("hand over the shoulder joint at the top (m)", [round(x, 4) for x in top], all(q["top"][0] < x < q["top"][1] for x in top)),
                 ("elbow moves forward in all (m)", span("el_fwd_"), span("el_fwd_") < q["fwd"]), ("elbow moves sideways in all (m)", span("el_out_"), span("el_out_") < q["side"]), ("elbow beside the ribs, out from the shoulder joint, least / most (m)", (round(min(out), 4), round(max(out), 4)), q["out"][0] < min(out) and max(out) < q["out"][1]),
-                ("hand stays on its arc round the elbow, distance changes (m)", span(q["arc"]), span(q["arc"]) < reach), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                *([("hand stays on its arc round the elbow, distance changes (m)", span(q["arc"]), span(q["arc"]) < reach)] if q["arc"] else []), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)] + \
            ([("hand past the middle of the body at the top, least (m)", x, x > q["across"]) for x in [min(max(r["hand_past_" + a] for r in rows) for a in s)]] if "across" in q else []) + \
+           ([("BAR STAYS AT THE BODY, off the skin on any frame at most (m)", x, x < q["close"]) for x in [max(min(r["bar_trunk"], r["bar_leg"]) for r in rows)]] + [("elbows go back, least (m)", x, x > q["back"]) for x in [min(rows[start]["el_fwd_" + a] - rows[end]["el_fwd_" + a] for a in s)]] if "close" in q else []) + \
            ([("upper arms hang upright at the start, off by (deg)", x, x < q["upright"]) for x in [max(float(np.degrees(np.arctan2(abs(rows[start]["el_fwd_" + a]), -rows[start]["el_up_" + a]))) for a in s)]] if "upright" in q else [])
 
 
