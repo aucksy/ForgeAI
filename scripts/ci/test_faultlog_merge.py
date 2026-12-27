@@ -101,6 +101,7 @@ class Wiring(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(HERE))
         attrs = open(os.path.join(root, ".gitattributes"), encoding="utf-8").read()
         self.assertIn("docs/qa/test-faults.jsonl merge=faultlog", attrs)
+        self.assertIn("docs/TIME-LOST/time-lost-to-faulty-tests.md merge=union", attrs)
         land = open(os.path.join(root, ".github", "workflows", "land.yml"), encoding="utf-8").read()
         self.assertIn("merge.faultlog.driver", land)
 
