@@ -1,0 +1,40 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the new free plan test on the OLD join page. Red is right.
+on:
+  push:
+    branches: ['check/try/free-plan-old']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    name: panel (old join page)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The join page as it was before R-1370
+        run: |
+          git fetch --quiet --no-tags --depth=2 origin c07d4f4725ea8dad978e359b196aaccd1dd5d61d
+          git checkout FETCH_HEAD~1 -- apps/dashboard/public/join-online.html
+          git diff --cached --stat
+      - name: Build only
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Old page, the new case only (red is right)
+        continue-on-error: true
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test e2e/joinpay-uat.spec.mjs --grep "R-1370" --retries=0
