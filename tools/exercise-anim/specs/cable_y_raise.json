@@ -1,6 +1,7 @@
 {
  "key": "cable_y_raise",
- "name": "Cable Y-Raise",
+ "name": "Cable Y Raise",
+ "style": "muscle",
  "primary": [
   "side_delts"
  ],
@@ -8,51 +9,78 @@
   "rear_delts",
   "traps"
  ],
- "scene": {
-  "cables": [
-   {
-    "loc": [
-     1.1,
-     -0.35
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
     ],
-    "pulley_h": 0.12,
-    "face": [
-     -1,
-     0
-    ]
-   },
-   {
-    "loc": [
-     -1.1,
-     -0.35
-    ],
-    "pulley_h": 0.12,
-    "face": [
-     1,
-     0
-    ]
-   }
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
   ]
  },
  "props": {
   "h_L": {
-   "type": "cable",
-   "handle": "d",
-   "column": 1
+   "type": "stirrup",
+   "lead": true,
+   "wheel": [
+    -1.15,
+    -0.4,
+    0.2
+   ]
   },
   "h_R": {
-   "type": "cable",
-   "handle": "d",
-   "column": 0
+   "type": "stirrup",
+   "lead": true,
+   "wheel": [
+    -1.15,
+    -0.66,
+    0.2
+   ]
   }
  },
  "camera": {
-  "yaw": 165,
-  "pitch": 15,
+  "yaw": 22,
+  "pitch": 14,
   "lens": 50,
   "fill": 0.9,
-  "res": 640,
-  "samples": 20
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
  },
  "timing": {
   "fps": 30,
@@ -62,177 +90,1142 @@
     "start"
    ],
    [
-    1,
+    1.1,
     "end"
    ],
    [
-    2,
+    1.3,
+    "end"
+   ],
+   [
+    2.9,
+    "start"
+   ],
+   [
+    3.0,
     "start"
    ]
   ]
  },
- "defaults": {},
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "raise_y"
+ },
+ "leg_solver": "direct",
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0,
+    0.965
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.12,
+     -0.02,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     10
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.32,
+    -1.07,
+    0.9
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {}
+ },
  "poses": {
   "start": {
-   "feet": {
-    "L": {
-     "at": [
-      0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      6
-     ]
-    },
-    "R": {
-     "at": [
-      -0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -6
-     ]
-    }
-   },
-   "knees": {
-    "L": [
-     0.16,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.16,
-     -1.0,
-     0.52
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
     ]
    },
-   "hands": {
-    "L": {
-     "prop": "h_L",
-     "axis": [
-      0,
-      1,
-      0
-     ],
-     "arm": {
-      "elev": 20,
-      "plane": 110,
-      "elbow": 10,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
-    },
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.1991,
+     -0.326,
+     0.8722
+    ],
+    "pivot": [
+     0.2121,
+     -0.078,
+     1.4574
+    ],
+    "pole": [
+     0.6,
+     -0.8012,
+     0.0898
+    ],
+    "handle": [
+     -0.5482,
+     -0.7656,
+     0.3367
+    ],
     "R": {
-     "prop": "h_R",
-     "axis": [
-      0,
-      1,
-      0
+     "way": "swing",
+     "at": [
+      0.1839,
+      -0.3993,
+      0.9098
      ],
-     "arm": {
-      "elev": 24,
-      "plane": 110,
-      "elbow": 10,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
+     "pivot": [
+      0.2121,
+      -0.078,
+      1.4574
+     ],
+     "pole": [
+      0.6,
+      -0.8012,
+      0.0898
+     ],
+     "handle": [
+      -0.5633,
+      -0.6997,
+      0.4395
+     ]
     }
    }
   },
   "end": {
-   "feet": {
-    "L": {
-     "at": [
-      0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      6
-     ]
-    },
-    "R": {
-     "at": [
-      -0.13,
-      -0.01,
-      0.074
-     ],
-     "rot": [
-      0,
-      0,
-      -6
-     ]
-    }
-   },
-   "knees": {
-    "L": [
-     0.16,
-     -1.0,
-     0.52
-    ],
-    "R": [
-     -0.16,
-     -1.0,
-     0.52
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     12
     ]
    },
-   "hands": {
-    "L": {
-     "prop": "h_L",
-     "axis": [
-      0.15,
-      -0.95,
-      0.25
-     ],
-     "arm": {
-      "elev": 145,
-      "plane": 30,
-      "elbow": 8,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
-    },
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.6377,
+     -0.2025,
+     1.9556
+    ],
+    "pivot": [
+     0.2143,
+     -0.0731,
+     1.497
+    ],
+    "pole": [
+     0.4,
+     -0.9012,
+     0.0886
+    ],
+    "handle": [
+     -0.3921,
+     -0.914,
+     0.104
+    ],
     "R": {
-     "prop": "h_R",
-     "axis": [
-      -0.15,
-      -0.95,
-      0.25
+     "way": "swing",
+     "at": [
+      0.6377,
+      -0.2025,
+      1.9556
      ],
-     "arm": {
-      "elev": 145,
-      "plane": 30,
-      "elbow": 8,
-      "bend": [
-       0,
-       1,
-       0
-      ],
-      "tilt": 0
-     }
+     "pivot": [
+      0.2143,
+      -0.0731,
+      1.497
+     ],
+     "pole": [
+      0.4,
+      -0.9012,
+      0.0886
+     ],
+     "handle": [
+      -0.3921,
+      -0.914,
+      0.104
+     ]
     }
    }
   }
  },
- "research": "Standing between two low pulleys (0.12 m, 2.2 m apart, a little in front of the body). Each hand holds the handle from the OTHER side (left hand -> right pulley), so the cables cross in front of the hips. Start: arms nearly straight, hands in front of the thighs (elev 20-24 / plane 110; the right hand 4 deg higher so the crossing cables do not meet). End: arms up and out in a wide Y (elev 145 in the scapular plane, plane 30), thumbs pointing up and back."
+ "machine": {
+  "parts": [
+   {
+    "name": "post L",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.07,
+     2.06
+    ],
+    "at": [
+     -1.3039,
+     -0.4023,
+     1.03
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor bar L",
+    "shape": "box",
+    "size": [
+     0.09,
+     0.52,
+     0.05
+    ],
+    "at": [
+     -1.3039,
+     -0.3173,
+     0.025
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor cross bar L",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.09,
+     0.04
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.02
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "top bar L",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.31,
+     0.06
+    ],
+    "at": [
+     -1.3039,
+     -0.3173,
+     2.09
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "cross piece L",
+    "shape": "box",
+    "size": [
+     0.27,
+     0.06,
+     0.05
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     2.085
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "slider L",
+    "shape": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.13
+    ],
+    "at": [
+     -1.3039,
+     -0.4023,
+     0.2408
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel arm L",
+    "shape": "box",
+    "size": [
+     0.09,
+     0.028,
+     0.05
+    ],
+    "at": [
+     -1.2239,
+     -0.4023,
+     0.2408
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel L",
+    "shape": "cyl",
+    "size": [
+     0.05,
+     0.03
+    ],
+    "at": [
+     -1.1789,
+     -0.4023,
+     0.2408
+    ],
+    "mat": "rubber",
+    "rot": [
+     0,
+     0,
+     4.55
+    ]
+   },
+   {
+    "name": "foot of the plates L",
+    "shape": "box",
+    "size": [
+     0.26,
+     0.13,
+     0.022
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.062
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "guide rod L0",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     -1.3939,
+     -0.2323,
+     0.05
+    ],
+    "b": [
+     -1.3939,
+     -0.2323,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "guide rod L1",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     -1.2139,
+     -0.2323,
+     0.05
+    ],
+    "b": [
+     -1.2139,
+     -0.2323,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "plate 1 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.09
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 2 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.128
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 3 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.166
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 4 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.204
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 5 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.242
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 6 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.28
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 7 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     -1.3039,
+     -0.2323,
+     0.318
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 8 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.356
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 9 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.394
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 10 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.432
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 11 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.47
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 12 L",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.508
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "cable L",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "prop": "h_L_eye",
+     "loc": [
+      0,
+      0,
+      0
+     ]
+    },
+    "b": [
+     -1.15,
+     -0.4,
+     0.2
+    ],
+    "mat": "rubber",
+    "check": false,
+    "role": "cable"
+   },
+   {
+    "name": "cable to the plates L",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "counter": "h_L",
+     "wheel": [
+      -1.15,
+      -0.4,
+      0.2
+     ],
+     "length": 1.34411,
+     "rest": [
+      -1.3039,
+      -0.2323,
+      0.508
+     ]
+    },
+    "b": [
+     -1.3039,
+     -0.2323,
+     2.06
+    ],
+    "mat": "rubber",
+    "check": false
+   },
+   {
+    "name": "post R",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.07,
+     2.06
+    ],
+    "at": [
+     1.3034,
+     -0.6663,
+     1.03
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor bar R",
+    "shape": "box",
+    "size": [
+     0.09,
+     0.52,
+     0.05
+    ],
+    "at": [
+     1.3034,
+     -0.5813,
+     0.025
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "floor cross bar R",
+    "shape": "box",
+    "size": [
+     0.34,
+     0.09,
+     0.04
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.02
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "top bar R",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.31,
+     0.06
+    ],
+    "at": [
+     1.3034,
+     -0.5813,
+     2.09
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "cross piece R",
+    "shape": "box",
+    "size": [
+     0.27,
+     0.06,
+     0.05
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     2.085
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "slider R",
+    "shape": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.13
+    ],
+    "at": [
+     1.3034,
+     -0.6663,
+     0.2407
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel arm R",
+    "shape": "box",
+    "size": [
+     0.09,
+     0.028,
+     0.05
+    ],
+    "at": [
+     1.2234,
+     -0.6663,
+     0.2407
+    ],
+    "mat": "iron"
+   },
+   {
+    "name": "wheel R",
+    "shape": "cyl",
+    "size": [
+     0.05,
+     0.03
+    ],
+    "at": [
+     1.1784,
+     -0.6663,
+     0.2407
+    ],
+    "mat": "rubber",
+    "rot": [
+     0,
+     0,
+     167.46
+    ]
+   },
+   {
+    "name": "foot of the plates R",
+    "shape": "box",
+    "size": [
+     0.26,
+     0.13,
+     0.022
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.062
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "guide rod R0",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     1.2134,
+     -0.4963,
+     0.05
+    ],
+    "b": [
+     1.2134,
+     -0.4963,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "guide rod R1",
+    "shape": "rod",
+    "size": [
+     0.009
+    ],
+    "a": [
+     1.3934,
+     -0.4963,
+     0.05
+    ],
+    "b": [
+     1.3934,
+     -0.4963,
+     2.06
+    ],
+    "mat": "chrome",
+    "check": false
+   },
+   {
+    "name": "plate 1 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.09
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 2 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.128
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 3 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.166
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 4 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.204
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 5 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.242
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 6 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.28
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 7 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": [
+     1.3034,
+     -0.4963,
+     0.318
+    ],
+    "mat": "iron",
+    "bevel": 0.004
+   },
+   {
+    "name": "plate 8 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.356
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 9 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.394
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 10 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.432
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 11 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.47
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "plate 12 R",
+    "shape": "box",
+    "size": [
+     0.25,
+     0.115,
+     0.034
+    ],
+    "at": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.508
+     ]
+    },
+    "mat": "iron",
+    "bevel": 0.004,
+    "role": "plate"
+   },
+   {
+    "name": "cable R",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "prop": "h_R_eye",
+     "loc": [
+      0,
+      0,
+      0
+     ]
+    },
+    "b": [
+     1.15,
+     -0.66,
+     0.2
+    ],
+    "mat": "rubber",
+    "check": false,
+    "role": "cable"
+   },
+   {
+    "name": "cable to the plates R",
+    "shape": "rod",
+    "size": [
+     0.006
+    ],
+    "a": {
+     "counter": "h_R",
+     "wheel": [
+      1.15,
+      -0.66,
+      0.2
+     ],
+     "length": 1.36832,
+     "rest": [
+      1.3034,
+      -0.4963,
+      0.508
+     ]
+    },
+    "b": [
+     1.3034,
+     -0.4963,
+     2.06
+    ],
+    "mat": "rubber",
+    "check": false
+   }
+  ]
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FRONT": "1",
+  "FA_SIDE": "1",
+  "FA_TRAPS": "1"
+ }
 }
