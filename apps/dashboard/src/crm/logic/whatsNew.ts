@@ -861,7 +861,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         feature: true,
       },
       {
-        text: 'Members now get a notification on their phone when you approve their pause or renewal, send the workout report they asked for, or have their shop order ready.',
+        text: 'Members now get a notification on their phone when you approve their pause or renewal, ask for their workout report, or have their shop order ready.',
       },
     ],
   },

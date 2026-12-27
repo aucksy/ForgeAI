@@ -215,3 +215,23 @@ test('the every-minute run sends the admin app alerts, then still the phone pop-
   assert.equal(state.pushes.length, 1);
   assert.deepEqual(state.rpc.slice(0, 2), ['hq_panel_push_instant', 'hq_panel_digest_gyms']);
 });
+
+test('R-1372 (audit D-43): a browser alert that was answered "busy" goes out on the second try; a gone browser gets none', async () => {
+  const slow = 'https://fcm.googleapis.com/fcm/send/slow';
+  const gone = 'https://fcm.googleapis.com/fcm/send/gone';
+  const { fetchImpl, state } = await standIn({ instant: [slow, gone] });
+  let first = true;
+  const net = async (url, init) => {
+    if (String(url) === slow && first) {
+      first = false;
+      state.pushes.push({ url: slow });
+      return new Response('', { status: 503 });
+    }
+    return fetchImpl(url, init);
+  };
+  const out = await runPanelPush({ SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key', VAPID_PRIVATE_JWK: await vapidSecret() }, { fetchImpl: net, now: NOW, again: 0 });
+  assert.equal(out.sent, 1);
+  assert.equal(out.failed, 1);
+  assert.deepEqual(state.pushes.map((p) => p.url), [slow, gone, slow]);
+  assert.deepEqual(state.dropped, [gone]);
+});

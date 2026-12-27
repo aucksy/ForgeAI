@@ -25,7 +25,7 @@
 
 import { rpc } from './db.js';
 import { notePushRun } from './pushHealth.js';
-import { PUSH_WAIT_MS } from './webpush.js';
+import { PUSH_WAIT_MS, SECOND_TRY_MS, saidBusy } from './webpush.js';
 
 export const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -322,13 +322,13 @@ export const RUN_STALE_MS = 90_000;
  * Send what is due. Never throws. -> { skipped?: why } or { jobs, sent, dead, failed, left }.
  * `left`: true when the run stopped at its call budget with more perhaps to send.
  */
-export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0, claimMs = CLAIM_MS } = {}) {
+export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0, claimMs = CLAIM_MS, again = SECOND_TRY_MS } = {}) {
   const started = now();
   if (runningSince && started - runningSince < RUN_STALE_MS) return { skipped: 'busy' };
   if (runningSince) console.warn('[push] the last run never finished; starting again');
   runningSince = started;
   try {
-    return await runOnce(env, fetchImpl, now, spent, claimMs);
+    return await runOnce(env, fetchImpl, now, spent, claimMs, again);
   } catch (e) {
     console.error('[push] run failed', e instanceof Error ? e.message : 'error');
     return { skipped: 'error' };
@@ -337,7 +337,36 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
   }
 }
 
-async function runOnce(env, fetchImpl, now, spent, claimMs) {
+/**
+ * One group of pop-ups at the same time. R-1372: a phone company that says "busy" (429 or 5xx) is asked one more time after a
+ * short pause, when `spare` calls are left. Never throws. -> { results: [{t, outcome}], used: the calls of the second try }
+ */
+async function sendGroup(group, { fetchImpl, url, token, spare, again }) {
+  const one = async ({ t, message }) => {
+    try {
+      const res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(message),
+        signal: AbortSignal.timeout(PUSH_WAIT_MS),
+      });
+      return { t, outcome: fcmOutcome(res.status, await res.text()), busy: saidBusy(res.status) };
+    } catch {
+      return { t, outcome: 'retry', busy: false }; // quiet: counted as failed in the run's log line
+    }
+  };
+  const results = await Promise.all(group.map(one));
+  if (results.some((r) => r.outcome === 'auth')) return { results, used: 0 };
+  const busy = results.map((r, k) => (r.busy ? k : -1)).filter((k) => k >= 0).slice(0, Math.max(0, spare));
+  if (busy.length) {
+    await new Promise((go) => setTimeout(go, again));
+    const second = await Promise.all(busy.map((k) => one(group[k])));
+    busy.forEach((k, i) => (results[k] = second[i]));
+  }
+  return { results, used: busy.length };
+}
+
+async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
   const started = now();
   let late = false;
   if (!env.FCM_SERVICE_ACCOUNT) {
@@ -392,21 +421,8 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
     for (let i = 0; i < tokens.length; i += PARALLEL) {
       const group = tokens.slice(i, i + PARALLEL);
       budget -= group.length;
-      const results = await Promise.all(
-        group.map(async (t) => {
-          try {
-            const res = await fetchImpl(url, {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify(fcmMessage(page, t)),
-              signal: AbortSignal.timeout(PUSH_WAIT_MS),
-            });
-            return { t, outcome: fcmOutcome(res.status, await res.text()) };
-          } catch {
-            return { t, outcome: 'retry' };
-          }
-        }),
-      );
+      const { results, used } = await sendGroup(group.map((t) => ({ t, message: fcmMessage(page, t) })), { fetchImpl, url, token, spare: budget - (tokens.length - i - group.length) - 2, again });
+      budget -= used;
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;
         else if (r.outcome === 'dead') {
@@ -437,7 +453,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
   if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!refused && !out.left && budget >= 3) {
-    const notes = await sendNotes(env, fetchImpl, token, url, budget);
+    const notes = await sendNotes(env, fetchImpl, token, url, budget, again);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
     out.dead += notes.dead;
@@ -450,7 +466,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
 }
 
 /** The 0054 notes, within what is left of the run's call budget. Never throws. */
-async function sendNotes(env, fetchImpl, token, url, budget) {
+async function sendNotes(env, fetchImpl, token, url, budget, again) {
   const out = { notes: 0, sent: 0, dead: 0, failed: 0, left: false };
   while (budget >= 3) {
     let page;
@@ -474,21 +490,8 @@ async function sendNotes(env, fetchImpl, token, url, budget) {
     for (let i = 0; i < sends.length && !stop; i += PARALLEL) {
       const group = sends.slice(i, i + PARALLEL);
       budget -= group.length;
-      const results = await Promise.all(
-        group.map(async ({ n, t }) => {
-          try {
-            const res = await fetchImpl(url, {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify(fcmNoteMessage(n, t)),
-              signal: AbortSignal.timeout(PUSH_WAIT_MS),
-            });
-            return { t, outcome: fcmOutcome(res.status, await res.text()) };
-          } catch {
-            return { t, outcome: 'retry' }; // quiet: counted as failed in the run's log line
-          }
-        }),
-      );
+      const { results, used } = await sendGroup(group.map(({ n, t }) => ({ t, message: fcmNoteMessage(n, t) })), { fetchImpl, url, token, spare: budget - (sends.length - i - group.length) - 2, again });
+      budget -= used;
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;
         else if (r.outcome === 'dead') {

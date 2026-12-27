@@ -9,7 +9,7 @@
 // members' pop-ups). Off, quietly, without the VAPID_PRIVATE_JWK secret or before 0076 (NOT_READY, warned once).
 
 import { rpc } from './db.js';
-import { readVapidKey, sendWebPush, webPushPublicKey } from './webpush.js';
+import { SECOND_TRY_MS, readVapidKey, saidBusy, sendWebPush, webPushPublicKey } from './webpush.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** India is UTC+5:30 all year. */
@@ -114,7 +114,7 @@ export function panelPushKey(env) {
  * `left`: the run stopped at its call budget with pushes it could not send (they are not sent again: the panel still
  * lists them, and the next alerts go as usual).
  */
-export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } = {}) {
+export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now(), again = SECOND_TRY_MS } = {}) {
   if (!env || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
   if (!env.VAPID_PRIVATE_JWK) {
     warnOnce('no-key', '[panel-push] VAPID_PRIVATE_JWK is not set: the admin app alerts only while it is open');
@@ -145,7 +145,17 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } 
       i += group.length;
       budget -= group.length;
       out.calls += group.length;
-      const results = await Promise.all(group.map((s) => sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now })));
+      const one = (s) => sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now });
+      const results = await Promise.all(group.map(one));
+      // R-1372: "busy" is asked one more time, with the calls that this run does not need (the rest of the list, and 2 for the server).
+      const busy = results.map((r, k) => (!r.ok && saidBusy(r.status) ? k : -1)).filter((k) => k >= 0).slice(0, Math.max(0, budget - (list.length - i) - 2));
+      if (busy.length) {
+        await new Promise((go) => setTimeout(go, again));
+        budget -= busy.length;
+        out.calls += busy.length;
+        const second = await Promise.all(busy.map((k) => one(group[k])));
+        busy.forEach((k, j) => (results[k] = second[j]));
+      }
       results.forEach((r, k) => {
         if (r.ok) out.sent += 1;
         else {
