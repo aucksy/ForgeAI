@@ -30,6 +30,7 @@ import { formatINR } from '../logic/money';
 import { payDate, trialStartLine } from '../logic/payMettleUp';
 import { PAY_PATH } from '../logic/trial';
 import { billingNotLiveYet, loadBilling, startCheckout } from '../shop/billingApi';
+import { t } from '../lang/lang';
 import { Button, Card, ErrorBanner, SectionTitle, color, font, radius, space } from './kit';
 import { navigate } from './router';
 
@@ -118,6 +119,9 @@ export function PayOnline({ ownerKey }: { ownerKey: string }) {
                   <p style={small}>{UPGRADE_NOTE}</p>
                 </div>
               )}
+              <p style={info.halfPrice ? { ...quiet, color: color.ink } : small}>
+                {info.halfPrice ? t('This is an extra branch, so it pays half price.') : 'The price for one branch.'}
+              </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
                 {(['starter', 'pro'] as const).flatMap((plan) =>
                   (['monthly', 'yearly'] as const)
@@ -127,7 +131,7 @@ export function PayOnline({ ownerKey }: { ownerKey: string }) {
                       const tag = `${plan}-${billing}`;
                       return (
                         <Button key={tag} variant="ghost" needsInternet disabled={busy !== null} onClick={() => buy(plan, billing, tag)}>
-                          {busy === tag ? 'Opening…' : buyLabel(plan, billing)}
+                          {busy === tag ? 'Opening…' : buyLabel(plan, billing, info.halfPrice)}
                         </Button>
                       );
                     }),
@@ -144,10 +148,10 @@ export function PayOnline({ ownerKey }: { ownerKey: string }) {
                   <p style={small}>
                     Founding gym offer: one payment, one branch. {info.founding.left} of {FOUNDING_OFFER.gyms} places left, until{' '}
                     {payDate(`${FOUNDING_OFFER.lastDay}T12:00:00+05:30`)}.
+                    {info.halfPrice ? ` ${t('Pro for life costs the same for every branch.')}` : null}
                   </p>
                 </div>
               )}
-              <p style={small}>The price for one branch.</p>
             </div>
           </div>
         </Card>

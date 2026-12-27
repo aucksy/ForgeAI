@@ -206,6 +206,12 @@ export interface Membership extends GymScoped {
   endsOn: DateISO;
   cancelled: boolean;
   notes: string | null;
+  /**
+   * R-1065: later imports gave a balance for a plan that was "Not chased", so it is owed again. `line`
+   * is the note line that was taken away. Each balance keeps its import, the price it set and the
+   * imports whose receipts are inside that price. "Undo this import" takes away only its own.
+   */
+  owedAgain?: { line: string; balances: { importId: string; priceP: Paise; counts: string[] }[] };
   /** Who sold it — a staff member id, or null in single-operator gyms. */
   soldBy: string | null;
   /** Admin audit C7-12: that person's name when it was sold (the server stamps both, 0019). */
@@ -364,6 +370,8 @@ export interface Visit extends GymScoped {
   checkedInAt: number;
   /** 'machine' (F103): an entry machine at the door (eSSL / ZKTeco ADMS; crm/machines). */
   source: 'desk' | 'app' | 'import' | 'machine';
+  /** F221: 'near' = saved by the member's app at the gym's spot, with no scan (source 'app'). Absent = any other way. */
+  how?: 'near';
   /**
    * F123: the pass company of a pass member's visit, written when the desk checks them in (the QR
    * check-in on the server leaves it out; logic/passMembers.ts then reads the member's own). Absent =

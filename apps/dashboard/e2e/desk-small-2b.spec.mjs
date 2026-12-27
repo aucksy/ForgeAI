@@ -71,7 +71,7 @@ async function assistantOn(page, server) {
     const paid = /paid (800|1000)\b/.exec(text);
     const action = paid
       ? { tool: 'record_payment', input: { member: 'Asha Verma', amount: Number(paid[1]), method: 'upi', note: '' } }
-      : { tool: 'who_owes', input: { member: 'Asha Verma' } };
+      : { tool: text === 'Who is Asha?' ? 'member_lookup' : 'who_owes', input: { member: 'Asha Verma' } };
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ actions: [action], note: '', left: 40, masked: 0 }) });
   });
   return asked;
@@ -150,7 +150,7 @@ for (const look of LOOKS) {
     const cards = scope.getByRole('article', { name: 'Record a payment' });
     card = cards.first();
     await see(card, { timeout: 15_000 });
-    expect(asked.at(-1)).toBe('Asha Verma paid 800 of what they owe for Silver from 1 Oct 2026');
+    expect(asked.at(-1), 'R-1326: the button makes its card here, so the AI gets no name').toBe('Please do this');
     await expect(cardRow(card, 'Amount')).toContainText('₹800');
     await expect(cardRow(card, 'For')).toContainText('Silver');
     await expect(card.getByRole('alert')).toHaveCount(0);
@@ -167,6 +167,21 @@ for (const look of LOOKS) {
     await expect(card.getByRole('button', { name: 'Save payment · 1 credit' })).toBeDisabled();
     await shot(page, look, 'nothing-owed-for-this-plan');
     expect(server.rows('payment')).toHaveLength(1);
+
+    // R-1326: only Gold is owed now, so there is one short button. A double tap makes one card, and the AI is not asked.
+    scope = await ask(page, look, 'Who is Asha?');
+    const only = scope.locator('[data-testid^="answer-button-"]').filter({ hasText: /^Record a payment$/ });
+    await see(only, { timeout: 15_000 });
+    const words = asked.length;
+    await only.dblclick();
+    await expect(cards).toHaveCount(1, { timeout: 15_000 });
+    await expect(cardRow(cards.last(), 'For')).toContainText('Gold');
+    await expect(cardRow(cards.last(), 'Amount')).toContainText('₹1,000');
+    // "Renew" makes its card here too.
+    await scope.getByRole('button', { name: 'Renew Asha Verma', exact: true }).click();
+    await see(scope.getByRole('article', { name: 'Renew a plan' }).last(), { timeout: 15_000 });
+    await expect(cards).toHaveCount(1);
+    expect(asked).toHaveLength(words);
   });
 }
 

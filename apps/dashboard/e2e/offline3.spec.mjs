@@ -209,7 +209,10 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   await c2.getByLabel('Amount received').fill('500');
   await c2.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c2).toContainText('A payment for this member is still being sent.', { timeout: 20_000 });
+  // R-1314: this amount is typed and not saved, so the form asks first.
   await c2.getByRole('button', { name: 'Cancel' }).tap();
+  await c2.getByTestId('form-close-yes').tap();
+  await expect(c2).toBeHidden();
 
   // The internet is back: it goes by itself, once.
   server.reconnect();

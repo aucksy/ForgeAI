@@ -13,7 +13,9 @@ const MAX_WORDS = 120;
 // The whole library goes into one cached prompt (help.js): keep it under this many characters.
 // Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
-const MAX_TOTAL_CHARS = 46500;
+// Raised 46,500 -> 47,000 (R-1208, 25 Dec 2026): check-in by location needs its own article, about 130 words. It is held back,
+// so a question costs the same as before until its release.
+const MAX_TOTAL_CHARS = 47000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -97,6 +99,16 @@ test('R-1248: the 7 articles that were hidden are in the live help, with the wor
     assert.ok(text, `${id} is not in the live help`);
     for (const w of words) assert.ok(text.includes(w), `${id} misses ${w}`);
   }
+});
+
+// F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
+test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
+  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
+    assert.ok(a.text.includes(w), `the article misses ${w}`);
+  }
+  assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
+  if (a.unreleased) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {

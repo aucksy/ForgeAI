@@ -10,6 +10,7 @@
 import { addMonths, dateISOFromEpoch, monthKey, toISO, type DateISO } from './dates';
 import { gstAppliesTo } from './gst';
 import { sumPaise, type Paise } from './money';
+import { takenHere } from './payments';
 import type { Expense, ExpenseCategory, Payment } from '../types';
 
 /** Display order everywhere: the big fixed costs first, "other" last. */
@@ -162,7 +163,7 @@ export function monthSummary(
   shopOrders: readonly ShopTakings[] = [],
 ): MonthSummary {
   const feesP = sumPaise(
-    payments.filter((p) => !p.voided && monthKey(p.paidOn) === month).map((p) => p.amountP),
+    payments.filter((p) => takenHere(p) && monthKey(p.paidOn) === month).map((p) => p.amountP),
   );
   const { from, to } = monthBounds(month);
   const shopP = shopTakingsP(shopOrders, from, to);

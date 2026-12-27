@@ -62,6 +62,7 @@ for (const [size, width, height, theme] of [['phone', 360, 800, 'dark'], ['compu
     await openEdit();
     await address.fill('Third street');
     await edit.getByRole('button', { name: 'Cancel' }).tap();
+    await edit.getByTestId('form-close-yes').tap(); // R-1314: words were typed
     await expect(edit).toBeHidden();
     expect(deskSaves(server)).toBe(sent);
     expect(riya().address).toBe('New street');

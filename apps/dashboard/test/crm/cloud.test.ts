@@ -294,7 +294,7 @@ describe('CloudCrmData', () => {
     const again = emptyRows();
     applyRecords(again, rowsToRecords(rows));
     applyRecords(again, rowsToRecords(again));
-    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null });
+    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null, quickButtons: null });
   });
 
   it('R-950: "This number is on WhatsApp" is saved on the gym record (0147 reads phoneWhatsApp); never set = no key', async () => {
@@ -515,6 +515,70 @@ describe('createMembers online (the import)', () => {
     await deskA.createMember(many(1, 5)[0]!);
     await expect(deskB.createMembers(many(10))).rejects.toBeInstanceOf(DuplicatePhoneError);
     expect((await new CloudCrmData('k', server).load()).members).toHaveLength(1);
+  });
+});
+
+describe('R-1211: one set of quick buttons for the whole gym', () => {
+  const NAME = { name: 'Iron Temple', phone: null, address: null, gstin: null };
+  const start = (d: Record<string, unknown> = {}) => {
+    const server = new FakeServer();
+    server.version = 1;
+    server.rows.set('gym:gym', { r: { k: 'gym', id: 'gym', d: { ...NAME, ...d } }, v: 1 });
+    const desk = () => new CloudCrmData('k', server, { wait: async () => undefined });
+    return { server, desk, kept: () => server.rows.get('gym:gym')!.r.d as Record<string, unknown> };
+  };
+
+  it('the buttons are saved beside the other details, also the ones that this version does not know', async () => {
+    const { desk, kept } = start({ phone: '0141 1234', joinTrialDays: 3, laterKey: { on: true } });
+    await desk().updateGym({ quickButtons: ['shop'] });
+    expect(kept()).toMatchObject({ phone: '0141 1234', joinTrialDays: 3, laterKey: { on: true }, quickButtons: ['shop'] });
+    expect((await desk().load()).gym.quickButtons).toEqual(['shop']);
+  });
+
+  it('no buttons at all is a choice and stays; a gym with no choice has no such detail', async () => {
+    const { desk, kept } = start();
+    await desk().updateGym({ phone: '0141 1234' });
+    expect(kept()).not.toHaveProperty('quickButtons');
+    await desk().updateGym({ quickButtons: [] });
+    expect(kept().quickButtons).toEqual([]);
+    expect((await desk().load()).gym.quickButtons).toEqual([]);
+  });
+
+  it('a value that is no list is read as "not picked"', async () => {
+    const { desk } = start({ quickButtons: 'x' });
+    expect((await desk().load()).gym.quickButtons).toBeNull();
+  });
+
+  it('two desks save at the same time, one the phone and one the buttons: both stay', async () => {
+    const { desk, kept } = start();
+    const a = desk();
+    const b = desk();
+    await a.load();
+    await b.load();
+    await a.updateGym({ phone: '0141 1234' });
+    await b.updateGym({ quickButtons: ['dues'] });
+    expect(kept()).toMatchObject({ phone: '0141 1234', quickButtons: ['dues'] });
+  });
+
+  for (const [name, second] of [['the same list', ['shop']], ['another list', ['shop', 'dues']]] as const) {
+    it(`no answer three times, then "Done" again with ${name}: no error, and the newest list is saved`, async () => {
+      const { server, desk, kept } = start();
+      const d = desk();
+      await d.load();
+      server.offline = 3;
+      await expect(d.updateGym({ quickButtons: ['shop'] })).rejects.toThrow(/internet/);
+      await d.updateGym({ quickButtons: [...second] });
+      expect(kept().quickButtons).toEqual([...second]);
+    });
+  }
+
+  it('still works: the phone number of the gym after no answer stops with the words of before', async () => {
+    const { server, desk } = start();
+    const d = desk();
+    await d.load();
+    server.offline = 3;
+    await expect(d.updateGym({ phone: '0141 1234' })).rejects.toThrow(/internet/);
+    await expect(d.updateGym({ phone: '0141 9999' })).rejects.toThrow(LATE_SAVE_WORDS);
   });
 });
 

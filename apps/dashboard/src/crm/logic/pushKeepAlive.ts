@@ -6,7 +6,7 @@
  * on start and each time the panel comes back to the front, this checks the address quietly and saves it again
  * through the existing save call (owner_save_web_push, 0076), never with a prompt or a message.
  *
- * It saves ONLY on a device where THIS sign-in turned alerts on: a marker `mu.push.on` = { sign-in key tag, gym id,
+ * It saves on a device where THIS sign-in turned alerts on (and for the next person of the same gym, see R-1315): a marker `mu.push.on` = { sign-in key tag, gym id,
  * endpoint }, set by every successful turn-on (shop/webPushApi.ts turnOnPush: the alerts card switch, the bell card
  * and "Needs you") and removed by "Turn off on this device" (turnOffPush) and by sign-out (auth/AuthProvider.tsx).
  * With a marker of another sign-in or another gym (a branch switch signs in with a new key) it does nothing: an
@@ -16,7 +16,12 @@
  * R-1200: alerts turned on before the marker existed have an address and no marker. The gym server is then asked whose
  * alerts they are (this sign-in, or a branch whose key this device keeps), and the marker is written; nothing is saved.
  * Two more keys: `mu.push.device`, the gyms whose alerts were on here when the last person left, and `mu.push.off`,
- * the sign-ins that turned alerts off here. A check that ends after its sign-in ended writes nothing.
+ * the sign-ins (and their people) that turned alerts off here. A check that ends after its sign-in ended writes nothing.
+ *
+ * R-1315: on a shared computer alerts start again by themselves for the next person of the SAME gym (`mu.push.device`
+ * holds it), as long as the browser still allows them and this person did not turn them off here: "off" is kept for the
+ * person (`who`, the staff id), so it still counts at their next sign-in, also after a colleague turned alerts on. The
+ * gym server then sends that person only what their own role may see (0076).
  *
  * E23: the marker also counts the starts in a row whose save failed; with "Needs you" it shows a line when a device
  * that was on is now off (permission now 'denied', or 2 failed starts in a row). Existing words only (PUSH_WORDS).
@@ -36,7 +41,7 @@ import { isNoSuchFunction } from './workoutOffer';
 export const PUSH_MARKER_KEY = 'mu.push.on';
 /** R-1200: the gyms whose alerts were on here when the last person left (a list of gym ids, the newest last). */
 export const PUSH_DEVICE_KEY = 'mu.push.device';
-/** R-1200: who turned alerts off here (a list of { gym, key tag }, the newest last). */
+/** R-1200: who turned alerts off here (a list of { gym, key tag, staff id }, the newest last). */
 export const PUSH_OFF_KEY = 'mu.push.off';
 /** Each of the two lists keeps at most this many. */
 const LIST_MAX = 10;
@@ -174,6 +179,8 @@ interface OffEntry {
   gym: string;
   /** keyTag of the sign-in that tapped (never the key itself). */
   key: string;
+  /** The person's staff id. A new sign-in has a new key, the person stays. Missing: an old owner key, or before R-1315. */
+  who?: string;
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string';
@@ -201,21 +208,40 @@ export function alertsOffHere(gymId: string, signInKey: string, s?: KeyValueStor
   return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId && o.key === tag);
 }
 
-/** Did anybody of this gym turn alerts off here? Then alerts do not start by themselves. */
+/** An entry that speaks for this person: their sign-in, their staff id, or an entry that does not say whose it is. */
+const speaksFor = (o: OffEntry, key: string, who?: string | null) => o.key === key || !isText(o.who) || o.who === who;
+
+/** R-1315: did THIS person turn alerts off here, now or at an earlier sign-in? Then they do not start by themselves. */
+export function personOffHere(gymId: string, signInKey: string, who?: string | null, s?: KeyValueStore): boolean {
+  const key = keyTag(signInKey);
+  return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId && speaksFor(o, key, who));
+}
+
+/** Did anybody of this gym turn alerts off here? Then the sign-out question does not promise that they start again. */
 export function gymOffHere(gymId: string, s?: KeyValueStore): boolean {
   return readList(PUSH_OFF_KEY, isOff, s).some((o) => o.gym === gymId);
 }
 
-export function setAlertsOff(gymId: string, signInKey: string, s?: KeyValueStore): void {
-  const key = keyTag(signInKey);
-  const rest = readList(PUSH_OFF_KEY, isOff, s).filter((o) => o.gym !== gymId || o.key !== key);
-  writeList(PUSH_OFF_KEY, [...rest, { gym: gymId, key }], s);
+/** R-1315: will alerts start again here by themselves when this person signs out and somebody of the gym signs in? */
+export function startsAgainHere(signInKey: string, gymId: string, env: Pick<KeepAliveEnv, 'support' | 'permission' | 'store'> = BROWSER): boolean {
+  const m = readPushMarker(env.store);
+  if (env.support() !== 'yes' || env.permission() !== 'granted') return false;
+  if (!markerFits(m, signInKey, gymId) || gymOffHere(gymId, env.store)) return false;
+  return m?.endpoint !== '' || deviceWants(gymId, env.store);
 }
 
-/** Somebody turned alerts on here: every "off" of this gym goes. */
-export function clearAlertsOff(gymId: string, s?: KeyValueStore): void {
+export function setAlertsOff(gymId: string, signInKey: string, who?: string | null, s?: KeyValueStore): void {
+  const key = keyTag(signInKey);
+  const rest = readList(PUSH_OFF_KEY, isOff, s).filter((o) => o.gym !== gymId || (o.key !== key && (!isText(who) || o.who !== who)));
+  writeList(PUSH_OFF_KEY, [...rest, isText(who) ? { gym: gymId, key, who } : { gym: gymId, key }], s);
+}
+
+/** This person turned alerts on here: their own "off" goes. A colleague's "off" stays (R-1315). */
+export function clearAlertsOff(gymId: string, signInKey: string, who?: string | null, s?: KeyValueStore): void {
+  const key = keyTag(signInKey);
   const list = readList(PUSH_OFF_KEY, isOff, s);
-  if (list.some((o) => o.gym === gymId)) writeList(PUSH_OFF_KEY, list.filter((o) => o.gym !== gymId), s);
+  const rest = list.filter((o) => o.gym !== gymId || !speaksFor(o, key, who));
+  if (rest.length < list.length) writeList(PUSH_OFF_KEY, rest, s);
 }
 
 /** The keys this device keeps for the person's OTHER branches (branches/logic.ts), without the open gym. */
@@ -310,7 +336,7 @@ async function findUnmarked(signIn: { key: string; gymId: string }, env: KeepAli
  * One quiet check (E22). `countFail`: a failure counts toward E23's "2 starts in a row" (the hook counts one per
  * page load, so coming back to the front does not count again). Never throws, never asks, never shows anything.
  */
-export async function keepPushAlive(signIn: { key: string; gymId: string }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
+export async function keepPushAlive(signIn: { key: string; gymId: string; who?: string | null }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
   let marker: PushMarker | null = null;
   const stillIn = () => env.stillIn?.(signIn.key) !== false;
   // Asked after every wait, before anything is made, saved or written: the person is still signed in, did not turn
@@ -322,13 +348,23 @@ export async function keepPushAlive(signIn: { key: string; gymId: string }, env:
   try {
     if (env.support() !== 'yes') return 'skip';
     if (!stillIn()) return 'skip';
-    const mine = readPushMarker(env.store);
+    let mine = readPushMarker(env.store);
     if (!mine) {
       if (env.permission() !== 'granted') return 'skip';
-      return await findUnmarked(signIn, env, stillIn);
+      const found = await findUnmarked(signIn, env, stillIn);
+      // A marker now: the alerts of another branch, or a turn-on during the wait. That one stands.
+      if (found !== 'skip' || !stillIn() || readPushMarker(env.store)) return found;
     }
-    // Another gym: alerts are never moved. Another sign-in of this gym: nothing starts by itself.
-    if (!markerFits(mine, signIn.key, signIn.gymId)) return 'skip';
+    if (!mine || !markerFits(mine, signIn.key, signIn.gymId)) {
+      // Another gym: alerts are never moved.
+      if (mine && mine.gym !== signIn.gymId) return 'skip';
+      // R-1315: the next person of this gym. Not when this person turned alerts off here.
+      if (env.permission() !== 'granted' || personOffHere(signIn.gymId, signIn.key, signIn.who, env.store) || !deviceWants(signIn.gymId, env.store)) return 'skip';
+      // `fails: 1`: the first refusal already shows "Alerts are off for this device." The gym leaves the device list only
+      // after a good save, so a start that failed is not forgotten at the next sign-out.
+      mine = { key: keyTag(signIn.key), gym: signIn.gymId, endpoint: '', fails: 1 };
+      writeMarker(mine, env.store);
+    }
     marker = mine;
     const perm = env.permission();
     if (perm === 'denied') {
@@ -468,7 +504,7 @@ export function pushFirstRunDone(signInKey: string): boolean {
 }
 
 /** One check, and the word that the first one of this sign-in has ended. */
-export async function keepAliveRun(signIn: { key: string; gymId: string }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
+export async function keepAliveRun(signIn: { key: string; gymId: string; who?: string | null }, env: KeepAliveEnv, countFail = true): Promise<KeepAliveResult> {
   try {
     return await keepPushAlive(signIn, env, countFail);
   } finally {
@@ -498,7 +534,7 @@ export function usePushKeepAlive(signInKey: string | null, gymId: string | null)
       busy = true;
       const count = !failCountedThisLoad;
       const before = readPushMarker();
-      void keepAliveRun({ key: signInKey, gymId }, BROWSER, count)
+      void keepAliveRun({ key: signInKey, gymId, who: readCloudGym()?.person?.staffId }, BROWSER, count)
         .then((r) => {
           if (r === 'failed' && countedSignIn === signInKey && countedFail(before, readPushMarker())) failCountedThisLoad = true;
         })
