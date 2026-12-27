@@ -4,6 +4,15 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
+- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
+- WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
+- PROCESS, 2 min: the card of R-1329 was not written before the first push to a test branch (51992887113, TF-468).
+- PROCESS, about 8 min: the papers of this chat needed four tries to reach main. The laptop guard sees plan files that are not .md as code, and main still had the old red mark; one run stood in two fault rows.
+- REAL BUG: none found by a red run in these hours.
+- NOT LOOKED UP here: the red quick checks and films of the Mobile, Admin and Watch chats. Each chat writes its own.
+- Stops next time: (1) one big Android round at a time on the live server; (2) the store robot does not write on main while a landing waits (asked of the main chat); (3) a papers push holds only docs/ and .md files while main is red.
+
 ## 27 Dec 2026 (00:00 to 05:55 IST): the last landing of 0.87.0 and the exercise clips, Watch Apps chat
 - The landing went in at 05:35 (f26f5749c). Its last iPhone part 51992192626 was green to the end, with no second try. No app bug found.
 - PROCESS, mine, 23 min: I started the code check of main (52015133783), so that the robot could land at once. It went red on the Sunday test J-DEMO-d (TF-465). I did not read that the check before it was already red on the same test.
