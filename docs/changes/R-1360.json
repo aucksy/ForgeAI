@@ -66,13 +66,26 @@
       "evidence": "deploy/panel/payNoAnswer.test.mjs: 4 of the first 6 red on the old server text, all 7 green on the new; joinPay.test.ts, joinMoneyStep.test.ts, openRequest.test.ts, gymPagesOpen.test.ts; paid-or-not-known.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a9c2dfe94; try-out run 52165525448 green: 45 of 45 browser tests, 4,772 of 4,772 unit tests"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "openspec/changes/paid-or-not-known/review.md: a fresh reader of the code, 11 points, all answered; the 26 pictures read with impeccable and ui-ux-pro-max (verify.md)",
+      "feel_findings": [
+        {
+          "screen": "Enquiries",
+          "what": "Make member stands beside Open Today, although she paid",
+          "status": "not_a_problem",
+          "why": "Approve can be impossible (the plan is gone, the money was given back), so the desk keeps a way on; the safe button is the main one"
+        },
+        {
+          "screen": "Today: Joined online",
+          "what": "The red box says that somebody has just paid, which is good news",
+          "status": "not_a_problem",
+          "why": "The box was there before this change; it stops a tap that would take the money again, so it must be seen"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
