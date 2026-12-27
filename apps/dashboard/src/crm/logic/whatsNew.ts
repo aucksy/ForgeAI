@@ -1200,6 +1200,24 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1368 (owner-sees-every-change): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0221.
+    id: 'pending-owner-sees-every-change',
+    lines: [
+      {
+        text: 'Help and feedback, “MettleUp access”: the list now also shows when MettleUp confirmed a payment, worked on a delete request, or changed your AI limits or your web page.',
+      },
+    ],
+  },
+  {
+    // R-1367 (undo-puts-back): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0220.
+    id: 'pending-undo-puts-back',
+    lines: [
+      {
+        text: 'Import from Excel: “Undo this import” now gives a plan its old price back, and it keeps every member who already uses the MettleUp app.',
+      },
+    ],
+  },
+  {
     // R-1366 (nobody-is-left-out): moves to ADMIN_NEWS at the first admin panel deploy with it. The order line waits for 0219.
     id: 'pending-nobody-left-out',
     lines: [

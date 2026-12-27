@@ -1,0 +1,92 @@
+{
+  "id": "R-1367",
+  "title": "Undo of an import puts everything back, and one freeze is given one time",
+  "lane": "full",
+  "family": "A-24 and A-34: an action that is not measured against what the person saw or what the import changed",
+  "findings": [
+    "undo-puts-back",
+    "FN-B-truth-panel-auth-data-a-01",
+    "FN-B-truth-panel-logic-1-a-01",
+    "FN-B-truth-panel-screens-1-a-01"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-lists-and-amounts.spec.mjs",
+    "apps/dashboard/e2e/import.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/logic/deskAsk.ts",
+    "apps/dashboard/src/crm/logic/undoImport.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/forms/ExtendMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/cloud.test.ts",
+    "apps/dashboard/test/crm/importDues.test.ts",
+    "apps/dashboard/test/crm/importNotSentLater.test.ts",
+    "apps/dashboard/test/crm/undoImport.test.ts",
+    "docs/changes/R-1367.json",
+    "supabase/migrations/0220_who_is_in_use.sql",
+    "supabase/tests/0220_who_is_in_use.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Import members from Excel: Past imports",
+    "A member: Freeze / extra days"
+  ],
+  "neighbour_screens": [
+    "Import members from Excel: the review of a file",
+    "A member: plan and dues",
+    "Requests: Approve of a pause"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/undo-puts-back/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/undo-puts-back/design.md; no new screen, words only"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/undo-puts-back/review.md: 27 Dec 2026, 12 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "undoImport.test.ts, supabase/tests/0220_who_is_in_use.sql, import.spec.mjs R-1367: red with the old code"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

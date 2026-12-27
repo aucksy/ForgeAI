@@ -117,6 +117,8 @@ export interface ExtendDraft extends DraftBase {
   membershipId: string | null;
   days: number;
   reason: string;
+  /** R-1367: the plan's last day when this card was made. Changed since: the save stops, so the days never count twice. */
+  seenEndsOn?: DateISO;
 }
 
 export interface EnquiryDraftA extends DraftBase {
@@ -487,6 +489,7 @@ export function planAction(action: Action, d: PlanData, requestId: string, chose
           membershipId: cur && !cur.cancelled ? cur.id : null,
           days: Math.round(i.days),
           reason: i.reason.trim(),
+          ...(cur && !cur.cancelled ? { seenEndsOn: cur.endsOn } : {}),
         },
       };
     }

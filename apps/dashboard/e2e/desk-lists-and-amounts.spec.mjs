@@ -422,6 +422,32 @@ async function whoStopped(page, look, n, asha, name) {
 }
 
 for (const look of LOOKS) {
+  test(`R-1367, freeze, ${look.size}, ${look.theme}: another desk was faster, so the days are added one time`, async ({ page }) => {
+    const { server, planId, ashaId } = await twoStopped(page);
+    const endsOn = () => server.rows('membership').find((m) => m.id === planId)?.endsOn;
+    await fresh(page, look, `/members/${ashaId}`);
+    await page.getByRole('button', { name: 'Freeze / extra days' }).first().click();
+    const f = sheet(page, 'Freeze / extra days');
+    await see(f.getByRole('button', { name: 'Add 7 days' }));
+    // The other desk gives the same 7 days while this page is open.
+    server.version += 1;
+    const old = server.records.get(`membership:${planId}`);
+    server.records.set(`membership:${planId}`, { ...old, ver: server.version, d: { ...old.d, endsOn: dayAt(207), notes: '+7 days (Freeze - medical)' } });
+
+    await f.getByRole('button', { name: 'Add 7 days' }).click();
+    const why = f.getByText(/^This plan was changed a moment ago\. It now ends on /);
+    await see(why, { timeout: 15_000 });
+    expect(endsOn(), 'no second 7 days').toBe(dayAt(207));
+    await shot(page, look, 'another-desk-was-faster', why);
+
+    // The page shows the new last day now, so the same button gives days on that day.
+    await f.getByRole('button', { name: 'Add 7 days' }).click();
+    await expect(f).toBeHidden({ timeout: 15_000 });
+    await expect.poll(endsOn, { timeout: 15_000 }).toBe(dayAt(214));
+  });
+}
+
+for (const look of LOOKS) {
   test(`who stopped coming, ${look.size}, ${look.theme}: ill with a freeze (the reported case)`, async ({ page }) => {
     const { server, planId, ashaId } = await twoStopped(page);
     await whoStopped(page, look, 2, true, 'before-the-freeze');

@@ -69,12 +69,13 @@ import { durationLabel } from '../../logic/planLength';
 import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { matchBranchName, useBranches } from '../../branches/context';
-import type { CrmData, CrmSnapshot } from '../../data/adapter';
+import type { CrmData, CrmSnapshot, UndoImportResult } from '../../data/adapter';
 import type { DurationUnit, Member } from '../../types';
 import { otherBalanceMembers, previewImportMoney, type ImportMoneyPreview, type ImportOtherBalance, type ImportOwing } from '../../data/importPreview';
 import { settlePriceOnly } from '../../data/local';
 import { OWED_AFTER_END_DAYS, type PriceOnlyAnswer } from '../../logic/importTerms';
-import { pastImports, planUndo } from '../../logic/undoImport';
+import { pastImports, planUndo, pricesThatGoBack, undoCount } from '../../logic/undoImport';
+import { peopleInUse } from '../../shop/api';
 import { bestSheet, offerNext, readSheets, sheetKind, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
 import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
@@ -1940,22 +1941,57 @@ function newPlanLine(p: PreviewPlan, branch: string | null): string {
  */
 function PastImports() {
   const { snapshot, undoImport } = useCrm();
-  const list = useMemo(() => (snapshot ? pastImports(snapshot) : []), [snapshot]);
+  const { session } = useAuth();
+  const key = session?.online ? session.ownerKey : null;
+  // R-1367: the members the server knows as users of the app, measured and so on (0220). A gym on this device only has none.
+  const [inUse, setInUse] = useState<ReadonlySet<string>>(new Set());
+  const list = useMemo(() => (snapshot ? pastImports(snapshot, inUse) : []), [snapshot, inUse]);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const ask = asking && snapshot ? planUndo(snapshot, asking) : null;
+  const ask = asking && snapshot ? planUndo(snapshot, asking, inUse) : null;
   if (list.length === 0 && !done) return null;
+
+  /** First who is in use, then the question: without the answer an undo could remove somebody who uses the app. */
+  const start = async (importId: string) => {
+    setDone(null);
+    setFailed(null);
+    if (!key) return setAsking(importId);
+    setBusy(true);
+    try {
+      const now = await peopleInUse(key);
+      setInUse(now);
+      const plan = snapshot ? planUndo(snapshot, importId, now) : null;
+      // The gym uses all that is left of it: say so, for the import leaves this list now.
+      if (plan && undoCount(plan) === 0) setDone(`Nothing was removed.${keptWords(plan.kept)}`);
+      else setAsking(importId);
+    } catch (e) {
+      console.warn('[ForgeErr] who is in use', e);
+      setFailed(CANNOT_SEE_WORDS);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const run = async (importId: string) => {
     setBusy(true);
     setFailed(null);
+    // Asked again: somebody can have joined the app while the question was open.
+    let used = inUse;
     try {
-      const r = await undoImport(importId);
-      setDone(
-        `Import undone: ${n(r.members, 'member')}, ${n(r.memberships, 'plan')} with dates, ${n(r.payments, 'receipt')} and ${n(r.plans, 'plan name')} removed.${keptWords(r.kept)}`,
-      );
+      if (key) used = await peopleInUse(key);
+      setInUse(used);
+    } catch (e) {
+      console.warn('[ForgeErr] who is in use', e);
+      setFailed(CANNOT_SEE_WORDS);
+      setAsking(null);
+      setBusy(false);
+      return;
+    }
+    try {
+      const r = await undoImport(importId, used);
+      setDone(undoneWords(r));
       setAsking(null);
     } catch (e) {
       console.warn('[ForgeErr] undo import', e);
@@ -1989,7 +2025,7 @@ function PastImports() {
               </div>
             </div>
             {asking !== imp.importId && (
-              <Button variant="ghost" tone="danger" disabled={busy} onClick={() => { setDone(null); setAsking(imp.importId); }} ariaLabel={`Undo the import of ${when(imp.at)}`}>
+              <Button variant="ghost" tone="danger" disabled={busy} onClick={() => void start(imp.importId)} ariaLabel={`Undo the import of ${when(imp.at)}`}>
                 Undo this import
               </Button>
             )}
@@ -1999,7 +2035,8 @@ function PastImports() {
               <p style={{ ...muted, color: color.ink }}>
                 {`This removes what this file added: ${n(ask.members.length, 'member')}, ${n(ask.memberships.length, 'plan')} with dates, ${n(ask.payments.length, 'receipt')} and ${n(ask.plans.length, 'plan name')} from Plans.`}
                 {keptWords(ask.kept)}
-                {' Nothing you added yourself is removed.'}
+                {pricesWords(snapshot && asking ? pricesThatGoBack(snapshot, ask, asking) : 0)}
+                {' Nothing you added yourself is removed. If the file filled in empty details of members you already had, those details stay.'}
               </p>
               <Row gap={space.sm}>
                 <Button tone="danger" disabled={busy} onClick={() => run(imp.importId)}>
@@ -2017,14 +2054,30 @@ function PastImports() {
   );
 }
 
-/** " 2 members and 1 plan with dates stay: the gym used them after the import." PURE. */
+const CANNOT_SEE_WORDS = 'We could not see which members use the MettleUp app, so nothing was removed. Check the internet, then tap “Undo this import” again.';
+
+/** What the undo did. A first try whose answer was lost did it all already: then nothing is left to count. PURE. */
+function undoneWords(r: UndoImportResult): string {
+  const counts = r.members + r.memberships + r.payments + r.plans === 0 ? 'Import undone.' : `Import undone: ${n(r.members, 'member')}, ${n(r.memberships, 'plan')} with dates, ${n(r.payments, 'receipt')} and ${n(r.plans, 'plan name')} removed.`;
+  const prices = r.prices === 0 ? '' : r.prices === 1 ? ' 1 plan has the price from before this file again.' : ` ${r.prices} plans have the price from before this file again.`;
+  return `${counts}${prices}${keptWords(r.kept)}`;
+}
+
+/** " 1 plan gets back the price from before this file." PURE. */
+function pricesWords(count: number): string {
+  if (count === 0) return '';
+  return count === 1 ? ' 1 plan gets back the price from before this file.' : ` ${count} plans get back the price from before this file.`;
+}
+
+/** " 2 members, 1 plan with dates stay, with their receipts, because the gym or the member uses them." PURE. */
 function keptWords(kept: { members: number; memberships: number; plans: number }): string {
   const parts: string[] = [];
   if (kept.members > 0) parts.push(n(kept.members, 'member'));
   if (kept.memberships > 0) parts.push(`${n(kept.memberships, 'plan')} with dates`);
   if (kept.plans > 0) parts.push(n(kept.plans, 'plan name'));
   if (parts.length === 0) return '';
-  return ` ${parts.join(', ')} stay, with their receipts, because they were used after the import (a check-in, a payment at the desk, extra days or a PT session).`;
+  const one = kept.members + kept.memberships + kept.plans === 1;
+  return ` ${parts.join(', ')} ${one ? 'stays' : 'stay'}, with their receipts, because the gym or the member uses them (for example the MettleUp app, a check-in, a payment at the desk, a trainer or a diet plan).`;
 }
 
 /** "1 member", "3 members". PURE. */

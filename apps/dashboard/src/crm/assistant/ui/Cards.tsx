@@ -1050,7 +1050,7 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
       return [
         { label: 'Member', value: member(dr.memberId), strong: true },
         { label: 'Extra days', value: dr.days === 1 ? t('1 day') : t('{n} days', { n: dr.days }), strong: true },
-        ...(ms ? [{ label: 'New end date', value: day(addDays(ms.endsOn, dr.days)) }] : []),
+        ...(ms ? [{ label: 'New end date', value: day(addDays(dr.seenEndsOn ?? ms.endsOn, dr.days)) }] : []),
         { label: 'Why', value: dr.reason || '—' },
       ];
     }

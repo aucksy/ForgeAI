@@ -188,6 +188,23 @@ describe('CloudCrmData', () => {
     expect(snap.enquiries[0]?.referral?.rewardGiven?.days).toBe(7);
   });
 
+  it('R-1367: two desks give one freeze at the same moment: the days are added one time, and the second desk reads why', async () => {
+    const server = new FakeServer();
+    const deskA = new CloudCrmData('k', server);
+    const asha = await deskA.createMember(member());
+    const term = await openTerm(deskA, asha.id, TODAY);
+    const deskB = new CloudCrmData('k', server);
+    const seen = (await deskB.load()).memberships.find((m) => m.id === term)!.endsOn;
+    await deskA.extendMembership(term, 7, 'Freeze - medical', undefined, seen);
+    // Desk B still shows the old last day: STALE -> done again on the newest records -> stopped.
+    await expect(deskB.extendMembership(term, 7, 'Freeze - medical', undefined, seen)).rejects.toThrow(/^This plan was changed a moment ago\. It now ends on /);
+    const now = (await deskB.load()).memberships.find((m) => m.id === term)!;
+    expect(now.endsOn).toBe(addDays(seen, 7));
+    expect(now.freezes).toHaveLength(1);
+    // The person looked at the new day and still wants to give days: that works.
+    expect((await deskB.extendMembership(term, 3, 'Gift - extra days', undefined, now.endsOn)).endsOn).toBe(addDays(seen, 10));
+  });
+
   const pay = (memberId: string, membershipId: string) => ({
     memberId,
     membershipId,

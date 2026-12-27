@@ -394,3 +394,14 @@ export async function setProductPhoto(key: string, productId: string, url: strin
   const r = await call<Row>('owner_set_product_photo', { p_key: key, p_product: productId, p_url: url });
   return productFromRow(r);
 }
+
+/**
+ * R-1367 (0220): the ids of the people on the gym's list whom the server knows: they use the MettleUp app, were measured, have
+ * a door number, a trainer and so on. "Undo this import" keeps them. Owner only. Never an empty list by mistake: an answer
+ * that cannot be read is an error, and a server without 0220 answers PGRST202.
+ */
+export async function peopleInUse(key: string): Promise<ReadonlySet<string>> {
+  const r = await call<{ ids?: unknown } | null>('owner_people_in_use', { p_key: key });
+  if (!Array.isArray(r?.ids)) throw new Error('UNKNOWN');
+  return new Set(r.ids.filter((id): id is string => typeof id === 'string'));
+}

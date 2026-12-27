@@ -1682,14 +1682,16 @@ export class CloudCrmData implements CrmData {
     return this.run((d) => d.updatePlan(id, patch));
   }
   /** Undo in parts of BULK_ONE_PUSH records, so no push passes the server's 1000-row cap. */
-  async undoImport(importId: string): Promise<UndoImportResult> {
-    const total: UndoImportResult = { members: 0, plans: 0, memberships: 0, payments: 0, kept: { members: 0, memberships: 0, plans: 0 }, more: false };
+  async undoImport(importId: string, _max?: number, inUse?: ReadonlySet<string>): Promise<UndoImportResult> {
+    const total: UndoImportResult = { members: 0, plans: 0, memberships: 0, payments: 0, prices: 0, kept: { members: 0, memberships: 0, plans: 0 }, more: false };
     for (let guard = 0; guard < 1000; guard += 1) {
-      const r = await this.run((d) => d.undoImport(importId, BULK_ONE_PUSH));
+      // R-1367: an undo can run twice: when its lost save lands first, it goes on with what is left and never says "not undone".
+      const r = await this.run((d) => d.undoImport(importId, BULK_ONE_PUSH, inUse), { lateSaveIsSafe: true });
       total.members += r.members;
       total.plans += r.plans;
       total.memberships += r.memberships;
       total.payments += r.payments;
+      total.prices += r.prices;
       total.kept = r.kept;
       if (!r.more) break;
     }
@@ -1822,8 +1824,8 @@ export class CloudCrmData implements CrmData {
   withdrawWorkoutPlan(id: string) {
     return this.run((d) => d.withdrawWorkoutPlan(id));
   }
-  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }) {
-    return this.run((d) => d.extendMembership(id, days, reason, pause));
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }, seenEndsOn?: DateISO) {
+    return this.run((d) => d.extendMembership(id, days, reason, pause, seenEndsOn));
   }
   markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }) {
     return this.run((d) => d.markPauseByHand(membershipId, requestId, pause));

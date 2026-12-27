@@ -1293,6 +1293,9 @@ export class FakeServer {
         return this.remindersJson(true);
       }
       // ---- R-120 (0035): measurements taken by the trainer, and diet plans (owner and desk alike).
+      // 0220: who on the list uses the app, was measured and so on. A test fills `inUse` with ids of the list.
+      case 'owner_people_in_use':
+        return { ids: this.inUse ?? [] };
       case 'owner_member_measurements': {
         this.anyone(args.p_key);
         return this.measures.filter((m) => m.memberId === args.p_member).sort((a, b) => (a.date < b.date ? 1 : -1));

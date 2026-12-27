@@ -242,7 +242,7 @@ export function PlanRequestsCard() {
         const plan = planFreeze(r, now.memberships);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's freeze tool: the same write as the member page's "Freeze / extra days".
-        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause);
+        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause, now.memberships.find((m) => m.id === plan.membershipId)?.endsOn);
         membershipId = plan.membershipId;
       } else {
         const plan = planRenewal(r, now, today, role === 'staff' ? 'staff' : 'owner', taker);
