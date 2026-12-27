@@ -7,43 +7,20 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-19",
-   "last_seen": "2026-12-23",
+   "last_seen": "2026-12-26",
    "runs": [
     50533310226,
     51073356041,
-    51276948920
+    51276948920,
+    52020401716
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
    "green_dates": [
-    "2026-12-23",
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26"
+    "2026-12-27"
    ],
-   "last_flaky_at": "2026-12-23T07:32:35Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-23",
-   "last_seen": "2026-12-23",
-   "runs": [
-    51437680602
-   ],
-   "sha": "dd7d97b656f8d267c9e5feb5251697325f70d6af",
-   "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
-   "group": null,
-   "green_dates": [
-    "2026-12-23",
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26"
-   ],
-   "last_flaky_at": "2026-12-23T21:04:09Z"
+   "last_flaky_at": "2026-12-26T22:48:05Z"
   },
   {
    "kind": "panel",
@@ -63,31 +40,10 @@
    "green_dates": [
     "2026-12-24",
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-23T23:53:40Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-23",
-   "last_seen": "2026-12-23",
-   "runs": [
-    51452773880,
-    51465901289
-   ],
-   "sha": "08ba210c9a7550e278b1ea33c57b761b13f2a086",
-   "why": "FLAKY bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
-   "group": null,
-   "green_dates": [
-    "2026-12-23",
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26"
-   ],
-   "last_flaky_at": "2026-12-23T23:42:07Z"
   },
   {
    "kind": "panel",
@@ -110,7 +66,8 @@
    "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
    "group": null,
    "green_dates": [
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-26T05:11:35Z"
   },
@@ -129,7 +86,8 @@
    "why": "FLAKY invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
    "group": null,
    "green_dates": [
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-26T05:11:35Z"
   },
@@ -149,7 +107,8 @@
    "green_dates": [
     "2026-12-24",
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-24T03:57:44Z"
   },
@@ -169,7 +128,8 @@
    "green_dates": [
     "2026-12-24",
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-24T09:20:10Z"
   },
@@ -188,7 +148,8 @@
    "group": null,
    "green_dates": [
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-25T17:52:21Z"
   },
@@ -207,7 +168,8 @@
    "group": null,
    "green_dates": [
     "2026-12-25",
-    "2026-12-26"
+    "2026-12-26",
+    "2026-12-27"
    ],
    "last_flaky_at": "2026-12-25T21:41:22Z"
   }
@@ -1531,6 +1493,50 @@
    "sha": "66f92b20d5ce9fb357f00baf3997551dc3651a92",
    "green_after": true,
    "why": "FLAKY ios-r866-new-person (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-14-pass-member.yaml",
+   "part": null,
+   "date": "2026-12-26",
+   "run": 51992190618,
+   "red_run": 51992190618,
+   "sha": "1858c43ed532f747960ed8783c3233bd87d22248",
+   "green_after": true,
+   "why": "[qa] PART UAT14 FAILED (uat-rel-14-pass-member.yaml: part-uat14.log, uat14-failed.png, uat14-hierarchy.json)"
+  },
+  {
+   "kind": "android",
+   "flow": "part None",
+   "part": null,
+   "date": "2026-12-26",
+   "run": 51992190618,
+   "red_run": 51992190618,
+   "sha": "1858c43ed532f747960ed8783c3233bd87d22248",
+   "green_after": true,
+   "why": "[qa] PART UGYM FAILED"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r1060-door-light.yaml",
+   "part": "ios-gate-qr",
+   "date": "2026-12-26",
+   "run": 51992192626,
+   "red_run": 51992192626,
+   "sha": "1858c43ed532f747960ed8783c3233bd87d22248",
+   "green_after": true,
+   "why": "FLAKY ios-r1060-door-light (group gym)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r791-ranges.yaml",
+   "part": "ios-r791",
+   "date": "2026-12-26",
+   "run": 52024725096,
+   "red_run": 52024725096,
+   "sha": "f26f5749ccd9658f960af4ea3785af01895c4b2c",
+   "green_after": true,
+   "why": "FLAKY ios-r791-ranges (group workout)"
   }
  ],
  "nights": [
@@ -1742,32 +1748,22 @@
    "51931293859.1",
    "51920176392.1",
    "51960950842.1",
-   "51960953969.1"
+   "51960953969.1",
+   "52038509939.1",
+   "51992192626.1",
+   "51992194510.1",
+   "51992196521.1",
+   "51992198497.1",
+   "51992200498.1",
+   "51992202724.1",
+   "52024725096.1",
+   "52025862838.1",
+   "52025864851.1",
+   "52025866499.1",
+   "52035223622.1",
+   "52038508281.1"
   ],
   "panel": [
-   "50222687594.1",
-   "50222889215.1",
-   "50223438128.1",
-   "50223788250.1",
-   "50224688898.1",
-   "50225300474.1",
-   "50226817606.1",
-   "50227765504.1",
-   "50229302279.1",
-   "50231428697.1",
-   "50231443147.1",
-   "50231708272.1",
-   "50232111298.1",
-   "50232189005.1",
-   "50232334191.1",
-   "50233178297.1",
-   "50233805534.1",
-   "50234307780.1",
-   "50235966704.1",
-   "50201444415.1",
-   "50213339700.2",
-   "50236347501.1",
-   "50236454381.1",
    "50236680293.1",
    "50237242391.1",
    "50237336601.1",
@@ -2744,7 +2740,30 @@
    "51920083887.2",
    "51962964539.2",
    "51966907675.1",
-   "51970837255.1"
+   "51970837255.1",
+   "51976233966.1",
+   "51980718633.1",
+   "51982776978.1",
+   "51984575021.1",
+   "51985313628.1",
+   "51985842386.1",
+   "51986233795.1",
+   "51992107200.1",
+   "52015133783.1",
+   "52020401716.1",
+   "52029067920.1",
+   "52030027120.1",
+   "52030088384.1",
+   "52030297023.1",
+   "52030790111.1",
+   "52030872569.1",
+   "52030991605.1",
+   "52031052643.1",
+   "52032578111.1",
+   "52033141401.1",
+   "52034571911.1",
+   "52039603230.1",
+   "52039796113.1"
   ]
  }
 }
