@@ -2560,7 +2560,7 @@ jobs:
             # The links never ask for the location, so it is allowed here. The place is made up.
             xcrun simctl privacy "$UDID" grant location com.mettleup.app; echo "location allowed: exit $?"
             xcrun simctl location "$UDID" set 19.0760,72.8777; echo "place set: exit $?"
-            for s in sheet lost far here saved ended offline off phone; do
+            for s in before sheet lost rough off saved ended offline; do
               # The place is told again before each group: one time the iPhone gave none after an hour (run 52007373354).
               xcrun simctl location "$UDID" set 19.0760,72.8777 || echo "place for $s: exit $?"
               near ios-r1208-near "$s" 1
@@ -2571,11 +2571,11 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r1208-* -name 'ios-r1208-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           missing=""
-          for p in 01-sheet 02-could-not-find 03-saving 04-saved 05-plan-ended 06-no-internet 07-row-set-up 08-row-on 09-row-at-the-gym \
-                   10-row-not-near 11-row-not-found 12-row-off 13-row-one-time 14-row-blocked 15-row-rough 16-row-location-off 17-row-plan-ended; do
+          for p in 01-sheet 02-tab-no-check-in 03-saving 04-checked-in 05-plan-ended 06-no-internet 07-not-found 08-refused 09-allowed \
+                   10-rough 11-location-off 12-not-asked 13-tab-gym-with-no-spot; do
             [ -s "$OUT/shots/ios-r1208-$p.png" ] || missing="$missing $p"
           done
-          if [ -n "$missing" ]; then echo "::error::R-1208 MISSING PICTURES:$missing"; bad=1; else echo "R-1208: all 17 pictures"; fi
+          if [ -n "$missing" ]; then echo "::error::R-1208 MISSING PICTURES:$missing"; bad=1; else echo "R-1208: all 13 pictures"; fi
           exit $bad
 
       # R-1140 (found-member-gets-linked, task 3.3; D-69, F348): ios-r1140-link-late.yaml (the gym does not answer the link, and a

@@ -854,3 +854,20 @@ export async function nearForReminder(): Promise<boolean> {
   await readWho();
   return nearIsFor(now());
 }
+
+/**
+ * Test builds only: "Measure now" on the page qa-plan (design D10, the walk of task 0.3). One look at the phone's place,
+ * the same as in a workout, for the test line of noteQaNear. It makes no visit and keeps nothing. Never throws.
+ */
+export async function measureNearQa(): Promise<void> {
+  if (!isQaPlanBuild()) return;
+  try {
+    await ready();
+    qaSpot();
+    // The line of an earlier look goes first: a phone that gives no answer now must not read "near".
+    noteQaNear(null, [], 'unsure', true);
+    await within(whereAmI(now().spots), LOOK_MS);
+  } catch (e) {
+    quietStop(e);
+  }
+}

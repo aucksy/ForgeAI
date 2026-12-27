@@ -1339,6 +1339,27 @@ describe('the switches of a test build (3.11)', () => {
     expect(near.useNearCheckIn.getState()).toMatchObject({ phone: 'rough', locationOn: true });
   });
 
+  it('"Measure now": one look for the test line; no visit, nothing kept, and an old line never stands for a new one', async () => {
+    await appStarts();
+    await link(HERE);
+    const before = JSON.stringify([...h.p.meta]);
+    await near.measureNearQa();
+    expect(await testLine()).toBe('Test build: 40 m away, error 10 m, near');
+    expect(JSON.stringify([...h.p.meta])).toBe(before);
+    expect(near.useNearCheckIn.getState()).toMatchObject({ tried: null, newest: null, line: null, offer: null });
+    expect(h.p.sends).toEqual([]);
+    // No spot any more: the line says so, and does not keep "near".
+    await link({ near: 'lost' });
+    await near.measureNearQa();
+    expect(await testLine()).toBe('Test build: no position, cannot tell');
+  });
+  it('"Measure now" does nothing in a build for members', async () => {
+    await appStarts();
+    h.p.qa = false;
+    await near.measureNearQa();
+    expect(await testLine()).toBeNull();
+  });
+
   it('a real answer that comes late does not take the typed spot away', async () => {
     let answer = (_: object): void => undefined;
     h.p.spots = new Promise<object>((done) => {

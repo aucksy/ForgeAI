@@ -12,6 +12,8 @@
  *   near=lost                                    every look ends with "cannot tell"
  *   &nearphone=no|rough|off|real                 what the phone allows is made up: nothing, a rough place, location is off;
  *                                                "Allow location" on the summary page ends it
+ *   &nearshow=1                                  the page stays open: the test line, and the button "Measure now", which looks
+ *                                                once (app/qa-plan.tsx). Without it the link goes straight back
  *   &nearday=new                                 today has no visit, no look and no waiting visit yet (kept, unlike the rest)
  *
  * The app must have a gym link and a signed-in member. Everything is in the memory only: a new start of the app ends it.
@@ -166,7 +168,7 @@ export function qaNearWaitMs(): number | null {
 
 const WORDS: Record<NearResult['answer'], string> = { near: 'near', far: 'far', unsure: 'cannot tell' };
 
-/** Notes a look for the line in the row: metres to the nearest spot, never the place. */
+/** Notes a look for the line on the page qa-plan: metres to the nearest spot, never the place. */
 export function noteQaNear(fix: NearFix | null, spots: readonly NearSpot[], result: NearResult['answer'], isQaBuild: boolean): void {
   if (!isQaBuild) return;
   const near = fix && spots.length > 0 ? Math.round(Math.min(...spots.map((s) => distanceM(fix, s)))) : NaN;
@@ -175,7 +177,7 @@ export function noteQaNear(fix: NearFix | null, spots: readonly NearSpot[], resu
   line = `Test build: ${metres ? `${metres}, ${error}` : 'no position'}, ${WORDS[result]}`;
 }
 
-/** The extra line of the row "Check-in by location"; null in any other build, and before a look. */
+/** The test line on the page qa-plan; null in any other build, and before a look. */
 export function qaNearLine(): string | null {
   return line;
 }

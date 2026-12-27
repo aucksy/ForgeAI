@@ -4130,12 +4130,12 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-1208 (checkin-by-location, task 0.2): 17 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
-# size 1.0: u1208d-01 .. 17 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
+# R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
+# size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
 # does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
 # sign-in, the spot, the answers and the phone's settings are stand-ins of the QA build. The links never ask for the
 # location, so it is allowed here. Runs alone with only=u1208d (one try).
-U1208D_PICS="01-sheet 02-could-not-find 03-saving 04-saved 05-plan-ended 06-no-internet 07-row-set-up 08-row-on 09-row-at-the-gym 10-row-not-near 11-row-not-found 12-row-off 13-row-one-time 14-row-blocked 15-row-rough 16-row-location-off 17-row-plan-ended"
+U1208D_PICS="01-sheet 02-tab-no-check-in 03-saving 04-checked-in 05-plan-ended 06-no-internet 07-not-found 08-refused 09-allowed 10-rough 11-location-off 12-not-asked 13-tab-gym-with-no-spot"
 part_u1208d() {
   local rc=0 was dpi font s missing="" QA_ONE_TRY_PART=u1208d  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4154,7 +4154,7 @@ part_u1208d() {
     adb emu geo fix 72.8777 19.0760 >/dev/null 2>&1 || log "U1208D: the emulator took no place"
     # A stand-in member is signed in: a made-up Google answer leaves no account on the phone.
     inv_open "mettleup://qa-backup?member=1"
-    for s in sheet lost far here saved ended offline off phone; do
+    for s in before sheet lost rough off saved ended offline; do
       uat_flow "u1208d_$s" u1208d-near.yaml -e STAGE="$s" || rc=1
     done
   else

@@ -1,57 +1,31 @@
-# Sub-flow (called with runFlow; not a part of its own), R-1208: opens LINK (mettleup://qa-plan?near..., test builds only)
-# from the tabs, waits (HERE = yes: 14 s, because near=here may need 12 s for the phone's place; no: 2 s), and answers our sheet with "Continue" when
-# this member has not answered it yet. It ends on the Gym tab. Android only (Back). No `env:` default here (trap 22).
+# Sub-flow (called with runFlow; not a part of its own), R-1208: opens LINK (mettleup://qa-plan?near..., test builds only) from
+# the tabs and ends on the tabs. HERE = yes: LINK has near=here and nearshow=1, so the page stays open; "Measure now" must say
+# "near", which proves that the phone gave its place and the made-up spot is set (one more try when it gave none). HERE = no: the
+# link goes straight back. Android only (Back). No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
 - openLink: "${LINK}"
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 2000
-    optional: true
+- runFlow:
+    when:
+      true: ${HERE == 'no'}
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 2000
+          optional: true
 - runFlow:
     when:
       true: ${HERE == 'yes'}
     commands:
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 12000
-          optional: true
-# in-view: the tab bar is pinned at the bottom of every tab
-- tapOn:
-    text: "^Gym$"
-    index: 0
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "near-row"
-# The phone counts a row that the bar at the bottom cuts off as whole (run 51837890171), so look for the row under it.
-- scrollUntilVisible:
-    element:
-      text: "^Message your gym.*"
-    visibilityPercentage: 100
-    timeout: 15000
-    optional: true
-# in-view: the row stands whole on the screen after the scroll above
-- runFlow:
-    when:
-      visible: "^Save your gym visits automatically[.]$"
-    commands:
+      - runFlow: sub-near-measure.yaml
       - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^Set up$"
-      # in-view: the button of the row, just seen whole
-      - tapOn: "^Set up$"
-      # in-view: the button stands at the foot of the sheet just opened
-      - extendedWaitUntil:
-          visible:
-            id: "near-continue"
-          timeout: 10000
-      # in-view: the button of the sheet, just seen
-      - tapOn:
-          id: "near-continue"
-      - extendedWaitUntil:
-          notVisible:
-            id: "near-sheet"
-          timeout: 15000
+          when:
+            notVisible: "^Test build: .*, near$"
+          commands:
+            - runFlow: sub-back-to-tabs.yaml
+            - openLink: "${LINK}"
+            - runFlow: sub-near-measure.yaml
+      # in-view: the only line of a page that does not scroll
+      - assertVisible: "^Test build: .*, near$"
+- runFlow: sub-back-to-tabs.yaml
