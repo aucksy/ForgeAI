@@ -86,7 +86,7 @@ def at_(n):
     return AT[n]
 def solved(p):
     """the free numbers of "vars" so that every goal is met (small Newton steps)"""
-    V=p["vars"]; G_=[[n,c,(float(at_(v[1:])[n][int(c)]) if isinstance(v,str) else v)] for n,c,v in p["goal"]]; ks=list(V); x=np.array([SOLVED.get(k,V[k]) for k in ks],float)
+    V=p["vars"]; G_=[[n,c,(float(at_(v[1:])[n][int(c)]) if isinstance(v,str) else v),*z] for n,c,v,*z in p["goal"]]; ks=list(V); x=np.array([SOLVED.get(k,V[k]) for k in ks],float)
     def put(x):
         r={k:v for k,v in p.items() if k not in("vars","goal")}; r["root"]=list(p.get("root",[0,0,1.]))
         for k,v in zip(ks,x):
@@ -94,7 +94,7 @@ def solved(p):
             elif "." in k: a,c=k.split("."); r[a]={**r.get(a,{}),c:v}
             else: r[k]=v
         return r
-    def miss(x): Q=points(build(put(x),True)); return np.array([Q[n][int(round(c))]-v for n,c,v in G_])
+    def miss(x): Q=points(build(put(x),True)); return np.array([Q[n][int(round(c))]-(Q[z[0]][int(round(c))] if z else 0)-v for n,c,v,*z in G_])   # a 4th entry = measured from that point (a lying body comes to rest only later)
     h=np.array([.01 if k.startswith("root.") else .5 for k in ks])
     for it in range(12):
         e=miss(x)

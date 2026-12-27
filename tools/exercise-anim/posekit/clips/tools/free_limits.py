@@ -75,16 +75,16 @@ LIMITS.update({
  "decline_oblique_crunch":dict(fixed=F2,at=dict(mid={"bend":(70,100)}),time={"mid>a":(.8,2.2),"a>mid":(.8,2.5)},head=45,wrist=60,touch=("pad","knee roller","foot roller")),
  "decline_leg_raise":dict(fixed=S_,at=dict(start={"hip":(-2,25),"bend":(1,14)},end={"hip":(78,98),"bend":(1,14)}),time={"start>end":(.9,2.2),"end>start":(1.5,3.5)},head=35,wrist=95,touch=("pad",)),
 })
-# fire_hydrant thigh.L: first written with the wrong sign (+ = the knee is LOWER than the hip); the app says hip height, without turning the body most people come to 15-25 degrees under it.
+# fire_hydrant thigh.L (+ = the knee is LOWER than the hip): the app says hip height, but the expert card (new2.md: Zion, Mobility Doc, Healthline) warns that more height comes from turning the pelvis: thigh 50-60 degrees out from hanging down = 30-40 under level.
 # ---- 28 Dec 02:25, group B (hips on the floor). Written before any measurement of these clips, from the app's steps (knee bent all the time, hip height, no turning of the body).
 LIMITS.update({
- "fire_hydrant":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"lean":(78,100),"knee_z.L":(-.005,.012)},end={"thigh.L":(0,30),"bend.L":(75,105)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
+ "fire_hydrant":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"lean":(78,100),"knee_z.L":(-.005,.012)},end={"thigh.L":(28,42),"bend.L":(75,105)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
  "donkey_kick":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"hip":(78,102)},end={"hip.L":(-14,4),"bend.L":(80,100),"thigh.L":(-12,4)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
  "clamshell":dict(fixed=("foot.L","foot.R","knee.L"),at=dict(start={"hip":(35,60),"bend":(78,102)},end={"bend.R":(75,102)}),all={"hand_z.L":(-.005,.012)},time={"start>end":(.7,2),"end>start":(1,2.5)},head=45,wrist=95),
  "dumbbell_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,20)},end={"bend":(80,100)}),all={"hip":(-8,28)},time={"start>end":(.8,1.8),"end>start":(1.5,3)},head=40,wrist=40,touch=("pad","bell head 2")),
 })
-LIMITS.update({   # the big ball, written before measuring
- "swiss_ball_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,16),"hip":(-8,10)},end={"bend":(85,115),"hip":(-10,35)}),all={"back_z":(-.005,.012),"seat_z":(.05,.6)},time={"start>end":(.8,2),"end>start":(1.3,3)},head=45,wrist=95,touch=("ball",)),
+LIMITS.update({   # the big ball, written before measuring; head of swiss_ball_leg_curl 45 -> 62 after the first look: the head lies on the floor while the trunk stands up to 45 degrees over it (card: hips up, trunk 40-45), so the neck bends by that angle
+ "swiss_ball_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,16),"hip":(-8,10)},end={"bend":(85,115),"hip":(-10,35)}),all={"back_z":(-.005,.012),"seat_z":(.05,.6)},time={"start>end":(.8,2),"end>start":(1.3,3)},head=62,wrist=95,touch=("ball",)),
  "stability_ball_crunch":dict(fixed=("foot.L","foot.R"),at=dict(start={"bend":(75,105)},end={"bend":(75,105)}),all={"thigh":(-12,25)},time={"start>end":(.8,2),"end>start":(1.2,3)},head=45,wrist=60,touch=("ball",)),
 })
 
@@ -92,6 +92,7 @@ LIMITS.update({   # the big ball, written before measuring
 EFFORT={"archer_push_up":dict(mid=0,a=1,b=1),"bird_dog":dict(mid=.4,a=1,b=1),"dead_bug":dict(mid=.4,a=1,b=1),"weighted_russian_twist":dict(mid=.5,a=1,b=1),"russian_twist":dict(mid=.5,a=1,b=1),
  "farmers_walk":dict(start=1,other=1,end=1),"walking_lunge":{"start":0,"low L":1,"mid":0,"low R":1,"end":0},"jumping_lunge":dict(a=1,b=1),"jump_squat":dict(low=1,air=.2),"lateral_lunge":dict(start=0,step=.4,end=1),
  "pistol_squat":dict(start=[0,0],end=[1,0]),"single_leg_romanian_deadlift":dict(start=[0,0],end=[1,0]),"single_leg_calf_raise":dict(start=[0,0],end=[1,0]),   # [left, right]: only the leg that works gets the strong colour
+ "flutter_kicks":dict(a=1,b=1),"bicycle_crunch":dict(a=1,b=1),"heel_touch":dict(a=1,b=1),"cross_body_crunch":dict(mid=0,a=1,b=1),"decline_oblique_crunch":dict(mid=0,a=1,b=1),
  "machine_chest_press":dict(p0=0,p4=1),"machine_shoulder_press":dict(p0=0,p4=1)}
 def effort_of(key,C):
     """a clip of two places: start 0, end 1. Every other place needs its own number here or in the clip, so that none is forgotten"""
