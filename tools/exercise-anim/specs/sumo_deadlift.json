@@ -108,7 +108,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "sumo",
+  "move": "sumo_pull",
   "floor": true
  },
  "defaults": {

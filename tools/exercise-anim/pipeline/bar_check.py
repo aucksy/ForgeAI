@@ -118,7 +118,7 @@ for f in range(n):
     if ROPE:   # its shape changes from frame to frame
         bar = clip.rope_seen()
     if EZ:   # it turns with the forearms
-        bar = clip.ez_now
+        bar = {**clip.ez_now, "lie": [M[1][1], M[2][1]]}   # as it STANDS on this frame: ez_now keeps the last posed one (27 Dec 2026: a false 35 degrees at the top)
     if first is None:
         first = P; root = W("root"); sh = (W("upperarm01.L") + W("upperarm01.R")) / 2; near = lambda q, d: np.linalg.norm(P[:, 1:] - np.array(q)[1:], axis=1) < d
         part["hips"] = part["trunk"] & near(root, .11) & (np.abs(P[:, 0]) < .14); part["back"] = part["trunk"] & near(sh, .24)

@@ -203,7 +203,7 @@ def carry_checks(rows, start, end):
 # ---- squats that hold the weight in FRONT (26 Dec 2026): it is a fixed point of the trunk, like the bar on the back. Limits from coaching knowledge, set before measuring:
 # trunk = weight against the chest or shoulders (m); foot = weight against the middle of the foot (m, - = in front): a front bar stands over it, a dumbbell at the chest hangs in
 # front of it because half the dumbbell and the chest lie between; hip = hip joint under the knee joint at the bottom (m); lean = trunk at the bottom (deg), more upright than with the bar on the back
-SQUATS = {"goblet": dict(trunk=(-.006, .004), foot=(-.20, -.04), wrist=65, hip=(.01, .07), lean=(12, 34)), "front": dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(.01, .07), lean=(12, 36))}
+SQUATS = {"goblet": dict(trunk=(-.006, .004), foot=(-.20, -.04), wrist=65, hip=(.01, .07), lean=(12, 34)), "front_squat": dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(.01, .07), lean=(12, 36))}
 
 
 # the same with the bar on the BACK (26 Dec 2026), held as in the approved back squat; back = True. press = arm against the trunk (m): the arms are those of the back squat, which itself measures -.0166 (see the bar lunges)
@@ -485,9 +485,9 @@ CALVES = {"calf_free": dict(kg=0), "calf_wall": dict(kg=0, wall=True), "calf_db"
 # floor = True: flat on the floor, no block (the app's step for the barbell calf raise; set 26 Dec 2026 before measuring): the soles lie on the floor at the start, the heels only rise from there, 7 to 9 cm; the weight stands over the ball of the foot
 FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]), [3., 3., .1])   # the floor as a flat box, its top at 0
 FREE["calf_free"] = FREE["calf_wall"] = "hang"; WRISTS["calf_bar"] = 42
-# deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo": lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
+# deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo_pull" (not "sumo": that is the squat, 27 Dec 2026): lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
 # knee may be off the toe line while bent (deg), inside = the grip at least so far inside the knee joint at the bottom (m), foot = bar against the middle of the turned foot (m), hips = hip joint under the knee joint at the bottom (m, - = over it), rise as in the deadlift
-LIFTS = {"sumo": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
+LIFTS = {"sumo_pull": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
          # rack pull: the bar starts on two supports just under the knees (knee = bar against the knee joint, m), trunk leans less than from the floor, knees a little bent (deg), the hips over the knees; the shaft rests on the supports at the start and is never in them
          "rack": dict(lean=(38, 58), hips=(-.50, -.15), knee=(-.14, -.02), bend=(12, 56), rise=.3, rest=True)}   # bend was 45 and rise .5 (as the deadlift) before measuring; why they changed: hinge/CARDS.md
 # arms that work from a bent-over trunk (26 Dec 2026): rear delt flies, kickbacks, the row with the chest on a bench. All limits set before measuring.
