@@ -80,12 +80,14 @@ midnight_wait_secs() {  # $1 = "HH MM SS" of the phone; prints the seconds to wa
   local h m s left
   read -r h m s <<< "$1"
   case "$h$m$s" in ""|*[!0-9]*) echo 0; return 0 ;; esac
+  [ -n "$m" ] || { echo "the phone's clock gave only '$1', so there is no wait for the new day" >&2; echo 0; return 0; }
   left=$(( 86400 - (10#$h * 3600 + 10#$m * 60 + 10#${s:-0}) ))
   if [ "$left" -lt 600 ]; then echo $(( left + 20 )); else echo 0; fi
 }
 qa_midnight_wait() {
   local w
-  w=$(midnight_wait_secs "$(adb shell date '+%H %M %S' 2>/dev/null | tr -d '\r')")
+  # TF-513 (run 52110924921): the quotes must reach the phone. Without them it answered only the hour ("18").
+  w=$(midnight_wait_secs "$(adb shell "date '+%H %M %S'" 2>/dev/null | tr -d '\r')")
   [ "$w" = 0 ] || { log "the phone's day ends in less than 10 minutes: the next part waits $w s for the new day (R-1281)"; sleep "$w"; }
 }
 oldpart_begin() {  # $1 = part name

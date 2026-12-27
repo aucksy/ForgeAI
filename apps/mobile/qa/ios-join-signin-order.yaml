@@ -143,11 +143,18 @@ appId: com.mettleup.app
           file: ios-sub-open-prompt.yaml
           env:
             WAIT: "^lb, miles$"
-      # in-view: the one card of the page
-      - assertVisible:
-          text: "^lb, miles$"
-          selected: true
       - takeScreenshot: ios-r1298-06-pounds
+      # The iPhone does not tell the test which choice is on. The list of settings names only the chosen one: "Units, lb, miles".
+      - openLink: "mettleup://settings"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Settings$"
+      - scrollUntilVisible:
+          element: "^Units, lb, miles.*"
+          centerElement: true
+          timeout: 40000
+      - takeScreenshot: ios-r1298-07-pounds-settings
 - runFlow:
     when:
       true: ${STEP == 'fail'}
