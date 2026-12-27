@@ -333,7 +333,7 @@ describe('R-586: what is sent', () => {
     expect(page).toMatch(/onPress=\{\(\) => void takeBack\(open\)\} testID="gym-talk-screen-take-back"/);
     expect(page).toMatch(/onTakeBack \? <GhostButton [^\n]*testID="ask-question-take-back"/);
     const ghost = read('components', 'ui', 'GhostButton.tsx');
-    expect(ghost).toContain('disabled={disabled || loading}');
+    expect(ghost).toContain('disabled={Boolean(disabled || loading)}');
     expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
     expect(ghost).toMatch(/\{loading \? <ActivityIndicator /);
     expect(page).toMatch(/if \(r\.look\) onLook\(\);/);
