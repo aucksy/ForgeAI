@@ -19,9 +19,9 @@ on:
         type: boolean
         default: true
       mode:
-        description: 'lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
+        description: 'pose = pose tests without Blender, the list is in "change" (posekit/pose_cloud.py), nothing published; lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
         type: choice
-        options: [clip, stills, lever]
+        options: [clip, stills, lever, pose]
         default: clip
       change:
         description: 'Numbers that change the recipe for this run only, as JSON: {"poses.end.lever.deg": 23, "camera.yaw": 135}'
@@ -38,7 +38,42 @@ env:
   MPFB_SHA256: 'c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad'
 
 jobs:
+  # Pose tests in plain numbers, side by side, before a picture is drawn (27 Dec 2026). No Blender, nothing published.
+  pose_plan:
+    if: ${{ inputs.mode == 'pose' }}
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.m.outputs.parts }}
+    steps:
+      - id: m
+        env:
+          JOBS: ${{ inputs.change }}
+        run: python3 -c "import os,json,math; n=min(20,math.ceil(len(json.loads(os.environ['JOBS']))/4)); print('parts='+json.dumps([[i,n] for i in range(n)]))" >> "$GITHUB_OUTPUT"
+
+  pose:
+    needs: pose_plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJson(needs.pose_plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy opencv-python-headless pillow
+      - env:
+          JOBS: ${{ inputs.change }}
+        run: python3 tools/exercise-anim/posekit/pose_cloud.py ${{ matrix.part[0] }} ${{ matrix.part[1] }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: pose-${{ matrix.part[0] }}
+          path: tools/exercise-anim/out/pose
+          retention-days: 7
+
   plan:
+    if: ${{ inputs.mode != 'pose' }}
     runs-on: ubuntu-latest
     outputs:
       keys: ${{ steps.m.outputs.keys }}
@@ -50,6 +85,7 @@ jobs:
   # The CC0 MakeHuman files, fetched ONCE per run (the MakeHuman server is slow: ~40 KB/s) and shared with every
   # render job through the cache. setup_assets.py reads only the ~18 MB it needs out of the 360 MB packs.
   assets:
+    if: ${{ inputs.mode != 'pose' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

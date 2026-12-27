@@ -1,0 +1,555 @@
+{
+ "exercise": "barbell_back_squat",
+ "conventions": "metres, degrees. x = athlete's left, the athlete faces -y, z up, floor z 0. Left side given, right side mirrored. rot = XYZ euler on the root; bones = local XYZ euler on top of rest; pole of the arm is in the torso frame; foot = ankle joint; knee = a point the knee bends toward; gx = hand centre from the middle; bar = bar centre. Same meaning as tools/pk.py pose().",
+ "hand": "approved T-bar hand (handfit.json), bar radius 0.016",
+ "poses": {
+  "start": {
+   "loc": [
+    0.0,
+    -0.0022,
+    0.9821
+   ],
+   "rot": [
+    11.0,
+    0,
+    0
+   ],
+   "foot": [
+    0.2,
+    0.0,
+    0.074
+   ],
+   "frot": [
+    0,
+    0,
+    22
+   ],
+   "knee": [
+    0.7279,
+    -0.8458,
+    0.983
+   ],
+   "gx": 0.38,
+   "bones": {
+    "spine03": [
+     -2,
+     0,
+     0
+    ],
+    "spine02": [
+     -3,
+     0,
+     0
+    ],
+    "neck01": [
+     2,
+     0,
+     0
+    ],
+    "head": [
+     2,
+     0,
+     0
+    ],
+    "clavicle.L": [
+     -18,
+     0,
+     0
+    ]
+   },
+   "bar": [
+    0.0,
+    -0.0704,
+    1.5329
+   ],
+   "pole": [
+    0.45,
+    -0.1,
+    -0.9
+   ],
+   "tilt": 0,
+   "knee_pole_deg": 50
+  },
+  "end": {
+   "loc": [
+    0.0,
+    0.2432,
+    0.447
+   ],
+   "rot": [
+    38.35,
+    0,
+    0
+   ],
+   "foot": [
+    0.2,
+    0.0,
+    0.074
+   ],
+   "frot": [
+    0,
+    0,
+    22
+   ],
+   "knee": [
+    0.5052,
+    -0.7261,
+    0.4114
+   ],
+   "gx": 0.38,
+   "bones": {
+    "spine03": [
+     -2,
+     0,
+     0
+    ],
+    "spine02": [
+     -3,
+     0,
+     0
+    ],
+    "neck01": [
+     -10,
+     0,
+     0
+    ],
+    "head": [
+     -6,
+     0,
+     0
+    ],
+    "clavicle.L": [
+     -18,
+     0,
+     0
+    ]
+   },
+   "bar": [
+    0.0,
+    -0.0704,
+    0.894
+   ],
+   "pole": [
+    0.45,
+    -0.1,
+    -0.9
+   ],
+   "tilt": 0,
+   "knee_pole_deg": 34
+  }
+ },
+ "movement": {
+  "t": "0 standing, 1 bottom",
+  "p": "1-(1-t)^2",
+  "root_z": "0.9821 + (-0.5459)*t",
+  "lean": "11 + (27.35)*p",
+  "knee_pole_deg": "38.0 + (-14.86)*p, from -y toward +x, knee point = left hip joint + (sin,-cos,0)",
+  "neck_and_head": "linear in p",
+  "root_y": "foot_middle_y - (Rx(lean) c).y : this alone keeps the bar path straight",
+  "bar": "root + Rx(lean) c",
+  "spine_clavicle_arm": "never change"
+ },
+ "bar_in_root_frame_c": [
+  0.0,
+  0.0382,
+  0.5536
+ ],
+ "foot_middle_y": -0.0704,
+ "barbell": {
+  "shaft_radius": 0.016,
+  "shaft_length": 1.31,
+  "plate_radius": 0.225,
+  "plate_x": [
+   0.69,
+   0.735
+  ],
+  "sleeve_radius": 0.025,
+  "sleeve_x": [
+   0.685,
+   1.105
+  ],
+  "collar": "radius 0.04, x 0.655 to 0.685"
+ },
+ "rack": null,
+ "camera": {
+  "yaw": 122,
+  "pitch": 12,
+  "centre": [
+   0,
+   -0.05,
+   0.85
+  ],
+  "span": 2.0,
+  "why": "front side: both thighs (main muscle) are open in both poses and the near plate stays off thigh, hip and near hand; from 60 on the near plate hides the near hand; from the side (90) it hides the shoulder and trunk; glutes show only at the hip side"
+ },
+ "contacts_mm": {
+  "start": {
+   "hand_centre_off": 0.17,
+   "fingers_to_bar": -1.2,
+   "bar_to_back": -2.9,
+   "bar_to_neck": 37.1,
+   "bar_to_upper_arm": 4.6,
+   "bar_to_foot_middle": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "hip_below_knee": -465.0,
+   "plate_to_body": 245.5,
+   "sleeve_side_to_arm": 210.0,
+   "buttocks_above_floor": 880,
+   "forearm_to_trunk": 111
+  },
+  "end": {
+   "hand_centre_off": 0.17,
+   "fingers_to_bar": -1.2,
+   "bar_to_back": -1.6,
+   "bar_to_neck": 36.0,
+   "bar_to_upper_arm": 4.5,
+   "bar_to_foot_middle": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "hip_below_knee": 30.0,
+   "plate_to_body": 245.5,
+   "sleeve_side_to_arm": 210.0,
+   "buttocks_above_floor": 303,
+   "forearm_to_trunk": 111
+  }
+ },
+ "angles": {
+  "start": {
+   "hand_mm": 0.17,
+   "axis_off": 0.0,
+   "elbow": 132.0,
+   "wrist": 38.8,
+   "from_side": 16.2,
+   "fore_off_vertical": 30.1,
+   "knee": 10.7,
+   "twist": -17,
+   "S": [
+    0.199,
+    -0.095,
+    1.454
+   ],
+   "E": [
+    0.274,
+    -0.044,
+    1.197
+   ],
+   "hip": [
+    0.112,
+    -0.058,
+    0.983
+   ],
+   "kneeP": [
+    0.184,
+    -0.062,
+    0.518
+   ],
+   "ankle_mm": 0.0,
+   "trunk_lean": 8.5,
+   "shin_lean": 8.2,
+   "thigh_below_level": -81.2,
+   "knee_direction": -14.5,
+   "knee_past_toes_mm": -141
+  },
+  "end": {
+   "hand_mm": 0.17,
+   "axis_off": 0.0,
+   "elbow": 132.0,
+   "wrist": 38.9,
+   "from_side": 16.2,
+   "fore_off_vertical": 37.8,
+   "knee": 128.6,
+   "twist": -17,
+   "S": [
+    0.199,
+    -0.056,
+    0.813
+   ],
+   "E": [
+    0.274,
+    0.108,
+    0.608
+   ],
+   "hip": [
+    0.112,
+    0.193,
+    0.411
+   ],
+   "kneeP": [
+    0.296,
+    -0.239,
+    0.441
+   ],
+   "ankle_mm": 0.0,
+   "trunk_lean": 35.8,
+   "shin_lean": 35.1,
+   "thigh_below_level": 3.7,
+   "knee_direction": 21.9,
+   "knee_past_toes_mm": 36
+  }
+ },
+ "nine_frames": [
+  {
+   "t": 0.0,
+   "loc": [
+    0.0,
+    -0.0022,
+    0.9821
+   ],
+   "rot_x": 11.0,
+   "knee": [
+    0.7279,
+    -0.8458,
+    0.983
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.5329
+   ],
+   "hand": 0.17,
+   "back": -2.9,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 10.7,
+   "shin": 8.2,
+   "knee_dir": -14.5,
+   "plate": 245.5,
+   "trunk": 8.5
+  },
+  {
+   "t": 0.125,
+   "loc": [
+    0.0,
+    0.0588,
+    0.9139
+   ],
+   "rot_x": 17.41,
+   "knee": [
+    0.6789,
+    -0.8205,
+    0.9086
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.4536
+   ],
+   "hand": 0.17,
+   "back": -2.6,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 48.1,
+   "shin": 21.6,
+   "knee_dir": 22.1,
+   "plate": 245.5,
+   "trunk": 14.9
+  },
+  {
+   "t": 0.25,
+   "loc": [
+    0.0,
+    0.1105,
+    0.8456
+   ],
+   "rot_x": 22.97,
+   "knee": [
+    0.6347,
+    -0.7967,
+    0.835
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.3703
+   ],
+   "hand": 0.17,
+   "back": -2.3,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 66.7,
+   "shin": 27.4,
+   "knee_dir": 24.9,
+   "plate": 245.5,
+   "trunk": 20.4
+  },
+  {
+   "t": 0.375,
+   "loc": [
+    0.0,
+    0.1529,
+    0.7774
+   ],
+   "rot_x": 27.67,
+   "knee": [
+    0.5962,
+    -0.7757,
+    0.7623
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.2854
+   ],
+   "hand": 0.17,
+   "back": -2.1,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 80.6,
+   "shin": 30.9,
+   "knee_dir": 24.9,
+   "plate": 245.5,
+   "trunk": 25.1
+  },
+  {
+   "t": 0.5,
+   "loc": [
+    0.0,
+    0.1865,
+    0.7091
+   ],
+   "rot_x": 31.52,
+   "knee": [
+    0.564,
+    -0.7581,
+    0.6905
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.2011
+   ],
+   "hand": 0.17,
+   "back": -1.8,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 92.3,
+   "shin": 33.1,
+   "knee_dir": 24.4,
+   "plate": 245.5,
+   "trunk": 29.0
+  },
+  {
+   "t": 0.625,
+   "loc": [
+    0.0,
+    0.2118,
+    0.6409
+   ],
+   "rot_x": 34.51,
+   "knee": [
+    0.5385,
+    -0.7442,
+    0.6196
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.1187
+   ],
+   "hand": 0.17,
+   "back": -1.8,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 102.5,
+   "shin": 34.5,
+   "knee_dir": 23.4,
+   "plate": 245.5,
+   "trunk": 32.0
+  },
+  {
+   "t": 0.75,
+   "loc": [
+    0.0,
+    0.2294,
+    0.5727
+   ],
+   "rot_x": 36.64,
+   "knee": [
+    0.5201,
+    -0.7342,
+    0.5494
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    1.0397
+   ],
+   "hand": 0.17,
+   "back": -1.7,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 111.8,
+   "shin": 35.2,
+   "knee_dir": 22.8,
+   "plate": 245.5,
+   "trunk": 34.1
+  },
+  {
+   "t": 0.875,
+   "loc": [
+    0.0,
+    0.2398,
+    0.5044
+   ],
+   "rot_x": 37.93,
+   "knee": [
+    0.5089,
+    -0.7281,
+    0.48
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    0.9646
+   ],
+   "hand": 0.17,
+   "back": -1.5,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 120.5,
+   "shin": 35.3,
+   "knee_dir": 22.4,
+   "plate": 245.5,
+   "trunk": 35.4
+  },
+  {
+   "t": 1.0,
+   "loc": [
+    0.0,
+    0.2432,
+    0.4362
+   ],
+   "rot_x": 38.35,
+   "knee": [
+    0.5052,
+    -0.7261,
+    0.4114
+   ],
+   "bar": [
+    0.0,
+    -0.0704,
+    0.894
+   ],
+   "hand": 0.17,
+   "back": -1.6,
+   "foot_mid": 0.0,
+   "heel": -0.5,
+   "ball": -1.6,
+   "knee_bend": 128.6,
+   "shin": 35.1,
+   "knee_dir": 21.9,
+   "plate": 245.5,
+   "trunk": 35.8
+  }
+ ],
+ "cloud_note": "25 Dec 15:10: yaw, knee_pole_deg and end height set from the cloud rounds 5-7 (toe line 1.2 deg). The knee points in poses were not solved again: write_squat.py makes them from knee_pole_deg."
+}
