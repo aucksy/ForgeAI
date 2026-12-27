@@ -29,11 +29,12 @@ measure() { # build label memory seconds
   docker stop -t 60 $DB > /dev/null; copy "try-$1" "$VOL"; sync; docker start $DB > /dev/null; up
   q -c "select extensions.pg_stat_statements_reset()" > /dev/null
   docker restart supabase_rest_forgeai > /dev/null; sleep 10
-  docker update --cpus 1 --memory "$3m" --memory-swap 3000m $DB > /dev/null
+  docker update --cpus $CPUS --memory "$3m" --memory-swap 3000m $DB > /dev/null
   local d; for d in $(lsblk -dn -o MAJ:MIN,TYPE | awk '$2=="disk"{print $1}'); do echo "$d rbps=$RBPS riops=$RIOPS wbps=$RBPS wiops=$RIOPS" | sudo tee "$(cg)/io.max" > /dev/null || echo "no disk limit on $d"; done
   node scripts/try/slow_load.mjs load /tmp/gyms.json "$2" "$4" "$OPENS" 7
   facts "$2"
   q -c "select 'TOTAL $2 calls ' || sum(calls) || ' exec_ms_per_call ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' longest_ms ' || round(max(max_exec_time)::numeric) || ' blocks_per_call ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_call%' or query like '%pgrst_source%'"
+  q -c "select 'NAME $2 ' || coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') || ' calls ' || sum(calls) || ' ms ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' blocks ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_%' group by coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') order by 1"
 }
 put() { local n f; for n in "$@"; do for f in /tmp/later/${n}_*.sql; do echo "step $f"; psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null; done; done; }
 

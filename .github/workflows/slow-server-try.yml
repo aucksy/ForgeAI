@@ -39,14 +39,15 @@ jobs:
       - name: Measure
         env:
           ORDER: ${{ matrix.order }}
-          LEVELS: 340 300 270 240 210
-          RBPS: 20000000
-          RIOPS: 1000
+          LEVELS: 180 165 150 140 130 120 110 100 90
+          CPUS: '0.5'
+          RBPS: 5400000
+          RIOPS: 250
           SECS: 240
-          OPENS: 30
+          OPENS: 45
         run: |
           set -o pipefail
           bash scripts/try/slow_server.sh 2>&1 | tee /tmp/out.txt
       - name: The short answer
         if: always()
-        run: grep -E "^(RESULT|MEM|LEVEL|MEMORY|TOTAL|BAD|FN)" /tmp/out.txt || true
+        run: grep -E "^(RESULT|MEM|LEVEL|MEMORY|TOTAL|NAME|BAD|FN)" /tmp/out.txt || true
