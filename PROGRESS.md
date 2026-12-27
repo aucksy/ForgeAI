@@ -52,6 +52,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   the account copy also holds how a member counts and logs library exercises ("as typed" or two dumbbells), so a new phone
   shows the same totals, records and week; a backup file keeps its own.
   What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
+- R-1206, the member app part (openspec/changes/pause-request-told; Android and iPhone; needs 0199 live and his "Preview yes"):
+  the membership card says until which day a plan is paused, and "Take back my request" asks first and says what became of it.
+  Phone runs not done yet.
+  What's new draft: "My membership now says until which day your plan is paused. If you take back a request, the app asks you first and tells you when it is done."
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."

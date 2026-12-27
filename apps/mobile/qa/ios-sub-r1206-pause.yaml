@@ -1,0 +1,219 @@
+# iPhone twin of uat-r1206-pause.yaml (R-1206 part B: F401, F403): what a member sees of a pause request in "My
+# membership". Called at the end of ios-r1014-declined.yaml (the app stands on the Gym tab), with TGYM and SHOT. The
+# made-up desk comes from mettleup://qa-plan?mship=plan&ask=... (QA builds only; the card says that it is a test answer).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- a waiting request, and the question before it goes
+- openLink: "mettleup://qa-plan?mship=plan&ask=waiting"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
+# in-view: the Gym tab's own header, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My membership$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Pause .* \\(7 days\\)\\. Request sent\\. The desk will confirm\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Take back my request$"
+- assertNotVisible: "^Pause my plan$"
+- assertNotVisible:
+    id: plan-paused-line
+- takeScreenshot: ${SHOT}-01-waiting
+# below: the look before went down to it, so it stands in the middle or at the lower edge
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Take back my request$"
+# in-view: sub-find has just put it in the middle
+- tapOn:
+    id: "plan-request-panel-take-back"
+# in-view: the question stands over the tab
+- extendedWaitUntil:
+    visible: "^Take back your request\\?$"
+    timeout: 15000
+# in-view: the question is a small sheet; all of it is on the screen
+- assertVisible: "^The desk will not see it any more\\. You can ask again later\\.$"
+# in-view: the same sheet
+- assertVisible: "^Yes, take it back$"
+- takeScreenshot: ${SHOT}-02-question
+# in-view: the same sheet
+- tapOn: "^Keep my request$"
+- extendedWaitUntil:
+    notVisible: "^Take back your request\\?$"
+    timeout: 10000
+# NEGATIVE: "Keep my request" changes nothing
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Take back my request$"
+- assertNotVisible:
+    id: plan-request-panel-taken-back
+# below: the look before went down to it, so it stands in the middle or at the lower edge
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Take back my request$"
+# in-view: sub-find has just put it in the middle
+- tapOn:
+    id: "plan-request-panel-take-back"
+# in-view: the question stands over the tab
+- extendedWaitUntil:
+    visible: "^Take back your request\\?$"
+    timeout: 15000
+# in-view: the same sheet
+- tapOn: "^Yes, take it back$"
+# in-view: the answer takes the place of the request, where the finger was; the made-up desk takes 2 seconds
+- extendedWaitUntil:
+    visible:
+      id: plan-request-panel-taken-back
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is taken back\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Pause my plan$"
+- assertNotVisible: "^Take back my request$"
+- takeScreenshot: ${SHOT}-03-taken-back
+# ---------------------------------------------------------------- the desk says yes in the moment when she takes it back
+- openLink: "mettleup://qa-plan?mship=plan&ask=late"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
+# in-view: the Gym tab's own header, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Take back my request$"
+# below: the look before went down to it, so it stands in the middle or at the lower edge
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Take back my request$"
+# in-view: sub-find has just put it in the middle
+- tapOn:
+    id: "plan-request-panel-take-back"
+# in-view: the question stands over the tab
+- extendedWaitUntil:
+    visible: "^Take back your request\\?$"
+    timeout: 15000
+# in-view: the same sheet
+- tapOn: "^Yes, take it back$"
+# in-view: the answer takes the place of the request, where the finger was
+- extendedWaitUntil:
+    visible:
+      id: plan-request-panel-taken-back
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The desk already answered this request\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The desk approved your pause\\. Your plan now ends .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your plan is paused until .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^To change this pause, ask the front desk\\.$"
+- assertNotVisible: "^Your request is taken back\\.$"
+- assertNotVisible: "^Pause my plan$"
+- takeScreenshot: ${SHOT}-04-already-answered
+# ---------------------------------------------------------------- "Got it": the answer goes, the pause stays
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Got it$"
+# below: the look before went down to it, so it stands in the middle or at the lower edge
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Got it$"
+# in-view: sub-find has just put it in the middle
+- tapOn: "^Got it$"
+- extendedWaitUntil:
+    notVisible: "^The desk approved your pause.*"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your plan is paused until .*"
+- assertVisible:
+    id: plan-paused-line
+- assertNotVisible: "^Pause my plan$"
+- takeScreenshot: ${SHOT}-05-paused-after-got-it
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the Gym tab's own header, as the app comes back to the front
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your plan is paused until .*"
+- takeScreenshot: ${SHOT}-06-paused-home-back
+# ---------------------------------------------------------------- a pause that starts in 3 days
+- openLink: "mettleup://qa-plan?mship=plan&ask=later"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
+# in-view: the Gym tab's own header, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your plan will be paused from .* to .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^To change this pause, ask the front desk\\.$"
+- assertNotVisible: "^Your plan is paused until .*"
+- assertNotVisible: "^Pause my plan$"
+- takeScreenshot: ${SHOT}-07-starts-later
+# ---------------------------------------------------------------- the desk says no
+- openLink: "mettleup://qa-plan?mship=plan&ask=declined"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^My gym$"
+# in-view: the Gym tab's own header, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Pause .* \\(7 days\\)\\. The desk could not do this request\\. Please ask them\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Pause my plan$"
+- assertNotVisible:
+    id: plan-paused-line
+- takeScreenshot: ${SHOT}-08-declined

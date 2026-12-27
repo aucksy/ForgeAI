@@ -184,6 +184,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^No plan yet$"
+# ================================================================ R-1206 part B: the pause request
+- runFlow:
+    file: ios-sub-r1206-pause.yaml
+    env:
+      SHOT: "ios-r1014-${TAG}-07"
 # Leave the test answer off for whatever runs next on this simulator.
 - openLink: "mettleup://qa-plan?mship=off"
 - runFlow:

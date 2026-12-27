@@ -306,7 +306,6 @@ plan-request-panel-next-month  # R-874 batch 2 (4 Dec 2026, other phone screens)
 plan-request-panel-previous-month  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 plan-request-panel-send  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 plan-request-panel-send-2  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
-plan-request-panel-take-back  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 plus-buy  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 poster-scanner-button  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 poster-scanner-button-2  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it

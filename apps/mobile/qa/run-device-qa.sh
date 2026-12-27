@@ -5537,6 +5537,8 @@ part_u1014() {
     log "UAT R1014: back online after offline part: '${net_now:-no answer}' (try $net_i)"
     sleep 10
     uat_flow uatr1014n uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=noplan -e SHOT=rel-r1014-5 || rc=1
+    # R-1206 part B: the pause request, from the same made-up gym answer (pictures rel-r1014-6-*).
+    uat_flow uatr1206 uat-r1206-pause.yaml -e TGYM="$TGYM" -e SHOT=rel-r1014-6 || rc=1
     inv_open "'mettleup://qa-plan?mship=off&find=off'"
   else
     rc=1
