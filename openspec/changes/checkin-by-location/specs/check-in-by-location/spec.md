@@ -7,35 +7,39 @@ The app SHALL ask for location only when the member's own gym has a spot that is
 
 #### Scenario: the first workout after the gym set its spot
 - **WHEN** a linked member starts a workout and was never asked for this gym, also right after joining or verifying, and at most 12 hours after the owner's save
-- **THEN** the workout opens and its clock runs; 2 seconds later the sheet comes; "Continue" opens the phone's own question; on an iPhone the sheet has only "Continue", no × and no close by a tap beside it
+- **THEN** the workout opens and its clock runs; 2 seconds later the small sheet comes; on both phones it has only "Continue", no ×, and the back key and a tap beside it do nothing; "Continue" opens the phone's own question; after yes or no the member is in the running workout
 
 #### Scenario: the app asks the gym for its spot
 - **WHEN** a member opens the app 5 times and starts 2 workouts within 12 hours
 - **THEN** the app asks the gym for its spot one time, also when the gym has none; after 12 hours it asks one more time; after a join, a switch of gym, or the first time that the gym knows this member it asks at once; after a failed read, or when the phone's clock was set back, the next app start or workout start asks again
 
-#### Scenario: not now, or no
-- **WHEN** the member taps "Not now" or closes the sheet on Android, or says no to the phone's question
-- **THEN** the workout goes on, the sheet never comes by itself again, and the row in the Gym tab stays with its next step
+#### Scenario: the member says no
+- **WHEN** the member says no to the phone's question
+- **THEN** the workout goes on, the sheet never comes by itself again, and a saved workout offers the QR scan and "Allow location"
+
+#### Scenario: another pop-up is open
+- **WHEN** another sheet, a question of the app or a question of the phone is open 2 seconds after the start of the workout
+- **THEN** the location sheet does not come in this workout; it comes at the next workout start; it never lies over or under another pop-up
 
 #### Scenario: allowed for one time only
 - **WHEN** the member chose "Only this time" (Android) or "Allow once" (iPhone), and that time is over
-- **THEN** the row says "Your phone allowed this one time only." with "Set up", which asks the phone again; the sheet comes one more time by itself at the next workout start, and after that never
+- **THEN** the sheet comes one more time by itself at the next workout start, and after that never; then the summary page has the offer with "Allow location"
 
 #### Scenario: nobody to ask
 - **WHEN** the member has no gym, is signed out, is not verified, waits for the gym's yes, has left the gym, is a pass member, is under 18, looks at sample data, or the gym has no spot that is on, is paused, or has more than one branch
-- **THEN** there is no sheet, no row, no question and no look, and the server gives no spot and takes no visit
+- **THEN** there is no sheet, no question, no look and no offer, the Gym tab has "Check in" as today, and the server gives no spot and takes no visit
 
 #### Scenario: another person signs in on this phone
 - **WHEN** a second person signs in on a phone whose gym link belongs to the first one
-- **THEN** there is no sheet, no row, no look and no visit for either of them, until the first person signs in again or the second one joins a gym
+- **THEN** there is no sheet, no look and no visit for either of them, and the Gym tab has "Check in" as today, until the first person signs in again or the second one joins a gym
 
 #### Scenario: still works: a workout starts at once
 - **WHEN** a member starts an empty workout, a routine, a repeat or a quick workout
 - **THEN** it starts as fast as before, with or without internet, whatever the answer about location is
 
 #### Scenario: still works: every sheet opens and closes as before
-- **WHEN** another sheet, a question of the phone or the keyboard is open after the start of a workout
-- **THEN** the location sheet waits up to 60 seconds for it to close, else until the next workout start; the other sheet is never covered or closed
+- **WHEN** the keyboard is open, or the member picks an exercise on another page, after the start of a workout
+- **THEN** the location sheet waits up to 60 seconds until the workout page is free, else until the next workout start; every other sheet opens and closes as before
 
 ### Requirement: A saved workout at the gym counts as a visit
 The app SHALL look at most two times for each started workout, only while it is in front, and SHALL send the visit only after the member saved that workout, at most one for each India day.
@@ -58,11 +62,11 @@ The app SHALL look at most two times for each started workout, only while it is 
 
 #### Scenario: a second workout on the same day
 - **WHEN** the visit of the day is there already
-- **THEN** there is still one visit; after a visit by location the app does not look again on that day; after a QR scan on this phone there is no look and no line; after a desk check-in the line on the summary page goes away in place
+- **THEN** there is still one visit; after a visit by location the app does not look again on that day; after a QR scan on this phone there is no look, no line and no offer; after a desk check-in the line on the summary page goes away in place
 
 #### Scenario: at home
 - **WHEN** the member starts a workout 3 km from the gym
-- **THEN** no visit is saved, nothing shows during the workout, the gym sees nothing, and the Gym tab says that the phone was not near, with "Scan QR"
+- **THEN** no visit is saved, nothing shows during the workout or after it, and the gym sees nothing
 
 #### Scenario: the app goes behind another app during a look
 - **WHEN** the member leaves the app before the look has finished
@@ -90,7 +94,7 @@ The app SHALL look at most two times for each started workout, only while it is 
 
 #### Scenario: plan ended
 - **WHEN** no plan covers the day
-- **THEN** the visit is saved, as with the QR, and the member reads once, on the summary page or, when the visit is sent later, in the row of the Gym tab: "Your visit is saved. Your gym membership is not active today. Please see the desk."
+- **THEN** the visit is saved, as with the QR, and the member reads on the summary page: "Your visit is saved. Your gym membership is not active today. Please see the desk."; a visit that is sent later says nothing, because the membership card in the Gym tab says that the plan has ended
 
 #### Scenario: two people on one number
 - **WHEN** a father and a son share one number on the gym's list
@@ -98,7 +102,7 @@ The app SHALL look at most two times for each started workout, only while it is 
 
 #### Scenario: an offer that counts only the desk
 - **WHEN** the member is in a running workout offer that counts only desk check-ins
-- **THEN** the row and the summary page say "For your workout offer, check in at the desk."; in every other case nobody reads it
+- **THEN** the summary page says "For your workout offer, check in at the desk." under the line of the visit; in every other case nobody reads it
 
 #### Scenario: still works: saving a workout
 - **WHEN** a member saves any workout, with or without internet, with location on, off or refused
@@ -118,38 +122,65 @@ The app SHALL look at most two times for each started workout, only while it is 
 
 #### Scenario: the server says no
 - **WHEN** the server refuses the visit
-- **THEN** the app does what the table D9 in design.md says for that answer, and shows no error
+- **THEN** the app does what the table D9 in design.md says for that answer, and shows no error; when the gym does not take visits by location any more, "Check in" is back in the Gym tab and the summary page offers the QR scan
 
 #### Scenario: still works: the new record line
-- **WHEN** a member breaks a record while the "could not find" line shows or waits
-- **THEN** the record shows at once and in full, and the other line comes after it
+- **WHEN** a member breaks a record in a workout at the gym or not
+- **THEN** the record shows at once and in full, as before; nothing about location shows during the workout
 
 #### Scenario: still works: the gym reminders
 - **WHEN** a visit by location is saved
 - **THEN** the "we have not seen you" reminder counts from that visit, as after a QR scan
 
+### Requirement: No check-in option in the Gym tab
+The Gym tab SHALL show no way to check in while the member's own gym checks this member in by location, and SHALL show "Check in" as today to everybody else.
+
+#### Scenario: a gym with check-in by location
+- **WHEN** a linked, verified member, 18 or over, opens the Gym tab, and the phone holds the gym's spot
+- **THEN** the tab has no "Check in", no switch and no words about location, also when the member said no, and also with no internet; the other parts of the tab stand as before, with no empty place
+
+#### Scenario: the row never comes and goes
+- **WHEN** the member opens the Gym tab directly after the start of the app
+- **THEN** the tab shows its parts only when the phone has read the kept spot (4 seconds at most), so "Check in" does not show for a moment and then go
+
+#### Scenario: still works: "Check in" opens the scanner
+- **WHEN** a member of a gym without check-in by location, a pass member, a member under 18 or one who is not verified taps "Check in" in the Gym tab
+- **THEN** the scanner opens as before
+
 ### Requirement: The QR poster is the backup
-When the app cannot tell where the phone is, it SHALL say so at most once a day and offer the poster.
+After a saved workout the summary page SHALL offer the QR scan when the app was not able to tell if the member was at the gym, at most once a day.
 
 #### Scenario: cannot tell
-- **WHEN** both looks are done, none said "near", and at least one could not tell (no location in 12 seconds, or too unsure)
-- **THEN** the app shows "We could not find your location. At the gym? Scan the QR to check in." with "Scan QR", which opens the scanner; not a second time on that day
+- **WHEN** the member saves a workout, no look said "near", and a look could not tell, or no look was finished
+- **THEN** the summary page says "We could not find your location. At the gym? Scan the QR to check in." with "Scan QR", which opens the scanner; not at a second workout of that day
+
+#### Scenario: the member said no
+- **WHEN** the member saves a workout and the phone does not let the app see the location
+- **THEN** the summary page says "At the gym? Scan the QR to check in. Or allow location, and your visits count by themselves." with "Scan QR" and "Allow location"; not at a second workout of that day
+
+#### Scenario: allow location from the summary page
+- **WHEN** the member taps "Allow location"
+- **THEN** the phone asks; when the phone does not ask any more, its settings page of the app opens; after a yes the words change in place to "Location is on. Your next gym visit counts by itself.", and the next workout looks
+
+#### Scenario: not asked yet
+- **WHEN** the sheet has not come yet, because another pop-up was open, and the member saves the workout
+- **THEN** the summary page says "At the gym? Scan the QR to check in." with "Scan QR" only
+
+#### Scenario: after the scan
+- **WHEN** the member scans the poster from the summary page and comes back
+- **THEN** the offer is gone, and the gym has one visit, with the tag "App"
 
 #### Scenario: a pretended location
 - **WHEN** an Android phone says that the location is pretended
-- **THEN** it does not count and the member gets the same line, with no blame
+- **THEN** it does not count and the member gets the words of "cannot tell", with no blame
 
 #### Scenario: only a rough location
 - **WHEN** the phone gives the app only a rough location
-- **THEN** the app does not look and shows nothing in the workout; only the row in the Gym tab says it, with "Open settings"
+- **THEN** the app does not look; the summary page says "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in." with "Scan QR" and "Open settings"
 
 #### Scenario: the member changed the phone's settings
 - **WHEN** location was allowed for some days and is now blocked, or off on the whole phone
-- **THEN** the next start shows no sheet and no box of the phone, and the Gym tab says it with its next step; back in the app, the row shows the fresh answer
-
-#### Scenario: still works: "Check in" opens the scanner
-- **WHEN** the member taps "Check in" in the Gym tab
-- **THEN** the scanner opens as before
+- **THEN** the next start shows no sheet and no box of the phone, and the summary page has the offer that fits; when the member allows it again in the settings, the next workout looks
 
 ### Requirement: The member's position stays on the phone
 The app SHALL NOT send or keep the member's position, and SHALL look only while it is in front.
@@ -166,9 +197,9 @@ The app SHALL NOT send or keep the member's position, and SHALL look only while 
 - **WHEN** the app is closed or behind another app
 - **THEN** it does not look, and the store file of the app has no background location permission
 
-#### Scenario: switched off by the member
-- **WHEN** the member turns the row off
-- **THEN** the app does not look and does not ask, until the member turns it on
+#### Scenario: stopped by the member
+- **WHEN** the member takes the permission away in the phone's settings
+- **THEN** the app does not look, and no workout, record or other part of the app changes
 
 #### Scenario: still works: nothing of the old gym stays
 - **WHEN** the member leaves the gym, joins another gym, is let go by the gym, deletes the account or erases the phone's data
