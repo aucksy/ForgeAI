@@ -73,12 +73,32 @@
       "evidence": "test/crm/assistant/keptWords.test.ts; e2e/kept-words.spec.mjs; deploy/panel/assist.test.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "All build lines of openspec/changes/kept-words/tasks.md; green in the small try-out 52135029436 (27 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Plan and code: a fresh reader, 27 Dec 2026, 11 finds, 10 repaired, 1 accepted (review.md); the repairs themselves have tests and no second reader. Pictures: 12 read on phone and computer (skills impeccable and ui-ux-pro-max)",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant: message card",
+          "what": "One language is changed by hand, the other one goes out with the old words, and nothing says so",
+          "status": "fixed",
+          "fix": "One line under the language buttons says which words are still the old ones"
+        },
+        {
+          "screen": "Member page: pass member",
+          "what": "The line could name another sum than the tile \"Dues\"",
+          "status": "fixed",
+          "fix": "The line and the tile use one number"
+        },
+        {
+          "screen": "Branding: no member app",
+          "what": "Two titles stand over one button",
+          "status": "not_a_problem",
+          "why": "The first says what to do now, the second says what the shop gives; the Settings page has the same card"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
