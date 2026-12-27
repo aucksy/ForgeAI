@@ -21,7 +21,9 @@ seconds was found only inside the whole round. That stays: a commit is still che
 THE REPOSITORY IS PUBLIC, and so is check/. A fix that must stay secret until it is live does not go here.
 
 Run it in the background (it only sleeps between looks). Exit 0 = PASS, 1 = red, 2 = not pushed, 3 = no answer.
-    python scripts/ci/quick_check.py <topic> [--to land|try|build|lab]
+    python scripts/ci/quick_check.py <topic> [--to land|try|build|lab] [--then ci.yml,wear-build.yml]
+        --then (TF-526): on a PASS, and only then, start these big checks on the same commit. On 28 Dec 2026 a big
+        check of 18 minutes was started by hand before the quick answer was read, and went red on five small rules.
     python scripts/ci/quick_check.py --report [YYYY-MM-DD]      minutes of each upload of a day, laptop and cloud
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_quick_check.py'
 """
@@ -49,6 +51,7 @@ TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 NEVER = "the member app's whole unit test set, the unchanged browser tests, the phone tests and the builds"
 GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit (25 minutes)
 BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
+BIG = ("ci.yml", "wear-build.yml")  # what --then may start: no phone round, no Mac, no build that is sent out
 BROWSER_MAX = 5  # changed browser test files that run on their own
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
@@ -279,6 +282,24 @@ def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
     return None
 
 
+def start_big(names, branch, sha, get=gh, start=None):
+    """The big checks after a PASS (TF-526). A run started by hand takes the newest commit of the branch, so the branch
+    must still stand on the commit that passed. (None, names) when all have started, else (why not, those that did)."""
+    start = start or (lambda n: subprocess.run([gh_path(), "workflow", "run", n, "-R", REPO, "--ref", branch]).returncode)
+    try:
+        now = get(f"repos/{REPO}/git/ref/heads/{branch}")["object"]["sha"]
+    except Exception as e:  # noqa: BLE001 no answer is never a yes
+        return f"GitHub gave no answer ({type(e).__name__})", []
+    if now != sha:
+        return f"{branch} has moved to {now[:9]}, which has no quick check yet", []
+    done = []
+    for n in names:
+        if start(n) != 0:
+            return f"{n} did not start", done
+        done.append(n)
+    return None, done
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
@@ -292,8 +313,16 @@ def main(argv=None):
         i = argv.index("--to")
         to = (argv[i + 1] if i + 1 < len(argv) else "").rstrip("/") + "/"
         del argv[i:i + 2]
+    then = []
+    if "--then" in argv:
+        i = argv.index("--then")
+        then = (argv[i + 1] if i + 1 < len(argv) else "").split(",")
+        del argv[i:i + 2]
+        if not set(then) <= set(BIG):
+            print(f"--then takes only {' and '.join(BIG)} (with a comma between them)")
+            return 2
     if len(argv) != 1 or not TOPIC.match(argv[0]) or argv[0].startswith("release") or to not in TARGETS:
-        print("usage: python scripts/ci/quick_check.py <topic> [--to land|try|build|lab]   (never a release)")
+        print("usage: python scripts/ci/quick_check.py <topic> [--to land|try|build|lab] [--then ci.yml,wear-build.yml]   (never a release)")
         return 2
     topic = argv[0]
     branch = check_branch(to, topic)
@@ -327,8 +356,14 @@ def main(argv=None):
             print(not_run(None, files))
         if why:
             print(f"NOTE: that push will still run the checks on the laptop: {why}.")
+        if then:
+            why, done = start_big(then, branch, sha)
+            print(f"STARTED on {branch}: {', '.join(done) or 'nothing'}." + (f" STOPPED: {why}." if why else ""))
+            return 3 if why else 0
         return 0
     log_row(start=start, end=time.time(), branch=branch, sha=sha, where="cloud", result="refused")
+    if then:
+        print(f"NOT STARTED, because the quick check is not green: {', '.join(then)}.")
     print(f"RED after {took:.1f} minutes: {run.get('conclusion')} (run {run['id']}). Repair, commit, run this again. "
           f"Not a fault of your change (a lost connection)? gh run rerun {run['id']}, then run this again.")
     try:

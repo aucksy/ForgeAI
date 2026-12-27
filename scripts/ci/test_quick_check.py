@@ -433,6 +433,39 @@ class Command(unittest.TestCase):
             code, _, calls = self.go(argv, run())
             self.assertEqual((code, calls), (2, []), argv)
 
+    def test_the_big_checks_start_only_after_a_pass(self):
+        """TF-526 (28 Dec 2026): a big check started beside the quick one went red on five small rules."""
+        for answer, code, starts in ((run(), 0, 1), (run(conclusion="failure"), 1, 0),
+                                     (run(conclusion="cancelled"), 1, 0), (None, 3, 0)):
+            with mock.patch.object(qc, "start_big", return_value=(None, ["ci.yml"])) as big:
+                got, out, _ = self.go(["t", "--then", "ci.yml"], answer)
+            self.assertEqual((got, big.call_count), (code, starts), answer)
+            self.assertEqual("STARTED on check/t: ci.yml." in out, starts == 1)
+            self.assertEqual("NOT STARTED, because the quick check is not green: ci.yml" in out, code == 1)
+        with mock.patch.object(qc, "start_big") as big:
+            self.go(["t"], run())
+        self.assertEqual(big.call_count, 0)
+
+    def test_then_takes_only_the_big_checks_and_never_a_phone_or_a_release(self):
+        for bad in ("qa-device.yml", "ios.yml", "release.yml", "ci.yml,qa-device.yml", ""):
+            self.assertEqual(self.go(["t", "--then", bad], run())[::2], (2, []), bad)
+        self.assertEqual(self.go(["t", "--then"], run())[::2], (2, []))
+
+    def test_a_big_check_starts_only_on_the_commit_that_passed(self):
+        def big(head, codes=(0, 0)):
+            started, left = [], list(codes)
+            get = head if callable(head) else lambda p: {"object": {"sha": head}}
+            return qc.start_big(["ci.yml", "wear-build.yml"], "check/t", SHA, get,
+                                lambda n: (started.append(n), left.pop(0))[1]), started
+        self.assertEqual(big(SHA), ((None, ["ci.yml", "wear-build.yml"]), ["ci.yml", "wear-build.yml"]))
+        (why, done), started = big(OTHER)
+        self.assertEqual((done, started), ([], []))
+        self.assertIn("has moved", why)
+        def lost(path):
+            raise RuntimeError("no host")
+        self.assertEqual((big(lost)[0][1], big(lost)[1]), ([], []))
+        self.assertEqual(big(SHA, (0, 1))[0], ("wear-build.yml did not start", ["ci.yml"]))
+
     def test_the_wait_ends_and_a_lost_connection_is_asked_again(self):
         clock = [0]
         def sleep(s):
