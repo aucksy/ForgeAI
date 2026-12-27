@@ -1332,3 +1332,12 @@ def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", 
     else: C += [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
+
+
+def names_used_twice():
+    """A move belongs to ONE group of rules. 27 Dec 2026: "sumo" stood for the squat and the deadlift, so the deadlift got the squat's rules and its cloud job died."""
+    seen = [k for g in (SQUATS, HINGES, THRUSTS, PUSHES, PULLS, CABLES, LEGS, BENCHES, DOWNS, ("lateral", "front", "press")) for k in g]
+    return sorted({k for k in seen if seen.count(k) > 1})
+
+
+assert not names_used_twice(), f"one name for two exercises: {names_used_twice()}"
