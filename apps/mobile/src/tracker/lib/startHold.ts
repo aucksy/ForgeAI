@@ -6,8 +6,6 @@
 
 /** The start asks for the workout page at once. Not by then: nobody opens it (a start on the watch), so the card shows. */
 export const START_OPENS_MS = 300;
-/** The page change is over, but a slow phone still draws the workout page: the tab turns this much later. */
-export const START_DRAWN_MS = 700;
 /** The page did not come at all: the tab shows "Resume workout" in every case. */
 export const START_HOLD_MAX_MS = 6000;
 
@@ -23,6 +21,6 @@ export function holdsStart(i: {
   now: number;
 }): boolean {
   if (i.startedAt == null || i.now - i.startedAt >= START_HOLD_MAX_MS) return false;
-  if (i.blurredAt != null) return i.coveredAt < i.startedAt || i.now - i.coveredAt < START_DRAWN_MS;
+  if (i.blurredAt != null) return i.coveredAt < i.startedAt;
   return i.openedAt >= i.startedAt || i.now - i.startedAt < START_OPENS_MS;
 }

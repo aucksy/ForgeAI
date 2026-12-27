@@ -924,7 +924,9 @@ function RootFrame({ ready, startSlow, status, gate, upView }: { ready: boolean;
         >
           {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
           {NO_SWIPE_BACK.map((name) => (
-            <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
+            // R-1287: Android empties the tab behind while a new page fades in (react-native-screens, ScreenContainer.kt), and
+            // on a slow phone that empty tab stood for 0.4 s before the workout. So the workout page comes with no fade there.
+            <Stack.Screen key={name} name={name} options={{ gestureEnabled: false, ...(name === 'session/active' && Platform.OS === 'android' ? { animation: 'none' as const } : null) }} />
           ))}
         </Stack>
         <WorkoutPresenceHost />
