@@ -437,6 +437,7 @@ IOS_TRIAL = {
                        "ios-sub-near-open.yaml", "ios-sub-near-save.yaml", "ios-sub-near-tabs.yaml", "ios-sub-near-workout.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml", "ios-join-signin-order.yaml"],
     "ios-r1142": ["ios-slow-line.yaml"],
+    "ios-r1295": ["ios-r1295-clips.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-r1136-undo": ["ios-r1136-undo.yaml"],

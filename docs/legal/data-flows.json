@@ -10,6 +10,7 @@
   ],
   "not_flows": {
     "hosts": [
+      { "host": "10.0.2.2", "in": ["apps/mobile/src/tracker/clips/clipSiteStandIn.ts"], "kind": "example", "why": "R-1295: the test machine as an Android emulator sees it, in test builds only. A phone cannot reach it." },
       { "host": "youtu.be", "in": ["apps/mobile/src/lib/helpVideosStandIn.ts"], "kind": "example", "why": "R-1334: made-up video links in test builds only. The real links come from MettleUp's own address and are opened only when the person taps." },
       { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site", "apps/mobile/src/onboarding", "apps/mobile/src/shop/frontDesk.ts"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. In the member app, Contact the front desk (R-950) also fills in a message with the person's own name and number; they choose whether to send it, it goes from their WhatsApp to the gym's, and MettleUp never receives it." },
       { "host": "testflight.apple.com", "in": ["deploy/panel/wrangler.jsonc"], "kind": "link", "why": "Apple's page to install the iPhone app before it is in the App Store (R-1080 F398). An iPhone browser that opens a gym's link or /app is sent there. The address is the same for everyone: no gym code and nothing about the person is in it." },
@@ -1726,21 +1727,21 @@
     },
     {
       "id": "exercise-clips-download",
-      "what": "The phone's internet address when it downloads exercise clips",
+      "what": "The phone's internet address and the name of the file when it gets the list of exercise clips or a clip",
       "from": "member app",
-      "to": "GitHub (release files)",
+      "to": "Cloudflare (clips.mettleup.fit, our own site)",
       "platform": "Android, iPhone",
-      "who_sees": "GitHub",
+      "who_sees": "Cloudflare",
       "why": "show how an exercise is done",
-      "keep_for": "unknown: set by GitHub",
-      "how_deleted": "not MettleUp's",
-      "switch": "opening an exercise with a clip",
+      "keep_for": "unknown: set by Cloudflare",
+      "how_deleted": "not kept by MettleUp",
+      "switch": "opening an exercise or a workout (the list, at most one time in 24 hours); opening an exercise with a clip (the clip, one time)",
       "live_or_test": "live",
       "under18": "keep",
       "notice_section_en": "others",
       "notice_section_hi": "hi-others",
-      "source_link": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
-      "code": { "hosts": ["github.com"], "in": ["apps/mobile/src/tracker/clips/clipManifest.ts"] }
+      "source_link": "https://www.cloudflare.com/privacypolicy/",
+      "code": { "hosts": ["clips.mettleup.fit"], "in": ["apps/mobile/src/tracker/clips/clipManifest.ts"] }
     },
     {
       "id": "hevy-link-reader",

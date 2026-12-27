@@ -1296,7 +1296,7 @@ opens /ready or /quick, yet the feature list marks both "live, switch none" (FN-
 
 | Feature | Main | Live panel | Live DB | Play app | Notes |
 |---|---|---|---|---|---|
-| F-phone-900 Exercise demo clips | yes (2 clips) | n/a | n/a | yes | files live on the public release, checked 26 Nov |
+| F-phone-900 Exercise demo clips | yes (2 clips) | n/a | n/a | yes | files live on the public release, checked 26 Nov. R-1295 (built, not in a release yet): films from our own site clips.mettleup.fit, with a list that the app reads one time in 24 hours; the site is not live yet |
 | F-phone-901 Ask your own AI (text to share) | yes | n/a | n/a | yes | Settings line "Ask an AI about your workouts"; no AI call by us |
 | F-phone-902 Badge shelf | yes | n/a | n/a | yes |  |
 | F-phone-903 Balance check and focus block | yes | n/a | n/a | yes | after 4 weeks of logs |

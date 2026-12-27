@@ -1,0 +1,31 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone: from the Profile page to the page of one exercise, for
+# ios-r1295-clips.yaml. SEARCH = what is typed, NAME = the name on its row. The steps of ios-r985-whole-words.yaml.
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Exercises"
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the scroll above centred this row
+- tapOn:
+    id: "progress-row-Exercises"
+# in-view: the search box is at the top of the Exercises page as it opens
+- extendedWaitUntil:
+    visible: "Search .*exercises"
+    timeout: 30000
+# in-view: the search box, seen right above
+- tapOn: "Search .*exercises"
+- inputText: "${SEARCH}"
+# Return, not hideKeyboard: on an iPhone its own swipe can open a row (ios-r985-whole-words.yaml).
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "^View ${NAME}$"
+    timeout: 30000
+# in-view: the scroll above ends with this row on the screen
+- tapOn:
+    text: "^View ${NAME}$"
+    index: 0

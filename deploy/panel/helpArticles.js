@@ -954,7 +954,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Look up an exercise, or make your own',
     text:
       '1. Open the Profile tab and tap "Exercises" under "Your progress". Search, or filter by equipment and muscle. ' +
-      '2. Tap an exercise. "Summary" shows the previous time, your best and a chart. "History" shows every time you did it. "How to" shows how to do it. ' +
+      '2. Tap an exercise. "Summary" shows the previous time, your best and a chart. "History" shows every time you did it. "How to" shows how to do it. Many exercises have a short film of the movement at the top. ' +
       'To make your own: on Exercises, tap "Create". Type the name, then tap each row, such as "Main muscle", and pick from the list. Tap "Save exercise" at the bottom. ' +
       'To hide one you never do, open it, open its menu and tap "Hide from my lists". "Hidden exercises", at the bottom of the list, brings it back with "Show".',
     screens: [
@@ -1263,6 +1263,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-update.tsx': 'Redirect: a test-build link for the update screen pictures; opens the Workout tab.',
   'apps/mobile/src/app/qa-sleep.tsx': 'Redirect: a test-build link for the sleep line pictures (R-344); goes straight back.',
   'apps/mobile/src/app/qa-draft.tsx': 'Redirect: a test-build link that makes the next reads of the running workout fail, for the "Your earlier workout is saved" pictures (R-1132); goes straight back.',
+  'apps/mobile/src/app/qa-clips.tsx': 'Redirect: a test-build link that takes the exercise clips from the test machine (R-1295); goes straight back.',
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
   'apps/mobile/src/app/qa-dots.tsx': 'Redirect: a test-build link for the new-feature dot pictures (F198); goes straight back.',
   'apps/mobile/src/app/qa-backup.tsx': 'Redirect: a test-build link that marks the sign-in as lost for the Home backup card pictures (R-942); goes straight back.',

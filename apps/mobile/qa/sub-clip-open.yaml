@@ -1,0 +1,28 @@
+# Sub-flow (called with runFlow; not a part of its own): from the tab bar to the page of one exercise, for gate-clip.yaml.
+# SEARCH = what is typed (with a space first: the first letter can get lost), NAME = the name on its row.
+# A fresh Exercises page for each search, never eraseText: the tap on the box puts the cursor where the finger lands, and
+# on the owner phone (text 1.3) that was mid-word, so eraseText left "bell press" after it and the search read
+# "dumbbell front raisebell press" (owner run 47740074623, PART CLIP twice). No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+# in-view: the search box is at the top of the Exercises page as it opens
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# in-view: the search box, seen right above
+- tapOn: "Search exercises"
+- inputText: "${SEARCH}"
+- hideKeyboard
+# below: an exercise with the same words can stand above it
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^View ${NAME}$"
+# in-view: sub-find.yaml just centred this row
+- tapOn:
+    text: "^View ${NAME}$"
+    index: 0

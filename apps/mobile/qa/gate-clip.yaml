@@ -1,120 +1,127 @@
-# R-170 gate part CLIP (run-device-qa.sh): the owner-approved exercise demo clips on the phone.
-# Run by part_clip three times after a fresh install: REDUCED=on (animations off = the app's
-# "reduce motion" on: the still frame only, downloaded from the exercise-clips release),
-# REDUCED=off (animations on: the moving clip, downloaded now), then REDUCED=offline (airplane
-# mode: the clip must still play from the phone).
-# WANT: the clip's spoken label expected ("Picture of" = still frame, "Moving demo of" = moving).
-# Screenshots: clip-<REDUCED>-*.png. Two shots of the moving clip ~1 s apart must differ
-# (checked by the script: a still picture would give the same pixels).
+# R-170, R-1295 gate part CLIP (run-device-qa.sh): the exercise demo clips on the phone, from a small made-up site on the
+# test machine (scripts/ci/clips_test_site.py; its film is a red square that moves over a grey block). The part runs this
+# flow three times after a fresh install:
+#   MODE=still    animations off = the app's "reduce motion" on: the still picture only; the film is never asked for.
+#   MODE=film     animations on: the film plays.
+#   MODE=offline  flight mode, the app opened again, and no made-up site: everything plays from the phone.
+# SITE = 1 takes the clips from the test machine, 0 leaves the app as the store build is.
+# WANT = the start of the clip's spoken label ("Picture of" = still picture, "Moving demo of" = film).
+# The runner counts the calls to the site, and compares two pictures of the film ~3 s apart (they must differ).
+# Pictures: clip-<MODE>-*.png.
 appId: com.mettleup.app
 ---
 - launchApp
+# in-view: Android's own "isn't responding" box, in front of everything
 - tapOn:
     text: "Wait"
     optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
-- runFlow:
-    file: sub-progress-row.yaml
-    env:
-      ROW: "Exercises"
+- openLink: "mettleup://qa-clips?site=${SITE}"
+# in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
-    visible: "Search exercises"
-    timeout: 20000
-- tapOn: "Search exercises"
-- inputText: " lateral raise"
-- hideKeyboard
-- tapOn:
-    text: "View Lateral Raise"
-    index: 0
-- extendedWaitUntil:
-    visible: "^How to$"
-    timeout: 15000
-    optional: true
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^How to$'
-# Summary, at the top: the clip (or its still frame) in a white frame.
-- extendedWaitUntil:
-    visible: "${WANT} Lateral Raise"
+    visible: "^Profile$"
     timeout: 30000
+# ================================================================ 1. Lateral Raise: the page, "How to", and the sheet
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- takeScreenshot: clip-${MODE}-01-page
 - waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: clip-${REDUCED}-01-summary
-- takeScreenshot: clip-${REDUCED}-02-summary-later
+    timeout: 2000
+- takeScreenshot: clip-${MODE}-02-page-later
+- assertNotVisible: "^Start position of Lateral Raise$"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: '^How to$'
+# in-view: seen right above
 - tapOn: "^How to$"
-- extendedWaitUntil:
-    visible: "How to do it"
-    timeout: 15000
-    optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'How to do it'
-- takeScreenshot: clip-${REDUCED}-03-how-to
-# The how-to sheet plays the same clip (no drawing credit: the clip is ours, CC0 parts).
-- tapOn:
-    text: "Watch how to do Lateral Raise"
-    index: 0
-- extendedWaitUntil:
-    visible: "${WANT} Lateral Raise"
-    timeout: 15000
-- takeScreenshot: clip-${REDUCED}-04-sheet
-- back
-- back
-# Incline Dumbbell Press has its clip too.
-# A fresh Exercises page for each search, never eraseText: the tap on the box puts the cursor where the finger
-# lands, and on the owner phone (text 1.3) that was mid-word, so eraseText left "bell press" after it and the
-# search read "dumbbell front raisebell press" (owner run 47740074623, PART CLIP twice).
-- back
+      FIND: '^How to do it$'
+- takeScreenshot: clip-${MODE}-03-how-to
+# below: the button stands at the end of the steps, under their title
 - runFlow:
-    file: sub-progress-row.yaml
+    file: sub-find.yaml
     env:
-      ROW: "Exercises"
-- extendedWaitUntil:
-    visible: "Search exercises"
-    timeout: 20000
-- tapOn: "Search exercises"
-- inputText: " incline dumbbell press"
-- hideKeyboard
+      FIND: '^Watch how to do Lateral Raise$'
+# in-view: sub-find.yaml just centred this button
 - tapOn:
-    text: "View Incline Dumbbell Press"
+    text: "^Watch how to do Lateral Raise$"
     index: 0
+# in-view: the clip is the first thing in the sheet
 - extendedWaitUntil:
-    visible: "${WANT} Incline Dumbbell Press"
+    visible: "^${WANT} Lateral Raise$"
     timeout: 30000
-- takeScreenshot: clip-${REDUCED}-05-incline
+- takeScreenshot: clip-${MODE}-04-sheet
 - back
-# An exercise with no clip looks as before: no clip frame on its page.
 - back
+- back
+# ================================================================ 2. Deadlift: a second clip
 - runFlow:
-    file: sub-progress-row.yaml
+    file: sub-clip-open.yaml
     env:
-      ROW: "Exercises"
+      SEARCH: " deadlift"
+      NAME: "Deadlift"
+# in-view: the clip is the first thing on the page
 - extendedWaitUntil:
-    visible: "Search exercises"
-    timeout: 20000
-- tapOn: "Search exercises"
-- inputText: " dumbbell front raise"
-- hideKeyboard
-- tapOn:
-    text: "View Dumbbell Front Raise"
-    index: 0
+    visible: "^${WANT} Deadlift$"
+    timeout: 45000
+- takeScreenshot: clip-${MODE}-05-deadlift
+- back
+- back
+# ================================================================ 3. Goblet Squat: only the list on the site has it, so a new clip needs no app update
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " goblet squat"
+      NAME: "Goblet Squat"
+# in-view: the clip is the first thing on the page
 - extendedWaitUntil:
-    visible: "^How to$"
-    timeout: 15000
-    optional: true
+    visible: "^${WANT} Goblet Squat$"
+    timeout: 45000
+- takeScreenshot: clip-${MODE}-06-new-on-the-site
+- back
+- back
+# ================================================================ 4. Hammer Curl: a film that no phone can play. The still picture stays, with no error text
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " hammer curl"
+      NAME: "Hammer Curl"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^Picture of Hammer Curl$"
+    timeout: 45000
+# the time that a good film needs to start
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "^Picture of Hammer Curl$"
+- assertNotVisible: "^Moving demo of Hammer Curl$"
+- takeScreenshot: clip-${MODE}-07-broken-film
+- back
+- back
+# ================================================================ 5. Dumbbell Front Raise: the site took its clip away. The drawings show, as for every exercise without a clip
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " dumbbell front raise"
+      NAME: "Dumbbell Front Raise"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^How to$'
-- assertNotVisible: "Moving demo of .*|Picture of .*"
-- takeScreenshot: clip-${REDUCED}-06-no-clip
+      FIND: '^Start position of Dumbbell Front Raise$'
+- assertNotVisible: "^Moving demo of .*|^Picture of .*"
+- takeScreenshot: clip-${MODE}-08-no-clip
 - back
 - back

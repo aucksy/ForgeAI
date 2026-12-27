@@ -2112,45 +2112,81 @@ part_anim() {
   done
 }
 
-# ---------------------------------------------------------------- part CLIP (R-170: exercise demo clips)
-# The owner-approved clips (src/tracker/clips/clipManifest.ts) on Lateral Raise and Incline Dumbbell
-# Press, downloaded from the exercise-clips release on first open: (1) animations off = the app's
-# "reduce motion" on: the still frame only; (2) animations on: the moving clip; (3) airplane mode:
-# the clip still plays from the phone. An exercise without a clip shows no clip frame.
-# Evidence: qa-out/clip/clip-*.png and the timeline.
+# ---------------------------------------------------------------- part CLIP (R-170, R-1295: exercise demo clips)
+# The clips come from a small made-up site on this machine (scripts/ci/clips_test_site.py; mettleup://qa-clips?site=1, a
+# test build only): (1) animations off = the app's "reduce motion" on: the still pictures, and no film is asked for;
+# (2) animations on: the films; (3) flight mode and the site stopped: the films play from the phone. Each with a clip that
+# only the site knows, one that the site took away, and a film that no phone can play. While a film plays, the app never
+# holds the sound of the phone (music goes on) and has no player in the notification area.
+# Evidence: qa-out/clip/clip-*.png, clips-site.log (every call) and clip-sound.txt.
 part_clip() {
-  local k a b
+  local k a b n site log_file site_pid sound_pid tool="$QA_DIR/../../../scripts/ci/clips_test_site.py"
+  clip_animations() {
+    for k in window_animation_scale transition_animation_scale animator_duration_scale; do
+      adb shell settings put global "$k" "$1" >/dev/null 2>&1 || true
+    done
+  }
+  clip_fail() { log "CLIP FAILED: $1"; status=1; }
+  clip_calls() { python3 "$tool" calls "$log_file" "$1"; }
+  mkdir -p "$OUT/clip"
   gate_flow clip_seed gate-demo.yaml || return 1
-  gate_flow clip_reduced gate-clip.yaml -e REDUCED=on -e "WANT=Picture of"
-  for k in window_animation_scale transition_animation_scale animator_duration_scale; do
-    adb shell settings put global "$k" 1 >/dev/null 2>&1 || true
+  site="$(mktemp -d)"; log_file="$site/clips-site.log"
+  python3 "$tool" serve "$site/files" > "$OUT/clip/site-start.txt" 2>&1 &
+  site_pid=$!
+  for k in 1 2 3 4 5 6 7 8 9 10; do
+    curl -fsS -o /dev/null "http://127.0.0.1:8791/list-1.json" 2>/dev/null && break
+    sleep 1
   done
-  gate_flow clip_moving gate-clip.yaml -e REDUCED=off -e "WANT=Moving demo of"
+  [ "$(clip_calls '^GET /list-1.json')" -gt 0 ] || { clip_fail "the made-up site did not start (clip/site-start.txt)"; kill "$site_pid" 2>/dev/null; return 1; }
+
+  clip_animations 0
+  gate_flow clip_still gate-clip.yaml -e MODE=still -e SITE=1 -e "WANT=Picture of"
+  n="$(clip_calls '[.]mp4')"
+  if [ "$n" = 0 ]; then log "CLIP: no film was asked for with animations off"
+  else clip_fail "$n calls for a film with animations off (clip/clips-site.log)"; fi
+
+  clip_animations 1
+  ( while :; do
+      echo "== $(date +%T)"
+      adb shell dumpsys audio 2>/dev/null | tr -d '\r' | sed -n '/Audio Focus stack/,/^$/p'
+      echo "-- players"
+      adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep 'package=' || true
+      sleep 3
+    done ) > "$OUT/clip/clip-sound.txt" 2>/dev/null &
+  sound_pid=$!
+  gate_flow clip_film gate-clip.yaml -e MODE=film -e SITE=1 -e "WANT=Moving demo of"
+  kill "$sound_pid" 2>/dev/null; wait "$sound_pid" 2>/dev/null
+  if ! grep -q 'Audio Focus stack' "$OUT/clip/clip-sound.txt"; then clip_fail "the sound of the phone could not be read (clip/clip-sound.txt)"
+  elif grep -q "$PKG" "$OUT/clip/clip-sound.txt"; then clip_fail "the app took the sound of the phone or shows a player while a clip played (clip/clip-sound.txt)"
+  else log "CLIP: the films took no sound and show no player ($(grep -c '^== ' "$OUT/clip/clip-sound.txt") looks)"; fi
+  n="$(clip_calls '/lateral_raise[.]v901[.]mp4[?]t=[0-9]+ 200$')"
+  if [ "$n" = 1 ]; then log "CLIP: the film of Lateral Raise was downloaded one time for the page, How to and the sheet"
+  else clip_fail "the film of Lateral Raise was downloaded $n times, not 1 (clip/clips-site.log)"; fi
+
+  cp "$log_file" "$OUT/clip/clips-site.log" 2>/dev/null
+  kill "$site_pid" 2>/dev/null; wait "$site_pid" 2>/dev/null
   adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
   sleep 5
   log "CLIP: airplane mode on (airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r'))"
-  gate_flow clip_offline gate-clip.yaml -e REDUCED=offline -e "WANT=Moving demo of"
+  gate_flow clip_offline gate-clip.yaml -e MODE=offline -e SITE=0 -e "WANT=Moving demo of"
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
-  for k in window_animation_scale transition_animation_scale animator_duration_scale; do
-    adb shell settings put global "$k" 0 >/dev/null 2>&1 || true
-  done
+  clip_animations 0
   log "CLIP: files on the phone: $(adb shell run-as $PKG ls files/exercise-clips 2>&1 | tr -d '\r' | tr '\n' ' ')"
-  mkdir -p "$OUT/clip"
   { find "$OUT" -path "$OUT/clip" -prune -o -name "clip-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "clip-*.png" 2>/dev/null; } \
     | while read -r f; do cp "$f" "$OUT/clip/" 2>/dev/null; done
   log "CLIP: $(find "$OUT/clip" -name "clip-*.png" 2>/dev/null | wc -l | tr -d ' ') screenshots in qa-out/clip/"
-  # A moving clip gives different pixels a moment later; a still frame gives the same.
-  for k in off offline; do
-    a="$OUT/clip/clip-$k-01-summary.png"; b="$OUT/clip/clip-$k-02-summary-later.png"
+  # A film gives different pixels a moment later; a still picture gives the same.
+  for k in film offline; do
+    a="$OUT/clip/clip-$k-01-page.png"; b="$OUT/clip/clip-$k-02-page-later.png"
     if [ -f "$a" ] && [ -f "$b" ]; then
-      if cmp -s "$a" "$b"; then log "CLIP FAILED: the $k clip did not move (two screenshots are the same)"; status=1
+      if cmp -s "$a" "$b"; then clip_fail "the $k clip did not move (two screenshots are the same)"
       else log "CLIP: the $k clip moves (two screenshots differ)"; fi
     else
-      log "CLIP FAILED: the $k screenshots are missing"; status=1
+      clip_fail "the $k screenshots are missing"
     fi
   done
   adb logcat -d -v time 2>/dev/null | grep -i 'exercise clip' > "$OUT/clip-errors.txt" || true
-  log "CLIP: $(wc -l < "$OUT/clip-errors.txt" | tr -d ' ') clip errors in the log (clip-errors.txt; the offline run may log none: it reads from the phone)"
+  log "CLIP: $(wc -l < "$OUT/clip-errors.txt" | tr -d ' ') clip errors in the log (clip-errors.txt; the film that no phone can play and the first try of the app's own numbers are meant to be there)"
 }
 
 # ---------------------------------------------------------------- part UAT (release UAT, opt-in)

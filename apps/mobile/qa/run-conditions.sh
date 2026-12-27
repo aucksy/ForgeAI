@@ -635,7 +635,7 @@ if runs 2 || runs 3; then
     fi
     # ---- C2f (R-1142): the how-to of an exercise whose clip is not on the phone, on a stalled line
     fw add OUTPUT
-    step C2f 1 member "stalled line: the how-to of Lateral Raise shows its drawings within 90 s" -- member xc-2f-howto-stalled
+    step C2f 1 member "stalled line: the how-to of Lateral Raise shows its drawings within 30 s" -- member xc-2f-howto-stalled
     fw del OUTPUT
   fi
   airplane disable >/dev/null 2>&1

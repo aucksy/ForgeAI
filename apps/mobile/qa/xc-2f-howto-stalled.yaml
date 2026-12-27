@@ -1,8 +1,8 @@
 # Phone conditions (UAT WP7), condition 2f (R-1142): the how-to of an exercise whose clip is not on the phone, on a
-# STALLED line (run-conditions.sh drops all outgoing HTTPS before this flow and opens the line after it). Lateral Raise is
-# one of the two exercises with a clip (clipManifest.ts), and no other flow of this run opens it. Steps as in
-# gate-clip.yaml. The download ends after 60 seconds without data, so within 90 seconds the drawings show in the place of
-# the empty box. NEGATIVE: neither the clip nor its still picture shows (then the line was not stalled).
+# STALLED line (run-conditions.sh drops all outgoing HTTPS before this flow and opens the line after it). Lateral Raise has a
+# clip (clipList.generated.ts), and no other flow of this run opens it. Steps as in gate-clip.yaml. R-1295: no still picture
+# within 2 seconds = the drawings show in the place of the empty box, on the page and in the sheet; the wait here also
+# covers a slow cloud phone. NEGATIVE: neither the clip nor its still picture shows (then the line was not stalled).
 appId: com.mettleup.app
 ---
 - launchApp
@@ -45,7 +45,7 @@ appId: com.mettleup.app
 # in-view: the demo sheet opens on top of the screen, with its picture first
 - extendedWaitUntil:
     visible: "^Moving demo of the exercise$"
-    timeout: 90000
+    timeout: 30000
 - assertNotVisible: "^Moving demo of Lateral Raise$"
 - assertNotVisible: "^Picture of Lateral Raise$"
 - takeScreenshot: xc2f-01-howto-drawings

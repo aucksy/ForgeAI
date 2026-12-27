@@ -1,0 +1,175 @@
+# iPhone only. R-1295 (openspec clips-from-our-own-site, task 4.2): the exercise clips, from the small made-up site on the
+# Mac (scripts/ci/clips_test_site.py). The Android twin is gate-clip.yaml: the same exercises and the same labels. Run by
+# ios.yml, trial name ios-r1295, three times on one iPhone:
+#   MODE=still    "Reduce Motion" on, a new iPhone with the demo workouts: the still picture only.
+#   MODE=film     "Reduce Motion" off: the film plays.
+#   MODE=offline  the app opened again and no made-up site: everything plays from the phone.
+# SITE = 1 takes the clips from the Mac, 0 leaves the app as the store build is. WANT = the start of the spoken label.
+# Pictures ios-r1295-<MODE>-*.png. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 0. a new iPhone with the demo workouts (first run only)
+- runFlow:
+    when:
+      true: ${MODE == 'still'}
+    commands:
+      - launchApp:
+          clearState: true
+      # in-view: the first screen just opened; its own words sit at the top
+      - extendedWaitUntil:
+          visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+          timeout: 120000
+      - runFlow: sub-other-ways.yaml
+      - scrollUntilVisible:
+          element: "Load demo data instead"
+          timeout: 30000
+      # in-view: the scroll above ends with this line on the screen
+      - tapOn: "Load demo data instead"
+      # in-view: the question opens in front of the page
+      - extendedWaitUntil:
+          visible: "(?i)load demo"
+          timeout: 60000
+      # in-view: the button of the question, seen right above
+      - tapOn: "(?i)^load demo$"
+- runFlow:
+    when:
+      true: ${MODE != 'still'}
+    commands:
+      - launchApp
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+# in-view: a question that opens in front of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the question in front of the page
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- runFlow:
+    when:
+      true: ${SITE == '1'}
+    commands:
+      - openLink: "mettleup://qa-clips?site=1"
+      - runFlow: ios-sub-open-prompt-quiet.yaml
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Profile$"
+# in-view: the tab bar never scrolls
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the Profile page holds this label at its top
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+# ================================================================ 1. Lateral Raise: the page, "How to", and the sheet
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- takeScreenshot: ios-r1295-${MODE}-01-page
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ios-r1295-${MODE}-02-page-later
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^How to$"
+# in-view: seen right above
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^How to do it$"
+- takeScreenshot: ios-r1295-${MODE}-03-how-to
+# below: the button stands at the end of the steps, under their title
+- scrollUntilVisible:
+    element: "^Watch how to do Lateral Raise$"
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the scroll above centred this button
+- tapOn:
+    text: "^Watch how to do Lateral Raise$"
+    index: 0
+# in-view: the close button is pinned at the top of the sheet
+- extendedWaitUntil:
+    visible:
+      id: "exercise-demo-sheet-close"
+    timeout: 20000
+# in-view: the clip is the first thing in the sheet
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 30000
+- takeScreenshot: ios-r1295-${MODE}-04-sheet
+# in-view: the close button is pinned at the top of the sheet
+- tapOn:
+    id: "exercise-demo-sheet-close"
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: ios-sub-clip-leave.yaml
+# ================================================================ 2. Deadlift: a second clip
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "deadlift"
+      NAME: "Deadlift"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Deadlift$"
+    timeout: 45000
+- takeScreenshot: ios-r1295-${MODE}-05-deadlift
+- runFlow: ios-sub-clip-leave.yaml
+# ================================================================ 3. Goblet Squat: only the list on the site has it, so a new clip needs no app update
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "goblet squat"
+      NAME: "Goblet Squat"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Goblet Squat$"
+    timeout: 45000
+- takeScreenshot: ios-r1295-${MODE}-06-new-on-the-site
+- runFlow: ios-sub-clip-leave.yaml
+# ================================================================ 4. Hammer Curl: a film that no phone can play. The still picture stays, with no error text
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "hammer curl"
+      NAME: "Hammer Curl"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^Picture of Hammer Curl$"
+    timeout: 45000
+# the time that a good film needs to start
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: the clip is the first thing on the page
+- assertVisible: "^Picture of Hammer Curl$"
+- assertNotVisible: "^Moving demo of Hammer Curl$"
+- takeScreenshot: ios-r1295-${MODE}-07-broken-film
+- runFlow: ios-sub-clip-leave.yaml
+# ================================================================ 5. Dumbbell Front Raise: the site took its clip away. The drawings show, as for every exercise without a clip
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "dumbbell front raise"
+      NAME: "Dumbbell Front Raise"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start position of Dumbbell Front Raise$"
+- assertNotVisible: "^Moving demo of .*|^Picture of .*"
+- takeScreenshot: ios-r1295-${MODE}-08-no-clip
