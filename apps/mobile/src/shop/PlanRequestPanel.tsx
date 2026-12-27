@@ -50,7 +50,7 @@ import {
   type TakeBackResult,
 } from './planRequest';
 import { bumpPlanRequestNews, watchWaiting } from './planRequestNews';
-import { qaPlanRequestsAnswer } from './membershipQa';
+import { qaPlanRequestsAnswer, qaSawAnswer, qaTakeBack } from './membershipQa';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
 import type { GymLink } from './types';
@@ -79,7 +79,7 @@ export type OnPause = (pause: PlanPause | null, day: string, stillMine: () => Pr
 
 /**
  * `refreshKey`: a new number reads the requests again (a pull, a return to the app, an answer of the desk). `onPause`
- * gets the pause of each good answer that is the newest; never a made-up one.
+ * gets the pause of each good answer that is the newest (the card keeps no made-up one).
  */
 export function PlanRequestPanel({
   link,
@@ -123,16 +123,12 @@ export function PlanRequestPanel({
 
   /** Reads the requests (and the online payment, unless `only`). Returns the fresh list; null = none came. */
   const load = useCallback(async (isLive: () => boolean, only = false): Promise<PlanRequest[] | null> => {
-    // R-1014, QA builds only: the "noplan" phone test's made-up plan list (membershipQa); never in a store build.
-    const qa = qaPlanRequestsAnswer();
-    if (qa) {
-      setRenewInfo(null);
-      setAnswer(qa);
-      return qa.ok ? qa.requests : null;
-    }
     const mine = latest.current.next();
     const stillMine = beginGymJob(link.memberKey);
-    const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), only ? null : apiRenewInfo(link.memberKey)]);
+    // R-1014, R-1206, QA builds only: the phone tests' made-up list (membershipQa); never in a store build.
+    const qa = qaPlanRequestsAnswer();
+    if (qa) setRenewInfo(null);
+    const [r, info] = qa ? [{ ok: true as const, data: qa }, null] : await Promise.all([apiPlanRequests(link.memberKey), only ? null : apiRenewInfo(link.memberKey)]);
     const fresh = r.ok && r.data.ok ? r.data.requests : null;
     if (!isLive() || !latest.current.isNewest(mine)) return fresh;
     // No answer about the payment: what shows stays (no internet takes no pay button away).
@@ -319,7 +315,7 @@ export function PlanRequestPanel({
   const takeBackNow = async (id: string): Promise<void> => {
     // R-950: an open payment for it is closed first (a paid one stays: the desk sees that money).
     if (answer && answer.ok && answer.requests.some((q) => q.id === id && q.kind === 'renew') && renewInfo) await apiRenewCancel(link.memberKey, id);
-    const r = await apiCancelPlanRequest(link.memberKey, id);
+    const r = (await qaTakeBack()) ?? (await apiCancelPlanRequest(link.memberKey, id));
     const why = !r.ok && 'error' in r ? r.error : null;
     const noSignal = why?.kind === 'offline' || why?.kind === 'timeout';
     if (why && !noSignal) console.warn('[ForgeErr] plan request: take back', why);
@@ -347,7 +343,7 @@ export function PlanRequestPanel({
     const ids = decidedIds(answer);
     latest.current.next();
     setAnswer((a) => (a && a.ok ? { ...a, requests: a.requests.filter((q) => q.status === 'pending') } : a));
-    if (ids.length === 0) return;
+    if (ids.length === 0 || qaSawAnswer()) return;
     const r = await apiSawPlanRequests(link.memberKey, ids);
     // quiet: not being able to tell the gym only means the answer shows once more next time.
     if (!r.ok && 'error' in r && r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] plan request: seen', r.error);

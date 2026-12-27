@@ -266,7 +266,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     router.push('/verify-gym?from=gym' as never);
   };
 
-  // R-1206: only a real answer of the gym changes the pause, and only this card keeps it.
+  // R-1206: each good answer of the gym changes the pause, and only this card keeps it. A made-up one (QA) only shows.
   const onPause: OnPause = (next, day, stillMine) => {
     setPause({ pause: next, day });
     if (!qaMembershipOn()) void keepPause(link.memberId, next, stillMine);

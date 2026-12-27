@@ -7,14 +7,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { declinedCheckInText, problemText } from '@/shop/checkIn';
 import { deskMessage, FRONT_DESK_WORDS, notOnListBody } from '@/shop/frontDesk';
 import { deskAskOffered } from '@/shop/deskAskCard';
 import { dietProblemWords } from '@/shop/gymBody';
 import { isJoinDeclined, membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
-import { qaMembershipAnswer, qaMembershipOn, qaPlanRequestsAnswer, setQaMembership } from '@/shop/membershipQa';
+import { qaMembershipAnswer, qaMembershipOn, qaPlanRequestsAnswer, qaSawAnswer, qaTakeBack, setQaMembership } from '@/shop/membershipQa';
 import { planRequestButtons, renewWords } from '@/shop/planRequest';
 
 const read = (rel: string): string => readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
@@ -185,6 +185,42 @@ describe('R-1014 QA builds only: a made-up Gym tab answer for the phone tests', 
     // NEGATIVE: a store build never sets it.
     setQaMembership({ mship: 'noplan' }, false);
     expect(qaPlanRequestsAnswer()).toBeNull();
+  });
+
+  it('R-1206: QA "plan" gives a running plan with a pause request, and the member can take it back or read the answer', async () => {
+    const ask = (what: string): void => setQaMembership({ mship: 'plan', ask: what }, true);
+    const seen = (): string => {
+      const a = qaPlanRequestsAnswer();
+      return a?.ok ? `${a.requests.map((r) => r.status).join() || 'none'}, ${a.pause ? 'paused' : 'not paused'}` : 'no answer';
+    };
+    ask('waiting');
+    expect(qaMembershipAnswer('QA Gym')?.ok).toBe(true);
+    expect(seen()).toBe('pending, not paused');
+    vi.useFakeTimers();
+    try {
+      const back = qaTakeBack();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await back).toEqual({ ok: true, data: true });
+      expect(seen()).toBe('none, not paused');
+      ask('late');
+      const late = qaTakeBack();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await late).toEqual({ ok: true, data: false });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(seen()).toBe('approved, paused');
+    expect(qaSawAnswer()).toBe(true);
+    expect(seen()).toBe('none, paused');
+    ask('declined');
+    expect(seen()).toBe('declined, not paused');
+    ask('later');
+    expect(seen()).toBe('none, paused');
+    // NEGATIVE: off, and a store build: the real server is asked.
+    setQaMembership({ mship: 'off' }, true);
+    expect([qaPlanRequestsAnswer(), await qaTakeBack(), qaSawAnswer()]).toEqual([null, null, false]);
+    setQaMembership({ mship: 'plan', ask: 'waiting' }, false);
+    expect([qaPlanRequestsAnswer(), await qaTakeBack(), qaSawAnswer()]).toEqual([null, null, false]);
   });
 
   it('check-in (lead, 12 Dec 2026): a declined person is told kindly, never "Ask the front desk to add it"', () => {

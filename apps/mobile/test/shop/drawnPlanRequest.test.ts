@@ -38,7 +38,7 @@ vi.mock('@/components/ui', async () => ({
   },
 }));
 vi.mock('@/shop/gymJob', () => ({ beginGymJob: () => async () => undefined }));
-vi.mock('@/shop/membershipQa', () => ({ qaPlanRequestsAnswer: () => null }));
+vi.mock('@/shop/membershipQa', () => ({ qaPlanRequestsAnswer: () => null, qaTakeBack: async () => null, qaSawAnswer: () => false }));
 vi.mock('@/shop/gymApi', () => ({
   apiPlanRequests: async () => {
     gym.reads += 1;

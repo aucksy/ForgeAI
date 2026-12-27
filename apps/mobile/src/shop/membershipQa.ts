@@ -1,6 +1,6 @@
 /**
  * R-1014, QA builds only: a made-up Gym tab answer for the phone tests (mettleup://qa-plan?mship=declined|waiting|
- * noplan|notlisted|off; app/qa-plan.tsx sets it only when applyQaPlan says this is a QA build). Until 0153 and 0161 are live the
+ * noplan|notlisted|plan|off; app/qa-plan.tsx sets it only when applyQaPlan says this is a QA build). Until 0153 and 0161 are live the
  * server cannot say "declined", so the device UAT photographs the card from this answer. The card says on screen that
  * it is a test answer. Store and GitHub release builds never set it.
  */
@@ -11,8 +11,16 @@ import type { AskDeskAnswer } from './frontDesk';
 import type { DeskRead, MembershipAnswer } from './membership';
 import { planRequestsFromRow, type PlanRequestsAnswer } from './planRequest';
 
-type QaKind = 'declined' | 'waiting' | 'noplan' | 'notlisted';
+type QaKind = 'declined' | 'waiting' | 'noplan' | 'notlisted' | 'plan';
 let qa: QaKind | null = null;
+/**
+ * R-1206: `mship=plan&ask=...`: a running plan and one made-up pause request. waiting = the desk has not answered; late =
+ * the desk answers in the moment when she takes it back; approved, declined = answered; paused = "Got it" was tapped;
+ * later = a pause that starts in 3 days; none = nothing asked. Only in this run of the app.
+ */
+type QaAsk = 'none' | 'waiting' | 'late' | 'approved' | 'declined' | 'paused' | 'later';
+const QA_ASKS: readonly string[] = ['none', 'waiting', 'late', 'approved', 'declined', 'paused', 'later'];
+let qaAsk: QaAsk = 'none';
 const QA_DESK = { phone: '+919000000001', whatsApp: false };
 
 /** `isQaBuild` = applyQaPlan's answer (true only in a QA build). */
@@ -21,7 +29,8 @@ export function setQaMembership(p: Record<string, string | undefined>, isQaBuild
     qa = null;
     return;
   }
-  if (p.mship === 'declined' || p.mship === 'waiting' || p.mship === 'noplan' || p.mship === 'notlisted') qa = p.mship;
+  if (p.mship === 'declined' || p.mship === 'waiting' || p.mship === 'noplan' || p.mship === 'notlisted' || p.mship === 'plan') qa = p.mship;
+  if (p.mship === 'plan') qaAsk = p.ask && QA_ASKS.includes(p.ask) ? (p.ask as QaAsk) : 'none';
 }
 
 /** The made-up answer for this gym, or null (no QA answer set). */
@@ -33,6 +42,7 @@ export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
   if (qa === 'noplan') {
     return { ok: true, gymName, memberName: '', day: new Date().toISOString().slice(0, 10), current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: QA_DESK, qaStandIn: true };
   }
+  if (qa === 'plan') return qaPlanMembership(gymName, qaAsk === 'approved' || qaAsk === 'paused' || qaAsk === 'later' ? 7 : 0);
   return qaDeskMembership(gymName);
 }
 
@@ -42,9 +52,40 @@ export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
  * from it still asks the real server (the flow never sends one).
  */
 export function qaPlanRequestsAnswer(): PlanRequestsAnswer | null {
-  if (qa !== 'noplan') return null;
+  if (qa !== 'noplan' && qa !== 'plan') return null;
   const day = new Date().toISOString().slice(0, 10);
+  if (qa === 'plan') return qaPauseAnswer(day);
   return planRequestsFromRow({ ok: true, day, plans: [{ id: 'qa-monthly', name: 'Monthly (test plan)', priceP: 150000, durationUnit: 'month', durationCount: 1 }], requests: [] });
+}
+
+function qaPauseAnswer(day: string): PlanRequestsAnswer | null {
+  const shift = qaAsk === 'later' ? 3 : 0;
+  const days = { from: addDays(day, shift), to: addDays(day, shift + 6) };
+  const status = qaAsk === 'waiting' || qaAsk === 'late' ? 'pending' : qaAsk === 'approved' || qaAsk === 'declined' ? qaAsk : null;
+  const endsOn = status === 'approved' ? addDays(day, 29 + 7) : null;
+  return planRequestsFromRow({
+    ok: true,
+    day,
+    plans: [],
+    requests: status ? [{ id: 'qa-pause', kind: 'freeze', ...days, status, endsOn }] : [],
+    pause: qaAsk === 'approved' || qaAsk === 'paused' || qaAsk === 'later' ? days : null,
+  });
+}
+
+/** The made-up answer to "Yes, take it back" (true = it is gone), after a wait that a person can see. Null = ask the server. */
+export async function qaTakeBack(): Promise<{ ok: true; data: boolean } | null> {
+  if (qa !== 'plan') return null;
+  await new Promise((done) => setTimeout(done, 2000));
+  const late = qaAsk === 'late';
+  qaAsk = late ? 'approved' : 'none';
+  return { ok: true, data: !late };
+}
+
+/** "Got it" on a made-up answer. False = tell the server. */
+export function qaSawAnswer(): boolean {
+  if (qa !== 'plan') return false;
+  qaAsk = qaAsk === 'approved' ? 'paused' : qaAsk === 'declined' ? 'none' : qaAsk;
+  return true;
 }
 
 /** True while a made-up answer is set (the card adds FRONT_DESK_WORDS.qaTestAnswer). */
@@ -152,8 +193,13 @@ export function qaDeskReadAnswer(): DeskRead | null {
 function qaDeskMembership(gymName: string): MembershipAnswer | null {
   if (qaDesk == null) return null;
   if (qaDesk !== 'in') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, deskAsk: { at: null } };
+  return qaPlanMembership(gymName, 0);
+}
+
+/** A running plan; `more` = the days that a pause added. */
+function qaPlanMembership(gymName: string, more: number): MembershipAnswer {
   const day = new Date().toISOString().slice(0, 10);
-  const current = { planName: 'Monthly (test plan)', startsOn: day, endsOn: addDays(day, 29), ptSessions: null, ptUsed: 0, trainer: null };
+  const current = { planName: 'Monthly (test plan)', startsOn: day, endsOn: addDays(day, 29 + more), ptSessions: null, ptUsed: 0, trainer: null };
   return { ok: true, gymName, memberName: '', day, current, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, qaStandIn: true };
 }
 
