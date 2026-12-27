@@ -58,10 +58,46 @@ enum RunRules {
   static let mostTries = 3
   static let mostLost = 2
 
-  static func session(_ view: RunView, book: RunBook, now: Int64) -> RunStep { .none }
+  static func session(_ view: RunView, book: RunBook, now: Int64) -> RunStep {
+    guard let session = view.session else { return start(view, book: book, now: now) }
+    if view.locked || !view.allowed || view.fate?.id == session.id { return .end }
+    guard let open = view.workout else {
+      // The word that says how it ended may still be on its way.
+      guard let closedAt = session.closedAt else { return .none }
+      return within(noFateMs, since: closedAt, now: now) ? .none : .end
+    }
+    guard open == session.id, let run = book.run(open), isUsed(run, now: now) else { return .end }
+    if view.paused == session.paused { return .none }
+    return view.paused ? .pause : .resume
+  }
+
+  private static func start(_ view: RunView, book: RunBook, now: Int64) -> RunStep {
+    guard let id = view.workout, !view.locked, view.allowed, !view.failedInFront else { return .none }
+    guard view.front || (view.openedFor == id && within(openedMs, since: view.openedAt, now: now)) else { return .none }
+    guard book.lostInARow < mostLost, let run = book.run(id), isUsed(run, now: now) else { return .none }
+    guard run.state == .fresh || run.state == .waiting, run.tries < mostTries else { return .none }
+    return .start(id)
+  }
 
   /// `inSession`: the session of this workout runs. `pausedMs`: the pauses of that session together.
   static func entry(_ run: RunEntry, fate: LinkFate?, inSession: Bool, pausedMs: Int64, now: Int64) -> RunWrite {
-    .nothing
+    if run.isSettled || run.state == .fresh { return .nothing }
+    guard let fate, fate.id == run.id else { return .wait }
+    if fate.how == "discarded" { return .drop }
+    guard fate.how == "saved", let endedAt = fate.endedAt else { return .wait }
+    guard endedAt > run.id else { return .drop }
+    // The phone counts the time trained from the start; the session has its pauses in between.
+    let isLive = run.whole && inSession
+    let end = min(isLive ? endedAt + pausedMs : endedAt, now)
+    // Our clock is before the start of the workout: later.
+    guard end > run.id else { return .wait }
+    return isLive ? .live(end: end) : .plain(start: run.id, end: end)
+  }
+
+  private static func isUsed(_ run: RunEntry, now: Int64) -> Bool { abs(now - run.lastUse) < idleMs }
+
+  /// False too when the clock was set back: nothing waits for hours.
+  private static func within(_ length: Int64, since: Int64, now: Int64) -> Bool {
+    now >= since && now - since < length
   }
 }

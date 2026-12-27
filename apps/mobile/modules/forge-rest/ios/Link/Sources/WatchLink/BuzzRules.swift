@@ -44,13 +44,35 @@ enum BuzzRules {
 
   /// `alertAt`: when the iPhone will ring for this rest; nil = it will not.
   static func who(place: WatchPlace, session: Bool, phoneNear: Bool, alertAt: Int64?, endsAt: Int64) -> Buzzer {
-    .nobody
+    if place == .bright { return .watch }
+    let phoneRings = phoneNear && alertAt.map { abs($0 - endsAt) <= sameEndMs } == true
+    // With a session a buzz works with the arm down and in the background. In front it is surer than the iPhone's alert.
+    if session { return place == .front || !phoneRings ? .watch : .phone }
+    if phoneRings { return .phone }
+    return place == .front ? .tryWatch : .nobody
   }
 
   /// The rest ran out just now, and no buzz came for it. `buzzed` = the start of the rest that buzzed newest.
-  static func due(_ rest: RestNow?, now: Int64, buzzed: Int64?) -> Bool { false }
+  static func due(_ rest: RestNow?, now: Int64, buzzed: Int64?) -> Bool {
+    guard let rest, !rest.isCut, !isSame(rest.startedAt, buzzed) else { return false }
+    return now >= rest.endsAt && now - rest.endsAt <= lateMs
+  }
 
   /// The iPhone's alert came while MettleUp is in front: true = it shows nothing on the watch. Only when the watch
   /// buzzes or has buzzed for the same rest, he ended that rest, or it has another end now. Never when unsure.
-  static func hides(_ alert: RestAlert, rest: RestNow?, buzzed: Int64?, who: Buzzer) -> Bool { false }
+  static func hides(_ alert: RestAlert, rest: RestNow?, buzzed: Int64?, who: Buzzer) -> Bool {
+    if let start = alert.startedAt, isSame(start, buzzed) { return true }
+    guard let rest else { return false }
+    let hasSameEnd = abs(rest.endsAt - alert.endsAt) < sameEndMs
+    guard let start = alert.startedAt else {
+      // Of an older iPhone app: only the end says which rest it is.
+      return hasSameEnd && (rest.isCut || who == .watch || isSame(rest.startedAt, buzzed))
+    }
+    guard isSame(start, rest.startedAt) else { return false }
+    return rest.isCut || !hasSameEnd || who == .watch
+  }
+
+  private static func isSame(_ start: Int64, _ other: Int64?) -> Bool {
+    other.map { abs($0 - start) < WatchPages.sameRestMs } == true
+  }
 }

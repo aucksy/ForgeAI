@@ -62,6 +62,14 @@ final class WatchPages {
   private var isSpoken = false
   private var toSpeak: String?
   private var tips: TipCount
+  /// Has the rest that began then a row for the steps? Decided when its page is drawn for the first time.
+  private var stepsRow: (start: Int64, has: Bool)?
+  /// When the iPhone rings, as its newest message with a rest said. The rest leaves its messages a moment before or after
+  /// the end; the alert still comes then.
+  private var alertAt: Int64?
+  /// The start of the newest rest whose end had its answer and no sure buzz of the watch: the iPhone's turn, a try, or
+  /// nobody. Not in `kept.buzzed`, so that the iPhone's alert is never held back for it.
+  private var leftToPhone: Int64?
 
   /// `isAsleep`: the arm is down already, so `leaveScreen` came before these pages were made.
   init(engine: WatchEngine, storage: any LinkStorage, clock: any LinkClock, isAsleep: Bool = false) throws {
@@ -94,19 +102,22 @@ final class WatchPages {
     }
     if let asking {
       show(.effort, now)
-      return .effort(EffortFace(line: asking.line, left: shareLeft(now - asking.at, of: WatchEngine.effortMs), heart: nil))
+      return .effort(
+        EffortFace(line: asking.line, left: shareLeft(now - asking.at, of: WatchEngine.effortMs), heart: heart(now)))
     }
     if let notSaved {
       show(.notSaved, now)
-      return .message(notSaved.page)
+      return withHeart(notSaved.page, now)
     }
     if let notice = NoticePage.first(of: engine.notices) {
       show(.notices(notice.ids), now)
-      return .message(notice.face)
+      return withHeart(notice.face, now)
     }
     if phoneAppIsTooOld(state) {
       show(.update, now)
-      return message(.phone, WatchWords.updateTitle, [WatchWords.updatePhoneApp], ok: true)
+      return withHeart(
+        MessageFace(
+          symbol: .phone, title: WatchWords.updateTitle, blocks: [WatchWords.updatePhoneApp], list: [], ok: true), now)
     }
     if let workout = state?.workout { return workoutPage(workout, now) }
     show(.message, now)
@@ -141,7 +152,7 @@ final class WatchPages {
       let numbers = numbersNow(shown)
       var face = SetFace(
         workout: shown.workout, row: shown.row, unit: shown.unit, w: numbers.w, r: numbers.r, picked: numbers.picked,
-        isNew: LogRules.newExercise(exercise, row: shown.row), heart: nil, saved: savedLine(now))
+        isNew: LogRules.newExercise(exercise, row: shown.row), heart: heart(now), saved: savedLine(now))
       addTip(to: &face)
       return .set(face)
     }
@@ -167,7 +178,9 @@ final class WatchPages {
     var face = RestFace(
       name: WatchWords.allSetsDoneShort, startedAt: min(rest.startedAt, rest.endsAt), endsAt: rest.endsAt, now: now,
       frozen: false, pill: pill(now), previous: "", status: WatchWords.tapFinish, line: "",
-      lineWorks: !isYoung(now), heart: nil, steps: nil)
+      lineWorks: !isYoung(now), heart: heart(now), steps: steps(rest, now))
+    // Also with no set left: that rest says "Tap Finish on your phone", and only a screen reader hears of the silence.
+    if silent { speak("\(WatchWords.savedOnWatch). \(WatchWords.openOnPhoneShort)") }
     if let shown {
       face.name = shown.row.title
       face.previous = WatchWords.previous(shown.row.last)
@@ -175,7 +188,6 @@ final class WatchPages {
       if silent {
         face.previous = ""
         face.status = WatchWords.openOnPhoneShort
-        speak("\(WatchWords.savedOnWatch). \(WatchWords.openOnPhoneShort)")
       }
     } else if hasNoExercise(workout) {
       face.name = workout.title
@@ -199,8 +211,26 @@ final class WatchPages {
       previous: WatchWords.previous(shown.row.last), goal: WatchWords.trimmed(opened(shown).goal), status: "", left: left)
   }
 
-  private func message(_ symbol: Symbol, _ title: String, _ blocks: [String], ok: Bool = false) -> WatchFace {
-    .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: [], ok: ok))
+  private func message(_ symbol: Symbol, _ title: String, _ blocks: [String]) -> WatchFace {
+    .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: [], ok: false))
+  }
+
+  // MARK: - The heart rate and the steps
+
+  private func heart(_ now: Int64) -> Heart? { VitalRules.heart(heartNow, now: now) }
+
+  /// Only the pages about a set show the heart rate, so `message` leaves it out.
+  private func withHeart(_ face: MessageFace, _ now: Int64) -> WatchFace {
+    var face = face
+    face.heart = heart(now)
+    return .message(face)
+  }
+
+  /// The page moves when the row comes, so steps that were not known at the start of this rest wait for the next one.
+  private func steps(_ rest: KeptRest.Rest, _ now: Int64) -> Int? {
+    let count = stepsNow.flatMap { VitalRules.steps($0.count, at: $0.at, now: now, calendar: .current) }
+    if stepsRow?.start != rest.startedAt { stepsRow = (start: rest.startedAt, has: count != nil) }
+    return stepsRow?.has == true ? count : nil
   }
 
   private func hasNoExercise(_ workout: LinkWorkout) -> Bool { workout.empty == true }
@@ -289,36 +319,62 @@ final class WatchPages {
     if let rest = kept.rest, !rest.isCut { moments += [rest.endsAt, rest.endsAt + Self.overMs] }
     if case .rest = front { moments.append(frontSince + Self.settleMs) }
     moments += silent.nextChanges(unanswered, now: now)
+    moments += VitalRules.changes(heartNow, now: now)
     return moments.filter { $0 > now }.min()
   }
 
-  /// The moments at which the dim screen draws: the full minutes up to the end of the rest, its end, and 5 seconds
-  /// after it. All are after `now`; empty = no rest, so nothing to draw again.
+  /// The moments at which the dim screen draws: the full minutes up to the end of the rest, its end, 5 seconds after it,
+  /// and each change of the heart rate. All are after `now` and in order, none two times; empty = nothing changes.
   func dimMoments(now: Int64) -> [Int64] {
     sync(now)
-    guard let rest = kept.rest, !rest.isCut else { return [] }
-    var moments: [Int64] = []
-    var minute = (now / 60_000 + 1) * 60_000
-    // Never more than two hours of minutes, also when the clock was set back.
-    while minute < rest.endsAt && moments.count < 120 {
-      moments.append(minute)
-      minute += 60_000
+    var moments = VitalRules.changes(heartNow, now: now)
+    if let rest = kept.rest, !rest.isCut {
+      let first = (now / 60_000 + 1) * 60_000
+      // Never more than two hours of minutes, also when the clock was set back.
+      moments += stride(from: first, to: rest.endsAt, by: 60_000).prefix(120)
+      moments += [rest.endsAt, rest.endsAt + Self.overMs].filter { $0 > now }
     }
-    moments += [rest.endsAt, rest.endsAt + Self.overMs].filter { $0 > now }
-    return moments
+    return Set(moments).sorted()
   }
 
   // MARK: - The buzz at the end of a rest
 
   /// The moment at which the rest asks for its buzz; nil = no rest, or it had it. The watch app sleeps until then.
-  func buzzAt(now: Int64) -> Int64? { nil }
+  func buzzAt(now: Int64) -> Int64? {
+    sync(now)
+    guard let rest = kept.rest, !rest.isCut, now - rest.endsAt <= BuzzRules.lateMs else { return nil }
+    return isSame(rest.startedAt, kept.buzzed) || isSame(rest.startedAt, leftToPhone) ? nil : rest.endsAt
+  }
 
   /// Who buzzes now? One answer for each rest; nil = no rest ran out just now, or it had its answer. The caller plays the
   /// buzz for `.watch` and `.tryWatch`.
-  func buzz(place: WatchPlace, session: Bool, now: Int64) -> Buzzer? { nil }
+  func buzz(place: WatchPlace, session: Bool, now: Int64) -> Buzzer? {
+    guard buzzAt(now: now) != nil, let rest = kept.rest, BuzzRules.due(restNow(rest), now: now, buzzed: kept.buzzed)
+    else { return nil }
+    let buzzer = who(place, session, endsAt: rest.endsAt)
+    if buzzer == .watch {
+      kept.buzzed = rest.startedAt
+      saveRest()
+    } else {
+      leftToPhone = rest.startedAt
+    }
+    return buzzer
+  }
 
   /// The iPhone's alert came while MettleUp is in front: true = show nothing (`BuzzRules.hides`).
-  func hides(_ alert: RestAlert, place: WatchPlace, session: Bool, now: Int64) -> Bool { false }
+  func hides(_ alert: RestAlert, place: WatchPlace, session: Bool, now: Int64) -> Bool {
+    // With no buzz to come the watch is no reason to hide the alert.
+    let buzzer = buzzAt(now: now).map { who(place, session, endsAt: $0) } ?? .nobody
+    return BuzzRules.hides(alert, rest: kept.rest.map(restNow), buzzed: kept.buzzed, who: buzzer)
+  }
+
+  private func who(_ place: WatchPlace, _ session: Bool, endsAt: Int64) -> Buzzer {
+    BuzzRules.who(place: place, session: session, phoneNear: phoneNear, alertAt: alertAt, endsAt: endsAt)
+  }
+
+  private func restNow(_ rest: KeptRest.Rest) -> RestNow {
+    RestNow(startedAt: rest.startedAt, endsAt: rest.endsAt, isCut: rest.isCut)
+  }
 
   // MARK: - The taps and the crown
 
@@ -478,6 +534,10 @@ final class WatchPages {
       kept.rest = rest
     }
     kept.newestStart = phone.startedAt
+    // It is the same rest: what was true for its old start is true for the new one.
+    if isSame(start, kept.buzzed) { kept.buzzed = phone.startedAt }
+    if isSame(start, leftToPhone) { leftToPhone = phone.startedAt }
+    if stepsRow?.start == start { stepsRow?.start = phone.startedAt }
     if isAsked, var button = kept.button {
       button.id = UUID().uuidString
       button.startedAt = phone.startedAt
@@ -563,6 +623,7 @@ final class WatchPages {
       return
     }
     if let rest = kept.rest, rest.workout != open { kept.rest = nil }
+    if let phone = state.rest { alertAt = phone.alertAt }
     if let button = kept.button, button.workout != open { dropButton() }
 
     if let button = kept.button {
@@ -586,6 +647,11 @@ final class WatchPages {
     let newest = kept.newestStart > now + Self.sameRestMs ? 0 : kept.newestStart
     guard phone.startedAt > newest - Self.sameRestMs else { return }
     if var rest = kept.rest, isSame(phone.startedAt, rest.startedAt) {
+      if phone.endsAt > max(now, rest.endsAt + BuzzRules.sameEndMs) {
+        // "+15s" on the phone just before the end: this rest goes on, so its new end gets its own buzz.
+        if isSame(rest.startedAt, kept.buzzed) { kept.buzzed = nil }
+        if isSame(rest.startedAt, leftToPhone) { leftToPhone = nil }
+      }
       rest.endsAt = phone.endsAt
       if phone.endsAt > now { rest.isCut = false }
       kept.rest = rest
@@ -596,7 +662,9 @@ final class WatchPages {
     }
   }
 
-  private func isSame(_ start: Int64, _ other: Int64) -> Bool { abs(start - other) < Self.sameRestMs }
+  private func isSame(_ start: Int64, _ other: Int64?) -> Bool {
+    other.map { abs(start - $0) < Self.sameRestMs } == true
+  }
 
   private func dropButton() {
     if kept.button == nil { return }
@@ -750,7 +818,8 @@ private struct SavedMark {
   let isForSetPage: Bool
 }
 
-/// `rest.json`: the rest, the newest button that the phone has not heard, and the start of the newest rest.
+/// `rest.json`: the rest, the newest button that the phone has not heard, the start of the newest rest, and of the
+/// newest one for which the watch buzzed.
 private struct KeptRest: Codable, Equatable {
   struct Rest: Codable, Equatable {
     var workout: Int64
@@ -778,4 +847,6 @@ private struct KeptRest: Codable, Equatable {
   var rest: Rest?
   var button: Button?
   var newestStart: Int64 = 0
+  /// A file of an older watch app has none.
+  var buzzed: Int64?
 }

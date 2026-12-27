@@ -70,6 +70,8 @@ final class WatchEngine: @unchecked Sendable {
   private var confirmed: Set<String> = []
   /// Goes with each message until `dropRestAsk`. Only in memory: `WatchPages` keeps it over a restart.
   private var restAsk: RestAsk?
+  /// Only in memory: `run.json` keeps them over a restart.
+  private var asks: [Int64] = []
 
   /// `watch` is the watch's install id. After making the engine, call `connected()` as soon as the session is active.
   init(
@@ -201,7 +203,13 @@ final class WatchEngine: @unchecked Sendable {
   }
 
   /// The workouts whose end the phone must tell (`RunBook.asks`). They go with each message until the list changes.
-  func setAsks(_ ids: [Int64]) {}
+  func setAsks(_ ids: [Int64]) {
+    locked {
+      if ids == asks { return }
+      asks = ids
+      send()
+    }
+  }
 
   /// At start, when the session is active, and when the phone becomes reachable.
   func connected() {
@@ -223,7 +231,8 @@ final class WatchEngine: @unchecked Sendable {
     let part = outbox.waiting(max: maxSets)
     guard let seq = try? counter.next(now: clock.now()) else { return }
     let state = WatchState(
-      v: linkVersion, watch: watch, seq: seq, app: app, sets: part.sets, more: part.more, restAsk: restAsk
+      v: linkVersion, watch: watch, seq: seq, app: app, sets: part.sets, more: part.more, restAsk: restAsk,
+      asks: asks.isEmpty ? nil : asks
     )
     guard let message = try? LinkWire.pack(state) else { return }
     try? transport.putContext(message)
@@ -261,6 +270,7 @@ final class PhoneEngine: @unchecked Sendable {
   /// updated the same message must count as new.
   private var tooNew: [String: [SetAnswer]] = [:]
   private var newestAsk: RestAsk?
+  private var newestAsks: [Int64] = []
 
   /// `link` is the phone's install id.
   init(
@@ -319,6 +329,7 @@ final class PhoneEngine: @unchecked Sendable {
       // Not stored = the message comes again, and its rest button must not run before its sets.
       guard inbox.store(new) else { return false }
       if let ask = new.restAsk { newestAsk = ask }
+      newestAsks = new.asks ?? []
       return true
     }
   }
@@ -330,7 +341,9 @@ final class PhoneEngine: @unchecked Sendable {
   }
 
   /// The workouts whose end the watch still asks for, from its newest message. The app answers in `fates`.
-  var asks: [Int64] { [] }
+  var asks: [Int64] {
+    locked { newestAsks }
+  }
 
   /// The sets the app's rules must still settle.
   var waitingSets: [WatchSet] {
@@ -355,6 +368,7 @@ final class PhoneEngine: @unchecked Sendable {
       link = newLink
       tooNew = [:]
       newestAsk = nil
+      newestAsks = []
       latest = .nothingOpen
       unsent = true
       send()
@@ -373,9 +387,9 @@ final class PhoneEngine: @unchecked Sendable {
     }
   }
 
-  /// A tick, a rest that starts or ends, another workout, its end, or the lock.
+  /// A tick, a rest that starts or ends, another workout, its end, an answer to `asks`, or the lock.
   private static func isUrgent(from old: PhoneState, to new: PhoneState) -> Bool {
-    if old.rest != new.rest || old.ended != new.ended || old.lock != new.lock { return true }
+    if old.rest != new.rest || old.ended != new.ended || old.lock != new.lock || old.fates != new.fates { return true }
     if old.workout?.id != new.workout?.id { return true }
     return rowKeys(old) != rowKeys(new)
   }

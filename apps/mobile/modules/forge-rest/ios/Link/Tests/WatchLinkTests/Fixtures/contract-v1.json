@@ -150,5 +150,53 @@
       }
     ],
     "more": 2
+  },
+  "phoneFates": {
+    "v": 1,
+    "link": "phone-1",
+    "seq": 1766500000125,
+    "at": 1766500000125,
+    "settings": {
+      "ringThroughDnd": false,
+      "openOnWatch": false,
+      "accent": "",
+      "unit": "kg",
+      "askEffort": false
+    },
+    "rest": {
+      "startedAt": 1766500000000,
+      "endsAt": 1766500090000,
+      "next": "Bench Press",
+      "alertAt": 1766500090000
+    },
+    "fates": [
+      { "id": 1766490000000, "how": "saved", "endedAt": 1766493600000 },
+      { "id": 1766400000000, "how": "discarded" }
+    ],
+    "answers": [{ "id": "id-1", "a": "saved", "label": "Bench Press, set 1" }]
+  },
+  "watchAsks": {
+    "v": 1,
+    "watch": "watch-1",
+    "seq": 1766500000201,
+    "app": "0.89.0 (1)",
+    "sets": [
+      {
+        "id": "id-3",
+        "n": 3,
+        "workout": 1766499000000,
+        "exKey": "ex-1",
+        "setKey": "set-3",
+        "label": "Bench Press, set 3",
+        "values": "62.5|8||",
+        "w": 62.5,
+        "r": 8,
+        "rpe": 8.5,
+        "unit": "kg",
+        "at": 1766500000190
+      }
+    ],
+    "more": 0,
+    "asks": [1766490000000, 1766400000000]
   }
 }

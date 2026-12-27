@@ -88,10 +88,20 @@ export interface LinkEnded {
   how: 'saved' | 'discarded';
 }
 
+/** R-1168: how a workout ended, as the database says it. Apple Health gets a workout only after "saved". */
+export interface LinkFate {
+  id: number;
+  how: 'saved' | 'discarded';
+  /** Only with "saved": the start and the time trained, together, ms. */
+  endedAt?: number;
+}
+
 export interface RestState {
   startedAt: number;
   endsAt: number;
   next: string;
+  /** R-1168: when the iPhone's alert "Rest is over" will show, ms; absent = it will not. */
+  alertAt?: number;
 }
 
 /** The answers the phone's rules give. A set of a newer version gets `update` from the native engine, never from here. */
@@ -123,6 +133,8 @@ export interface PhoneState {
   restHeard?: string;
   /** R-1167: no rest runs, and this is the start (ms) of the newest rest that the phone knows is over. */
   restOver?: number;
+  /** R-1168: the workout that closed newest and the ones the watch asks for, at most 5; absent = nothing to say. */
+  fates?: LinkFate[];
   answers: SetAnswer[];
 }
 

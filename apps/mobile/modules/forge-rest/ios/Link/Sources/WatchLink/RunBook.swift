@@ -49,35 +49,99 @@ struct RunBook: Codable, Equatable, Sendable {
 
   /// True = another phone app speaks now ("Erase or start over"): the book is empty, and a session must end with nothing
   /// written.
-  mutating func follow(link new: String) -> Bool { false }
+  mutating func follow(link new: String) -> Bool {
+    if new.isEmpty || new == link { return false }
+    let isOther = !link.isEmpty
+    if isOther { self = RunBook() }
+    link = new
+    return isOther
+  }
 
   /// A set, a touch or a message with something new. True = the file must be written.
-  mutating func used(_ id: Int64, now: Int64) -> Bool { false }
+  mutating func used(_ id: Int64, now: Int64) -> Bool {
+    guard let place = place(id) else {
+      runs.append(RunEntry(id: id, lastUse: now))
+      runs = Array(runs.suffix(Self.most))
+      return true
+    }
+    let was = runs[place].lastUse
+    runs[place].lastUse = now
+    // The minutes of the workout, so that the file needs no second time for its own writes.
+    return (was - id) / Self.useEveryMs != (now - id) / Self.useEveryMs
+  }
 
   /// Apple's session runs.
-  mutating func started(_ id: Int64, now: Int64) {}
+  mutating func started(_ id: Int64, now: Int64) {
+    change(id) {
+      // A second session of the same workout has a gap before it.
+      $0.whole = $0.state == .fresh && abs(now - id) < RunRules.wholeMs
+      $0.state = .running
+    }
+  }
 
   /// The session ended and no word came yet: the watch asks the phone.
-  mutating func stopped(_ id: Int64) {}
+  mutating func stopped(_ id: Int64) {
+    change(id) { $0.stop() }
+  }
 
   /// Another workout app took over.
-  mutating func lost(_ id: Int64) {}
+  mutating func lost(_ id: Int64) {
+    if change(id, { $0.state = .lost }) { lostInARow += 1 }
+  }
 
   /// Any other error of the session, also at its start.
-  mutating func failed(_ id: Int64) {}
+  mutating func failed(_ id: Int64) {
+    change(id) {
+      $0.tries += 1
+      $0.stop()
+    }
+  }
 
   /// Apple Health said yes. `inSession`: the session ran to the end of the workout.
-  mutating func written(_ id: Int64, inSession: Bool) {}
+  mutating func written(_ id: Int64, inSession: Bool) {
+    change(id) { $0.state = .written }
+    if inSession { lostInARow = 0 }
+  }
 
   /// The phone said that the workout was thrown away.
-  mutating func dropped(_ id: Int64, inSession: Bool) {}
+  mutating func dropped(_ id: Int64, inSession: Bool) {
+    change(id) { $0.state = .dropped }
+    if inSession { lostInARow = 0 }
+  }
 
   /// The app starts again. `recovered` = the workout whose session Apple gave back.
-  mutating func restarted(recovered: Int64?) {}
+  mutating func restarted(recovered: Int64?) {
+    for run in runs where run.id != recovered { stopped(run.id) }
+  }
 
   /// He tapped "Turn on heart rate and steps" and Continue.
-  mutating func wanted() {}
+  mutating func wanted() { lostInARow = 0 }
 
   /// The workouts whose end the phone must still tell, oldest first; `open` = the workout that is open now.
-  func asks(open: Int64?) -> [Int64] { [] }
+  func asks(open: Int64?) -> [Int64] {
+    let waiting = runs.filter { $0.state == .waiting && $0.id != open }.map { $0.id }
+    return Array(waiting.suffix(Self.mostAsks))
+  }
+
+  private func place(_ id: Int64) -> Int? { runs.firstIndex { $0.id == id } }
+
+  /// False = no such workout, or it is settled: a settled one never changes again.
+  @discardableResult
+  private mutating func change(_ id: Int64, _ work: (inout RunEntry) -> Void) -> Bool {
+    guard let place = place(id), !runs[place].isSettled else { return false }
+    work(&runs[place])
+    return true
+  }
+}
+
+extension RunEntry {
+  /// Apple Health needs nothing more for it.
+  var isSettled: Bool { state == .written || state == .dropped || state == .lost }
+
+  /// Its session is gone. A workout that never had one owes nothing.
+  fileprivate mutating func stop() {
+    guard state == .running else { return }
+    state = .waiting
+    whole = false
+  }
 }

@@ -83,6 +83,8 @@ extension PhoneState {
 }
 
 struct LinkSettings: Codable, Equatable, Sendable {
+  /// The Apple Watch does not read it. The iPhone app has no such switch, so it is false, or an old value of an Android
+  /// backup. The watch buzzes in every Focus when Apple lets it: he started the rest himself and only he feels it.
   var ringThroughDnd: Bool
   var openOnWatch: Bool
   /// "#RRGGBB", or "" for the app's own colour.

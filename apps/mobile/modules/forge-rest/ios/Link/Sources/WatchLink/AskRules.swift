@@ -16,7 +16,10 @@ struct AskBook: Codable, Equatable, Sendable {
   var tried = false
 
   /// Apple's page was answered: the place of the heart rate gets its minute again.
-  mutating func answered() {}
+  mutating func answered() {
+    asked = true
+    tried = false
+  }
 }
 
 struct AskView: Equatable, Sendable {
@@ -42,11 +45,24 @@ enum AskRules {
   static let afterOpenedMs: Int64 = 15_000
   static let mostShown = 3
 
-  static func shows(_ book: AskBook, _ view: AskView, now: Int64) -> Bool { false }
+  static func shows(_ book: AskBook, _ view: AskView, now: Int64) -> Bool {
+    guard let at = comesAt(book, view) else { return false }
+    return view.isOpen || now >= at
+  }
 
   /// The moment at which it may come by itself; nil = not in this opening.
-  static func comesAt(_ book: AskBook, _ view: AskView) -> Int64? { nil }
+  static func comesAt(_ book: AskBook, _ view: AskView) -> Int64? {
+    guard isCalm(view), let front = view.frontSince else { return nil }
+    if view.wanted { return front }
+    guard !book.asked, view.appleWouldAsk, view.isOpen || book.shown < mostShown else { return nil }
+    if let saved = view.workoutSavedAt { return max(front + afterMs, saved + WatchPages.savedPageMs) }
+    return front + (view.openedByPhone ? afterOpenedMs : afterMs)
+  }
 
   /// The button on "Start a workout on your phone".
-  static func showsButton(_ view: AskView, lostInARow: Int) -> Bool { false }
+  static func showsButton(_ view: AskView, lostInARow: Int) -> Bool {
+    isCalm(view) && (view.appleWouldAsk || lostInARow >= RunRules.mostLost)
+  }
+
+  private static func isCalm(_ view: AskView) -> Bool { !view.workoutOpen && !view.locked }
 }

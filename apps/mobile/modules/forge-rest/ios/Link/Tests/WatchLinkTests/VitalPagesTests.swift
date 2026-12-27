@@ -275,6 +275,49 @@ final class VitalPagesTests: XCTestCase {
     XCTAssertTrue(desk.pages.hides(alert, place: .front, session: false, now: desk.now))
   }
 
+  // The iPhone's clock is a little ahead: "no rest" comes half a second before the end, and its alert still rings.
+  func testTheAlertStillCountsWhenTheRestLeftTheMessage() throws {
+    let desk = try Desk(four)
+    let start = desk.now
+    desk.tell(rest(start, 90, alertAt: start + 90_000))
+    desk.clock.pass(89_500)
+    desk.tell(over: start)
+    desk.clock.pass(500)
+    XCTAssertEqual(desk.pages.buzz(place: .away, session: true, now: desk.now), .phone, "one buzz, not two")
+  }
+
+  func testARestThatGoesOnBuzzesAtItsNewEnd() throws {
+    let desk = try Desk(four)
+    let start = desk.now
+    desk.tell(rest(start, 90))
+    desk.clock.pass(90_000)
+    XCTAssertEqual(desk.pages.buzz(place: .bright, session: false, now: desk.now), .watch)
+    // "+15s" on the phone in the final moment, heard here after the end.
+    desk.tell(rest(start, 105))
+    XCTAssertEqual(desk.pages.buzzAt(now: desk.now), start + 105_000)
+    desk.clock.pass(15_000)
+    XCTAssertEqual(desk.pages.buzz(place: .bright, session: false, now: desk.now), .watch)
+    XCTAssertNil(desk.pages.buzz(place: .bright, session: false, now: desk.now))
+  }
+
+  func testAnAlertIsNotHiddenForABuzzThatNeverComes() throws {
+    // It was the iPhone's turn, then he raised his arm, and the alert came a moment later.
+    let raised = try Desk(four)
+    let start = raised.now
+    let alert = RestAlert(startedAt: start, endsAt: start + 90_000)
+    raised.tell(rest(start, 90, alertAt: start + 90_000))
+    raised.clock.pass(90_000)
+    XCTAssertEqual(raised.pages.buzz(place: .front, session: false, now: raised.now), .phone)
+    XCTAssertFalse(raised.pages.hides(alert, place: .bright, session: false, now: raised.now))
+
+    // The app slept over the end: it does not buzz late.
+    let asleep = try Desk(four)
+    asleep.tell(rest(start, 90, alertAt: start + 90_000))
+    asleep.clock.pass(90_000 + BuzzRules.lateMs + 1)
+    XCTAssertNil(asleep.pages.buzz(place: .bright, session: false, now: asleep.now))
+    XCTAssertFalse(asleep.pages.hides(alert, place: .bright, session: false, now: asleep.now))
+  }
+
   // MARK: From the check of R-1273
 
   // Find 6: in the rest after the final set a screen reader heard nothing.

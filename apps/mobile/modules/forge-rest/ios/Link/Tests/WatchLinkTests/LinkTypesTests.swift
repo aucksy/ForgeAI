@@ -9,6 +9,9 @@ final class LinkTypesTests: XCTestCase {
     let phone: PhoneState
     let phoneLocked: PhoneState
     let watch: WatchState
+    /// The second example: the fields of R-1168. The first one stays as an app without them sends it.
+    let phoneFates: PhoneState
+    let watchAsks: WatchState
   }
 
   private func contractText() throws -> String {
@@ -26,6 +29,57 @@ final class LinkTypesTests: XCTestCase {
     XCTAssertEqual(try LinkWire.read(JSONValue.self, text: LinkWire.text(contract.phone)), raw["phone"])
     XCTAssertEqual(try LinkWire.read(JSONValue.self, text: LinkWire.text(contract.phoneLocked)), raw["phoneLocked"])
     XCTAssertEqual(try LinkWire.read(JSONValue.self, text: LinkWire.text(contract.watch)), raw["watch"])
+    XCTAssertEqual(try LinkWire.read(JSONValue.self, text: LinkWire.text(contract.phoneFates)), raw["phoneFates"])
+    XCTAssertEqual(try LinkWire.read(JSONValue.self, text: LinkWire.text(contract.watchAsks)), raw["watchAsks"])
+  }
+
+  // Red when: a field of R-1168 is read into the wrong place, or the first example (an older app) gets one.
+  func testTheFieldsOfTheSecondExample() throws {
+    let contract = try LinkWire.read(Contract.self, text: contractText())
+    XCTAssertEqual(contract.phoneFates.rest?.alertAt, 1_766_500_090_000)
+    XCTAssertEqual(
+      contract.phoneFates.fates,
+      [
+        LinkFate(id: 1_766_490_000_000, how: "saved", endedAt: 1_766_493_600_000),
+        LinkFate(id: 1_766_400_000_000, how: "discarded", endedAt: nil),
+      ])
+    XCTAssertEqual(contract.watchAsks.asks, [1_766_490_000_000, 1_766_400_000_000])
+    XCTAssertNil(contract.phone.fates)
+    XCTAssertNil(contract.phone.rest?.alertAt)
+    XCTAssertNil(contract.watch.asks)
+  }
+
+  /// The types as they were before R-1168, the parts that carry a set, an answer and a rest.
+  private struct OldContract: Decodable {
+    struct Phone: Decodable {
+      struct Rest: Decodable {
+        let startedAt: Int64
+        let endsAt: Int64
+        let next: String
+      }
+      let seq: Int64
+      let rest: Rest?
+      let answers: [SetAnswer]
+    }
+    struct Watch: Decodable {
+      let seq: Int64
+      let sets: [WatchSet]
+      let more: Int
+    }
+    let phoneFates: Phone
+    let watchAsks: Watch
+  }
+
+  // Red when: a new field changes the kind of an old one, so that an app without R-1168 loses a set, an answer or a rest.
+  func testAnAppWithoutTheNewFieldsLosesNothing() throws {
+    let old = try LinkWire.read(OldContract.self, text: contractText())
+    XCTAssertEqual(old.phoneFates.seq, 1_766_500_000_125)
+    XCTAssertEqual(old.phoneFates.rest?.endsAt, 1_766_500_090_000)
+    XCTAssertEqual(old.phoneFates.rest?.next, "Bench Press")
+    XCTAssertEqual(old.phoneFates.answers.map { $0.id }, ["id-1"])
+    XCTAssertEqual(old.watchAsks.sets.map { $0.id }, ["id-3"])
+    XCTAssertEqual(old.watchAsks.sets.first?.w, 62.5)
+    XCTAssertEqual(old.watchAsks.more, 0)
   }
 
   // Red when: a field is read into the wrong place, or a time is cut to 32 bits.
