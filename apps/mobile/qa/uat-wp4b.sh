@@ -202,6 +202,13 @@ part_uf() {
   uat_part uf4 uat-f4.yaml || true
   wait "$fill_pid" 2>/dev/null
   # R-1132 (D-14): what a really full phone answers to one big write (app/qa-backup.tsx room=write).
+  # The big write answers a moment after Maestro has ended: on a slow phone the part's log stopped 1 second after the link
+  # (run 52171306682, TF-530). So its line is awaited on the phone itself, at most 60 seconds.
+  for i in $(seq 1 30); do
+    uat_saw uf4 '\[QA\] full phone: ' && break
+    sleep 2
+    adb logcat -d -s ReactNativeJS:V 2>/dev/null | grep -F '[QA] full phone: ' | tail -1 > "$OUT/part-uf4/full-phone.txt" || true
+  done
   if uat_saw uf4 '\[QA\] full phone: full'; then
     log "UAT UF: $(grep -rhoE '\[QA\] full phone: .*' "$OUT/part-uf4" 2>/dev/null | head -1)"
   else
