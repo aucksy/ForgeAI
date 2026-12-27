@@ -316,7 +316,7 @@ class Clip:
                           "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), ur)}
             elif k == "carry":
                 out[k] = {"depth": va["depth"] + (vb["depth"] - va["depth"]) * u, "knee": va["knee"] + (vb["knee"] - va["knee"]) * ur}
-            elif k == "hinge":
+            elif k in ("hinge", "flow"):
                 out[k] = {"u": va["u"] + (vb["u"] - va["u"]) * u}
             elif k == "lever":
                 out[k] = {"pole": lerp(va["pole"], vb["pole"], u)}
@@ -398,8 +398,27 @@ class Clip:
                 k = self.spec["hinge"]["knees"]; knees[s] = list(hip + Vector((k[0] * (1 if s == "L" else -1), k[1], k[2])))
         return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"], **({"handle": q["handle"]} if "handle" in q else {})}, "knees": knees}
 
+    def flow(self, pose):
+        """Every joint goes through its own knots, see arc.flow (27 Dec 2026)."""
+        q = arc.flow(self.spec["flow"], pose["flow"]["u"]); o = {**pose, "root": {"loc": q["root"][:3], "rot": q["root"][3:]}, "bones": {**pose.get("bones", {}), **{k[5:]: v for k, v in q.items() if k.startswith("bone:")}}}
+        rot = Euler([math.radians(v) for v in q["root"][3:]], "XYZ").to_matrix(); lv = {}
+        for s in R.SIDES:
+            if "foot." + s in q:
+                f = q["foot." + s]; o["feet"] = {**o.get("feet", {}), s: {"at": f[:3], "rot": f[3:6]}}; o["toes"] = {**o.get("toes", {}), s: f[6]}
+            if "knee." + s in q:
+                hip = Vector(q["root"][:3]) + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation); o["knees"] = {**o.get("knees", {}), s: list(hip + Vector(q["knee." + s]))}
+            if "hand." + s in q:
+                h = q["hand." + s]; n = math.sqrt(sum(x * x for x in h[3:6])); lv[s] = {"way": "line", "at": h[:3], "handle": [x / n for x in h[3:6]], "pole": h[6:9]}
+            if "aim." + s in q:
+                o["hands"] = {**o["hands"], s: {**o["hands"][s], "aim": q["aim." + s]}}
+        if lv:
+            o["lever"] = {**pose.get("lever", {}), **lv.get("L", {}), **({"R": lv["R"]} if "R" in lv else {})}
+        return o
+
     def apply(self, pose):
         rig = self.rig; pb = rig.pose.bones
+        if pose.get("flow"):
+            pose = self.flow(pose)
         if pose.get("hinge"):
             pose = self.hinge(pose)
         if pose.get("carry"):

@@ -1,0 +1,160 @@
+"""free.py <key> [check[=step]] [sketch] [dry] [yaws=yaw:pitch,..] [try={..}]: clips whose body moves freely (recipe field "flow", see arc.flow and flowkit.py): hanging, floor, plank, jump and walk moves. 27 Dec 2026.
+Writes specs/<key>.json (not with "dry"), measures with flow_checks.py (the limits per clip stand there, from the expert cards), draws free/<key>.png.
+The clips stand in free_clips.py: CH[key] = dict(base=.., name, primary, secondary, env, yaw, pitch, keys, move, path=[pose names, evenly spread], poses={name: P}, place=.., hand="flat" | "bar" | "loose", machine=[parts], props={..}).
+P (degrees, metres; a pose may have base=<other pose>): lean = trunk leans forward (root x), roll, turn (root y, z); root = [x, y, z] when place is "free"; bones = {..};
+ leg / legL / legR = dict(flex, out, turn, knee, ankle, toes) as in flowkit.leg, or foot / footL / footR = [ankle 3, turn 3, toes] with knee / kneeL / kneeR = direction: a planted foot (one value for both = the right side is its mirror picture);
+ arm / armL / armR = dict(up, fwd, bend) in the trunk's frame, or hand / handL / handR = [x, y, z] in the room (left-hand values); under = [dx, dy, z]: both hands at height z, dx and dy from the shoulder; handle, pole, aim = directions (handle and aim in the room, pole in the trunk's frame).
+vars = {"lean": deg, "root.2": m, ...} with goal = [["ankle.L", 2, .18], ...]: these numbers are worked out so that the points come to these places (hip, knee, ankle, toe, sh = one shoulder, .L or .R; shs, neck, head, low = middle).
+place: "hang" = the hands hold still, the body hangs under them (P: grip = [x, y, z], back = deg the arms lean back from the bar, bend = elbow); "feet" = the left ankle stands at P["stand"]; "lie" = skin of P["on"] (part names) rests at height P.get("height", 0); "free"."""
+import sys,os,json,copy,time,re,math,inspect
+T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
+sys.path.insert(0,WT+"pipeline/forgeanim"); sys.path.insert(0,WT+"pipeline"); sys.path.insert(0,HERE+"tools")
+from free_clips import CH
+def deep(a,v): return {**a,**{k:(deep(a[k],x) if isinstance(x,dict) and isinstance(a.get(k),dict) else x) for k,x in v.items()}}
+def merged(k): c=copy.deepcopy(CH[k]); return deep(merged(c.pop("base")),c) if "base" in c else c
+C=merged(KEY) if KEY in CH else {}
+for x in ARGV:
+    if x.startswith("try="): C=deep(C,json.loads(x[4:]))
+env={"FA_TINT":"orange","FA_HULL_ON":"0","FA_FIBRE":".0011","FA_BORDER":".0026","FA_MIN_STROKE":"9","FA_EQ_STROKE":"5",**C.get("env",{})}
+for k,v in env.items(): os.environ[k]=v
+import numpy as np, flowkit as FK, muscle_map as MM, arc
+from flowkit import *
+import types; pkg=types.ModuleType("forgeanim"); pkg.__path__=[WT+"pipeline/forgeanim"]; sys.modules.setdefault("forgeanim",pkg)
+from forgeanim import flow_checks as FC, bar_gaps as BG
+CU=open(HERE+"tools/curls.py",encoding="utf8").read(); HI=open(HERE+"tools/hinge.py",encoding="utf8").read(); HW=b.W[:,b.i["head"]].copy(); ONE=env.get("FA_ONE_SIDE")=="L"; FULL=True; HZ=.988-float(env.get("FA_HEM",".25"))
+b.reset(); REST=b.P.copy(); BG_N=BG.normals(REST,b.F); j=lambda n:b.R[b.i[n]][:3,3].copy()
+for n,src in(("bighead",CU),("painted",HI)): exec(re.search(rf"^def {n}\(.*?(?=^\S)",src,re.M|re.S)[0],globals())
+top=np.where(isb,nm,"").astype(str); M_=FC.masks(REST,top); SETS={s:BG.arm_sets(REST,b.F,top,s) for s in "LR"}
+import rowpose as RP
+if C.get("hand","bar")!="bar":   # a flat or a loose hand (hinge/flathand.json)
+    FL=json.load(open(HERE+"hinge/flathand.json")); HF_={**RP.HF,**{k:FL[k] for k in("angles","c","axis")}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=un(FK.HFIT[0][0][:3,:3].T@np.array(FL["n"]))
+else: HF_=RP.HF; GN=None
+def cr(p,f):
+    a,b_,c,d=p
+    if isinstance(b_,dict): return {k:cr([x.get(k,b_[k]) if isinstance(x,dict) else b_[k] for x in p],f) for k in b_ if k in c}
+    if isinstance(b_,(list,tuple)): return [cr(x,f) for x in zip(*p)]
+    if isinstance(b_,str) or b_ is None: return b_ if f<.5 else c
+    return .5*(2*b_+(c-a)*f+(2*a-5*b_+4*c-d)*f*f+(3*b_-a-3*c+d)*f**3)
+DONE_={}
+def pose_of(n):
+    """a pose with its base filled in; its "vars" are worked out here, unless the clip says each=True (then on every knot)"""
+    if n in DONE_: return copy.deepcopy(DONE_[n])
+    p=copy.deepcopy(C["poses"][n]); p=deep(pose_of(p.pop("base")),p) if "base" in p else p
+    if "vars" in p and not C.get("each"): SOLVED.clear(); p=solved(p); print("solved",n,{k:(round(p["root"][int(k[5:])],4) if k.startswith("root.") else round(p[k.split(".")[0]][k.split(".")[1]],2) if "." in k else round(p[k],2)) for k in C["poses"][n]["vars"]})
+    if "under" in p: u=p.pop("under"); sh=points(build(p,True))["sh.L"]; p["hand"]=[float(sh[0]+u[0]),float(sh[1]+u[1]),u[2]]; print("hand",n,[round(x,3) for x in p["hand"]],"shoulder",sh.round(3))
+    DONE_[n]=p; return copy.deepcopy(p)
+def refl(a,b_):   # the knot before the first / after the last: turned over, so the way starts straight
+    return {k:refl(a[k],b_[k]) if k in b_ else a[k] for k in a} if isinstance(a,dict) else [refl(x,y) for x,y in zip(a,b_)] if isinstance(a,(list,tuple)) else (2*a-b_ if not isinstance(a,(str,type(None))) else a)
+def params(u):
+    n=len(PS)-1
+    if n==0: return PS[0]
+    x=max(0,min(1,u))*n; i=min(int(x),n-1); g=lambda k:PS[k] if 0<=k<=n else refl(PS[0 if k<0 else n],PS[1 if k<0 else n-1])
+    return cr([g(i-1),g(i),g(i+1),g(i+2)],x-i)
+NEAR={}
+def flat_aim(handle,palm):   # aim of a flat hand: its palm looks along `palm`, its handle axis lies along `handle`
+    ax,pl=un(np.array(handle,float)),un(np.array(palm,float)); return un(GN[1]*pl-GN[2]*np.cross(ax,pl)).tolist()
+SOLVED={}
+def points(q):
+    o={}
+    for s in "LR":
+        FK.trunk(q,s=="R"); w=(lambda v:np.array(v,float)) if s=="L" else (lambda v:np.array(v,float)*[-1,1,1]); o["hip."+s]=w(b.head("upperleg01.L")); o["sh."+s]=w(b.head("upperarm01.L"))
+        if s=="L": o.update(shs=(b.head("upperarm01.L")+b.head("upperarm01.R"))/2,neck=b.head("neck01"),head=b.head("head"),low=b.head("spine05"))
+        f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L"))
+    return o
+def solved(p):
+    """the free numbers of "vars" so that every goal is met (small Newton steps)"""
+    V=p["vars"]; G_=p["goal"]; ks=list(V); x=np.array([SOLVED.get(k,V[k]) for k in ks],float)
+    def put(x):
+        r={k:v for k,v in p.items() if k not in("vars","goal")}; r["root"]=list(p.get("root",[0,0,1.]))
+        for k,v in zip(ks,x):
+            if k.startswith("root."): r["root"][int(k[5:])]=v
+            elif "." in k: a,c=k.split("."); r[a]={**r.get(a,{}),c:v}
+            else: r[k]=v
+        return r
+    def miss(x): Q=points(build(put(x),True)); return np.array([Q[n][int(round(c))]-v for n,c,v in G_])
+    h=np.array([.01 if k.startswith("root.") else .5 for k in ks])
+    for it in range(12):
+        e=miss(x)
+        if abs(e).max()<2e-5: break
+        J=np.stack([(miss(x+np.eye(len(x))[i]*h[i])-e)/h[i] for i in range(len(x))],1); d=-np.linalg.lstsq(J,e,rcond=None)[0]; m=np.max(np.abs(d)/np.array([.15 if k.startswith("root.") else 15. for k in ks])); x=x+d/max(1,m)
+    if abs(e).max()>1e-3: print("NOT SOLVED",dict(zip(ks,x.round(3))),"miss",e.round(4))
+    SOLVED.update(zip(ks,x)); return put(x)
+def build(p,quick=False):
+    """parameters -> the numbers of arc.flow"""
+    if "vars" in p: p=solved(p)
+    q={"root":[*p.get("root",[0,0,1.0]),p.get("lean",0),p.get("roll",0),p.get("turn",0)]}; B=p.get("bones",{})
+    for n,v in B.items():
+        q["bone:"+n]=list(v)
+        if n.endswith(".L") and n[:-2]+".R" not in B: q["bone:"+n[:-2]+".R"]=list(v)   # left-hand values on both sides
+    pl=C.get("place","free")
+    if pl=="hang":
+        FK.trunk(q); T,_=FK.frame_(); S=b.head("upperarm01.L")-np.array(q["root"][:3]); L1=np.linalg.norm(b.head("lowerarm01.L")-b.head("upperarm01.L")); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))
+        r=math.sqrt(L1*L1+L2*L2+2*L1*L2*math.cos(rad(p.get("bend",8)))); g=np.array(p["grip"],float); dx=g[0]-S[0]; k=math.sqrt(max(1e-6,r*r-dx*dx)); a=rad(p.get("back",0)); s_=g-[dx,-math.sin(a)*k,math.cos(a)*k]; q["root"][1:3]=[float(s_[1]-S[1]),float(s_[2]-S[2])]
+        for s in "LR": q["hand."+s]=[*p["grip"],*p.get("handle",[-1,0,0]),*p.get("pole",[.6,.4,-.6])]
+    def legs():
+        for s in "LR":
+            if "foot" in p or "foot"+s in p: v=p.get("foot"+s,p.get("foot")); f=list(v) if s=="L" or "foot"+s in p else [*mir(v[:3]),*mrot(v[3:6]),v[6]]; kd=p.get("knee"+s,p.get("knee",[.1,-1,0])); q["foot."+s]=f; q["knee."+s]=list(kd) if s=="L" or "knee"+s in p else mir(kd)
+            else:
+                g=p.get("leg"+s,p.get("leg",{})); f,kd=FK.leg(q,s,**{k:v for k,v in g.items()},near=NEAR.get(s)); NEAR[s]=f[3:6]; q["foot."+s]=f; q["knee."+s]=kd
+    legs()
+    if pl=="feet":
+        d=np.array(p["stand"],float)-q["foot.L"][:3]; q["root"][:3]=(np.array(q["root"][:3])+d).tolist()
+        for s in "LR":
+            if not("foot" in p or "foot"+s in p): q["foot."+s][:3]=(np.array(q["foot."+s][:3])+d).tolist()
+    for s in "LR":
+        if pl=="hang": break
+        h=p.get("hand"+s,p.get("hand")); g=p.get("arm"+s,p.get("arm"))
+        if h is None and g is None: continue
+        at=list(h) if h is not None else FK.arm(q,s,g.get("up",0),g.get("fwd",0),g.get("bend",10)); q["hand."+s]=[*at,*p.get("handle"+s,p.get("handle",[-1,0,0])),*p.get("pole"+s,p.get("pole",[.5,-.6,-.6]))]
+    if quick: return q
+    if pl=="lie":
+        P=FK.state(q)[0]; m=np.any([M_[k] for k in p["on"]],0); dz=p.get("height",0)-float(P[m][:,2].min()); q["root"][2]+=dz
+        for s in "LR":
+            if not("foot" in p or "foot"+s in p): q["foot."+s][2]+=dz
+            if "hand."+s in q and p.get("hand"+s,p.get("hand")) is None: q["hand."+s][2]+=dz
+    if GN is not None:
+        for s in "LR":
+            if "hand."+s in q:
+                pm=p.get("palm"+s,p.get("palm")); am=p.get("aim"+s,p.get("aim"))
+                if pm is not None: q["aim."+s]=flat_aim(q["hand."+s][3:6],pm)
+                elif am is not None: q["aim."+s]=list(am)
+    return q
+PATH=C["path"]; PS=[pose_of(n) for n in PATH]
+for k in("leg","foot","knee","arm","hand","handle","pole","palm","aim"):   # one side set in one pose: then every pose has both sides
+    if any(k+s in p for p in PS for s in "LR"):
+        for p in PS:
+            c=p.pop(k,None); [p.__setitem__(k+s,deep(c,p[k+s]) if isinstance(c,dict) and k+s in p else p.get(k+s,c)) for s in "LR" if k+s in p or c is not None]
+N_=C.get("knots",24*max(1,len(PS)-1)+1) if len(PS)>1 else 2; QS=[build(params(i/(N_-1))) for i in range(N_)]; NAMES=[[k,len(v)] for k,v in QS[0].items()]; KN=[[round(float(x),5) for k,_ in NAMES for x in q[k]] for q in QS]; FLOW={"names":NAMES,"knots":KN}
+q_at=lambda u:arc.flow(FLOW,u); K_=C["keys"]; hands=any(k.startswith("hand.") for k in QS[0])
+S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":{k:HF_[k] for k in("r","angles","c","axis")},"props":C.get("props") or {"hands":{"type":"free","lead":True}},"camera":{"yaw":C["yaw"],"pitch":C["pitch"],"lens":50,"fill":C.get("fill",.9),"res":768,"still_res":1024,"samples":16,**({"offset":C["offset"]} if "offset" in C else {})},
+ "timing":{"fps":30,"keys":K_},"effort":C.get("effort",{"start":0.0,"end":1.0}),"check":{"move":C.get("move",KEY)},"leg_solver":"direct","defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
+ "poses":{n:{"flow":{"u":u},**({"lever":{"pole":[0,1,0]}} if hands else {})} for n,u in C.get("at",{"start":0,"end":1}).items()},"flow":FLOW,"machine":{"parts":C.get("machine",[])},"env":env}
+ease=lambda x:x*x*x*(x*(6*x-15)+10) if C.get("ease")=="smoother" else x*x*(3-2*x)
+EA=re.search(r"^def ease\(.*?(?=^\S)",open(WT+"pipeline/forgeanim/animate.py",encoding="utf8").read(),re.M|re.S)[0]; exec(EA,globals())
+def u_at(t):
+    for (t0,p0,*_),(t1,p1,*kd) in zip(K_,K_[1:]):
+        if t0<=t<=t1: a,z=S["poses"][p0]["flow"]["u"],S["poses"][p1]["flow"]["u"]; return a+(z-a)*(globals()["ease"]((t-t0)/(t1-t0),*(kd[:1] or ["smooth"])) if t1>t0 else 0)
+    return S["poses"][K_[-1][1]]["flow"]["u"]
+def measure(step):
+    F_=next((json.loads(x[7:]) for x in ARGV if x.startswith("limits=")),None) or FC.FLOWS.get(KEY); n=int(round(K_[-1][0]*30)); fs=sorted({*range(0,n,step),*(min(n-1,int(round(k[0]*30))) for k in K_)}); rows=[]; PP={}
+    if F_ is None: print("NO LIMITS in flow_checks.FLOWS for",KEY); F_={}
+    for f in fs: P,I=FK.state(q_at(u_at(f/30))); PP[f]=P; rows.append(FC.frame(P,b.F[isb[b.F].all(1)],REST,M_,SETS,I))
+    jump=max((float(np.linalg.norm(PP[f]-2*PP[f-1]+PP[f-2],axis=1)[isb].max()) for f in range(2,n)),default=0.) if step==1 else 0.
+    at={k[1]:fs.index(min(n-1,int(round(k[0]*30)))) for k in reversed(K_)}; tm={f"{p}>{q_}":round(t1-t0,2) for (t0,p,*_),(t1,q_,*_) in zip(K_,K_[1:])}; ch=FC.checks(rows,F_,at,jump,tm); bad=0
+    for nm_,r in at.items(): print("pose",nm_,{k:(round(v,3) if isinstance(v,float) else v) for k,v in rows[r].items() if not k.startswith("@") and k!="mass"},"mass",[round(x,3) for x in rows[r]["mass"]])
+    for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
+    print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
+def scene(body,u):
+    P,I=FK.state(q_at(u)); o=[body(bighead(P))]+draw_parts([p for p in S["machine"]["parts"] if not isinstance(p.get("at",p.get("a")),dict)]); pr=C.get("draw")
+    if pr=="bar": g=QS[0]["hand.L"]; o.append((K.cyl(np.array([-.62,g[1],g[2]]),np.array([.62,g[1],g[2]]),R,12),COL["chrome"]))
+    if pr=="db":
+        for s,m in(("L",1),("R",-1)): h=q_at(u)["hand."+s]; c=np.array(h[:3])*[m,1,1]; a=un(np.array(h[3:6])*[m,1,1]); o+=[(K.cyl(c-a*.16,c+a*.16,R,12),COL["chrome"])]+[(K.cyl(c+a*t*.075,c+a*t*.16,.06,16),COL["iron"]) for t in(1,-1)]
+    return o
+def sketch(out,views=None,px=430):
+    body=painted(3); us=C.get("us",[0,.5,1]); it=[scene(body,u) for u in us]; Q=np.concatenate([FK.state(q_at(u))[0][isb] for u in us]); lo,hi=Q.min(0),Q.max(0); mid=(lo+hi)/2; sp=float(max(hi-lo))*1.12
+    views=views or [(C["yaw"],C["pitch"]),(90,4),(180,6)]; K.cv2.imwrite(out,np.vstack([np.hstack([K.draw(i,y,p,mid,sp,px) for i in it]) for y,p in views]))
+opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"free",exist_ok=True)
+if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)
+if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,separators=(",",":"))+"\n")
+if "sketch" in opt or "yaws" in opt: sketch(HERE+"free/"+KEY+".png",[tuple(int(v) for v in x.split(":")) for x in opt["yaws"].split(",")] if "yaws" in opt else None)
+print("seconds",round(time.time()-T0))

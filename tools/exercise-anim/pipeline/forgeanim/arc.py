@@ -84,6 +84,16 @@ def track(rows, u):
     return [.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3) for a, b, c, d in zip(p(i - 1), p(i), p(i + 1), p(i + 2))]
 
 
+def flow(f, u):
+    """Any body movement (27 Dec 2026: hanging, floor, plank, jump, walk): recipe "flow": {"names": [["root", 6], ["foot.L", 7], ...], "knots": [[all numbers in this order], ...]}, pose "flow": {"u": 0..1}.
+    root = place and turn; bone:<name> = its angles; foot.<side> = ankle, turn, toes; knee.<side> = direction from the hip to the knee's side; hand.<side> = middle of the hand, handle, elbow direction
+    (LEFT-hand values for both sides, as in "lever"); aim.<side> = palm of a flat hand. All left out things come from the recipe's defaults."""
+    v = track(f["knots"], u); o = {}; i = 0
+    for n, k in f["names"]:
+        o[n] = v[i:i + k]; i += k
+    return o
+
+
 def hinge(h, u):
     """Deadlifts (25 Dec 2026): recipe "hinge": {"knots": [[root y, root z, lean, bar y, bar z], ...], "knee": deg}, pose "hinge": {"u": 0..1}.
     Hips, trunk and bar go through the same knots, so the bar keeps its line close to the legs while the arms stay straight.

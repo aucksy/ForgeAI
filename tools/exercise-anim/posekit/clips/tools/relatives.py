@@ -157,5 +157,5 @@ if __name__=="__main__":
     print("changed against",C["base"]+":",diff(base,S))
     if "check" in sys.argv: measure()
     open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
-    if "sketch" in sys.argv: os.makedirs(HERE+"relatives",exist_ok=True); sketch(HERE+"relatives/"+KEY+".png",[tuple(int(x) for x in a.split(",")) for a in sys.argv[2:] if "," in a] or [(S["camera"]["yaw"],S["camera"]["pitch"])])
+    if "sketch" in sys.argv: os.makedirs(HERE+"relatives",exist_ok=True); sketch(HERE+"relatives/"+KEY+".png",[tuple(int(x) for x in a.split(",")) for a in sys.argv[2:] if "," in a and "=" not in a] or [(S["camera"]["yaw"],S["camera"]["pitch"])])
     print("seconds",round(time.time()-T0))

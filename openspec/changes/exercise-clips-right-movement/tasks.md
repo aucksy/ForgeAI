@@ -28,7 +28,7 @@ Short names (C, T, A) and the groups: design.md. "Way" = decision 2 there. Each 
 - [ ] 3.9 The 5 clips in check now and the 14 recipes that exist without a film (stars in C/NOT-DRAWN.md; section 4 leaves them out). Proof: cards in C/REVIEW-2026-12-27/experts/new.md and pictures
 
 ## 4. Missing clips (list and numbers: C/NOT-DRAWN.md)
-- [ ] 4.0 The 46 clips of our programs without a recipe (list at the end of C/NOT-DRAWN.md; zottman_curl is in 3.9), in the order of that list: A/specs, cards in C/REVIEW-2026-12-27/experts/new.md. Proof: checks PASS, pictures. The tasks below are what is left of each group after this one
+- [ ] 4.0 The 46 clips of our programs without a recipe (list at the end of C/NOT-DRAWN.md; zottman_curl is in 3.9), in the order of that list: A/specs, cards in C/REVIEW-2026-12-27/experts/new.md. They need a body that moves freely, so first the recipe field "flow" (every joint goes through its own places): A/pipeline/forgeanim/arc.py, animate.py, muscle_map.py (stomach, side stomach, outer hip), flow_checks.py, A/pipeline/flow_check.py, .github/workflows/exercise-clips.yml, and the drawing tools T/flowkit.py, T/free.py, T/free_clips.py, T/freejobs.py. Proof: checks PASS, pictures. The tasks below are what is left of each group after this one
 - [ ] 4.1 Machines and calves for the legs: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
 - [ ] 4.2 Squat, lunge and step: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
 - [ ] 4.3 Hinge and row, back extension: A/specs, cards in experts/new.md. Proof: checks PASS with 1.1, pictures

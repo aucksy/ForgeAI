@@ -63,6 +63,13 @@ SHAPES = {
                     [[(.195, 1.508), (.232, 1.470), (.285, 1.408)]]),
     "triceps": ("arm", [("p", .30, 145), ("p", .27, 178), ("p", .32, 204), ("p", .50, 209), ("p", .70, 206), ("p", .86, 194), ("p", .95, 178), ("p", .86, 158), ("p", .74, 126), ("p", .56, 104), ("p", .40, 112)],
                 [[("p", .50, 170), ("p", .70, 172), ("p", .90, 177)], [("p", .42, 134), ("p", .58, 134), ("p", .76, 150)]]),
+    # the belly (27 Dec 2026), by angle round the trunk: 180 = its middle line in front; the shorts begin at 1.103
+    "abs": ("trunk", [("a", 178.5, 1.318), ("a", 168, 1.330), ("a", 154, 1.322), ("a", 147, 1.285), ("a", 145, 1.22), ("a", 147, 1.15), ("a", 151, 1.085), ("a", 178.5, 1.07)],
+            [[("a", 176, 1.278), ("a", 162, 1.272), ("a", 150, 1.276)], [("a", 176, 1.226), ("a", 162, 1.220), ("a", 149, 1.223)], [("a", 176, 1.172), ("a", 162, 1.166), ("a", 150, 1.168)]]),
+    "obliques": ("trunk", [("a", 141, 1.300), ("a", 128, 1.332), ("a", 113, 1.318), ("a", 103, 1.262), ("a", 97, 1.190), ("a", 97, 1.130), ("a", 108, 1.088), ("a", 130, 1.075), ("a", 144, 1.090), ("a", 141, 1.150), ("a", 139, 1.225)],
+                 [[("a", 118, 1.300), ("a", 127, 1.262), ("a", 137, 1.232)], [("a", 107, 1.255), ("a", 121, 1.205), ("a", 137, 1.165)], [("a", 101, 1.190), ("a", 117, 1.145), ("a", 137, 1.105)]]),
+    "abductors": ("trunk", [("a", 52, 1.066), ("a", 74, 1.084), ("a", 97, 1.066), ("a", 105, 1.012), ("a", 98, .958), ("a", 82, .940), ("a", 66, .972)],
+                  [[("a", 66, 1.058), ("a", 78, 1.010), ("a", 86, .962)], [("a", 88, 1.060), ("a", 91, 1.010), ("a", 90, .962)]]),
     # FA_LEG: ("p", share of the way from the hip joint to the knee joint, degrees round the thigh)
     "quads": ("leg", [("p", .14, 5), ("p", .16, 45), ("p", .26, 78), ("p", .42, 92), ("p", .60, 92), ("p", .75, 80), ("p", .87, 58), ("p", .905, 30), ("p", .895, 5),
                       ("p", .915, -22), ("p", .935, -48), ("p", .87, -68), ("p", .76, -72), ("p", .62, -60), ("p", .46, -44), ("p", .30, -30), ("p", .19, -18)],
@@ -118,8 +125,8 @@ if LEG and os.environ.get("FA_INNER", "0") == "1":   # recipe env FA_INNER "1" (
                            [[("p", .20, -34), ("p", .38, -50), ("p", .60, -78)], [("p", .20, -66), ("p", .38, -78), ("p", .60, -96)], [("p", .20, -100), ("p", .36, -104), ("p", .52, -108)]])
     q_ = SHAPES["quads"]; SHAPES["quads"] = ("leg", q_[1][:13] + [("p", .62, -50), ("p", .46, -27), ("p", .30, -12), ("p", .19, -4)], [q_[2][0], [("p", .44, -8), ("p", .62, -22), ("p", .78, -26), ("p", .88, -14)], *q_[2][2:]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "calves", "traps", "side_delts")   # later ones lie on top
-MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
+ORDER = ("obliques", "abs", "abductors", "mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "calves", "traps", "side_delts")   # later ones lie on top
+MUSCLE_OF = {"abs": "abs", "obliques": "obliques", "abductors": "abductors", "upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
              "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"hamstrings": "hamstrings"} if HAM else {}), **({"forearms": "forearms"} if FORE else {}), **({"calves": "calves"} if CALF else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {}), **({"traps": "traps"} if TRAPS else {})}
 
 

@@ -166,7 +166,7 @@ jobs:
           K=${{ matrix.key }}; S=../specs/$K.json; O=../out/$K; V=$K.v${{ inputs.version }}; E=0; export BLENDER=~/blender/blender
           if grep -q '"style": *"muscle"' $S; then
             mkdir -p $O
-            N=lever_check.py; if grep -q '"lead": *true' $S; then N=bar_check.py; fi   # a free bar that leads the hands has its own numbers (25 Dec 2026)
+            N=lever_check.py; if grep -q '"flow": *{"names"' $S; then N=flow_check.py; elif grep -q '"lead": *true' $S; then N=bar_check.py; fi   # a free bar that leads the hands has its own numbers (25 Dec 2026)
             $BLENDER -b --addons bl_ext.user_default.mpfb --python $N -- $S 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$V.numbers.log &
             PARTS=3 sh render_all.sh $S || E=$?; wait
             grep -E "CHECK|rror" $O/$V.numbers.log | cut -c1-200 || true
@@ -197,8 +197,8 @@ jobs:
           K=${{ matrix.key }}; S=../specs/$K.json; B=~/blender/blender; A="-b --addons bl_ext.user_default.mpfb --python"; O=../out/$K
           mkdir -p $O ../out/muscles
           $B $A make_clip.py -- $S stills > $O/$K.stills.log 2>&1 &
-          N=lever_check.py; if grep -q '"lead": *true' $S; then N=bar_check.py; fi
-          if [ $N = bar_check.py ]; then :   # the colour is chosen (orange): no second picture (25 Dec 2026)
+          N=lever_check.py; if grep -q '"flow": *{"names"' $S; then N=flow_check.py; elif grep -q '"lead": *true' $S; then N=bar_check.py; fi
+          if [ $N != lever_check.py ]; then :   # the colour is chosen (orange): no second picture (25 Dec 2026)
           elif grep -q '"style": *"muscle"' $S; then   # look with coloured muscles: the end picture in a second colour
             FA_TINT=blue FA_TAG=_blue FA_ONLY=end $B $A make_clip.py -- $S stills > $O/$K.blue.log 2>&1 &
           else
