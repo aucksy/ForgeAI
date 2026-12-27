@@ -4,6 +4,15 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026 (00:00 to 02:50 IST): the next gym panel, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released. All red runs were small try-outs and quick checks on test branches.
+- Faulty tests, 103 min: TF-522 and TF-523 (seven runs). They are in time-lost-to-faulty-tests.md. The cost for us: three rounds for one new browser file, where the target is two.
+- PROCESS, 5 min: one quick check was red because a help article was too long and a name in the code looked like a busy flag (52165525403, TF-524).
+- WAIT, not over at 02:50: the whole run of the next panel waits for a push of another chat since 02:45.
+- No real app bug came out of these red runs.
+- Stops next time: (1) before a new browser file goes to the cloud, I read the button names and the kinds of a request in the code, and copy the set-up of an old test of the same screen; (2) "no internet" always takes the pretend server away too; (3) the help check and the busy check run on the laptop before each push, also before a small try-out.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch, Websites and Exercise Animations chats of this night. Each chat writes its own.
+
 ## 27 Dec 2026 (00:00 to 05:50 IST): the panel of the evening and check-in by location, Admin Panel and HQ chat
 - No landing went red for a fault of this chat, and nothing went live. All red runs were on test branches. The whole run of both parts was green (52004121133).
 - PROCESS, 21 min: four quick checks red for the card only (51992606717, 51993093437, 51997559598, 52012779639; TF-480). A card named a screen with other words than its own list, or put a find on the later list.
