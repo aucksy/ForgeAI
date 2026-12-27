@@ -77,7 +77,7 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
             posts.append((pt["role"], pt["shape"], np.array(ob.matrix_world), pt["size"]))
         if pt["shape"] != "box":
             continue
-        M = np.array(ob.matrix_world); solids.append((f"{i}{s}", M, pt["size"]))
+        M = np.array(ob.matrix_world); pt.get("name", "").startswith("smith ") or solids.append((f"{i}{s}", M, pt["size"]))   # the Smith frame is no bench: no foot stands on it
         if BENCH or SEATED or ONE or PUSH or THRUST:
             machine.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), M, pt["size"]))
         if pt.get("role") == "pad":

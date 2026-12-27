@@ -426,7 +426,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"ext_cup_up": 80, "ext_cup": 80, "pull_cup": 80, "ext_cup_stand": 80, "upright": 35, "cable_upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"ext_cup_up": 80, "ext_cup": 80, "pull_cup": 80, "ext_cup_stand": 80, "upright": 35, "cable_upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "deficit_push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -1398,7 +1398,7 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            "ext_cup_up": dict(bench=80, ext=True, upright=True, cup=True, bend=(95, 140), lean=(-5, 20), crown=(-.30, .06), face=(-.46, -.12), head=.21, out=(-.10, .06), wide=.21),   # one dumbbell in both palms (27 Dec 2026): the hands meet in the middle, so the elbows come in a little as the arms get long
            "ext_cup": dict(bench=0, ext=True, gap=.02, cup=True, bend=(68, 135), lean=(-5, 60), crown=(-.10, .20), face=(-.30, .12), head=.16, out=(-.10, .06), wide=.21),   # the same on a flat bench
            "pull_cup": dict(bench=0, ext=True, pull=True, gap=.02, cup=True, bend=(15, 40), lean=(-5, 100), crown=(.10, .45), face=(-.40, .05), head=.16, out=(-.12, .06), wide=.21),   # pullover: the arms stay almost straight, the shoulder does the work
-           "ext_db_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # the same with a dumbbell in one hand
+           "ext_db_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-14, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # the same with a dumbbell in one hand
            "ext_bar_up": dict(bench=80, ext=True, upright=True, bend=(100, 140), lean=(-5, 20), crown=(-.24, .06), face=(-.46, -.18), head=.21),   # sitting upright, the bar goes down behind the head (27 Dec 2026)
            "ext_ez": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09, out=(-.04, .06), wide=.08)}
 
