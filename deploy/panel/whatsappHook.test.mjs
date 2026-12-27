@@ -65,3 +65,42 @@ test('POST: junk is answered 200 (Meta would retry otherwise) and logs nothing p
   assert.equal((await handleWhatsAppHook(req, env, new URL(req.url), log)).status, 200);
   assert.ok(out.every((l) => !/\d{6,}/.test(l)));
 });
+
+// R-1375 (audit B-29): HQ reads these lines to see why a code never came, so each line has its test.
+const levels = () => {
+  const out = [];
+  return { out, log: { log: (l) => out.push(['log', l]), warn: (l) => out.push(['warn', l]), error: (l) => out.push(['error', l]) } };
+};
+const hook = (body, headers = {}) => new Request('https://x/api/whatsapp/hook', { method: 'POST', body, headers });
+
+test('one line for each status, in order; a failure is an error and says its title and its details', async () => {
+  const { out, log } = levels();
+  const value = { statuses: [
+    { id: 'wamid.1', status: 'sent', recipient_id: '919000000001' },
+    { id: 'wamid.2', status: 'failed', recipient_id: '919000000002',
+      errors: [{ code: 131042, title: 'Business eligibility payment issue', message: 'No payment method', error_data: { details: 'The card was refused' } }] },
+    { id: 'wamid.3', status: 'delivered', recipient_id: '919000000003' },
+  ] };
+  const req = hook(JSON.stringify({ entry: [{ changes: [{ value }] }] }));
+  assert.equal((await handleWhatsAppHook(req, env, new URL(req.url), log)).status, 200);
+  assert.deepEqual(out.map(([level, l]) => `${level} ${l.match(/id=(\S+) to=(\S+)/).slice(1).join(' ')}`), ['log wamid.1 ..01', 'error wamid.2 ..02', 'log wamid.3 ..03']);
+  assert.match(out[1][1], /code=131042 title=Business eligibility payment issue message=No payment method details=The card was refused/);
+});
+
+test('a wrong signature and a refused test of the address each leave a warning', async () => {
+  const bad = levels();
+  const req = hook('{}', { 'X-Hub-Signature-256': 'sha256=00' });
+  assert.equal((await handleWhatsAppHook(req, { ...env, WHATSAPP_APP_SECRET: 's3' }, new URL(req.url), bad.log)).status, 403);
+  assert.deepEqual(bad.out, [['warn', '[whatsapp] webhook POST dropped: bad signature']]);
+  const no = levels();
+  const q = get('hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1');
+  assert.equal((await handleWhatsAppHook(q, env, new URL(q.url), no.log)).status, 403);
+  assert.deepEqual(no.out, [['warn', '[whatsapp] webhook check refused']]);
+});
+
+test('a post that is too large is refused and nothing of it is written', async () => {
+  const { out, log } = levels();
+  const req = hook(JSON.stringify({ ...failed, pad: 'x'.repeat(64 * 1024) }));
+  assert.equal((await handleWhatsAppHook(req, env, new URL(req.url), log)).status, 413);
+  assert.deepEqual(out, []);
+});

@@ -166,8 +166,8 @@ jobs:
           if [ -n "$ONLY" ]; then
             base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)
           fi
-          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
-          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || true
+          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || echo "::warning::flows_to_check.py broke (exit $?): the list of changed flows is missing on this page"
+          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || echo "::warning::flows_to_check.py broke (exit $?): the parts that use the change do NOT run first"
           echo "affected parts: $(cat affected.txt)"
       - name: Own small server, only parts that can use it
         if: ${{ inputs.own_server && !inputs.build_only }}
