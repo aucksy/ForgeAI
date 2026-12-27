@@ -255,6 +255,19 @@ class Cloud(unittest.TestCase):
                                        "apps/mobile/qa/a.json", "apps/dashboard/src/a.ts", "deploy/panel/worker.js",
                                        "docs/a.json", "supabase/migrations/0001_a.sql", "scripts/ci/test_a.py"]))
 
+    def test_the_server_tests_run_for_what_they_read(self):
+        for f in ("deploy/panel/payAngles.test.mjs", "deploy/panel/selfJoin.js", "deploy/hq/push.js", "deploy/mail/a.js",
+                  "apps/hq/src/a.js", "apps/dashboard/public/join-online.html", "packages/theme/src/index.ts",
+                  "scripts/watch/a.mjs", "package-lock.json"):
+            self.assertTrue(pf.needs_server(["docs/x.md", f]), f)
+        self.assertFalse(pf.needs_server(["docs/a.json", "apps/mobile/src/a.ts", "scripts/ci/test_a.py",
+                                          "supabase/migrations/0001_a.sql"]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(
+                pf, "must_git", lambda *a, **k: BASE if a[0] == "merge-base" else "deploy/hq/gone.js"):
+            self.assertEqual(pf.main(["--cloud-server"]), 0)
+        self.assertEqual(out.getvalue(), "true\n")
+
     def test_changed_browser_tests_run_alone_up_to_the_limit(self):
         files = ["docs/a.md", "apps/dashboard/e2e/support.mjs", "apps/dashboard/e2e-live/x.spec.mjs", "apps/mobile/test/a.spec.ts",
                  "apps/dashboard/e2e/a;b.spec.mjs"] + [f"apps/dashboard/e2e/t{i}-uat.spec.mjs" for i in range(6)]
@@ -356,11 +369,13 @@ class Workflow(unittest.TestCase):
             big = [s for j in yaml.safe_load(f)["jobs"].values() for s in j.get("steps", [])]
         for mine, theirs, part in (("Typecheck (gym panel)", "Typecheck (dashboard/CRM)", "panel"),
                                    ("Unit tests (gym panel)", "Unit tests (dashboard/CRM)", "panel"),
-                                   ("Typecheck (member app)", "Typecheck (mobile)", "app")):
+                                   ("Typecheck (member app)", "Typecheck (mobile)", "app"),
+                                   ("Unit tests (panel server)", "Panel Worker tests", "server"),
+                                   ("Unit tests (HQ server)", "HQ Worker and page tests", "server")):
             step = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == mine)
             same = next(s for s in big if s.get("name") == theirs)
-            self.assertEqual([step[k] for k in ("run", "working-directory")],
-                             [same[k] for k in ("run", "working-directory")])
+            self.assertEqual([step.get(k) for k in ("run", "working-directory")],
+                             [same.get(k) for k in ("run", "working-directory")])
             self.assertIn(f"steps.range.outputs.{part} == 'true'", step["if"])
             for need in ("Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)"):
                 got = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == need)

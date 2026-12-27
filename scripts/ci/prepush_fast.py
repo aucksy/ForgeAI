@@ -315,6 +315,16 @@ def needs_app(files):
     return any(APP.match(f) for f in files)
 
 
+# TF-504 (27 Dec 2026): an old server test wanted the old answer; only the whole run found it, after 25 minutes. All tests
+# of the panel's and HQ's servers take 25 seconds, so they run here whenever a file they read can have changed.
+SERVER = re.compile(r"^(?:deploy/|apps/hq/|scripts/(?:watch|backup)/)")
+
+
+def needs_server(files):
+    """PURE. True when these changed (also removed or renamed) files can break the tests of the panel's or HQ's server."""
+    return needs_panel(files) or any(SERVER.match(f) for f in files)
+
+
 # ---------------------------------------------------------------- doing it
 
 def git(*args, cwd=ROOT, timeout=60):
@@ -1034,6 +1044,11 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
         print("true" if needs_panel(files) else "false")
+        return 0
+    if "--cloud-server" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        print("true" if needs_server(files) else "false")
         return 0
     if "--cloud-browser" in argv:
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
