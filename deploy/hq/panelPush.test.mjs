@@ -232,6 +232,8 @@ test('R-1372 (audit D-43): a browser alert that was answered "busy" goes out on 
   const out = await runPanelPush({ SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key', VAPID_PRIVATE_JWK: await vapidSecret() }, { fetchImpl: net, now: NOW, again: 0 });
   assert.equal(out.sent, 1);
   assert.equal(out.failed, 1);
-  assert.deepEqual(state.pushes.map((p) => p.url), [slow, gone, slow]);
+  // The first tries of all browsers go out together, so their order is not fixed. The second try comes last.
+  const urls = state.pushes.map((p) => p.url);
+  assert.deepEqual([urls.slice(0, 2).sort(), urls.slice(2)], [[gone, slow], [slow]]);
   assert.deepEqual(state.dropped, [gone]);
 });

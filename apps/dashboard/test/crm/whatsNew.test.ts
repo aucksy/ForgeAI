@@ -306,7 +306,7 @@ describe('the deploy of 26 Dec 2026 (the Hindi videos, the message after a booki
 
 describe('the evening deploy of 25 Dec 2026', () => {
   it('stands next with 10 lines, tells to load the page again once, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[2];
+    const entry = ADMIN_NEWS[3];
     expect(entry.id).toBe('2026-12-25');
     expect(entry.lines).toHaveLength(10);
     expect(entry.lines[2].text).toContain('load the page again once on each computer');
@@ -317,9 +317,9 @@ describe('the evening deploy of 25 Dec 2026', () => {
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    expect(ADMIN_NEWS[3].id).toBe('2026-12-24d');
-    expect(ADMIN_NEWS[3].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
-    const entry = ADMIN_NEWS[4];
+    expect(ADMIN_NEWS[4].id).toBe('2026-12-24d');
+    expect(ADMIN_NEWS[4].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = ADMIN_NEWS[5];
     expect(entry.id).toBe('2026-12-24c');
     expect(entry.lines).toHaveLength(4);
     for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
