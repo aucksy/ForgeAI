@@ -104,6 +104,7 @@ Not a gap from your test: I found F327 while planning R-917. The two faults abov
 |---|---|---|---|
 | L1 | "Add them to a backup the member already has (Google Drive backup F35, or the phone's automatic backup within its size limit), and tell the member what comes back and what does not. Prove it with a reinstall on the cloud phone." | Tracker F327 | All requirements |
 | L2 | Copies of photos are off until the member turns them on | D11, audit PG-17 | Changed only with your answer A. With B it stays |
+| L2b | "We decided against keeping google Drive so back up my photos switch goes away" (3 Dec 2026, 10:09 IST, about card R-793, audit A-26: the switch that no member can find) | R-793 | Older than his F327 words of 5 Dec, and against this change: here the switch comes back on a new "Photos" card. Nobody told him that until 27 Dec. His own yes to A or B must name it. With "no" to this change, the switch and the copies go away instead (R-793) |
 | L3 | "Backups - Lets go with A": one backup, the MettleUp account; no Drive backup | R-320, 4 Nov 2026 | No Drive in this change |
 | L4 | The profile photo comes back after a reinstall | R-917, F325 | still works: profile photo |
 | L5 | The workouts must never fall out of Google's backup because of photos: 22 MB for all, 15 MB for photos | D11, R-947 | Copies never push out the workouts |
