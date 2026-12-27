@@ -81,6 +81,6 @@ describe('the Undo bar is on screen whatever the page scroll', () => {
     expect(holder).toMatch(/pointerEvents="box-none"/);
     expect(holder).toMatch(/position: 'absolute', left: space\.screenX, right: space\.screenX, bottom: space\.md/);
     // The page and the bar share one full-size holder, so "bottom" is the screen's bottom above the tab bar.
-    expect(TAB).toMatch(/return \(\s*<View style=\{\{ flex: 1 \}\}>\s*<Screen title="Workout"/);
+    expect(TAB).toMatch(/return \(\s*(?:\/\/[^\n]*\s*)?<View style=\{\{ flex: 1 \}\} pointerEvents=\{leaving \? 'none' : 'auto'\}>\s*<Screen title="Workout"/);
   });
 });

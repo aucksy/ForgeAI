@@ -49,7 +49,7 @@ vi.mock('@/tracker/store/activeWorkoutStore', async () => {
     workoutName: 'Push 1',
     exercises: [] as unknown[],
   }));
-  return { useActiveWorkout, prevForSet: () => null };
+  return { useActiveWorkout, prevForSet: () => null, waitsForNumbers: () => false };
 });
 vi.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },

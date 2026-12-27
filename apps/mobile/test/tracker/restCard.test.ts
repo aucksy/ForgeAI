@@ -51,7 +51,7 @@ vi.mock('@/tracker/store/activeWorkoutStore', async () => {
     editingSessionId: null as string | null,
     exercises: [] as unknown[],
   }));
-  return { useActiveWorkout };
+  return { useActiveWorkout, waitsForNumbers: () => false };
 });
 const appStateCbs: ((s: string) => void)[] = [];
 vi.mock('react-native', () => ({

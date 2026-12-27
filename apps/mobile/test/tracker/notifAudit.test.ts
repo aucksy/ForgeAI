@@ -79,7 +79,7 @@ vi.mock('@/tracker/store/activeWorkoutStore', async () => {
     exercises: [] as unknown[],
   }));
   // R-166: the live card reads last time's set for the watch (none in these tests).
-  return { useActiveWorkout, prevForSet: () => null };
+  return { useActiveWorkout, prevForSet: () => null, waitsForNumbers: () => false };
 });
 vi.mock('react-native', () => ({
   AppState: {

@@ -68,7 +68,7 @@ describe('the first picture waits for "Renew my plan" and a fee', () => {
 describe('the membership card [source-text check: no test draws it]', () => {
   const card = src('shop/MembershipCard.tsx');
   it('asks early only when the kept answer says she is a member, and only for the first picture', () => {
-    expect(card).toMatch(/if \(first\) \{\n\s+setAnswered\(true\);[^\n]*\n\s+if \(keptOk\.answer\.ok\) \{\n\s+setMoneyAsked\(true\);\n\s+askMoneyEarly\(/);
+    expect(card).toMatch(/if \(first\) \{\n\s+setAnswered\(true\);[^\n]*\n\s+if \(keptOk\.answer\.ok\) \{\n\s+if \(keptOk\.planRoom > 0 && !keptOk\.answer\.pass\) setPlanRoom\(keptOk\.planRoom\);\n\s+else setMoneyAsked\(true\);\n\s+askMoneyEarly\(/);
   });
   it('says "money" before "membership", so the page never opens between the two', () => {
     expect(card.indexOf("useReportReady('money'")).toBeGreaterThan(-1);

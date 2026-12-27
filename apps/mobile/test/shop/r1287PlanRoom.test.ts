@@ -8,16 +8,10 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ ctx: null as unknown, mem: new Map<string, string>(), slowGet: 0 }));
-vi.mock('react', async (original) => ({
-  ...(await original<object>()),
-  ...(await import('../helpers/hookScreen')).hooks,
-  createContext: () => ({}),
-  useContext: () => h.ctx,
-}));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text' }));
-vi.mock('@/components/ui', () => ({ Skeleton: 'Skeleton' }));
-vi.mock('@/plan/memberPlanStore', () => ({ noteMembership: () => undefined }));
-vi.mock('@react-native-async-storage/async-storage', () => ({
+// react-native and async-storage are one stub file in vitest.config.ts: both get the same object (d24Freshness way).
+const fakeRN = vi.hoisted(() => ({
+  View: 'View',
+  Text: 'Text',
   default: {
     getItem: async (k: string) => {
       const was = h.mem.get(k) ?? null;
@@ -28,6 +22,16 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     removeItem: async (k: string) => void h.mem.delete(k),
   },
 }));
+vi.mock('react', async (original) => ({
+  ...(await original<object>()),
+  ...(await import('../helpers/hookScreen')).hooks,
+  createContext: () => ({}),
+  useContext: () => h.ctx,
+}));
+vi.mock('react-native', () => fakeRN);
+vi.mock('@/components/ui', () => ({ Skeleton: 'Skeleton' }));
+vi.mock('@/plan/memberPlanStore', () => ({ noteMembership: () => undefined }));
+vi.mock('@react-native-async-storage/async-storage', () => fakeRN);
 
 import { useGateValue, useMoneyPlace } from '@/shop/gymHeld';
 import { GymJobStopped } from '@/shop/gymJobStopped';
