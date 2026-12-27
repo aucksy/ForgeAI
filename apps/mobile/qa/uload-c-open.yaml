@@ -78,4 +78,6 @@ appId: com.mettleup.app
       - tapOn:
           id: "set-tick-.*"
           index: 0
+      # "Bench in use" opens by itself after the tick and covers the workout (red film run 52023458942).
+      - runFlow: sub-inuse-close.yaml
 - takeScreenshot: "uload-c-${CASE}"

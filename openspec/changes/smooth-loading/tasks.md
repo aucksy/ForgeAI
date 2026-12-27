@@ -33,6 +33,7 @@ Read design.md first: it holds every name, limit, word and place. Paths that sta
 
 - [x] 1.17 (apps/mobile) The finds of design 15: `src/shop/gymEarly.ts`, `gymReady.ts`, `MembershipCard.tsx`, `PlanRequestPanel.tsx`, `PayPanel.tsx`, `GymReportPanel.tsx`; `src/tracker/lib/startHold.ts`, `src/tracker/components/useStartHold.ts`, `src/tracker/services/workoutStart.ts`, `src/app/(tabs)/workout.tsx`; `src/lib/useOnePicture.ts`, `src/components/ui/OnePicture.tsx`, `src/app/(tabs)/profile.tsx`, `BadgeShelf.tsx`, `BackupReminderCard.tsx`; `src/components/ui/Skeleton.tsx`; `qa/tools/steady.py`. Tests: `test/shop/r1287GymEarly.test.ts`, `test/tracker/r1287StartHold.test.ts`, `test/app/r1287Profile.test.ts`, `qa/tools/test_steady.py`. Proof: the quick cloud check is green.
 - [ ] 1.18 (apps/mobile) Film the cases c3, c4, c9 and c13 again on the new code. Proof: the run id; each film read picture by picture: one change after each tap.
+- [ ] 1.19 (apps/mobile/qa) Film A-c7, A-c8, A-c12 and A-c15 one time with `uload-pick.txt` on a lab/ branch; run 52023458942 missed them (old link, "In use" over the workout, the new sign-in start page). `cmd_numbers` in `uload_film.py` cannot read an empty set box, because Android does not give out its grey number: read set 1 from the workout page with a test id. Proof: the run id with no line in missing.txt for these cases.
 
 ## 2. Preview and landing of the first part
 

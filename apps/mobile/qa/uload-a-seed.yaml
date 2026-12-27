@@ -49,6 +49,16 @@ appId: com.mettleup.app
           centerElement: true
           timeout: 40000
       - tapOn: "^From Hevy$"
+# The welcome is now the sign-in screen: a new member with no account goes on by this link (red film run 52023458942).
+- runFlow:
+    when:
+      true: ${HISTORY == 'no'}
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Use without an account$"
+      - tapOn: "^Use without an account$"
 - extendedWaitUntil:
     visible: "Step 1 of 3"
     timeout: 15000

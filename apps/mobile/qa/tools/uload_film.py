@@ -31,7 +31,7 @@ CASES = {
     "c4": dict(act=TAB["profile"]),
     "c5": dict(path=[TAB["profile"], "scroll:id:progress-row-Charts"], act="id:progress-row-Charts"),
     "c6": dict(path=[TAB["gym"]], act=TAB["workout"], button=ACTION),
-    "c7": dict(path=["link:mettleup://library"], act="text:.*Bench Press.*"),
+    "c7": dict(path=["link:mettleup://exercises", "scroll:text:.*Bench Press.*"], act="text:.*Bench Press.*"),
     "c8": dict(path=[ACTION, "scroll:id:finish-workout"], act="id:finish-workout"),
     "c9": dict(path=["scroll:id:body-part-start-empty"], act="id:body-part-start-empty"),
     "c10a": dict(act="launch", button=ACTION),
@@ -174,15 +174,18 @@ def wait_for(what, seconds=40):
         time.sleep(1)
 
 
+SWIPES = 40  # a whole workout of the owner's phone is longer than 20 swipes of a third of the screen
+
+
 def scroll_to(what, scr):
     x, up, down = scr["w"] // 2, int(scr["h"] * 0.4), int(scr["h"] * 0.7)
-    for _ in range(20):
+    for _ in range(SWIPES):
         n = pick(tree(), what)
         if n and on_page(n["box"], scr["top"], scr["h"] * 0.86):
             return
         adb("shell", "input swipe %d %d %d %d 600" % (x, down, x, up))
         time.sleep(1.5)
-    raise NotFilmed("'%s' was not found after 20 swipes" % what)
+    raise NotFilmed("'%s' was not found after %d swipes" % (what, SWIPES))
 
 
 def go(path, scr):
