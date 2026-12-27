@@ -234,7 +234,8 @@ describe('the question (D7)', () => {
 
 describe('the QR offer after a save (D8)', () => {
   const NOW = START + HOUR;
-  const S: OfferState = { ...BASE, workout: null, saidDay: null };
+  const { workout: _none, ...REST } = BASE;
+  const S: OfferState = { ...REST, saidDay: null };
   const tried = (looks: number, more: object = {}) => ({ startedAt: START, looks, nearAt: null, unsure: false, ...more });
   const offer = (change: Partial<OfferState> = {}, t: Parameters<typeof scanOffer>[1] = tried(2, { unsure: true })) => scanOffer({ ...S, ...change }, t, NOW);
 
