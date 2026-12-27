@@ -408,7 +408,7 @@ def alternate_checks(rows):
 
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
-WRISTS = {"upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
+WRISTS = {"upright": 35, "cable_upright": 35, "bridge": 45, "bridge_one": 45, "thrust_one": 45, "thrust_db": 45, **{k: 100 for k in ("push_up", "wide_push_up", "close_push_up", "knee_push_up", "decline_push_up", "incline_push_up", "diamond_push_up")}}   # push-ups: this number counts from the hand's rest pose, which is itself a few degrees bent; the real angle to the floor is "back" in push_frame (limit 92). wrist off straight, at most (deg), where it is not 25: in an upright row the hands stay level while the forearms point out to the elbows (set before measuring, 26 Dec 2026)
 
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
@@ -840,7 +840,7 @@ def shrug_checks(rows, start, end, jump, up, down, move, bar=True):
 # limits per move, set from coaching knowledge before any measuring. out = elbow outside the shoulder joint, least / most on any frame (m); along = handle at the end, 0 = hips,
 # 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); palm = palms up at the start: the bar lies on the hand, at least so far over the forearm's line (m); long = elbow bend of arms that stay long (deg); curl = a curl from a LOW wheel, its limits as in curl_checks; apart = the rope's ends off each other at the start / end (m); thumbs = the thumb end of the grip points outward, 0 = straight ahead or up, 90 = straight out, at the start / end (deg): the palms turn up
 CABLES = {"pushdown": dict(out=(-.03, .10)), "cable_row": dict(out=(-.03, .10), along=(.10, .34), back=.06),
-          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015), "straight_pulldown": dict(out=(-.03, .16), long=(8, 22)), "cable_curl": dict(out=(-.01, .09), curl=1, palm=.015), "rope_curl": dict(out=(-.01, .09), curl=1, apart=((.10, .30), (.10, .30))),
+          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015), "straight_pulldown": dict(out=(-.03, .16), long=(8, 22)), "cable_curl": dict(out=(-.01, .09), curl=1, palm=.015), "cable_curl_back": dict(out=(-.01, .10), curl=1), "cable_upright": dict(out=(-.02, .32), lift=1), "cable_shrug": dict(out=(-.02, .16), lift=0), "rope_curl": dict(out=(-.01, .09), curl=1, apart=((.10, .30), (.10, .30))),
           "rope_curl_out": dict(out=(-.01, .09), curl=1, apart=((.10, .30), (.34, .52)), thumbs=((-30, 20), (45, 90))),
           "cable_row_bar": dict(out=(-.03, .19), along=(.10, .34), back=.06), "cable_row_wide": dict(out=(-.02, .28), along=(.34, .62), back=.03, flare=.13)}
 
@@ -912,7 +912,7 @@ def cable_checks(rows, start, end, jump, up, down, move):
     C = [("handle to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("handle to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .005), ("handle to the machine, nearest (m)", mn("bar_machine"), mn("bar_machine") > .05),
          ("rest of the handle to the hands, nearest (m)", mn("hand_frame"), mn("hand_frame") > .001), ("hands to the middle line (they do not touch each other), nearest (m)", mn("hand_mid"), mn("hand_mid") > .002),
          ("hands to the legs, skin, nearest (m)", mn("hand_leg"), mn("hand_leg") > (.02 if row else .022)), ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .06), ("cable to trunk, arms and legs, nearest (m)", mn("cable_body"), mn("cable_body") > .03),
-         ("cable to the hands, nearest (m)", mn("cable_hand"), mn("cable_hand") > .005), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .03), ("plates rise as much as the cable is pulled, worst (m)", rise, rise < .001), ("way of the plates (m)", mx("rise"), mx("rise") > (.30 if row else .25)),
+         ("cable to the hands, nearest (m)", mn("cable_hand"), mn("cable_hand") > .005), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .03), ("plates rise as much as the cable is pulled, worst (m)", rise, rise < .001), ("way of the plates (m)", mx("rise"), mx("rise") > (.30 if row else .03 if lim.get("lift") == 0 else .25)),
          ("elbows close to the sides, outside the shoulder joint, least / most (m)", (round(min(mn("el_out_" + x) for x in s), 4), round(max(mx("el_out_" + x) for x in s), 4)), min(mn("el_out_" + x) for x in s) > o0 and max(mx("el_out_" + x) for x in s) < o1)]
     if row:
         touch = min(Z["bar_trunk"], Z["hand_trunk"])
@@ -928,6 +928,12 @@ def cable_checks(rows, start, end, jump, up, down, move):
               ("the cable pulls from the front and below, off upright, worst (deg)", low, low < 36), ("trunk upright and still, lean least / most, + = forward (deg)", two("lean"), -4 < mn("lean") and mx("lean") < 6 and lean < 1), ("bar to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > .022),
               ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), ("knees soft, bend least / most (deg)", two("knee_bend"), 3 < mn("knee_bend") and mx("knee_bend") < 20)]
         if "palm" in lim: C += [("palms up on the way: the bar lies over the line of the forearms (m)", mx("palm_up"), mx("palm_up") > lim["palm"])]
+    elif "lift" in lim:   # upright row (1) and shrug (0) from a low wheel (27 Dec 2026): the free-weight move's own path, the cable pulls from the front and below
+        low = 180 - mn("cable_up"); bend = [r["bend_" + x] for r in rows for x in s]
+        C += [("the cable pulls from the front and below, off upright, worst (deg)", low, low < 40), ("trunk upright and still, lean least / most, + = forward (deg)", two("lean"), -4 < mn("lean") and mx("lean") < 8 and lean < 2), ("bar to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > .022),
+              ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), ("arms nearly straight at the start, elbow bend (deg)", at("bend_", A), within(at("bend_", A), 2, 25)), ("knees soft, bend least / most (deg)", two("knee_bend"), 1 < mn("knee_bend") and mx("knee_bend") < 22)]
+        if lim["lift"]: C += [("bar at chest height at the end, against the shoulder joint, up (m)", at("hand_up_", Z), within(at("hand_up_", Z), -.26, -.06)), ("elbows lead: higher than the hands at the end (m)", [round(a - b, 4) for a, b in zip(at("el_up_", Z), at("hand_up_", Z))], min(a - b for a, b in zip(at("el_up_", Z), at("hand_up_", Z))) > .03)]
+        else: C += [("arms stay straight, elbow bend least / most (deg)", (round(min(bend), 1), round(max(bend), 1)), max(bend) < 25 and max(bend) - min(bend) < 10)]
     elif "long" in lim:   # straight-arm pulldown (26 Dec 2026): long arms sweep from eye height to the thighs, only the shoulder joints move
         bends = [r["bend_" + x] for r in rows for x in s]; way = [float(np.degrees(np.arctan2(r["hand_up_" + x], r["hand_fwd_" + x]))) for r in (A, Z) for x in s]; n = len(s)
         C += [("arms stay long, elbow bend least / most (deg)", (round(min(bends), 1), round(max(bends), 1)), lim["long"][0] < min(bends) and max(bends) < lim["long"][1] and max(bends) - min(bends) < 6), ("sweep of the arms round the shoulder joints (deg)", min(way[:n]) - max(way[n:]), 80 < min(way[:n]) - max(way[n:]) < 115),
@@ -960,7 +966,12 @@ PULLEYS = {"fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=
            "raise_cross_one": dict(kind="lateral", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 8), from_=(-60, 0)), "raise_rope": dict(kind="front", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 10), from_=(-80, 0)),
            "face_pull": dict(kind="face", up0=(-.05, .30), up1=(.02, .24), lean=(-8, 8), from_=(-15, 15)), "rear_fly": dict(kind="rear", up0=(-.14, .10), up1=(-.09, .07), lean=(-6, 8), from_=(-15, 15)),
            "rear_fly_one": dict(kind="rear", up0=(-.14, .10), up1=(-.09, .07), lean=(-6, 8), from_=(-15, 15)), "raise_front_one": dict(kind="front", up0=(-.72, -.50), up1=(-.07, .05), lean=(-4, 10), from_=(-80, 0)),
-           "raise_y": dict(kind="y", up0=(-.72, -.50), up1=(.30, .54), lean=(-4, 8), from_=(-60, 0))}
+           "rear_bent_one": dict(kind="rear", up0=(-.66, -.45), up1=(-.14, .06), lean=(60, 80), from_=(-60, 5)), "raise_y": dict(kind="y", up0=(-.72, -.50), up1=(.30, .54), lean=(-4, 8), from_=(-60, 0)),
+           # only the elbow bends (27 Dec 2026): bend0 / bend1 = elbow bend at the start / end (deg), el = place of the elbow against the shoulder joint: (out, forward), still = the elbow moves at most (m)
+           "elbow_curl_one": dict(kind="elbow", up0=(-.72, -.45), up1=(-.24, .05), lean=(-4, 8), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (-.06, .14)), still=.09),
+           "elbow_push_one": dict(kind="elbow", up0=(-.36, -.08), up1=(-.72, -.45), lean=(2, 14), from_=(20, 85), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.02, .16)), still=.04),
+           "elbow_curl_high": dict(kind="elbow", up0=(-.10, .18), up1=(-.05, .36), lean=(-4, 8), from_=(-5, 60), bend0=(5, 25), bend1=(100, 145), el=((.18, .32), (-.06, .14)), still=.05),
+           "elbow_curl_behind": dict(kind="elbow", up0=(-.72, -.45), up1=(-.30, .05), lean=(-4, 10), from_=(-88, -5), bend0=(5, 25), bend1=(100, 145), el=((-.04, .10), (-.16, .06)), still=.12)}
 
 
 def line_gap(a, b, c, d, n=60):
@@ -1029,6 +1040,10 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
     elif kind == "y":
         C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 28) and even < 10), ("hands in front of the thighs at the start, past the shoulder joint toward the middle (m)", at("hand_out_", A), max(at("hand_out_", A)) < 0),
               ("a wide Y at the top: hand out from the shoulder joint (m)", at("hand_out_", Z), within(at("hand_out_", Z), .22, .46)), ("hands above the head, a little in front (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.05, .25))]
+    elif kind == "elbow":
+        spread = max(mx(k + x) - mn(k + x) for x in s for k in ("el_out_", "el_fwd_", "el_up_")); go, gf = lim["el"]
+        C += [("elbow bend at the start (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("elbow bend at the end (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("the elbow stays in its place, moves at most (m)", round(spread, 4), spread < lim["still"]),
+              ("elbow out from the shoulder joint, least / most (m)", rnd(every("el_out_")), within(every("el_out_"), *go)), ("elbow forward of the shoulder joint, least / most (m)", rnd(every("el_fwd_")), within(every("el_fwd_"), *gf))]
     elif kind == "rear":
         C += [("elbows a little bent and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 32) and even < 14), ("arms crossed at the start, hand past the middle line (m)", at("hand_past_", A), min(at("hand_past_", A)) > .02), ("arms in line with the body at the end, hand forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.12, .10)), ("arms out to the side at the end (m)", at("hand_out_", Z), min(at("hand_out_", Z)) > .45)]
     else:
