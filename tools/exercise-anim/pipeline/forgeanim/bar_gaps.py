@@ -554,7 +554,7 @@ def calf_checks(rows, start, end, jump, up, down, move):
     else:
         C += [("dumbbells to trunk and legs, nearest (m)", min(mn("bar_trunk"), mn("bar_leg")), min(mn("bar_trunk"), mn("bar_leg")) > .005), ("plates to the forearms / the fists, nearest (m)", (round(mn("bar_arm"), 4), round(mn("plate_body"), 4)), mn("bar_arm") > .002 and mn("plate_body") > 0)]
     if "shoe_in_L" in A:   # only in Blender: the shoe is stiffer and thicker than the foot
-        a, o = (min(r["shoe_in_" + s] for r in rows if "shoe_in_" + s in r for s in "LR"), [r["shoe_on_" + s] for r in rows if "shoe_on_" + s in r for s in "LR"])
+        a, o = (min(r["shoe_in_" + s] for s in "LR" for r in rows if "shoe_in_" + s in r), [r["shoe_on_" + s] for s in "LR" for r in rows if "shoe_on_" + s in r])
         C += [("shoes: deepest in the block (m)", a, a > -.006), ("shoes: front part on the block, least / most (m)", (round(min(o), 4), round(max(o), 4)), -.006 < min(o) and max(o) < .006)]
     return C
 
