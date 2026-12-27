@@ -138,10 +138,10 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^${TGYM}$"
           timeout: 30000
-      # TF-230: after a cold start a gym that sells things opens the tab on "Shop" (gymTab.ts gymSectionShown), and the
+      # TF-230: the tab opens on My gym (F435); before that it opened on "Shop" after a cold start, and the
       # membership card lives in "My gym". Part u1014 had the tab on "My gym", so pick it again (partials 51007806422,
       # 51007869739 looked for the card under "Shop").
-      # in-view: the tab just opened, so its Shop / My gym / Ranking row is at the top
+      # in-view: the tab just opened, so its My gym / Shop / Ranking row is at the top
       - extendedWaitUntil:
           visible: "^My gym$"
           timeout: 15000

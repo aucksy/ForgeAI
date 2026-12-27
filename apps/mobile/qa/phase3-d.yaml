@@ -168,7 +168,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^Records$'
-      - assertVisible: '[\d,]+ lifts? beat (its|their) best in .* · [\d,]+ records?, newest first'
+      - assertVisible: '[\d,]+ records? from [\d,]+ exercises? in .*, newest first'
       - takeScreenshot: 43b-month-all-records
       - back
 - back
@@ -215,7 +215,7 @@ appId: com.mettleup.app
 - back
 # ---------------------------------------------------------------- records
 # Statistics → Records: the latest three and "See all" (spoken "See all records"), which opens
-# every record; the records page counts LIFTS in its subtitle (D10).
+# every record; both say how many records from how many exercises (R-1345).
 - extendedWaitUntil:
     visible: 'Open the year in review for .*'
     timeout: 15000
@@ -233,6 +233,10 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
+      FIND: '^[\d,]+ records? from [\d,]+ exercises?$'
+- runFlow:
+    file: sub-see.yaml
+    env:
       FIND: 'See all records'
 - tapOn: "See all records"
 - extendedWaitUntil:
@@ -243,7 +247,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Records$'
-- assertVisible: '[\d,]+ lifts? beat (its|their) best · [\d,]+ records?, newest first'
+- assertVisible: '[\d,]+ records? from [\d,]+ exercises?, newest first'
 - takeScreenshot: 48-all-records
 - back
 # ---------------------------------------------------------------- tap a muscle

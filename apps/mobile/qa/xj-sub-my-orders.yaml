@@ -6,6 +6,16 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^${GYM}$"
     timeout: 45000
+# F435 (R-1345): the Gym tab opens on "My gym"; the products and "My orders" are under "Shop", which is there once
+# the product list has arrived.
+# in-view: the parts stand at the top of the Gym tab, which just opened
+- extendedWaitUntil:
+    visible: "^Shop$"
+    timeout: 45000
+# in-view: the same row, seen right above
+- tapOn:
+    text: "^Shop$"
+    index: 0
 - runFlow:
     file: xj-sub-find.yaml
     env:

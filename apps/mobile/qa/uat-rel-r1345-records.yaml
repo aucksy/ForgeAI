@@ -1,0 +1,76 @@
+# R-1345 (membership-first-and-clear-records, task 4.6; F363, F364): the records explain themselves. Run by part u1345
+# (run-device-qa.sh) after gate-demo.yaml, two times: SIZE = 411 (his phone) and 360 (dp wide). SIZE only names the pictures.
+#  1. Profile: the number "Records" opens the Records page, and the page says the same number;
+#  2. the page: how many records from how many exercises, "One set can earn more than one record.", a row with two records;
+#  3. Back returns to Profile; Charts says the same words under "Records".
+# Pictures rel-r1345-00, 04, 05 and 06. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# The screen's size may have changed right before this: the app starts new.
+- launchApp:
+    stopApp: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: '^Profile$'
+    timeout: 90000
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: '^Profile$'
+    index: 0
+# in-view: the numbers stand next to the photo, at the top of Profile
+- extendedWaitUntil:
+    visible:
+      id: 'profile-records'
+    timeout: 30000
+# in-view: the same number, seen right above
+- copyTextFrom:
+    text: '^Records: [\d,]+$'
+- takeScreenshot: rel-r1345-00-profile-${SIZE}
+# in-view: the same number, seen right above
+- tapOn:
+    id: 'profile-records'
+# in-view: the line right under the page's title
+- extendedWaitUntil:
+    visible: '[\d,]+ records? from [\d,]+ exercises?, newest first'
+    timeout: 30000
+# The number on Profile is the number on this page. No sub-flow between the two copies: it could lose the copied text.
+- evalScript: "${output.recordsOnProfile = maestro.copiedText.replace(/[^0-9]/g, '') * 1}"
+# in-view: the line right under the page's title, seen right above
+- copyTextFrom:
+    text: '[\d,]+ records? from [\d,]+ exercises?, newest first'
+- assertTrue: "${maestro.copiedText.split(' record')[0].replace(/[^0-9]/g, '') * 1 == output.recordsOnProfile}"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^One set can earn more than one record\.$'
+- takeScreenshot: rel-r1345-04-records-${SIZE}
+# One row = one set: this row says two of its records, one after the other.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*\. (Rep record|Heaviest weight|Estimated 1-rep max), .*\. .*'
+- takeScreenshot: rel-r1345-05-two-labels-${SIZE}
+- back
+# in-view: Back returns to the top of Profile, where the number was tapped
+- extendedWaitUntil:
+    visible:
+      id: 'profile-records'
+    timeout: 20000
+# Charts: the same words under "Records", and "See all records" under the three rows.
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Charts"
+# in-view: the first heading of the page, which just opened
+- extendedWaitUntil:
+    visible: '^Last 7 days$'
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^See all records$'
+- takeScreenshot: rel-r1345-06-charts-${SIZE}
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^[\d,]+ records? from [\d,]+ exercises?$'

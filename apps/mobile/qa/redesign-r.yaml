@@ -826,13 +826,12 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Pay at the desk'
+      FIND: '^Shop$'
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'Bag, empty'
-# R-225 (0.62.0): the Gym tab opens on its "Shop" part when the gym sells things; Check in is in the
-# "My gym" part (runs 40999689414, 40999691263 failed here). Then back to the Shop part.
+# The tab opens on My gym (F435), where Check in is (runs 40999689414, 40999691263). Then to the Shop part.
 - runFlow:
     file: sub-see.yaml
     env:

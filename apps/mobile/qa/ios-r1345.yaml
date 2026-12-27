@@ -1,0 +1,246 @@
+# iPhone only. R-1345 (membership-first-and-clear-records, task 4.8; F435, F363, F364). Run by ios.yml, trial name ios-r1345, on
+# the big iPhone at normal text, with a fresh online test gym that sells things (CODE). The iPhone twin of
+# uat-rel-r1345-records.yaml (part 1) and uat-rel-r1345-gym-tab.yaml (part 2); their headers say what each step proves.
+# Pictures ios-r1345-00 to 06. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+# in-view: Skip sits in the first screen's fixed top row; an install without that screen has none
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn:
+    id: "welcome-load-demo"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+# ================================================================ 1. The records
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: '^Profile$'
+    index: 0
+# in-view: the numbers stand next to the photo, at the top of Profile
+- extendedWaitUntil:
+    visible:
+      id: 'profile-records'
+    timeout: 30000
+# in-view: the same number, seen right above
+- copyTextFrom:
+    text: '^Records: [\d,]+$'
+- takeScreenshot: ios-r1345-00-profile
+# in-view: the same number, seen right above
+- tapOn:
+    id: 'profile-records'
+# in-view: the line right under the page's title
+- extendedWaitUntil:
+    visible: '[\d,]+ records? from [\d,]+ exercises?, newest first'
+    timeout: 30000
+# The number on Profile is the number on this page. No sub-flow between the two copies: it could lose the copied text.
+- evalScript: "${output.recordsOnProfile = maestro.copiedText.replace(/[^0-9]/g, '') * 1}"
+# in-view: the line right under the page's title, seen right above
+- copyTextFrom:
+    text: '[\d,]+ records? from [\d,]+ exercises?, newest first'
+- assertTrue: "${maestro.copiedText.split(' record')[0].replace(/[^0-9]/g, '') * 1 == output.recordsOnProfile}"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^One set can earn more than one record\.$'
+- takeScreenshot: ios-r1345-04-records
+# One row = one set: this row says two of its records, one after the other.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*\. (Rep record|Heaviest weight|Estimated 1-rep max), .*\. .*'
+- takeScreenshot: ios-r1345-05-two-labels
+# in-view: the page's own back arrow, in its fixed header
+- tapOn: '^Go back$'
+# in-view: Back returns to the top of Profile, where the number was tapped
+- extendedWaitUntil:
+    visible:
+      id: 'profile-records'
+    timeout: 20000
+# Charts: the same words under "Records", and "See all records" under the three rows.
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Charts"
+# in-view: the first heading of the page, which just opened
+- extendedWaitUntil:
+    visible: '^Last 7 days$'
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^See all records$'
+- takeScreenshot: ios-r1345-06-charts
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^[\d,]+ records? from [\d,]+ exercises?$'
+# ================================================================ 2. The Gym tab
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Go back$'
+- tapOn: '^Go back$'
+- runFlow:
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+# The app starts new, so no part of the tab was picked before.
+- launchApp:
+    stopApp: true
+# in-view: the tab bar is pinned at the bottom; "Not now" of the one-time sign-in ask is on screen without scrolling
+- extendedWaitUntil:
+    visible: '^Profile$|^Not now$'
+    timeout: 90000
+# in-view: the one-time sign-in ask fills the screen, with "Not now" on screen without scrolling
+- runFlow:
+    when:
+      visible:
+        id: 'sign-first-not-now'
+    commands:
+      # in-view: on screen without scrolling
+      - tapOn:
+          id: 'sign-first-not-now'
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: '^Gym$'
+    timeout: 60000
+# in-view: the tab bar, seen right above
+- tapOn:
+    text: '^Gym$'
+    index: 0
+# "Shop" is there once the product list has arrived. The old order jumped to the Shop at this moment.
+# in-view: the parts stand at the top of the tab, which just opened
+- extendedWaitUntil:
+    visible: '^Shop$'
+    timeout: 45000
+# in-view: the same row, seen right above
+- assertVisible:
+    text: "^My gym$"
+    selected: true
+# Her membership card. This test join never reaches the server list, so after a new start the card can say "Verify your membership".
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^(My membership|Verify your membership)$'
+- assertNotVisible: "^Pay at the desk$"
+# in-view: nothing of the shop is on "My gym"
+- assertNotVisible: "^My orders.*"
+- takeScreenshot: ios-r1345-01-my-gym-first
+# ================================================================ the Shop part
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Shop$'
+- tapOn:
+    text: '^Shop$'
+    index: 0
+# in-view: the line under the gym's name, in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Pay at the desk$'
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- takeScreenshot: ios-r1345-02-shop
+# ================================================================ an empty bag, opened from "My gym": Browse the shop shows the products
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My gym$'
+- tapOn: '^My gym$'
+# in-view: the bag stands in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Bag, empty$'
+    timeout: 15000
+# in-view: the same button, seen right above
+- tapOn: '^Bag, empty$'
+# in-view: an empty bag has only one line and this button
+- extendedWaitUntil:
+    visible:
+      id: 'bag-browse-the-shop'
+    timeout: 20000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-browse-the-shop'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- takeScreenshot: ios-r1345-03-browse
+# ================================================================ the bag opened from a product page: the list of products, not that page
+# below: the products start under the parts and the chips
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Shaker bottle 700 ml, .*'
+- tapOn: 'Shaker bottle 700 ml, .*'
+# The page writes "700 ml" with a no-break space, hence the ".".
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Shaker bottle 700.ml$'
+# below: the button stands under the picture and the price
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add 1 to bag, .*|Add to bag'
+# in-view: the same button, centred right above
+- tapOn:
+    id: 'product-screen-add'
+# below: it shows under the line "Added 1 to your bag"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Go to bag$'
+- tapOn: '^Go to bag$'
+# in-view: the only line of the bag, at the top of the page that just opened
+- extendedWaitUntil:
+    visible:
+      id: 'bag-screen-remove-from-bag'
+    timeout: 20000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-screen-remove-from-bag'
+# in-view: the bag is empty now: one line and this button
+- extendedWaitUntil:
+    visible:
+      id: 'bag-browse-the-shop'
+    timeout: 15000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-browse-the-shop'
+# in-view: the line under the gym's name, in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Pay at the desk$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- assertNotVisible:
+    id: 'product-screen-add'
+- assertNotVisible: '^Your bag is empty$'

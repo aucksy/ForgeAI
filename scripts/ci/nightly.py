@@ -48,7 +48,7 @@ IOS_WORKFLOW = "ios.yml"
 IOS_WHOLE_TITLE = "iPhone build (simulator)"
 # R-1099 D7: must-pass iPhone names that ios.yml runs only as trials (its trial_only set), so no whole iPhone run has
 # them. One `only` value per run; r950 and r1014 run alone. ios-update has its own job in the last one.
-IOS_NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942,ios-update")
+IOS_NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942,ios-r1345,ios-update")
 # lane -> (plain name, workflow file)
 LANES = (
     ("default", "Phone tests, default phone (Android 14)", "qa-device.yml"),

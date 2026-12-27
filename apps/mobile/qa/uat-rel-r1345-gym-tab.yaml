@@ -1,0 +1,152 @@
+# R-1345 (membership-first-and-clear-records, task 4.5; F435): the Gym tab opens on "My gym", the Shop is next to it, and
+# "Browse the shop" always shows the products. Run by part u1345 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM).
+#  1. the app starts new: "My gym" is the picked part and has her membership card; NEGATIVE: no "Pay at the desk", no "My orders";
+#  2. "Shop": "Pay at the desk" and the products;
+#  3. the empty bag, opened from "My gym": "Browse the shop" shows the products;
+#  4. the bag opened from a product page, emptied: "Browse the shop" shows the products, NEGATIVE: not that product page.
+# Pictures rel-r1345-01 to 03. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-join-gym.yaml
+    env:
+      CODE: "${TCODE}"
+      NAME: "QA Member"
+      GYM: "${TGYM}"
+# The app starts new, so no part of the tab was picked before.
+- launchApp:
+    stopApp: true
+# in-view: the tab bar is pinned at the bottom; "Not now" of the one-time sign-in ask is on screen without scrolling
+- extendedWaitUntil:
+    visible: '^Profile$|^Not now$'
+    timeout: 90000
+# in-view: the one-time sign-in ask fills the screen, with "Not now" on screen without scrolling
+- runFlow:
+    when:
+      visible:
+        id: 'sign-first-not-now'
+    commands:
+      # in-view: on screen without scrolling
+      - tapOn:
+          id: 'sign-first-not-now'
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: '^Gym$'
+    timeout: 60000
+# in-view: the tab bar, seen right above
+- tapOn:
+    text: '^Gym$'
+    index: 0
+# "Shop" is there once the product list has arrived. The old order jumped to the Shop at this moment.
+# in-view: the parts stand at the top of the tab, which just opened
+- extendedWaitUntil:
+    visible: '^Shop$'
+    timeout: 45000
+# in-view: the same row, seen right above
+- assertVisible:
+    text: "^My gym$"
+    selected: true
+# Her membership card. This test join never reaches the server list, so after a new start the card can say "Verify your membership".
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^(My membership|Verify your membership)$'
+- assertNotVisible: "^Pay at the desk$"
+# in-view: nothing of the shop is on "My gym"
+- assertNotVisible: "^My orders.*"
+- takeScreenshot: rel-r1345-01-my-gym-first
+# ================================================================ the Shop part
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Shop$'
+- tapOn:
+    text: '^Shop$'
+    index: 0
+# in-view: the line under the gym's name, in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Pay at the desk$'
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- takeScreenshot: rel-r1345-02-shop
+# ================================================================ an empty bag, opened from "My gym": Browse the shop shows the products
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My gym$'
+- tapOn: '^My gym$'
+# in-view: the bag stands in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Bag, empty$'
+    timeout: 15000
+# in-view: the same button, seen right above
+- tapOn: '^Bag, empty$'
+# in-view: an empty bag has only one line and this button
+- extendedWaitUntil:
+    visible:
+      id: 'bag-browse-the-shop'
+    timeout: 20000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-browse-the-shop'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- takeScreenshot: rel-r1345-03-browse
+# ================================================================ the bag opened from a product page: the list of products, not that page
+# below: the products start under the parts and the chips
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Shaker bottle 700 ml, .*'
+- tapOn: 'Shaker bottle 700 ml, .*'
+# The page writes "700 ml" with a no-break space, hence the ".".
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Shaker bottle 700.ml$'
+# below: the button stands under the picture and the price
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add 1 to bag, .*|Add to bag'
+# in-view: the same button, centred right above
+- tapOn:
+    id: 'product-screen-add'
+# below: it shows under the line "Added 1 to your bag"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Go to bag$'
+- tapOn: '^Go to bag$'
+# in-view: the only line of the bag, at the top of the page that just opened
+- extendedWaitUntil:
+    visible:
+      id: 'bag-screen-remove-from-bag'
+    timeout: 20000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-screen-remove-from-bag'
+# in-view: the bag is empty now: one line and this button
+- extendedWaitUntil:
+    visible:
+      id: 'bag-browse-the-shop'
+    timeout: 15000
+# in-view: the same button, seen right above
+- tapOn:
+    id: 'bag-browse-the-shop'
+# in-view: the line under the gym's name, in the page's fixed header
+- extendedWaitUntil:
+    visible: '^Pay at the desk$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Whey protein 1 kg, .*'
+- assertNotVisible:
+    id: 'product-screen-add'
+- assertNotVisible: '^Your bag is empty$'

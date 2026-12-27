@@ -71,6 +71,10 @@
     "scripts/ci/qa_shards.py",
     "scripts/ci/flows_to_check.py",
     "scripts/ci/nightly.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/whole-run-allowlist.json",
     "deploy/panel/helpArticles.js",
     "PROGRESS.md",
     "docs/system-map/features.json",
@@ -109,8 +113,8 @@
       "evidence": "27 Dec 2026: gymSections 8 cases, r517GymHeader 1, planEnds 1, releaseA 1, d05CountsRecords 3, f199ProgressInProfile 1 and the new r1345RecordSets were red on the old code, all green on the new"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "App code built 27 Dec 2026 on build/share-gym; the phone flows and the system map are still open"
+      "done": true,
+      "evidence": "27 Dec 2026, build/share-gym: app code (38bf8d7ce, cf3ae832c, 4eb5c9fe5), phone flows u1345 and ios-r1345, the older flows and the system map. Flow lints and the registration tests are green on the laptop; no phone run yet"
     },
     "G5_review": {
       "done": false,

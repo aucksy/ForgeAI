@@ -291,7 +291,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
-# A gym with a shop opens its tab on Shop; "My gym" draws the Gym part (and its wait) when tapped.
+# The tab opens on My gym (F435); "My gym" draws the Gym part (and its wait).
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 10000

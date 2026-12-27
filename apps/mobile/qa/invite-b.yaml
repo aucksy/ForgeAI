@@ -22,12 +22,12 @@ appId: com.mettleup.app
     env:
       FIND: '^Open your gym$'
 - tapOn: "^Open your gym$"
-# the run's shop gym lists products, so its page is its shop.
+# the run's shop gym lists products, so its page has the part "Shop" (it opens on "My gym", F435).
 - extendedWaitUntil:
-    visible: "Pay at the desk"
+    visible: "^Shop$"
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Pay at the desk'
+      FIND: '^Shop$'

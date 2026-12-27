@@ -45,3 +45,7 @@ Read design.md first. Areas: apps/mobile, deploy/panel, .github, scripts. Nothin
 ## Open from build
 - D1: the module-level `useGymShop.subscribe` needs `subscribe` on every stand-in of the gym store. Answer: three older tests got it in their stand-in (test/shop/deskAskFront.test.ts, test/shop/deskNoteTap.test.ts, test/tracker/f445TapRoute.test.ts); no product code for tests.
 - D5: with two ways of counting in one workout there can be two "Best workout" records of one exercise. Answer: one row with both labels and both numbers, so the labels still add up to the total.
+- 4.5: `sub-join-gym.yaml` switches the made-up WhatsApp answer off at its end, so after a new start the card on "My gym" can say "Verify your membership" in the place of "My membership". Answer: the flow accepts these two titles and no other; both are her membership card.
+- 4.6: "the owner's phone size (411 dp, large display size)" is not one number: on the 1080 px test phone density 420 is 411 dp and density 480 is 360 dp. Answer: one run at 411 dp and one at 360 dp, both at the text size of the round; the pictures end in -411 and -360.
+- 4.6 and 4.8: "Records" as large as "Workouts" and "Streak" had no picture. Answer: one more picture, rel-r1345-00-profile and ios-r1345-00-profile.
+- 4.8: the count of iPhone trial names is pinned in three tests. Answer: scripts/ci/test_tryout_ios.py, test_r874_test_guards.py and test_ios_switches.py say 38, and the flow stands in scripts/ci/whole-run-allowlist.json.

@@ -421,6 +421,7 @@ IOS_TRIAL = {
                       "plus-life.yaml", "f438a-pick.yaml"],
     "ios-r917": ["ios-r917-join.yaml"],
     "ios-r942": ["ios-r942-backup.yaml"],
+    "ios-r1345": ["ios-r1345.yaml"],
     "ios-r951": ["ios-r951-active.yaml"],
     "ios-r791": ["ios-r791-ranges.yaml"],
     "ios-r985": ["ios-r985-whole-words.yaml"],
