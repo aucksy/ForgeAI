@@ -49,6 +49,7 @@ import { apiAutoReminders, apiMembership } from './gymApi';
 import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import type { NearWay } from './nearCheckIn';
 import { OFFER_KEPT_KEY, offersFromRow, type OffersAnswer } from './offer';
 import type { GymLink } from './types';
 
@@ -403,15 +404,15 @@ export function gymStampKey(reminders: readonly PlannedReminder[], accent: strin
 }
 
 /**
- * R-1208: a saved workout is the gym visit of this member, so the words name it. Loaded here only, so the modules that
+ * R-1208: how this member checks in at a gym with check-in by location, so the words name it. Loaded here only, so the modules that
  * import this file stay light. No answer = no: the reminder comes with its old words.
  */
-async function checkedInByLocation(): Promise<boolean> {
+async function wayByLocation(): Promise<NearWay | null> {
   try {
     return await (await import('./nearCheckInRun')).nearForReminder();
   } catch (e) {
     console.warn('[ForgeErr] gym reminders: is this member checked in by location', e);
-    return false;
+    return null;
   }
 }
 
@@ -429,7 +430,7 @@ async function scheduleNow(): Promise<void> {
   ]);
   const answer = kept?.answer ?? fallbackAnswer();
   // Only the reminder of the workout offer reads it.
-  const near = offer?.answer.me ? await checkedInByLocation() : false;
+  const near = offer?.answer.me ? await wayByLocation() : null;
   const out = planGymReminders({
     now: new Date(),
     memberId: link.memberId,

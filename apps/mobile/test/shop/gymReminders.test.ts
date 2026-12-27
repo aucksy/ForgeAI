@@ -36,7 +36,7 @@ vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
 
 // R-1208: does this gym check this member in by location? (nearCheckInRun.ts; nearForReminder.test.ts holds the real one.)
-const near = vi.hoisted(() => ({ answer: async (): Promise<boolean> => false, asked: 0 }));
+const near = vi.hoisted(() => ({ answer: async (): Promise<'save' | 'scan' | null> => null, asked: 0 }));
 vi.mock('@/shop/nearCheckInRun', () => ({
   nearForReminder: () => {
     near.asked += 1;
@@ -105,7 +105,7 @@ beforeEach(() => {
   set.clear();
   writes = 0;
   api.calls = [];
-  near.answer = async () => false;
+  near.answer = async () => null;
   near.asked = 0;
   api.auto = { ok: false, missing: true };
   api.plan = { ok: true, data: membershipFromRow(planRow()) };
@@ -236,7 +236,7 @@ describe('gym reminders on the phone', () => {
     };
     expect(await words()).toBe('2 more workouts for your 3 extra days. Check in and train today.');
     // The gym set its spot: the reminder that waits gets the new words.
-    near.answer = async () => true;
+    near.answer = async () => 'save';
     expect(await words()).toBe('2 more workouts for your 3 extra days. Save a workout at the gym today.');
     expect(warn).not.toHaveBeenCalled();
     near.answer = async () => {

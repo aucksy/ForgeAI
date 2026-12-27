@@ -55,10 +55,10 @@ export function useNearDeskLine(memberId: string, again?: unknown): string | nul
 /** The gym's answer about its challenge may take this long; after it the card says what is known. */
 const BOARD_MS = 1_500;
 
-/** Asks the gym for its challenge when this phone has no answer in memory. Never throws, never longer than BOARD_MS. */
+/** Asks the gym for its challenge when this phone has no fresh answer in memory. Never throws, never longer than BOARD_MS. */
 async function boardOnce(): Promise<void> {
   const { link } = useGymShop.getState();
-  if (!link || peekChallenge(link)) return;
+  if (!link || isFresh(peekChallenge(link)?.at, Date.now(), FRESH.gymFacts)) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([readBoard(link), new Promise<void>((done) => (timer = setTimeout(done, BOARD_MS)))]);
   clearTimeout(timer);

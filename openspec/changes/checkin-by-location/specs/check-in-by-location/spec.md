@@ -31,7 +31,7 @@ The app SHALL ask for location only when the member's own gym has a spot that is
 
 #### Scenario: nobody to ask
 - **WHEN** the member has no gym, is signed out, is not verified, waits for the gym's yes, has left the gym, is a pass member, is under 18, looks at sample data, or the gym has no spot that is on, is paused, or has more than one branch
-- **THEN** there is no sheet, no question, no look and no offer, the Gym tab has "Check in" as today, and the server gives no spot and takes no visit
+- **THEN** there is no sheet, no question, no look and no offer, the Gym tab has "Check in" as today, and the server gives no spot and takes no visit; a phone that has the spot of a gym that was paused or switched it off meanwhile learns it at its next question to the gym, at most 12 hours later
 
 #### Scenario: another person signs in on this phone
 - **WHEN** a second person signs in on a phone whose gym link belongs to the first one

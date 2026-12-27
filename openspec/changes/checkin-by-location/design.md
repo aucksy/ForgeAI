@@ -218,7 +218,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 
 **What's new and the member's help article:** "If your gym uses check-in by location, each workout you save at the gym also saves your visit, so 'Check in' is gone from the Gym tab. Not logging a workout? Scan the QR poster with your phone's camera."
 
-**Reminder of the workout offer** (shop/autoReminders.ts:198), only when `nearIsFor` is true: "Save a workout at the gym today." in place of "Check in and train today."
+**Reminder of the workout offer** (shop/autoReminders.ts), only when `nearIsFor` is true, in place of "Check in and train today.": the phone shares its exact place = "Save a workout at the gym today."; not asked yet, refused, rough or location off = "Scan the QR at the gym and train today." (his words of 27 Dec 2026: who denies location is told to check in by hand)
 
 **Privacy notice (new paragraph, English; the Hindi says the same):** "Check-in by location (only if you allow it). When you start a workout, and at most once more, 10 minutes or later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, when, and that it came by location. You can stop this at any time in your phone's settings, and use the QR poster."
 

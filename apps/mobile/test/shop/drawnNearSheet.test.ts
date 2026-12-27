@@ -4,7 +4,7 @@
  * store does after the answer are made up. Scenarios of openspec/changes/checkin-by-location: the first workout after the
  * gym set its spot; the member says no; another pop-up is open; the phone asks about notifications first.
  */
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   broken: false,
   appState: { currentState: 'active' as string },
   subs: new Set<(s: string) => void>(),
+  navSubs: new Set<() => void>(),
 }));
 
 vi.mock('react-native', async () => {
@@ -39,7 +40,7 @@ vi.mock('react-native', async () => {
 });
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('expo-router', () => {
-  const nav = { isReady: () => true, getRootState: () => ({ index: 0, routes: [{ name: h.page }] }) };
+  const nav = { isReady: () => true, getRootState: () => ({ index: 0, routes: [{ name: h.page }] }), addListener: (_: string, f: () => void) => (h.navSubs.add(f), () => void h.navSubs.delete(f)) };
   return { useNavigationContainerRef: () => nav };
 });
 vi.mock('expo-location', () => ({
@@ -53,10 +54,14 @@ vi.mock('@/components/KeyboardRoom', () => ({ useKeyboardFrame: () => null }));
 vi.mock('@/lib/keyboardRoom', () => ({ keyboardRoom: () => 0 }));
 vi.mock('@/components/ui/useReduceMotion', () => ({ useReduceMotion: () => false }));
 vi.mock('@/components/ui/Icon', () => ({ Icon: () => null }));
+vi.mock('@/components/ui/GhostButton', async () => (await import('../helpers/draw')).kitPart());
+vi.mock('@/components/ui/PrimaryButton', async () => (await import('../helpers/draw')).kitPart());
 vi.mock('@/components/ui', async () => {
-  const { kitPart, storePart } = await import('../helpers/draw');
+  const { kitPart } = await import('../helpers/draw');
   const { Sheet } = await import('@/components/ui/Sheet');
-  return { ...kitPart(), Sheet, useConfirmStore: await storePart({ request: null as object | null }) };
+  const { ConfirmHost } = await import('@/components/ui/ConfirmSheet');
+  const { useConfirmStore } = await import('@/components/ui/confirmStore');
+  return { ...kitPart(), Sheet, ConfirmHost, useConfirmStore };
 });
 vi.mock('@/theme/gymTheme', async () => ({ useGymTheme: await (await import('../helpers/draw')).storePart({ opening: null as object | null }) }));
 vi.mock('@/shop/verifyPrompt', async () => ({ useVerifyPrompt: await (await import('../helpers/draw')).storePart({ gymName: null as string | null }) }));
@@ -66,7 +71,7 @@ vi.mock('@/shop/nearHooks', async () => {
   return { useNearState: useNear };
 });
 
-import { useConfirmStore } from '@/components/ui';
+import { ConfirmHost, useConfirmStore } from '@/components/ui';
 import { countSheet, resetSheetClockForTests } from '@/components/ui/sheetClock';
 import type { NearAsk } from '@/shop/nearCheckIn';
 import { NearCheckInHost, resetNearSheetForTests } from '@/shop/NearCheckInHost';
@@ -264,6 +269,35 @@ describe('never beside another pop-up, never in the middle of a workout (D7)', (
     expect(shows()).toBe(false);
     h.page = 'shop/index';
     near.setState(back);
+    await later(5_000);
+    expect(shows()).toBe(false);
+    expect(h.did).toEqual([]);
+  });
+  it('a question of the app comes while it is open: ours goes first, then the question; ours does not come back', async () => {
+    page = draw(createElement(Fragment, null, createElement(ConfirmHost), createElement(NearCheckInHost)));
+    startWorkout(START);
+    await page.settle();
+    await later(2_000);
+    expect(shows()).toBe(true);
+    confirm.setState({ request: { id: 1, title: 'You left Iron Temple', body: 'x', confirmLabel: 'OK', cancelLabel: 'OK', destructive: false, notice: true } });
+    await later(0);
+    expect([shows(), page.has('modal')]).toEqual([false, false]);
+    await later(300);
+    expect([shows(), page.has('modal')]).toEqual([false, true]);
+    confirm.setState({ request: null });
+    await later(5_000);
+    expect(shows()).toBe(false);
+    expect(h.did).toEqual([]);
+  });
+  it('another page opens while it is open (the changed terms): it goes, and does not come back in this workout', async () => {
+    await open();
+    await later(2_000);
+    h.page = 'terms-changed';
+    for (const f of [...h.navSubs]) f();
+    await later(0);
+    expect(shows()).toBe(false);
+    h.page = 'session/active';
+    for (const f of [...h.navSubs]) f();
     await later(5_000);
     expect(shows()).toBe(false);
     expect(h.did).toEqual([]);

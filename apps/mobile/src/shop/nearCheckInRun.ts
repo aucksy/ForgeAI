@@ -55,6 +55,7 @@ import {
   type NearTry,
   type OfferKind,
   type PhoneSays,
+  type NearWay,
 } from './nearCheckIn';
 import { endQaNearPhone, endQaNearSpot, noteQaNear, qaNearAnswer, qaNearPhone, qaNearSpot, qaNearWaitMs, takeQaNearNewDay } from './nearCheckInQa';
 import { sendOfferDatesAgain } from './offerActions';
@@ -420,8 +421,9 @@ async function step(): Promise<void> {
   if (!linkNow()) return;
   await readWho();
   qaSpot();
-  if (!workoutNow()) return;
+  // Also with no workout: a yes that is seen on a later day is not "for one time only".
   await readPhone();
+  if (!workoutNow()) return;
   const w = workoutNow();
   if (!w || running) return;
   const at = Date.now();
@@ -749,18 +751,23 @@ export function noteNearSaid(): void {
   void keep(dayNow(), [NEAR_ASK_KEY, now().ask]);
 }
 
-/** The phone answers faster than a person when it does not show its question any more. */
-const NO_QUESTION_MS = 400;
-
 /** "Allow location" on the summary page: the phone's own question, or its settings page when it asks no more. Never throws. */
 export async function allowNear(): Promise<void> {
   endQaNearPhone();
   let settings = false;
   try {
     const L = await import('expo-location');
-    const from = Date.now();
-    const p = await L.requestForegroundPermissionsAsync();
-    settings = !p.granted && !p.canAskAgain && Date.now() - from < NO_QUESTION_MS;
+    // The phone's question takes the app out of front. It did not: the phone asks no more, so its settings page opens.
+    let asked = false;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') asked = true;
+    });
+    try {
+      const p = await L.requestForegroundPermissionsAsync();
+      settings = !p.granted && !p.canAskAgain && !asked;
+    } finally {
+      sub.remove();
+    }
   } catch {
     console.warn('[ForgeErr] near check-in: the phone could not ask about location'); // no details: see the top
   }
@@ -816,6 +823,8 @@ export function startNearCheckIn(): void {
   soon(async () => {
     await ready();
     if (linkNow()) await readWho();
+    // Asked here too: with no internet the app's own gym check ends before it comes to the spot, and the Gym tab would wait.
+    void readSpots().catch(quietStop);
     await lookBack();
     await sendWaiting();
   });
@@ -846,13 +855,18 @@ export function startNearCheckIn(): void {
 }
 
 /**
- * Does this gym check this member in by location? For the gym reminders, which are also set in the background, where
- * startNearCheckIn has not run: so the kept values are read first. Rejects when the phone cannot read them.
+ * How does this member check in at a gym with check-in by location? 'save' = a saved workout does it, 'scan' = by hand,
+ * because the phone does not share its exact place (or was not asked yet); null = this gym has no such check-in for this
+ * person. For the gym reminders, which are also set in the background, where startNearCheckIn has not run: so the kept
+ * values are read first. Rejects when the phone cannot read them.
  */
-export async function nearForReminder(): Promise<boolean> {
+export async function nearForReminder(): Promise<NearWay | null> {
   await ready();
   await readWho();
-  return nearIsFor(now());
+  if (!nearIsFor(now())) return null;
+  if (now().ask == null) return 'scan';
+  await readPhone();
+  return offerOfPhone(now()) === 'allowed' ? 'save' : 'scan';
 }
 
 /**

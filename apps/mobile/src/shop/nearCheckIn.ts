@@ -190,6 +190,9 @@ export function askSeen(ask: NearAsk | null, phone: PhoneSays, today: string): N
   return { ...ask, yesDay: today };
 }
 
+/** How a member of a gym with check-in by location checks in: the saved workout does it, or a scan by hand. */
+export type NearWay = 'save' | 'scan';
+
 // ------------------------------------------------------------------ the QR offer on the summary page (D8)
 
 /** Why the page offers the QR scan. 'allowed' = the member has just allowed the location there. */
@@ -363,7 +366,7 @@ function offerText(kind: OfferKind, gym: string, why: HandReason): string {
 export function scanOfferWords(kind: OfferKind, gym: string, why: HandReason = 'plain'): { text: string; buttons: OfferButton[] } {
   const buttons: OfferButton[] = kind === 'refused' ? ['Allow location'] : kind === 'rough' ? ['Open settings'] : [];
   // A scan would take this day away from an offer that counts only the desk.
-  if (why === 'desk') return { text: 'At the gym? For your workout offer, check in at the desk.', buttons };
+  if (why === 'desk') return { text: `${kind === 'allowed' ? 'Location is on. ' : ''}At the gym? For your workout offer, check in at the desk.`, buttons };
   return { text: offerText(kind, gym, why), buttons: ['Scan QR', ...buttons] };
 }
 

@@ -308,7 +308,7 @@ describe('the QR offer after a save (D8)', () => {
   it('an offer that counts only the desk: its own words in every kind, and no "Scan QR"', () => {
     const buttons = { refused: ['Allow location'], rough: ['Open settings'] } as Record<string, string[]>;
     for (const k of ['not-asked', 'refused', 'far', 'location-off', 'rough', 'not-found', 'allowed'] as const) {
-      expect(scanOfferWords(k, 'Iron Temple', 'desk')).toEqual({ text: 'At the gym? For your workout offer, check in at the desk.', buttons: buttons[k] ?? [] });
+      expect(scanOfferWords(k, 'Iron Temple', 'desk')).toEqual({ text: `${k === 'allowed' ? 'Location is on. ' : ''}At the gym? For your workout offer, check in at the desk.`, buttons: buttons[k] ?? [] });
     }
   });
 });

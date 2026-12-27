@@ -342,16 +342,18 @@ describe('the workout offer and personal training', () => {
   });
   it('R-1208: "almost there" names the save of a workout only for a member whom the gym checks in by location', () => {
     const on = settingsFromRow({ ...Object.fromEntries(['plan_ends_soon', 'plan_ends_today', 'plan_ended'].map((c) => [c, { on: false }])), offer_near: { on: true } });
-    const words = (near: boolean | undefined, count = true): string[] => {
+    const words = (near: 'save' | 'scan' | null | undefined, count = true): string[] => {
       const o = offer({ counted: 8 });
       return planGymReminders(input({ settings: on, near, offer: { ...o, offer: { ...o.offer!, countAppCheckins: count } } })).reminders.map((r) => r.body);
     };
-    expect(words(true)).toEqual(['2 more workouts for your 3 extra days. Save a workout at the gym today.']);
+    expect(words('save')).toEqual(['2 more workouts for your 3 extra days. Save a workout at the gym today.']);
+    // The phone does not share its exact place: a saved workout alone makes no visit, so the words name the scan.
+    expect(words('scan')).toEqual(['2 more workouts for your 3 extra days. Scan the QR at the gym and train today.']);
     // No spot at this gym, not this person, under 18, or not known: "Check in" is in the Gym tab.
-    expect(words(false)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
+    expect(words(null)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
     expect(words(undefined)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
     // This offer counts the desk only: a saved workout alone would not count for it.
-    expect(words(true, false)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
+    for (const way of ['save', 'scan'] as const) expect(words(way, false)).toEqual(['2 more workouts for your 3 extra days. Check in and train today.']);
     // One time only, also when the gym sets its spot between two runs.
     const first = planGymReminders(input({ settings: on, offer: offer({ counted: 8 }) }));
     expect(planGymReminders(input({ settings: on, near: true, now: new Date(2026, 9, 24, 8), offer: offer({ counted: 8 }), sent: first.sent })).reminders).toEqual([]);

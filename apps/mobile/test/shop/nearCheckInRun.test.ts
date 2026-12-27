@@ -50,7 +50,7 @@ const h = vi.hoisted(() => {
     asked: [] as object[],
     prompts: 0,
     /** The phone's own question: the answer after it, how long it takes, and if it can still ask. */
-    say: null as null | { permission: object; ms: number },
+    say: null as null | { permission: object; ms: number; shown?: false },
     settings: 0,
     server: [] as string[],
     spots: { ok: true, data: [] } as object,
@@ -89,8 +89,12 @@ const h = vi.hoisted(() => {
     requestForegroundPermissionsAsync: async () => {
       p.prompts += 1;
       if (p.say) {
+        // The question lies over the app: it leaves the front, and comes back after the answer.
+        const front = (s: string): void => [...p.frontSubs].forEach((f) => (f as unknown as (x: string) => void)(s));
+        if (p.say.shown !== false) front('inactive');
         p.permission = p.say.permission;
         p.now += p.say.ms;
+        if (p.say.shown !== false) front('active');
       }
       return p.permission;
     },
@@ -208,7 +212,7 @@ function spotGrowsOld(): void {
   const k = JSON.parse(h.p.meta.get('near_spots') || 'null');
   if (k) h.p.meta.set('near_spots', JSON.stringify({ ...k, at: h.p.now - 12 * HOUR }));
 }
-async function appStarts(): Promise<void> {
+async function appStarts(gymAsked = true): Promise<void> {
   vi.resetModules();
   h.p.timers = [];
   h.p.frontSubs.clear();
@@ -217,6 +221,7 @@ async function appStarts(): Promise<void> {
   near = await import('@/shop/nearCheckInRun');
   near.startNearCheckIn();
   await pass(0);
+  if (!gymAsked) return;
   // The app asks the gym at every start (checkGymNow).
   void near.nearGymAsked();
   await pass(0);
@@ -990,6 +995,18 @@ describe('the sheet (3.14, D7)', () => {
     await start();
     expect(h.p.asked).toHaveLength(1);
   });
+  it('a yes that is seen on a later day without a workout is not "one time only": blocked after it, no second sheet', async () => {
+    h.p.meta.set('near_ask', JSON.stringify({ day: '2026-12-26', yesDay: '2026-12-26', again: false }));
+    await appStarts();
+    front('background');
+    front('active');
+    await pass(0);
+    expect(kept('near_ask').yesDay).toBe('2026-12-28');
+    h.p.permission = { granted: false };
+    await start();
+    const { askState } = await import('@/shop/nearCheckIn');
+    expect(askState({ ...state(), workout: { startedAt: h.p.now, correcting: false } }).sheet).toBe(false);
+  });
   it('another person signed in meanwhile = nothing is kept', async () => {
     await neverAsked();
     signIn('acc-2');
@@ -1162,10 +1179,11 @@ describe('the QR offer after a save (3.14, D8)', () => {
     ['no', { granted: false, canAskAgain: true }, 3_000, 0, 'refused'],
     ['no, and the phone asks no more from now on: it did ask', { granted: false, canAskAgain: false }, 3_000, 0, 'refused'],
     ['the phone showed nothing: its settings page opens', { granted: false, canAskAgain: false }, 399, 1, 'refused'],
+    ['the same on a slow phone', { granted: false, canAskAgain: false }, 2_000, 1, 'refused'],
   ] as const)('"Allow location": %s', async (_name, permission, ms, settings, want) => {
     h.p.permission = NO;
     await workout();
-    h.p.say = { permission, ms };
+    h.p.say = { permission, ms, ...(settings ? { shown: false as const } : {}) };
     await near.allowNear();
     await pass(0);
     expect([h.p.prompts, h.p.settings, offer()]).toEqual([1, settings, want]);
@@ -1225,6 +1243,13 @@ describe('the QR offer after a save (3.14, D8)', () => {
 });
 
 describe('does the Gym tab know what to show (3.14, D8)', () => {
+  it('no internet at the start: the app never tells us that it asked the gym, and the tab still does not wait', async () => {
+    h.p.meta.delete('near_spots');
+    h.p.spots = failed('offline');
+    await appStarts(false);
+    expect(known()).toBe(true);
+    expect(warned).toEqual([]);
+  });
   it('a good kept answer, or another person: at once, with no call', async () => {
     h.p.spotsHang = true;
     await appStarts();

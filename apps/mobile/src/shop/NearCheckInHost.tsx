@@ -5,6 +5,8 @@
  *  - One button on both phones and no way past it; the member can say no in the phone's own question. Apple wants a page
  *    before its question to lead only to that question.
  *  - Nothing may lie under or over it, and it never comes in the middle of a workout: sheetMay in nearWords.ts says when.
+ *  - A question of the app that comes while it is open wins, and so does another page: our sheet goes, for this workout.
+ *    ConfirmHost then waits until it has slid away.
  *  - The sheet is gone before the phone asks. It never writes to the workout store: the workout runs on.
  *
  * test/shop/drawnNearSheet.test.ts holds it.
@@ -65,6 +67,10 @@ async function askPhone(): Promise<void> {
   }
 }
 
+function onWorkoutPage(nav: ReturnType<typeof useNavigationContainerRef>): boolean {
+  return nav.isReady() && frontScreen(nav.getRootState() as Parameters<typeof frontScreen>[0]) === 'session/active';
+}
+
 /** Since when the app is in front (0 = since it opened); null = it is not. */
 let activeSince: number | null = 0;
 
@@ -77,8 +83,9 @@ export function NearCheckInHost() {
   // Before the phone was read, "it said yes for one time only" is a guess.
   const due = (state.ask == null || state.phoneRead) && askState(state).sheet;
   const mayWait = due && open == null && over !== startedAt;
-  // Only over the workout it came for, and only while it is for this person.
-  const mayStay = open === startedAt && nearIsFor(state);
+  const asked = useConfirmStore((s) => s.request != null);
+  // Only over the workout it came for, only while it is for this person, and never under a question of the app.
+  const mayStay = open === startedAt && nearIsFor(state) && !asked;
 
   useEffect(() => {
     activeSince = AppState.currentState === 'active' ? 0 : null;
@@ -101,7 +108,7 @@ export function NearCheckInHost() {
           verify: useVerifyPrompt.getState().gymName != null,
           opening: useGymTheme.getState().opening != null,
           activeSince,
-          onWorkout: nav.isReady() && frontScreen(nav.getRootState() as Parameters<typeof frontScreen>[0]) === 'session/active',
+          onWorkout: onWorkoutPage(nav),
           keyboard: Keyboard.isVisible(),
         },
         Date.now(),
@@ -113,6 +120,14 @@ export function NearCheckInHost() {
     timer = setTimeout(look, FIRST_MS);
     return () => clearTimeout(timer);
   }, [mayWait, startedAt, nav]);
+
+  // Another page came in front (the changed terms, a tapped notification): never over it.
+  useEffect(() => {
+    if (open == null) return undefined;
+    return nav.addListener('state', () => {
+      if (!onWorkoutPage(nav)) useNearSheet.setState({ open: null, over: open });
+    });
+  }, [open, nav]);
 
   useEffect(() => {
     if (open != null && !mayStay) useNearSheet.setState({ open: null, over: open });
