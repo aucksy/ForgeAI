@@ -29,7 +29,7 @@ The sign-in page SHALL say how many payments, or things, wait on this device, an
 
 #### Scenario: the line tells the owner to sign out again
 - WHEN the line shows
-- THEN it ends with "After that, the owner signs out again on this device."
+- THEN it ends with "… and to sign out again after it is sent."
 
 #### Scenario: the money waits for the owner's other branch
 - WHEN the owner of branches A and B signs in, A opens, and 1 payment waits here for B

@@ -66,8 +66,7 @@ describe('what a signed-out device still holds (D2)', () => {
   it('each line says who must sign in, and that they sign out again', () => {
     const row = (payments: number, things: number) => leftHereLine([{ gymId: 'g1', payments, things }]);
     for (const line of [row(1, 1), row(3, 4), row(0, 1), row(0, 5)]) {
-      expect(line?.text).toContain('Ask the owner of that gym to sign in here once, with internet.');
-      expect(line?.text).toMatch(/After that, the owner signs out again on this device\.$/);
+      expect(line?.text).toContain('Ask the gym owner to sign in here once, with internet, and to sign out again after ');
     }
     expect(row(1, 1)?.text).toMatch(/^1 payment taken/);
     expect(row(0, 1)?.text).toMatch(/^1 thing saved/);
@@ -78,10 +77,10 @@ describe('what a signed-out device still holds (D2)', () => {
 describe('the other branch of the owner (D5)', () => {
   it('names the branch and what to do', () => {
     expect(otherBranchWords({ gymId: 'g2', payments: 1, things: 1 }, 'Vaishali')).toBe(
-      '1 payment taken on this device for Vaishali is not in its records yet. Open Vaishali here with internet. Then it is sent, or the top of the page says why not.',
+      '1 payment taken on this device for Vaishali is not in its records yet. Open that branch here with internet to send it.',
     );
     expect(otherBranchWords({ gymId: 'g2', payments: 2, things: 3 }, 'Vaishali')).toMatch(/^2 payments taken on this device for Vaishali are not in its records yet\./);
-    expect(otherBranchWords({ gymId: 'g2', payments: 0, things: 3 }, 'Vaishali')).toBe('3 saved on this device for Vaishali waiting to send. Open Vaishali here with internet.');
+    expect(otherBranchWords({ gymId: 'g2', payments: 0, things: 3 }, 'Vaishali')).toBe('3 things saved on this device for Vaishali are not in its records yet. Open that branch here with internet to send them.');
   });
 
   it('a branch can be left when nothing waits, or when nothing can be sent', () => {
@@ -189,15 +188,15 @@ describe('why things wait (D3)', () => {
   });
 
   it('the words, for the owner and the others, and on "Sign out of this device?"', () => {
-    expect(blockedWords('paused', 2, true)).toBe('2 saved on this device waiting: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.');
+    expect(blockedWords('paused', 2, true)).toBe('2 things saved on this device wait: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.');
     expect(blockedWords('paused', 2, false)).toBe(blockedWords('paused', 2, true));
-    expect(blockedWords('plan', 1, true)).toBe('1 saved on this device waiting: your MettleUp plan has run out. Everything is sent by itself after you pay.');
-    expect(blockedWords('plan', 1, false)).toBe('1 saved on this device waiting: the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.');
+    expect(blockedWords('plan', 1, true)).toBe('1 thing saved on this device waits: your MettleUp plan has run out. Everything is sent by itself after you pay.');
+    expect(blockedWords('plan', 1, false)).toBe('1 thing saved on this device waits: the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.');
     expect(blockedSignOutWords('paused', 2)).toBe(
-      '2 saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. The owner must sign in here again when the gym is switched on.',
+      '2 things saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. After the gym is switched on, sign in here again, or ask the owner to sign in here.',
     );
-    expect(blockedSignOutWords('plan', 2)).toMatch(/The owner must sign in here again after the plan is paid\.$/);
-    expect(moneyOnTheirPhoneWords('Ravi')).toMatch(/^Did Ravi take payments or add members without internet\? Then first ask Ravi to open this panel with internet\. When the top of the page says “All sent”, or says nothing, you can go on\./);
+    expect(blockedSignOutWords('plan', 2)).toMatch(/After the plan is paid, sign in here again, or ask the owner to sign in here\.$/);
+    expect(moneyOnTheirPhoneWords('Ravi')).toMatch(/^Did Ravi take payments or add members without internet\? Then first ask Ravi to open this panel with internet\. When the top of the page on their device says “All sent”, or says nothing, you can go on\./);
   });
 });
 
@@ -263,7 +262,7 @@ describe('money that waits for another person', () => {
     expect(bar(sunita)).toContain('Ravi');
     expect(bar(sunita)).not.toContain('Sending');
     expect(blockedSignOutWords('waits', 1)).toBe(
-      '1 saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
+      '1 thing saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
     );
     expect([...server.rows.values()].filter((x) => x.r.k === 'payment')).toHaveLength(0);
     who.role = 'owner';

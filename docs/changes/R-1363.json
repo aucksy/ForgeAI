@@ -66,8 +66,27 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); the new pictures of round 2 are still to be read",
+      "feel_findings": [
+        {
+          "screen": "Sign in: a phone that still holds a payment",
+          "what": "five sentences, partly for another reader",
+          "status": "fixed",
+          "fix": "one sentence that says what to do"
+        },
+        {
+          "screen": "Remove a person: the box",
+          "what": "does not say whose page must say \"All sent\"",
+          "status": "fixed",
+          "fix": "\"the top of the page on their device\""
+        },
+        {
+          "screen": "The bar at the top: why it waits",
+          "what": "a bare number: \"1 saved on this device\"",
+          "status": "fixed",
+          "fix": "\"1 thing saved on this device\""
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
