@@ -42,22 +42,23 @@ export interface GymSeesParts {
 }
 
 export function gymSeesParts(i: GymSeesInput): GymSeesParts {
-  // STUB for the red proof: the rule of before R-1277.
   const live = i.board === 'live';
-  return {
-    intro: live,
-    name: live,
-    mates: live && (i.matesLive || i.sharing),
-    machines: live && i.machines === true,
-    trainers: i.trainer,
-    notLive: !live,
-    nothing: false,
-    asking: false,
-  };
+  const mates = (live && i.matesLive) || i.sharing;
+  // The line under the gym mates switch names the name switch, so the two show together.
+  const name = live || i.nameOn || mates;
+  // "On" is the default for every member, also at a gym with no Busy machines: with no answer at all it shows only when
+  // the leaderboard gave none either (the phone is offline).
+  const machines = i.machines === true || (i.machines === null && i.board === 'none' && i.machinesOn);
+  const trainers = i.trainer || i.trainersOn;
+  // Only the gym can say this; a failed question is not an answer.
+  const notLive = i.board === 'hidden';
+  const quiet = !name && !mates && !machines && !trainers && !notLive;
+  const nothing = quiet && i.ended && i.board !== 'waiting';
+  return { intro: name || mates || machines, name, mates, machines, trainers, notLive, nothing, asking: quiet && !nothing };
 }
 
-/** The line under the row "What my gym can see". PURE. */
-export function gymSeesSub(_boardLive: boolean, showName: boolean): string {
-  // STUB for the red proof.
+/** The line under the row "What my gym can see": the leaderboard's words only once it answered. PURE. */
+export function gymSeesSub(boardLive: boolean, showName: boolean): string {
+  if (!boardLive) return BOARD_WORDS.seesRowSubShare;
   return showName ? BOARD_WORDS.seesRowSubOn : BOARD_WORDS.seesRowSub;
 }

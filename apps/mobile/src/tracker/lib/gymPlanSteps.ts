@@ -55,6 +55,34 @@ export function withPrint(known: ReadonlySet<string>, key: string, print: string
   return out;
 }
 
+/** The plan's name as a folder keeps it. PURE. */
+export function planTitle(plan: Pick<GymPlan, 'name'>): string {
+  return plan.name.trim();
+}
+
+/**
+ * R-1277: the name of the plan's folder after this version. The folder still has the name that the gym gave it: the gym's
+ * name of now. Any other name is the member's own and stays, and so does a folder of an app that did not keep the gym's
+ * name (nobody can know who gave it). PURE.
+ */
+export function folderNameFor(before: FolderLite | null, plan: Pick<GymPlan, 'name'>): string {
+  if (!before) return planTitle(plan);
+  return before.name === before.settings.fromGym?.planName ? planTitle(plan) : before.name;
+}
+
+/**
+ * R-1277: the folders of this gym that an app of before saved (no planName), in the plan's version of now and with the
+ * plan's name: that name came from the gym, so the next rename may reach them. PURE.
+ */
+export function namesToRemember(gymId: string, plans: readonly GymPlan[], folders: readonly FolderLite[]): { folderId: string; planName: string }[] {
+  return folders.flatMap((f) => {
+    const from = f.settings.fromGym;
+    if (!from || from.gymId !== gymId || from.gone || from.planName !== undefined) return [];
+    const plan = plans.find((p) => p.id === from.planId && p.version === from.version);
+    return plan && planTitle(plan) !== '' && f.name === planTitle(plan) ? [{ folderId: f.id, planName: planTitle(plan) }] : [];
+  });
+}
+
 /**
  * What to do with this gym's plans and the folders already on the phone. PURE.
  * Release review fixes: `known` holds the plans this phone already made a folder for; one whose

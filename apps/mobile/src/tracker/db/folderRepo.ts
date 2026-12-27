@@ -84,6 +84,11 @@ export interface FromGym {
   gone?: boolean;
   /** R-1136: the routines in which the newest version kept the member's own changes (up to 20 routine ids); absent = none. */
   keptIn?: string[];
+  /**
+   * R-1277: the plan's name as the gym sent it. While the folder has this name, the trainer's next name goes to the folder
+   * too; another name is the member's own and stays. Absent: saved by an app of before.
+   */
+  planName?: string;
 }
 
 /** Audit Phase 4 (RP-19): what a routine row keeps besides sets and reps. */
@@ -134,7 +139,17 @@ export function parseFolderSettings(raw: string | null | undefined): FolderSetti
     const g = s.fromGym as Partial<FromGym> | null | undefined;
     if (g && typeof g === 'object' && typeof g.gymId === 'string' && typeof g.planId === 'string' && typeof g.version === 'number' && typeof g.gymName === 'string') {
       const keptIn = (Array.isArray(g.keptIn) ? (g.keptIn as unknown[]) : []).filter((n): n is string => typeof n === 'string' && n !== '').slice(0, 20);
-      out.fromGym = { gymId: g.gymId, planId: g.planId, version: g.version, gymName: g.gymName, byName: typeof g.byName === 'string' ? g.byName : null, ...(g.gone === true ? { gone: true } : {}), ...(keptIn.length > 0 ? { keptIn } : {}) };
+      const planName = typeof g.planName === 'string' ? g.planName.slice(0, 80) : '';
+      out.fromGym = {
+        gymId: g.gymId,
+        planId: g.planId,
+        version: g.version,
+        gymName: g.gymName,
+        byName: typeof g.byName === 'string' ? g.byName : null,
+        ...(g.gone === true ? { gone: true } : {}),
+        ...(keptIn.length > 0 ? { keptIn } : {}),
+        ...(planName !== '' ? { planName } : {}),
+      };
     }
     const e = s.easy as Partial<EasySchedule> | null | undefined;
     if (e && typeof e.every === 'number' && e.every >= 2 && typeof e.base === 'number' && Number.isFinite(e.base)) {
@@ -351,6 +366,23 @@ export async function renameFolder(id: string, name: string): Promise<void> {
 
 export async function setFolderSettings(id: string, settings: FolderSettings): Promise<void> {
   await serial(() => getDb().runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), id]));
+}
+
+/**
+ * R-1277: remember the name that the gym gave this folder's plan. It reads the settings again in its transaction, so a
+ * choice that the member made meanwhile (Follow) stays.
+ */
+export async function rememberPlanName(id: string, planName: string): Promise<void> {
+  const db = getDb();
+  await serial(() =>
+    db.withTransactionAsync(async () => {
+      const row = await db.getFirstAsync<{ settings: string | null }>('SELECT settings FROM workout_plans WHERE id = ?', [id]);
+      const settings = parseFolderSettings(row?.settings);
+      if (!settings.fromGym || settings.fromGym.planName !== undefined) return;
+      settings.fromGym.planName = planName;
+      await db.runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), id]);
+    }),
+  );
 }
 
 /**

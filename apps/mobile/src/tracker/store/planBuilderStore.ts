@@ -18,6 +18,8 @@ export interface PlanBuilderState {
   plan: BuiltPlan | null;
   /** Names of the exercises in `input.avoid`, for the chips. */
   avoidNames: Record<string, string>;
+  /** R-1277: the catalogue keys of the exercises that the member hid. The plan leaves them out; they are no answer, so they are never in `input` (its chips, the saved answers). */
+  hidden: readonly string[];
   /** RP-17: the answers come one step at a time (0 … BUILDER_STEPS - 1). */
   step: number;
   next: () => void;
@@ -26,7 +28,6 @@ export interface PlanBuilderState {
    * False on the first step (Back then leaves the builder).
    */
   goBack: () => boolean;
-  /** `hidden` (R-1277): the catalogue keys of the exercises that the member hid; the plan leaves them out too. */
   start: (from: { goal: Goal | null; level: UserProfile['experience'] | null; hidden?: readonly string[] }) => void;
   set: (patch: Partial<BuilderInput>) => void;
   toggleSore: (a: SoreArea) => void;
@@ -51,11 +52,16 @@ export const DEFAULT_INPUT: BuilderInput = {
   avoid: [],
 };
 
+/** The answers with the hidden exercises left out too, for the plan's own rules. */
+const withHidden = (s: Pick<PlanBuilderState, 'input' | 'hidden'>): BuilderInput =>
+  s.hidden.length === 0 ? s.input : { ...s.input, avoid: [...s.input.avoid, ...s.hidden] };
+
 export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
   input: DEFAULT_INPUT,
   easyWeeks: EASY_WEEKS_DEFAULT,
   plan: null,
   avoidNames: {},
+  hidden: [],
   step: 0,
   start: (from) =>
     set({
@@ -63,6 +69,7 @@ export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
       easyWeeks: EASY_WEEKS_DEFAULT,
       plan: null,
       avoidNames: {},
+      hidden: from.hidden ?? [],
       step: 0,
     }),
   next: () => set({ step: Math.min(BUILDER_STEPS - 1, get().step + 1) }),
@@ -91,10 +98,10 @@ export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
     set({ input: { ...input, avoid: has ? input.avoid.filter((k) => k !== key) : [...input.avoid, key] }, avoidNames: names });
   },
   setEasyWeeks: (easyWeeks) => set({ easyWeeks }),
-  build: () => set({ plan: buildPlan(get().input) }),
+  build: () => set({ plan: buildPlan(withHidden(get())) }),
   swap: (r, x, key) => {
     const plan = get().plan;
-    if (plan) set({ plan: swapInPlan(plan, get().input, r, x, key) });
+    if (plan) set({ plan: swapInPlan(plan, withHidden(get()), r, x, key) });
   },
   clearPlan: () => set({ plan: null }),
 }));
