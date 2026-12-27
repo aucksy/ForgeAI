@@ -228,7 +228,7 @@ step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
 B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"] if not CURL else 0], B[at["end"]]; u = (hi - lo) / max(1e-9, np.linalg.norm(hi - lo))
 off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
 drift = max(abs(r["ankle_" + s][i] - rows[0]["ankle_" + s][i]) for r in rows for s in ("L" if THRUST and BG.THRUSTS[MOVE].get("one") else R.SIDES if MOVE not in BG.SPLITS else "" if BG.SPLITS[MOVE].get("step") == "L" else "L") for i in range(3)) if BG.SPLITS.get(MOVE, {}).get("step") != "L" and MOVE not in BG.CALVES and not PUSH else 0.   # a split stance: the back heel moves about the ball of its foot
-seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]]["bar_trunk"]
+seam = float(np.linalg.norm(last - first, axis=1)[code >= 0].max()); t = spec.get("check", {}).get("touch", "end"); touch = rows[at[t]].get("bar_trunk", NAN)
 CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("grip line off the bar, worst (deg)", both("axis"), both("axis") < 3),
           ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
           ("bar off level, worst (deg)", mx("level"), mx("level") < .1), ("bar path off its straight line (m)", off, off < .002)]
