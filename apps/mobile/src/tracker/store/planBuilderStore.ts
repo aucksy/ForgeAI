@@ -26,7 +26,8 @@ export interface PlanBuilderState {
    * False on the first step (Back then leaves the builder).
    */
   goBack: () => boolean;
-  start: (from: { goal: Goal | null; level: UserProfile['experience'] | null }) => void;
+  /** `hidden` (R-1277): the catalogue keys of the exercises that the member hid; the plan leaves them out too. */
+  start: (from: { goal: Goal | null; level: UserProfile['experience'] | null; hidden?: readonly string[] }) => void;
   set: (patch: Partial<BuilderInput>) => void;
   toggleSore: (a: SoreArea) => void;
   toggleAvoid: (key: string, name: string) => void;

@@ -86,6 +86,30 @@ describe('the words', () => {
     expect(watchRowLine('unknown')).toBeNull();
   });
 
+  it('R-1277: a watch with an older version than the phone: the row says so, and promises no update', () => {
+    expect(watchRowLine('installed', true)).toBe('Older version on your watch');
+    expect(watchRowLine('installed', false)).toBe('Installed');
+    // Not on the watch, or not known: the version has nothing to say.
+    expect([watchRowLine('missing', true), watchRowLine('none', true), watchRowLine('unknown', true)]).toEqual(['Install on watch', null, null]);
+    expect(WATCH_WORDS.olderTitle).toBe('Your watch has an older version of MettleUp');
+    expect(WATCH_WORDS.olderTap).toBe('Tap to look for the update on your watch');
+  });
+
+  it('R-1277: Settings and the page "Your watch" ask for the version, and the tap opens Play Store on that watch', () => {
+    const settings = readFileSync(resolve(__dirname, '../../src/app/settings/index.tsx'), 'utf8');
+    expect(settings).toContain('watch: watchRowLine(watch, watchOlder)');
+    const page = readFileSync(resolve(__dirname, '../../src/app/settings/watch.tsx'), 'utf8');
+    for (const f of [settings, page]) expect(f).toContain('readWatchUpdate(Constants.expoConfig?.version)');
+    expect(page).toContain('updateOnWatch(targetNode(stale))');
+    expect(page).toContain('stepWords(stepAfter(r))');
+  });
+
+  it('R-1277: "Open MettleUp on my watch" is off: the words do not promise that it opens by itself', () => {
+    expect(installNote('installed', false)).toBe('MettleUp is already on your watch. Open it there when you start a workout.');
+    expect(installNote('installed', true)).toBe(WATCH_WORDS.already);
+    expect(installNote('opened', false)).toBe(WATCH_WORDS.opened);
+  });
+
   it('every failure ends with the search-on-the-watch way', () => {
     expect(installNote('opened')).toMatch(/Play Store is open on MettleUp/);
     expect(installNote('installed')).toBe('MettleUp is already on your watch. When you start a workout, it opens on your watch too.');

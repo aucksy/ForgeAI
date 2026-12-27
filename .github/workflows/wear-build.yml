@@ -25,6 +25,8 @@ on:
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymShortcut.kt'
       # R-1145: the day of an old reading on the gym widget (GymReadingTest).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymReading.kt'
+      # R-1277: what a tap on the gym widget opens (GymTapTest).
+      - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymTap.kt'
       # R-775: the quiet Play install's rules (QuietInstallTest).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/QuietInstall.kt'
       - 'apps/mobile/modules/forge-phone/android/src/test/**'

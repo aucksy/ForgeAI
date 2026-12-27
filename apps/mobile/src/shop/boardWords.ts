@@ -30,6 +30,10 @@ export const BOARD_WORDS = {
   seesRow: 'What my gym can see',
   seesRowSub: 'Your name on the leaderboard',
   seesRowSubOn: 'Your name shows on the leaderboard',
+  // R-1277: with no leaderboard, or before it answered, the row says what the page is about. member-words
+  seesRowSubShare: 'What you share with your gym',
+  asking: 'Asking your gym…', // member-words
+  nothingToSwitch: 'There is nothing to switch on or off here right now. If your phone is offline, open this page again when you are online.', // member-words
   seesTitle: 'What my gym can see',
   // R-910 (owner approved, 5 Dec 2026): one true paragraph for every case (privacy notice 4B: what the gym always gets).
   seesIntro:

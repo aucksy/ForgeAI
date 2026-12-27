@@ -94,6 +94,12 @@ export const WATCH_WORDS = {
   // F446 "design B, short" (owner yes 18 Dec 2026 19:53 IST): both watch cards, no title and no body line.
   installFull: 'Install MettleUp on your watch', // member-words (his words)
   pictureLabel: 'MettleUp on your watch: rest timer, next set and heart rate', // member-words (screen reader)
+  // R-1277: the watch is behind the phone. Play may have no newer watch app yet, so no line promises an update. member-words
+  older: 'Older version on your watch',
+  olderTitle: 'Your watch has an older version of MettleUp',
+  olderTap: 'Tap to look for the update on your watch',
+  // R-1277: with "Open MettleUp on my watch" switched off. member-words
+  alreadyByHand: 'MettleUp is already on your watch. Open it there when you start a workout.',
 } as const;
 
 /** F446: the watch cards' picture words, the same in every state (picture words, not instructions). */
@@ -122,15 +128,18 @@ export function watchOfferView(busy: boolean, note: string | null): WatchOfferVi
   return { install: busy ? WATCH_WORDS.opening : WATCH_WORDS.installFull, note: null, close: WATCH_WORDS.notNow };
 }
 
-/** The Settings row's grey line; null = leave the row out (no watch, or Wear OS cannot say). PURE. */
-export function watchRowLine(state: WatchState): string | null {
+/**
+ * The Settings row's grey line; null = leave the row out (no watch, or Wear OS cannot say). R-1277: `older` = a connected
+ * watch has an older MettleUp than this phone (watchUpdate.ts 'update-ready'). PURE.
+ */
+export function watchRowLine(state: WatchState, _older = false): string | null {
   if (state === 'installed') return WATCH_WORDS.installed;
   if (state === 'missing') return WATCH_WORDS.install;
   return null;
 }
 
-/** The one line the member reads after "Install on watch". PURE. */
-export function installNote(r: InstallResult): string {
+/** The one line the member reads after "Install on watch". `opensByItself`: "Open MettleUp on my watch" is on. PURE. */
+export function installNote(r: InstallResult, _opensByItself = true): string {
   switch (r) {
     case 'opened':
       return WATCH_WORDS.opened;
