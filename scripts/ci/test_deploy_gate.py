@@ -51,6 +51,46 @@ class DeployGate(unittest.TestCase):
         self.assertEqual(workers, set(G.NAMES), "a new Worker needs its name in deploy_gate.NAMES and the build line")
 
 
+class BuiltPanel(unittest.TestCase):
+    """R-1075 (27 Dec 2026): the panel went live with the new server part and the visible part of the day before."""
+
+    TREE = ("100644 blob aaa\tapps/dashboard/src/a.tsx\n100644 blob bbb\tapps/dashboard/src/a.test.tsx\n"
+            "100644 blob ccc\tdeploy/panel/worker.js\n100644 blob ddd\tdocs/x.md\n100644 blob eee\tapps/mobile/app.json")
+    PRE = ["apps/dashboard/", "deploy/panel/"]
+
+    def key(self, *change):
+        return G.built_key(self.TREE.replace(*change) if change else self.TREE, self.PRE)
+
+    def test_the_key_moves_with_the_panel_and_not_with_tests_papers_or_the_app(self):
+        self.assertNotEqual(self.key(), self.key("aaa", "zzz"))
+        self.assertNotEqual(self.key(), self.key("ccc", "zzz"))
+        for same in ("bbb", "ddd", "eee"):
+            self.assertEqual(self.key(), self.key(same, "zzz"), same)
+
+    def test_the_build_of_this_commit_passes(self):
+        """Windows line ends in the work folder are no difference."""
+        self.assertEqual(G.build_problems("k", "k\n", {"_headers": b"a\r\nb"}, {"_headers": b"a\nb"}), [])
+
+    def test_an_old_build_stops_the_deploy(self):
+        self.assertIn("other code", G.build_problems("k", "old\n", {}, {})[0])
+        self.assertIn("does not say", G.build_problems("k", None, {}, {})[0])
+
+    def test_the_evening_of_27_december_is_stopped_by_the_plain_files_too(self):
+        """The old build let no location through; the commit did. A file that is not there counts too."""
+        out = G.build_problems("k", "k", {"_headers": b"geolocation=(self)", "join.html": b"x", "sw.js": b"s"},
+                               {"_headers": b"geolocation=()", "join.html": None, "sw.js": b"s"})
+        self.assertEqual(len(out), 1)
+        self.assertIn("2 plain file(s)", out[0])
+        self.assertIn("_headers, join.html", out[0])
+
+    def test_the_cloud_build_writes_the_stamp_before_it_keeps_the_panel(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            flow = f.read()
+        stamp = flow.index("deploy_gate.py --stamp panel")
+        self.assertLess(flow.index("run: npm run build", flow.index("id: build\n")), stamp)
+        self.assertLess(stamp, flow.index("- name: Keep the built dashboard for the deploy\n"))
+
+
 class PanelFixList(unittest.TestCase):
     """R-1075 (fixlist-per-kind): a panel deploy reads only the admin panel part of origin/main's fix list.
     Each test builds its own list text: no test reads the live docs/qa/fix-me.json."""
@@ -102,7 +142,7 @@ class PanelFixList(unittest.TestCase):
 class Rehearsal(unittest.TestCase):
     """26 Dec 2026: the fix list stopped a panel deploy at night; the rehearsal had run only the card check."""
 
-    def run_gate(self, argv, dirty="", on_main=True, cards=0, first_seen="2026-12-20"):
+    def run_gate(self, argv, dirty="", on_main=True, cards=0, first_seen="2026-12-20", build=()):
         """main() with a pretend git and a pretend card check. Returns (exit code, what it said, the git calls)."""
         import contextlib
         import io
@@ -127,6 +167,7 @@ class Rehearsal(unittest.TestCase):
                 mock.patch.object(G.cc, "ship_prefixes", lambda *a: ["deploy/panel"]), \
                 mock.patch.object(G.cc, "git_reader", lambda h: None), \
                 mock.patch.object(G.cc, "git_paths", lambda h: None), \
+                mock.patch.object(G, "read_build", lambda *a: list(build)), \
                 mock.patch("fix_me.today_ist", lambda: "2026-12-26"), contextlib.redirect_stdout(said):
             rc = G.main(["deploy_gate.py", *argv])
         return rc, said.getvalue(), calls
@@ -162,6 +203,10 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(self.run_gate(["panel"], on_main=False)[0], 1)
         self.assertEqual(self.run_gate(["panel"], first_seen="2026-12-01")[0], 1)
         self.assertEqual(self.run_gate(["panel"], cards=1)[0], 1)
+        rc, said, calls = self.run_gate(["panel"], build=["an old build"])
+        self.assertEqual((rc, [c for c in calls if c[0] in ("tag", "push")]), (1, []))
+        self.assertIn("FAIL: an old build", said)
+        self.assertEqual(self.run_gate(["hq"], build=["an old build"])[0], 0, "HQ has no built folder")
 
     def test_it_names_each_open_news_step_whose_words_are_not_in_the_news(self):
         plan = ("- [x] 1 `whatsNew.ts`: \"This line is done, so nobody has to look at it any more.\"\n"

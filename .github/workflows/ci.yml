@@ -780,6 +780,12 @@ jobs:
         working-directory: apps/dashboard
         run: npm run build
 
+      # R-1075 (27 Dec 2026): the deploy gate compares this stamp with the commit that goes up, so an old build in the
+      # deploy folder can never go live with a new server part again.
+      - name: Write into the built dashboard which code it is
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 scripts/ci/deploy_gate.py --stamp panel
+
       # Owner rule (nothing heavy on his laptop): the deploy takes this built copy, so the laptop
       # only uploads it (deploy/panel: npx wrangler deploy). Small; kept 3 days. A light push's `inherit` job
       # carries it over under the same name. Only when every panel step before it passed (plan review B2).
