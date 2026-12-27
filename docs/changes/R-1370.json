@@ -43,8 +43,8 @@
       "evidence": ""
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Run 52088309014, 27 Dec 2026: the new test on the OLD join page is red: \"How you pay\" was visible for a free plan (expected: hidden)"
     },
     "G4_build": {
       "done": true,
@@ -56,8 +56,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. Pictures joinpay-page-10 and 11 of this run read: \"Join in 3 short steps.\", \"To pay now: Nothing\", \"This plan is free. You do not pay anything for it.\""
     },
     "G7_delivered": {
       "done": false,

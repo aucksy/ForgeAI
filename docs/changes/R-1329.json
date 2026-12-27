@@ -78,8 +78,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. openspec/changes/verify-late-answer/verify.md: 25 of 25 rows PASS. The 11 pictures r1329-* of run 52083893635 read again: \"Number verified\" after a late return at sign-in, new gym, Forgot your PIN? and the join page."
     },
     "G7_delivered": {
       "done": false,

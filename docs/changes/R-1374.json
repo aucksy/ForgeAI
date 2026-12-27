@@ -58,8 +58,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. The three ways of silence (no answer, half an answer, a broken answer) give the page \"There is a problem on our side\"; a join gives \"We could not confirm this was sent. Try again.\""
     },
     "G7_delivered": {
       "done": false,

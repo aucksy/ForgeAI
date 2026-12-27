@@ -356,5 +356,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-485 | 2026-12-27 | The whole run of two desk repairs (run 52050294801): 19 browser tests in 6 old files | The old tests did not know two rules that I changed on purpose: a paused gym is now named, and closed days do not count as staying away | No app fault. The six files are repaired. | 1 | 27 |
 | TF-488 | 2026-12-27 | Two quick checks of the next gym panel (runs 52064965686 and 52066161644): one import test | My made-up import row really made a receipt; the first repair of it made a row that the import skips | No app fault. The row is repaired. | 2 | 12 |
 | TF-497 | 2026-12-27 | The landing run of the clock guard (run 52074642481) | My guard could not read a time that is written as "10:00" | No app fault. The guard reads both forms now. All other parts of the run were green. | 1 | 22 |
+| TF-504 | 2026-12-27 | The whole run of the next panel (run 52089558826) | The join page got a new, true answer when our server stays silent. One old test still wanted the old answer | No app fault. The test is repaired. The quick check now runs all server tests (25 seconds), so this type stops there. | 1 | 25 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.

@@ -49,8 +49,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. 5 + 2 tests of a busy phone company pass, inside the call limit of the run. No live proof is possible before a real \"busy\" answer comes; the count of failed pop-ups in the HQ log is the look after the deploy."
     },
     "G7_delivered": {
       "done": false,
