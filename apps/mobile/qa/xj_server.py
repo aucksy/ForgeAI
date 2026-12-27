@@ -24,6 +24,7 @@ import json
 import os
 import stat
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -42,7 +43,13 @@ def config():
     return extra["supabaseUrl"].rstrip("/"), extra["supabasePublishableKey"]
 
 
-def rpc(fn, args):
+STOPPED_SLOW = "57014"  # Postgres stopped the call because it took too long, and took back all of it
+SLOW_WAIT_S = 10
+
+
+def rpc(fn, args, again=True):
+    """One call. TF-471 (27 Dec 2026): a call that the server stopped for its time is asked one more time with the same
+    arguments (nothing of it was saved), and the log says so. Every other error, and a second stop, still fails."""
     url, key = config()
     req = urllib.request.Request(
         f"{url}/rest/v1/rpc/{fn}",
@@ -55,6 +62,10 @@ def rpc(fn, args):
             body = r.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:200]
+        if again and f'"{STOPPED_SLOW}"' in detail:
+            print(f"SLOW SERVER: {fn} was stopped for its time ({STOPPED_SLOW}); asked one more time", file=sys.stderr)
+            time.sleep(SLOW_WAIT_S)
+            return rpc(fn, args, again=False)
         raise RuntimeError(f"{fn} answered {e.code}: {detail}") from None
     return json.loads(body) if body.strip() else None
 

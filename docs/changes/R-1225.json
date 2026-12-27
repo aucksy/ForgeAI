@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "A limit made for a script stops real people who share one gym Wi-Fi",
   "findings": [
-    "openspec/changes/help-saves-every-message",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message",
     "F553"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
@@ -19,12 +19,12 @@
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "docs/changes/R-1225.json",
     "docs/launch/FEEDBACK.md",
-    "openspec/changes/help-saves-every-message/.openspec.yaml",
-    "openspec/changes/help-saves-every-message/design.md",
-    "openspec/changes/help-saves-every-message/proposal.md",
-    "openspec/changes/help-saves-every-message/review.md",
-    "openspec/changes/help-saves-every-message/specs/help-messages/spec.md",
-    "openspec/changes/help-saves-every-message/tasks.md",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/.openspec.yaml",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/design.md",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/proposal.md",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/review.md",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/specs/help-messages/spec.md",
+    "openspec/changes/archive/2026-12-27-help-saves-every-message/tasks.md",
     "docs/system-map/journeys/F-server-112.json",
     "docs/system-map/journeys/F-server-113.json",
     "docs/system-map/journeys/F-web-117.json",
@@ -43,19 +43,19 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/help-saves-every-message/proposal.md, the table of today and after"
+      "evidence": "openspec/changes/archive/2026-12-27-help-saves-every-message/proposal.md, the table of today and after"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/help-saves-every-message/design.md (A, B, C); one changed sentence, no screen changes"
+      "evidence": "openspec/changes/archive/2026-12-27-help-saves-every-message/design.md (A, B, C); one changed sentence, no screen changes"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/help-saves-every-message/review.md (goldfish-critic, 23 Dec 2026; 12 finds answered)"
+      "evidence": "openspec/changes/archive/2026-12-27-help-saves-every-message/review.md (goldfish-critic, 23 Dec 2026; 12 finds answered)"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "red and green lines under tasks 1.1 and 1.2 in openspec/changes/help-saves-every-message/tasks.md"
+      "evidence": "red and green lines under tasks 1.1 and 1.2 in openspec/changes/archive/2026-12-27-help-saves-every-message/tasks.md"
     },
     "G4_build": {
       "done": true,
@@ -68,11 +68,11 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/help-saves-every-message/verify.md and docs/qa/second-look-2026-12-24.md: 15 of 15 pass; 6 short questions on the live panel after the deploy. Run 51485305965"
+      "evidence": "openspec/changes/archive/2026-12-27-help-saves-every-message/verify.md and docs/qa/second-look-2026-12-24.md: 15 of 15 pass; 6 short questions on the live panel after the deploy. Run 51485305965"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The server code is live since 24 Dec 2026. Not tried live: the six test questions, because writes on the live panel are closed; the server tests run the real tables."
     }
   },
   "escapes": []

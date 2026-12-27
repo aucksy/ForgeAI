@@ -256,6 +256,40 @@ NEW_R637 = _R637_SEEN + """- extendedWaitUntil:
 """
 
 
+# TF-460 (run 52024725096): the loop of ios-store-c.yaml before and after its repair.
+OLD_STORE_C = """- repeat:
+    times: 24
+    commands:
+      - tapOn:
+          text: 'Mark .* complete'
+          index: 0
+          optional: true
+"""
+NEW_STORE_C = OLD_STORE_C.replace("index: 0", "below: 'This workout so far: .*'")
+FIRST_TICK = "- tapOn:\n    text: 'Mark .* set 1 complete'\n"
+
+
+class TickUnderBar(unittest.TestCase):
+    def test_the_old_loop_fails(self):
+        found = F.flow_faults(OLD_STORE_C, "ios-store-c.yaml")
+        self.assertEqual(len(found), 1)
+        self.assertIn("tick-under-bar", found[0])
+
+    def test_its_fix_passes(self):
+        self.assertEqual(F.flow_faults(NEW_STORE_C, "ios-store-c.yaml"), [])
+
+    def test_only_the_first_tick_of_a_flow_may_go_without(self):
+        self.assertEqual(F.flow_faults(FIRST_TICK, "ios-full-workout.yaml"), [])
+        found = F.flow_faults(FIRST_TICK + FIRST_TICK.replace("set 1", "set 2"), "ios-full-workout.yaml")
+        self.assertEqual(len(found), 1)
+        self.assertIn(":3:", found[0])
+
+    def test_a_reason_or_an_android_flow_passes(self):
+        said = OLD_STORE_C.replace("      - tapOn", "      # tick-ok: one row, the page does not scroll\n      - tapOn")
+        self.assertEqual(F.flow_faults(said, "ios-store-c.yaml"), [])
+        self.assertEqual(F.flow_faults(OLD_STORE_C, "store-b.yaml"), [])
+
+
 class SavedLineTap(unittest.TestCase):
     def test_the_old_r637_tap_fails(self):
         found = F.flow_faults(OLD_R637, "uat-rel-r637-card-row.yaml")

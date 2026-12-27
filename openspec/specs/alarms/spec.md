@@ -58,7 +58,7 @@ When an owner confirms a message with a time, the AI Assistant SHALL say when it
 
 #### Scenario: members without the app
 - WHEN some members of the group do not have the app
-- THEN the card says that the owner sends them the WhatsApp message himself that day, and the button for it is there
+- THEN the card has the WhatsApp button, and says that on the day it is in Messages & offers, under “Sent in the app”; for a group, on this phone or computer only
 
 #### Scenario: still works: message sent now
 - WHEN the owner confirms a message without a time
