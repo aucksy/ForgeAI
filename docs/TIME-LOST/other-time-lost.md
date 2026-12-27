@@ -611,3 +611,9 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Cause 1: after the join with main, one pretend saver in a test missed a new step. Laptop tests do not check types. Way round: after a join, search every user of a changed signature by hand.
 - Cause 2: two older browser tests held an old sentence and an old column list. The changed-words check did not see the sentence, because it was a template string inside another template string.
 - Fix (proposed, not built): changed_words_guard.py also reads the pieces of a nested template string. To repeat it: put the old sentence back in desk-day-fixes.spec.mjs and run the guard with --base de825a6db; it passes and must fail.
+
+## 27 Dec 2026: the quick check of the new gym panel was red (5 minutes, TF-484, no app fault)
+
+- Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
+- Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
+- Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.
