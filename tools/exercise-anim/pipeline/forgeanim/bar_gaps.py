@@ -481,6 +481,7 @@ HANGS["air_squat"] = HANGS["db_squat"]; DBS["air_squat"] = dict(DBS["db_squat"],
 # Bulgarian split squat with the bar on the back (26 Dec 2026): over = the bar between the front ankle (0) and the back foot (1): nearly all the weight is on the front leg
 # good morning (26 Dec 2026, set before any measuring): the bar lies ON the back (back = True), as in the squats: trunk at the top as they stand, arms as they hold it (press). foot = bar against the middle of the foot (m): it goes a little
 # in front of it at the bottom, because the hips and thighs go far behind it and both together must balance; hips go back at least 20 cm
+SPLITS["split_bar"] = dict(SPLITS["split_squat"], bar=True, press=-.020, lean=(0, 16), over=(.1, .55)); WRISTS["split_bar"] = 42   # split squat with the bar on the back (27 Dec 2026, set before measuring): the weight is between the feet
 HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_morning"] = dict(back=True, foot=(-.12, .02), press=-.020); WRISTS["good_morning"] = 42
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 # standing calf raises on a low block (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring: the heel travels 7 to 10 cm in all, from clearly under the block's top (light stretch) to well over it; knees nearly straight and
