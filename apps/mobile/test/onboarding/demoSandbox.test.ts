@@ -223,6 +223,9 @@ describe('DS-13 / EX-04: erase clears what lives outside the database', () => {
     expect(deleted).toEqual([
       'file:///docs/exercise-media/',
       'file:///docs/workout-photos/',
+      // R-1295: which exercise clips were opened here (the clips themselves are the same for everybody and stay).
+      'file:///docs/exercise-clips/_opened.json',
+      'file:///cache/exercise-clips/_opened.json',
       // R-632: the member's photo folders go in their own step (named in the left-behind line when one fails).
       'file:///docs/progress-photos/',
       'file:///docs/photo-backup/',

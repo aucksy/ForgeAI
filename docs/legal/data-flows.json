@@ -109,6 +109,7 @@
       { "key": "supabase:bucket:product-photos", "why": "Shop item pictures. Public on purpose; no person." }
     ],
     "bindings": [
+      { "key": "clips:assets:ASSETS", "why": "The exercise clips and their list, the same for everybody (deploy/clips). No data." },
       { "key": "hq:assets:ASSETS", "why": "HQ's own page files (apps/hq/public). No data." },
       { "key": "hq:send_email:ALARM_MAIL", "why": "F551 (R-1223): an email from HQ to MettleUp's own address when WhatsApp stops or works again (what broke and since when). It can send to that one address only. No person." },
       { "key": "panel:assets:ASSETS", "why": "The admin app's and websites' own page files. No data." },
