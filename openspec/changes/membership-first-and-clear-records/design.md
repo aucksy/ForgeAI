@@ -64,7 +64,7 @@ export function previewRows<T extends { exerciseId: string }>(rows: readonly T[]
 ## D6. The words of a row
 `src/tracker/services/recordText.ts`, added (nothing there changes):
 - `recordRowValue(hits, ctx)`, the big text on the right: one record, `recordValueText(hits[0], ctx)`, as today. More records and a set with reps, on an exercise that is not logged by time or distance: the set itself, `recordValueText({ ...hits[0], kind: 'best_set' }, ctx)`, "35 kg × 14". In all other cases `recordValueText(hits[0], ctx)`.
-- `recordPartText(hit, ctx, alone)`, the grey text next to a label: with one record in the row, `recordDetailText`, as today. With more: `recordDetailText` for "Rep record" and "Best set"; `recordValueText` for all other kinds, so no number gets lost ("51.3 kg" next to "Estimated 1-rep max").
+- `recordPartText(hit, ctx, alone)`, the grey text next to a label: with one record in the row, `recordDetailText`, as today. With more: `recordDetailText` for "Rep record" and "Best set"; `recordValueText` for all other kinds, so no number gets lost ("51.3 kg" next to "Estimated 1-rep max"); "Best pace" says its time too ("5:00 /km, 5 km in 25:00").
 - `recordRowSpoken(name, date, hits, ctx)`: "Cable Crunch, 35 kg × 14, 9 Dec 2026. Rep record, more weight for these reps. Best set, 490 kg in one set." A label with no grey text is said alone.
 
 ## D7. The Records page and the 3 rows on Charts
@@ -96,7 +96,7 @@ All of it is read from the phone. No internet changes nothing. The page reads ag
 | Charts, under "Records" | 711 in all | 711 records from 32 exercises |
 | Charts, a row of the 3 | Best set · 9 Dec 2026 | Rep record, Best set · 9 Dec 2026 |
 | Profile, spoken after "Records: 711" | (nothing) | Opens the list of your records |
-| Help article `progress-and-records` | "Records" lists your best weights and reps, newest first. | "Records" lists your best weights and reps, newest first. One set can earn more than one record. From app version 0.89.0, you can also tap your number of records next to your photo on the Profile tab. |
+| Help article `progress-and-records` | "Records" lists your best weights and reps, newest first. | "Records" lists your best weights and reps, newest first. One set can earn more than one record. From app version 0.89.0, you can also tap your number of records next to your photo. Its other sentences are shorter, because an article holds at most 120 words; no fact left it. |
 | What's new (draft) | (nothing) | If your gym sells things, the Gym tab now opens on "My gym". The shop is next to it, under "Shop". (Button: `go: { label: 'Open the Gym tab', href: '/shop', section: 'gym' }`) |
 | What's new (draft) | (nothing) | On the Records page, a set that beat more than one best now shows once, with all its records. |
 

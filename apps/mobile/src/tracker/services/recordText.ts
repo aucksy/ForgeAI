@@ -137,7 +137,10 @@ export function recordRowValue(hits: readonly RecordHit[], ctx: RecordTextContex
  * With more labels the big text is the set, so each label says its own number here and none gets lost.
  */
 export function recordPartText(hit: RecordHit, ctx: RecordTextContext, alone: boolean): string | null {
-  return alone || hit.kind === 'rep_record' || hit.kind === 'best_set' ? recordDetailText(hit, ctx) : recordValueText(hit, ctx);
+  const detail = recordDetailText(hit, ctx);
+  if (alone || hit.kind === 'rep_record' || hit.kind === 'best_set') return detail;
+  // The time of a run stands only in the pace's own text: "5:00 /km, 5 km in 25:00".
+  return hit.kind === 'pace' && detail ? `${recordValueText(hit, ctx)}, ${detail}` : recordValueText(hit, ctx);
 }
 
 /** The row for a screen reader: "Cable Crunch, 35 kg × 14, 9 Dec 2026. Rep record, more weight for these reps. Best set, ..." */

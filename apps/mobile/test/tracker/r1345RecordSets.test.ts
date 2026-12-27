@@ -153,12 +153,12 @@ describe('the words of a row', () => {
     expect(recordRowValue([ev('pullup', 'w1', '2026-12-01', 'best_set', 900, set(0, 15)), reps], ctx)).toBe('15 reps');
   });
 
-  it('a run with two labels: both numbers can be read', () => {
+  it('a run with two labels: both numbers and its time can be read', () => {
     const run = set(0, 0, { durationSec: 1500, distanceM: 5000 });
     const ctx: RecordTextContext = { ...KG, logType: 'time_distance' };
     const { hits } = recordSetRows([ev('run', 'w1', '2026-12-01', 'distance', 5000, run), ev('run', 'w1', '2026-12-01', 'pace', 5000 / 1500, run)])[0];
     expect(recordRowValue(hits, ctx)).toBe('5:00 /km');
-    expect(parts(hits, ctx)).toEqual([['Best pace', '5:00 /km'], ['Longest distance', '5 km']]);
+    expect(parts(hits, ctx)).toEqual([['Best pace', '5:00 /km, 5 km in 25:00'], ['Longest distance', '5 km']]);
   });
 
   it('one record alone keeps the same value and grey text as before, in kg and in lb', () => {

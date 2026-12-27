@@ -127,6 +127,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
+      FIND: '^Story$'
+- assertVisible:
+    text: "^Story$"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
       FIND: '^Post$'
 - tapOn: "^Post$"
 - runFlow:

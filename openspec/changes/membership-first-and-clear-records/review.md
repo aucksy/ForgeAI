@@ -20,3 +20,10 @@ No money, privacy, crash or data-loss find.
 | 12 | Four comments name the old order | Repaired: D11, task 1.2 |
 
 A second read comes with the code review (task 5.3).
+
+## Fresh review of the code (27 Dec 2026, commit 394783e9e)
+No serious find. Ready for the phone tests after repair 3.
+1. The help article changed more sentences than D9 said, and lost "The arrows step to another month". Repaired: the sentence is back (120 words), and D9 says that the other sentences are shorter.
+2. A run with "Best pace" and "Longest distance" lost its time ("5 km in 25:00"). Repaired in `recordPartText`, with a test.
+3. The second look at the share sheet proved only "See-through", not "Story". Repaired: `phase3-d.yaml` now asks that "Story" is the chosen one. The case of the year picture in `f146Share.test.ts` is a guard (green on the old code too); the task says so now.
+Scenarios with a small test but no phone test: dark at night while "My gym" is open, the list of products comes while she reads, the Shop is turned off, Back from a linked shop page, another gym after a shop, the plan end card after the Shop, "Got it" for good, 0 records and 1 record, a double tap, removed by the gym, an old "Hide" answer. The person who writes verify.md grades each of them.
