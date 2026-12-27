@@ -40,7 +40,7 @@ export interface SheetProps {
   closeLabel?: string;
   /**
    * R-1208: the member must use a button of the sheet. No ×, and the back key and a tap beside it do nothing. Only for the
-   * page that Apple wants before the phone asks for the location.
+   * small sheet before the phone asks for the location, on Android and iPhone alike (Apple wants no other way out there).
    */
   mustAnswer?: boolean;
 }

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AskState, NearAsk } from '@/shop/nearCheckIn';
-import { findLine, nearRowView, savedLine, type FindLineState } from '@/shop/nearWords';
+import { findLine, nearRowView, savedLine, sheetMay, type FindLineState, type SheetNow } from '@/shop/nearWords';
 
 const at = (iso: string): number => Date.parse(`${iso}+05:30`);
 const MIN = 60_000;
@@ -80,6 +80,56 @@ describe('the "could not find" line in the workout (3.7)', () => {
     const late = { newest: { at: at('2026-12-28T23:58:00'), answer: 'unsure' as const } };
     expect(find({ ...late, doneDay: '2026-12-29' }, at('2026-12-29T00:05:00'))).toBe('none');
     expect(find({ ...late, doneDay: '2026-12-27' }, at('2026-12-29T00:05:00'))).toBe('show');
+  });
+});
+
+describe('may our small sheet come now? (3.15, design D7)', () => {
+  const NOW = START + 2_000;
+  const FREE: SheetNow = {
+    startedAt: START,
+    sheetOpen: false,
+    sheetWait: 0,
+    question: false,
+    verify: false,
+    opening: false,
+    activeSince: START - MIN,
+    onWorkout: true,
+    keyboard: false,
+  };
+  const may = (change: Partial<SheetNow> = {}, now = NOW) => sheetMay({ ...FREE, ...change }, now);
+
+  it('the workout page is free: it opens', () => {
+    expect(may()).toBe('open');
+  });
+  it.each([
+    ['another sheet is open', { sheetOpen: true }],
+    ['a sheet is sliding away', { sheetWait: 260 }],
+    ['a question of the app is open', { question: true }],
+    ['"Verify your gym membership" is open', { verify: true }],
+    ['the logo of the gym is on the screen', { opening: true }],
+  ])('not in this workout: %s', (_name, change) => {
+    expect(may(change)).toBe('skip');
+    // Also when something else would only make it wait.
+    expect(may({ ...change, activeSince: null, keyboard: true })).toBe('skip');
+  });
+  it.each([
+    ["the phone's own question, another app or a locked screen", { activeSince: null }],
+    ['the app is back for less than 1 second', { activeSince: NOW - 999 }],
+    ['another page is in front: the exercise list', { onWorkout: false }],
+    ['the keyboard is open', { keyboard: true }],
+  ])('it waits: %s', (_name, change) => {
+    expect(may(change)).toBe('wait');
+  });
+  it('1 second after the app is back it opens', () => {
+    expect(may({ activeSince: NOW - 1_000 })).toBe('open');
+  });
+  it('never in the middle of a workout: 60 seconds after its start is the end, also for one that waited', () => {
+    expect(may({}, START + MIN)).toBe('open');
+    expect(may({}, START + MIN + 1)).toBe('skip');
+    expect(may({ keyboard: true }, START + MIN + 1)).toBe('skip');
+  });
+  it('a clock that was set back since the start: it opens', () => {
+    expect(may({ activeSince: START - 2 * MIN }, START - MIN)).toBe('open');
   });
 });
 
