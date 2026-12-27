@@ -55,3 +55,54 @@ _T=("seat","back pad"); LIMITS.update({
  # jump of the walk: a foot goes 0.92 m in 0.54 s from rest to rest = 18 m/s2 = 20 mm a frame a frame, its own turning adds about half
  "cable_crunch":dict(fixed=("knee.L","knee.R","foot.L","foot.R"),at=dict(start={"lean":(14,21),"hip":(28,42),"elbow":(100,134)},end={"lean":(62,76),"elbow":(100,136)}),all={"bend":(98,114)},time={"start>end":(.8,2),"end>start":(1.4,3)},head=48,wrist=35),
 })
+# ---- 28 Dec 02:00, group A (floor, stomach). Written before any measurement of these clips: the app's steps + the same body rules as the cards of weighted crunch, lying leg raise and dead bug; compared with new2.md when the card is there.
+F2=("foot.L","foot.R"); LB={"low_back_z":(-.005,.03)}; CR_=dict(start={"back_z":(-.005,.012)},end={"back_z":(.015,.11)})
+LIMITS.update({
+ "crunch":dict(fixed=F2,at=dict(start={"bend":(84,106),"hip":(38,60),"back_z":(-.005,.012),"elbow":(115,150)},end={"back_z":(.015,.11)}),all={**LB,"seat_z":(-.005,.01)},time={"start>end":(.8,2.2),"end>start":(.8,2.5)},head=45,wrist=60),
+ "sit_up":dict(fixed=F2,at=dict(start={"bend":(84,106),"back_z":(-.005,.012)},end={"lean":(0,30),"hip":(85,135)}),all={"seat_z":(-.005,.012)},time={"start>end":(1.2,3),"end>start":(1.5,3.5)},head=45,wrist=60),
+ "reverse_crunch":dict(fixed=S_,at=dict(start={"bend":(80,105),"hip":(75,100),"low_back_z":(-.005,.03)},end={"seat_z":(.05,.30),"bend":(85,115)}),all={"back_z":(-.005,.012)},time={"start>end":(.8,2),"end>start":(1.3,3)},head=40,wrist=95,press=-.02,arm_leg=-.02),
+ "flutter_kicks":dict(fixed=S_,at=dict(a={"hip.L":(14,40),"hip.R":(2,22),"bend":(1,14)},b={"hip.R":(14,40),"hip.L":(2,22),"bend":(1,14)}),all={**LB,"foot_z":(.03,.70)},time={"a>b":(.3,.7)},head=30,wrist=95,press=-.03,arm_leg=-.045,jump=.014),
+ "toe_touch_crunch":dict(at=dict(start={"hip":(76,96),"bend":(1,12),"arm":(74,100)},end={"back_z":(.02,.13),"hip":(76,125),"arm":(90,125)}),all={**LB,"bend":(1,12),"elbow":(1,14)},time={"start>end":(.8,2),"end>start":(.8,2.5)},head=45,wrist=60),
+ "v_up":dict(at=dict(start={"arm":(155,180),"hip":(-4,20),"bend":(1,10)},end={"lean":(25,60),"hip":(85,130),"bend":(1,15),"arm":(70,110)}),all={"seat_z":(-.005,.012),"elbow":(1,14)},time={"start>end":(.9,2),"end>start":(1.2,3)},head=45,wrist=60),
+ "seated_knee_tuck":dict(fixed=S_,at=dict(start={"bend":(1,25),"foot_z":(.04,.30),"lean":(25,48)},end={"bend":(100,140),"hip":(100,145),"foot_z":(.04,.50)}),all={"seat_z":(-.005,.008)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=45,wrist=97),
+ "bicycle_crunch":dict(at=dict(a={"bend.R":(1,25),"bend.L":(85,120),"hip.L":(90,135),"back_z":(-.005,.12)},b={"bend.L":(1,25),"bend.R":(85,120),"hip.R":(90,135),"back_z":(-.005,.12)}),all={**LB,"foot_z":(.10,1)},time={"a>b":(.8,2)},head=45,wrist=60),
+ "cross_body_crunch":dict(fixed=F2,at=dict(mid={"back_z":(-.005,.012),"bend":(84,106)},a={"chest_z":(.05,.6)},b={"chest_z":(.05,.6)}),all={**LB,"seat_z":(-.005,.01)},time={"mid>a":(.8,2.2),"a>mid":(.8,2.5)},head=45,wrist=60),
+ "heel_touch":dict(fixed=F2,at=dict(a={"bend":(100,130),"back_z":(-.005,.12)},b={"bend":(100,130)}),all={**LB,"seat_z":(-.005,.012),"elbow":(1,40)},time={"a>b":(.6,1.6)},head=45,wrist=60),
+ "russian_twist":dict(at=dict(mid={"lean":(28,50),"bend":(70,105)}),all={"seat_z":(-.005,.008),"foot_z":(.03,.40),"lean":(25,52)},time={"mid>a":(.7,2),"a>mid":(.7,2)},head=45,wrist=60,press=-.02),
+ "decline_crunch":dict(fixed=F2,at=dict(start={"bend":(70,100)},end={}),time={"start>end":(.8,2.2),"end>start":(.8,2.5)},head=45,wrist=60,touch=("pad","knee roller","foot roller")),
+ "decline_sit_up":dict(fixed=F2,at=dict(start={"bend":(70,100)},end={"lean":(0,35),"hip":(90,140)}),time={"start>end":(1.2,3),"end>start":(1.5,3.5)},head=45,wrist=60,touch=("pad","knee roller","foot roller")),
+ "weighted_decline_crunch":dict(fixed=F2,at=dict(start={"bend":(70,100)},end={}),time={"start>end":(.8,2.2),"end>start":(.8,2.5)},head=45,wrist=60,touch=("pad","knee roller","foot roller")),
+ "decline_oblique_crunch":dict(fixed=F2,at=dict(mid={"bend":(70,100)}),time={"mid>a":(.8,2.2),"a>mid":(.8,2.5)},head=45,wrist=60,touch=("pad","knee roller","foot roller")),
+ "decline_leg_raise":dict(fixed=S_,at=dict(start={"hip":(-2,25),"bend":(1,14)},end={"hip":(78,98),"bend":(1,14)}),time={"start>end":(.9,2.2),"end>start":(1.5,3.5)},head=35,wrist=95,touch=("pad",)),
+})
+# fire_hydrant thigh.L: first written with the wrong sign (+ = the knee is LOWER than the hip); the app says hip height, without turning the body most people come to 15-25 degrees under it.
+# ---- 28 Dec 02:25, group B (hips on the floor). Written before any measurement of these clips, from the app's steps (knee bent all the time, hip height, no turning of the body).
+LIMITS.update({
+ "fire_hydrant":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"lean":(78,100),"knee_z.L":(-.005,.012)},end={"thigh.L":(0,30),"bend.L":(75,105)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
+ "donkey_kick":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"hip":(78,102)},end={"hip.L":(-14,4),"bend.L":(80,100),"thigh.L":(-12,4)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
+ "clamshell":dict(fixed=("foot.L","foot.R","knee.L"),at=dict(start={"hip":(35,60),"bend":(78,102)},end={"bend.R":(75,102)}),all={"hand_z.L":(-.005,.012)},time={"start>end":(.7,2),"end>start":(1,2.5)},head=45,wrist=95),
+ "dumbbell_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,20)},end={"bend":(80,100)}),all={"hip":(-8,28)},time={"start>end":(.8,1.8),"end>start":(1.5,3)},head=40,wrist=40,touch=("pad","bell head 2")),
+})
+LIMITS.update({   # the big ball, written before measuring
+ "swiss_ball_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,16),"hip":(-8,10)},end={"bend":(85,115),"hip":(-10,35)}),all={"back_z":(-.005,.012),"seat_z":(.05,.6)},time={"start>end":(.8,2),"end>start":(1.3,3)},head=45,wrist=95,touch=("ball",)),
+ "stability_ball_crunch":dict(fixed=("foot.L","foot.R"),at=dict(start={"bend":(75,105)},end={"bend":(75,105)}),all={"thigh":(-12,25)},time={"start>end":(.8,2),"end>start":(1.2,3)},head=45,wrist=60,touch=("ball",)),
+})
+
+# ---- how strong the muscle colour is at each named place of a clip (0..1). Blender stops when a place of the timing has no number (28 Dec 2026: 9 clips of run 52162732937).
+EFFORT={"archer_push_up":dict(mid=0,a=1,b=1),"bird_dog":dict(mid=.4,a=1,b=1),"dead_bug":dict(mid=.4,a=1,b=1),"weighted_russian_twist":dict(mid=.5,a=1,b=1),"russian_twist":dict(mid=.5,a=1,b=1),
+ "farmers_walk":dict(start=1,other=1,end=1),"walking_lunge":{"start":0,"low L":1,"mid":0,"low R":1,"end":0},"jumping_lunge":dict(a=1,b=1),"jump_squat":dict(low=1,air=.2),"lateral_lunge":dict(start=0,step=.4,end=1),
+ "pistol_squat":dict(start=[0,0],end=[1,0]),"single_leg_romanian_deadlift":dict(start=[0,0],end=[1,0]),"single_leg_calf_raise":dict(start=[0,0],end=[1,0]),   # [left, right]: only the leg that works gets the strong colour
+ "machine_chest_press":dict(p0=0,p4=1),"machine_shoulder_press":dict(p0=0,p4=1)}
+def effort_of(key,C):
+    """a clip of two places: start 0, end 1. Every other place needs its own number here or in the clip, so that none is forgotten"""
+    e=C.get("effort") or EFFORT.get(key) or {"start":0.0,"end":1.0}; e={k:float(v) if not isinstance(v,(list,tuple)) else v for k,v in e.items()}
+    for n in C["keys"]:
+        if n[1] not in e: e[n[1]]=1.0; print("NOTE no effort number for the place",n[1],"of",key,": 1.0 taken")
+    return e
+def env_of(C):
+    """the muscle maps that the muscles of a clip need; without its map a muscle has no colour in Blender (28 Dec 2026: chest dip, archer push-up)"""
+    sp=lambda v:v.split() if isinstance(v,str) else list(v); P=sp(C["primary"]); A=P+sp(C.get("secondary") or []); e={}
+    if {"chest","front_delts"}&set(A): e["FA_FRONT"]="1"
+    if "front_delts" in P or "side_delts" in P: e["FA_SIDE"]="1"
+    if "triceps" in A: e["FA_TRI"]="1"
+    return {**e,**C.get("env",{})}

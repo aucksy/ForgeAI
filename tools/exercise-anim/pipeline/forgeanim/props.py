@@ -393,9 +393,9 @@ def ankle_cuff(name="FA_Cuff"):
 
 
 CUFF_RING = 0.09
-def _ball(name, r, loc, mat, parent):
+def _ball(name, r, loc, mat, parent, n=24):
     me = bpy.data.meshes.new(name); bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=r)
+    bmesh.ops.create_uvsphere(bm, u_segments=n, v_segments=n // 2, radius=r)
     bmesh.ops.translate(bm, vec=Vector(loc), verts=bm.verts)
     bm.to_mesh(me); bm.free()
     for p in me.polygons:
@@ -609,6 +609,8 @@ def part(name, shape, size, mat="frame", bevel=None, parent=None):
         return _cyl(name, size[0], size[1], axis="Y", mat=m, bevel=0.004 if bevel is None else bevel, parent=parent)
     if shape == "rod":
         return _cyl(name, size[0], 1.0, verts=24, axis="Y", mat=m, parent=parent)
+    if shape == "ball":   # a gym ball: size (radius,), 28 Dec 2026
+        return _ball(name, size[0], (0, 0, 0), m, parent, 48)
     raise ValueError("unknown part shape " + shape)
 
 

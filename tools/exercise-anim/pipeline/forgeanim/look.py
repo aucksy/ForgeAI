@@ -400,6 +400,9 @@ def key_effort(value, frame):
         node = bpy.data.materials["FA_Skin"].node_tree.nodes
         for n_, v in zip(("FA_EFFORT", "FA_EFFORT_R"), value):
             ef = node[n_].outputs[0]; ef.default_value = v; ef.keyframe_insert("default_value", frame=frame)
+        mat = bpy.data.materials.get("FA_Shorts"); node = mat.node_tree.nodes.get("FA_EFFORT") if mat else None
+        if node:   # leg muscles on the shorts: the working side counts (28 Dec 2026)
+            ef = node.outputs[0]; ef.default_value = max(value); ef.keyframe_insert("default_value", frame=frame)
         return
     for nm in ("FA_Skin", "FA_Shorts"):   # the shorts have it only with leg muscles
         mat = bpy.data.materials.get(nm); node = mat.node_tree.nodes.get("FA_EFFORT") if mat else None

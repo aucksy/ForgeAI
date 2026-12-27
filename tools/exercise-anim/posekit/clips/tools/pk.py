@@ -87,6 +87,8 @@ def draw_parts(parts):
         for s in((1,-1) if p.get("mirror") else (1,)):
             if "a" in p: o.append((K.cyl(np.array(p["a"])*[s,1,1],np.array(p["b"])*[s,1,1],p["size"][0],16),COL[p["mat"]])); continue
             r=p.get("rot",(0,0,0)); M=M4((r[0],s*r[1],s*r[2]),np.array(p["at"],float)*[s,1,1])
+            if p["shape"]=="ball":
+                r=p["size"][0]; g=lambda i,k:M[:3,3]+r*np.array([math.sin(math.pi*k/12)*math.cos(math.pi*i/12),math.sin(math.pi*k/12)*math.sin(math.pi*i/12),math.cos(math.pi*k/12)]); o.append((np.array([[g(i,k),g(i,k+1),g(i+1,k+1),g(i+1,k)] for i in range(24) for k in range(12)]),COL[p["mat"]])); continue
             if p["shape"]=="box": o.append((K.box(p["size"],M),COL[p["mat"]]))
             else: y=M[:3,1]*p["size"][1]/2; o.append((K.cyl(M[:3,3]-y,M[:3,3]+y,p["size"][0],20),COL[p["mat"]]))
     return o

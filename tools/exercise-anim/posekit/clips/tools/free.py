@@ -17,7 +17,8 @@ def merged(k): c=copy.deepcopy(CH[k]); return deep(merged(c.pop("base")),c) if "
 C=merged(KEY) if KEY in CH else {}
 for x in ARGV:
     if x.startswith("try="): C=deep(C,json.loads(x[4:]))
-env={"FA_TINT":"orange","FA_HULL_ON":"0","FA_FIBRE":".0011","FA_BORDER":".0026","FA_MIN_STROKE":"9","FA_EQ_STROKE":"5",**C.get("env",{})}
+from free_limits import env_of
+env={"FA_TINT":"orange","FA_HULL_ON":"0","FA_FIBRE":".0011","FA_BORDER":".0026","FA_MIN_STROKE":"9","FA_EQ_STROKE":"5",**env_of(C)}
 for k,v in env.items(): os.environ[k]=v
 import numpy as np, flowkit as FK, muscle_map as MM, arc
 from flowkit import *
@@ -56,7 +57,7 @@ def pose_of(n):
         [p.pop(k,None) for k in("hand","handL","handR","arm")]; print("arms",n,p.get("armL"))
     RAW_[n]=copy.deepcopy(p)
     if C.get("plant") and not any(k in p for k in("foot","footL")):   # legs in angles in the poses, but the feet hold their places in between
-        q=build({k:v for k,v in p.items()},True)
+        q=build({k:v for k,v in p.items()},C.get("place")!="lie")   # a lying body first comes to rest on its plane
         for s in "LR": p["foot"+s]=[float(x) for x in q["foot."+s]]; p["knee"+s]=[float(x) for x in q["knee."+s]]
         if isinstance(C["plant"],str) and n!=C["plant"]: p.update({k:v for k,v in pose_of(C["plant"]).items() if k in("footL","footR")})   # plant = a pose's name: every pose stands on that pose's feet
         [p.pop(k,None) for k in("leg","legL","legR")]
@@ -118,14 +119,16 @@ def build(p,quick=False):
             if "foot" in p or "foot"+s in p: v=p.get("foot"+s,p.get("foot")); f=list(v) if s=="L" or "foot"+s in p else [*mir(v[:3]),*mrot(v[3:6]),v[6]]; kd=p.get("knee"+s,p.get("knee",[.1,-1,0])); q["foot."+s]=f; q["knee."+s]=list(kd) if s=="L" or "knee"+s in p else mir(kd)
             else:
                 g=p.get("leg"+s,p.get("leg",{})); f,kd=FK.leg(q,s,**{k:v for k,v in g.items()},near=NEAR.get(s)); NEAR[s]=f[3:6]; q["foot."+s]=f; q["knee."+s]=kd
-    legs()
+    legs(); FLATN={}
     if pl=="feet":
         d=np.array(p["stand"],float)-q["foot.L"][:3]; q["root"][:3]=(np.array(q["root"][:3])+d).tolist()
         for s in "LR":
             if not("foot" in p or "foot"+s in p): q["foot."+s][:3]=(np.array(q["foot."+s][:3])+d).tolist()
     for s in "LR":
         if pl=="hang": break
-        h,ho,u_,g=(p.get(k+s,p.get(k)) for k in("hand","hold","upper","arm"))
+        h,ho,u_,g=(p.get(k+s,p.get(k)) for k in("hand","hold","upper","arm")); fl=p.get("flat"+s,p.get("flat"))
+        if fl is not None:   # a flat hand: p = its middle, n = where the palm looks, f = where the fingers point; in the frame of the room, the trunk (from the middle of the shoulders) or the head (from its joint), left-hand values
+            FK.trunk(q,s=="R"); T,o_=FK.frame_(); i_=b.i["head"]; F3,o3={"room":(np.eye(3),np.zeros(3)),"trunk":(T,o_),"head":(b.M[i_][:3,:3]@b.R[i_][:3,:3].T,b.head("head"))}[fl["at"]]; n_,f_=(F3@un(np.array(fl[k],float)) for k in "nf"); ax_=np.cross(n_,f_); q["hand."+s]=[*(o3+F3@np.array(fl["p"],float)).tolist(),*un(ax_).tolist(),*p.get("pole"+s,p.get("pole",[.5,-.6,-.6]))]; FLATN[s]=(n_,fl["at"]); continue
         if h is None and g is None and ho is None and u_ is None: continue
         FK.trunk(q,s=="R"); T,o_=FK.frame_(); po=p.get("pole"+s,p.get("pole",[.5,-.6,-.6])); ax=p.get("handle"+s,p.get("handle",[-1,0,0])); at_t=p.get("handle_t"+s,p.get("handle_t")); ax=(T@np.array(at_t,float)).tolist() if at_t is not None else ax
         if h is not None: at=list(h)
@@ -137,13 +140,14 @@ def build(p,quick=False):
     if quick: return q
     if pl=="lie":
         for _ in range(3 if "foot" in p or "footL" in p else 1):   # feet that stand: the seat's skin changes with the thigh, so look again
-            P=FK.state(q)[0]; m=np.any([M_[k] for k in p["on"]],0); dz=p.get("height",0)-float(P[m][:,2].min()); q["root"][2]+=dz
+            P=FK.state(q)[0]; m=np.any([M_[k] for k in p["on"]],0); pn=np.array([0,math.sin(rad(p.get("plane",0))),math.cos(rad(p.get("plane",0)))]); dz=pn*(p.get("height",0)-float((P[m]@pn).min())); add=lambda v:[v.__setitem__(k,v[k]+float(dz[k])) for k in(1,2)]; add(q["root"])   # plane = degrees the head end lies lower
             for s in "LR":
-                if not("foot" in p or "foot"+s in p): q["foot."+s][2]+=dz
-                if "hand."+s in q and p.get("hand"+s,p.get("hand")) is None: q["hand."+s][2]+=dz
+                if not("foot" in p or "foot"+s in p): add(q["foot."+s])
+                if "hand."+s in q and p.get("hand"+s,p.get("hand")) is None and not(s in FLATN and FLATN[s][1]=="room"): add(q["hand."+s])
     if GN is not None:
         for s in "LR":
             if "hand."+s in q:
+                if s in FLATN: q["aim."+s]=flat_aim(q["hand."+s][3:6],FLATN[s][0]); continue
                 pm=p.get("palm"+s,p.get("palm")); am=p.get("aim"+s,p.get("aim"))
                 if pm is not None: q["aim."+s]=flat_aim(q["hand."+s][3:6],pm)
                 elif am is not None: q["aim."+s]=list(am)
@@ -151,7 +155,7 @@ def build(p,quick=False):
         d=[]
         for s in "LR":
             if "hand."+s not in q: continue
-            free_=pl!="hang" and all(p.get(k+s,p.get(k)) is None for k in("hand","hold","upper"))
+            free_=pl!="hang" and s not in FLATN and all(p.get(k+s,p.get(k)) is None for k in("hand","hold","upper"))
             if free_ or pl=="hang":
                 a_=FK.side(q,s); e=np.array(q["hand."+s][:3])-a_["hand"]; d.append(e)
                 if free_: q["hand."+s][:3]=[float(x) for x in a_["hand"]]
@@ -161,14 +165,15 @@ def build(p,quick=False):
     if "track" in C: q.update({"pt."+n:[float(x) for x in v] for n,v in C["track"](q,FK.state(q,False)[1]).items()})   # moving points of a weight or a machine: C["track"](numbers, joints) -> {name: place}
     return q
 PATH=C["path"]; PS=[pose_of(n) for n in PATH] if "fn" not in C else [0]*C.get("parts",3)
-for k in("leg","foot","knee","arm","hand","hold","upper","fore","handle","handle_t","pole","palm","aim"):   # one side set in one pose: then every pose has both sides
+for k in("leg","foot","knee","arm","hand","hold","flat","upper","fore","handle","handle_t","pole","palm","aim"):   # one side set in one pose: then every pose has both sides
     if "fn" not in C and any(k+s in p for p in PS for s in "LR"):
         for p in PS:
             c=p.pop(k,None); [p.__setitem__(k+s,deep(c,p[k+s]) if isinstance(c,dict) and k+s in p else p.get(k+s,c)) for s in "LR" if k+s in p or c is not None]
 N_=C.get("knots",24*max(1,len(PS)-1)+1) if len(PS)>1 else 2; FN=C.get("fn"); QS=[build(FN(i/(N_-1)) if FN else params(i/(N_-1))) for i in range(N_)]; NAMES=[[k,len(v)] for k,v in QS[0].items()]; KN=[[round(float(x),5) for k,_ in NAMES for x in q[k]] for q in QS]; FLOW={"names":NAMES,"knots":KN}
+from free_limits import effort_of
 q_at=lambda u:arc.flow(FLOW,u); K_=C["keys"]; hands=any(k.startswith("hand.") for k in QS[0])
 S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":{k:HF_[k] for k in("r","angles","c","axis")},"props":C.get("props") or {"hands":{"type":"free","lead":True}},"camera":{"yaw":C["yaw"],"pitch":C["pitch"],"lens":50,"fill":C.get("fill",.9),"res":768,"still_res":1024,"samples":16,**({"offset":C["offset"]} if "offset" in C else {})},
- "timing":{"fps":30,"keys":K_},"effort":C.get("effort",{"start":0.0,"end":1.0}),"check":{"move":C.get("move",KEY)},"leg_solver":"direct","defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
+ "timing":{"fps":30,"keys":K_},"effort":effort_of(KEY,C),"check":{"move":C.get("move",KEY)},"leg_solver":"direct","defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
  "poses":{n:{"flow":{"u":u},**({"lever":{"pole":[0,1,0]}} if hands else {})} for n,u in C.get("at",{"start":0,"end":1}).items()},"flow":FLOW,"machine":{"parts":C.get("machine",[])},"env":env}
 ease=lambda x:x*x*x*(x*(6*x-15)+10) if C.get("ease")=="smoother" else x*x*(3-2*x)
 EA=re.search(r"^def ease\(.*?(?=^\S)",open(WT+"pipeline/forgeanim/animate.py",encoding="utf8").read(),re.M|re.S)[0]; exec(EA,globals())
@@ -187,6 +192,7 @@ def near_parts(f,P):
             if "a" in p:
                 a,b_=(np.array(wh(p[k]),float)*[m,1,1] for k in "ab"); d=b_-a; l=max(1e-9,float(np.linalg.norm(d))); d=d/l; t=(X-a)@d; Y=np.stack([np.linalg.norm(X-a-t[:,None]*d,axis=1)-p["size"][0],np.abs(t-l/2)-l/2],1); v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
             else:
+                if p["shape"]=="ball": v=min(v,float(np.linalg.norm(XA-np.array(wh(p["at"]),float)*[m,1,1],axis=1).min())-p["size"][0]); continue
                 M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
         o[p["name"]]=v
     return o

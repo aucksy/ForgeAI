@@ -1565,6 +1565,7 @@ class Clip:
         bone_names = set()
         for p in self.spec["poses"].values():
             bone_names |= set(p.get("bones", {}).keys())
+        bone_names |= {k[5:] for k, _ in self.spec.get("flow", {}).get("names", []) if k.startswith("bone:")}   # a recipe with "flow" bends its spine through the knots (28 Dec 2026: without a key every frame showed the last bend)
         bone_names |= {b[:-2] + ".R" for b in bone_names if b.endswith(".L")}
         # a lever recipe may keep its hands in "defaults", so ask for the lever itself (24 Dec 2026: the arms stood still)
         fk = hasattr(self, "lever") or any("arm" in h for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
