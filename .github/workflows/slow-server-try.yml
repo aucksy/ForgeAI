@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: known, order: 'A B C N N C B A A B C N N C B A' }
-          - { kind: known, order: 'B A N C C N A B B A N C C N A B' }
-          - { kind: known, order: 'N C A B B A C N N C A B B A C N' }
-          - { kind: demo, order: 'A B N N B A A B N N B A A B N' }
+          - { kind: demo, order: 'N B D D B N N B D D B N' }
+          - { kind: demo, order: 'D N B B N D D N B B N D' }
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:
@@ -31,11 +29,11 @@ jobs:
       - name: Take the 9 steps out
         run: |
           mkdir -p /tmp/later
-          for n in 0205 0194 0203 0204 0206 0207 0177 0202 0212; do mv supabase/migrations/${n}_*.sql /tmp/later/; done
+          for n in 0205 0194 0203 0204 0206 0207 0177 0202 0212 0218; do mv supabase/migrations/${n}_*.sql /tmp/later/; done
           git fetch -q --depth 1 origin check/build/checkin-by-location
           for f in $(git ls-tree -r --name-only FETCH_HEAD supabase/migrations | grep -E '/(0208|0209|0211|0215)_'); do git show "FETCH_HEAD:$f" > "/tmp/later/$(basename "$f")"; done
           ls -la /tmp/later
-          [ "$(ls /tmp/later | wc -l)" = 13 ]
+          [ "$(ls /tmp/later | wc -l)" = 14 ]
       - name: Start a local Supabase
         shell: bash
         timeout-minutes: 16

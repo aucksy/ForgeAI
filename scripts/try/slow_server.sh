@@ -57,6 +57,8 @@ echo "LIMITED gyms $(q -c 'select count(*) from public.gyms where public._try_ou
 keep B
 put 0211 0215 0208 0209
 keep C
+put 0218
+keep D
 if [ "${MODE:-abc}" = mem ]; then
   docker stop -t 60 $DB > /dev/null; copy try-A "$VOL"; docker start $DB > /dev/null; up
   one() { node scripts/try/mem_steps.mjs /tmp/gyms.json "$1" > /tmp/mem.sql; for i in 1 2; do psql "$BOSS_URL" -X -q -At -f /tmp/mem.sql | grep STEPMEM || echo "BAD $1 memory not read x1"; sed -i "s/mem-$1-/mem-$1b-/g" /tmp/mem.sql; done; }
