@@ -30,6 +30,8 @@
     "new-dot-row-plates": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
     "new-dot-row-look": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
     "new-dot-row-ask-ai": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "photos-progress-photo": "one of two names of the same tile in apps/mobile/src/app/photos/index.tsx:314 (picture there / picture not on this phone); R-1150, 27 Dec 2026",
+    "photos-not-here": "one of two names of the same tile in apps/mobile/src/app/photos/index.tsx:314 (picture there / picture not on this phone); R-1150, 27 Dec 2026",
     "new-dot-page-health": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026"
   }
 }

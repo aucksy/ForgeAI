@@ -34,6 +34,6 @@
     "apps/mobile/src/tracker/components/RestTimerBar.tsx::t::AutoPending",
     "apps/mobile/src/tracker/components/RestTimerBar.tsx::useEffect/inline::Asking",
     "apps/mobile/src/tracker/components/ShareSheet.tsx::onShare::Busy",
-    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx::WorkoutPhotos/inline/inline::Adding"
+    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx::WorkoutPhotos/inline::Adding"
   ]
 }

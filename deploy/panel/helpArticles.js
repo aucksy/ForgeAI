@@ -1244,6 +1244,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
   'apps/mobile/src/app/qa-dots.tsx': 'Redirect: a test-build link for the new-feature dot pictures (F198); goes straight back.',
   'apps/mobile/src/app/qa-backup.tsx': 'Redirect: a test-build link that marks the sign-in as lost for the Home backup card pictures (R-942); goes straight back.',
+  'apps/mobile/src/app/qa-photos.tsx': 'Redirect: a test-build link that sets up made-up progress photos for the "Photos" card pictures (R-1150); goes straight back.',
   'apps/mobile/src/app/qa-plan.tsx': 'Redirect: a test-build link that switches MettleUp Plus on for one phone test (R-461); goes straight back.',
   'apps/mobile/src/app/qa-gymadded.tsx': 'Redirect: a test-build link that gives "A gym added you" a made-up answer for one phone test (F239); goes straight back.',
   'apps/mobile/src/app/qa-google.tsx': 'Redirect: a test-build link that gives the first screen\'s "Continue with Google" a made-up answer for one phone test (R-1011); goes straight back.',
