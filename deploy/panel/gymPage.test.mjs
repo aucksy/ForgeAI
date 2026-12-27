@@ -276,6 +276,11 @@ test('switched on: a published page is drawn with strict headers; a missing func
   const notLive = rpcOf({ status: 404, data: { code: 'PGRST202' } });
   const r2 = await handleGymPageHost(get(url.pathname), env, ctx, url, notLive.rpc, { cache: null });
   assert.equal(r2.status, 503);
+  // R-1374: a fault on our side never says that the gym took its page down, and it is not kept.
+  const words = await r2.text();
+  assert.match(words, /There is a problem on our side\. The gym did not take its page down\./);
+  assert.doesNotMatch(words, /has taken its page down/);
+  assert.equal(r2.headers.get('Cache-Control'), 'no-store');
   const none = rpcOf({ status: 200, data: null });
   assert.equal((await handleGymPageHost(get(url.pathname), env, ctx, url, none.rpc, { cache: null })).status, 404);
 }));

@@ -147,6 +147,7 @@ const billExpense = { tool: 'add_expense', input: { amount: 3200, category: 'ele
 
 /** What the pretend AI answers for each sentence (the real one is deploy/panel/assist.js). */
 function aiAnswer(text) {
+  if (/^how is rahul/i.test(text)) return { actions: [{ tool: 'member_lookup', input: { member: 'Rahul' } }], note: '' };
   if (/who are my members/i.test(text)) return { actions: [{ tool: 'list_members', input: { group: 'everyone', days: 0, plan: '', batch: '', trainer: '', gender: '' } }], note: '' };
   if (/bijli/i.test(text)) return { actions: [closedMessage, billExpense], note: 'Two things: a message and an expense.' };
   if (/^message everyone/i.test(text)) return { actions: [closedMessage], note: '' };
@@ -1035,4 +1036,70 @@ test.describe('R-1253 at 360 wide', () => {
     await see(main.getByRole('button', { name: '1 without the app: send on WhatsApp: Group from another phone' }));
     await expect(main.getByRole('button', { name: /without the app: send on WhatsApp/ })).toHaveCount(1);
   });
+});
+
+/** Members called Rahul on the gym's list, one for each last name. */
+function rahuls(server, lastNames) {
+  for (const [i, last] of lastNames.entries()) {
+    server.version += 1;
+    server.records.set(`member:m-rahul-${i}`, {
+      k: 'member', id: `m-rahul-${i}`, x: false, ver: server.version,
+      d: {
+        id: `m-rahul-${i}`, gymId: server.gym.gymId, fullName: `Rahul ${last}`, phone: `+91982904440${i}`, email: null, gender: null, dateOfBirth: null, address: null,
+        emergencyName: null, emergencyPhone: null, joinedOn: '2026-09-01', photoUri: null, notes: null, archived: false, createdAt: 1, updatedAt: 1,
+      },
+    });
+  }
+}
+
+// R-1366 (C-56): 7 members are called Rahul. The card said "5 members are called Rahul" and the other two could not be picked.
+test('AI Assistant R-1366: 7 members with one name: the true count, and each of them can be picked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Arora', 'Arora', 'Chauhan', 'Dutta', 'Gupta', 'Mehta', 'Yadav']);
+  ai.on = true;
+  await go(page, '/');
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+  await ask(page, 'How is Rahul doing?');
+  const card = page.getByRole('main').getByRole('article').last();
+  await see(card.getByText('7 members are called Rahul. Which one?'));
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(5);
+  await expect(card.getByRole('button', { name: /Rahul Yadav/ })).toHaveCount(0);
+  // Two have the same full name: the end of the mobile number tells them apart. The others show no number.
+  await see(card.getByRole('button', { name: /Rahul Arora.*Mobile ends in 4400/ }));
+  await see(card.getByRole('button', { name: /Rahul Arora.*Mobile ends in 4401/ }));
+  await expect(card.getByText(/Mobile ends in/)).toHaveCount(2);
+  await shots(page, 'r1366-01-seven', false, card);
+  await card.getByTestId('chooser-all').tap();
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(7);
+  await expect(card.getByTestId('chooser-all')).toHaveCount(0);
+  await expectFitsPhone(page, 'the choice of 7 members');
+  await shots(page, 'r1366-02-all', false, card);
+  await card.getByRole('button', { name: /Rahul Yadav/ }).tap();
+  await expect(card.getByText(/members are called Rahul/)).toHaveCount(0);
+  await expect(card).toContainText('Rahul Yadav');
+});
+
+test('AI Assistant R-1366: 2 members with one name: both show at once, with no "Show all"', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Dutta', 'Yadav']);
+  ai.on = true;
+  await go(page, '/');
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+  await ask(page, 'How is Rahul doing?');
+  const card = page.getByRole('main').getByRole('article').last();
+  await see(card.getByText('2 members are called Rahul. Which one?'));
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(2);
+  await expect(card.getByTestId('chooser-all')).toHaveCount(0);
 });

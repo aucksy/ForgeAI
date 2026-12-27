@@ -9,7 +9,7 @@
 // members' pop-ups). Off, quietly, without the VAPID_PRIVATE_JWK secret or before 0076 (NOT_READY, warned once).
 
 import { rpc } from './db.js';
-import { readVapidKey, sendWebPush, webPushPublicKey } from './webpush.js';
+import { SECOND_TRY_MS, readVapidKey, saidBusy, sendWebPush, webPushPublicKey } from './webpush.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** India is UTC+5:30 all year. */
@@ -114,7 +114,7 @@ export function panelPushKey(env) {
  * `left`: the run stopped at its call budget with pushes it could not send (they are not sent again: the panel still
  * lists them, and the next alerts go as usual).
  */
-export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } = {}) {
+export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now(), again = SECOND_TRY_MS } = {}) {
   if (!env || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
   if (!env.VAPID_PRIVATE_JWK) {
     warnOnce('no-key', '[panel-push] VAPID_PRIVATE_JWK is not set: the admin app alerts only while it is open');
@@ -129,6 +129,9 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } 
   let budget = Math.max(3, Math.min(Number(env.PANEL_PUSH_SUBREQUESTS) || 12, 40));
   const out = { instant: 0, digests: 0, sent: 0, failed: 0, dropped: 0, calls: 0, left: false };
   const gone = [];
+  // A second try took calls: no summary is claimed after it in this run (it could reach only some of the gym's browsers).
+  // It stays due and goes with the next minute's run.
+  let tried = false;
   const call = async (fn, args) => {
     budget -= 1;
     out.calls += 1;
@@ -145,7 +148,18 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } 
       i += group.length;
       budget -= group.length;
       out.calls += group.length;
-      const results = await Promise.all(group.map((s) => sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now })));
+      const one = (s) => sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now });
+      const results = await Promise.all(group.map(one));
+      // R-1372: "busy" is asked one more time, with the calls that this run does not need (the rest of the list, and 2 for the server).
+      const busy = results.map((r, k) => (!r.ok && saidBusy(r.status) ? k : -1)).filter((k) => k >= 0).slice(0, Math.max(0, budget - (list.length - i) - 2));
+      if (busy.length) {
+        tried = true;
+        await new Promise((go) => setTimeout(go, again));
+        budget -= busy.length;
+        out.calls += busy.length;
+        const second = await Promise.all(busy.map((k) => one(group[k])));
+        busy.forEach((k, j) => (results[k] = second[j]));
+      }
       results.forEach((r, k) => {
         if (r.ok) out.sent += 1;
         else {
@@ -161,10 +175,10 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } 
     out.instant = instant.length;
     await send(instant);
     // 2. The summaries that are due.
-    if (budget >= 4) {
+    if (budget >= 4 && !tried) {
       const gyms = await call('hq_panel_digest_gyms', {});
       for (const g of (gyms && Array.isArray(gyms.gyms) ? gyms.gyms : [])) {
-        if (budget < 4) {
+        if (budget < 4 || tried) {
           out.left = true;
           break;
         }

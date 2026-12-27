@@ -17,13 +17,15 @@ import { useShop } from '../../shop/ShopProvider';
 import {
   attendanceProfile,
   hourLabel,
+  lastVisitIsLate,
   patternSummary,
+  quietDays,
   riskBandFor,
   riskReason,
   RHYTHM_WINDOW_DAYS,
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
-import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { bookedP, coverageStartsOn, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { notChasedLine, oldPlanPrice } from '../../logic/importTerms';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
@@ -37,6 +39,7 @@ import {
   lastPtDay,
   livePtPack,
   PT_ENDING_DAYS,
+  gymTerms,
   PT_LOW_LEFT,
   ptDays,
   ptLeft,
@@ -284,10 +287,13 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
 
   // Their own rhythm, and what it says. Built here rather than read off the roster
   // view because the profile needs the raw visits, not just the last one.
+  // R-1364: the days when nobody came at all are read from everybody's visits.
+  const quiet = useMemo(() => quietDays(snapshot.visits, today), [snapshot.visits, today]);
   const profile = useMemo(
-    () => (memberRow ? attendanceProfile(memberRow, memberships, memberVisits, today) : null),
-    [memberRow, memberships, memberVisits, today],
+    () => (memberRow ? attendanceProfile(memberRow, memberships, memberVisits, today, quiet) : null),
+    [memberRow, memberships, memberVisits, today, quiet],
   );
+  const visitLate = profile !== null && lastVisitIsLate(profile, coverageStartsOn(gymTerms(memberships), today) !== null);
 
   if (!view) {
     return (
@@ -612,7 +618,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <StatTile
           label="Last visit"
           value={view.lastVisitOn ? relativeDay(view.lastVisitOn, today) : 'never'}
-          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 && !profile?.onFreeze ? 'critical' : undefined}
+          tone={visitLate ? 'critical' : undefined}
           sub={view.lastVisitOn ? formatDay(view.lastVisitOn) : 'No check-ins yet'}
         />
         {/* C7-33: a plan paid ahead says when it starts, not the days to its end. */}

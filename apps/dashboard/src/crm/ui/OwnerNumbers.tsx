@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
-import { riskReason, riskReasonShort, hourLabel } from '../logic/attendance';
+import { riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { AGING_LABEL } from '../logic/collections';
 import { csvDocument, csvFilename, type CsvValue } from '../logic/csv';
 import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, relativeDay } from '../logic/dates';
@@ -55,7 +55,7 @@ import { t } from '../lang/lang';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
 import { asksForMoney, type MessageKind } from '../logic/whatsapp';
-import type { Member, MemberView } from '../types';
+import type { DateISO, Member, MemberView } from '../types';
 import { downloadCsv } from './download';
 import {
   Avatar,
@@ -710,7 +710,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
             ))}
           </div>
         ) : (
-          <ListEmpty id={id} registerUsed={figures.stopped.registerUsed} />
+          <ListEmpty id={id} registerUsed={figures.stopped.registerUsed} on={w?.to ?? today} />
         )}
       </Card>
 
@@ -735,14 +735,18 @@ function pageSubtitle(id: NumberId): string {
   }
 }
 
-function ListEmpty({ id, registerUsed }: { id: NumberId; registerUsed: boolean }) {
+function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boolean; on: DateISO }) {
+  const { snapshot } = useCrm();
+  const quiet = useMemo(() => (id === 'stopped' ? justQuiet(snapshot.visits, on) : null), [id, snapshot.visits, on]);
   switch (id) {
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
     case 'owed':
       return <EmptyState title={t('Nobody owes money')} body={t('Members who still have to pay will show here.')} />;
     case 'stopped':
-      return registerUsed ? (
+      return registerUsed && quiet ? (
+        <EmptyState title={t(JUST_QUIET_TITLE)} body={t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })} />
+      ) : registerUsed ? (
         <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (
         <EmptyState title="Start checking members in" body="After a few days of check-ins, this fills in by itself." />

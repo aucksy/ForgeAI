@@ -5,13 +5,13 @@
 // day after the challenge in its way ends); the card then says On and the challenge shows above the leaderboard.
 // "Turn off" asks first, then stops it. "Change" opens the card's numbers (goal, first day, days, free days) and
 // turns it on. Desk staff see the cards but no buttons. Check-in cards ("Check-in habit", "Regular month") show only
-// when the gym's server counts visits (supabase 0091, NOT live: owner_challenges answers `checkins: true`).
+// when the gym's server counts visits (supabase 0223, NOT live: owner_challenges answers `checkins: true`).
 // Phone and computer, light and dark, English and Hinglish.
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, expectFitsPhone, openApp, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -35,7 +35,7 @@ function addDays(iso, n) {
 }
 
 /**
- * The gym server's challenge calls as 0037/0047/0048 (and 0091 for `checkins`) answer them, kept in memory.
+ * The gym server's challenge calls as 0037/0047/0048 (and 0223 for `checkins`) answer them, kept in memory.
  * `saved` collects every owner_save_challenge payload, `cancelled` every owner_cancel_challenge id.
  */
 async function challengeServer(page, { canEdit = true, checkins = false, challenges = [] } = {}) {
@@ -209,7 +209,7 @@ test.describe('phone', () => {
 
   test('R-561 phone, dark, Hinglish: with 0091 the check-in cards show; one is running', async ({ page }) => {
     await onlineGym(page);
-    await challengeServer(page, {
+    const server = await challengeServer(page, {
       checkins: true,
       challenges: [
         serverChallenge({
@@ -256,6 +256,18 @@ test.describe('phone', () => {
     await expect(form.getByLabel('Goal (kitne din gym aana hai)')).toBeVisible();
     await expect(form.getByTestId('day-shown')).toHaveText('17 Oct 2026');
     await shot(page, 'phone-challenges-ready-7-new-form-visits-hinglish', false);
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveCount(0);
+
+    // Off and on again, in Hinglish, for a visit card.
+    await card(page, 'checkin-habit').getByRole('button', { name: 'Off karo: Check-in habit' }).tap();
+    await sheet(page, 'Yeh challenge off karna hai?').getByRole('button', { name: 'Off karo', exact: true }).tap();
+    await expect.poll(() => server.cancelled, { timeout: 15_000 }).toEqual(['c-run']);
+    await see(page.getByRole('status').filter({ hasText: 'Off ho gaya. Members ab “Check-in habit” nahi dekhte.' }));
+    await card(page, 'checkin-habit').getByRole('button', { name: 'On karo: Check-in habit', exact: true }).tap();
+    await expect.poll(() => server.saved.length, { timeout: 15_000 }).toBe(1);
+    expect(server.saved[0]).toMatchObject({ title: 'Check-in habit', measure: 'checkins', startsOn: TODAY });
+    await see(card(page, 'checkin-habit').getByRole('button', { name: 'Off karo: Check-in habit' }));
   });
 
   test('R-561 phone: desk staff see the cards but cannot turn them on or off', async ({ page }) => {

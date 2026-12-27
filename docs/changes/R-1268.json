@@ -14,7 +14,7 @@
     "supabase/migrations/0207_faster_lookups.sql",
     "supabase/tests/0207_faster_lookups.sql",
     "docs/changes/R-1268.json",
-    "openspec/changes/faster-lookups"
+    "openspec/changes/archive/2026-12-27-faster-lookups"
   ],
   "screens": [],
   "neighbour_screens": [
@@ -34,7 +34,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/faster-lookups/review.md: all 10 rows read again"
+      "evidence": "openspec/changes/archive/2026-12-27-faster-lookups/review.md: all 10 rows read again"
     },
     "G1_design": {
       "done": true,
@@ -42,7 +42,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/faster-lookups/review.md"
+      "evidence": "openspec/changes/archive/2026-12-27-faster-lookups/review.md"
     },
     "G3_tests_first": {
       "done": true,

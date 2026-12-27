@@ -711,7 +711,7 @@ test('R-1201 part: phone: the WhatsApp box offers "Haven’t seen you" before a 
     saveElsewhere(server, 'visit', { id: `visit-${id}-${n}`, gymId: server.gym.gymId, memberId: id, visitedOn: day, checkedInAt: Date.parse(`${day}T07:00:00+05:30`), source: 'desk' });
   });
   came(asha, [15, 17, 19, 21, 23, 25]);
-  came('mem-meera', [0, 1, 2, 3, 4, 5, 6]);
+  came('mem-meera', Array.from({ length: 27 }, (_, n) => n)); // each day: a gym where nobody came for days was closed (R-1364)
   await page.setViewportSize(PHONE);
   await page.reload();
   await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }), { timeout: 15_000 });

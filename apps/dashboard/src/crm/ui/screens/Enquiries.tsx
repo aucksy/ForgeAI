@@ -1454,11 +1454,11 @@ function ThankSheet({
             {t('Not now')}
           </Button>
           {byHand && (
-            <Button wrap variant="ghost" needsInternet disabled={busy} onClick={() => void give(byHand)} data-testid="thank-by-hand">
+            <Button wrap needsInternet disabled={busy} onClick={() => void give(byHand)} data-testid="thank-by-hand">
               {t('Yes, it is done')}
             </Button>
           )}
-          <Button wrap needsInternet disabled={busy} onClick={() => void give(null)} data-testid="thank-give">
+          <Button wrap variant={byHand ? 'ghost' : 'primary'} needsInternet disabled={busy} onClick={() => void give(null)} data-testid="thank-give">
             {byHand
               ? t(one ? 'No, give 1 free day' : 'No, give {n} free days', { n: reward.days })
               : t(one ? 'Give 1 free day' : 'Give {n} free days', { n: reward.days })}

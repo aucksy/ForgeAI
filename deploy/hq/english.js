@@ -99,10 +99,12 @@ export function namesFor(source) {
   const arts = HELP_ARTICLES.filter((a) => a.who === want || a.who === 'both');
   const names = new Set();
   for (const a of arts) {
-    for (const m of String(a.text).matchAll(/"([^"]{2,40})"/g)) {
+    // Every pair of quotes, then the short ones: a long line in quotes must not turn the words after it into a "name".
+    for (const m of String(a.text).matchAll(/"([^"]+)"/g)) {
       // A worked example ("Next: 42.5 kg x 7") or a placeholder ("Add ... members") is not a name.
       // A name that a topic title already says (alone, or in brackets or quotes) is not said again: the list stays small.
       const name = m[1].trim();
+      if (name.length < 2 || name.length > 40) continue;
       const inTitle = arts.some((x) => x.title === name || x.title.includes(`(${name})`) || x.title.includes(`("${name}")`));
       if (!/\d|\.\.\./.test(name) && !inTitle) names.add(name);
     }

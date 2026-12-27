@@ -139,10 +139,11 @@ export function nameScore(typed: string, fullName: string): number {
 
 export type Match<T> =
   | { kind: 'one'; item: T }
-  /** Two or more fit equally well: he picks (at most `MAX_CHOICES`). */
+  /** Two or more fit equally well: he picks. All of them (C-56): the card shows the first MAX_CHOICES and a button for the rest. */
   | { kind: 'choose'; items: T[] }
   | { kind: 'none'; typed: string };
 
+/** How many of the choices the card shows before "Show all". */
 export const MAX_CHOICES = 5;
 
 /** The best fits for a typed name among `items`, by `nameOf`. */
@@ -162,7 +163,7 @@ export function bestMatch<T>(typed: string, items: readonly T[], nameOf: (item: 
   }
   if (hits.length === 0) return { kind: 'none', typed: clean };
   if (hits.length === 1) return { kind: 'one', item: hits[0] };
-  return { kind: 'choose', items: hits.slice(0, MAX_CHOICES) };
+  return { kind: 'choose', items: hits };
 }
 
 /**

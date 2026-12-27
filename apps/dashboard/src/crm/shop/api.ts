@@ -316,6 +316,13 @@ export async function giveReward(key: string, offerId: string, rosterId: string)
   return r;
 }
 
+/**
+ * R-1369 (0222): the desk gave this reward by hand already: mark it, and add no day. `days` null takes such a mark back.
+ */
+export async function markRewardByHand(key: string, offerId: string, rosterId: string, days: number | null): Promise<void> {
+  await call<unknown>('staff_reward_by_hand', { p_key: key, p_offer: offerId, p_roster: rosterId, p_days: days, p_undo: days === null });
+}
+
 /** The owner takes a reward back (while the plan still ends where the reward put it). */
 export async function undoReward(key: string, offerId: string, rosterId: string): Promise<{ endsOn: string }> {
   const r = undoFromAnswer(await call<unknown>('owner_undo_reward', { p_key: key, p_offer: offerId, p_roster: rosterId }));
@@ -393,4 +400,15 @@ export async function photoTicket(key: string): Promise<string> {
 export async function setProductPhoto(key: string, productId: string, url: string | null): Promise<Product> {
   const r = await call<Row>('owner_set_product_photo', { p_key: key, p_product: productId, p_url: url });
   return productFromRow(r);
+}
+
+/**
+ * R-1367 (0220): the ids of the people on the gym's list whom the server knows: they use the MettleUp app, were measured, have
+ * a door number, a trainer and so on. "Undo this import" keeps them. Owner only. Never an empty list by mistake: an answer
+ * that cannot be read is an error, and a server without 0220 answers PGRST202.
+ */
+export async function peopleInUse(key: string): Promise<ReadonlySet<string>> {
+  const r = await call<{ ids?: unknown } | null>('owner_people_in_use', { p_key: key });
+  if (!Array.isArray(r?.ids)) throw new Error('UNKNOWN');
+  return new Set(r.ids.filter((id): id is string => typeof id === 'string'));
 }

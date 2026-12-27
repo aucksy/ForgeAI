@@ -40,3 +40,27 @@ test('the Worker answers it at /api/push/web-key', async () => {
   const res = await worker.fetch(new Request('https://app.mettleup.fit/api/push/web-key'), { HQ_PUSH: hq({ status: 200, body: { key: KEY } }) }, { waitUntil() {} });
   assert.equal(res.status, 200);
 });
+
+test('R-1372 (audit B-42): an HQ that never answers gives UNREACHABLE, the page does not wait for ever', async () => {
+  const real = AbortSignal.timeout;
+  const asked = [];
+  AbortSignal.timeout = (ms) => {
+    asked.push(ms);
+    return real.call(AbortSignal, 20);
+  };
+  try {
+    const HQ_PUSH = {
+      fetch: (_url, init) =>
+        new Promise((_, stop) => {
+          // keepalive-ok: the guard timer below keeps Node alive.
+          init?.signal?.addEventListener('abort', () => stop(init.signal.reason));
+        }),
+    };
+    const guard = new Promise((_, stop) => setTimeout(() => stop(new Error('no time limit')), 1500));
+    const res = await Promise.race([handleWebKey(new Request('https://app.mettleup.fit/api/push/web-key'), { HQ_PUSH }), guard]);
+    assert.deepEqual([res.status, await res.json()], [503, { error: 'UNREACHABLE' }]);
+    assert.deepEqual(asked, [5000]);
+  } finally {
+    AbortSignal.timeout = real;
+  }
+});
