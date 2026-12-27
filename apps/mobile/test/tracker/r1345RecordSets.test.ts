@@ -42,7 +42,7 @@ describe('one set stands one time', () => {
 
   it('the same numbers in two workouts, or counted in another way, are two rows', () => {
     expect(recordSetRows([ev('bench', 'w2', '2026-12-08', 'weight', 100, set(100, 3)), ev('bench', 'w1', '2026-12-01', 'weight', 100, set(100, 3))])).toHaveLength(2);
-    expect(recordSetRows([ev('curl', 'w1', '2026-12-01', 'weight', 10, set(10, 12)), ev('curl', 'w1', '2026-12-01', 'best_set', 120, set(10, 12, { loadMode: 'each' }))])).toHaveLength(2);
+    expect(recordSetRows([ev('curl', 'w1', '2026-12-01', 'weight', 10, set(10, 12)), ev('curl', 'w1', '2026-12-01', 'best_set', 120, set(10, 12, { loadMode: 'side' }))])).toHaveLength(2);
   });
 
   it('"Best workout" belongs to no set, so it keeps its own row', () => {
@@ -93,7 +93,7 @@ describe('an imported history of 500 workouts', () => {
     for (let k = 0; k < 4; k += 1) {
       const e = (w + k * 5) % 12;
       const sets = [0, 1, 2].map((i) => set(20 + e * 5 + Math.floor(w / 25) * 2.5 + ((w * 7 + i * 3) % 5) * 2.5, 5 + ((w * 3 + i * 5 + e) % 9)));
-      if (w % 40 === 0) sets.push(set(10, 30, { loadMode: 'each' })); // a few sets counted in another way
+      if (w % 40 === 0) sets.push(set(10, 30, { loadMode: 'side' })); // a few sets counted in another way
       const id = `ex${e}`;
       byExercise.set(id, [...(byExercise.get(id) ?? []), { sessionId: `w${w}`, dateISO, startedAt: w, sets }]);
     }

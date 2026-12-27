@@ -932,14 +932,14 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'See your progress, records and reports',
     text:
-      'Open the Profile tab. On its chart, tap a point, then its date, to see the workouts of that week or month. ' +
+      'On the chart of the Profile tab, tap a point, then its date, to see those workouts. ' +
       'Below the chart, "Your progress" has Charts, Exercises, Records, Body and Reports. ' +
       '"Charts" shows your last 7 days, sets for each muscle group, and your main exercises. ' +
       '"Records" lists your best weights and reps, newest first. One set can earn more than one record. ' +
-      'From app version 0.89.0, you can also tap your number of records next to your photo on the Profile tab. ' +
+      'From app version 0.89.0, you can also tap your number of records next to your photo. ' +
       '"Body" holds body weight, measurements and progress photos. ' +
-      'Under "Reports", open your monthly report or year in review. The arrows step to another month, and the share button makes a picture of it. ' +
-      'Badges: on the Profile tab, tap "Badges" to see the ones you earned and how to earn the rest.',
+      '"Reports" holds your monthly report and year in review. The share button makes a picture of it. ' +
+      'To see your badges and how to earn more, tap "Badges" on the Profile tab.',
     screens: [
       'apps/mobile/src/app/(tabs)/progress.tsx',
       'apps/mobile/src/app/stats.tsx',
