@@ -350,5 +350,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-481 | 2026-12-27 | A try-out that measures the database on a full machine (run 52034445598, 2 of 4 machines) | My limit for the slow disk was too hard, so the pretend database stood still | No app fault. The limit is softer now, and round 3 runs. The other two machines gave their numbers. | 1 | 43 |
 | TF-482 | 2026-12-27 | A small try-out of two new browser tests (runs 52037910325, 52037910394) | My new test did not switch the PIN on in the pretend server, my unit test had no pretend sign-in, and one old test looked for the old way to write a rule | No app fault. The tests are repaired, and round 2 runs. | 2 | 12 |
 | TF-489 | 2026-12-27 | The quick check of the next panel (run 52066163827) | A new test wanted two calls in a fixed order, but they go out together; two news tests count by place, and a new news line moved them | No app fault. Both tests are repaired. | 1 | 3 |
+| TF-490 | 2026-12-27 | The quick check of the next panel, second try (run 52067187637) | Two old tests looked for the old code lines of the join page; one new rule took their place | No app fault. Both tests follow the new rule. | 1 | 8 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
