@@ -34,6 +34,7 @@ import type { WorkoutWriterCard } from '../conversation';
 import { WorkoutPlanSheet } from '../../ui/screens/WorkoutPlans';
 import type { WorkoutPlanDraft } from '../../types';
 import { CardFrame, CardHead, Chip, body, quiet, say } from './parts';
+import { MAX_CHOICES } from '../match';
 import { DayField } from '../../ui/DayField';
 import { HeldMoneyLine, HeldMoneyMark, RefusedMemberNote } from '../../ui/offline';
 import { normalizePhone } from '../../logic/members';
@@ -391,11 +392,14 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
 }
 
 function Chooser({ typed, options, onPick }: { typed: string; options: readonly AnswerRow[]; onPick: (memberId: string) => void }) {
+  // C-56: never a count of 5 when more people have this name; one tap shows the rest.
+  const [all, setAll] = useState(false);
+  const shown = all ? options : options.slice(0, MAX_CHOICES);
   return (
     <div style={{ padding: space.lg, display: 'grid', gap: space.md }}>
       <p style={{ ...body, fontWeight: 700 }}>{t('{n} members are called {name}. Which one?', { n: options.length, name: typed })}</p>
       <div style={{ display: 'grid', gap: space.sm }}>
-        {options.map((o) => (
+        {shown.map((o) => (
           <button
             key={o.key}
             type="button"
@@ -417,6 +421,11 @@ function Chooser({ typed, options, onPick }: { typed: string; options: readonly 
             {o.detail ? <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{say(o.detail)}</span> : null}
           </button>
         ))}
+        {shown.length < options.length ? (
+          <Button data-testid="chooser-all" variant="ghost" wrap full onClick={() => setAll(true)}>
+            {t('Show all {n}', { n: options.length })}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

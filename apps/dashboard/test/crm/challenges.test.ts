@@ -306,8 +306,8 @@ describe('F143: free days given out by themselves (0047)', () => {
     expect([added, noPlan, noMatch, left, pending].map((r) => needsHand(h('x', r)))).toEqual([false, true, true, false, false]);
   });
 
-  it('the line under the list: by themselves, by hand for some, or the old by-hand line', () => {
-    expect(prizeNote(ended([h('A', added)]), true, true)).toBe('The free days were added to each winner’s plan by themselves. Each winner got a message in the app.');
+  it('the line under the list: all given, by hand for some, or the old by-hand line', () => {
+    expect(prizeNote(ended([h('A', added)]), true, true)).toBe('The free days are on each winner’s plan. Each winner got a message in the app.');
     expect(prizeNote(ended([h('A', added), h('B', noPlan)]), true, true)).toBe(
       'For each member marked “Give by hand”: open the member and tap Freeze / extra days. They got a message to ask at the front desk.',
     );
@@ -318,7 +318,8 @@ describe('F143: free days given out by themselves (0047)', () => {
     expect(prizeNote(ended([h('A', null)]), true, false)).toBe('To give the 7 free days: open the member and tap Freeze / extra days.');
     expect(prizeNote(challenge(), true, false)).toBe('To give the 7 free days: open the member and tap Freeze / extra days.');
     // Still running, on a server that gives them by itself.
-    expect(prizeNote(challenge(), true, true)).toBe('When it ends, each winner gets the 7 free days added to their plan by themselves, and a message in the app.');
+    expect(prizeNote(challenge(), true, true)).toBe('When it ends, tap “Give 7 free days” here for each winner. Then the days go on their plan, and they get a message in the app.');
+    expect(prizeNote(challenge(), false, true)).toBe('When it ends, the owner gives each winner the 7 free days here.');
     // Nothing to give.
     expect(prizeNote(challenge({ prizeDays: 0 }), true, true)).toBeNull();
     expect(prizeNote(challenge({ status: 'cancelled' }), true, true)).toBeNull();

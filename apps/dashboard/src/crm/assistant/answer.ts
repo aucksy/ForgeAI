@@ -486,6 +486,21 @@ export function membersInGroup(input: ListInput, d: AnswerData): MemberView[] | 
 
 // ------------------------------------------------------------------ members by name
 
+/**
+ * The rows of "Which one?". Two members with the same full name look the same, so those rows also show the end of the
+ * mobile number (C-56). It stays on this screen: a choice never goes to the AI. PURE.
+ */
+export function choiceRows(views: readonly MemberView[], withPlan: boolean): AnswerRow[] {
+  const same = (v: MemberView) => views.filter((o) => o.member.fullName.trim().toLowerCase() === v.member.fullName.trim().toLowerCase()).length > 1;
+  return views.map((v) => {
+    const plan = withPlan ? (v.current?.planName ?? null) : null;
+    const end = same(v) ? v.member.phone.slice(-4) : '';
+    if (end && plan) return memberRow(v, line('{plan}, mobile ends in {end}', { plan, end }));
+    if (end) return memberRow(v, line('Mobile ends in {end}', { end }));
+    return memberRow(v, plan ? line('{plan}', { plan }) : null);
+  });
+}
+
 export type Picked = { kind: 'one'; view: MemberView } | Exclude<AnswerResult, { kind: 'card' } | { kind: 'help' }>;
 
 /** The member named in the request, or the one he picked from the choices (`chosenId`). */
@@ -500,7 +515,7 @@ export function pickMember(typed: string, views: readonly MemberView[], chosenId
     return {
       kind: 'choose',
       typed,
-      options: m.items.map((v) => memberRow(v, v.current ? line('{plan}', { plan: v.current.planName }) : null)),
+      options: choiceRows(m.items, true),
     };
   }
   return {

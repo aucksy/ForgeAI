@@ -1200,6 +1200,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1366 (nobody-is-left-out): moves to ADMIN_NEWS at the first admin panel deploy with it. The order line waits for 0219.
+    id: 'pending-nobody-left-out',
+    lines: [
+      {
+        text: 'Orders: each open order now stays on your list until you hand it over or cancel it, also when many newer orders came after it.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'AI Assistant: when many members have the same name, you now see how many there are, and you can pick any of them.',
+      },
+    ],
+  },
+  {
     // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
     // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
     id: 'pending-checkin-by-location',

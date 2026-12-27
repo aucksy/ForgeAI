@@ -59,7 +59,7 @@ import * as authApi from './api';
 import { useAuth } from './AuthProvider';
 import { staffRightsWords } from './permissions';
 import { useBranches } from '../branches/context';
-import { SetPinSheet } from './PinForms';
+import { SetPinSheet, forgotPinHelp } from './PinForms';
 import { usePhoneCodeMode } from './ForgotPin';
 import { CHANGE_NUMBER_WORDS, canChangeNumber, numberProblem, waitDay, waitEnds, type PhoneChange } from './changeNumber';
 import {
@@ -510,11 +510,7 @@ export function PeopleScreen() {
           phone={me.phone}
           needsCurrent={pin.hasPin && pin.needsCurrent}
           title={pin.hasPin ? 'Change my PIN' : 'Set my PIN'}
-          forgot={
-            isOwner
-              ? 'Forgot it? Make yourself a sign-in code in the list below, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one. Stuck? Email MettleUp at contact@mettleup.fit.'
-              : 'Forgot it? Ask your gym owner for a sign-in code, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one.'
-          }
+          forgot={forgotPinHelp(isOwner)}
           onClose={closeSheet}
           onSaved={() => {
             setSheet(null);

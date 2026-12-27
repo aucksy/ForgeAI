@@ -889,8 +889,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'To give the {prize}: open the member and tap Freeze / extra days.': '{prize} dene ke liye: member kholo aur Freeze / extra days dabao.',
   'The owner gives the {prize} (the member’s page, Freeze / extra days). Share this list with them.':
     'Owner {prize} dete hain (member ka page, Freeze / extra days). Yeh list unke saath share karo.',
-  'When it ends, each winner gets the {prize} added to their plan by themselves, and a message in the app.':
-    'Challenge khatam hone par har winner ke plan mein {prize} apne aap jud jaate hain, aur unhe app mein message milta hai.',
+  'When it ends, tap “{give}” here for each winner. Then the days go on their plan, and they get a message in the app.':
+    'Challenge khatam hone par yahan har winner ke liye “{give}” dabao. Phir din unke plan mein jud jaate hain, aur unhe app mein message milta hai.',
+  'When it ends, the owner gives each winner the {prize} here.': 'Challenge khatam hone par owner yahan har winner ko {prize} dete hain.',
   'Check each winner, then tap {give} or {skip}. The days go on their plan, and they get a message in the app.':
     'Har winner ko check karo, phir {give} ya {skip} dabao. Din unke plan mein jud jaate hain, aur unhe app mein message milta hai.',
   Skip: 'Skip karo',
@@ -900,8 +901,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'For each member marked “Give by hand”, the owner adds the days (the member’s page, Freeze / extra days). They got a message to ask at the front desk.':
     'Jin members par “Haath se do” likha hai, unke din owner jodte hain (member ka page, Freeze / extra days). Unhe front desk par poochhne ka message mila hai.',
   'The free days will be added soon. Each winner will get a message in the app.': 'Free din jaldi jud jayenge. Har winner ko app mein message milega.',
-  'The free days were added to each winner’s plan by themselves. Each winner got a message in the app.':
-    'Free din har winner ke plan mein apne aap jud gaye. Har winner ko app mein message mila.',
+  'The free days are on each winner’s plan. Each winner got a message in the app.':
+    'Free din har winner ke plan mein jud gaye hain. Har winner ko app mein message mila.',
+  'The free days are on the plan of each winner whose line says “added”. They got a message in the app.':
+    'Jis winner ki line mein “jud gaye” likha hai, uske plan mein free din jud gaye hain. Unhe app mein message mila.',
+  'No free days were given.': 'Koi free din nahi diye gaye.',
   'Nobody has reached the goal yet.': 'Abhi tak koi goal tak nahi pahuncha.',
   'Reached the goal ({n}):': 'Goal tak pahunche ({n}):',
   'Only the owner can do this.': 'Yeh sirf owner kar sakte hain.',
@@ -1329,6 +1333,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody right now.': 'Abhi koi nahi.',
   'See all {n} in {page}': '{page} mein sab {n} dekho',
   'Free. Questions never use credits.': 'Free. Sawaalon mein kabhi credit nahi lagta.',
+  'Show all {n}': 'Saare {n} dikhao',
+  'Mobile ends in {end}': 'Mobile ke aakhri 4 digit {end}',
+  '{plan}, mobile ends in {end}': '{plan}, mobile ke aakhri 4 digit {end}',
   '{n} members are called {name}. Which one?': '{name} naam ke {n} members hain. Kaun sa?',
   'Nobody called “{name}” is on your members list.': 'Aapki members list mein “{name}” naam ka koi nahi hai.',
   'Cancelled. Nothing was sent or saved, and no credit was used.': 'Cancel ho gaya. Kuch bheja ya save nahi hua, aur koi credit nahi laga.',
