@@ -20,6 +20,8 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
+import { countingOf } from '@/tracker/db/exerciseInfo';
+import type { LoadMode } from '@/tracker/engine/logTypes';
 import { LAST_EMPTY_KEY, parseRemembered, serializeRemembered, type RememberedWorkout } from '@/tracker/services/emptyWorkoutMemory';
 import { ROUTINE_FROM_KEY, parseSavedFrom, serializeSavedFrom } from '@/tracker/services/routineFromWorkout';
 
@@ -381,11 +383,22 @@ export async function applyExclusive(plan: MergePlan): Promise<ApplyResult> {
   return result;
 }
 
-export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<ApplyResult> {
+/**
+ * `libraryCounting`: how the other phone counts a library exercise, by ref ("c:key"), where the member changed it. A backup
+ * file knows it (`libraryEdits`); the account copy does not (R-1330), and then the library's own counting is taken (D12).
+ */
+export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCounting?: ReadonlyMap<string, string | null>): Promise<ApplyResult> {
   const result: ApplyResult = { workouts: 0, other: 0, removed: 0, exerciseIds: [], skipped: [] };
   const touched = new Set<string>();
   /** A server exercise id that this phone already has under another id (same name). */
   const sameAs = new Map<string, string>();
+  /**
+   * F597 (design D12): refs of the copy whose exercise here counts its weight another way, with the copy's counting. Their
+   * sets keep it, as in mergeExercise ("Sets keep the counting they were logged with"); else a total doubles or halves.
+   */
+  const keepCounting = new Map<string, LoadMode>();
+  /** The own exercises of the copy that go on another row here: compared when every exercise is written. */
+  const landed: Landed[] = [];
   const notRemembered = new Set<string>();
 
   // R-123: a library exercise's row, once per ref (a 500-workout backup asks thousands of times).
@@ -401,11 +414,15 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
         return row.id;
       }
       const entry = catalogEntry(r.key);
-      return ensureExercise(tx, entry?.name ?? r.key, {
+      const id = await ensureExercise(tx, entry?.name ?? r.key, {
         catalogKey: r.key,
         muscleGroup: entry ? COARSE_OF[entry.primary[0]] ?? 'core' : 'core',
         equipment: entry?.equipment ?? 'other',
       });
+      // It can be the member's own exercise that took the library's name.
+      if (entry) await noteCounting(tx, ref, countingOf(libraryCounting?.get(ref) ?? null, entry), id, keepCounting);
+      libraryRow.set(r.key, id);
+      return id;
     }
     const id = r && !r.library ? r.id : ref;
     const mapped = sameAs.get(id);
@@ -424,7 +441,7 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
 
   for (const kind of ORDER) {
     for (const a of plan.apply.filter((x) => x.kind === kind)) {
-      const ok = await applyOne(tx, a, resolve, sameAs, touched, localHash);
+      const ok = await applyOne(tx, a, resolve, sameAs, landed, keepCounting, touched, localHash);
       if (ok === 'skip') {
         result.skipped.push(`${a.kind}:${a.id}`);
         notRemembered.add(`${a.kind}:${a.id}`);
@@ -435,6 +452,8 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
       if (kind === 'w') result.workouts++;
       else result.other++;
     }
+    // After the last exercise: a later one of the same run can change the counting of the row that an earlier one went on.
+    if (kind === 'x') for (const l of landed) await noteCounting(tx, l.ref, l.was, l.id, keepCounting);
   }
   for (const r of plan.remove) {
     if (await removeOne(tx, r.kind, r.id, touched)) result.removed++;
@@ -492,6 +511,22 @@ async function ensureExercise(
   return id;
 }
 
+/** An own exercise of the copy (`ref`, with the copy's counting) that went on this phone's exercise `id`. */
+interface Landed {
+  ref: string;
+  was: LoadMode;
+  id: string;
+}
+
+/**
+ * Remember the copy's counting for `ref` when this phone's exercise `id` counts another way. Not when `id` is that very library
+ * exercise, made just now: the caller gives the row itself the member's counting.
+ */
+async function noteCounting(tx: Tx, ref: string, was: LoadMode, id: string, keep: Map<string, LoadMode>): Promise<void> {
+  const here = await tx.getFirstAsync<{ catalog_key: string | null; load_mode: string | null }>('SELECT catalog_key, load_mode FROM exercises WHERE id = ?', [id]);
+  if (here && ref !== `c:${here.catalog_key}` && countingOf(here.load_mode, catalogEntry(here.catalog_key)) !== was) keep.set(ref, was);
+}
+
 async function deleteWorkout(tx: Tx, id: string, touched: Set<string>): Promise<void> {
   for (const r of await tx.getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries WHERE session_id = ?', [id])) {
     touched.add(r.exercise_id);
@@ -511,6 +546,8 @@ async function applyOne(
   a: MergeApply,
   resolve: (ref: string) => Promise<string>,
   sameAs: Map<string, string>,
+  landed: Landed[],
+  keepCounting: ReadonlyMap<string, LoadMode>,
   touched: Set<string>,
   localHash: Map<string, string>,
 ): Promise<'ok' | 'skip' | 'mapped'> {
@@ -538,7 +575,7 @@ async function applyOne(
                                     speed_kmh, incline_pct, machine_level)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [uuid(), a.id, exerciseId, x.set_number, x.weight_kg, x.reps, x.is_warmup, x.rpe, x.set_type, x.note, x.superset_group,
-            x.duration_sec, x.distance_m, x.load_mode, x.card_index,
+            x.duration_sec, x.distance_m, x.load_mode ?? keepCounting.get(x.ref) ?? null, x.card_index,
             // F64 (tracker schema v15): a machine's details (null on every other set).
             x.speed_kmh ?? null, x.incline_pct ?? null, x.machine_level ?? null],
         );
@@ -587,6 +624,7 @@ async function applyOne(
       if (!mine && named) {
         // This phone already has an exercise of that name: the copy's sets go on it.
         sameAs.set(a.id, named.id);
+        landed.push({ ref: `x:${a.id}`, was: countingOf(e.load_mode, null), id: named.id });
         return 'mapped';
       }
       const name = named && named.id !== a.id ? (mine ? null : e.name) : e.name;
