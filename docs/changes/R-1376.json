@@ -47,12 +47,12 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "cloud run 52164776994 (all jobs green): the new step 'Every test file is started' green; the same test is red on the old ci.yml and names 6 files"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main with 633e3d1fe (28 Dec 2026, 02:07 IST); tests only, nothing to deploy"
     }
   },
   "escapes": []

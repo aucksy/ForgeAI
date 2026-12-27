@@ -309,12 +309,32 @@ test('R-1329: two questions in one moment, at minute 17 and one second later: th
     });
     const isProof = (sql) => sql.startsWith('UPDATE phone_inbound SET proof_at');
     const isEmpty = (sql) => sql.startsWith('UPDATE phone_inbound SET sender_box = NULL');
+    // TF-521: no write before BOTH questions have read the row. Without this the late one could read and empty it before the
+    // question in time had read it at all: that is not "one moment", and the test was red by chance.
+    let reads = 0;
+    let bothRead;
+    const read = new Promise((ok) => {
+      bothRead = ok;
+    });
     s.WEB.prepare = (sql) => {
+      if (sql === 'SELECT * FROM phone_inbound WHERE id_key = ?') {
+        return {
+          bind: (...a) => ({
+            first: async () => {
+              const row = await prepare(sql).bind(...a).first();
+              reads += 1;
+              if (reads === 2) bothRead();
+              return row;
+            },
+          }),
+        };
+      }
       if (!isProof(sql) && !isEmpty(sql)) return prepare(sql);
       const goes = isProof(sql) === (first === 'proof');
       return {
         bind: (...a) => ({
           run: async () => {
+            await read;
             if (!goes) await gate;
             const out = await prepare(sql).bind(...a).run();
             if (goes) open();
