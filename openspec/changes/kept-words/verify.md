@@ -6,6 +6,7 @@
 | 52131046172 (try-out 1, bcdf266a4) | kept-words, assistant-uat, pass: 19 browser tests; the panel's unit tests | 19 of 19 browser tests pass. 1 of 4,876 unit tests is red, and it is right: the new line for a pass member read its own sum and not the sum of the tile "Dues". Repaired: one number for both |
 | 52135029436 (try-out 2, 8ff078557, with main fc8549a89) | kept-words, assistant-uat, pass, small-true-numbers: 25 browser tests; the panel's unit tests, types and build | Green |
 | 52138158991 (whole run, 74f59836d, with R-1390) | Every job: unit tests, panel, browser journeys, database, phone app | Green |
+| 52146368849 (small run after the second reader, the code of ff2dfe2ad) | kept-words, assistant-uat, small-true-numbers, onelink-uat, ai-questions-uat: 40 browser tests; 4,885 unit tests; types and build; the database tests | Green. The whole run comes again when this joins the newest main |
 
 ## Pictures read (27 Dec 2026, try-out 1)
 
@@ -13,6 +14,7 @@
 - Ask box: the typed and the heard words stand in it.
 - Pass member: "They still owe your gym ₹1,000." The tile "Dues" says ₹1,000.
 - Edit member: "Needed for the birthday wish." stands under the date of birth.
+- History (27 Dec 2026, 23:14), phone and computer: "Message: Winter offer" and "Expense ₹3,500", his own title and amount.
 - Branding with no member app: the title stands over the button "Turn on the shop".
 
 ## Each scenario of the spec and its proof

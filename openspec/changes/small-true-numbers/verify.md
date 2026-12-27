@@ -1,6 +1,6 @@
 # Verify: small-true-numbers (R-1390)
 
-Runs: small try-out 52120017937 on 64c8151ea (27 Dec 2026): 4,852 unit tests, 17 browser tests and all database tests green. The first try-out (52116445457) and the second (52118606641) were red: one real small fault and four mistakes in new tests, all repaired (review.md). After the screen reader's repairs: small try-out 52126057344 on 1002970d3 (27 Dec 2026, 20:31), all green. The whole run, together with R-1391: 52138158991 on 74f59836d (27 Dec 2026), all jobs green, the money journeys too.
+Runs: small try-out 52120017937 on 64c8151ea (27 Dec 2026): 4,852 unit tests, 17 browser tests and all database tests green. The first try-out (52116445457) and the second (52118606641) were red: one real small fault and four mistakes in new tests, all repaired (review.md). After the screen reader's repairs: small try-out 52126057344 on 1002970d3 (27 Dec 2026, 20:31), all green. The whole run, together with R-1391: 52138158991 on 74f59836d (27 Dec 2026), all jobs green, the money journeys too. After the second reader: small run 52146368849 (27 Dec 2026, 23:14), green, with the database tests. The whole run comes again when this joins the newest main.
 
 PASS = an assert covers the THEN lines. PARTLY = one THEN line has no assert. NOT PROVEN = no assert.
 Short names: UNIT = apps/dashboard/test/crm/smallTrueNumbers.test.ts, BROWSER = apps/dashboard/e2e/small-true-numbers.spec.mjs (phone 360 dark and computer), DB = supabase/tests/0224_small_true_numbers.sql.
