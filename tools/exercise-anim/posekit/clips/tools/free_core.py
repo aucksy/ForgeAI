@@ -22,8 +22,8 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
     CH["toe_touch_crunch"]=C_("Toe Touch Crunch","abs","",70,12,U(1.1,.3,1.6,.2),SE,{"start":dict(FLAT,arm=dict(up=86,fwd=84,bend=6),handle=[-1,0,0],pole=[1,0,-.2],leg=dict(flex=82,knee=7,ankle=8)),"end":dict(base="start",arm=dict(up=106,fwd=87,bend=6),bones=curl(1.25,1.2))},place="lie",hand="flat")
     CH["v_up"]=C_("V-Up","abs","",70,10,U(1.3,.2,1.9,.2),["start","mid","end"],{"start":dict(FLAT,arm=dict(up=174,fwd=86,bend=6),handle=[-1,0,0],pole=[1,.2,0],leg=dict(flex=4,knee=4,ankle=35)),
         "mid":dict(base="start",lean=-86,arm=dict(up=136,fwd=88),leg=dict(flex=44,knee=5,ankle=35),bones=curl(1.0,.8)),"end":dict(base="start",lean=-60,arm=dict(up=84,fwd=86),leg=dict(flex=93,knee=6,ankle=30),bones=curl(.95,.5))},at={"start":0,"end":1},place="lie",hand="flat")
-    CH["seated_knee_tuck"]=C_("Seated Knee Tuck","abs","",70,8,U(1.1,.2,1.6,.2),SE,{"start":dict(lean=-40,on=["seat"],flat=dict(at="room",p=[.27,.52,-.0005],n=[0,0,-1],f=[.85,.53,0]),pole=[.5,.9,0],leg=dict(flex=59,knee=12,ankle=25),bones={"spine05":[3,0,0],"spine04":[3,0,0],"spine03":[2,0,0]}),
-        "end":dict(base="start",lean=-34,leg=dict(flex=121,knee=116,ankle=20),bones={"spine05":[9,0,0],"spine04":[8,0,0],"spine03":[6,0,0],"spine02":[3,0,0]})},place="lie",hand="flat")
+    CH["seated_knee_tuck"]=C_("Seated Knee Tuck","abs","",70,8,U(1.1,.2,1.6,.2),SE,{"start":dict(lean=-40,on=["seat"],flat=dict(at="room",p=[.28,.335,-.0005],n=[0,0,-1],f=[1,-.1,0]),pole=[.12,-1,0],leg=dict(flex=59,knee=12,ankle=25),bones={"spine05":[3,0,0],"spine04":[3,0,0],"spine03":[2,0,0]}),
+        "end":dict(base="start",lean=-46,leg=dict(flex=121,knee=116,ankle=20),bones={"spine05":[9,0,0],"spine04":[8,0,0],"spine03":[6,0,0],"spine02":[3,0,0]})},place="lie",hand="flat")
     tw=lambda a:{"spine05":[0,.06*a,0],"spine04":[0,.14*a,0],"spine03":[0,.25*a,0],"spine02":[0,.30*a,0],"spine01":[0,.25*a,0]}
     mix=lambda *d:{k:[sum(x) for x in zip(*[q.get(k,[0,0,0]) for q in d])] for k in set().union(*d)}
     # elbow to the other knee: the trunk rolls up and turns, the hands stay at the ears
@@ -33,8 +33,8 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
     SIX=[[0,"mid"],[1.2,"a"],[1.4,"a"],[2.8,"mid"],[3.0,"mid"],[4.2,"b"],[4.4,"b"],[5.8,"mid"],[6.0,"mid"]]
     CH["cross_body_crunch"]=C_("Cross-Body Crunch","obliques","abs",62,14,SIX,["a","mid","b"],{"mid":dict(FLAT_E,height=.002,**EAR,**FEET),"a":dict(base="mid",bones=mix(curl(1.1),tw(-32))),"b":dict(base="mid",bones=mix(curl(1.1),tw(32)))},at={"a":0,"mid":.5,"b":1},place="lie",hand="flat")
     SBD=lambda a:{"spine05":[0,0,.3*a],"spine04":[0,0,.3*a],"spine03":[0,0,.25*a],"spine02":[0,0,.15*a]}
-    CH["heel_touch"]=C_("Heel Touch","obliques","abs",40,34,[[0,"a"],[.9,"b"],[1.1,"b"],[2.0,"a"],[2.2,"a"]],["a","mid","b"],{"mid":dict(FLAT,foot=[.17,-.37,.074,0,0,8,0],knee=[.15,0,1],bones=curl(.8,1.2),flat=dict(at="room",p=[.28,-.165,.075],n=[-1,0,0],f=[-.12,-1,0]),pole=[1,.1,.2]),
-        "a":dict(base="mid",bones=mix(curl(.8,1.2),SBD(20)),flatL=dict(at="room",p=[.265,-.235,.06],n=[-1,0,0],f=[-.12,-1,0]),flatR=dict(at="room",p=[.285,-.075,.08],n=[-1,0,0],f=[-.12,-1,0])),"b":dict(base="mid",bones=mix(curl(.8,1.2),SBD(-20)),flatR=dict(at="room",p=[.265,-.235,.06],n=[-1,0,0],f=[-.12,-1,0]),flatL=dict(at="room",p=[.285,-.075,.08],n=[-1,0,0],f=[-.12,-1,0]))},at={"a":0,"b":1},place="lie",hand="flat")
+    CH["heel_touch"]=C_("Heel Touch","obliques","abs",40,34,[[0,"a"],[.9,"b"],[1.1,"b"],[2.0,"a"],[2.2,"a"]],["a","mid","b"],{"mid":dict(FLAT,foot=[.17,-.37,.074,0,0,8,0],knee=[.15,0,1],bones=curl(.8,1.2),flat=dict(at="room",p=[.28,-.085,.075],n=[-1,0,0],f=[-.12,-1,0]),pole=[1,.1,.2]),
+        "a":dict(base="mid",bones=mix(curl(.8,1.2),SBD(-20),{"clavicle.L":[0,0,-8]}),flatL=dict(at="room",p=[.275,-.19,.06],n=[-1,0,0],f=[-.12,-1,0]),flatR=dict(at="room",p=[.29,-.015,.08],n=[-1,0,0],f=[-.12,-1,0])),"b":dict(base="mid",bones=mix(curl(.8,1.2),SBD(20),{"clavicle.R":[0,0,-8]}),flatR=dict(at="room",p=[.275,-.19,.06],n=[-1,0,0],f=[-.12,-1,0]),flatL=dict(at="room",p=[.29,-.015,.08],n=[-1,0,0],f=[-.12,-1,0]))},at={"a":0,"b":1},place="lie",hand="flat")
     # Russian twist without a weight: feet off the floor, hands together
     TW=lambda a:{"spine05":[0,.10*a,0],"spine04":[0,.2*a,0],"spine03":[0,.25*a,0],"spine02":[0,.25*a,0],"spine01":[0,.2*a,0],"neck01":[0,-.45*a,0],"head":[0,-.4*a,0]}
     CL=lambda y,z:dict(flatL=dict(at="trunk",p=[.022,y,z],n=[-1,0,0],f=[0,1,-.55]),flatR=dict(at="trunk",p=[.022,y,z],n=[-1,0,0],f=[0,1,-.55]))
@@ -48,7 +48,7 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
         for i,y in enumerate(ys): c=n*(H-.14)+d*y; o+=[box(f"post {i}",[.08,.08,c[2]-.02],[0,c[1],(c[2]-.02)/2]),box(f"foot {i}",[.56,.09,.05],[0,c[1],.025])]
         return o+[box("floor beam",[.08,abs(ys[1]-ys[0]),.05],[0,sum((d*y)[1]+(n*(H-.14))[1] for y in ys)/2,.025])]
     def hook(q,I):   # one roller behind the knees, one in front of the ankles
-        h,k,a=(np.asarray(I["L"][n],float)*[0,1,1] for n in("hip","knee","ankle")); s=un(a-k); w=un(un(h-k)+s); f=np.array([0,-s[2],s[1]]); f=f if f@w<0 else -f; r=k+w*.140+s*.03; t=a-s*.055+f*.088; o={}
+        h,k,a=(np.asarray(I["L"][n],float)*[0,1,1] for n in("hip","knee","ankle")); s=un(a-k); w=un(un(h-k)+s); f=np.array([0,-s[2],s[1]]); f=f if f@w<0 else -f; r=k+w*.180+s*.03; t=a-s*.055+f*.088; o={}
         for n,m in(("L",1),("R",-1)): o.update({"k"+n:[m*.24,*r[1:]],"t"+n:[m*.24,*t[1:]]})
         o.update({"kc":[0,*r[1:]],"tc":[0,*t[1:]]}); return o
     HOOK=[rod("knee roller",P("kL"),P("kR"),.05,"pad"),rod("foot roller",P("tL"),P("tR"),.045,"pad"),rod("roller bar",P("kc"),P("tc"),.02)]
@@ -61,4 +61,4 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
     # leg raise with the head at the high end; the hands hold a roller behind the head
     T2=-22; H2=.62; d2,n2,PAD2=pad(H2,T2,-.15,.86); hb=(n2*(H2+.03)+d2*.99).round(4)
     CH["decline_leg_raise"]=C_("Decline Leg Raise","abs","",70,10,U(1.4,.2,2.2,.2),SE,{"start":dict({**UP_,"bones":UPF},root=[0,0,0],on=["lower_back","upper_back"],lean=-101-T2,plane=T2,height=H2,hand=[.13,*hb[1:].tolist()],handle=[-1,0,0],pole=[.8,.9,.5],leg=dict(flex=10,knee=7,ankle=30)),"end":dict(base="start",leg=dict(flex=86,knee=8,ankle=30))},place="lie",hand="bar",
-        machine=PAD2+stand(d2,n2,H2,(-.02,.80))+[rod("head roller",[.24,*hb[1:].tolist()],[-.24,*hb[1:].tolist()],.022,"pad",hold=True)]+[rod("roller arm "+s,[m*.20,*hb[1:].tolist()],[m*.10,*(n2*(H2-.10)+d2*.84)[1:].tolist()],.012) for s,m in(("L",1),("R",-1))])
+        machine=PAD2+stand(d2,n2,H2,(-.02,.80))+[rod("head roller",[.24,*hb[1:].tolist()],[-.24,*hb[1:].tolist()],.022,"pad",hold=True)]+[rod("roller arm "+s,[m*.235,*hb[1:].tolist()],[m*.10,*(n2*(H2-.10)+d2*.84)[1:].tolist()],.012) for s,m in(("L",1),("R",-1))])

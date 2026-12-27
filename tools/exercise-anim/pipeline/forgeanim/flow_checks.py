@@ -41,7 +41,7 @@ def frame(P, F, rest, M, sets, J, ground=0.):
         j = {k: np.asarray(v, float) for k, v in J[s].items()}; m = 1. if s == "L" else -1.
         if "hip" in j:
             t = j["knee"] - j["hip"]; r["hip." + s] = float(np.degrees(np.arctan2(un(t) @ front, -(un(t) @ line)))); r["out." + s] = float(np.degrees(np.arcsin(np.clip(m * (un(t) @ x), -1, 1)))); r["bend." + s] = ang(t, j["ankle"] - j["knee"]); r["thigh." + s] = float(np.degrees(np.arcsin(-un(t)[2]))); r["knee_z." + s] = float(P[M["knee." + s]][:, 2].min()) - ground
-            r["shin." + s] = ang(j["knee"] - j["ankle"], (0, 0, 1)); r["foot_z." + s] = float(P[M["foot." + s]][:, 2].min()) - ground; r["toe_z." + s] = float(P[M["toe." + s]][:, 2].min()) - ground; r["@foot." + s] = j["ankle"].tolist(); r["@knee." + s] = j["knee"].tolist()
+            r["shin." + s] = ang(j["knee"] - j["ankle"], (0, 0, 1)); r["foot_z." + s] = float(P[M["foot." + s]][:, 2].min()) - ground; r["toe_z." + s] = float(P[M["toe." + s]][:, 2].min()) - ground; r["@foot." + s] = j["ankle"].tolist(); r["@knee." + s] = j["knee"].tolist(); r["@toe." + s] = P[M["toe." + s]].mean(0).tolist()   # the foot may roll over toes that stay
         if "hand" in j:
             u = j["elbow"] - j["sh"]; r["elbow." + s] = ang(u, j["wrist"] - j["elbow"]); r["arm." + s] = ang(u, -line); r["fore_up." + s] = ang(j["elbow"] - j["wrist"], (0, 0, 1)); r["hand_z." + s] = float(P[M["hand." + s]][:, 2].min()) - ground; r["elbow_z." + s] = float(P[M["elbow." + s]][:, 2].min()) - ground
             r["wrist." + s] = j.get("wrist_off", 0.); r["miss." + s] = j.get("hand_mm", 0.); r["@hand." + s] = j["hand"].tolist(); r["@elbow." + s] = j["elbow"].tolist()

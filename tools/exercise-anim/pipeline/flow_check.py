@@ -57,7 +57,7 @@ for f in range(n):
             low_things[nm] = min(low_things.get(nm, 9.), float(things(nm)[:, 2].min()))
 times = {f"{p}>{q}": round(t1 - t0, 2) for (t0, p, *_), (t1, q, *_) in zip(keys, keys[1:])}; seam = float(np.linalg.norm(first - last, axis=1)[skin].max())
 for k, i in at.items():
-    print("NUM", k, json.dumps({k_: (round(v, 3) if isinstance(v, float) else v) for k_, v in rows[i].items() if not k_.startswith("@")})[:1500])
+    print("NUM", k, json.dumps({k_: (round(v, 3) if isinstance(v, float) else v) for k_, v in rows[i].items() if not k_.startswith("@")}, default=lambda v: np.round(np.asarray(v, float), 3).tolist())[:1500])
 C = FC.checks(rows, F_, at, jump, times) + [(f"{k} under the floor, lowest (m)", v, v > F_.get("low", -.004) - .003) for k, v in low_things.items()] + ([("last frame vs first, furthest skin point (m)", seam, seam < .001)] if F_.get("loop", True) else [])
 for nm, val, good in C:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)

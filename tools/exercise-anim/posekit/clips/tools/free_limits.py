@@ -107,3 +107,19 @@ def env_of(C):
     if "front_delts" in P or "side_delts" in P: e["FA_SIDE"]="1"
     if "triceps" in A: e["FA_TRI"]="1"
     return {**e,**C.get("env",{})}
+# elbow at the bottom of a push-up: the card says 95-105 (G); the passed clip push_up has 121 with the chest 3-5 cm over the floor and 102 at 14 cm (our body is thick in the chest), so 105-128 at the floor and 90-116 half a hand higher.
+# ---- 28 Dec 02:30, group C (planks, push-ups, roll-outs), from the cards in experts/new2.md, before any measurement of these clips
+F4=("hand.L","hand.R","toe.L","toe.R")   # the foot rolls over the toes, the toes hold their place
+LIMITS.update({
+ "knee_plank":dict(fixed=("hand.L","hand.R","elbow.L","elbow.R","knee.L","knee.R"),at=dict(end={"lean":(66,80),"hip":(-6,8),"bend":(18,45),"elbow":(78,102),"knee_z":(-.005,.02)}),all={"elbow_z":(-.005,.015),"knee_z":(-.005,.02)},head=35,wrist=95),
+ "rkc_plank":dict(fixed=("hand.L","hand.R","elbow.L","elbow.R"),at=dict(start={"knee_z":(-.005,.02)},end={"lean":(74,90),"hip":(-10,8),"bend":(1,8),"elbow":(72,100)}),all={"elbow_z":(-.005,.015)},head=35,wrist=60),
+ # mountain climber: knee bend 98-122 -> 130 and long leg 10 -> 14 after the first look: our man has a long foot; with less bend it goes through the floor (card numbers are (G); hips may rise 5 cm)
+ "mountain_climber":dict(fixed=("hand.L","hand.R"),at=dict(a={"hip.L":(98,118),"bend.L":(98,130),"hip.R":(-6,14),"bend.R":(1,10),"foot_z.L":(.01,.09)},b={"hip.R":(98,118),"bend.R":(98,130),"hip.L":(-6,14),"bend.L":(1,10),"foot_z.R":(.01,.09)}),all={"elbow":(1,14),"lean":(68,90)},time={"a>b":(.4,1)},head=35,wrist=97,jump=.03),
+ "plank_shoulder_tap":dict(fixed=("foot.L","foot.R"),at=dict(mid={"elbow":(1,14),"hip":(-6,8)},a={"elbow.L":(110,150),"elbow.R":(1,14)},b={"elbow.R":(110,150),"elbow.L":(1,14)}),all={"hip":(-6,8),"bend":(1,10),"lean":(68,82)},time={"mid>a":(.7,1.6),"a>mid":(.7,1.6)},head=35,wrist=97),
+ "ab_wheel_rollout":dict(fixed=("knee.L","knee.R"),at=dict(start={"hip":(2,20),"elbow":(1,12)},end={"hip":(-8,10),"arm":(95,118),"elbow":(1,12)}),all={"elbow":(1,12),"knee_z":(-.005,.02)},time={"start>end":(1.5,3.5),"end>start":(1.2,2.5)},head=40,wrist=45,touch=()),
+ "barbell_rollout":dict(fixed=("knee.L","knee.R"),at=dict(start={"hip":(2,20),"elbow":(1,12)},end={"hip":(-8,10),"arm":(95,118),"elbow":(1,12)}),all={"elbow":(1,12),"knee_z":(-.005,.02)},time={"start>end":(1.5,3.5),"end>start":(1.2,2.5)},head=40,wrist=45,touch=()),
+ "weighted_push_up":dict(fixed=F4,at=dict(start={"elbow":(1,14),"hip":(-6,8)},end={"elbow":(105,128),"arm":(30,62),"chest_z":(.02,.06)}),all={"hip":(-6,8),"bend":(1,8)},time={"start>end":(1.4,3),"end>start":(.8,1.8)},head=35,wrist=97,touch=("plate",)),
+ "clap_push_up":dict(fixed=("toe.L","toe.R"),at=dict(top={"elbow":(1,14)},low={"elbow":(90,116),"chest_z":(.05,.14),"hand_z":(-.004,.012)},clap={"elbow":(45,95),"hand_z":(.10,.24)}),all={"hip":(-6,10),"bend":(1,8)},time={"low>clap":(.2,.5),"clap>low":(.25,.6)},head=35,wrist=97,jump=.06),
+ "spiderman_push_up":dict(fixed=("hand.L","hand.R"),at=dict(mid={"elbow":(1,14),"hip":(-6,8)},a={"elbow":(90,116),"out.L":(45,80),"bend.L":(85,108),"chest_z":(.05,.12),"hip.R":(-8,8),"foot_z.L":(.02,.2)},b={"elbow":(90,116),"out.R":(45,80),"bend.R":(85,108),"chest_z":(.05,.12),"hip.L":(-8,8),"foot_z.R":(.02,.2)}),time={"mid>a":(1.4,3),"a>mid":(.8,1.8)},head=35,wrist=97),
+})
+EFFORT.update({"mountain_climber":dict(a=1,b=1),"plank_shoulder_tap":dict(mid=.5,a=1,b=1),"clap_push_up":dict(top=0,low=1,clap=.3),"spiderman_push_up":dict(mid=0,a=1,b=1)})

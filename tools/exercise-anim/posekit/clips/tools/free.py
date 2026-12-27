@@ -37,6 +37,8 @@ def cr(p,f):
     if isinstance(b_,dict): return {k:cr([x.get(k,b_[k]) if isinstance(x,dict) else b_[k] for x in p],f) for k in b_ if k in c}
     if isinstance(b_,(list,tuple)): return [cr(x,f) for x in zip(*p)]
     if isinstance(b_,str) or b_ is None: return b_ if f<.5 else c
+    if C.get("mono"):   # a value never goes past a place where it turns or rests: a hand that stands does not sink before the next pose
+        lim=lambda x,y,z:0. if (y-x)*(z-y)<=0 else math.copysign(min(abs(z-x)/2,3*min(abs(y-x),abs(z-y))),z-x); m1,m2=lim(a,b_,c),lim(b_,c,d); return (2*f**3-3*f*f+1)*b_+(f**3-2*f*f+f)*m1+(3*f*f-2*f**3)*c+(f**3-f*f)*m2
     return .5*(2*b_+(c-a)*f+(2*a-5*b_+4*c-d)*f*f+(3*b_-a-3*c+d)*f**3)
 DONE_={}; RAW_={}   # RAW_ = legs still in angles (before "plant")
 def pose_of(n):
@@ -46,6 +48,7 @@ def pose_of(n):
     if own and V: p["vars"],p["goal"]=V,G_
     elif not C.get("each") or not V: p.pop("vars",None); p.pop("goal",None)
     if "vars" in p and not C.get("each"): SOLVED.clear(); p=solved(p); print("solved",n,{k:(round(p["root"][int(k[5:])],4) if k.startswith("root.") else round(p[k.split(".")[0]][k.split(".")[1]],2) if "." in k else round(p[k],2)) for k in V})
+    if "shift" in p: x,w,*z_=p.pop("shift"); p["root"]=[p["root"][0]+x,p["root"][1],p["root"][2]+(z_[0] if z_ else 0)]; p["turn"]=p.get("turn",0)+w   # the body of the base pose moves x metres to the side (and z up) and turns w degrees
     if "under" in p: u=p.pop("under"); sh=points(build(p,True))["sh.L"]; p["hand"]=[float(sh[0]+u[0]),float(sh[1]+u[1]),u[2]]; print("hand",n,[round(x,3) for x in p["hand"]],"shoulder",sh.round(3))
     if C.get("swing") and any(k in p for k in("hand","handL","handR")):   # hands on the floor in one pose, free in another: every hand in angles from its shoulder, so a straight arm swings
         q=build({k:v for k,v in p.items() if k not in("hand","handL","handR","arm","armL","armR")},True)
@@ -78,7 +81,7 @@ def points(q):
     for s in "LR":
         FK.trunk(q,s=="R"); w=(lambda v:np.array(v,float)) if s=="L" else (lambda v:np.array(v,float)*[-1,1,1]); o["hip."+s]=w(b.head("upperleg01.L")); o["sh."+s]=w(b.head("upperarm01.L"))
         if s=="L": o.update(shs=(b.head("upperarm01.L")+b.head("upperarm01.R"))/2,neck=b.head("neck01"),head=b.head("head"),low=b.head("spine05"))
-        f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L")); o["foot."+s]=np.array(f[3:6],float)
+        f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L")); o["foot."+s]=np.array(f[3:6],float); o["sole."+s]=np.array([f[3]+f[6],0,0],float)   # sole = the toes lie flat when it is 0
     return o
 AT={}
 def at_(n):
@@ -195,6 +198,10 @@ def near_parts(f,P):
                 if p["shape"]=="ball": v=min(v,float(np.linalg.norm(XA-np.array(wh(p["at"]),float)*[m,1,1],axis=1).min())-p["size"][0]); continue
                 M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
         o[p["name"]]=v
+    H_=[(np.array(wh(p["a"]),float)*[m,1,1],np.array(wh(p["b"]),float)*[m,1,1]) for p in S["machine"]["parts"] if p.get("hold") and "a" in p for m in((1,-1) if p.get("mirror") else (1,))]
+    for s in "LR":   # a fist is ON the bar it holds (28 Dec 2026: a bar stood 60 cm beside the hands and no number saw it)
+        if H_ and "hand."+s in q and C.get("hand","bar")=="bar":
+            c=np.array(q["hand."+s][:3],float)*[1 if s=="L" else -1,1,1]; o["@hand "+s]=min(float(np.linalg.norm(c-a-np.clip((c-a)@(b_-a)/max(1e-9,(b_-a)@(b_-a)),0,1)*(b_-a))) for a,b_ in H_)
     return o
 LOOK={"parts"}
 def measure(step):
@@ -205,7 +212,7 @@ def measure(step):
     at={k[1]:fs.index(min(n-1,int(round(k[0]*30)))) for k in reversed(K_)}; tm={f"{p}>{q_}":round(t1-t0,2) for (t0,p,*_),(t1,q_,*_) in zip(K_,K_[1:])}; ch=FC.checks(rows,F_,at,jump,tm); bad=0
     for nm_,r in at.items(): print("pose",nm_,{k:(round(v,3) if isinstance(v,float) else v) for k,v in rows[r].items() if not k.startswith("@") and k!="mass"},"mass",[round(x,3) for x in rows[r]["mass"]])
     if S["machine"]["parts"] and "parts" in LOOK:
-        nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//12)]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0]}; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
+        nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//12)]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0] if k[0]!="@"}; ch+=[(f"{k[1:]} on the bar it holds, furthest (m)",v,v<.006) for k in nr[0] if k[0]=="@" for v in[max(r[k] for r in nr)]]; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
     for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):

@@ -400,7 +400,7 @@ class Clip:
 
     def flow(self, pose):
         """Every joint goes through its own knots, see arc.flow (27 Dec 2026)."""
-        q = arc.flow(self.spec["flow"], pose["flow"]["u"]); o = {**pose, "root": {"loc": q["root"][:3], "rot": q["root"][3:]}, "bones": {**pose.get("bones", {}), **{k[5:]: v for k, v in q.items() if k.startswith("bone:")}}}
+        q = arc.flow(self.spec["flow"], pose["flow"]["u"]); o = {**pose, "root": {"loc": q["root"][:3], "rot": q["root"][3:]}, "bones": {**pose.get("bones", {}), **{k[5:]: ([v[0], -v[1], -v[2]] if k.endswith(".R") else v) for k, v in q.items() if k.startswith("bone:")}}}   # the right side has left-hand values: its bone is a mirror picture, so two of the three turns change sign (28 Dec 2026: the right shoulder went down in the hang, its hand was 9 cm under the bar)
         rot = Euler([math.radians(v) for v in q["root"][3:]], "XYZ").to_matrix(); lv = {}; self.track_now = {k[3:]: Vector(v) for k, v in q.items() if k.startswith("pt.")}   # moving points of a machine or a weight, worked out with the body: machine point {"track": name}
         for s in R.SIDES:
             if "foot." + s in q:
