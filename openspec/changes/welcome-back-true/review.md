@@ -23,3 +23,18 @@ Critic: goldfish-critic, 27 Dec 2026, with the plan, the specs and the code of b
 | 17 | An iPhone from an iCloud backup is never asked | Taken: a written limit |
 
 Not looked at by the critic: the live server, VerifyMembership, SignFirst, gymStore, the phone flows that exist now.
+
+## Review of the code, 27 Dec 2026
+
+A fresh reader read the code of ffa66040c. Six finds; five are repaired the same day, each with a test that was red before.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | On Android the note "No gym on MettleUp has {number}..." is a toast of two lines, so its next step is never seen | Repaired: the app draws each note of more than 80 letters itself on both phones, with time to read it. Test: laterNoteToast, drawnJoin |
+| 2 | "We could not save your setup" stays after a save that worked through Android Back, and after an erase | Repaired: a save that works clears it, and an erase clears it, so nothing stays behind for the next set-up. Test: drawnJoin, r917EraseForgetsGym |
+| 3 | The buttons of the kept "Welcome back" page work while the server is asked and the phone is emptied | Repaired: only a spinner in that time, 3 seconds at most for the question; Android Back waits. Test: drawnJoin |
+| 4 | The one more question is used up when it got no answer | Repaired: it asks again at the next moment, until there is a clear answer. The test also found that two questions could start at once; that is closed too. Test: restoreGateSettle |
+| 5 | Two taps in one frame on "Try again" save two times | Repaired: the lock is a ref. Test: drawnJoin |
+| 6 | `workoutsSince` counts only workouts that started after the reset | Not now: see "Open from build" in tasks.md |
+
+Also: faults 4 and 5 of the plan were tested only by reading source text. Each has a test on the drawn page now (drawnJoin); both passed at once, so the code was right.

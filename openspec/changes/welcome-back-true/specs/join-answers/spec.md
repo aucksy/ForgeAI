@@ -19,7 +19,11 @@ Before "Welcome back", the Android app SHALL ask the server about the saved acco
 
 #### Scenario: internet comes back on Welcome back
 - **WHEN** "Welcome back" opened with no answer from the server, no sign-in is running, and the internet returns or the app comes back to the front
-- **THEN** the app asks one time more and follows the answer, and no button works while the phone is emptied
+- **THEN** the app asks again and follows the answer, and no button works while the phone is emptied
+
+#### Scenario: the second question gets no answer too
+- **WHEN** the app asks again and gets no answer (no internet, a server fault, or a sign-in that starts in between), or the account is gone but the phone cannot forget it now
+- **THEN** "Welcome back" stays, nothing is erased, and the next return of the internet or of the app asks again; after a clear answer it asks no more, and there are never two questions at once
 
 #### Scenario: the account is gone, but not by a reset
 - **WHEN** the server says that the account is gone
@@ -80,6 +84,14 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 - **WHEN** no gym has the verified number and no gym code is known
 - **THEN** the Workout tab opens with "No gym on MettleUp has {number} on its member list. Your gym may have another number for you, or it may not use MettleUp yet. If there is a MettleUp QR code at its front desk, scan it to join."
 
+#### Scenario: the whole note can be read, on both phones
+- **WHEN** the note about no gym shows, on Android or on an iPhone
+- **THEN** all of its words are on the screen, above the tab bar, for at least 1 second for each 15 letters, and the screen reader says them
+
+#### Scenario: still works: a short note
+- **WHEN** a note of 80 letters or less shows on Android, for example "Still offline."
+- **THEN** it is the phone's own toast, as before
+
 #### Scenario: another gym has the number
 - **WHEN** one gym with another name has the number
 - **THEN** its join form shows "Join {gym}" and "Skip for now", and "Skip for now" opens the app with no join
@@ -90,11 +102,23 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: the setup cannot be saved
 - **WHEN** the save fails at the end of "Welcome back": after a verified join, "Verify later", "Continue without a gym" or no gym found
-- **THEN** the page says "We could not save your setup" and "Nothing is lost. Try again.", no setup question shows, and "Try again" opens the app with the saved profile
+- **THEN** the page says "We could not save your setup" and "Nothing is lost. Try again.", no setup question shows, and "Try again" opens the app with the saved profile; two quick taps save one time
+
+#### Scenario: the save works through Android Back
+- **WHEN** "We could not save your setup" shows and the member taps Android Back, and that save works
+- **THEN** the app opens with the saved profile, and "We could not save your setup" does not come back
+
+#### Scenario: nothing stays behind after an erase
+- **WHEN** the phone is erased after a save that failed
+- **THEN** nothing stays behind for the next set-up: no "We could not save your setup" and no waiting setup question
 
 #### Scenario: reset while the app is closed on Welcome back
 - **WHEN** the owner resets the person and the app opens again on "Welcome back, {name}"
 - **THEN** the new member screens open with no old name, count or answer, and the gym of a scanned QR stays; with no internet "Welcome back" stays
+
+#### Scenario: a spinner while the kept page is not sure yet
+- **WHEN** the app opens again on "Welcome back, {name}" and asks the server about the account
+- **THEN** only a spinner shows, with no form, no button and no answer to Android Back, until the server answered (3 seconds at most) or, after a reset, until the phone is empty; with no internet "Welcome back" shows after that time
 
 #### Scenario: still works: Verify later keeps the saved profile
 - **WHEN** a returning member taps "Verify later" or Android Back
