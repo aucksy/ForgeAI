@@ -347,9 +347,36 @@ CURL_KINDS = {"cross": dict(top=(-.20, .02), fwd=.12, side=.05, out=(-.04, .09),
               "drag": dict(top=(-.24, -.08), fwd=.35, side=.05, out=(-.03, .10), arc=None, touch=-.002, close=.03, back=.12)}
 
 
+def wrist_frame(P, F, part, joints):
+    """Wrist curl, sitting, forearms on the thighs (27 Dec 2026): flex = the hand over (+) or under (-) the line of the forearm (deg, wrist to grip, seen from the side), wr_fwd / wr_up = the wrist,
+    lie_elbow / lie_knee = the skin of the two halves of the left forearm to the thigh under it"""
+    r = {}
+    for s, v in joints.items():
+        S, E, W, H = (np.asarray(x, float) for x in v); a = lambda q: np.degrees(np.arctan2(q[2], -q[1])); r["flex_" + s] = float(a(H - W) - a(W - E)); r["wr_fwd_" + s], r["wr_up_" + s] = float(-W[1]), float(W[2])
+    S, E, W, H = (np.asarray(x, float) for x in joints["L"]); u = (W - E) / np.linalg.norm(W - E); t = (P - E) @ u / np.linalg.norm(W - E); far = np.linalg.norm(P - E - np.outer((P - E) @ u, u), axis=1)
+    fore = part["arm"] & (far < .075)
+    for k, a, z in (("lie_elbow", .02, .5), ("lie_knee", .5, .98)): r[k] = arm_leg(P, F, fore & (t > a) & (t < z), part["leg"])
+    return r
+
+
+def wrist_checks(rows, start, end, jump, up, down, bar=True, sides="LR", cloth=.022, back=False, **_):
+    """limits set before measuring: only the wrists move, 60 to 125 deg in all, from clearly under the line of the forearm to clearly over it; the forearms lie on the thighs (the shorts are up to 0.022 thick)"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "flex_" + x in rows[0]]; w = "bar" if bar else "dumbbell"
+    span = lambda *k: max(mx(q + x) - mn(q + x) for q in k for x in s); lo, hi = (rows[f]["flex_L"] for f in (start, end)); all_ = hi - lo; lie = min(mn("lie_elbow"), mn("lie_knee"))
+    C = [(w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), (w + " to the legs, nearest (m)", mn("bar_leg"), mn("bar_leg") > .008), (w + " to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), (w + (" to the arms, nearest (m)" if bar else " plates to the forearms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > .002),
+         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > 0)]
+    if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
+    return C + [("the hand turns at the wrist in all (deg)", all_, 60 < all_ < 125), ("hand under the line of the forearm at the start, over it at the top (deg)", (round(lo, 1), round(hi, 1)), lo < -15 and hi > 15), ("elbow keeps its place, moves at most (m)", span("el_fwd_", "el_out_", "el_up_"), span("el_fwd_", "el_out_", "el_up_") < .006),
+                ("wrist keeps its place, moves at most (m)", span("wr_fwd_", "wr_up_"), span("wr_fwd_", "wr_up_") < .006), ("forearm on the thigh, deepest (m)", lie, lie > -.012), ("forearm on the thigh, both halves near it, farthest (m)", max(mx("lie_elbow"), mx("lie_knee")), max(mx("lie_elbow"), mx("lie_knee")) < cloth),
+                ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
 def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR", reach=.008, kind=None):
     """(name, value, good) for the whole clip; start, end = frames of the two poses; jump = biggest change of a skin point's step from one frame
     to the next (m), up / down = seconds of lift and lowering; reach = how much the distance elbow - grip may change (a palm that turns on the way changes it by about 1 cm); sides = the hands that carry a weight and move from start to end"""
+    if kind == "wrist": return wrist_checks(rows, start, end, jump, up, down, bar=bar, sides=sides)
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]
     span = lambda k: max(mx(k + x) - mn(k + x) for x in s); at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; w = "bar" if bar else "dumbbell"
     lo, hi = max(mn("bend_" + x) for x in s), min(mx("bend_" + x) for x in s); top = [max(r["hand_up_" + x] for r in rows) for x in s]; out = [mn("el_out_" + x) for x in s] + [mx("el_out_" + x) for x in s]

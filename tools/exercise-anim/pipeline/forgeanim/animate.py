@@ -459,7 +459,7 @@ class Clip:
                 self.place_lever(pose["lever"]["deg"])
         for s, h in pose.get("hands", {}).items():
             if h.get("lever"):
-                self.pose_arm_lever(s, h, T, arc.side(pose["lever"], s)["pole"])
+                v = arc.side(pose["lever"], s); self.pose_arm_lever(s, {**h, "cock": v["cock"]} if "cock" in v else h, T, v["pole"])   # a wrist curl: the hand turns with the pose
                 continue
             if "_fk" in h:
                 self.pose_arm_fk(s, h, T)

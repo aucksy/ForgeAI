@@ -56,6 +56,8 @@ def swing(a, b, u):
     o = {"at": [mix(a["at"][0], b["at"][0]), p[1] - k * math.sin(w), p[2] - k * math.cos(w)], "pivot": p, "pole": [mix(x, y) for x, y in zip(a["pole"], b["pole"])]}
     if "palm" in a:
         o["palm"] = mix(a["palm"], b["palm"])
+    if "cock" in a:   # wrist curls (27 Dec 2026): "pivot" is the WRIST, the hand turns round it; degrees it is bent back (+) or toward the palm (-)
+        o["cock"] = mix(a["cock"], b["cock"])
     if "roll" in a:   # a bent bar rolled in the hands, see lie()
         o["roll"] = mix(a["roll"], b["roll"])
     if "rope" in a:   # a rope (pushdown): the ends go apart late in the way; the elbow (pivot x too) keeps its place although the hands leave their plane
