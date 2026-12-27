@@ -56,6 +56,7 @@ Trainers do not see this kg on a screen today. The phone sends it, so part C rep
 - A (my pick): the switch also hides the Balance check, and the text under the switch says so. A member who turned the tips off gets no more advice about muscles. Members who have the switch off today stop seeing this card.
 - B: the switch stays only for the Workout tab. Nothing disappears, but the advice on Charts goes on.
 - Without your answer we build all the rest. Only task 2.3 waits for it.
+- Answer: A, the owner's own yes: "And then I'm okay with the third one, whatever that is." (27 Dec 2026, 08:53:06, chat d9120985-f3e5-4682-b7d8-0f0617e270ad; the third one = question 31, this switch, with A as the pick.) He is told again in the list of changed functions.
 
 ## What changes
 

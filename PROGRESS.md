@@ -28,6 +28,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
   showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
   `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
+  Function change to tell the owner: with the switch "Muscle tips" off, Charts does not show "Balance check"; a new
+  sentence under the switch says so (task 2.3, 26 Dec).
 - R-1143 part C (Android and iPhone): the kg that gym mates see, and the kg a week that the phone sends for the trainer, count
   with the same rule as the leaderboard (R-1157), so it ships with R-1157 or after it, never before. The phone run
   (uat-rel-r862-mate.yaml) is not done yet. What's new: "The kg lifted that your gym mates see now counts both dumbbells, as

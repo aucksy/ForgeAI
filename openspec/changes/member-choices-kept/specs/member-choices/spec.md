@@ -25,7 +25,7 @@ All choices are on the phone, so signed out, offline and no gym are the same.
 
 #### Scenario: Bring back
 - **WHEN** the member taps "Bring back" in Settings
-- **THEN** both places can show the muscle again, with no restart, also when the switch "Muscle tips" is off
+- **THEN** both places can show the muscle again, with no restart; "Bring back" also works when the switch "Muscle tips" is off, and then both places show the muscle again after the switch is on
 
 #### Scenario: Not now from before the update
 - **WHEN** a member tapped "Not now" on Charts with the old app
@@ -33,7 +33,7 @@ All choices are on the phone, so signed out, offline and no gym are the same.
 
 #### Scenario: the Muscle tips switch is off
 - **WHEN** the member turned "Muscle tips" off
-- **THEN** no tip shows on the Workout tab, and the Balance check on Charts stays as it was before this change (task 2.3 waits for the owner's answer)
+- **THEN** no tip shows on the Workout tab, and Charts does not show the Balance check; an older 8-week swap that still runs is shown until its end
 
 #### Scenario: still works: Settings brings back a second Not now
 - **WHEN** a member taps "Not now" on a tip for the second time
