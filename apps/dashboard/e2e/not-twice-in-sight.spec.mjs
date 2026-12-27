@@ -82,6 +82,7 @@ async function threeMembers(page) {
   putMember(server, 'mem-ravi', 'Ravi Kumar', '+919829011002', '2026-10-20', 0);
   putMember(server, 'mem-dev', 'Dev Mehta', '+919829011003', '2026-10-20', 0);
   server.appMembers = [inTheApp('app-1', 'Asha Verma', '+919829011001'), inTheApp('app-3', 'Dev Mehta', '+919829011003', '2026-10-08T10:00:00Z')];
+  server.reminderServer = true;
   server.autoReminders = { settings: RULES, updatedAt: NOW.toISOString(), updatedByName: 'Owner' };
   return server;
 }
@@ -104,8 +105,10 @@ for (const look of LOOKS) {
     // Her page: the tag by the server's own match, and the line in the box. Another message: no line.
     await go(page, '/members/mem-asha');
     await see(main(page).getByText('Using the app', { exact: true }), { timeout: 15_000 });
+    await see(main(page).getByTestId('share-app-link'));
     await main(page).getByRole('button', { name: 'WhatsApp', exact: true }).click();
     const hers = sheet(page, 'WhatsApp Asha Verma');
+    await expect(hers.getByTestId('app-sends-too')).toHaveText(APP_TOO);
     await see(hers.getByText(APP_TOO, { exact: true }));
     await shot(page, look, '2-whatsapp-app-too', hers.getByRole('link', { name: 'Send on WhatsApp' }));
     await hers.getByRole('button', { name: /^Welcome/ }).click();
@@ -198,7 +201,10 @@ for (const look of LOOKS) {
     let limit = false;
     const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
     await page.route('**/api/assist', (route) => route.fulfill(limit ? json(429, { reason: 'limit' }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 })));
-    await fresh(page, look, '/assistant');
+    // Today first: an address opened before the first answer about the credits goes back to Today.
+    await fresh(page, look, '/');
+    await go(page, '/assistant');
+    await see(main(page).getByRole('heading', { level: 1, name: 'AI Assistant' }), { timeout: 15_000 });
     const ask = () => main(page).getByLabel('Ask or give a task', { exact: true });
     await see(ask(), { timeout: 15_000 });
     await ask().fill('How do I add a branch?');
@@ -229,7 +235,7 @@ for (const look of LOOKS) {
   test(`R-1392 ${look.size}: a request cannot be answered without internet, and "Saved." is true with nobody in the app`, async ({ page, context }) => {
     const server = await gym(page);
     putMember(server, 'mem-asha', 'Asha Verma', '+919829011001', '2026-10-31');
-    let wod = { day: TODAY, name: 'Leg day', dayType: 'legs', exercises: [{ exerciseId: 'barbell_back_squat', sets: 3, reps: '8-10', restSec: 120 }], note: null, byName: null, updatedAt: NOW.getTime() };
+    let wod = { day: TODAY, name: 'Leg day', dayType: 'legs', exercises: [{ name: 'Squat', catalogKey: null, logType: 'weight_reps', sets: 3, repMin: 8, repMax: 10, primary: ['Quads'], restSec: null, note: null }], note: null, byName: null, updatedAt: NOW.getTime() };
     const plan = server.rows('plan')[0];
     const pause = {
       id: 'req-1', kind: 'pause', from: '2026-10-19', to: '2026-10-25', planId: plan.id, planName: 'Gold', status: 'pending', createdAt: NOW.getTime() - 3_600_000,

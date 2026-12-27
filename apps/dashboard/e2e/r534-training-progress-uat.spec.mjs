@@ -136,7 +136,7 @@ test('Training progress: "Well done" and "How\'s it going?" go in the app, never
   await go(page, '/trainer');
   const ashaHi = card(page, 'Asha Verma');
   await expect(ashaHi.getByRole('button', { name: 'Bhejo: Well done' })).toBeVisible({ timeout: 15_000 });
-  await expect(ashaHi.getByText('Unke MettleUp app mein jayega, phone par notification ke saath.')).toBeVisible();
+  await expect(ashaHi.getByText('Unke MettleUp app mein jayega, aur notification on hai to phone par bhi dikhega.')).toBeVisible();
   await shot(page, 'r534-05-hinglish');
   await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
   await page.reload();

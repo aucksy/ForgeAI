@@ -406,6 +406,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           full
           variant="ghost"
           needsInternet
+          data-testid="share-app-link"
           onClick={() =>
             window.open(
               whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone),

@@ -142,7 +142,8 @@ test('J3 collect the rest of a due; more than the due is refused', async ({ page
   // Money received tomorrow is refused.
   await s.getByLabel('Received on').fill('2026-10-18');
   await s.getByRole('button', { name: 'Save payment' }).tap();
-  await expect(s.getByRole('alert')).toHaveText('The payment date can’t be in the future.');
+  await see(s.getByText('The payment date can’t be in the future.', { exact: true })); // R-1392: at the box
+  await expect(s.getByLabel('Received on')).toHaveAttribute('aria-invalid', 'true');
   await s.getByLabel('Received on').fill('2026-10-17');
   await s.getByRole('button', { name: 'Save payment' }).tap();
   await expect(page.getByText('Payment saved. Receipt 2026-27/0003.')).toBeVisible();
