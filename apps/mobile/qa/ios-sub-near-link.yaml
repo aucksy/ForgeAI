@@ -12,7 +12,7 @@ appId: com.mettleup.app
     when:
       true: ${HERE == 'yes'}
     commands:
-      - runFlow: ../../apps/mobile/qa/sub-near-measure.yaml
+      - runFlow: sub-near-measure.yaml
       - runFlow:
           when:
             notVisible: "^Test build: .*, near$"
@@ -23,7 +23,7 @@ appId: com.mettleup.app
                 file: ios-sub-near-open.yaml
                 env:
                   LINK: "${LINK}"
-            - runFlow: ../../apps/mobile/qa/sub-near-measure.yaml
+            - runFlow: sub-near-measure.yaml
       # in-view: the only line of a page that does not scroll
       - assertVisible: "^Test build: .*, near$"
       # in-view: the arrow in the fixed head of the test page

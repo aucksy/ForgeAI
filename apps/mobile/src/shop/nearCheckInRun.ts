@@ -148,11 +148,11 @@ type Kept = readonly [key: NearKey, value: unknown];
  */
 function keep(...values: readonly Kept[]): Promise<void> {
   const mark = eraseMark();
-  const write = async (): Promise<void> => {
-    for (const [key, value] of values) await setMeta(key, value == null ? '' : JSON.stringify(value));
-  };
   return enqueueWrite(async () => {
-    if (mark === eraseMark()) await (values.length > 1 ? inOneStep(write) : write());
+    if (mark !== eraseMark()) return;
+    await inOneStep(async () => {
+      for (const [key, value] of values) await setMeta(key, value == null ? '' : JSON.stringify(value));
+    });
   }).catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not keep', values.map(([key]) => key).join(), e));
 }
 

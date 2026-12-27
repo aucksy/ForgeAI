@@ -4,7 +4,7 @@
 appId: com.mettleup.app
 ---
 # below: the button is the last row of the workout list
-- runFlow: ../../apps/mobile/qa/sub-finish.yaml
+- runFlow: sub-finish.yaml
 # in-view: the step above brought it on screen
 - tapOn:
     text: "Finish workout"

@@ -12,19 +12,19 @@ appId: com.mettleup.app
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
-- runFlow: ../../apps/mobile/qa/ios-sub-open-prompt-quiet.yaml
+- runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
-    file: ../../apps/mobile/qa/ios-sub-open-prompt.yaml
+    file: ios-sub-open-prompt.yaml
     env:
       WAIT: "^Skip$|Get stronger every week"
 # ios-sub-welcome-quiet.yaml answers iOS's question for this second kind of link.
 - openLink: "forgeai://j/${CODE}"
 # R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
 # WhatsApp proof, which the made-up answer above stands in for.
-- runFlow: ../../apps/mobile/qa/ios-sub-welcome-quiet.yaml
+- runFlow: ios-sub-welcome-quiet.yaml
 - assertNotVisible: "(?i).*join now, verify later.*"
 - runFlow:
-    file: ../../apps/mobile/qa/ios-sub-join-quiet-form.yaml
+    file: ios-sub-join-quiet-form.yaml
     env:
       FIRST: "Asha"
       LAST: "QA"
@@ -44,9 +44,10 @@ appId: com.mettleup.app
       id: "workout-verified-note"
     timeout: 30000
 - runFlow:
-    file: ../../apps/mobile/qa/sub-see.yaml
+    file: sub-see.yaml
     env:
       FIND: "^Your ${TGYM} membership is verified\\.$"
+# in-view: the link stands on the first notice of the tab, right under the sentence of the step before
 - tapOn:
     id: "workout-verified-see"
 # in-view: the Gym tab's own sub-tab, where "See your membership" lands

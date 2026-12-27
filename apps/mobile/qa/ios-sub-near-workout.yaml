@@ -3,7 +3,7 @@
 # picture name of our location sheet, or "no". Call it with the tab bar on screen. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
-- runFlow: ../../apps/mobile/qa/sub-workout-fresh.yaml
+- runFlow: sub-workout-fresh.yaml
 # in-view: the step above ends with this button in the middle
 - tapOn: "Start empty workout"
 # in-view: the phone's own question about notifications, in front of everything
@@ -68,7 +68,7 @@ appId: com.mettleup.app
           timeout: 10000
 - runFlow: ios-sub-near-add.yaml
 - runFlow:
-    file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+    file: ios-sub-r858-set.yaml
     env:
       EX: "Chest Dip"
       N: "1"

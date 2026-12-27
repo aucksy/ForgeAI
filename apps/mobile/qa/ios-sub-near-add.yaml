@@ -26,7 +26,7 @@ appId: com.mettleup.app
           commands:
             - tapOn: "^Unselect (?!Chest Dip$).+$"
 - runFlow:
-    file: ../../apps/mobile/qa/sub-find.yaml
+    file: sub-find.yaml
     env:
       FIND: "^Add 1$"
 - tapOn: "^Add 1$"

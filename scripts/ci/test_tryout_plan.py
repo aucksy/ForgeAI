@@ -406,7 +406,7 @@ class IosTrialRules(unittest.TestCase):
 
     def test_the_picture_trial_never_starts_by_a_round(self):
         # R-1208: it only takes pictures, so a changed flow leaves it out, also when nothing else changed.
-        out = _plan(changed=[".maestro/ios/ios-r1208-near.yaml"], trial_of={"ios-r1208-near.yaml": "ios-r1208-near"}.get)
+        out = _plan(changed=["apps/mobile/qa/ios-r1208-near.yaml"], trial_of={"ios-r1208-near.yaml": "ios-r1208-near"}.get)
         self.assertEqual((out["ios_trials"], out["ios_flows"]), ([], []))
         self.assertIn("start it by its name", out["refused"][0]["why"])
 

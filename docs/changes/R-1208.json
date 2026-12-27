@@ -121,7 +121,7 @@
   "apps/mobile/test/shop/nearForReminder.test.ts",
   "apps/mobile/test/shop/r1144WelcomeOnce.test.ts",
   "apps/mobile/qa/u1208d-near.yaml",
-  ".maestro/ios/ios-r1208-near.yaml",
+  "apps/mobile/qa/ios-r1208-near.yaml",
   "PROGRESS.md"
  ],
  "screens": [

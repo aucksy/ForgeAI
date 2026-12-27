@@ -2676,7 +2676,7 @@ jobs:
           . "$RUNNER_TEMP/save_tree.sh"
           bad=0
           near() {  # $1 = the flow, $2 = the stage, $3 = 1: keep the app
-            KEEP_APP="$3" maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" -e STAGE="$2" "$GITHUB_WORKSPACE/.maestro/ios/$1.yaml" \
+            KEEP_APP="$3" maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" -e STAGE="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/$1.yaml" \
               --test-output-dir "$OUT/maestro-r1208-$2" --debug-output "$OUT/maestro-r1208-$2" > "$OUT/maestro-r1208-$2.log" 2>&1
             local rc=$?
             if [ $rc -eq 0 ]; then echo "ok      $1 ($2)"; return 0; fi
