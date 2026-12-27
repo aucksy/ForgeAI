@@ -2017,3 +2017,9 @@ test('R-1254: HQ says what is done, what is kept and what is not finished', () =
   const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
   assert.match(page, /'Finish the delete'[\s\S]{0,120}\/api\/delete-requests\/web-rows/);
 });
+
+// R-1376 (audit D-49): the tests above that need the built-in database are skipped on a computer without it. In the cloud
+// that would be a green run that tested nothing, so there it is a fault.
+test('the cloud has the built-in database, so no test of this file is skipped there', { skip: !process.env.CI && 'only in the cloud' }, () => {
+  assert.ok(sqlite, 'no node:sqlite: the tests of this file that use it were skipped');
+});

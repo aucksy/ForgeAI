@@ -588,6 +588,21 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_store_truth.py'
           if [ -f scripts/ci/store_truth.py ]; then python3 scripts/ci/store_truth.py --check-claims; fi
 
+      # R-1376 (audit D-49): these tests stood in the code and no run ever started them. test_every_test_runs.py fails by
+      # name for the next one. Seconds.
+      - name: Every test file is started (R-1376)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ .github/workflows/ apps/mobile/qa/ docs/qa/test-faults.jsonl"
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_every_test_runs.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_database_job.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_must_pass.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_not_working.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_release_items.py'
+          python3 scripts/test_feedback_inbox.py
+          python3 scripts/test_shipped_by_card.py
+
       - name: Set up Node
         id: node
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
