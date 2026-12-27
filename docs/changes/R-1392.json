@@ -89,12 +89,26 @@
       "evidence": "test/crm/appSends.test.ts; test/crm/helpDraft.test.ts; test/crm/swKeeps.test.ts; e2e/not-twice-in-sight.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "cf5a66033; small run 52171642267 green: 12 of 12 browser tests of the new file, 4,844 of 4,844 unit tests"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/not-twice-in-sight/review.md; the pictures on both sizes read with impeccable and ui-ux-pro-max (verify.md)",
+      "feel_findings": [
+        {
+          "screen": "Today: messages to send",
+          "what": "The new line is long and stands beside the button on a phone, in 4 short lines",
+          "status": "not_a_problem",
+          "why": "It is small grey text under the count it speaks about; the button keeps its place and size"
+        },
+        {
+          "screen": "AI Assistant: ask box",
+          "what": "The words of the day's limit stood in the empty box and were cut on a phone",
+          "status": "fixed",
+          "fix": "A whole line above the box says it"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
