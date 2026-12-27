@@ -10,6 +10,7 @@
 
 import { isDemoLocked } from '../../lib/demoLock';
 import type { Paise } from '../logic/money';
+import type { ShopPaid } from './shopPaid';
 
 export type ProviderId = 'razorpay' | 'cashfree' | 'payu' | 'phonepe';
 
@@ -184,11 +185,14 @@ export interface NewRequest {
   phone?: string | null;
   /** false = a UPI-only request (shown in the member's app), no company link. */
   online?: boolean;
+  /** R-1381, a shop order: what the whole order costs (`amountP` can be the rest only). */
+  totalP?: Paise;
 }
 
-export async function makeRequest(key: string, req: NewRequest): Promise<{ request: PayRequest; linkError: string | null }> {
-  const r = await payCall<{ request: PayRequest; linkError?: string }>('request', { key, ...req, phone: tenDigits(req.phone) });
-  return { request: r.request, linkError: r.linkError ?? null };
+/** `shopPaid` (R-1381): this shop order has online money that the desk did not know, so no link was made. */
+export async function makeRequest(key: string, req: NewRequest): Promise<{ request: PayRequest; linkError: string | null; shopPaid: ShopPaid[] | null }> {
+  const r = await payCall<{ request: PayRequest; linkError?: string; shopPaid?: ShopPaid[] }>('request', { key, ...req, phone: tenDigits(req.phone) });
+  return { request: r.request, linkError: r.linkError ?? null, shopPaid: r.shopPaid ?? null };
 }
 
 export async function checkRequest(key: string, id: string): Promise<PayRequest> {
@@ -232,13 +236,28 @@ export async function settleForDesk(
   return r.paidOnline ?? null;
 }
 
+/**
+ * R-1381: close the open online payments of a shop order (before the desk takes its money, or cancels it). -> every real
+ * online payment of this order that the gym still holds; null from an older server. `paidOnline`: one found right now.
+ */
+export async function settleShopOrder(key: string, orderId: string): Promise<{ paidOnline: PayRequest | null; shopPaid: ShopPaid[] | null }> {
+  const r = await payCall<{ paidOnline?: PayRequest | null; shopPaid?: ShopPaid[] }>('settle', { key, kind: 'shop', ref: orderId });
+  return { paidOnline: r.paidOnline ?? null, shopPaid: r.shopPaid ?? null };
+}
+
+/** R-1381: the owner sent the online money of a shop order back. It only marks the payment; the refund is made at the company. */
+export async function markGivenBack(key: string, id: string): Promise<void> {
+  await payCall('given-back', { key, id });
+}
+
 /** Cancel a payment: the server asks the company first (a payment already made is kept) and cancels it there too. */
 export async function cancelRequest(key: string, id: string): Promise<PayRequest> {
   return (await payCall<{ request: PayRequest }>('cancel', { key, id })).request;
 }
 
-export async function paidOnline(key: string): Promise<{ paid: PayRequest[]; shopPaid: { orderId: string; paidP: Paise }[] }> {
-  return payCall('paid', { key });
+/** `asked` (R-1381, pay/shopPaid.ts askedOrders): the shop orders on this desk's list, so their payments come at any age. */
+export async function paidOnline(key: string, asked: { orders: string[]; cancelled: string[] } = { orders: [], cancelled: [] }): Promise<{ paid: PayRequest[]; shopPaid?: ShopPaid[] }> {
+  return payCall('paid', { key, ...asked });
 }
 
 export async function claimReceipt(key: string, id: string): Promise<{ token: string | null; request: PayRequest }> {

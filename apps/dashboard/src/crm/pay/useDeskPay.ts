@@ -12,13 +12,18 @@ import { isRealMoney } from '../logic/joinPay';
 import { browserStore } from '../logic/sendQueue';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
-import { PayRefused, deskPay, settleForDesk, type DeskPay, type PayProvider, type PayRequest } from './payApi';
+import { PayRefused, deskPay, settleForDesk, settleShopOrder, type DeskPay, type PayProvider, type PayRequest } from './payApi';
+import { addShopPaid, readShopPaid, shopPaidOf, type ShopPaid } from './shopPaid';
 
 const FRESH_MS = 60_000;
 
 let cached: { key: string; at: number; value: DeskPay } | null = null;
 /** The reading that runs now, with the gym key it is for. */
 let inFlight: { key: string; answer: Promise<DeskPay> } | null = null;
+/** R-1381: the UPI ID that the server took from the owner's panel. A new one is told at once, not after the minute of FRESH_MS. */
+let toldUpi: { key: string; upiId: string | null } | null = null;
+/** The last try to tell one. No answer: the same one is tried again after FRESH_MS, not on each page. */
+let triedUpi: { key: string; upiId: string | null; at: number } | null = null;
 /** The gym key asked for last: after a change of branch, a late answer for the old one is not kept. */
 let wantedKey: string | null = null;
 const listeners = new Set<(key: string, v: DeskPay) => void>();
@@ -32,12 +37,18 @@ export function setDeskPay(key: string, value: DeskPay): void {
 /** Read the state. One reading at a time for each gym; the answer for a gym that is no longer open is not kept. */
 export async function load(key: string, gym: { upiId: string | null; name: string; owner: boolean }, force: boolean): Promise<DeskPay> {
   wantedKey = key;
-  if (!force && cached && cached.key === key && Date.now() - cached.at < FRESH_MS) return cached.value;
-  if (inFlight?.key === key) return inFlight.answer;
+  const justTried = triedUpi?.key === key && triedUpi.upiId === gym.upiId && Date.now() - triedUpi.at < FRESH_MS;
+  const other = (x: { key: string; upiId: string | null } | null) => x?.key === key && x.upiId !== gym.upiId;
+  const newUpi = gym.owner && !justTried && (other(toldUpi) || other(triedUpi));
+  if (!force && !newUpi && cached && cached.key === key && Date.now() - cached.at < FRESH_MS) return cached.value;
+  if (inFlight?.key === key && !newUpi) return inFlight.answer;
+  if (gym.owner) triedUpi = { key, upiId: gym.upiId, at: Date.now() };
   const mine = { key, answer: deskPay(key, gym) };
   inFlight = mine;
   try {
     const value = await mine.answer;
+    // Only an answer that says "on" means that the server has it. Two at once: the newest one is the one that counts.
+    if (gym.owner && value.on && triedUpi?.key === key && triedUpi.upiId === gym.upiId) toldUpi = { key, upiId: gym.upiId };
     if (wantedKey === key) setDeskPay(key, value);
     return value;
   } finally {
@@ -153,6 +164,35 @@ export function useBeforeDeskMoney(): (
       beforeDeskMoney({ key, gymId, state }, kind, ref, amounts),
     [key, state, gymId],
   );
+}
+
+/**
+ * R-1381: before the desk hands over or cancels a shop order: its open online payments are closed, and the online payments
+ * that this desk did not know yet come back (`fresh`) and are kept for the Shop page. `failed`: online payments are on, but
+ * the server gave no answer, so a link can still be open. It never throws.
+ */
+export async function closeShopLinks(desk: { key: string | null; state: DeskPay | null }, orderId: string): Promise<{ fresh: ShopPaid[]; failed: boolean }> {
+  const { key, state } = desk;
+  if (!key || state?.on !== true) return { fresh: [], failed: false };
+  try {
+    const r = await settleShopOrder(key, orderId);
+    const now = shopPaidOf(orderId, r.paidOnline);
+    const all = r.shopPaid ?? (now ? [now] : []);
+    const known = new Set(readShopPaid(key).map((x) => x.id));
+    addShopPaid(key, all);
+    return { fresh: all.filter((x) => !known.has(x.id)), failed: false };
+  } catch (e) {
+    console.warn('[pay] the open online payments of a shop order were not closed', e instanceof Error ? e.message : e);
+    // Payments are off on the server, or this is a demo gym: there is no link to close.
+    const off = e instanceof PayRefused && ['NOT_READY', 'DEMO', 'NO_MASTER_KEY'].includes(e.code);
+    return { fresh: [], failed: !off };
+  }
+}
+
+/** [closeShopLinks] for the gym on screen. */
+export function useCloseShopLinks(): (orderId: string) => Promise<{ fresh: ShopPaid[]; failed: boolean }> {
+  const { state, key } = useDeskPay();
+  return useCallback((orderId: string) => closeShopLinks({ key, state }, orderId), [key, state]);
 }
 
 /** R-1199: a new request was made for this plan: an old note must not close it. */

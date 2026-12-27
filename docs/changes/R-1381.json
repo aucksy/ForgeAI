@@ -1,0 +1,78 @@
+{
+  "id": "R-1381",
+  "title": "Online money is told right",
+  "lane": "full",
+  "family": "Money states that the first plan of online payments did not list (F600)",
+  "findings": [],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/online-money-told.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/pay/PaidOnline.tsx",
+    "apps/dashboard/src/crm/pay/paidOnlineJob.tsx",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/pay/payWords.ts",
+    "apps/dashboard/src/crm/pay/shopPaid.ts",
+    "apps/dashboard/src/crm/pay/useDeskPay.ts",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/forms/VoidPaymentSheet.tsx",
+    "apps/dashboard/test/crm/onlineMoneyTold.test.ts",
+    "deploy/panel/joinPay.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/payToldRight.test.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1381.json"
+  ],
+  "screens": [
+    "Shop: orders",
+    "Shop: Cancel order",
+    "Cancel this receipt?"
+  ],
+  "neighbour_screens": [
+    "Collect payment",
+    "Today: Paid online, receipt not made",
+    "Today: Needs you"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/design.md; small lines and one button on cards that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/online-money-told-right/review.md: 12 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/payToldRight.test.mjs: 18 of 19 red on the old server text, 19 green on the new; onlineMoneyTold.test.ts; online-money-told.spec.mjs"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

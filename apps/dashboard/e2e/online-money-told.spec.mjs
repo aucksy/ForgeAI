@@ -1,0 +1,190 @@
+// R-1381 (openspec online-money-told-right): a Shop order that is paid online says so, and money that must go back is
+// said and marked. Every tap is on the real screen, against the fake gym server and a pretend payment server.
+// Pictures go to e2e/.results/uat/r1381-*.png (CI keeps them as "dashboard-uat-pictures").
+import { mkdirSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import { DESK, SIGN_IN_CODE, addDeskPerson, addMember, addPlan, expectFitsPhone, openApp, secondPhone, see, sell, sheet, signIn, startOnlineGym, tile } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+const NOW = new Date('2026-12-23T10:00:00+05:30');
+const SETUP = { width: 390, height: 844 };
+const SIZES = [
+  { name: 'phone', box: { width: 360, height: 800 }, theme: 'dark' },
+  { name: 'computer', box: { width: 1280, height: 900 }, theme: 'light' },
+];
+const main = (page) => page.getByRole('main');
+const go = (page, path) => page.evaluate((p) => void (window.location.hash = p), path);
+const tab = (page, name) => main(page).getByRole('group', { name: 'Show orders' }).getByRole('button', { name });
+/** The card of one order: the smallest box that holds its title and its total. */
+const card = (page, no) => main(page).locator('div').filter({ has: page.getByText(`Order ${no}`, { exact: true }) }).filter({ hasText: 'Total' }).last();
+
+async function shot(page, name, fullPage = true) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({ path: `${DIR}/r1381-${name}.png`, fullPage, animations: 'disabled' });
+}
+
+/** The payment server: `shopPaid` is what it knows; `justPaid` = the member paid this order a moment ago. */
+async function payServer(page, pay) {
+  await page.route('**/api/pay/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/pay/', '');
+    const body = route.request().postDataJSON() ?? {};
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    pay.sent.push({ path, body });
+    if (path === 'desk') {
+      const connection = { provider: 'razorpay', mode: 'live', testMode: false, via: 'keys', hint: '3456', on: true, offReason: '', connectedAt: NOW.toISOString() };
+      return json({ on: true, connectOn: true, testMode: false, canManage: true, providers: [{ id: 'razorpay', name: 'Razorpay', fields: [], oauth: false, connection }] });
+    }
+    if (path === 'paid') return json({ paid: [], shopPaid: pay.shopPaid });
+    if (path === 'settle') {
+      if (pay.settleDown) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'OFFLINE' }) });
+      if (pay.justPaid?.orderId === body.ref) {
+        pay.shopPaid.push(pay.justPaid);
+        pay.justPaid = null;
+      }
+      return json({ paidOnline: null, closed: 0, shopPaid: pay.shopPaid.filter((x) => x.orderId === body.ref && !x.settled) });
+    }
+    if (path === 'given-back') {
+      for (const x of pay.shopPaid) if (x.id === body.id) x.settled = true;
+      return json({ request: { id: body.id, recorded: true } });
+    }
+    return json({ on: false, why: 'NOT_READY' });
+  });
+}
+
+for (const size of SIZES) {
+  test(`R-1381 ${size.name}: "Paid online" on an order, cancel a paid order, and give the money back`, async ({ page, browser }) => {
+    test.setTimeout(240_000);
+    const at = NOW.toISOString();
+    const lines = [{ productId: 'shaker', optionId: null, name: 'Shaker bottle', qty: 2, unitPriceP: 45_000 }];
+    const order = (no, member, status, by = null) => ({ order_id: `order-${no}`, order_no: no, member_name: member, lines, total_p: 90_000, status, cancelled_by: by, created_at: at, updated_at: at });
+    const orders = [order(10, 'Kabir Rao', 'ready'), order(7, 'Meena Joshi', 'ordered'), order(8, 'Dev Patel', 'cancelled', 'member'), order(9, 'Asha Verma', 'ordered')];
+    const pay = {
+      sent: [],
+      justPaid: null,
+      settleDown: false,
+      shopPaid: [
+        { orderId: 'order-7', paidP: 90_000, id: 'pr-7', by: 'Razorpay', settled: false },
+        { orderId: 'order-8', paidP: 90_000, id: 'pr-8', by: 'Razorpay', settled: false },
+        { orderId: 'order-10', paidP: 90_000, id: 'pr-10', by: 'Razorpay', settled: false },
+        { orderId: 'order-10', paidP: 90_000, id: 'pr-10b', by: 'Razorpay', settled: false },
+      ],
+    };
+    await page.addInitScript((t) => localStorage.setItem('forgeai.theme.v1', t), size.theme);
+    await page.setViewportSize(SETUP);
+    await payServer(page, pay);
+    const server = await openApp(page, { time: NOW });
+    await startOnlineGym(page);
+    await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+    await addMember(page, { name: 'Meena Joshi', phone: '98290 11001' });
+    await sell(page, { received: '500' });
+    await expect.poll(() => server.rows('payment').length, { timeout: 20_000 }).toBe(1);
+    await addDeskPerson(page);
+    const base = server.answer;
+    server.answer = (fn, args) => {
+      if (fn === 'owner_orders') return orders.map((o) => ({ ...o }));
+      if (fn !== 'owner_set_order_status') return base.call(server, fn, args);
+      const o = orders.find((x) => x.order_id === args.p_order);
+      o.status = args.p_status;
+      return { ...o };
+    };
+    await page.setViewportSize(size.box);
+
+    // The desk sees which order is paid; that card asks for no money.
+    await go(page, '/shop');
+    await see(page.getByTestId('shop-give-back-open'), { timeout: 20_000 });
+    await go(page, '/');
+    await expect(page.getByTestId('needs-you-shop-money')).toHaveText('2 shop orders have online money to give back');
+    await page.getByTestId('needs-you-shop-money').scrollIntoViewIfNeeded();
+    await shot(page, `${size.name}-0-today`, false);
+    await page.getByTestId('needs-you-shop-money').click();
+    await see(card(page, 7).getByText('Paid online', { exact: true }), { timeout: 20_000 });
+    await expect(card(page, 7).getByText('Pay online', { exact: true })).toHaveCount(0);
+    await expect(card(page, 9).getByText('Paid online', { exact: true })).toHaveCount(0);
+    await see(card(page, 9).getByRole('button', { name: 'Make a payment link' }));
+    await expect(main(page)).toContainText('2 orders have online money that must go back.');
+    await expectFitsPhone(page, 'on Shop with a paid order');
+    await shot(page, `${size.name}-1-paid-online`);
+
+    // Cancel a paid order: the page says that the money does not go back by itself.
+    await card(page, 7).getByRole('button', { name: 'Cancel order, order 7' }).click();
+    let ask = sheet(page, 'Cancel order 7?');
+    await see(ask.getByTestId('shop-cancel-paid'));
+    await expect(ask).toContainText('Meena Joshi paid ₹900 online for this order. To cancel it does not send the money back. The owner must send it back.');
+    await shot(page, `${size.name}-2-cancel-a-paid-order`, false);
+    await ask.getByRole('button', { name: 'Keep it' }).click();
+    await expect(ask).toBeHidden();
+
+    // Handed over: no "₹900 taken".
+    await card(page, 7).getByRole('button', { name: 'Collected (paid), order 7' }).click();
+    await see(page.getByText('Order 7 collected. It was paid online.'));
+    expect(orders.find((o) => o.order_no === 7).status).toBe('collected');
+
+    // The server gives no answer: a link can still be open, so nothing is cancelled and the page says it.
+    const nine = orders.find((o) => o.order_no === 9);
+    pay.settleDown = true;
+    await card(page, 9).getByRole('button', { name: 'Cancel order, order 9' }).click();
+    ask = sheet(page, 'Cancel order 9?');
+    await expect(ask.getByTestId('shop-cancel-paid')).toHaveCount(0);
+    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await expect(ask).toContainText('The payment link of this order could not be closed, so the order is not cancelled. Check the internet and try again.');
+    expect(nine.status).toBe('ordered');
+    await shot(page, `${size.name}-6-not-cancelled`, false);
+
+    // The member paid some minutes ago and this desk does not know it yet: the first tap says it, the second one cancels.
+    pay.settleDown = false;
+    pay.justPaid = { orderId: 'order-9', paidP: 90_000, id: 'pr-9', by: 'Razorpay', settled: false };
+    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await expect(ask.getByTestId('shop-cancel-paid')).toContainText('Asha Verma paid ₹900 online for this order.');
+    expect(nine.status).toBe('ordered');
+    await ask.getByRole('button', { name: 'Cancel order', exact: true }).click();
+    await expect(ask).toBeHidden();
+    expect(nine.status).toBe('cancelled');
+
+    // The two cancelled orders and the one that was paid two times say what to do; the owner marks one.
+    await expect(main(page)).toContainText('3 orders have online money that must go back.');
+    await page.getByTestId('shop-give-back-open').click();
+    await expect(card(page, 10).getByTestId('shop-give-back')).toContainText('Kabir Rao paid ₹900 too much online. This money must go back.');
+    const back = card(page, 8).getByTestId('shop-give-back');
+    await expect(back).toContainText('₹900 was paid online. This money must go back to Dev Patel.');
+    await expect(back).toContainText('Make a refund of ₹900 in your Razorpay account. Then tap the button here.');
+    await expectFitsPhone(page, 'on orders with money to give back');
+    await shot(page, `${size.name}-3-money-must-go-back`);
+
+    // Staff see it too, and are told to tell the owner.
+    const desk = await secondPhone(browser, server, NOW);
+    await payServer(desk, pay);
+    await signIn(desk, DESK.phone, SIGN_IN_CODE);
+    await desk.setViewportSize(size.box);
+    await see(tile(desk, 'Active members'), { timeout: 15_000 });
+    await go(desk, '/shop');
+    await desk.getByTestId('shop-give-back-open').click({ timeout: 20_000 });
+    await expect(card(desk, 8)).toContainText('Tell the owner. Only the owner can send it back.');
+    await expect(desk.getByTestId('shop-given-back')).toHaveCount(0);
+    await shot(desk, `${size.name}-4-staff`);
+
+    await back.getByTestId('shop-given-back').click();
+    await expect(card(page, 8)).toHaveCount(0);
+    expect(pay.sent.filter((x) => x.path === 'given-back').map((x) => x.body)).toMatchObject([{ id: 'pr-8' }]);
+    await expect(card(page, 9).getByTestId('shop-given-back')).toHaveCount(1);
+    await tab(page, /^Cancelled/).click();
+    await see(card(page, 8).getByText('₹900 was paid online and is given back.'));
+    await expect(main(page)).toContainText('2 orders have online money that must go back.');
+    // The next look sends the orders on this page, so an old payment is never forgotten.
+    expect(pay.sent.filter((x) => x.path === 'paid').some((x) => x.body.cancelled?.includes('order-8') && x.body.orders?.includes('order-9'))).toBe(true);
+
+    // "Cancel this receipt?" for a payment that came in online.
+    const receipt = server.rows('payment')[0];
+    server.version += 1;
+    server.records.set(`payment:${receipt.id}`, { k: 'payment', id: receipt.id, x: false, ver: server.version, d: { ...receipt, method: 'upi', note: 'Paid online', reference: 'Razorpay pay_TEST123' } });
+    await go(page, `/members/${receipt.memberId}`);
+    await page.reload();
+    await main(page).getByRole('button', { name: 'Cancel receipt' }).first().click({ timeout: 20_000 });
+    const voids = sheet(page, 'Cancel this receipt?');
+    await expect(voids.getByTestId('void-paid-online')).toContainText('To send it back, make a refund in your Razorpay account.');
+    await expectFitsPhone(page, 'in Cancel this receipt? for an online payment');
+    await shot(page, `${size.name}-5-cancel-an-online-receipt`, false);
+  });
+}

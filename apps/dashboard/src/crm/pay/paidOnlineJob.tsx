@@ -20,6 +20,8 @@ import { usePanelRefresh } from '../ui/usePanelRefresh';
 import { sweepPaid } from './PaidOnline';
 import { setStuckPaid } from './paidStuck';
 import { paidOnline } from './payApi';
+import { useShop } from '../shop/ShopProvider';
+import { addShopPaid, askedOrders } from './shopPaid';
 import { closeWaitingFeeAsks, payStateKnown, rereadDeskPay, useDeskPay } from './useDeskPay';
 
 /** R-1199: how often a request that must still be closed is tried again (no call when the list has nothing ready). */
@@ -62,13 +64,14 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
   const session = useAuth().session;
   const owner = useRole() === 'owner';
   const { state, key } = useDeskPay();
+  const { orders } = useShop();
   const on = state?.on === true && state.connectOn;
   const hasCompany = hasPayCompany(state);
   const running = useRef(false);
   // G5 review: a sweep asked by the sheet while another runs is not dropped; it runs right after.
   const again = useRef(false);
-  const latest = useRef({ snapshot, today, recordPayment, session, planRows, owner, freshRecords });
-  latest.current = { snapshot, today, recordPayment, session, planRows, owner, freshRecords };
+  const latest = useRef({ snapshot, today, recordPayment, session, planRows, owner, freshRecords, orders });
+  latest.current = { snapshot, today, recordPayment, session, planRows, owner, freshRecords, orders };
 
   /** True when the server gave its list (an answer came), also when a receipt could not be made then. */
   const sweep = useCallback(async (): Promise<boolean> => {
@@ -79,8 +82,9 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
       do {
         again.current = false;
         try {
-          const { paid } = await paidOnline(key);
+          const { paid, shopPaid } = await paidOnline(key, askedOrders(latest.current.orders));
           answered = true;
+          addShopPaid(key, shopPaid ?? []); // R-1381: the Shop page says "Paid online"
           const { snapshot: snap, today: day, recordPayment: save, session: who, planRows: rows } = latest.current;
           const approved = (rows ?? []).filter((x) => x.kind === 'renew' && x.status === 'approved').map((x) => ({ id: x.id, membershipId: x.membershipId }));
           const unpaid = (id: string) => {

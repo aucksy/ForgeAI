@@ -1264,7 +1264,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Clear this line': 'Yeh line hatao',
   '{name} paid {amount} online': '{name} ne {amount} online pay kiya',
   'The plan this was for is no longer there.': 'Jis plan ke liye yeh tha, woh ab nahi hai.',
-  'It is more than what is due on that plan now.': 'Yeh us plan par abhi baaki amount se zyada hai.',
+  'It is more than what is due on that plan now. They may have paid twice: check, and refund one if so.':
+    'Yeh us plan par abhi baaki amount se zyada hai. Ho sakta hai unhone do baar pay kiya ho: check karo, aur aisa ho toh ek wapas karo.',
   'Open member': 'Member kholo',
   'I saved it': 'Maine save kar diya',
   // Payment sweep (R-542): test payments, and join payments nobody approved.
