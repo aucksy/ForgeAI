@@ -1360,6 +1360,7 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            # out = elbow out from the shoulder joint, wide = hand inside the elbow at most: hands on the inner bends of a bent bar stand closer than the elbows
            "press_neutral_incline": dict(bench=30, feet=(.02, .17), side=(15, 58), fore=(12, 24), palms="level"), "press_squeeze": dict(bench=0, feet=(.04, .22), side=(15, 60), fore=(40, 40), palms="trunk", squeeze=True, above=(.07, .13)),
            "fly_decline": dict(bench=-15, feet=(-.02, .18), side=(60, 100), fore=None, palms="level", rolls=True), "ext_db_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(-.14, .08), head=.12, rolls=True),
+           "ext_ez_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(.02, .13), head=.09, out=(-.04, .06), wide=.08, rolls=True),
            "ext_ez": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09, out=(-.04, .06), wide=.08)}
 
 
