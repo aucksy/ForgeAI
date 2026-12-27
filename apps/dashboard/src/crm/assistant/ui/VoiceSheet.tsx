@@ -89,7 +89,7 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
   const footer =
     stage.kind === 'heard' ? (
       <>
-        <Button variant="ghost" onClick={() => onClose()}>
+        <Button data-testid="voice-cancel" variant="ghost" onClick={() => onClose()}>
           {t('Cancel')}
         </Button>
         <Button needsInternet disabled={!stage.text.trim()} onClick={() => onSend(stage.text.trim())}>
@@ -98,7 +98,7 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
       </>
     ) : listening ? (
       <>
-        <Button variant="ghost" onClick={() => onClose()}>
+        <Button data-testid="voice-listen-cancel" variant="ghost" onClick={() => onClose()}>
           {t('Cancel')}
         </Button>
         <Button disabled={stage.kind !== 'listening'} onClick={() => void finish()}>
@@ -106,7 +106,7 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
         </Button>
       </>
     ) : (
-      <Button variant="ghost" onClick={() => onClose()}>
+      <Button data-testid="voice-close" variant="ghost" onClick={() => onClose()}>
         {t('Close')}
       </Button>
     );

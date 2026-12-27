@@ -127,7 +127,7 @@ export function AllBranchesScreen() {
         <EmptyState
           title="Sign in with your mobile number"
           body={`Your gym has ${countOf(branches.length, 'branch', 'branches')}. This device still uses an old sign-in that opens only this branch. To see all branches together, sign in with your mobile number and PIN. Write to MettleUp, and we will help you.`}
-          action={<Button onClick={() => navigate('/feedback')}>{t('Help and feedback')}</Button>}
+          action={<Button data-testid="branches-old-key-help" onClick={() => navigate('/feedback')}>{t('Help and feedback')}</Button>}
         />
       </>
     );
