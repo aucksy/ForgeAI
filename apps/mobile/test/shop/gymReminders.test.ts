@@ -35,6 +35,15 @@ vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 // R-1132: the answers are kept for the account they were asked for (gymJob.ts); there is no database here: signed out.
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
 
+// R-1208: does this gym check this member in by location? (nearCheckInRun.ts; nearForReminder.test.ts holds the real one.)
+const near = vi.hoisted(() => ({ answer: async (): Promise<boolean> => false, asked: 0 }));
+vi.mock('@/shop/nearCheckInRun', () => ({
+  nearForReminder: () => {
+    near.asked += 1;
+    return near.answer();
+  },
+}));
+
 import { autoAnswerFromRow } from '@/shop/autoReminders';
 import { useGymShop } from '@/shop/gymStore';
 import {
@@ -50,6 +59,7 @@ import {
   syncGymReminders,
 } from '@/shop/gymReminders';
 import { membershipFromRow } from '@/shop/membership';
+import { OFFER_KEPT_KEY } from '@/shop/offer';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 /** A stand-in for expo-notifications: what is set, and how often Android was touched. */
@@ -95,6 +105,8 @@ beforeEach(() => {
   set.clear();
   writes = 0;
   api.calls = [];
+  near.answer = async () => false;
+  near.asked = 0;
   api.auto = { ok: false, missing: true };
   api.plan = { ok: true, data: membershipFromRow(planRow()) };
   setGymNotificationsForTest(fake);
@@ -206,6 +218,33 @@ describe('gym reminders on the phone', () => {
     syncGymRemindersQuietly();
     await vi.waitFor(() => expect(api.calls).toContain('member_auto_reminders'));
     await vi.waitFor(() => expect(days()).toEqual(['2026-10-24']));
+  });
+
+  it('R-1208: "almost there" says "Save a workout" for a member checked in by location; a failed read keeps the old words', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const off = { on: false };
+    api.auto = { ok: true, data: autoAnswerFromRow({ ok: true, settings: { plan_ends_soon: off, plan_ends_today: off, plan_ended: off, offer_near: { on: true } }, birthday: null, joinedOn: null, lastVisitOn: null }) };
+    await syncGymReminders();
+    // No offer is kept: the location part is not asked at all.
+    expect(near.asked).toBe(0);
+    const offer = { id: 'o1', title: 'T', workouts: 10, windowDays: 30, rewardDays: 3, minMinutes: 20, minSets: 6, joinUntil: '2026-11-30', countAppCheckins: true, open: true };
+    const me = { joinedOn: '2026-10-10', windowEndsOn: '2026-11-08', counted: 8, days: [], left: false, earned: false, given: false, givenDays: null, newEnd: null, undone: false };
+    mem.set(OFFER_KEPT_KEY, JSON.stringify({ memberId: 'm1', answer: { ok: true, gymName: "RAM'S FITNESS", canJoin: 'JOINED', offer, me }, at: Date.now() }));
+    const words = async (): Promise<string | undefined> => {
+      await refreshGymReminders();
+      return set.get('forgeai-gym-reminder-2026-10-23')?.body;
+    };
+    expect(await words()).toBe('2 more workouts for your 3 extra days. Check in and train today.');
+    // The gym set its spot: the reminder that waits gets the new words.
+    near.answer = async () => true;
+    expect(await words()).toBe('2 more workouts for your 3 extra days. Save a workout at the gym today.');
+    expect(warn).not.toHaveBeenCalled();
+    near.answer = async () => {
+      throw new Error('disk');
+    };
+    expect(await words()).toBe('2 more workouts for your 3 extra days. Check in and train today.');
+    expect(warn.mock.calls.map((c) => c[0])).toEqual(['[ForgeErr] gym reminders: is this member checked in by location']);
+    warn.mockRestore();
   });
 
   it('with no notifications module (web, tests), nothing throws', async () => {

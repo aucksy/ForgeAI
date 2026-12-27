@@ -844,3 +844,13 @@ export function startNearCheckIn(): void {
     })
     .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not watch the internet', e));
 }
+
+/**
+ * Does this gym check this member in by location? For the gym reminders, which are also set in the background, where
+ * startNearCheckIn has not run: so the kept values are read first. Rejects when the phone cannot read them.
+ */
+export async function nearForReminder(): Promise<boolean> {
+  await ready();
+  await readWho();
+  return nearIsFor(now());
+}

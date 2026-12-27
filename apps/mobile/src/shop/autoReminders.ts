@@ -194,8 +194,9 @@ export const AUTO_WORDS = {
     `${many(days, 'extra day', 'extra days')} added to your plan for your workouts. It now ends on ${tinyDateWithYear(newEnd, today)}.`,
   offerEnding: (endsOn: string, left: number, reward: number, today: string): string =>
     `Your workout offer ends on ${tinyDateWithYear(endsOn, today)}: ${many(left, 'more workout', 'more workouts')} for ${many(reward, 'extra day', 'extra days')}.`,
-  offerNear: (left: number, reward: number): string =>
-    `${many(left, 'more workout', 'more workouts')} for your ${many(reward, 'extra day', 'extra days')}. Check in and train today.`,
+  // R-1208: `bySave` = a saved workout is the gym visit, and this member has no "Check in" in the Gym tab.
+  offerNear: (left: number, reward: number, bySave = false): string =>
+    `${many(left, 'more workout', 'more workouts')} for your ${many(reward, 'extra day', 'extra days')}. ${bySave ? 'Save a workout at the gym today.' : 'Check in and train today.'}`,
   ptLow: (left: number, total: number): string => `Personal training: ${left} of ${total} left. Ask the desk to add more.`,
   missYou: (days: number, name: string): string => `We haven't seen you for ${days} days${name ? `, ${name}` : ''}. Come in when you can.`,
   // R-893: the day only, never the amount; "or on UPI" only when the gym has a UPI ID.
@@ -301,6 +302,8 @@ export interface PlanInput {
    * the phone always passes it).
    */
   readAt?: GymFactsReadAt;
+  /** R-1208: this gym checks this member in by location (nearIsFor of nearCheckIn.ts). Left out: no. */
+  near?: boolean;
 }
 
 /** R-763: the kept copies a reminder can depend on. */
@@ -473,7 +476,9 @@ export function planGymReminders(o: PlanInput): PlanOutput {
         const n = s.offer_ending.days[0] ?? 3;
         fixed.push({ kase: 'offer_ending', day: addDays(me.windowEndsOn, -n), body: AUTO_WORDS.offerEnding(me.windowEndsOn, left, reward, today) });
       }
-      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: onceFor(`near:${off.id}:${left}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerNear(left, reward) });
+      // An offer that counts the desk only does not count a visit by location, so it keeps "Check in".
+      const bySave = o.near === true && off.countAppCheckins;
+      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: onceFor(`near:${off.id}:${left}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerNear(left, reward, bySave) });
     }
   }
 
