@@ -1240,7 +1240,12 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            # only the elbow moves (26 Dec 2026, triceps), judged by ext_checks: "start" = arms up, "end" = elbows bent. lean = upper arm off upright toward the head (deg),
            # crown = hand past the top of the head along the trunk, face = hand over the highest skin of the head, square to the trunk (m, both at "end"), head = nearest to the head, at the bottom at most (m)
            "ext_bar": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09), "ext_db": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(-.14, .08), head=.12),
-           "ext_bar_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12), "ext_db_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12)}
+           "ext_bar_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12), "ext_db_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12),
+           # 27 Dec 2026, limits set before measuring. squeeze = two dumbbells pressed together: they touch on every frame, so they stay so high over the chest that the plates miss it (above).
+           # out = elbow out from the shoulder joint, wide = hand inside the elbow at most: hands on the inner bends of a bent bar stand closer than the elbows
+           "press_neutral_incline": dict(bench=30, feet=(.02, .17), side=(15, 58), fore=(12, 24), palms="level"), "press_squeeze": dict(bench=0, feet=(.04, .22), side=(15, 60), fore=(40, 40), palms="trunk", squeeze=True, above=(.07, .13)),
+           "fly_decline": dict(bench=-15, feet=(-.02, .18), side=(60, 100), fore=None, palms="level", rolls=True), "ext_db_decline": dict(bench=-15, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(-.14, .08), head=.12, rolls=True),
+           "ext_ez": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09, out=(-.04, .06), wide=.08)}
 
 
 def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, things, bar=None, c=None, weights=None):
@@ -1262,7 +1267,7 @@ def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, thin
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); r["crown_" + s], r["face_" + s] = float(H @ z) - r["head_top"], float(H @ n) - r["head_face"]; a = (P - S) @ z; m = part["trunk"] & (a > -.16) & (a < 0) & (np.abs(P[:, 0]) < .20)
         r["feet_" + s] = float((S - H) @ z); r["over_" + s] = float((H - S) @ n - ((P[m] - S) @ n).max()); r["side_" + s] = float(np.degrees(np.arccos(np.clip((S - E) @ z / np.linalg.norm(E - S), -1, 1)))); r["reach_" + s] = float(np.linalg.norm(H - S)); r["el_low_" + s] = float((E - S) @ n)
-        if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1]))))); r["turn_" + s] = float(np.degrees(np.arctan2(x[1], x[0] if s == "L" else -x[0]))) % 360; r["tip_" + s] = float(np.degrees(np.arcsin(min(1, abs(x[2])))))
+        if weights and s in weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1]))))); r["turn_" + s] = float(np.degrees(np.arctan2(x[1], x[0] if s == "L" else -x[0]))) % 360; r["tip_" + s] = float(np.degrees(np.arcsin(min(1, abs(x[2])))))
     return r
 
 
@@ -1282,6 +1287,12 @@ def over_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR"):
     return C
 
 
+def roll_checks(rows):
+    """a decline bench: two rolls hold the legs, the feet hang"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); on = lambda k, a, b: a < mn(k) and mx(k) < b
+    return [("roll under the knees, skin, least / most (m)", two("roll_knee"), on("roll_knee", -.008, .002)), ("roll in front of the ankles, skin, least / most (m)", two("roll_ankle"), on("roll_ankle", -.006, .002)), ("rolls to the feet, nearest (m)", mn("roll_foot"), mn("roll_foot") > 0), ("feet over the floor, lowest (m)", mn("foot_low"), mn("foot_low") > .04)]
+
+
 def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cloth=.022):
     """A triceps extension on a bench (26 Dec 2026): the upper arms stand still, only the elbows bend. Limits set before measuring, from coaching knowledge."""
     B = BENCHES[move]; mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]; w = "bar" if bar else "dumbbell"
@@ -1289,7 +1300,7 @@ def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cl
     lean = [float(np.degrees(np.arctan2(-r["el_fwd_" + x], r["el_up_" + x]))) for r in rows for x in s]; still = max(span(k) for k in ("el_fwd_", "el_out_", "el_up_")); wide = [r["hand_out_" + x] - r["el_out_" + x] for r in rows for x in s]
     C = [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - abs(B["bench"])) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)),
          ("ONLY THE ELBOW MOVES: elbow against the shoulder joint, moves at most (m)", still, still < .010), ("upper arm off upright, toward the head, least / most (deg)", (round(min(lean), 1), round(max(lean), 1)), B["lean"][0] < min(lean) and max(lean) < B["lean"][1]),
-         ("elbows stay in, out from the shoulder joint, least / most (m)", (round(min(at("el_out_", end)), 4), round(max(mx("el_out_" + x) for x in s), 4)), all(-.02 < mn("el_out_" + x) and mx("el_out_" + x) < .06 for x in s)), ("hand straight over the elbow seen from the feet, off to the side (m)", (round(min(wide), 4), round(max(wide), 4)), max(map(abs, wide)) < .04),
+         ("elbows stay in, out from the shoulder joint, least / most (m)", (round(min(at("el_out_", end)), 4), round(max(mx("el_out_" + x) for x in s), 4)), all(B.get("out", (-.02, .06))[0] < mn("el_out_" + x) and mx("el_out_" + x) < B.get("out", (-.02, .06))[1] for x in s)), ("hand straight over the elbow seen from the feet, off to the side (m)", (round(min(wide), 4), round(max(wide), 4)), max(map(abs, wide)) < B.get("wide", .04)),
          ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arms nearly straight at the top, elbow bend (deg)", at("bend_", start), within(at("bend_", start), 5, 20)), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), 90, 130)),
          (w + " to the head, nearest on any frame (m)", mn("bar_head"), mn("bar_head") > .035), (w + " close to the head at the bottom (m)", rows[end]["bar_head"], rows[end]["bar_head"] < B["head"]),
          ("hand past the top of the head at the bottom, along the trunk (m)", at("crown_", end), within(at("crown_", end), *B["crown"])), ("hand over the face at the bottom, square to the trunk (m)", at("face_", end), within(at("face_", end), *B["face"])),
@@ -1300,7 +1311,7 @@ def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cl
         off = max(90 - mn("across_" + x) for x in s); C.append(("palms face each other, handle off the plane of the forearm's way (deg)", off, off < 12))
         if mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
     if "seat" in rows[0]: C += [("hips and thighs to the seat, skin, least / most (m); the shorts stand off at least 0.0065", two("seat"), on("seat", -.008, .006)), ("arms to the seat, nearest (m)", mn("seat_arm"), mn("seat_arm") > .005)]
-    return C + [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+    return C + (roll_checks(rows) if B.get("rolls") else [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]) + [
                 ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
 
@@ -1321,14 +1332,16 @@ def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", 
          ("hand at the bottom, from the shoulder joint toward the feet (m)", at("feet_", end), within(at("feet_", end), *B["feet"])), ("upper arm from the body at the bottom (deg)", at("side_", end), within(at("side_", end), *B["side"]))]
     if bar: C += [("bar stays in the middle of the body, off to one side at most (m)", mx("bar_mid"), mx("bar_mid") < .001), ("bar touches the chest at the bottom (m)", rows[end]["bar_trunk"], -.006 < rows[end]["bar_trunk"] < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006)]
     else:
-        C += [("dumbbell to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .003), ("handle against the chest skin at the bottom, over it (m)", at("over_", end), within(at("over_", end), -.05, .05))]
-        if mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
+        C += [("dumbbell to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .003), ("handle against the chest skin at the bottom, over it (m)", at("over_", end), within(at("over_", end), *B.get("above", (-.05, .05))))]
+        if B.get("squeeze"):
+            wide = max(2 * abs(mx("hand_out_" + x) - mn("hand_out_" + x)) for x in s); C += [("DUMBBELLS PRESSED TOGETHER: gap between them, least / most on every frame (m)", two("two_weights"), on("two_weights", -.0015, .0025)), ("hands do not go apart or together (m)", wide, wide < .003)]
+        elif mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
         k, t = {"across": ("across_", "palms toward the feet, handle off straight across (deg)"), "trunk": ("along_", "palms face each other, handle off the trunk's line (deg)"), "level": ("level_", "palms face each other, handle off level and straight forward (deg)")}[B.get("palms", "across" if B["fore"] else "trunk")]; C.append((t, most(k), most(k) < 12))
-        C.append(("hands come together on the way up (m)", min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))), min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))) > .05))
+        if not B.get("squeeze"): C.append(("hands come together on the way up (m)", min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))), min(a - b for a, b in zip(at("hand_out_", end), at("hand_out_", start))) > .05))
     if B["fore"]: C += [("forearm off upright at the bottom (deg)", at("fore_off_", end), max(at("fore_off_", end)) < B["fore"][0]), ("forearm off upright, worst on any frame (deg)", most("fore_off_"), most("fore_off_") < B["fore"][1]), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), 80, 142))]
     else: C += [("elbows softly bent, all frames (deg)", (round(min(mn("bend_" + x) for x in s), 1), round(most("bend_"), 1)), min(mn("bend_" + x) for x in s) > 12 and most("bend_") < 24), ("that bend does not change (deg)", span("bend_"), span("bend_") < 4), ("hand stays on its arc round the shoulder joint, distance changes (m)", span("reach_"), span("reach_") < .010)]
     if "seat" in rows[0]: C += [("hips and thighs to the seat, skin, least / most (m); the shorts stand off at least 0.0065", two("seat"), on("seat", -.008, .006)), ("arms to the seat, nearest (m)", mn("seat_arm"), mn("seat_arm") > .005)]
-    if B.get("rolls"): C += [("roll under the knees, skin, least / most (m)", two("roll_knee"), on("roll_knee", -.008, .002)), ("roll in front of the ankles, skin, least / most (m)", two("roll_ankle"), on("roll_ankle", -.006, .002)), ("rolls to the feet, nearest (m)", mn("roll_foot"), mn("roll_foot") > 0), ("feet over the floor, lowest (m)", mn("foot_low"), mn("foot_low") > .04)]
+    if B.get("rolls"): C += roll_checks(rows)
     else: C += [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
