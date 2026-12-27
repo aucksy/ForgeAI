@@ -1120,6 +1120,7 @@ def pull_checks(rows, start, end, jump, up, down, move):
 # diamond: thumbs and first fingers of both hands meet at the middle line, the chest comes down to the hands (which are 4.7 cm thick)
 PUSHES = {"push_up": dict(out=(.03, .10), flare=(35, 58)), "wide_push_up": dict(out=(.16, .30), flare=(58, 85)), "close_push_up": dict(out=(-.15, -.06), flare=(0, 32)),
           "knee_push_up": dict(out=(-.03, .06), flare=(25, 58), to="knee"), "decline_push_up": dict(out=(.03, .10), flare=(35, 58), feet="bench", chest=(.02, .08)), "incline_push_up": dict(out=(.03, .10), flare=(35, 58), hands="bench"),
+          "deficit_push_up": dict(out=(.05, .14), flare=(35, 62), hands="bench", deficit=True, chest=(.02, .06)),   # hands on two blocks (27 Dec 2026, set before measuring): the chest is measured over the FLOOR and goes lower than the hands
           "diamond_push_up": dict(out=(-.15, -.06), flare=(0, 40), diamond=True, chest=(.02, .07))}
 
 
@@ -1138,6 +1139,7 @@ def push_frame(P, F, rest, top, sets, joints, pts, things, move):
       "hand_at": [float(v) for q in (hand,) for v in P[q].mean(0)], "toe_at": [float(v) for v in P[toe & (rest[:, 1] < -.19)].mean(0)] if not Q.get("to") else [float(v) for v in p["knee"][:2]], "bar_trunk": 0.}
     A, B = P[hand & (rest[:, 0] > 0)], P[trunk & left & (P[:, 2] < hz + .15)]; r["hand_body"] = min((float(np.linalg.norm(B[:, None] - A[i:i + 200][None], axis=2).min()) for i in range(0, len(A), 200)), default=9.) if len(B) else 9.
     r["knee_low"] = float(P[leg & (np.abs(rest[:, 2] - .52) < .12), 2].min()); r.update({k: small_gap(P, N, *v) for k, v in sets["L"].items()})
+    if Q.get("deficit"): r["chest"] = float(P[chest, 2].min()); r["below"] = hz - r["chest"]
     mat = max([M[2][3] + s[2] / 2 for _, role, M, s in things if role == "mat"], default=0.); r["knee_low"] -= mat; things = [t for t in things if t[1] != "mat"]   # a thin mat under the knees only: the knees lie on it
     if Q.get("diamond"):
         r.update(thumb_mid=float(P[on("finger1") & left, 0].min()), index_mid=float(P[on("finger2") & left, 0].min()))
@@ -1167,6 +1169,8 @@ def push_checks(rows, start, end, jump, up, down, move):
         C += [("toes do not move (m)", move_("toe_at"), move_("toe_at") < .002), ("skin of the toes on the floor or bench, least / most (m)", *inn("toe_low", -.004, .003)), ("legs straight, knee bend (deg)", *inn("leg_bend", 1, 10)), ("legs free of the floor, nearest (m)", mn("leg_low"), mn("leg_low") > .03)]
     if Q.get("diamond"):
         C += [("thumbs meet: from the middle line, least / most (m)", *inn("thumb_mid", 0, .006)), ("first fingers meet: from the middle line, least / most (m)", *inn("index_mid", 0, .006)), ("bottom: chest comes to the hands (m)", e["hand_body"], e["hand_body"] < .025)]
+    if Q.get("deficit"):
+        C.append(("bottom: chest lower than the hands (m)", e["below"], e["below"] > .04))
     if "bench_free" in rows[0]:
         C.append(("body free of the bench, nearest (m)", mn("bench_free"), mn("bench_free") > .015))
     if any("cloth_low" in r for r in rows):   # the shorts stand off the skin: they may lie on the floor, not go through it
