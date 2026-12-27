@@ -401,6 +401,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                       needsInternet
                       disabled={busy !== null}
                       onClick={() => void makeMember(enquiry)}
+                      data-testid="join-make-member"
                       ariaLabel={t('Make {name} a member', { name: enquiry.name })}
                     >
                       {busy === enquiry.id ? t('Checking…') : t('Make member')}

@@ -88,6 +88,8 @@ for (const size of SIZES) {
     await expect(box.getByTestId('offer-by-hand-no')).toHaveText('No, give 3 more days');
     await expectFitsPhone(page, 'with the question about the reward');
     await shot(page, `${size.name}-1-reward-question`);
+    await expect(box.getByTestId('offer-by-hand-yes')).toHaveCSS('background-image', /gradient/);
+    await expect(box.getByTestId('offer-by-hand-no')).toHaveCSS('background-image', 'none');
 
     await box.getByTestId('offer-by-hand-yes').click();
     await expect(box).toBeHidden();
@@ -165,6 +167,9 @@ for (const size of SIZES) {
     await see(page.getByRole('button', { name: 'Decline Neha Rao’s request' }));
     await expectFitsPhone(page, 'with a request of a person on the list');
     await shot(page, `${size.name}-3-join-on-list`);
+    // The step to take has the strong colour: to close it, not to add them a second time.
+    await expect(page.getByTestId('join-close')).toHaveCSS('background-image', /gradient/);
+    await expect(page.getByTestId('join-make-member')).toHaveCSS('background-image', 'none');
 
     // "Cancel" at the question changes nothing.
     page.once('dialog', (d) => void d.dismiss());
