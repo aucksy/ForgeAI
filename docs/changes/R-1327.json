@@ -40,21 +40,21 @@
       "evidence": "openspec/changes/one-ai-share-per-owner/review.md: a fresh reader, 26 Dec 2026; no P1, no P2"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "deploy/panel/aiPrivacy.test.mjs, test P5 (R-1327): it fails on the old code, where trialOwnerRow does not exist and the third trial gym of one owner gets an answer"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52062654761 on 1c86a77c7, the exact commit of this evening's panel (27 Dec 2026): types, unit tests, server tests, all database tests and all 3 browser parts green."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/one-ai-share-per-owner/review.md: a fresh reader of the code, 26 Dec 2026, no P1 and no P2; the two small finds are repaired (0836e1872). No screen changes, so there is no picture.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "P5 runs the real Worker code with a real SQL store in run 52062654761: one owner's trial gyms share one part, another owner and a paying gym are not held, HQ's own allowance is not held, the AI is not asked after the limit, and the nightly clean-up takes the old coded rows. legalPages.test.ts proves the line in the privacy notice. Not live yet: it goes with the panel on 27 Dec 2026 in the evening."
     },
     "G7_delivered": {
       "done": false,
