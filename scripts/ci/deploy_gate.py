@@ -22,6 +22,10 @@ never stop a deploy, and a flaky panel test never stops the app release.
      (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
 
 Run: python scripts/ci/deploy_gate.py panel|hq|gate|mail      (exit 0 = deploy may go on)
+Rehearse: python scripts/ci/deploy_gate.py --rehearse panel [2026-12-30]
+     (26 Dec 2026: a night's deploy was stopped by the fix list, because its rehearsal had run only the card check.)
+     The same checks as a deploy, all of them even when one fails, judged as of that day (default: now). It writes no
+     tag, so it never stands for the real check: no Worker's build command may carry it.
 Self-test: python -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'
 """
 from __future__ import annotations
@@ -30,6 +34,7 @@ import io
 import contextlib
 import datetime
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -64,6 +69,14 @@ def tag_name(name: str, now: datetime.datetime | None = None) -> str:
     return f"deploy-{name}-{t}"
 
 
+def is_day(text: str) -> bool:
+    """PURE. 2026-12-30, a day that exists."""
+    try:
+        return datetime.date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
+
+
 def fixme_problems(text: str, today: str) -> tuple[list[str], list[str]]:
     """PURE. R-1075: (lines to print, problems that stop the deploy) from the text of docs/qa/fix-me.json: its admin
     panel part (kind panel) only. A list it cannot read stops the deploy (a check that cannot read never passes)."""
@@ -81,15 +94,39 @@ def fixme_problems(text: str, today: str) -> tuple[list[str], list[str]]:
     return shown, blocks
 
 
+def _plain(text: str) -> str:
+    """One form for quotes and spaces, so that a line of a plan and the same line in the code are equal."""
+    for a, b in (("\\'", "'"), ("\u2019", "'"), ("\u201c", '"'), ("\u201d", '"')):
+        text = text.replace(a, b)
+    return " ".join(text.split())
+
+
+def news_not_in(tasks: dict[str, str], news: str) -> list[str]:
+    """PURE. 27 Dec 2026: four lines of the owners' news were forgotten in two deploys, because nobody read the open
+    steps of the plans. For each plan (name -> its tasks.md): the sentences in quotes of each OPEN step that names the
+    news file, when they are not in the news. A hint for a person: a plan that is not in this deploy shows here too."""
+    have, out = _plain(news), []
+    for name in sorted(tasks):
+        for step in re.split(r"\n(?=- \[|#|\n)", tasks[name]):
+            if step.startswith("- [ ]") and ("ADMIN_NEWS" in step or "whatsNew.ts" in step):
+                for line in re.findall(r'"([A-Z\u201c][^"\n]{38,}[.!?])"', step):
+                    if _plain(line) not in have:
+                        out.append(f"{name}: {line}")
+    return out
+
+
 def main(argv: list[str]) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # quiet: an old Python prints as before
         pass
-    if len(argv) != 2 or argv[1] not in NAMES:
-        print(f"FAIL: usage: deploy_gate.py {'|'.join(NAMES)}")
+    rehearse = len(argv) in (3, 4) and argv[1] == "--rehearse" and argv[2] in NAMES
+    day = argv[3] if rehearse and len(argv) == 4 else None
+    if not (rehearse or len(argv) == 2 and argv[1] in NAMES) or day is not None and not is_day(day):
+        print(f"FAIL: usage: deploy_gate.py {'|'.join(NAMES)}   or: deploy_gate.py --rehearse <name> [YYYY-MM-DD]")
         return 2
-    name = argv[1]
+    name = argv[2] if rehearse else argv[1]
+    failed = 0  # a rehearsal goes on after a problem, so one look shows every one of them
     import os
     os.chdir(ROOT)
     _, head = git("rev-parse", "HEAD")
@@ -103,17 +140,19 @@ def main(argv: list[str]) -> int:
     problems = tree_problems(dirty, on_main, head)
     for p in problems:
         print(f"FAIL: {p}")
-    if problems:
+    failed += len(problems)
+    if failed and not rehearse:
         return 1
     if name == "panel":  # R-1075: the admin panel part of the fix list (never the phone or iPhone parts)
         import fix_me
         code, text = git("show", "origin/main:docs/qa/fix-me.json")
-        shown, blocks = fixme_problems(text if code == 0 else "", fix_me.today_ist())
+        shown, blocks = fixme_problems(text if code == 0 else "", day or fix_me.today_ist())
         for line in shown:
             print(line)
         for b in blocks:
             print(f"FAIL: {b}")
-        if blocks:
+        failed += len(blocks)
+        if failed and not rehearse:
             return 1
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -122,7 +161,17 @@ def main(argv: list[str]) -> int:
     if rc != 0:
         print(f"FAIL: deploy gate for {name} at {head[:12]}: finish the cards above (or prove their switch off for "
               "'web') before this deploy")
-        return 1
+        failed += 1
+        if not rehearse:
+            return 1
+    if rehearse and name == "panel":
+        plans = {p.parent.name: p.read_text(encoding="utf-8") for p in Path("openspec/changes").glob("*/tasks.md")}
+        for line in news_not_in(plans, Path("apps/dashboard/src/crm/logic/whatsNew.ts").read_text(encoding="utf-8")):
+            print(f"NEWS NOT IN (is this plan in the deploy?): {line}")
+    if rehearse:
+        print(f"REHEARSAL {'FAIL' if failed else 'PASS'}: {name} at {head[:12]}, judged as of {day or 'now'}: {failed} "
+              "problem(s). No tag was written; the deploy runs the real check itself.")
+        return 1 if failed else 0
     tag = tag_name(name)
     if git("tag", tag, head)[0] != 0:
         print(f"WARNING: could not write tag {tag}; the next deploy judges from the older base again (stricter)")

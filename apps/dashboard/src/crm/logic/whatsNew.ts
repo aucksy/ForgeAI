@@ -114,6 +114,33 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
     ],
   },
   {
+    // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
+    // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-28',
+    lines: [
+      {
+        text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+      {
+        text: 'If a member types one number but sends the WhatsApp message from another number, WhatsApp now answers and says what to do. Before, no answer came.',
+      },
+      {
+        text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+      {
+        text: 'Your first 2 personal messages a day to a member, like “Well done”, no longer use up your gym’s 10 messages a day, and they show on the member’s phone.',
+      },
+      {
+        text: 'Every challenge winner now gets a notification on their phone.',
+      },
+      {
+        text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // The panel deploy of question 30 (R-1311, R-1313 to R-1316, R-1065, R-1310, R-1259, R-1210 line 4), after 0211 and 0215; 0209 follows it.
     // R-1208 (check-in by location) is in the same deploy; its line waits for the app. Words: member-words.
     id: '2026-12-27',
@@ -904,7 +931,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         feature: true,
       },
       {
-        text: 'Members now get a notification on their phone when you approve their pause or renewal, send the workout report they asked for, or have their shop order ready.',
+        text: 'Members now get a notification on their phone when you approve their pause or renewal, ask for their workout report, or have their shop order ready.',
       },
     ],
   },
@@ -1212,6 +1239,59 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1380 (visits-count-in-challenges): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0223.
+    id: 'pending-visit-challenges',
+    lines: [
+      {
+        text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+    ],
+  },
+  {
+    // R-1369 (done-another-way): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0222.
+    id: 'pending-done-another-way',
+    lines: [
+      {
+        text: 'Joined online: when your desk already added this person, the request says so, and you can close it with one tap.',
+      },
+      {
+        text: 'Did you give free days by hand for a workout offer or a challenge? You can now mark the reward as given, so nobody gives the days again.',
+      },
+    ],
+  },
+  {
+    // R-1368 (owner-sees-every-change): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0221.
+    id: 'pending-owner-sees-every-change',
+    lines: [
+      {
+        text: 'Help and feedback, “MettleUp access”: the list now also shows when MettleUp confirmed a payment, worked on a delete request, or changed your AI limits or your web page.',
+      },
+    ],
+  },
+  {
+    // R-1367 (undo-puts-back): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0220.
+    id: 'pending-undo-puts-back',
+    lines: [
+      {
+        text: 'Import from Excel: “Undo this import” now gives a plan its old price back, and it keeps every member who already uses the MettleUp app.',
+      },
+    ],
+  },
+  {
+    // R-1366 (nobody-is-left-out): moves to ADMIN_NEWS at the first admin panel deploy with it. The order line waits for 0219.
+    id: 'pending-nobody-left-out',
+    lines: [
+      {
+        text: 'Orders: each open order now stays on your list until you hand it over or cancel it, also when many newer orders came after it.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'AI Assistant: when many members have the same name, you now see how many there are, and you can pick any of them.',
+      },
+    ],
+  },
+  {
     // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
     // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
     id: 'pending-checkin-by-location',
@@ -1271,6 +1351,18 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
+  {
+    // R-1363 and R-1364 (audit A-18, D-13): move to ADMIN_NEWS at the first admin panel deploy with them. Words: member-words.
+    id: 'pending-unsent-money',
+    lines: [
+      {
+        text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent, or the top of the page says why not.',
+      },
+      {
+        text: 'If your gym was closed for 3 days or more, “Losing the habit” usually does not count these days. Members who could not come are not on the list because of them.',
       },
     ],
   },

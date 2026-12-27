@@ -28,6 +28,7 @@ import {
   median,
   MIN_ABSENCE_DAYS,
   MIN_REGISTER_DAYS,
+  NO_QUIET_DAYS,
   patternSummary,
   registerFor,
   RHYTHM_MAX_AGE_DAYS,
@@ -92,7 +93,7 @@ function profileOf(
   over: { member?: Partial<Member>; memberships?: Membership[] } = {},
 ): AttendanceProfile {
   const member = makeMember({ joinedOn: addDays(TODAY, -365), ...over.member });
-  return attendanceProfile(member, over.memberships ?? [coveringTerm()], visits, TODAY);
+  return attendanceProfile(member, over.memberships ?? [coveringTerm()], visits, TODAY, NO_QUIET_DAYS);
 }
 
 // ---------------------------------------------------------------- primitives

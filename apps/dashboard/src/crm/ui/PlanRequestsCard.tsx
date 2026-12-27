@@ -46,6 +46,9 @@ import {
   staffPause,
   type DoneByHand,
   type PlanRequestRow,
+  PAUSE_OVER_DESK,
+  PAUSE_OVER_WORDS,
+  pauseIsOver,
 } from '../logic/planRequests';
 import {
   renewApproveNote,
@@ -242,7 +245,7 @@ export function PlanRequestsCard() {
         const plan = planFreeze(r, now.memberships);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's freeze tool: the same write as the member page's "Freeze / extra days".
-        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause);
+        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause, now.memberships.find((m) => m.id === plan.membershipId)?.endsOn);
         membershipId = plan.membershipId;
       } else {
         const plan = planRenewal(r, now, today, role === 'staff' ? 'staff' : 'owner', taker);
@@ -396,6 +399,9 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{approveNote ?? W.renewNote}</div>
                 ) : null}
                 {r.kind === 'renew' ? <HeldMoneyLine memberId={r.rosterId} /> : null}
+                {pauseIsOver(r, today) && staff !== 'given' ? (
+                  <div data-testid="plan-request-over" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>{staff === 'open' ? PAUSE_OVER_WORDS : PAUSE_OVER_DESK}</div>
+                ) : null}
                 {staff !== 'open' ? (
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}

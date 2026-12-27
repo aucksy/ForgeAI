@@ -28,7 +28,7 @@
 import { rpc } from './db.js';
 import { apnsToken, isApnsAddress, sendApns } from './apns.js';
 import { notePushRun } from './pushHealth.js';
-import { PUSH_WAIT_MS } from './webpush.js';
+import { PUSH_WAIT_MS, SECOND_TRY_MS, saidBusy } from './webpush.js';
 
 export const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -45,6 +45,8 @@ export const LINE_MAX = 120;
 const PARALLEL = 6;
 /** R-1232: a run asks for no new pop-ups after this time, so slow phones cannot make it run into the next ones. */
 const CLAIM_MS = 20_000;
+// R-1372: a run this old asks nobody a second time: the first try of the phones that wait comes first.
+export const SECOND_TRY_UNTIL_MS = 10_000;
 /** A pop-up older than this is not worth showing (the job is skipped by the server after 6 hours too). */
 const TTL = '21600s';
 /** Access tokens live 60 minutes; this one is used for 55 at most. */
@@ -276,7 +278,7 @@ export async function signedJwt(sa, nowSec) {
 
 /**
  * F444: one message to one phone, by the address's shape (D2, R4): an iPhone address through Apple, any other through
- * Google. -> { t, outcome: 'sent'|'dead'|'auth'|'retry'|'skipped', calls }. Never throws.
+ * Google. -> { t, outcome: 'sent'|'dead'|'auth'|'retry'|'skipped', calls, busy }. Never throws.
  */
 async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
   if (isApnsAddress(t)) {
@@ -291,7 +293,7 @@ async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
       body: JSON.stringify(message),
       signal: AbortSignal.timeout(PUSH_WAIT_MS),
     });
-    return { t, outcome: fcmOutcome(res.status, await res.text()), calls: 1 };
+    return { t, outcome: fcmOutcome(res.status, await res.text()), calls: 1, busy: saidBusy(res.status) };
   } catch {
     return { t, outcome: 'retry', calls: 1 }; // quiet: counted as failed in the run's log line
   }
@@ -384,13 +386,13 @@ export const RUN_STALE_MS = 90_000;
  * Send what is due. Never throws. -> { skipped?: why } or { jobs, sent, dead, failed, left }.
  * `left`: true when the run stopped at its call budget with more perhaps to send.
  */
-export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0, claimMs = CLAIM_MS } = {}) {
+export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), spent = 0, claimMs = CLAIM_MS, again = SECOND_TRY_MS } = {}) {
   const started = now();
   if (runningSince && started - runningSince < RUN_STALE_MS) return { skipped: 'busy' };
   if (runningSince) console.warn('[push] the last run never finished; starting again');
   runningSince = started;
   try {
-    return await runOnce(env, fetchImpl, now, spent, claimMs);
+    return await runOnce(env, fetchImpl, now, spent, claimMs, again);
   } catch (e) {
     console.error('[push] run failed', e instanceof Error ? e.message : 'error');
     return { skipped: 'error' };
@@ -399,8 +401,29 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
   }
 }
 
-async function runOnce(env, fetchImpl, now, spent, claimMs) {
+/**
+ * One group of pop-ups at the same time. R-1372: when Google says "busy" (429 or 5xx) for a phone, it is asked one more time
+ * after a short pause, while `left` calls of the run are free (the first tries of this group come off it). Never throws.
+ * -> { results: [{ t, outcome, apple }], used: all calls of this group }
+ */
+async function sendGroup(group, { env, fetchImpl, url, token, left, again, run, now }) {
+  const one = ({ t, message }) => sendTo(env, fetchImpl, url, token, message, t, run, now());
+  const results = await Promise.all(group.map(one));
+  let used = callsOf(results);
+  if (results.some((r) => r.outcome === 'auth')) return { results, used };
+  const busy = results.map((r, k) => (r.busy ? k : -1)).filter((k) => k >= 0).slice(0, Math.max(0, left - used));
+  if (busy.length) {
+    await new Promise((go) => setTimeout(go, again));
+    const second = await Promise.all(busy.map((k) => one(group[k])));
+    used += callsOf(second);
+    busy.forEach((k, i) => (results[k] = second[i]));
+  }
+  return { results, used };
+}
+
+async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
   const started = now();
+  const early = () => now() - started < SECOND_TRY_UNTIL_MS;
   let late = false;
   let noGoogle = ''; // why the Google addresses are skipped from the start (pushHealth.js reads it as `skipped`)
   const sa = readServiceAccount(env.FCM_SERVICE_ACCOUNT);
@@ -461,8 +484,8 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
     let stop = false;
     for (let i = 0; i < tokens.length; i += PARALLEL) {
       const group = tokens.slice(i, i + PARALLEL);
-      const results = await Promise.all(group.map((t) => sendTo(env, fetchImpl, url, token, fcmMessage(page, t), t, run, now())));
-      budget -= callsOf(results);
+      const { results, used } = await sendGroup(group.map((t) => ({ t, message: fcmMessage(page, t) })), { env, fetchImpl, url, token, left: early() ? budget - (tokens.length - i - group.length) - 2 : 0, again, run, now });
+      budget -= used;
       let auth = false;
       for (const r of results) {
         if (r.outcome === 'sent') {
@@ -500,7 +523,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
   if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!stopped && !out.left && budget >= 3) {
-    const notes = await sendNotes(env, sa, fetchImpl, token, url, budget, run, now);
+    const notes = await sendNotes(env, sa, fetchImpl, token, url, budget, run, now, again, early);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
     if (notes.apple) out.apple = (out.apple || 0) + notes.apple;
@@ -514,7 +537,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs) {
 }
 
 /** The 0054 notes, within what is left of the run's call budget. Never throws. */
-async function sendNotes(env, sa, fetchImpl, token, url, budget, run, now) {
+async function sendNotes(env, sa, fetchImpl, token, url, budget, run, now, again, early) {
   const out = { notes: 0, sent: 0, dead: 0, failed: 0, left: false };
   while (budget >= 3) {
     let page;
@@ -537,8 +560,8 @@ async function sendNotes(env, sa, fetchImpl, token, url, budget, run, now) {
     let stop = false;
     for (let i = 0; i < sends.length && !stop; i += PARALLEL) {
       const group = sends.slice(i, i + PARALLEL);
-      const results = await Promise.all(group.map(({ n, t }) => sendTo(env, fetchImpl, url, token, fcmNoteMessage(n, t), t, run, now())));
-      budget -= callsOf(results);
+      const { results, used } = await sendGroup(group.map(({ n, t }) => ({ t, message: fcmNoteMessage(n, t) })), { env, fetchImpl, url, token, left: early() ? budget - (sends.length - i - group.length) - 2 : 0, again, run, now });
+      budget -= used;
       let auth = false;
       for (const r of results) {
         if (r.outcome === 'sent') {

@@ -9,8 +9,8 @@
  * started yet (not cancelled). So turning one on is one save, turning it off is 0037's cancel, and members see it, with
  * their progress, on the leaderboard card of the MettleUp app they already have.
  *
- * The workout cards work on every gym server today. The check-in cards (visits at the desk or with the QR code) need
- * 0091 (NOT LIVE until the owner's yes) and a member app that knows 'checkins': they show only when owner_challenges
+ * The workout cards work on every gym server today. The check-in cards (days with a visit in the gym's register) need
+ * 0223 (NOT LIVE until the owner's yes; it took the place of 0091) and a member app that knows 'checkins': they show only when owner_challenges
  * answers `checkins: true`.
  */
 
@@ -45,7 +45,7 @@ export const READY_CHALLENGES: readonly ReadyChallenge[] = [
     goal: 12,
     days: 30,
     prizeDays: 7,
-    why: 'Members who come to the gym often are the ones who stay. Turn this on to give them a goal, and to get them used to scanning your gym’s QR code when they arrive.',
+    why: 'Members who come to the gym often are the ones who stay. Turn this on to give them a goal, and to get them used to checking in every time.',
   },
   {
     id: 'workout-habit',
@@ -76,7 +76,7 @@ export const READY_CHALLENGES: readonly ReadyChallenge[] = [
   },
 ];
 
-/** The cards this gym's server can run: check-in cards only with 0091. PURE. */
+/** The cards this gym's server can run: check-in cards only with 0223. PURE. */
 export function readyShown(answer: Pick<ChallengesAnswer, 'checkins'>): ReadyChallenge[] {
   return READY_CHALLENGES.filter((r) => r.measure !== 'checkins' || answer.checkins);
 }

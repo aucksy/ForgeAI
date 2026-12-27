@@ -5,6 +5,8 @@
 //   GET /api/push/web-key  -> {key} | 503 {error: 'NOT_SET_UP' | 'UNREACHABLE'}
 
 const HQ_WEB_KEY = 'https://hq.mettleup.fit/push/web-key';
+// R-1372 (audit B-42): an HQ that hangs gives UNREACHABLE after this time, so the page can say so.
+export const WAIT_MS = 5_000;
 
 function answer(status, body, cache = 'no-store') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache } });
@@ -15,7 +17,7 @@ export async function handleWebKey(request, env) {
   if (!env || !env.HQ_PUSH) return answer(503, { error: 'NOT_SET_UP' });
   let res;
   try {
-    res = await env.HQ_PUSH.fetch(HQ_WEB_KEY, { method: 'GET' });
+    res = await env.HQ_PUSH.fetch(HQ_WEB_KEY, { method: 'GET', signal: AbortSignal.timeout(WAIT_MS) });
   } catch {
     return answer(503, { error: 'UNREACHABLE' });
   }

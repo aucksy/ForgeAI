@@ -257,6 +257,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soft_specs.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'
@@ -852,6 +853,21 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
           # The folder's name starts with a dot: without this nothing was ever uploaded (17 Oct 2026).
+          include-hidden-files: true
+
+      # 26 Dec 2026: a test that is red and then green on its second try left nothing to look at (the traces above go up
+      # only when the part fails), so its cause was guessed. Only the first tries that failed have these files.
+      - name: Admin journeys - traces of an unstable test
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-journeys-unstable-${{ matrix.shard }}
+          path: |
+            apps/dashboard/e2e/.results/*/trace.zip
+            apps/dashboard/e2e/.results/*/error-context.md
+            apps/dashboard/e2e/.results/*/test-failed-*.png
+          retention-days: 7
+          if-no-files-found: ignore
           include-hidden-files: true
 
       # Owner rule R-314 (3 Nov 2026): UAT pictures of every changed owner screen, phone and computer,

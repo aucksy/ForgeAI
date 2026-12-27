@@ -88,7 +88,13 @@ test('J51c a failed read can be tried again; one list, newest first, and what is
     grant('g1', '2026-10-14T11:00:00+05:30', { openedBy: 'hq', openedByName: 'MettleUp', reasonKind: 'leak', reason: 'A list was seen online' }),
     grant('g2', '2026-10-16T15:20:00+05:30', { looked: [{ at: new Date('2026-10-16T15:25:00+05:30').toISOString(), what: 'member', rows: 3 }] }),
   ];
-  server.hqActions = [{ at: new Date('2026-10-15T09:00:00+05:30').toISOString(), action: 'set_plan', reason: null }];
+  // R-1368: the kinds that 0221 added.
+  server.hqActions = [
+    { at: new Date('2026-10-15T09:00:00+05:30').toISOString(), action: 'set_plan', reason: null },
+    { at: new Date('2026-10-13T12:00:00+05:30').toISOString(), action: 'reject_payment', reason: 'No payment with this number arrived' },
+    { at: new Date('2026-10-13T10:00:00+05:30').toISOString(), action: 'delete_request_added', reason: null },
+    { at: new Date('2026-10-12T10:00:00+05:30').toISOString(), action: 'gym_page_off', reason: null },
+  ];
   await themeByEvents(page, 'dark');
   server.offline.add('owner_hq_access');
   await open(page, 'Help and feedback');
@@ -106,6 +112,9 @@ test('J51c a failed read can be tried again; one list, newest first, and what is
     'MettleUp support viewed your members on 16 Oct, 15:25-15:25 (you opened it). Reason: you asked MettleUp support to look.',
     '15 Oct, 09:00: MettleUp updated your plan.',
     'Support access was open 14 Oct, 11:00-12:00 (MettleUp opened it in an emergency). Nothing was looked at. Reason: a suspected data leak: A list was seen online.',
+    '13 Oct, 12:00: MettleUp did not confirm your payment to MettleUp. Reason: No payment with this number arrived',
+    '13 Oct, 10:00: MettleUp wrote down a request to delete your gym. If nobody at your gym asked for it, tell us in Help and feedback.',
+    '12 Oct, 10:00: MettleUp switched the web page of your gym off.',
   ]);
   await expect(card.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   await see(card.getByText(NOT_LISTED));
