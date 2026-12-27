@@ -14,10 +14,10 @@ const DIR = '/docs/exercise-clips/';
 const files = (key: string): ClipFiles => ({
   key,
   version: 1,
-  clipName: `${key}.v1.webp`,
-  clipUrl: `https://cdn/${key}.v1.webp`,
-  posterName: `${key}.v1.poster.webp`,
-  posterUrl: `https://cdn/${key}.v1.poster.webp`,
+  clipName: `${key}.v1.mp4`,
+  clipUrl: `https://cdn/${key}.v1.mp4`,
+  posterName: `${key}.v1.still.webp`,
+  posterUrl: `https://cdn/${key}.v1.still.webp`,
 });
 
 /** In-memory phone files with sizes; every download is `size` bytes. */
@@ -49,33 +49,33 @@ function sizedFs(size: number) {
 }
 
 describe('R-947: the exercise clip folder has a cap', () => {
-  it('the cap is 200 MB (about 350 clips)', () => {
+  it('the cap is 200 MB (about 700 clips)', () => {
     expect(CLIP_CAP_BYTES).toBe(200 * MB);
   });
 
   it('picks the clips opened longest ago until the folder fits (PURE)', () => {
     const out = clipsOverCap(
       [
-        { name: 'a.v1.webp', size: 80 * MB, openedAt: 300 },
-        { name: 'b.v1.webp', size: 80 * MB, openedAt: 100 },
-        { name: 'c.v1.webp', size: 80 * MB, openedAt: 200 },
+        { name: 'a.v1.mp4', size: 80 * MB, openedAt: 300 },
+        { name: 'b.v1.mp4', size: 80 * MB, openedAt: 100 },
+        { name: 'c.v1.mp4', size: 80 * MB, openedAt: 200 },
       ],
       200 * MB,
       new Set(),
     );
-    expect(out).toEqual(['b.v1.webp']);
+    expect(out).toEqual(['b.v1.mp4']);
   });
 
   it("never picks today's routine clips or a protected one, even when that leaves the folder over", () => {
     const out = clipsOverCap(
       [
-        { name: 'squat.v1.webp', size: 150 * MB, openedAt: 1 },
-        { name: 'squat.v1.poster.webp', size: 1 * MB, openedAt: 1 },
-        { name: 'row.v1.webp', size: 100 * MB, openedAt: 2 },
+        { name: 'squat.v1.mp4', size: 150 * MB, openedAt: 1 },
+        { name: 'squat.v1.still.webp', size: 1 * MB, openedAt: 1 },
+        { name: 'row.v1.mp4', size: 100 * MB, openedAt: 2 },
       ],
       200 * MB,
       new Set(['squat']),
-      new Set(['row.v1.webp']),
+      new Set(['row.v1.mp4']),
     );
     expect(out).toEqual([]);
   });
@@ -83,13 +83,13 @@ describe('R-947: the exercise clip folder has a cap', () => {
   it('a clip never opened since the cap came counts as the oldest', () => {
     const out = clipsOverCap(
       [
-        { name: 'old.v1.webp', size: 150 * MB, openedAt: null },
-        { name: 'new.v1.webp', size: 150 * MB, openedAt: 5 },
+        { name: 'old.v1.mp4', size: 150 * MB, openedAt: null },
+        { name: 'new.v1.mp4', size: 150 * MB, openedAt: 5 },
       ],
       200 * MB,
       new Set(),
     );
-    expect(out).toEqual(['old.v1.webp']);
+    expect(out).toEqual(['old.v1.mp4']);
   });
 
   it('on the phone: the oldest-opened clip goes when a new one does not fit, and the open times survive a restart', async () => {
@@ -106,12 +106,12 @@ describe('R-947: the exercise clip folder has a cap', () => {
     await cache.clip(files('squat'));
     await cache.settled();
     const left = [...m.disk.keys()].map((p) => p.slice(DIR.length)).sort();
-    expect(left).toEqual(['bench.v1.webp', 'squat.v1.webp']);
+    expect(left).toEqual(['bench.v1.mp4', 'squat.v1.mp4']);
     // A fresh start of the app reads the same open times.
     const again = createClipCache(m.fs, () => undefined, () => t + 1000);
     await again.clip(files('deadlift'));
     await again.settled();
-    expect([...m.disk.keys()].map((p) => p.slice(DIR.length)).sort()).toEqual(['deadlift.v1.webp', 'squat.v1.webp']);
+    expect([...m.disk.keys()].map((p) => p.slice(DIR.length)).sort()).toEqual(['deadlift.v1.mp4', 'squat.v1.mp4']);
   });
 
   it("keeps today's routine clips the screen names", async () => {
@@ -124,6 +124,6 @@ describe('R-947: the exercise clip folder has a cap', () => {
     t += 1000;
     await cache.clip(files('squat'));
     await cache.settled();
-    expect([...m.disk.keys()].map((p) => p.slice(DIR.length)).sort()).toEqual(['bench.v1.webp', 'squat.v1.webp']);
+    expect([...m.disk.keys()].map((p) => p.slice(DIR.length)).sort()).toEqual(['bench.v1.mp4', 'squat.v1.mp4']);
   });
 });

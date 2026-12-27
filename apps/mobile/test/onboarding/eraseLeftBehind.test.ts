@@ -21,6 +21,8 @@ import {
   isPrivateCacheEntry,
   runEraseSteps,
 } from '@/onboarding/eraseDevice';
+import { CLIP_TIMES_FILE } from '@/onboarding/eraseList';
+import { OPENED_FILE } from '@/tracker/clips/clipCache';
 
 describe('runEraseSteps', () => {
   it('logs each failed step with the ForgeErr tag, and nothing when all pass', async () => {
@@ -66,6 +68,16 @@ describe('R-632: every file left behind is found (R-680: logged, never shown)', 
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('profile-photo/')))).toContain('progress-photos');
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('progress-photos/')))).toContain('progress-photos');
     warn.mockRestore();
+  });
+
+  it('which clips she opened goes, on Android (documents) and on the iPhone (caches); the clips stay (R-1295)', async () => {
+    const files = fakeFiles('nothing-fails');
+    const removed: string[] = [];
+    const phone = { ...files, deleteAsync: async (uri: string) => void removed.push(uri) };
+    expect(await runEraseSteps(fileEraseSteps(phone))).toEqual([]);
+    expect(removed.filter((p) => p.includes('exercise-clips'))).toEqual(['docs/exercise-clips/_opened.json', 'cache/exercise-clips/_opened.json']);
+    expect(CLIP_TIMES_FILE).toBe(`exercise-clips/${OPENED_FILE}`);
+    expect(isPrivateCacheEntry('exercise-clips')).toBe(false);
   });
 
   it('a shared or imported file that could not be deleted (before: the cache step swallowed it)', async () => {

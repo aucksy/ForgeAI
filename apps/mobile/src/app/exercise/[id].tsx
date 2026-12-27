@@ -435,7 +435,7 @@ export default function ExerciseScreen() {
             {tab === 'summary' ? (
               <>
                 {/* R-170: the owner-approved demo clip, at the top (nothing for exercises without one) */}
-                <ExerciseClip catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} fallback={clipStandIn} />
+                <ExerciseClip catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} fallback={clipStandIn} paused={demo} />
                 {/* F20: start and end pictures (nothing for exercises without a match, or with a clip) */}
                 <ExercisePictures catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} />
                 {/* F148: the gym trainer's own video of it (nothing when there is none) */}
@@ -549,7 +549,7 @@ export default function ExerciseScreen() {
             {tab === 'howto' ? (
               <>
                 {/* R-170: the demo clip above the steps, as on Summary */}
-                <ExerciseClip catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} fallback={clipStandIn} />
+                <ExerciseClip catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} fallback={clipStandIn} paused={demo} />
                 {/* F20: start and end pictures, as on Summary */}
                 <ExercisePictures catalogKey={ex.catalogKey} name={ex.name} hidden={Boolean(ex.mediaUri)} marginBottom={space.lg} />
                 {/* F148: the gym trainer's own video of it (nothing when there is none) */}

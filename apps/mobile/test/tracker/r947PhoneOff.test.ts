@@ -1,14 +1,13 @@
 /**
- * R-947 is ON HOLD (owner, 10 Dec 2026: "I'll tell you when to fix these data issues"). The phone app ships with
- * its switch OFF (clipCache.ts R947_PHONE_CLIPS = false). This file proves "off" means the phone works exactly as
- * before R-947:
- *  - the switch line itself is false (scripts/ci/card_check.py reads that line as the card's switch_proof);
- *  - the clip folder stays in the documents folder on Android AND iPhone (no move to the iPhone caches folder);
- *  - the clip folder has no cap: nothing is removed and no last-opened list is written, however much is downloaded;
- *  - clipFs.ts wires the phone through the switch (the cap's file calls and today's-routine keep list only when on);
+ * R-947 on the phone. Its clip part is ON since R-1295 (clipCache.ts R947_PHONE_CLIPS = true); its other phone parts
+ * wait. This file proves:
+ *  - the switch line itself is true, and clipFs.ts wires the phone through it (the limit's file calls and the keep list
+ *    of the open workout);
+ *  - on the iPhone the clips stand in the caches folder (never in the iCloud backup), on Android in the documents folder;
+ *  - "off" still means the phone of before (the way back): the documents folder, no limit, nothing removed;
  *  - of the other R-947 phone readings, deviceBudget.ts is imported by cloud/copySync.ts only (R-1132, D-14: the line
  *    in Settings when the phone is full), and androidBackupFit by no file in src.
- * clipCacheCap.test.ts and clipIphoneAndRoutine.test.ts keep testing the switched-on behaviour for the day he says yes.
+ * clipCacheCap.test.ts and clipIphoneAndRoutine.test.ts test the limit itself.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,10 +29,10 @@ function sourceFiles(dir: string): string[] {
 const files = (key: string): ClipFiles => ({
   key,
   version: 1,
-  clipName: `${key}.v1.webp`,
-  clipUrl: `https://cdn/${key}.v1.webp`,
-  posterName: `${key}.v1.poster.webp`,
-  posterUrl: `https://cdn/${key}.v1.poster.webp`,
+  clipName: `${key}.v1.mp4`,
+  clipUrl: `https://cdn/${key}.v1.mp4`,
+  posterName: `${key}.v1.still.webp`,
+  posterUrl: `https://cdn/${key}.v1.still.webp`,
 });
 
 /** In-memory phone files; every download is `size` bytes. `withCap` adds the file calls only the switch-on phone has. */
@@ -68,13 +67,13 @@ function memoryFs(size: number, withCap: boolean) {
   return { fs, disk, texts };
 }
 
-describe('R-947 phone switch is off (the 0.83.0 phone works as before R-947)', () => {
-  it('the switch line is false', () => {
-    expect(R947_PHONE_CLIPS).toBe(false);
+describe('R-947 phone switch: the clip part is on (R-1295)', () => {
+  it('the switch line is true', () => {
+    expect(R947_PHONE_CLIPS).toBe(true);
     const line = readFileSync(join(SRC, 'tracker/clips/clipCache.ts'), 'utf8')
       .split(/\r?\n/)
       .filter((l) => l.includes('R947_PHONE_CLIPS ='));
-    expect(line).toEqual(['export const R947_PHONE_CLIPS = false;']);
+    expect(line).toEqual(['export const R947_PHONE_CLIPS = true;']);
   });
 
   it('off: clips stay in the documents folder on Android and iPhone, with no cap', () => {
@@ -83,7 +82,7 @@ describe('R-947 phone switch is off (the 0.83.0 phone works as before R-947)', (
     }
     // The pre-R-947 line was `${FileSystem.documentDirectory ?? ''}exercise-clips/`.
     expect(phoneClipSetup(false, 'ios', null, 'file:///cache/')).toEqual({ dir: 'exercise-clips/', cap: false });
-    // On (for the day he says yes): iPhone moves to the caches folder and the cap applies.
+    // On: the iPhone keeps them in the caches folder, and the limit applies on both.
     expect(phoneClipSetup(true, 'ios', 'file:///doc/', 'file:///cache/')).toEqual({ dir: 'file:///cache/exercise-clips/', cap: true });
     expect(phoneClipSetup(true, 'android', 'file:///doc/', 'file:///cache/')).toEqual({ dir: 'file:///doc/exercise-clips/', cap: true });
   });
@@ -91,9 +90,9 @@ describe('R-947 phone switch is off (the 0.83.0 phone works as before R-947)', (
   it('off: a phone without the cap file calls removes nothing and writes no last-opened list', async () => {
     const { fs, disk, texts } = memoryFs(1 * MB, false);
     const cache = createClipCache(fs, () => undefined, () => 1_000, { capBytes: 2 * MB });
-    for (const k of ['a', 'b', 'c', 'd', 'e']) expect(await cache.clip(files(k))).toBe(`${DIR}${k}.v1.webp`);
+    for (const k of ['a', 'b', 'c', 'd', 'e']) expect(await cache.clip(files(k))).toBe(`${DIR}${k}.v1.mp4`);
     await cache.settled();
-    expect([...disk.keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e'].map((k) => `${DIR}${k}.v1.webp`));
+    expect([...disk.keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e'].map((k) => `${DIR}${k}.v1.mp4`));
     expect(texts.size).toBe(0);
     expect(disk.has(DIR + OPENED_FILE)).toBe(false);
   });

@@ -5,6 +5,7 @@
  * database is wiped in `db/dataActions.ts`; this file clears what lives elsewhere:
  *   - the member's own exercise photos and videos (documents/exercise-media/, up to 80 MB each),
  *   - the photos on workouts (documents/workout-photos/; their rows go in the database wipe),
+ *   - which exercise clips she opened, and when (exercise-clips/_opened.json; the clips themselves stay),
  *   - exported spreadsheets (documents/forgeai-*.xlsx) and the member's files in the app's
  *     cache (picked or shared import files, data files, share pictures, routine files),
  *   - the AI keys (SecureStore) — the next person must not spend the last one's credit,
@@ -28,7 +29,7 @@
  * (ERASE_LEFT_KEY) and finished at the next start: the old file names always, other steps only while the
  * phone is still empty (retryEraseLeft).
  */
-import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, RESTORE_COPY_FILE, SESSION_KEY, erasesSavedKey } from './eraseList';
+import { CLIP_TIMES_FILE, ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, RESTORE_COPY_FILE, SESSION_KEY, erasesSavedKey } from './eraseList';
 
 export interface EraseStep {
   name: string;
@@ -109,6 +110,13 @@ export function fileEraseSteps(fs: FileApi): EraseStep[] {
       name: 'workout-photos',
       run: async () => {
         if (docs) await fs.deleteAsync(`${docs}workout-photos/`, { idempotent: true });
+      },
+    },
+    {
+      // R-1295: which clips she opened, and when. The clips stay: they are the same for everybody.
+      name: 'exercise-clip-times',
+      run: async () => {
+        for (const root of [docs, cache]) if (root) await fs.deleteAsync(`${root}${CLIP_TIMES_FILE}`, { idempotent: true });
       },
     },
     {

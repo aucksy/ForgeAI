@@ -1,62 +1,69 @@
 /**
- * R-170: exercise demo clips — the approved list (clips/clipManifest.ts) and the download-once
- * cache (clips/clipCache.ts), on an in-memory file system.
+ * R-170, R-1295: exercise demo clips — which exercises have one (clips/clipManifest.ts, clips/clipList.ts) and the
+ * download-once cache (clips/clipCache.ts), on an in-memory file system. The list itself: clipList.test.ts.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
-import { createClipCache, RETRY_AFTER_MS, staleFiles, type ClipFs } from '@/tracker/clips/clipCache';
-import { approvedInQueue, CLIP_BASE_URL, CLIP_VERSIONS, clipFor, hasClip } from '@/tracker/clips/clipManifest';
+import { pictureChoice } from '@/tracker/catalog/pictureChoice';
+import { picturesFor } from '@/tracker/catalog/pictures';
+import { createClipCache, goneFiles, olderFilm, RETRY_AFTER_MS, staleFiles, type ClipFs } from '@/tracker/clips/clipCache';
+import { OWN_LIST, setClipList, type ClipList } from '@/tracker/clips/clipList';
+import { CLIP_BASE_URL, CLIP_LIST_NAME, clipFor, hasClip } from '@/tracker/clips/clipManifest';
 
-const QUEUE = resolve(__dirname, '../../../../tools/exercise-anim/QUEUE.md');
+const SITE_LIST = resolve(__dirname, '../../../../deploy/clips/list-1.json');
 
-describe('the approved clip list', () => {
-  it('matches the approved rows of tools/exercise-anim/QUEUE.md exactly (key and version)', () => {
-    const approved = approvedInQueue(readFileSync(QUEUE, 'utf8'));
-    expect(Object.keys(approved).length).toBeGreaterThan(0);
-    expect({ ...CLIP_VERSIONS }).toEqual(approved);
+afterEach(() => setClipList(OWN_LIST));
+
+describe('which exercises have a clip', () => {
+  it("the app's own list is the list of the site (deploy/clips/list-1.json; else run: python scripts/clips_site.py app)", () => {
+    expect(OWN_LIST).toEqual(JSON.parse(readFileSync(SITE_LIST, 'utf8')));
+    expect(CLIP_LIST_NAME).toBe('list-1.json');
   });
 
   it('every clip belongs to a real library exercise', () => {
-    for (const key of Object.keys(CLIP_VERSIONS)) expect(catalogEntry(key)?.key, key).toBe(key);
+    for (const key of Object.keys(OWN_LIST.clips)) expect(catalogEntry(key)?.key, key).toBe(key);
   });
 
-  it('reads QUEUE rows: only "approved (vN)" counts', () => {
-    const md = [
-      '| # | Key | Name | New equipment needed | Status |',
-      '|---|---|---|---|---|',
-      '| 1 | a_key | A | - | approved (v6) |',
-      '| 2 | b_key | B | - | waiting for owner |',
-      '| 3 | c_key | C | - | to do |',
-      '| 4 | d_key | D | - | approved (v12) - new pose |',
-    ].join('\r\n');
-    expect(approvedInQueue(md)).toEqual({ a_key: 6, d_key: 12 });
-  });
-
-  it('builds the release file names and links from the key and version', () => {
-    const f = clipFor('lateral_raise');
-    expect(f).toEqual({
+  it('builds the file names, links and sizes from the key and its row', () => {
+    const row = OWN_LIST.clips.lateral_raise;
+    expect(clipFor('lateral_raise')).toEqual({
       key: 'lateral_raise',
-      version: CLIP_VERSIONS.lateral_raise,
-      clipName: `lateral_raise.v${CLIP_VERSIONS.lateral_raise}.webp`,
-      clipUrl: `${CLIP_BASE_URL}lateral_raise.v${CLIP_VERSIONS.lateral_raise}.webp`,
-      posterName: `lateral_raise.v${CLIP_VERSIONS.lateral_raise}.poster.webp`,
-      posterUrl: `${CLIP_BASE_URL}lateral_raise.v${CLIP_VERSIONS.lateral_raise}.poster.webp`,
+      version: row.n,
+      clipName: `lateral_raise.v${row.n}.mp4`,
+      clipUrl: `${CLIP_BASE_URL}lateral_raise.v${row.n}.mp4`,
+      clipBytes: row.mp4,
+      posterName: `lateral_raise.v${row.n}.still.webp`,
+      posterUrl: `${CLIP_BASE_URL}lateral_raise.v${row.n}.still.webp`,
+      posterBytes: row.still,
     });
-    expect(CLIP_BASE_URL).toBe('https://github.com/aucksy/ForgeAI/releases/download/exercise-clips/');
+    expect(CLIP_BASE_URL).toBe('https://clips.mettleup.fit/');
   });
 
-  it('an exercise without an approved clip has none (it looks as before)', () => {
-    expect(clipFor('barbell_bench_press')).toBeNull();
+  it('an exercise without a clip has none (it looks as before)', () => {
+    expect(clipFor('machine_lateral_raise')).toBeNull();
     expect(clipFor(null)).toBeNull();
     expect(clipFor(undefined)).toBeNull();
     expect(clipFor('toString')).toBeNull();
-    expect(hasClip('machine_lateral_raise')).toBe(false);
-    expect(hasClip('incline_dumbbell_press')).toBe(true);
+    expect(hasClip('lateral_raise')).toBe(true);
+    expect(hasClip('not_in_the_library')).toBe(false);
+  });
+
+  it('film or drawings, never both and never neither, also after the list changed', () => {
+    const key = 'lateral_raise';
+    expect(picturesFor(key)).not.toBeNull();
+    expect([hasClip(key), pictureChoice(key)]).toEqual([true, null]);
+    const { lateral_raise: _gone, ...rest } = OWN_LIST.clips;
+    setClipList({ ...OWN_LIST, rev: OWN_LIST.rev + 1, clips: rest });
+    expect(hasClip(key)).toBe(false);
+    expect(pictureChoice(key)).toEqual(picturesFor(key));
   });
 });
+
+/** The address without the `?t=` that each try adds. */
+const plain = (url: string): string => url.replace(/\?t=\d+$/, '');
 
 /** In-memory file system; downloads answer from `remote` (missing = a failed download). */
 function memFs(remote: Record<string, string>) {
@@ -70,7 +77,7 @@ function memFs(remote: Record<string, string>) {
     download: async (url, path) => {
       calls.downloads.push(url);
       if (!online) throw new Error('offline');
-      const body = remote[url];
+      const body = remote[plain(url)];
       if (body == null) throw new Error('download answered 404');
       files.set(path, body);
     },
@@ -101,7 +108,7 @@ describe('the clip cache', () => {
     expect(await cache.poster(lr)).toBe(`/docs/exercise-clips/${lr.posterName}`);
     m.setOnline(false);
     expect(await cache.clip(lr)).toBe(`/docs/exercise-clips/${lr.clipName}`);
-    expect(m.calls.downloads).toEqual([lr.clipUrl, lr.posterUrl]);
+    expect(m.calls.downloads.map(plain)).toEqual([lr.clipUrl, lr.posterUrl]);
     expect(logs).toEqual([]);
   });
 
@@ -110,7 +117,7 @@ describe('the clip cache', () => {
     const cache = createClipCache(m.fs, () => undefined);
     const [a, b] = await Promise.all([cache.clip(lr), cache.clip(lr)]);
     expect(a).toBe(b);
-    expect(m.calls.downloads).toEqual([lr.clipUrl]);
+    expect(m.calls.downloads.map(plain)).toEqual([lr.clipUrl]);
   });
 
   it('downloads to a .part file and renames it only when complete', async () => {
@@ -150,37 +157,112 @@ describe('the clip cache', () => {
     expect(logs).toHaveLength(1);
   });
 
-  it('a new version replaces the old files of that exercise only', async () => {
-    const m = memFs({});
-    const dir = m.fs.dir;
-    for (const n of ['lateral_raise.v5.webp', 'lateral_raise.v5.poster.webp', 'lateral_raise.v6.webp.part', 'incline_dumbbell_press.v6.webp', 'lateral_raise_x.v1.webp']) {
-      m.files.set(dir + n, 'OLD');
-    }
-    const v6 = { ...lr, version: 6, clipName: 'lateral_raise.v6.webp', posterName: 'lateral_raise.v6.poster.webp' };
-    const remote = { [v6.clipUrl]: 'NEW' };
-    Object.assign(m.fs, {
-      download: async (url: string, path: string) => {
-        if (!remote[url]) throw new Error('404');
-        m.files.set(path, remote[url]);
-      },
-    });
+  it('two tries for one film ask two addresses, so an old "not there" is never kept; the file has the plain name', async () => {
+    const m = memFs(remoteFor());
+    m.setOnline(false);
+    let t = 5_000_000;
+    const cache = createClipCache(m.fs, () => undefined, () => t);
+    await cache.clip(lr);
+    m.setOnline(true);
+    t += RETRY_AFTER_MS;
+    await cache.clip(lr);
+    expect(m.calls.downloads).toEqual([`${lr.clipUrl}?t=5000000`, `${lr.clipUrl}?t=${5_000_000 + RETRY_AFTER_MS}`]);
+    expect([...m.files.keys()]).toEqual([`/docs/exercise-clips/${lr.clipName}`]);
+  });
+
+  it('a file with another size than the list says is not kept', async () => {
+    const m = memFs(remoteFor());
+    m.fs.size = async (p) => (m.files.get(p) ?? '').length;
+    const logs: unknown[] = [];
+    const cache = createClipCache(m.fs, (_msg, e) => logs.push(e));
+    expect(await cache.clip({ ...lr, clipBytes: 3 })).toBeNull();
+    expect(String(logs[0])).toMatch(/the file has 4 bytes, the list says 3/);
+    expect(m.files.size).toBe(0);
+    expect(await cache.poster({ ...lr, posterBytes: 6 })).toBe(`/docs/exercise-clips/${lr.posterName}`);
+  });
+
+  it('a newer number: the old film plays until the new one is complete, then the old files go', async () => {
+    const dir = '/docs/exercise-clips/';
+    const v8 = { ...lr, version: 8, clipName: 'lateral_raise.v8.mp4', clipUrl: 'https://x/8.mp4', clipBytes: undefined, posterName: 'lateral_raise.v8.still.webp', posterUrl: 'https://x/8.webp', posterBytes: undefined };
+    const m = memFs({ [v8.posterUrl]: 'POSTER', [v8.clipUrl]: 'NEW' });
+    for (const n of ['lateral_raise.v5.mp4', 'lateral_raise.v7.mp4', 'lateral_raise.v7.still.webp', 'lateral_raise.v7.mp4.part', 'deadlift.v1.mp4', 'lateral_raise_x.v1.mp4']) m.files.set(dir + n, 'OLD');
     const cache = createClipCache(m.fs, () => undefined);
-    expect(await cache.clip(v6)).toBe(dir + 'lateral_raise.v6.webp');
-    await new Promise((r) => setTimeout(r, 0));
-    expect([...m.files.keys()].map((p) => p.slice(dir.length)).sort()).toEqual([
-      'incline_dumbbell_press.v6.webp',
-      'lateral_raise.v6.webp',
-      'lateral_raise_x.v1.webp',
-    ]);
+    expect(await cache.older(v8)).toBe(`${dir}lateral_raise.v7.mp4`);
+    // The small still picture is there first: the old film stays.
+    await cache.poster(v8);
+    await cache.settled();
+    expect(m.files.has(`${dir}lateral_raise.v7.mp4`)).toBe(true);
+    expect(await cache.clip(v8)).toBe(`${dir}lateral_raise.v8.mp4`);
+    await cache.settled();
+    expect([...m.files.keys()].map((p) => p.slice(dir.length)).sort()).toEqual(['deadlift.v1.mp4', 'lateral_raise.v8.mp4', 'lateral_raise.v8.still.webp', 'lateral_raise_x.v1.mp4']);
+    expect(await cache.older(v8)).toBeNull();
+  });
+
+  it('a film that the phone cannot play goes, is loaded one time more after 5 minutes, and then no more', async () => {
+    const m = memFs(remoteFor());
+    let t = 1_000_000;
+    const cache = createClipCache(m.fs, () => undefined, () => t);
+    const path = (await cache.clip(lr))!;
+    await cache.broken(path);
+    expect(m.files.size).toBe(0);
+    expect(await cache.clip(lr)).toBeNull();
+    t += RETRY_AFTER_MS;
+    expect(await cache.clip(lr)).toBe(path);
+    await cache.broken(path);
+    t += 10 * RETRY_AFTER_MS;
+    expect(await cache.clip(lr)).toBeNull();
+    expect(m.calls.downloads).toHaveLength(2);
+    // The still picture is another file: it goes on.
+    expect(await cache.poster(lr)).not.toBeNull();
   });
 
   it('staleFiles never touches another exercise whose key starts the same way', () => {
     expect(
-      staleFiles(
-        ['lateral_raise.v5.webp', 'lateral_raise.v6.webp', 'lateral_raise.v6.poster.webp', 'lateral_raise_machine.v1.webp', 'lateral_raise.vX.webp', 'notes.txt'],
-        { ...lr, clipName: 'lateral_raise.v6.webp', posterName: 'lateral_raise.v6.poster.webp' },
-      ),
-    ).toEqual(['lateral_raise.v5.webp']);
+      staleFiles(['lateral_raise.v5.mp4', 'lateral_raise.v7.mp4', 'lateral_raise.v7.still.webp', 'lateral_raise_machine.v1.mp4', 'lateral_raise.vX.mp4', 'notes.txt'], {
+        ...lr,
+        clipName: 'lateral_raise.v7.mp4',
+        posterName: 'lateral_raise.v7.still.webp',
+      }),
+    ).toEqual(['lateral_raise.v5.mp4']);
+  });
+});
+
+describe('files that the list does not name (R-1295)', () => {
+  const list: ClipList = { v: 1, rev: 9, clips: { row: { n: 3, mp4: 1, still: 1 }, squat: { n: 2, mp4: 1, still: 1 } } };
+
+  it('a clip that was taken away, the look of before, a cut-off download and a number that the list went back from go', () => {
+    expect(goneFiles(['press.v1.mp4', 'press.v1.still.webp', 'row.v6.webp', 'row.v6.poster.webp', 'row.v3.mp4.part', 'row.v4.mp4', 'row.v3.mp4', 'row.v3.still.webp', '_list.json', '_opened.json'], list)).toEqual([
+      'press.v1.mp4', 'press.v1.still.webp', 'row.v6.webp', 'row.v6.poster.webp', 'row.v3.mp4.part', 'row.v4.mp4',
+    ]);
+  });
+
+  it('an older film stays only until the film of the list is on the phone', () => {
+    expect(goneFiles(['squat.v1.mp4', 'squat.v1.still.webp', 'squat.v2.still.webp'], list)).toEqual(['squat.v1.still.webp']);
+    expect(goneFiles(['squat.v1.mp4', 'squat.v2.mp4'], list)).toEqual(['squat.v1.mp4']);
+  });
+
+  it('olderFilm: the newest film with a lower number, never a picture or a half file', () => {
+    const files = { ...lr, version: 7 };
+    expect(olderFilm(['lateral_raise.v2.mp4', 'lateral_raise.v10.mp4', 'lateral_raise.v6.still.webp', 'lateral_raise.v5.mp4', 'lateral_raise.v6.mp4.part'], files)).toBe('lateral_raise.v5.mp4');
+    expect(olderFilm([], files)).toBeNull();
+  });
+
+  it('on the phone: dropGone removes them, and never the film that downloads now', async () => {
+    const m = memFs({});
+    let go = (): void => undefined;
+    m.fs.download = async (_url, path) => {
+      m.files.set(path, 'HALF');
+      await new Promise<void>((done) => (go = done));
+      m.files.set(path, 'WHOLE');
+    };
+    m.files.set('/docs/exercise-clips/press.v1.mp4', 'OLD');
+    const cache = createClipCache(m.fs, () => undefined);
+    const film = cache.clip({ ...lr, clipBytes: undefined });
+    await new Promise((r) => setTimeout(r, 5));
+    await cache.dropGone(OWN_LIST);
+    expect([...m.files.keys()]).toEqual([`/docs/exercise-clips/${lr.clipName}.part`]);
+    go();
+    expect(await film).toBe(`/docs/exercise-clips/${lr.clipName}`);
   });
 });
 
@@ -195,10 +277,26 @@ describe('the screens use it (source checks: the screens are device-only)', () =
     expect(sheet).toMatch(/<ExerciseClip/);
     expect(sheet).toMatch(/fallback=\{[\s\S]*<FrameLoop[\s\S]*<DrawingCredit/);
   });
-  it('reduce motion shows the still frame only, and the clip plays silently on a loop', () => {
+  it('the sheet over the page: only the film in the sheet plays', () => {
+    expect(read('src/app/exercise/[id].tsx').match(/<ExerciseClip [^>]*paused=\{demo\}/g)).toHaveLength(2);
+    expect(read('src/tracker/components/ExerciseClip.tsx')).toContain('playing={focused && !paused}');
+  });
+  it('reduce motion shows the still picture only, and the film is not downloaded', () => {
     const clip = read('src/tracker/components/ExerciseClip.tsx');
     expect(clip).toMatch(/useReduceMotion\(\)/);
     expect(clip).toMatch(/useExerciseClip\([^)]*!reduced\)/);
-    expect(clip).not.toMatch(/expo-video/);
+    expect(clip).toMatch(/if \(!moving\) \{\s+setClip\(\{ path: null, done: true \}\);\s+return;/);
+  });
+  it('each film in the app plays with the same quiet settings, and only two parts play one', () => {
+    const src = resolve(__dirname, '../../src');
+    const all = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? all(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : []));
+    const players = all(src).filter((f) => /\buseVideoPlayer\(|\bcreateVideoPlayer\(/.test(readFileSync(f, 'utf8')));
+    expect(players.map((f) => f.slice(src.length + 1).replace(/\\/g, '/')).sort()).toEqual(['tracker/components/ExerciseClip.tsx', 'tracker/components/ExerciseDemoSheet.tsx']);
+    for (const f of players) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).toMatch(/quietFilm\b/);
+      expect(text, f).toMatch(/<VideoView[\s\S]*?\{\.\.\.FILM_VIEW\}/);
+    }
   });
 });

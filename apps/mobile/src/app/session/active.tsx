@@ -26,6 +26,7 @@ import { SessionGoneError } from '@/tracker/db/sessionEdit';
 import { EditSessionHeader } from '@/tracker/components/EditSessionHeader';
 import { WorkoutPhotos } from '@/tracker/components/WorkoutPhotos';
 import { EasyWeekNote } from '@/tracker/components/EasyWeekNote';
+import { useFreshClipList } from '@/tracker/clips/useClipList';
 import { WatchStartCard } from '@/tracker/components/WatchStartCard';
 import { ElapsedClock } from '@/tracker/components/ElapsedClock';
 import { LiveTotal } from '@/tracker/components/LiveTotal';
@@ -572,6 +573,8 @@ export default function ActiveWorkoutScreen() {
   // while this screen is in front. Under another screen (a "Discard and start new" from a past
   // workout opened on top of this one) it waits; the start then comes back here with a workout.
   const focused = useIsFocused();
+  // R-1295: a workout is open: read the list of exercise clips when the last good read is older than 24 hours.
+  useFreshClipList(active != null);
   useEffect(() => {
     if (bounceEmptyWorkout({ active, leaving: leaving.current, focused })) router.dismissTo('/workout');
   }, [active, focused, router]);

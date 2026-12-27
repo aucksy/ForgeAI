@@ -54,8 +54,15 @@ export function erasesSavedKey(key: string): boolean {
 /** Folders in the app's documents folder the erase keeps, and why. Every other folder of the member's is deleted. */
 export const KEPT_FOLDERS: Readonly<Record<string, KeptPlace>> = {
   'SQLite/': { why: 'the database itself, emptied by the erase', flow: 'phone-local-db' },
+  // On the iPhone this folder stands in the caches folder (R-1295); the erase keeps it there too.
   'exercise-clips/': { why: "the app's own library clips, the same for everyone", flow: 'none (app files)' },
 };
+
+/**
+ * R-1295: the note of which clips were opened, and when. That is the member's, so the erase takes it out of the kept
+ * folder, on Android (documents folder) and on the iPhone (caches folder). The same file as OPENED_FILE in clipCache.ts.
+ */
+export const CLIP_TIMES_FILE = 'exercise-clips/_opened.json';
 
 /**
  * The copy a restore keeps for "Undo the last restore" (store/backupStore.ts), in the documents folder. The erase's

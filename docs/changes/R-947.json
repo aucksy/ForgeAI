@@ -35,15 +35,13 @@
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": true,
+  "dark": false,
   "file_boundary": [
     "docs/changes/R-947.json",
     "docs/designs/R-947.md",
     "apps/dashboard/src/crm/data/",
     "apps/mobile/src/cloud/",
     "apps/mobile/src/components/SaveProblemBanner.tsx",
-    "apps/mobile/src/tracker/clips/clipCache.ts",
-    "apps/mobile/src/tracker/clips/clipFs.ts",
     "apps/mobile/src/tracker/services/photoBackupPlan.ts",
     "apps/mobile/src/lib/",
     "apps/mobile/test/",
@@ -150,22 +148,14 @@
     {
       "date": "2026-12-26",
       "note": "His yes (26 Dec 2026, 08:25:20) for one part only: the protection of a full desk computer. It is its own card, R-1316, with R947_FULL_BROWSER = true. The warning screens and the phone parts stay here and stay off."
+    },
+    {
+      "date": "2026-12-27",
+      "note": "The clip part of the phone (folder limit, iPhone caches folder) moved to R-1295 and is ON there (R947_PHONE_CLIPS = true): his start message of 23 Dec 2026 is the yes for the audit list. So the two phone rows of switch_proof are gone. The warning screens and photoBackupPlan.ts androidBackupFit stay here and stay off."
     }
   ],
   "escapes": [],
   "owner_answers": null,
   "waiting_for": "",
-  "switch_proof": [
-    {
-      "at": "apps/mobile/src/tracker/clips/clipCache.ts:51",
-      "off": "R947_PHONE_CLIPS = false",
-      "platform": "android"
-    },
-    {
-      "at": "apps/mobile/src/tracker/clips/clipCache.ts:51",
-      "off": "R947_PHONE_CLIPS = false",
-      "platform": "ios"
-    }
-  ],
   "waits_for_him": "His go: he said 10 Dec 2026 \"I'll tell you when to fix these data issues\"; the design boards (phone warns early) wait for his review. Set 11 Dec 2026 (R-981)."
 }

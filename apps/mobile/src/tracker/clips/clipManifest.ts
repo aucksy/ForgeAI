@@ -1,76 +1,70 @@
 /**
- * R-170: the exercise demo clips the owner approved, and where each one is downloaded from.
+ * R-170, R-1295: the exercise demo clips, and where each one is downloaded from.
  *
- * A clip is a short looping film of the grey 3D athlete doing the exercise (made by
- * tools/exercise-anim, one a day). It is NOT bundled in the app: the files sit on the public
- * GitHub release "exercise-clips" and the phone downloads them the first time the member opens
- * that exercise, then keeps them (clipCache.ts).
+ * A clip is a short looping film of the grey 3D athlete doing the exercise. It is NOT bundled in the app: the files
+ * sit on our own site (deploy/clips) and the phone downloads them the first time the member opens that exercise, then
+ * keeps them (clipCache.ts).
  *
- * ADDING AN APPROVED CLIP = ONE LINE BELOW: `<catalog key>: <version>`, exactly as the clip's row
- * in tools/exercise-anim/QUEUE.md says "approved (vN)". A test (test/tracker/exerciseClips.test.ts)
- * fails when this list and QUEUE.md's approved rows differ. A newer version of a clip (v7 for v6)
- * is the same one-line change: phones fetch the new files and delete the old ones.
+ * ADDING A CLIP needs no app update: `python scripts/clips_site.py add …` writes one row in deploy/clips/list-1.json,
+ * and each phone reads that list again after 24 hours (clipList.ts). A newer number of a clip is the same one-row change.
  *
  * PURE: no native imports, so the tests can read it.
  */
+import { currentClipList } from './clipList';
 
-/** Approved clips: catalog key -> version on the release. Keep in QUEUE.md order. */
-export const CLIP_VERSIONS: Readonly<Record<string, number>> = {
-  incline_dumbbell_press: 6,
-  lateral_raise: 6,
-};
+/** Our own site for the clips: files only (deploy/clips/wrangler.jsonc). */
+export const CLIP_BASE_URL = 'https://clips.mettleup.fit/';
 
-/** The public release that holds every clip's files. */
-export const CLIP_BASE_URL = 'https://github.com/aucksy/ForgeAI/releases/download/exercise-clips/';
+/** The list of clips on the site (the same file as deploy/clips/list-1.json). */
+export const CLIP_LIST_NAME = 'list-1.json';
+
+let base = CLIP_BASE_URL;
+
+/** The address that the clips come from now. */
+export function clipBase(): string {
+  return base;
+}
+
+/** A test build only (clipFs.ts): the clips come from the test machine. */
+export function setClipBase(url: string): void {
+  base = url;
+}
 
 export interface ClipFiles {
   key: string;
   version: number;
-  /** The looping animated WebP (~560 KB). */
+  /** The looping film (about 280 KB). */
   clipName: string;
   clipUrl: string;
-  /** One still frame (~10 KB): shown while the clip downloads, and alone under "reduce motion". */
+  /** The size that the list promises: a file with another size is not kept. */
+  clipBytes?: number;
+  /** The first picture of the film (about 20 KB): shown while the film downloads, and alone under "reduce motion". */
   posterName: string;
   posterUrl: string;
+  posterBytes?: number;
 }
 
-/** The files for an exercise's clip, or null when it has no approved clip (it looks as before). */
+/** The files for an exercise's clip in the current list, or null when it has no clip (it looks as before). */
 export function clipFor(catalogKey: string | null | undefined): ClipFiles | null {
   if (!catalogKey) return null;
-  if (!Object.prototype.hasOwnProperty.call(CLIP_VERSIONS, catalogKey)) return null;
-  const version = CLIP_VERSIONS[catalogKey];
-  if (!Number.isInteger(version) || version < 1) return null;
-  const clipName = `${catalogKey}.v${version}.webp`;
-  const posterName = `${catalogKey}.v${version}.poster.webp`;
+  const clips = currentClipList().clips;
+  if (!Object.prototype.hasOwnProperty.call(clips, catalogKey)) return null;
+  const row = clips[catalogKey];
+  const clipName = `${catalogKey}.v${row.n}.mp4`;
+  const posterName = `${catalogKey}.v${row.n}.still.webp`;
   return {
     key: catalogKey,
-    version,
+    version: row.n,
     clipName,
-    clipUrl: CLIP_BASE_URL + clipName,
+    clipUrl: base + clipName,
+    clipBytes: row.mp4,
     posterName,
-    posterUrl: CLIP_BASE_URL + posterName,
+    posterUrl: base + posterName,
+    posterBytes: row.still,
   };
 }
 
-/** True when the exercise has an approved clip. */
+/** True when the exercise has a clip in the current list. */
 export function hasClip(catalogKey: string | null | undefined): boolean {
   return clipFor(catalogKey) != null;
-}
-
-/**
- * The approved rows of QUEUE.md (`| # | key | name | equipment | approved (vN) |`) as
- * key -> version. PURE (used by the test that keeps CLIP_VERSIONS in step with the queue).
- */
-export function approvedInQueue(markdown: string): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const line of markdown.split(/\r?\n/)) {
-    if (!line.trim().startsWith('|')) continue;
-    const cells = line.split('|').map((c) => c.trim());
-    // ['', '#', 'key', 'name', 'equipment', 'status', '']
-    const key = cells[2];
-    const status = cells[5] ?? '';
-    const m = /^approved\s*\(v(\d+)\)/i.exec(status);
-    if (key && m) out[key] = Number(m[1]);
-  }
-  return out;
 }

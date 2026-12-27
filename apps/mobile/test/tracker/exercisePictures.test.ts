@@ -12,7 +12,7 @@ import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { pictureChoice } from '@/tracker/catalog/pictureChoice';
 import { OWN_PICTURES } from '@/tracker/catalog/ownPictures';
 import { EXERCISE_PICTURES, PICTURE_SOURCE_IDS, picturesFor } from '@/tracker/catalog/pictures';
-import { CLIP_VERSIONS } from '@/tracker/clips/clipManifest';
+import { OWN_LIST } from '@/tracker/clips/clipList';
 
 const MOBILE = resolve(__dirname, '../..');
 const ASSETS = resolve(MOBILE, 'assets/exercise-pictures');
@@ -83,7 +83,7 @@ describe('what the exercise page shows', () => {
   });
 
   it('a matched exercise gets its start and end pictures', () => {
-    const p = pictureChoice('barbell_bench_press');
+    const p = pictureChoice('barbell_bench_press', { asFallback: true });
     expect(p).not.toBeNull();
     expect(p?.start).toBeDefined();
     expect(p?.end).toBeDefined();
@@ -91,7 +91,7 @@ describe('what the exercise page shows', () => {
   });
 
   it('a hold (plank) has one picture: no end picture', () => {
-    const p = pictureChoice('plank');
+    const p = pictureChoice('plank', { asFallback: true });
     expect(p?.start).toBeDefined();
     expect(p?.thumb).toBeDefined();
     expect(p?.end).toBeNull();
@@ -112,7 +112,7 @@ describe('what the exercise page shows', () => {
   });
 
   it('an exercise with a moving clip shows the clip; the pictures only stand in when it fails', () => {
-    const withClip = Object.keys(CLIP_VERSIONS).filter((k) => picturesFor(k));
+    const withClip = Object.keys(OWN_LIST.clips).filter((k) => picturesFor(k));
     expect(withClip.length).toBeGreaterThan(0);
     for (const key of withClip) {
       expect(pictureChoice(key), key).toBeNull();
@@ -171,7 +171,8 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
 
   it('the exercise page shows them: start and end, a hold has one picture, a clip still wins', () => {
     for (const key of EXPECTED) {
-      const p = pictureChoice(key);
+      // R-1295: the list of clips grows; where a clip is, the pictures are its stand-in.
+      const p = pictureChoice(key, { asFallback: key in OWN_LIST.clips });
       expect(p, key).toBe(OWN_PICTURES[key]);
       expect(p?.start, key).toBeDefined();
       expect(p?.thumb, key).toBeDefined();

@@ -41,7 +41,6 @@ function recordSource(): number {
 }
 
 let audio: AudioModule | null | undefined;
-let modeSet = false;
 /** One player per file ("rest:bell", "record"). */
 const players = new Map<string, Player>();
 
@@ -79,22 +78,31 @@ function A(): AudioModule | null {
 
 function play(key: string, source: () => number): void {
   const a = A();
-  if (!a) return;
+  if (a) playWith(a, Platform.OS, key, source);
+}
+
+/** One sound on this sound part and this kind of phone (the tests give their own part). */
+export function playWith(a: Pick<AudioModule, 'setAudioModeAsync' | 'createAudioPlayer'>, os: string, key: string, source: () => number): void {
   try {
-    if (!modeSet) {
-      modeSet = true;
-      void a.setAudioModeAsync(audioModeFor(Platform.OS)).catch((e: unknown) => {
-        // Still plays in the phone's default mode; logged so a refused mode can be found.
-        console.warn('[workout sound] the audio mode was refused', Platform.OS, e);
-      });
-    }
+    // R-1295: before EACH sound, not one time in an app start. On the iPhone a film (an exercise clip, the member's own
+    // video) changes the sound mode of the whole app, and then the rest bell would ring aloud on a silent iPhone.
+    const ready = a.setAudioModeAsync(audioModeFor(os)).catch((e: unknown) => {
+      // Still plays in the phone's default mode; logged so a refused mode can be found.
+      console.warn('[workout sound] the audio mode was refused', os, e);
+    });
     let p = players.get(key);
     if (!p) {
       p = a.createAudioPlayer(source());
       players.set(key, p);
     }
-    void p.seekTo(0);
-    p.play();
+    const player = p;
+    const start = (): void => {
+      void player.seekTo(0);
+      player.play();
+    };
+    // iPhone: only after the mode stands, or the first moment would ring aloud. Android plays at once, as before.
+    if (os === 'ios') void ready.then(start).catch((e: unknown) => console.warn('[workout sound] could not play', key, e));
+    else start();
   } catch (e) {
     console.warn('[workout sound] could not play', key, e);
   }

@@ -13,6 +13,7 @@ import { Image, Text, View } from 'react-native';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { pictureChoice } from '../catalog/pictureChoice';
+import { useClipList } from '../clips/useClipList';
 
 export function ExercisePictures({
   catalogKey,
@@ -30,6 +31,8 @@ export function ExercisePictures({
   /** Room under the pictures (none when nothing is shown, so the page is as before). */
   marginBottom?: number;
 }) {
+  // R-1295: a clip can come or go with a new list: these pictures and the clip never show together, and never neither.
+  useClipList();
   const pictures = pictureChoice(catalogKey, { hidden, asFallback });
   if (!pictures) return null;
   const panes = pictures.end

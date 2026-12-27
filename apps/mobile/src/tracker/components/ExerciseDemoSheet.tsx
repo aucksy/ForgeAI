@@ -22,6 +22,8 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { catalogEntry } from '../catalog/exerciseCatalog';
 import { demoFrames } from '../catalog/pictureChoice';
 import { hasClip } from '../clips/clipManifest';
+import { FILM_VIEW, quietFilm } from '../clips/filmSettings';
+import { useClipList, useFreshClipList } from '../clips/useClipList';
 import { getTrackerExercise } from '../db/exerciseInfo';
 import { DrawingCredit } from './DrawingCredit';
 import { ExerciseClip } from './ExerciseClip';
@@ -79,13 +81,13 @@ export function FrameLoop({
 
 function LoopingVideo({ uri, height }: { uri: string; height: number }) {
   const player = useVideoPlayer(uri, (p) => {
-    p.loop = true;
-    p.muted = true;
+    // R-1295: as our own clips: the member's music goes on, the screen may go off, nothing in the notification area.
+    quietFilm(p);
     p.play();
   });
   return (
     <View style={{ height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#000000' }}>
-      <VideoView player={player} style={{ width: '100%', height }} contentFit="contain" nativeControls={false} />
+      <VideoView player={player} style={{ width: '100%', height }} {...FILM_VIEW} />
     </View>
   );
 }
@@ -113,6 +115,9 @@ export function ExerciseDemoSheet({
   showSteps?: boolean;
 }) {
   useCountsAsSheet(visible);
+  // R-1295: the list of clips can change while the app is open; an open sheet asks for a new one after 24 hours.
+  useClipList();
+  useFreshClipList(visible);
   // Compared by value: callers may pass a fresh object on every render.
   const passed = media !== undefined;
   const passedUri = media?.uri ?? null;

@@ -3,14 +3,44 @@
   "title": "Exercise clips come from our own site, as small films",
   "lane": "standard",
   "family": "the clips and their list were fixed to one app version and one personal download page",
-  "findings": [],
+  "findings": [
+    "FN-L14-phone-tracker-engine-01",
+    "FN-L8-phone-tracker-engine-01",
+    "FN-L12-phone-tracker-services-1-01"
+  ],
   "approved_by": "\"I want that work to continue, and we need to keep creating these animations and complete them. We also have to think about where will we host those animations. We can't put them inside the app. The app will become too big. I may be wrong, you tell me. And if we cannot put them inside the app, where do we host it so that they will be loaded on the user's app fast enough?\" (25 Dec 2026, about 16:28 IST)",
   "status": "active",
-  "session_id": "",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
-  "file_boundary": [],
-  "screens": [],
-  "neighbour_screens": [],
+  "file_boundary": [
+    "docs/changes/R-1295.json",
+    "docs/changes/R-947.json",
+    "docs/changes/R-1348.json",
+    "openspec/changes/clips-from-our-own-site/",
+    "apps/mobile/src/tracker/clips/",
+    "apps/mobile/src/tracker/components/ExerciseClip.tsx",
+    "apps/mobile/src/tracker/components/ExercisePictures.tsx",
+    "apps/mobile/src/tracker/components/ExerciseDemoSheet.tsx",
+    "apps/mobile/src/tracker/services/workoutSounds.ts",
+    "apps/mobile/src/onboarding/eraseList.ts",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/src/app/exercise/[id].tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "docs/legal/",
+    "docs/system-map/",
+    "deploy/panel/helpArticles.js"
+  ],
+  "screens": [
+    "Exercise page: the clip at the top (Summary, How to)",
+    "How-to sheet in a workout and in the exercise lists"
+  ],
+  "neighbour_screens": [
+    "Exercise page of an exercise without a clip",
+    "Own photo or video of an exercise",
+    "Workout with the rest that ends"
+  ],
   "gates": {
     "G0_family": {
       "done": true,
@@ -25,8 +55,8 @@
       "evidence": "openspec/changes/clips-from-our-own-site/review.md (goldfish-critic, 25 Dec 2026, 15 finds, all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "New: clipList.test.ts 14, exerciseClips.test.ts 24 (written again), drawnExerciseClip.test.ts 8 (drawn), filmSettings.test.ts 1, soundModeEachTime.test.ts 3. Changed: clipCacheCap 6, clipFsLimit 9, clipIphoneAndRoutine 5, r947PhoneOff 6, exercisePictures, eraseLeftBehind 7, eraseQuietRetry. Each small file ran alone on 27 Dec 2026"
     },
     "G4_build": {
       "done": false,
@@ -46,5 +76,17 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "one part in shared TypeScript; on the iPhone the clips stand in the caches folder and the app's sounds set their mode before each sound",
+    "parity": "docs/ios/PARITY.yaml: exercise demo clips",
+    "real_iphone": [
+      "silent switch on, a clip plays, the rest ends: no sound"
+    ]
+  }
 }

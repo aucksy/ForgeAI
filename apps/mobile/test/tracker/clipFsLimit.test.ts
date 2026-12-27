@@ -23,6 +23,7 @@ const { h, phone } = vi.hoisted(() => {
     listeners: new Set<(s: State) => void>(),
     disk: new Set<string>(),
     downloads: [] as Download[],
+    removed: [] as string[],
     /** What each download does, one after the other. */
     lines: [] as ((path: string) => Promise<{ status: number }>)[],
   };
@@ -57,7 +58,10 @@ const { h, phone } = vi.hoisted(() => {
       if (!h.disk.delete(from)) throw new Error(`no file at ${from}`);
       h.disk.add(to);
     },
-    deleteAsync: async (path: string) => void h.disk.delete(path),
+    deleteAsync: async (path: string) => {
+      h.removed.push(path);
+      h.disk.delete(path);
+    },
     readDirectoryAsync: async (dir: string) => [...h.disk].filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length)),
     readAsStringAsync: async () => '',
     writeAsStringAsync: async () => undefined,
@@ -71,13 +75,14 @@ vi.mock('@/tracker/store/activeWorkoutStore', () => ({ useActiveWorkout: { getSt
 
 const FILES = {
   key: 'lateral_raise',
-  version: 6,
-  clipName: 'lateral_raise.v6.webp',
-  clipUrl: 'https://cdn.example/lateral_raise.v6.webp',
-  posterName: 'lateral_raise.v6.poster.webp',
-  posterUrl: 'https://cdn.example/lateral_raise.v6.poster.webp',
+  version: 7,
+  clipName: 'lateral_raise.v7.mp4',
+  clipUrl: 'https://cdn.example/lateral_raise.v7.mp4',
+  posterName: 'lateral_raise.v7.still.webp',
+  posterUrl: 'https://cdn.example/lateral_raise.v7.still.webp',
 };
-const CLIP = 'file:///docs/exercise-clips/lateral_raise.v6.webp';
+/** R-1295: on the iPhone the clips stand in the caches folder (never in the iCloud backup). */
+const clipAt = (): string => `file:///${h.os === 'ios' ? 'cache' : 'docs'}/exercise-clips/lateral_raise.v7.mp4`;
 
 const goTo = (s: State): void => {
   h.app = s;
@@ -122,6 +127,7 @@ beforeEach(() => {
   h.listeners.clear();
   h.disk.clear();
   h.downloads.length = 0;
+  h.removed.length = 0;
   h.lines = [];
 });
 
@@ -130,8 +136,8 @@ describe('the clip download ends on a silent line (R-1142)', () => {
     h.os = os;
     h.lines = [arrives];
     const clip = await openClip();
-    expect(clip.path()).toBe(CLIP);
-    expect(h.downloads).toEqual([{ url: FILES.clipUrl, path: `${CLIP}.part`, options: { sessionType: 1 }, app: 'active' }]);
+    expect(clip.path()).toBe(clipAt());
+    expect(h.downloads.map((d) => ({ ...d, url: d.url.replace(/\?t=\d+$/, '') }))).toEqual([{ url: FILES.clipUrl, path: `${clipAt()}.part`, options: { sessionType: 1 }, app: 'active' }]);
     expect(h.listeners.size).toBe(0);
   });
 
@@ -146,7 +152,7 @@ describe('the clip download ends on a silent line (R-1142)', () => {
     goTo('active');
     await settle();
     expect(h.downloads.map((d) => d.app)).toEqual(['active', 'active']);
-    expect(clip.path()).toBe(CLIP);
+    expect(clip.path()).toBe(clipAt());
     expect(h.listeners.size).toBe(0);
   });
 
@@ -161,7 +167,7 @@ describe('the clip download ends on a silent line (R-1142)', () => {
     ];
     const clip = await openClip();
     expect(h.downloads).toHaveLength(2);
-    expect(clip.path()).toBe(CLIP);
+    expect(clip.path()).toBe(clipAt());
   });
 
   it('iPhone, the second download fails too: it ends, with two downloads in all', async () => {
@@ -193,5 +199,20 @@ describe('the clip download ends on a silent line (R-1142)', () => {
     await settle();
     expect(clip.path()).toBeNull();
     expect(h.downloads).toHaveLength(1);
+  });
+});
+
+describe('the folder of the clips (R-1295)', () => {
+  const OLD = 'file:///docs/exercise-clips/';
+  it('iPhone: the old folder in the documents (it went into the iCloud backup) goes, one time', async () => {
+    h.lines = [arrives];
+    await openClip();
+    expect(h.removed.filter((p) => p === OLD)).toHaveLength(1);
+  });
+  it('Android: the folder is the same as before, so it is never removed', async () => {
+    h.os = 'android';
+    h.lines = [arrives];
+    await openClip();
+    expect(h.removed).not.toContain(OLD);
   });
 });
