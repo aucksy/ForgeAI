@@ -31,12 +31,13 @@ describe('one picture', () => {
 
 describe('Profile [source-text check: no test draws the page]', () => {
   const page = src('app/(tabs)/profile.tsx');
-  it('waits for all eight parts; a failed one counts', () => {
+  it('waits for the five parts of the first view and not for those below it; a failed one counts', () => {
     const list = page.slice(page.indexOf('useOnePicture(['), page.indexOf(']);', page.indexOf('useOnePicture([')));
-    for (const part of ['header != null || headerFailed', 'bars != null || chartFailed', "feedStatus !== 'loading'", 'months != null', 'goalKnown', 'hintKnown', 'backupKnown', 'badgesKnown']) expect(list).toContain(part);
+    for (const part of ['header != null || headerFailed', 'bars != null || chartFailed', 'goalKnown', 'hintKnown', 'backupKnown']) expect(list).toContain(part);
+    // Film of 28 Dec 2026 (run 52153370850): with the parts below the first view in the list the page came 1 second later.
+    for (const below of ['feedStatus', 'months', 'badges']) expect(list).not.toContain(below);
     expect(page).toContain('setGoalKnown(true);');
     expect(page).toContain('<BackupReminderCard onKnown={onBackupKnown} />');
-    expect(page).toContain('<BadgeShelfRow onKnown={onBadgesKnown} />');
   });
   it('shows the grey shapes (profile-wait) while it waits, and nothing of the page', () => {
     expect(page).toContain('testID="profile-wait"');
@@ -45,8 +46,8 @@ describe('Profile [source-text check: no test draws the page]', () => {
   it('the title and its buttons stand outside: Settings never waits', () => {
     expect(page.indexOf('<SettingsButton onPress')).toBeLessThan(page.indexOf('<OnePicture phase={phase}'));
   });
-  it('the two cards tell it also when their read failed', () => {
-    for (const f of ['tracker/components/profile/BadgeShelf.tsx', 'components/BackupReminderCard.tsx']) expect(src(f)).toMatch(/\.catch\([^\n]+\n\s+\.finally\(\(\) => \{\n\s+if \(live\) onKnown\?\.\(\);/);
+  it('the backup card tells it also when its read failed', () => {
+    expect(src('components/BackupReminderCard.tsx')).toMatch(/\.catch\([^\n]+\n\s+\.finally\(\(\) => \{\n\s+if \(live\) onKnown\?\.\(\);/);
   });
 });
 

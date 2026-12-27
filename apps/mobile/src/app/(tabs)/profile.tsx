@@ -380,13 +380,12 @@ export default function ProfileScreen() {
   // a finished workout moves Up next on and changes "last time".
   const [goal, setGoal] = useState<TodayGoal | null>(null);
   const [months, setMonths] = useState<readonly string[] | null>(null);
-  // R-1287: the page opens as one picture: these parts have their first answer (shown, empty or failed).
+  // R-1287: the page opens as one picture: these parts have their first answer (shown, empty or failed). The workouts,
+  // the months and the badges stand below the first view: they come into their places later and the page does not wait.
   const [goalKnown, setGoalKnown] = useState(false);
   const [hintKnown, setHintKnown] = useState(false);
   const [backupKnown, setBackupKnown] = useState(false);
-  const [badgesKnown, setBadgesKnown] = useState(false);
   const onBackupKnown = useCallback(() => setBackupKnown(true), []);
-  const onBadgesKnown = useCallback(() => setBadgesKnown(true), []);
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -600,7 +599,7 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* F58: the badge shelf (opens /badges). */}
-      <BadgeShelfRow onKnown={onBadgesKnown} />
+      <BadgeShelfRow />
 
       {/* 12 Oct 2026: no "Workouts" heading over the feed — the first month heading ("October 2026",
           "12 workouts" under it, R-954) already heads it, and the two stacked with a gap. */}
@@ -655,12 +654,9 @@ export default function ProfileScreen() {
   const phase = useOnePicture([
     header != null || headerFailed,
     bars != null || chartFailed,
-    feedStatus !== 'loading',
-    months != null,
     goalKnown,
     hintKnown,
     backupKnown,
-    badgesKnown,
   ]);
 
   return (
