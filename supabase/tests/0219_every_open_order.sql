@@ -33,6 +33,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t219_is('5gym', (select count(*)::text from public.owner_orders('t219-owner-A') where gym_id <> g), '0');
   -- Newest first, as before.
   checks := checks + 1; fails := fails || pg_temp.t219_is('6first', (select order_no::text from public.owner_orders('t219-owner-A') limit 1), '315');
+  -- The desk finishes the two old open orders; then they are closed orders and leave the list.
+  perform public.owner_set_order_status('t219-owner-A', (select order_id from public.shop_orders where gym_id = g and order_no = 1), 'collected');
+  perform public.owner_set_order_status('t219-owner-A', (select order_id from public.shop_orders where gym_id = g and order_no = 2), 'cancelled');
+  checks := checks + 1; fails := fails || pg_temp.t219_is('6finished', (select string_agg(status, ',' order by order_no) from public.shop_orders where gym_id = g and order_no in (1, 2)), 'collected,cancelled');
+  checks := checks + 1; fails := fails || pg_temp.t219_is('6left', (select count(*)::text || '/' || count(*) filter (where order_no in (1, 2))::text from public.owner_orders('t219-owner-A')), '300/0');
   begin
     perform * from public.owner_orders('t219-nobody');
   exception when others then bad := sqlerrm;

@@ -1038,14 +1038,9 @@ test.describe('R-1253 at 360 wide', () => {
   });
 });
 
-// R-1366 (C-56): 7 members are called Rahul. The card said "5 members are called Rahul" and the other two could not be picked.
-test('AI Assistant R-1366: 7 members with one name: the true count, and each of them can be picked', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  const server = await openApp(page);
-  const ai = installAi(server);
-  await installWorker(page);
-  await startOnlineGym(page);
-  for (const [i, last] of ['Arora', 'Arora', 'Chauhan', 'Dutta', 'Gupta', 'Mehta', 'Yadav'].entries()) {
+/** Members called Rahul on the gym's list, one for each last name. */
+function rahuls(server, lastNames) {
+  for (const [i, last] of lastNames.entries()) {
     server.version += 1;
     server.records.set(`member:m-rahul-${i}`, {
       k: 'member', id: `m-rahul-${i}`, x: false, ver: server.version,
@@ -1055,6 +1050,16 @@ test('AI Assistant R-1366: 7 members with one name: the true count, and each of 
       },
     });
   }
+}
+
+// R-1366 (C-56): 7 members are called Rahul. The card said "5 members are called Rahul" and the other two could not be picked.
+test('AI Assistant R-1366: 7 members with one name: the true count, and each of them can be picked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Arora', 'Arora', 'Chauhan', 'Dutta', 'Gupta', 'Mehta', 'Yadav']);
   ai.on = true;
   await go(page, '/');
   await page.reload();
@@ -1078,4 +1083,23 @@ test('AI Assistant R-1366: 7 members with one name: the true count, and each of 
   await card.getByRole('button', { name: /Rahul Yadav/ }).tap();
   await expect(card.getByText(/members are called Rahul/)).toHaveCount(0);
   await expect(card).toContainText('Rahul Yadav');
+});
+
+test('AI Assistant R-1366: 2 members with one name: both show at once, with no "Show all"', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Dutta', 'Yadav']);
+  ai.on = true;
+  await go(page, '/');
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+  await ask(page, 'How is Rahul doing?');
+  const card = page.getByRole('main').getByRole('article').last();
+  await see(card.getByText('2 members are called Rahul. Which one?'));
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(2);
+  await expect(card.getByTestId('chooser-all')).toHaveCount(0);
 });

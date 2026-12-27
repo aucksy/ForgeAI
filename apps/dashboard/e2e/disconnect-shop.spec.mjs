@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, Refusal, browserOnlyGym, expectFitsPhone, openSettings, see, sheet } from './support.mjs';
+import { NOW, Refusal, addMember, addPlan, browserOnlyGym, expectFitsPhone, openSettings, see, sell, sheet } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -21,11 +21,25 @@ const order = (n, status) => ({
   total_p: 45_000, status, cancelled_by: null, created_at: at, updated_at: at,
 });
 const onSale = (server) => server.products.filter((p) => p.active).length;
+/** The gym's own records in this browser: they must be the same before and after. */
+const ownRecords = (page) =>
+  page.evaluate(() => {
+    const { members, plans, memberships, payments, visits } = JSON.parse(localStorage.getItem('forgeai-crm-v1')).snapshot;
+    return { members, plans, memberships, payments, visits };
+  });
 const keyKept = (page) => page.evaluate(() => localStorage.getItem('forgeai.cloudGym.v1') !== null);
 
 for (const look of LOOKS) {
   test(`R-1365 ${look.size}: disconnect waits for an open order, then closes the shop on the server`, async ({ page }) => {
     const server = await browserOnlyGym(page);
+    await addPlan(page, { name: 'Monthly', price: '1500' });
+    await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+    await sell(page, { received: '500' });
+    await page.getByRole('main').getByRole('button', { name: 'Check in', exact: true }).first().tap();
+    await expect.poll(async () => (await ownRecords(page)).visits.length).toBe(1);
+    const before = await ownRecords(page);
+    expect([before.members.length, before.memberships.length, before.payments.length]).toEqual([1, 1, 1]);
+    expect(before.plans.map((p) => p.name)).toContain('Monthly');
     let cut = true;
     let orders = [order(1, 'ordered'), order(2, 'collected')];
     const base = server.answer.bind(server);
@@ -75,6 +89,7 @@ for (const look of LOOKS) {
     await see(page.getByText('Shop disconnected. Members can’t order from it. Your members and payments are still here.'));
     expect(await keyKept(page)).toBe(false);
     await expect(page.getByRole('button', { name: 'Disconnect the shop' })).toHaveCount(0);
+    expect(await ownRecords(page), 'the members, plans, payments and visits are the same').toEqual(before);
     await shot('done');
   });
 }

@@ -1418,6 +1418,12 @@ test('D-43: HQ says that it sent a pop-up, never that the phone got one', () => 
   assert.doesNotMatch(page, /phone (also )?(got|gets) a pop-up/);
 });
 
+// R-1368 (A-13): the Log page does not promise more than it holds.
+test('R-1368: the Log page says what is not in the list', () => {
+  const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /Everything done in HQ, and every look at a gym in HQ\. A look or a change made straight in the database is not in this list\./);
+});
+
 // R-452 (owner, 12 Nov 2026: "I had to probably correct it or send a top-up on it manually. So they should be
 // able to identify all this"): with panel migration 0014 every reply is kept, in order.
 test('with panel migration 0014: a second reply is added under the first, in order; reply holds the newest', { skip: !sqlite && 'no node:sqlite here' }, async () => {

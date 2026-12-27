@@ -81,6 +81,10 @@ describe('MettleUp access list (#51)', () => {
       expect(actionLine({ at: at('10:00'), action, reason: null }), action).toMatch(/^23 Oct, 10:00: MettleUp .+\.$/);
       expect(actionLine({ at: at('10:00'), action, reason: null }), action).not.toContain('made a change to your gym');
     }
+    // R-1368: a request about one member never reads as if the gym itself goes away.
+    const one = actionLine({ at: at('10:00'), action: 'delete_request_added_member', reason: null });
+    expect(one).toContain('delete the details of one member');
+    expect(one).not.toContain('delete your gym');
     expect(actionLine({ at: at('10:00'), action: 'reject_payment', reason: 'No payment with this number arrived' })).toBe('23 Oct, 10:00: MettleUp did not confirm your payment to MettleUp. Reason: No payment with this number arrived');
     expect(actionLine({ at: at('10:00'), action: 'something_new', reason: null })).toBe('23 Oct, 10:00: MettleUp made a change to your gym.');
   });

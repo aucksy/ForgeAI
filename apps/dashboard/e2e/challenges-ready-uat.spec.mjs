@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, expectFitsPhone, openApp, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -209,7 +209,7 @@ test.describe('phone', () => {
 
   test('R-561 phone, dark, Hinglish: with 0091 the check-in cards show; one is running', async ({ page }) => {
     await onlineGym(page);
-    await challengeServer(page, {
+    const server = await challengeServer(page, {
       checkins: true,
       challenges: [
         serverChallenge({
@@ -256,6 +256,18 @@ test.describe('phone', () => {
     await expect(form.getByLabel('Goal (kitne din gym aana hai)')).toBeVisible();
     await expect(form.getByTestId('day-shown')).toHaveText('17 Oct 2026');
     await shot(page, 'phone-challenges-ready-7-new-form-visits-hinglish', false);
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveCount(0);
+
+    // Off and on again, in Hinglish, for a visit card.
+    await card(page, 'checkin-habit').getByRole('button', { name: 'Off karo: Check-in habit' }).tap();
+    await sheet(page, 'Yeh challenge off karna hai?').getByRole('button', { name: 'Off karo', exact: true }).tap();
+    await expect.poll(() => server.cancelled, { timeout: 15_000 }).toEqual(['c-run']);
+    await see(page.getByRole('status').filter({ hasText: 'Off ho gaya. Members ab “Check-in habit” nahi dekhte.' }));
+    await card(page, 'checkin-habit').getByRole('button', { name: 'On karo: Check-in habit', exact: true }).tap();
+    await expect.poll(() => server.saved.length, { timeout: 15_000 }).toBe(1);
+    expect(server.saved[0]).toMatchObject({ title: 'Check-in habit', measure: 'checkins', startsOn: TODAY });
+    await see(card(page, 'checkin-habit').getByRole('button', { name: 'Off karo: Check-in habit' }));
   });
 
   test('R-561 phone: desk staff see the cards but cannot turn them on or off', async ({ page }) => {

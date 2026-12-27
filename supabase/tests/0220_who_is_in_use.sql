@@ -14,7 +14,7 @@ end $$;
 
 do $$
 declare
-  g uuid; h uuid; so uuid; ss uuid; a uuid; fails text := ''; checks int := 0;
+  g uuid; h uuid; so uuid; ss uuid; a uuid; o uuid; fails text := ''; checks int := 0;
 begin
   insert into public.gyms(name, join_code) values ('T220 Gym', 'T220GA') returning gym_id into g;
   insert into public.gyms(name, join_code) values ('T220 Other', 'T220GB') returning gym_id into h;
@@ -41,8 +41,20 @@ begin
   insert into public.gym_talk_threads(gym_id, member_id, roster_id, kind)
     select g, member_id, 'm-talk', 'question' from public.gym_members where gym_id = g and name = 'Left The App';
   insert into public.gym_diet_plans(gym_id, title, meals, assign) values (g, 'T220', '[]', '{"memberIds":["m-diet"],"planIds":[]}');
+  -- One person for each other thing of the gym that the undo must not take away.
+  select member_id into a from public.gym_members where gym_id = g and name = 'Linked';
+  insert into public.entry_machine_members(gym_id, member_no, member_id) values (g, '7', 'm-door');
+  insert into public.gym_member_photos(gym_id, member_id, jpeg) values (g, 'm-photo', decode('ffd8ffd9', 'hex'));
+  insert into public.gym_trainer_members(gym_id, roster_id, staff_id) values (g, 'm-trainer', ss);
+  insert into public.gym_pt_bookings(gym_id, staff_id, roster_id, day, start_min, length_min) values (g, ss, 'm-book', current_date, 600, 60);
+  insert into public.gym_plan_requests(gym_id, app_member, roster_id, kind, freeze_from, freeze_to) values (g, a, 'm-request', 'freeze', current_date, current_date + 6);
+  insert into public.gym_offers(gym_id, title, starts_on, join_until) values (g, 'T220 offer', current_date, current_date + 5) returning offer_id into o;
+  insert into public.offer_members(offer_id, roster_id, gym_id, joined_on, window_ends_on, notice_version) values (o, 'm-offer', g, current_date, current_date + 30, 'v1');
+  insert into public.trainer_questions(gym_id, member_id, roster_id, question) values (g, a, 'm-question', 'T220?');
+  insert into public.gym_progress_summaries(member_id, gym_id, roster_id, summary) values (a, g, 'm-progress', '{}');
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (g, a, 'm-number', '+919800002209');
 
-  checks := checks + 1; fails := fails || pg_temp.t220_is('1owner', public.owner_people_in_use('t220-owner')::text, '{"ids": ["m-app", "m-asked", "m-diet", "m-link", "m-talk", "m-tape"]}');
+  checks := checks + 1; fails := fails || pg_temp.t220_is('1owner', public.owner_people_in_use('t220-owner')::text, '{"ids": ["m-app", "m-asked", "m-book", "m-diet", "m-door", "m-link", "m-number", "m-offer", "m-photo", "m-progress", "m-question", "m-request", "m-talk", "m-tape", "m-trainer"]}');
   checks := checks + 1; fails := fails || pg_temp.t220_is('2desk', pg_temp.t220_try('select public.owner_people_in_use(''t220-desk'')::text'), 'OWNER_ONLY');
   checks := checks + 1; fails := fails || pg_temp.t220_is('3nobody', pg_temp.t220_try('select public.owner_people_in_use(''t220-nobody'')::text'), 'BAD_KEY');
 

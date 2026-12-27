@@ -210,6 +210,12 @@ test('R-1369: a request that is paid online has no "Close the request", and a fa
   await expect(page.getByTestId('join-on-list')).toHaveText('Already on your list: Asha Verma. Monthly until 16 Nov 2026.', { timeout: 15_000 });
   await see(page.getByRole('button', { name: 'Decline Rohan Verma’s request' }));
   await expect(page.getByTestId('join-close')).toHaveCount(0);
+  // The paid request keeps its own buttons, as before: let them in, or decline. It has no "Call later".
+  await see(page.getByText('₹1,500 paid', { exact: true }));
+  await see(page.getByRole('button', { name: 'Make Asha Verma a member' }));
+  await see(page.getByRole('button', { name: 'Decline Asha Verma’s request' }));
+  await expect(page.getByRole('button', { name: 'Call Asha Verma later' })).toHaveCount(0);
+  await see(page.getByRole('button', { name: 'Call Rohan Verma later' }));
   await expectFitsPhone(page, 'with a paid request and a family number');
 });
 

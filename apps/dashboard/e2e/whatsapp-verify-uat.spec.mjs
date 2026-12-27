@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { closeGymReady, expectFitsPhone, fillNewPin, open, openApp, sheet, startOnlineGym, wait } from './support.mjs';
+import { closeGymReady, expectFitsPhone, fillNewPin, open, openApp, see, sheet, startOnlineGym, wait } from './support.mjs';
 
 // R-658: opening the WhatsApp tab must not count as "leaving the page" here (only the test's own leave-and-come-back
 // does): back from WhatsApp the phone layout now hides the send look for 20 s. A stray window blur is stopped first.
@@ -217,6 +217,29 @@ test('Verify with WhatsApp, phone: Forgot PIN from the message to a new PIN', as
   // Asking stopped once the number was checked.
   await page.waitForTimeout(3000);
   expect(w.polls).toBe(pollsAtDone);
+});
+
+test('R-1366, phone: the PIN was saved but the answer was lost; another PIN after that needs a new check', async ({ page }) => {
+  const { w, server, resets } = await signedOutOwner(page);
+  const forgot = await openForgot(page);
+  await forgot.getByLabel('Your mobile number').fill(OWNER_PHONE);
+  await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).click();
+  await see(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' }));
+  w.state = 'verified';
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
+  await forgot.getByLabel('Type the PIN again').fill('314159');
+  resets.loseAnswer = true;
+  await forgot.getByRole('button', { name: 'Save new PIN' }).click();
+  await expect(forgot.getByRole('alert')).toContainText('Can’t reach the internet.');
+  // Now a different PIN: the check is used up, so the page says it and starts again. The first PIN stays.
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('271828');
+  await forgot.getByLabel('Type the PIN again').fill('271828');
+  await forgot.getByRole('button', { name: 'Save new PIN' }).click();
+  await expect(forgot.getByRole('alert')).toHaveText('This verification has run out. Tap "Verify with WhatsApp" to verify your number again.');
+  await see(forgot.getByRole('button', { name: 'Verify with WhatsApp' }));
+  expect(server.people.get(OWNER_TEN).pin).toBe('314159');
+  expect(resets).toHaveLength(2);
 });
 
 test('Verify with WhatsApp, phone: the code runs out, too many tries, a different number', async ({ page }) => {

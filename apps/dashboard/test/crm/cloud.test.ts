@@ -205,6 +205,32 @@ describe('CloudCrmData', () => {
     expect((await deskB.extendMembership(term, 3, 'Gift - extra days', undefined, now.endsOn)).endsOn).toBe(addDays(seen, 10));
   });
 
+  it('R-1367: the answer of "Add 7 days" was lost, and the person taps again: the days are added one time', async () => {
+    const server = new FakeServer();
+    const desk = new CloudCrmData('k', server, { wait: async () => undefined });
+    const asha = await desk.createMember(member());
+    const term = await openTerm(desk, asha.id, TODAY);
+    const before = (await desk.load()).memberships.find((m) => m.id === term)!.endsOn;
+    // The server saves the days, and then the internet goes: no answer of the 3 tries comes back.
+    const push = server.push.bind(server);
+    let cut = true;
+    server.push = async (...a: Parameters<FakeServer['push']>) => {
+      const saved = await push(...a);
+      if (!cut) return saved;
+      cut = false;
+      server.offline = 2;
+      throw new Error('Failed to fetch');
+    };
+    await expect(desk.extendMembership(term, 7, 'Freeze - medical', undefined, before)).rejects.toThrow(/internet/);
+    // The same tap again, on the same page.
+    await expect(desk.extendMembership(term, 7, 'Freeze - medical', undefined, before)).rejects.toThrow(/saved just now|changed a moment ago/);
+    // The page has the new last day now, and so has the server.
+    expect((await desk.load()).memberships.find((m) => m.id === term)!.endsOn).toBe(addDays(before, 7));
+    const now = (await new CloudCrmData('k', server).load()).memberships.find((m) => m.id === term)!;
+    expect(now.endsOn).toBe(addDays(before, 7));
+    expect(now.freezes).toHaveLength(1);
+  });
+
   const pay = (memberId: string, membershipId: string) => ({
     memberId,
     membershipId,

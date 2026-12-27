@@ -46,7 +46,16 @@ async function payServer(page, pay) {
       }
       return json({ paidOnline: null, closed: 0, shopPaid: pay.shopPaid.filter((x) => x.orderId === body.ref && !x.settled) });
     }
+    if (path === 'request') {
+      // The server knows a payment that this desk does not: no new link, only the payment (R-1381).
+      if (pay.justPaid?.orderId === body.ref) {
+        pay.shopPaid.push(pay.justPaid);
+        pay.justPaid = null;
+      }
+      return json({ request: null, shopPaid: pay.shopPaid.filter((x) => x.orderId === body.ref && !x.settled) });
+    }
     if (path === 'given-back') {
+      if (pay.backDown) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'OFFLINE' }) });
       for (const x of pay.shopPaid) if (x.id === body.id) x.settled = true;
       return json({ request: { id: body.id, recorded: true } });
     }
@@ -190,3 +199,68 @@ for (const size of SIZES) {
     await shot(page, `${size.name}-5-cancel-an-online-receipt`, false);
   });
 }
+
+test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)" and at the link; and "Money given back" with no internet', async ({ page }) => {
+  test.setTimeout(180_000);
+  const at = NOW.toISOString();
+  const lines = [{ productId: 'shaker', optionId: null, name: 'Shaker bottle', qty: 2, unitPriceP: 45_000 }];
+  const order = (no, member, status) => ({ order_id: `order-${no}`, order_no: no, member_name: member, lines, total_p: 90_000, status, cancelled_by: null, created_at: at, updated_at: at });
+  const orders = [order(21, 'Kabir Rao', 'ready'), order(22, 'Ravi Nair', 'ready'), order(23, 'Meena Joshi', 'ready'), order(24, 'Dev Patel', 'cancelled')];
+  const paid = (no, paidP = 90_000) => ({ orderId: `order-${no}`, paidP, id: `pr-${no}`, by: 'Razorpay', settled: false });
+  const pay = { sent: [], justPaid: null, settleDown: false, backDown: false, shopPaid: [paid(24)] };
+  const statusOf = (no) => orders.find((o) => o.order_no === no).status;
+  await page.setViewportSize(SETUP);
+  await payServer(page, pay);
+  const server = await openApp(page, { time: NOW });
+  await startOnlineGym(page);
+  const base = server.answer;
+  server.answer = (fn, args) => {
+    if (fn === 'owner_orders') return orders.map((o) => ({ ...o }));
+    if (fn !== 'owner_set_order_status') return base.call(server, fn, args);
+    const o = orders.find((x) => x.order_id === args.p_order);
+    o.status = args.p_status;
+    return { ...o };
+  };
+  await page.setViewportSize(SIZES[0].box);
+  await go(page, '/shop');
+  await see(page.getByTestId('shop-give-back-open'), { timeout: 20_000 });
+
+  // The whole order was paid a minute ago: the first tap says it and hands nothing over, the second one does.
+  pay.justPaid = paid(21);
+  const collect = (no) => card(page, no).getByRole('button', { name: `Collected (paid), order ${no}` });
+  await collect(21).click();
+  await see(card(page, 21).getByText('Kabir Rao has just paid ₹900 online for this order, so do not take money for it. Tap "Collected (paid)" again to hand it over.'));
+  await see(card(page, 21).getByText('Paid online', { exact: true }));
+  expect(statusOf(21)).toBe('ready');
+  await collect(21).click();
+  await see(page.getByText('Order 21 collected. It was paid online.'));
+  expect(statusOf(21)).toBe('collected');
+
+  // A part was paid: the desk reads what is left to take.
+  pay.justPaid = paid(22, 30_000);
+  await collect(22).click();
+  await see(card(page, 22).getByText('Ravi Nair paid ₹300 online for this order. Take only ₹600. Then tap "Collected (paid)" again.'));
+  expect(statusOf(22)).toBe('ready');
+  await collect(22).click();
+  await see(page.getByText('Order 22 collected. ₹600 taken.'));
+
+  // "Make a payment link" for an order that is paid: no second link, the card says "Paid online".
+  pay.justPaid = paid(23);
+  await card(page, 23).getByRole('button', { name: 'Make a payment link' }).click();
+  await see(card(page, 23).getByText('Paid online', { exact: true }));
+  await expect(card(page, 23).getByRole('button', { name: 'Make a payment link' })).toHaveCount(0);
+  expect(statusOf(23)).toBe('ready');
+
+  // No answer to "Money given back": the page says it was not saved, and the button stays for the next try.
+  await page.getByTestId('shop-give-back-open').click();
+  pay.backDown = true;
+  const back = card(page, 24).getByTestId('shop-give-back');
+  await back.getByTestId('shop-given-back').click();
+  await see(back.getByText('This was not saved. Check the internet and try again.'));
+  await expect(back.getByTestId('shop-given-back')).toBeEnabled();
+  expect(pay.shopPaid.find((x) => x.id === 'pr-24').settled).toBe(false);
+  pay.backDown = false;
+  await back.getByTestId('shop-given-back').click();
+  await expect(card(page, 24)).toHaveCount(0);
+  expect(pay.shopPaid.find((x) => x.id === 'pr-24').settled).toBe(true);
+});

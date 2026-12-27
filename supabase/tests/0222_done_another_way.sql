@@ -69,6 +69,9 @@ begin
     (o, 'p-late', a, td - 20, td + 10, 'v1', now()), (o, 'p-hand', a, td, td + 30, 'v1', now());
   checks := checks + 1; fails := fails || pg_temp.t222_is('ended plan', public.staff_reward_by_hand('t222-desk', o, 'p-late', 3)->>'newEnd', to_char(td - 1, 'YYYY-MM-DD'));
   checks := checks + 1; fails := fails || pg_temp.t222_is('auto waits', pg_temp.t222_try(format('select public._offer_give(%L, %L, null, %L, true, false)', o, 'p-hand', 'Automatic')), 'BY_HAND');
+  -- It stands as reached and not given, so the desk can still answer.
+  select x into r from jsonb_array_elements(public.owner_offers('t222-owner')->'members') x where x->>'rosterId' = 'p-hand';
+  checks := checks + 1; fails := fails || pg_temp.t222_is('auto still asks', ((r->>'earnedAt') is not null)::text || ' ' || ((r->>'givenAt') is null)::text, 'true true');
   update public.crm_records set data = data || '{"notes":"+3 days (Freeze - medical): 2026-01-01 -> 2026-01-04"}' where gym_id = a and id = 'ms-hand';
   checks := checks + 1; fails := fails || pg_temp.t222_is('auto after a freeze', pg_temp.t222_try(format('select public._offer_give(%L, %L, null, %L, true, false)', o, 'p-hand', 'Automatic')), 'ok');
 
@@ -88,6 +91,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t222_is('two wait', (select count(*)::text from public.gym_alerts where gym_id = a and kind = 'trainer_question' and handled_at is null), '2');
   perform public.owner_questions('t222-owner');
   checks := checks + 1; fails := fails || pg_temp.t222_is('new waits', (select string_agg(ref_id, ',') from public.gym_alerts where gym_id = a and kind = 'trainer_question' and handled_at is null), q_new::text);
+  -- An answered question closes its alert, as before.
+  update public.trainer_questions set answer = 'Yes.', answered_at = now(), answered_by_name = 'Dina Desk' where question_id = q_new;
+  checks := checks + 1; fails := fails || pg_temp.t222_is('answered', (select handled_how from public.gym_alerts where gym_id = a and kind = 'trainer_question' and ref_id = q_new::text), 'answered');
 
   -- ---------------------------------------------------------------- D. an alert done with "Call later"
   insert into public.crm_records(gym_id, kind, id, data, version) values (a, 'enquiry', 't222-e', jsonb_build_object('name', 'Ravi', 'phone', '+919829022207', 'status', 'open', 'followUpOn', today), 1);
@@ -96,6 +102,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t222_is('called', (select handled_how from public.gym_alerts where tag = 't222:first'), 'called');
   update public.crm_records set data = data || jsonb_build_object('followUpOn', today, 'selfJoin', jsonb_build_object('at', 1)) where gym_id = a and id = 't222-e';
   checks := checks + 1; fails := fails || pg_temp.t222_is('new request', (select handled_how from public.gym_alerts where tag = 't222:first'), 'called');
+  insert into public.gym_alerts(gym_id, kind, ref_id, tag, line, route) values (a, 'online_join', 't222-e', 't222:second', 'Ravi wants to join', '/enquiries');
+  checks := checks + 1; fails := fails || pg_temp.t222_is('its own alert', (select string_agg(tag, ',') from public.gym_alerts where gym_id = a and ref_id = 't222-e' and handled_at is null), 't222:second');
   update public.crm_records set data = data || jsonb_build_object('followUpOn', soon) where gym_id = a and id = 't222-e';
   update public.crm_records set data = data || jsonb_build_object('followUpOn', today) where gym_id = a and id = 't222-e';
   checks := checks + 1; fails := fails || pg_temp.t222_is('a person moved it', (select coalesce(handled_how, 'waits') from public.gym_alerts where tag = 't222:first'), 'waits');
