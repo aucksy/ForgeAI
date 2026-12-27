@@ -147,9 +147,11 @@ appId: com.mettleup.app
 # "Use without an account" is the line just above the place where the demo button stands on an empty phone.
 - runFlow:
     file: sub-find.yaml
+    # removed-check: R-1346 took this button and its pop-up away here; the hidden switch below still checks the same pop-up.
     env:
       FIND: "^Use without an account$"
 # in-view: the end of the start page, brought up just above
+- assertVisible: "^Use without an account$"
 - assertNotVisible:
     id: "welcome-load-demo"
 - assertNotVisible: "Load demo data instead"

@@ -21,7 +21,9 @@ CUT = ("2026-12-23 03:16:%s.333088+0000  localhost backboardd[1653]: [com.apple.
 STUB = """#!/bin/bash
 n=$(cat "$STATE" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$STATE"
 while [ $# -gt 0 ]; do [ "$1" = --debug-output ] && out="$2"; shift; done
-if [ $n = 1 ]; then mkdir -p "$out/1"; echo "$TOOL_LOG" > "$out/1/xctest_runner_1.log"; echo "$PHONE_LOG" > "$out/1/device-simulator.log"; echo "$FIRST"; exit 1; fi
+if [ "$n" -le "${SILENT:-0}" ]; then mkdir -p "$out/q$n"; echo "Executed 0 tests, with 0 failures" > "$out/q$n/xctest_runner_$n.log"; /bin/sleep 60; exit 1; fi
+if [ -n "$SLOW" ]; then mkdir -p "$out/s/flow/logs"; echo "Executed 0 tests" > "$out/s/xctest_runner_1.log"; echo RUNNING > "$out/s/flow/logs/maestro.log"; /bin/sleep 2; echo "Tap on Next... COMPLETED"; exit 0; fi
+if [ $n = 1 ] && [ -z "$SILENT" ]; then mkdir -p "$out/1"; echo "$TOOL_LOG" > "$out/1/xctest_runner_1.log"; echo "$PHONE_LOG" > "$out/1/device-simulator.log"; echo "$FIRST"; exit 1; fi
 if [ $n = 2 ] && [ -n "$PHONE_LOG2" ]; then mkdir -p "$out/2"; echo "$PHONE_LOG2" > "$out/2/device-simulator.log"; exit 1; fi
 echo "Tap on Next... COMPLETED"; exit ${SECOND:-0}
 """
@@ -29,7 +31,7 @@ echo "Tap on Next... COMPLETED"; exit ${SECOND:-0}
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs a Unix bash; runs in CI")
 class ToolDied(unittest.TestCase):
-    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0", phone_log="", flow=None, phone_log2="", keep="0", final=""):
+    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0", phone_log="", flow=None, phone_log2="", keep="0", final="", silent="", slow=""):
         text = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
         m = re.search(r"mwrap/maestro\" <<'WRAP'\n(.*?)\n\s*WRAP\n", text, re.S)
         self.assertIsNotNone(m, "the wrapper is not in ios.yml")
@@ -45,7 +47,7 @@ class ToolDied(unittest.TestCase):
                 p.chmod(0o755)
             env = {**os.environ, "HOME": str(d), "RUNNER_TEMP": str(d), "PATH": f"{d / 'bin'}:{os.environ['PATH']}",
                    "GITHUB_WORKSPACE": str(ROOT), "APP": "a.app", "IOS_NO_RETRY": no_retry, "STATE": str(d / "n"),
-                   "FIRST": first, "TOOL_LOG": tool_log, "PHONE_LOG": phone_log, "PHONE_LOG2": phone_log2, "KEEP_APP": keep, "FINAL_RED": final, "SECOND": second, "TRYOUT_FLOWS": ""}
+                   "FIRST": first, "TOOL_LOG": tool_log, "PHONE_LOG": phone_log, "PHONE_LOG2": phone_log2, "KEEP_APP": keep, "FINAL_RED": final, "SECOND": second, "SILENT": silent, "SLOW": slow, "TRYOUT_FLOWS": ""}
             r = subprocess.run(["bash", str(d / "wrap"), "--device", "U", "test", flow or f"qa/{name}.yaml",
                                 "--debug-output", str(d / "out")], capture_output=True, text=True, env=env, cwd=d)
             return r.returncode, r.stdout, int((d / "n").read_text())
@@ -55,6 +57,22 @@ class ToolDied(unittest.TestCase):
         self.assertEqual((rc, runs), (0, 2), out)
         self.assertIn("TOOL DIED ios-rest-alert", out)
         self.assertNotIn("FLAKY", out)
+
+    def test_a_test_tool_that_never_comes_is_stopped_and_gets_one_new_run(self):   # TF-512
+        rc, out, runs = self.run_flow("", "", silent="1")
+        self.assertEqual((rc, runs), (0, 2), out)
+        self.assertIn("TF-512", out)
+        self.assertNotIn("FLAKY", out)
+
+    def test_a_test_tool_that_never_comes_twice_is_red_and_ends(self):
+        rc, out, runs = self.run_flow("", "", silent="2")
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(runs, 2, out)
+
+    def test_a_flow_that_has_begun_is_never_cut(self):
+        rc, out, runs = self.run_flow("", "", slow="1")
+        self.assertEqual((rc, runs), (0, 1), out)
+        self.assertNotIn("TF-512", out)
 
     def test_a_link_the_simulator_did_not_open_gets_one_new_run(self):   # TF-251
         said = "Open forgeai://j/ABC...IllegalStateException\nSimulator device failed to open forgeai://j/ABC.\nOperation timed out"
