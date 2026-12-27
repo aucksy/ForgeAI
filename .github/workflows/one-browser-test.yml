@@ -1,0 +1,38 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: gives the next database steps one by one on a throw-away database.
+on:
+  push:
+    branches: ['check/try/step-order']
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Keep the new steps aside
+        run: |
+          mkdir -p /tmp/steps
+          for n in 0219 0220 0221 0222 0223 0224; do mv supabase/migrations/${n}_*.sql /tmp/steps/; done
+          cp scripts/ci/tmp-steps/*.sql /tmp/steps/
+          ls /tmp/steps
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: One step after the other, and back
+        run: python3 scripts/ci/tmp-steps/live_pack.py /tmp/steps /tmp/pack 0219,0220,0221,0222,0223,0210,0224
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: step-order
+          path: /tmp/pack
+          retention-days: 3
+          if-no-files-found: ignore
