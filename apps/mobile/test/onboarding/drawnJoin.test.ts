@@ -238,6 +238,8 @@ describe('the slow sign-in answers during setup', () => {
     await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: {} as never });
     useAccount.setState({ account: ACCOUNT as never });
     const p = await open();
+    // The mark is read after the page is drawn (TF-450).
+    await p.until(() => p.text().includes('Welcome back, Priya'));
     await later(p, 1_000);
     expect(p.text()).toContain('Welcome back, Priya');
     expect(p.text()).not.toMatch(new RegExp(`${NAME_STEP}|${UNIT_STEP.replace('?', '\\?')}`));

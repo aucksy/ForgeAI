@@ -413,6 +413,59 @@ class WhereCards(Base):
         with open(os.path.join(self.root, "docs", "changes", card["id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(card, f)
 
+    GATES = {g + "_x": {"done": True} for g in ("G4", "G5", "G6")}
+
+    def test_active_card_that_is_built_and_proven_is_finished(self):
+        """26 Dec 2026: 88 cards had all their gates done and stood as "being fixed", because nobody closed the paper."""
+        self.assertNotIn("R-3", fix_queue.card_where(self.root, fix_queue.load_cards(self.root)))  # still in build
+        self.write_card(dict(CARDS[2], gates=self.GATES))
+        self.assertIn("R-3", fix_queue.card_where(self.root, fix_queue.load_cards(self.root)))
+        self.rebuild({"R-3": ("release", "not live yet: phone app")})
+        self.assertEqual(self.closed["F22"]["where"], "release")
+        self.assertNotIn("F22", self.by_key)
+
+    def test_a_card_not_started_keeps_the_group_open(self):
+        self.write_card(dict(CARDS[0], id="R-8", family="X-01 typed numbers"))
+        self.rebuild({"R-8": ("live", "live")})
+        self.assertIn("X-01", self.closed)
+        self.write_card(dict(CARDS[0], id="R-9", family="X-01 the rest", status="waiting"))
+        self.rebuild({"R-8": ("live", "live"), "R-9": ("none", "no code yet")})
+        self.assertNotIn("X-01", self.closed)
+        self.assertTrue(self.by_key["X-01"]["part_done"])
+
+    def test_the_source_line_of_the_plan_names_what_a_card_repairs(self):
+        d = os.path.join(self.root, "openspec", "changes", "archive", "2026-12-24-typed-numbers")
+        os.makedirs(d)
+        with open(os.path.join(d, "proposal.md"), "w", encoding="utf-8") as f:
+            f.write("X-02 is out of scope.\nSource: audit row X-01, FN-A1-phone-01 and FN-A1-phone-02 in part\n")
+        self.assertEqual(fix_queue.plan_source(self.root, ["openspec/changes/typed-numbers"]),
+                         ({"FN-A1-phone-01"}, {"X-01"}))
+        self.write_card(dict(CARDS[0], id="R-8", family="typed", findings=["openspec/changes/typed-numbers"],
+                             touches=["screen"]))
+        self.rebuild({"R-8": ("live", "live")})
+        self.assertTrue(self.by_key["X-01"]["part_done"])
+        self.assertFalse(self.by_key["X-02"]["part_done"])
+        self.assertIn("R-8", self.closed)  # and it stays a fix of its own
+
+    def test_no_answer_from_git_stops_the_count(self):
+        """24 Dec 2026: git gave up after 2 minutes, and the table said 9 live."""
+        real = fix_queue._git
+        fix_queue._git = lambda root, *a, **k: "abc" if a[0] == "rev-parse" else ""
+        try:
+            with self.assertRaises(SystemExit):
+                fix_queue.card_commits(self.root)
+        finally:
+            fix_queue._git = real
+
+    def test_history_has_one_line_a_day_and_keeps_the_marked_one(self):
+        q = {"items": [{"key": "A-01"}, {"key": "F1"}], "closed": [{"key": "A-02"}]}
+        old = [{"at": "2026-12-25", "finished": 0}, {"at": "2026-12-26 07:00", "finished": 0},
+               {"at": "2026-12-26 06:00", "finished": 0, "keep": "start"}]
+        got = fix_queue.with_history(old, q, "2026-12-26 08:30")
+        self.assertEqual([x["at"] for x in got], ["2026-12-25", "2026-12-26 06:00", "2026-12-26 08:30"])
+        self.assertEqual(got[-1], {"at": "2026-12-26 08:30", "found": 3, "finished": 1, "groups": 2,
+                                   "groups_finished": 1})
+
     def test_waiting_card_without_a_question_is_not_waiting_for_him(self):
         self.write_card(dict(CARDS[5], waits_for_him=""))
         self.rebuild({"R-6": ("none", "no code yet")})

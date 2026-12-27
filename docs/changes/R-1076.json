@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "NEW-FOLDER-UNSORTED: openspec/ was code to every paperwork list (F406 change 7a)",
   "findings": [
-    "openspec/changes/plans-are-paperwork",
+    "openspec/changes/archive/2026-12-27-plans-are-paperwork",
     "F406"
   ],
   "approved_by": "",
@@ -16,9 +16,9 @@
     "docs/LANDING.md",
     "docs/TIME-LOST/other-time-lost.md",
     "docs/changes/R-1076.json",
-    "openspec/changes/plans-are-paperwork/.openspec.yaml",
-    "openspec/changes/plans-are-paperwork/tasks.md",
-    "openspec/changes/plans-are-paperwork/verify.md",
+    "openspec/changes/archive/2026-12-27-plans-are-paperwork/.openspec.yaml",
+    "openspec/changes/archive/2026-12-27-plans-are-paperwork/tasks.md",
+    "openspec/changes/archive/2026-12-27-plans-are-paperwork/verify.md",
     "scripts/ci/ci_scope.py",
     "scripts/ci/land.py",
     "scripts/ci/phone_gate.py",
@@ -43,11 +43,11 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/plans-are-paperwork/design.md"
+      "evidence": "openspec/changes/archive/2026-12-27-plans-are-paperwork/design.md"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/plans-are-paperwork/review.md (goldfish-critic, 17 Dec 2026)"
+      "evidence": "openspec/changes/archive/2026-12-27-plans-are-paperwork/review.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
       "done": true,

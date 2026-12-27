@@ -267,7 +267,8 @@ describe('the copy of the workouts does not come', () => {
   it('R-1299: with Apple the line names Apple\'s own button, and that button tries again', async () => {
     useAccount.setState({ account: ACCOUNT });
     const { p } = open({ owedWay: 'apple' });
-    await vi.waitFor(() => p.settle());
+    // Apple's own button is loaded after the page is drawn (TF-450): wait until it can be tapped, on a slow machine too.
+    await p.until(() => typeof p.byId('sign-first-apple').onPress === 'function');
     expect(p.words()).toContain('You are signed in. We could not check for saved workouts yet. Tap "Continue with Apple" to try again.');
     expect(p.words()).not.toContain(W.notBack);
     expect(p.has('sign-first-google')).toBe(false);

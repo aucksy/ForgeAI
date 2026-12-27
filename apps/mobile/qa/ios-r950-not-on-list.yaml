@@ -16,23 +16,24 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
     timeout: 120000
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
 - openLink: "mettleup://qa-plan?find=none"
-- tapOn:
-    text: "^Open$"
-    optional: true
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 3000
-    optional: true
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
 # R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
 # WhatsApp proof, which the made-up answer above stands in for.
 - runFlow: ios-sub-welcome-quiet.yaml
@@ -97,6 +98,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r950-${TAG}-03-skip
 # Home 8 s and back: the same card
 - pressKey: Home
+# removed-check: only a 3 s pause near the start is gone (it looked for nothing); this step is as on main
 - extendedWaitUntil:
     visible: "^__never__$"
     timeout: 8000

@@ -19,7 +19,13 @@
     "deploy/panel/leads.test.mjs",
     "deploy/panel/limitsAtOnce.test.mjs",
     "docs/system-map/features.json",
-    "docs/changes/R-1265.json"
+    "docs/changes/R-1265.json",
+    "supabase/migrations/0206_small_server_repairs.sql",
+    "supabase/tests/0206_small_server_repairs.sql",
+    "supabase/tests/security.sql",
+    "supabase/README.md",
+    "apps/dashboard/README.md",
+    "apps/dashboard/src/components/Onboarding.tsx"
   ],
   "screens": [
     "Settings: MettleUp access",
@@ -67,8 +73,8 @@
       "evidence": ""
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HQ c39399e5 (21:48) and the gym panel 531c6731 (22:21) are live, 26 Dec 2026. Database 0206 live 21:43, read back: 5 of 5 parts as the file says, no function hides an error. His yes: \"Yes\" (25 Dec 2026, 22:37:08 IST, to the list for the night of 26 December)."
     }
   },
   "escapes": []

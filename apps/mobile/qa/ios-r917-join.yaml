@@ -23,11 +23,9 @@ appId: com.mettleup.app
 # TF-402, TF-414: on a very slow Mac the first try gives up while the link opens. The iPhone question "Open in MettleUp?"
 # then stays over the app in the second try. This flow opens the link itself, so an old question is closed here.
 - runFlow:
-    when:
-      visible: "^Open in .MettleUp.\\?$"
-    commands:
-      # in-view: a box of the iPhone itself, over the app
-      - tapOn: "^Cancel$"
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -35,9 +33,6 @@ appId: com.mettleup.app
 - stopApp
 # The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
 # ================================================================ 1. the Quiet join screen
 - runFlow: ios-sub-welcome-quiet.yaml
 - assertNotVisible: "(?i).*join now, verify later.*"
@@ -65,6 +60,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "${NUM}"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "${NUM}"
 # The iPhone number pad has no return key: the screen's own "Done" bar closes it.
 - runFlow:
     file: sub-see-id.yaml

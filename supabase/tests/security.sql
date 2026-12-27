@@ -186,7 +186,7 @@ declare
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
-  auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
+  auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
     -- 0100: "A gym added you" (a signed-in PHONE account only; each checks the number is the caller's own account's).
     'phone_account_claim','phone_account_gyms',
