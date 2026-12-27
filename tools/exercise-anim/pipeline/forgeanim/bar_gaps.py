@@ -486,10 +486,10 @@ HANGS["good_morning"] = ((65, 82), 32, 18, (-9., 9.), 9., .20); DBS["good_mornin
 SPLITS["bulgarian_bar"] = dict(SPLITS["bulgarian"], bar=True, press=-.020, over=(0., .40)); WRISTS["bulgarian_bar"] = 42
 # standing calf raises on a low block (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring: the heel travels 7 to 10 cm in all, from clearly under the block's top (light stretch) to well over it; knees nearly straight and
 # still; the body goes straight up and down (no swing over 2 cm); ball and toes stay on the block; the ankle does not roll out; the weight of body and load stands over the block all the time (kg = load: a pair of dumbbells or the bar, body 75)
-CALVES = {"calf_free": dict(kg=0), "calf_wall": dict(kg=0, wall=True), "calf_db": dict(kg=30), "calf_bar": dict(kg=50, floor=True)}
+CALVES = {"calf_smith": dict(kg=50), "calf_free": dict(kg=0), "calf_wall": dict(kg=0, wall=True), "calf_db": dict(kg=30), "calf_bar": dict(kg=50, floor=True)}
 # floor = True: flat on the floor, no block (the app's step for the barbell calf raise; set 26 Dec 2026 before measuring): the soles lie on the floor at the start, the heels only rise from there, 7 to 9 cm; the weight stands over the ball of the foot
 FLOOR = (np.array([[1., 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -.05], [0, 0, 0, 1]]), [3., 3., .1])   # the floor as a flat box, its top at 0
-FREE["calf_free"] = FREE["calf_wall"] = "hang"; WRISTS["calf_bar"] = 42
+FREE["calf_free"] = FREE["calf_wall"] = "hang"; WRISTS["calf_bar"] = WRISTS["calf_smith"] = 42
 # deadlifts from another start than the plain one (26 Dec 2026). Limits from coaching knowledge, set BEFORE any measuring. "sumo_pull" (not "sumo": that is the squat, 27 Dec 2026): lean = trunk at the floor, more upright than the deadlift; stance = ankle from the middle (m), turn = toes out (deg), knees = most the
 # knee may be off the toe line while bent (deg), inside = the grip at least so far inside the knee joint at the bottom (m), foot = bar against the middle of the turned foot (m), hips = hip joint under the knee joint at the bottom (m, - = over it), rise as in the deadlift
 LIFTS = {"sumo_pull": dict(lean=(35, 55), stance=(.30, .42), turn=(25, 45), knees=10, inside=.08, foot=(-.045, .03), hips=(-.25, -.02), floor=True),
@@ -534,7 +534,7 @@ def wall_frame(P, rest, top, wall, block, joints):
 
 
 def calf_checks(rows, start, end, jump, up, down, move):
-    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); span = lambda k: mx(k) - mn(k); A, Z = rows[start], rows[end]; way = Z["heel_up"] - A["heel_up"]; arms = [k for k in ("bend_L", "bend_R") if k in A]; bar = move == "calf_bar"
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); span = lambda k: mx(k) - mn(k); A, Z = rows[start], rows[end]; way = Z["heel_up"] - A["heel_up"]; arms = [k for k in ("bend_L", "bend_R") if k in A]; bar = move in ("calf_bar", "calf_smith")
     C = [("heels under the top of the block at the start (m)", A["heel_up"], -.045 < A["heel_up"] < -.015), ("heels over it at the top (m)", Z["heel_up"], .055 < Z["heel_up"] < .09), ("way of the heel in all (m)", way, .07 < way < .10), ("start and top are the ends of the way (m beyond)", max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]), max(A["heel_up"] - mn("heel_up"), mx("heel_up") - Z["heel_up"]) < .001),
          ("ball of the foot on the block, lowest / lifted off its rest at most (m)", (round(mn("ball_low"), 4), round(mx("ball_all"), 4)), -.004 < mn("ball_low") and mx("ball_all") < .006), ("toes on the block, lowest / lifted off its rest at most (m)", (round(mn("toes_low"), 4), round(mx("toes_all"), 4)), -.004 < mn("toes_low") and mx("toes_all") < .006),
          ("nothing of the foot in the block, deepest (m)", mn("foot_block"), mn("foot_block") > -.004), ("share of the foot that stands on the block", two("on_block"), .22 < mn("on_block") and mx("on_block") < .5),
