@@ -103,6 +103,12 @@ jobs:
           key=$(supabase status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')
           python3 scripts/try/own_server.py key "$key"
           curl -s -o /dev/null -w 'answer of 10.0.2.2: %{http_code}\n' -H "apikey: $key" http://10.0.2.2:54321/auth/v1/health
+          # The database takes a gym logo only from the live server's own address. Here: from this small server's address.
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1 <<'SQL'
+          create or replace function public._logo_url_ok(p_url text) returns boolean language sql immutable set search_path = public as $f$
+            select p_url is null or p_url ~ '^http://10\.0\.2\.2:54321/storage/v1/object/public/gym-logos/[0-9a-f]{48}/[A-Za-z0-9._-]{1,80}$'
+          $f$;
+          SQL
           free -m; docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - name: Enable KVM
         run: |
