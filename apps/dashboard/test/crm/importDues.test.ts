@@ -511,7 +511,7 @@ describe('an old plan that is not chased, a later file, and Undo', () => {
   it('R-1367: a later file that only made the old plan owed again, with no receipt, is in Past imports and its undo works', async () => {
     const db = newDb();
     const before = (await importInto(db, first, 'owe')).memberships[0]!;
-    const s = await importInto(db, noPrice(['', '', '6000']), 'owe', 'imp-2');
+    const s = await importInto(db, priced(['2000', '05/01/2026', '6000']), 'owe', 'imp-2');
     expect([s.payments.length, owedOn(s)]).toEqual([0, 600000]);
     expect(pastImports(s).map((x) => x.importId)).toContain('imp-2');
     expect((await db.undoImport('imp-2')).more).toBe(false);
