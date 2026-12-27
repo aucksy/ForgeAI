@@ -39,7 +39,7 @@ CASES = {
     "c11a": dict(act="launch", button=ACTION),
     "c11b": dict(act=TAB["gym"], button=CHECK_IN),
     "c12": dict(act="launch", button="id:body-part-start-empty"),
-    "c13": dict(path=["scroll:" + ACTION], act=ACTION),
+    "c13": dict(path=["scroll:" + ACTION], act=ACTION, seconds=14),  # to the clock of the workout page, on a slow phone too
     "c14a": dict(act="launch", button=ACTION),
     "c14b": dict(act="launch", then="resume"),
     "c14c": dict(act=TAB["gym"], button=CHECK_IN),
@@ -269,6 +269,7 @@ def film(o, n, scr):
     c = CASES[o.case]
     name = "%s-%s" % (o.setting, o.case)
     base = os.path.join(o.dir, "%s-%d" % (name, n))
+    seconds = max(o.seconds, c.get("seconds", 0))
     adb("shell", "am force-stop " + PKG)
     adb("shell", "input keyevent KEYCODE_HOME")
     time.sleep(2)
@@ -278,7 +279,7 @@ def film(o, n, scr):
         spot = wait_for(c["act"])["box"]
         time.sleep(1.5)
     adb("shell", "rm -f /sdcard/uload.mp4")
-    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit %d --bit-rate 12000000 /sdcard/uload.mp4" % o.seconds],
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit %d --bit-rate 12000000 /sdcard/uload.mp4" % seconds],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(20):
@@ -288,8 +289,8 @@ def film(o, n, scr):
         time.sleep(1)
         launch() if spot is None else tap(spot)
         if c.get("then") == "resume":
-            say("[uload] %s film %d: Resume tapped %d ms after the start of the app" % (name, n, tap_resume(o.dir, o.setting, o.seconds - 3)))
-        rec.wait(timeout=o.seconds + 20)
+            say("[uload] %s film %d: Resume tapped %d ms after the start of the app" % (name, n, tap_resume(o.dir, o.setting, seconds - 3)))
+        rec.wait(timeout=seconds + 20)
     except subprocess.TimeoutExpired:
         raise NotFilmed("screenrecord did not end")
     finally:
