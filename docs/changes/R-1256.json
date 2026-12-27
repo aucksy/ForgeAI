@@ -22,7 +22,7 @@
     "apps/dashboard/test/crm/webPush.test.ts",
     "docs/changes/R-1256.json",
     "docs/system-map/features.json",
-    "openspec/changes/panel-hears-the-ring"
+    "openspec/changes/archive/2026-12-27-panel-hears-the-ring"
   ],
   "screens": [
     "Today"
@@ -43,15 +43,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/panel-hears-the-ring/proposal.md, Root cause: every repeating look of the panel goes through logic/visiblePoll.ts or store.tsx, and both are changed; HQ and the member app are named as out of scope"
+      "evidence": "openspec/changes/archive/2026-12-27-panel-hears-the-ring/proposal.md, Root cause: every repeating look of the panel goes through logic/visiblePoll.ts or store.tsx, and both are changed; HQ and the member app are named as out of scope"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/panel-hears-the-ring/design.md, D1 to D5; no screen changes"
+      "evidence": "openspec/changes/archive/2026-12-27-panel-hears-the-ring/design.md, D1 to D5; no screen changes"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/panel-hears-the-ring/review.md: a fresh critic, 25 Dec 2026, 10 finds, none serious, each one answered"
+      "evidence": "openspec/changes/archive/2026-12-27-panel-hears-the-ring/review.md: a fresh critic, 25 Dec 2026, 10 finds, none serious, each one answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -63,7 +63,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/panel-hears-the-ring/review.md: a fresh critic read plan and code, 10 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. A fresh reader looked at the picture r1189-computer-owner-r1256-new-at-once on 25 Dec 2026.",
+      "evidence": "openspec/changes/archive/2026-12-27-panel-hears-the-ring/review.md: a fresh critic read plan and code, 10 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. A fresh reader looked at the picture r1189-computer-owner-r1256-new-at-once on 25 Dec 2026.",
       "feel_findings": [
         {
           "screen": "Today",
@@ -81,11 +81,11 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/panel-hears-the-ring/verify.md: a fresh reader on c29d09e51, 11 of 11 scenarios PASS"
+      "evidence": "openspec/changes/archive/2026-12-27-panel-hears-the-ring/verify.md: a fresh reader on c29d09e51, 11 of 11 scenarios PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The live file sw.js sends the word \"mettleup-news\" and the live panel file listens to it. The news line is live. Not seen live: a real ring with the panel open."
     }
   },
   "escapes": []
