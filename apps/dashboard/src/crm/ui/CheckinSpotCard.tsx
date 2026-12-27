@@ -256,6 +256,7 @@ export function CheckinSpotCard() {
                   ? t(W.set, { gym, day: spot.savedAt === null ? '—' : formatDay(dateISOFromEpoch(spot.savedAt)), n: nearN })
                   : t(W.off)}
             </p>
+            <p style={small}>{t(W.inTheApp)}</p>
             <p style={small}>{t(W.always)}</p>
             {spot && <MapLink lat={spot.lat} lng={spot.lng} />}
             {error && !sheetOpen && (
