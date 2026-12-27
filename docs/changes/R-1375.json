@@ -1,0 +1,57 @@
+{
+  "id": "R-1375",
+  "title": "Each action at HQ leaves its line in the log, and a test reads it back",
+  "lane": "standard",
+  "family": "a log line that nobody reads back",
+  "findings": [
+    "B-29"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "supabase/tests/uat_log_rows.sql",
+    "deploy/hq/hq.test.mjs",
+    "deploy/panel/whatsappHook.test.mjs",
+    "docs/changes/R-1375.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all 38 functions that take a person at HQ (p_actor): 4 write no line, each opens no member and no message, and is named in the test"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "tests only; the one missing line (a sign-in code made by hand) is live since 26 Dec 2026 (0206)"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "the guard is tried on a function that forgets the line, inside the test"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "uat_log_rows.sql, 3 tests in whatsappHook.test.mjs, one more check in hq.test.mjs"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
