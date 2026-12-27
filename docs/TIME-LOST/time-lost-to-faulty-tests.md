@@ -345,5 +345,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-477 | 2026-12-27 | A try-out of the evening panel (run 51992606694) | A new test step made notes that were older than the one before; the panel counts the newest | No app fault. The step empties the old notes first. | 1 | 6 |
 | TF-478 | 2026-12-27 | A try-out and two quick checks of the family discount (runs 52010277153, 52010277227, 52011019117) | The Hindi message got new words, and an old test looked for the words before | No app fault. The test reads the new words. | 3 | 13 |
 | TF-479 | 2026-12-27 | A try-out of the row on Visits (run 52012779662) | A new test looked for words on the whole page, where they stand two times | No app fault. The test reads its own row. | 1 | 5 |
+| TF-460 | 2026-12-27 | The iPhone tests before TestFlight (run 52024725096) | The App Store picture test tapped the round help button, because the scroll had left the tick under the top bar | No app fault. The test taps only a tick below the top bar. A new check finds this kind of tap before a phone starts. | 1 | 113 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
