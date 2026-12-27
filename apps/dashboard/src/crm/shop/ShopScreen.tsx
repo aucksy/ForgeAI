@@ -413,7 +413,9 @@ function MoneyBack({ order, money, payKey }: { order: Order; money: Extract<Orde
   return (
     <div data-testid="shop-give-back" style={{ marginTop: space.md, display: 'grid', gap: space.sm }}>
       <p style={{ ...line, color: color.warning, fontWeight: 600 }}>{money.kind === 'over'
-          ? `${order.memberName} paid ${amount} too much online. This money must go back.`
+          ? money.paidP - order.totalP === money.extraP
+            ? `${order.memberName} paid ${formatINR(money.paidP)} online for this order of ${formatINR(order.totalP)}. ${amount} must go back.`
+            : `${order.memberName} paid ${amount} too much online. This money must go back.`
           : `${amount} was paid online. This money must go back to ${order.memberName}.`}</p>
       <p style={line}>
         {!owner
@@ -423,7 +425,7 @@ function MoneyBack({ order, money, payKey }: { order: Order; money: Extract<Orde
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {owner && id && (
         <Button full variant="ghost" disabled={busy} onClick={() => void done()} data-testid="shop-given-back">
-          {busy ? 'Saving…' : 'Money given back'}
+          {busy ? 'Saving…' : 'Mark as given back'}
         </Button>
       )}
     </div>
@@ -495,7 +497,7 @@ function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) 
       </p>
       {(money.kind === 'paid' || money.kind === 'part' || money.kind === 'over') && (
         <p data-testid="shop-cancel-paid" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
-          {`${order.memberName} paid ${formatINR(money.paidP)} online for this order. Cancelling the order does not send the money back. ${owner ? 'You' : 'The owner'} must send it back.`}
+          {`${order.memberName} paid ${formatINR(money.paidP)} online for this order. Cancelling the order does not send the money back. ${owner ? 'You must send it back. After you cancel, “Money back” in Shop shows how.' : 'The owner must send it back.'}`}
         </p>
       )}
     </Sheet>

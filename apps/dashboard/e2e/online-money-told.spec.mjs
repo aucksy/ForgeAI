@@ -123,7 +123,7 @@ for (const size of SIZES) {
     await card(page, 7).getByRole('button', { name: 'Cancel order, order 7' }).click();
     let ask = sheet(page, 'Cancel order 7?');
     await see(ask.getByTestId('shop-cancel-paid'));
-    await expect(ask).toContainText('Meena Joshi paid ₹900 online for this order. Cancelling the order does not send the money back. You must send it back.');
+    await expect(ask).toContainText('Meena Joshi paid ₹900 online for this order. Cancelling the order does not send the money back. You must send it back. After you cancel, “Money back” in Shop shows how.');
     await shot(page, `${size.name}-2-cancel-a-paid-order`, false);
     await ask.getByRole('button', { name: 'Keep it' }).click();
     await expect(ask).toBeHidden();
@@ -158,7 +158,7 @@ for (const size of SIZES) {
     await expect(main(page)).toContainText('3 orders have online money that must go back.');
     await page.getByTestId('shop-give-back-open').click();
     await expect(tab(page, /^Money back/)).toBeInViewport({ ratio: 0.9 }); // in-view
-    await expect(card(page, 10).getByTestId('shop-give-back')).toContainText('Kabir Rao paid ₹900 too much online. This money must go back.');
+    await expect(card(page, 10).getByTestId('shop-give-back')).toContainText('Kabir Rao paid ₹1,800 online for this order of ₹900. ₹900 must go back.');
     const back = card(page, 8).getByTestId('shop-give-back');
     await expect(back).toContainText('₹900 was paid online. This money must go back to Dev Patel.');
     await expect(back).toContainText('Make a refund of ₹900 in your Razorpay account. Then tap the button here.');
@@ -205,7 +205,7 @@ for (const size of SIZES) {
   });
 }
 
-test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)" and at the link; and "Money given back" with no internet', async ({ page }) => {
+test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)" and at the link; and "Mark as given back" with no internet', async ({ page }) => {
   test.setTimeout(180_000);
   const at = NOW.toISOString();
   const lines = [{ productId: 'shaker', optionId: null, name: 'Shaker bottle', qty: 2, unitPriceP: 45_000 }];
@@ -258,7 +258,7 @@ test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)"
   await expect(card(page, 23).getByRole('button', { name: 'Make a payment link' })).toHaveCount(0);
   expect(statusOf(23)).toBe('ready');
 
-  // No answer to "Money given back": the page says it was not saved, and the button stays for the next try.
+  // No answer to "Mark as given back": the page says it was not saved, and the button stays for the next try.
   await page.getByTestId('shop-give-back-open').click();
   pay.backDown = true;
   const back = card(page, 24).getByTestId('shop-give-back');

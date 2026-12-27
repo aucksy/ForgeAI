@@ -2033,7 +2033,7 @@ function PastImports() {
           {asking === imp.importId && ask && (
             <div style={{ marginTop: space.sm, display: 'grid', gap: space.md }}>
               <p style={{ ...muted, color: color.ink }}>
-                {`This removes what this file added: ${n(ask.members.length, 'member')}, ${n(ask.memberships.length, 'plan')} with dates, ${n(ask.payments.length, 'receipt')} and ${n(ask.plans.length, 'plan name')} from Plans.`}
+                {removesWords(ask.members.length, ask.memberships.length, ask.payments.length, ask.plans.length)}
                 {keptWords(ask.kept)}
                 {pricesWords(snapshot && asking ? pricesThatGoBack(snapshot, ask, asking) : 0)}
                 {' Nothing you added yourself is removed. If the file filled in empty details of members you already had, those details stay.'}
@@ -2056,9 +2056,26 @@ function PastImports() {
 
 const CANNOT_SEE_WORDS = 'We could not see which members use the MettleUp app, so nothing was removed. Check the internet, then tap “Undo this import” again.';
 
+/** "3 members, 2 plans with dates and 1 receipt": only what there is, never "0 receipts". PURE. */
+function partsWords(members: number, memberships: number, payments: number, plans: number): string {
+  const parts: string[] = [];
+  if (members > 0) parts.push(n(members, 'member'));
+  if (memberships > 0) parts.push(`${n(memberships, 'plan')} with dates`);
+  if (payments > 0) parts.push(n(payments, 'receipt'));
+  if (plans > 0) parts.push(n(plans, 'plan name'));
+  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** The question before the undo. A file that only changed members or prices added nothing: then no list. PURE. */
+function removesWords(members: number, memberships: number, payments: number, plans: number): string {
+  const parts = partsWords(members, memberships, payments, plans);
+  if (parts === '') return 'This takes back what this file changed.';
+  return `This removes what this file added: ${parts}${plans > 0 ? ' from Plans' : ''}.`;
+}
+
 /** What the undo did. A first try whose answer was lost did it all already: then nothing is left to count. PURE. */
 function undoneWords(r: UndoImportResult): string {
-  const counts = r.members + r.memberships + r.payments + r.plans === 0 ? 'Import undone.' : `Import undone: ${n(r.members, 'member')}, ${n(r.memberships, 'plan')} with dates, ${n(r.payments, 'receipt')} and ${n(r.plans, 'plan name')} removed.`;
+  const counts = r.members + r.memberships + r.payments + r.plans === 0 ? 'Import undone.' : `Import undone: ${partsWords(r.members, r.memberships, r.payments, r.plans)} removed.`;
   const prices = r.prices === 0 ? '' : r.prices === 1 ? ' 1 plan has the price from before this file again.' : ` ${r.prices} plans have the price from before this file again.`;
   return `${counts}${prices}${keptWords(r.kept)}`;
 }

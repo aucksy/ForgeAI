@@ -396,6 +396,8 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                     </Button>
                   ) : (
                     <Button
+                      // They are a member with a plan already: "Close the request" is then the step to take.
+                      variant={closable ? 'ghost' : 'primary'}
                       needsInternet
                       disabled={busy !== null}
                       onClick={() => void makeMember(enquiry)}
@@ -411,7 +413,6 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                   <Row gap={space.sm}>
                     {closable ? (
                       <Button
-                        variant="ghost"
                         needsInternet
                         disabled={busy !== null}
                         onClick={() => void whenPaysKnown(row, true, () => void closeRequest(row, closable))}

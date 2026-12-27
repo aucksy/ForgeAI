@@ -295,7 +295,6 @@ export function OffersSection() {
             <>
               <Button
                 wrap
-                variant="ghost"
                 needsInternet
                 data-testid="offer-by-hand-yes"
                 onClick={() => {
@@ -311,6 +310,7 @@ export function OffersSection() {
               </Button>
               <Button
                 wrap
+                variant="ghost"
                 needsInternet
                 data-testid="offer-by-hand-no"
                 onClick={() => {

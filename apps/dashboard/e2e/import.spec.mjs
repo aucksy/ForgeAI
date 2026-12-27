@@ -192,7 +192,7 @@ test('J19b R-1261 online import: the internet drops at the plans and payments; u
   // What the page said: undo, then the same file again.
   await main.getByText('Undo this import', { exact: true }).tap();
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
-  await see(main.getByText('Import undone: 2 members, 0 plans with dates, 0 receipts and 0 plan names removed.'), { timeout: 15_000 });
+  await see(main.getByText('Import undone: 2 members removed.'), { timeout: 15_000 });
   expect(server.rows('member')).toHaveLength(0);
   await page.getByRole('button', { name: 'Import another file' }).tap();
   const chooser = page.waitForEvent('filechooser');
@@ -235,11 +235,11 @@ test('R-1367 online import: undo keeps the member who uses the app, and stops wh
   // It can see it: Ravi stays, Sita goes.
   fail = false;
   await undo.tap();
-  await expect(main).toContainText('This removes what this file added: 1 member, 0 plans with dates, 0 receipts and 0 plan names from Plans. 1 member stays, with their receipts, because the gym or the member uses them (for example the MettleUp app,');
+  await expect(main).toContainText('This removes what this file added: 1 member. 1 member stays, with their receipts, because the gym or the member uses them (for example the MettleUp app,');
   await expectFitsPhone(page, 'on the question before the undo');
   await page.screenshot({ path: 'e2e/.results/uat/r1367-02-question.png', fullPage: true });
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
-  await expect(main).toContainText('Import undone: 1 member,', { timeout: 15_000 });
+  await expect(main).toContainText('Import undone: 1 member removed.', { timeout: 15_000 });
   expect(server.rows('member').map((m) => m.fullName)).toEqual(['Ravi Kumar']);
   // Nothing of this file is left to take back.
   await expect(undo).toHaveCount(0);

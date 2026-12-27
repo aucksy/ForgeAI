@@ -61,8 +61,8 @@ export async function closeShop(server: CloseShopServer): Promise<CloseShopAnswe
 /** Why the shop is not disconnected yet, and what to do. PURE. */
 export function stillOpenWords(n: number): string {
   return n === 1
-    ? 'Your products are off sale now, so no new order can come in. 1 order is still open. Hand it over or cancel it in Shop, then tap “Disconnect the shop” again.'
-    : `Your products are off sale now, so no new order can come in. ${n} orders are still open. Hand them over or cancel them in Shop, then tap “Disconnect the shop” again.`;
+    ? 'Your products are off sale now, so no new order can come in. 1 order is still open. Hand it over or cancel it in Shop, then tap “Disconnect the shop” again. To keep the shop, put the products back on sale in Shop.'
+    : `Your products are off sale now, so no new order can come in. ${n} orders are still open. Hand them over or cancel them in Shop, then tap “Disconnect the shop” again. To keep the shop, put the products back on sale in Shop.`;
 }
 
 /** After the reason of a failed call, when part of the work is done. */

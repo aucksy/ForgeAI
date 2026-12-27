@@ -77,7 +77,7 @@ for (const look of LOOKS) {
     cut = false;
     await box.getByTestId('settings-confirm-yes').click();
     await expect(box.getByRole('alert')).toHaveText(
-      'Your products are off sale now, so no new order can come in. 1 order is still open. Hand it over or cancel it in Shop, then tap “Disconnect the shop” again.',
+      'Your products are off sale now, so no new order can come in. 1 order is still open. Hand it over or cancel it in Shop, then tap “Disconnect the shop” again. To keep the shop, put the products back on sale in Shop.',
     );
     expect(onSale(server)).toBe(0);
     expect(await keyKept(page)).toBe(true);
