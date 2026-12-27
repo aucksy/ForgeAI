@@ -8,7 +8,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Check in$'
-- tapOn: "^Check in$"
+- tapOn:
+    id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top
 - extendedWaitUntil:
     visible: 'We could not reach the gym\. Wait a moment, then tap Check in\.'

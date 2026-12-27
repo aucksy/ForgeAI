@@ -49,6 +49,8 @@ async function ask(): Promise<'save' | 'scan' | null> {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-21T06:30:00Z'));
   Object.assign(p, { account: 'acc-1', under18: false, demo: false, broken: false, link: LINK, permission: { granted: true, android: { accuracy: 'fine' } }, services: true });
   p.meta = new Map([
     ['near_spots', JSON.stringify({ at: Date.now(), spots: [SPOT] })],

@@ -268,6 +268,8 @@ async function restore(io: MemIo, zip: Uint8Array, mode: 'replace' | 'add') {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:30:00Z'));
   store.items.clear();
 });
 
