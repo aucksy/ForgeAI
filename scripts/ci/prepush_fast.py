@@ -1035,6 +1035,11 @@ def main(argv=None):
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
         print("true" if needs_panel(files) else "false")
         return 0
+    if "--cloud-browser" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD").splitlines()
+        print(" ".join(quick_check.browser_tests(files)[0]))
+        return 0
     if "--cloud-app" in argv:
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()

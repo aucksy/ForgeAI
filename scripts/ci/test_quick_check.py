@@ -255,6 +255,20 @@ class Cloud(unittest.TestCase):
                                        "apps/mobile/qa/a.json", "apps/dashboard/src/a.ts", "deploy/panel/worker.js",
                                        "docs/a.json", "supabase/migrations/0001_a.sql", "scripts/ci/test_a.py"]))
 
+    def test_changed_browser_tests_run_alone_up_to_the_limit(self):
+        files = ["docs/a.md", "apps/dashboard/e2e/support.mjs", "apps/dashboard/e2e-live/x.spec.mjs", "apps/mobile/test/a.spec.ts",
+                 "apps/dashboard/e2e/a;b.spec.mjs"] + [f"apps/dashboard/e2e/t{i}-uat.spec.mjs" for i in range(6)]
+        run_, left = qc.browser_tests(files)
+        self.assertEqual((run_[0], len(run_), left), ("e2e/t0-uat.spec.mjs", qc.BROWSER_MAX, ["e2e/t5-uat.spec.mjs"]))
+        for changed, want in ((files, " ".join(run_)), (["docs/a.md"], "")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), mock.patch.object(
+                    pf, "must_git", lambda *a, **k: BASE if a[0] == "merge-base" else "\n".join(changed)):
+                self.assertEqual(pf.main(["--cloud-browser"]), 0)
+            self.assertEqual(out.getvalue(), want + "\n")
+        self.assertIn("NOT RUN, and changed by you: e2e/t5-uat.spec.mjs.", qc.not_run(None, files))
+        self.assertNotIn("changed by you", qc.not_run(None, files[:8]))
+
     def test_a_removed_or_renamed_app_file_starts_it_too(self):
         asked = []
         def git(*a, **k):
@@ -321,6 +335,20 @@ class Workflow(unittest.TestCase):
             self.assertNotIn("continue-on-error", s)
             self.assertNotIn("|| true", s.get("run", ""))
         self.assertIn("prepush_fast.py --cloud ", self.wf["jobs"][qc.JOB]["steps"][-1]["run"])
+
+    def test_the_job_ends_before_the_command_gives_up(self):
+        self.assertLess(self.wf["jobs"][qc.JOB]["timeout-minutes"] * 60, qc.GIVE_UP)
+
+    def test_changed_browser_tests_run_as_in_the_big_check(self):
+        steps = self.wf["jobs"][qc.JOB]["steps"]
+        step = next(s for s in steps if s.get("name") == "Changed browser tests (gym panel)")
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = f.read()
+        for ln in step["run"].strip().splitlines()[:2]:
+            self.assertIn(ln, big)
+        self.assertIn("steps.range.outputs.browser != ''", step["if"])
+        for need in ("Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)"):
+            self.assertIn("steps.range.outputs.browser != ''", next(s for s in steps if s.get("name") == need)["if"])
 
     def test_the_panel_and_app_checks_are_the_ones_of_the_big_check(self):
         import yaml
