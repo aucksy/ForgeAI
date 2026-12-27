@@ -49,6 +49,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Check in$"
+# in-view: sub-see.yaml just brought this button into view
 - tapOn:
     id: "check-in"
 # in-view: the number question is the top of the check-in page as it opens

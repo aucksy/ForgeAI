@@ -12,6 +12,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Check in$'
+# in-view: sub-see.yaml just brought this button into view
 - tapOn:
     id: "check-in"
 # in-view: the answer takes the place of the page's only card, at the top

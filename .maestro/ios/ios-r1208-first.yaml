@@ -11,17 +11,14 @@ appId: com.mettleup.app
     timeout: 120000
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 3000
-    optional: true
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ../../apps/mobile/qa/ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
+# ios-sub-welcome-quiet.yaml answers iOS's question for this second kind of link.
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
 # R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
 # WhatsApp proof, which the made-up answer above stands in for.
 - runFlow: ../../apps/mobile/qa/ios-sub-welcome-quiet.yaml
