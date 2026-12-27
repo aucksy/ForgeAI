@@ -35,7 +35,7 @@ Short names for the proof:
 
 | Look | What it proves |
 |---|---|
-| Task 2.3, the morning after: status has ok true, how "pieces"; the side tables are empty; Cloudflare's CPU time of the 03:00 run | The real night. The CPU time above 15.2 MB is not proven by any test |
+| DONE, PASS (27 Dec 2026: the nightly HQ log at 03:00:13 IST has "[backup] stored ... how pieces, pieces 1, bytes 4102740, makeMs 2677, readMs 3413"; `/backup/status` answers lastRunOk true, fresh true, how "pieces"; at 03:40 IST the side tables have 0 rows (hq_stage.pieces, hq_stage.run) and the timer of 03:40 succeeded; Cloudflare shows about 33 ms of CPU time and 10 s in all for the 03:00 run. That is more than the 10 ms the free plan names; the run was not stopped (0 errors in 24 hours), but Cloudflare does not promise this. If it stops one night, the watch sends its mail and the old copy stays). Task 2.3, the morning after: status has ok true, how "pieces"; the side tables are empty; Cloudflare's CPU time of the 03:00 run | The real night. The CPU time above 15.2 MB is not proven by any test |
 | Task 2.4: one real restore on the test project | The real copy comes back |
 
 ## Finds

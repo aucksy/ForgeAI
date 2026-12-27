@@ -4,7 +4,7 @@
   "lane": "full",
   "family": "A self-reported UPI payment ('I have paid') was a state the desk could approve, so a member who never paid could be made a member (F431); closed by switching the online join payment off until openspec/changes/pay-to-join-safe ships",
   "findings": [
-    "openspec/changes/join-pay-desk-only",
+    "openspec/changes/archive/2026-12-26-join-pay-desk-only",
     "F431",
     "openspec/changes/pay-to-join-safe"
   ],
@@ -16,9 +16,9 @@
     "deploy/panel/wrangler.jsonc",
     "deploy/panel/switches.test.mjs",
     "docs/changes/R-1113.json",
-    "openspec/changes/join-pay-desk-only/proposal.md",
-    "openspec/changes/join-pay-desk-only/tasks.md",
-    "openspec/changes/join-pay-desk-only/specs/join-pay/spec.md"
+    "openspec/changes/archive/2026-12-26-join-pay-desk-only/proposal.md",
+    "openspec/changes/archive/2026-12-26-join-pay-desk-only/tasks.md",
+    "openspec/changes/archive/2026-12-26-join-pay-desk-only/specs/join-pay/spec.md"
   ],
   "screens": [],
   "neighbour_screens": [],
@@ -41,7 +41,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "no critic needed: one Worker setting back to the R-555 off state, every off path already tested (joinPay.test.mjs and renewPay.test.mjs R-555 off tests); Gate of openspec/changes/join-pay-desk-only"
+      "evidence": "no critic needed: one Worker setting back to the R-555 off state, every off path already tested (joinPay.test.mjs and renewPay.test.mjs R-555 off tests); Gate of openspec/changes/archive/2026-12-26-join-pay-desk-only"
     },
     "G3_tests_first": {
       "done": true,
