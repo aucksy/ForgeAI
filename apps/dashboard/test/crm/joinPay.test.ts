@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { ENQUIRY_PAY_WORDS, approveQuestion, approveSale, canApprove, enquiryPayLine, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing, soldSinceJoin } from '../../src/crm/logic/joinPay';
+import { ENQUIRY_PAY_WORDS, joinMoneyKnown, nextStep, rowKnown, approveQuestion, approveSale, canApprove, enquiryPayLine, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing, soldSinceJoin } from '../../src/crm/logic/joinPay';
 import { approveWords, payLine } from '../../src/crm/ui/JoinedOnlineCard';
 import type { JoinPay } from '../../src/crm/pay/payApi';
 import type { EnquirySelfJoin, Membership, Plan } from '../../src/crm/types';
@@ -231,7 +231,7 @@ describe('the public page', () => {
 describe('R-950 piece D: how a "Joined online" request is paid, on its Enquiries row', () => {
   const line = (pays: JoinPay[], join: EnquirySelfJoin = JOIN) => enquiryPayLine(join, joinPayFor(EID, pays));
 
-  it('nothing paid yet (or no payments read): "Pays at the desk", with the total', () => {
+  it('nothing paid yet: "Pays at the desk", with the total', () => {
     expect(line([])).toEqual({ kind: 'desk', amountP: 200000 });
     expect(line([pay({ failed: true })])).toEqual({ kind: 'desk', amountP: 200000 });
     expect(line([pay({ status: 'expired' })])).toEqual({ kind: 'desk', amountP: 200000 });
@@ -254,6 +254,8 @@ describe('R-950 piece D: how a "Joined online" request is paid, on its Enquiries
       desk: 'Pays at the desk {total}',
       paid: 'Paid online {total}',
       said: 'Says they paid {total} by UPI (check the bank)',
+      checking: '{total} · Checking if they paid online…',
+      unknown: '{total} · We could not check if they paid online',
     });
     expect(Object.values(ENQUIRY_PAY_WORDS).join(' ')).not.toMatch(/\b(she|he|her|him)\b/i);
   });
@@ -267,5 +269,69 @@ describe('R-1182: Approve after the desk sold a plan by hand', () => {
     expect(sale?.requestId).toBe('pay-pr_aaaaaaaaaaaaaaaaaaaa');
     expect(soldSinceJoin('m1', at, [plan], TODAY, sale?.requestId)).toBeNull();
     expect(soldSinceJoin('m1', at, [{ ...plan, requestId: 'press-1' }], TODAY, sale?.requestId)?.id).toBe('ms1');
+  });
+});
+
+describe('R-1360 (F631): "not paid" is said only when the panel knows it', () => {
+  const live = { held: false, off: false, read: true, lastFailed: false };
+  const paid = (o: Partial<JoinPay> = {}) => pay({ status: 'paid', paidP: 200000, testMode: false, ...o });
+
+  it('held (all gyms today) or a gym that takes none: sure, also when nothing was read', () => {
+    expect(joinMoneyKnown({ held: true, off: false, read: false, lastFailed: true })).toBe('sure');
+    expect(joinMoneyKnown({ held: false, off: true, read: false, lastFailed: true })).toBe('sure');
+    expect(rowKnown('sure', [], EID)).toBe('known');
+    // The switch went off later: a person who has an online payment that nobody could check never reads as "not paid".
+    expect(rowKnown('sure', [pay({ unsure: true })], EID)).toBe('unknown');
+  });
+
+  it('live: checking, then known; a failed reading is "unknown", also after a good one', () => {
+    expect(joinMoneyKnown({ ...live, read: false })).toBe('checking');
+    expect(joinMoneyKnown(live)).toBe('known');
+    expect(joinMoneyKnown({ ...live, lastFailed: true })).toBe('unknown');
+    expect(joinMoneyKnown({ ...live, read: false, lastFailed: true })).toBe('unknown');
+  });
+
+  it('the payment company was silent about this person only', () => {
+    expect(rowKnown('known', [pay({ unsure: true })], EID)).toBe('unknown');
+    expect(rowKnown('known', [pay({ unsure: true, ref: 'join-other' })], EID)).toBe('known');
+  });
+
+  it('the reported case: the payments cannot be read, and neither page says "Not paid" or "Pays at the desk"', () => {
+    expect(payLine(200000, joinPayFor(EID, []), 'unknown')).toEqual({ text: '₹2,000 · We could not check if they paid online', tone: 'warn' });
+    expect(payLine(200000, joinPayFor(EID, [pay()]), 'unknown').text).not.toMatch(/not paid/i);
+    expect(payLine(200000, joinPayFor(EID, []), 'checking')).toEqual({ text: '₹2,000 · Checking if they paid online…', tone: 'quiet' });
+    expect(enquiryPayLine(JOIN, joinPayFor(EID, []), 'unknown')).toEqual({ kind: 'unknown', amountP: 200000 });
+    expect(enquiryPayLine(JOIN, joinPayFor(EID, []), 'checking')).toEqual({ kind: 'checking', amountP: 200000 });
+  });
+
+  it('a person who was read as paid stays "paid online" when a later reading fails', () => {
+    expect(payLine(200000, joinPayFor(EID, [paid()]), 'unknown').text).toBe('₹2,000 paid online');
+    expect(enquiryPayLine(JOIN, joinPayFor(EID, [paid()]), 'unknown').kind).toBe('paid');
+    expect(enquiryPayLine({ ...JOIN, paid: true }, joinPayFor(EID, []), 'unknown').kind).toBe('paid');
+  });
+
+  it('the next step before "Make member"', () => {
+    const next = (...list: JoinPay[]) => nextStep(list, EID);
+    expect(next()).toBe('go');
+    expect(next(pay({ ref: 'join-other', status: 'paid', testMode: false }))).toBe('go');
+    expect(next(pay({ status: 'expired' }))).toBe('go');
+    expect(next(pay({ failed: true }))).toBe('close');
+    expect(next(pay({ status: 'paid', paidP: 200000 }))).toBe('test');
+    expect(next(pay({ provider: null, said: true }))).toBe('says');
+    expect(next(pay({ status: 'cancelled', unsure: true }))).toBe('unsure');
+    expect(next(pay({ id: 'pr_b', status: 'cancelled', unsure: true }), paid())).toBe('paid');
+    expect(next(pay(), paid({ id: 'pr_b' }))).toBe('paid');
+  });
+
+  it('Approve: more than the plan costs is said as it is saved; less keeps the old words; another plan since then is asked', () => {
+    const more = approveQuestion(joinPayFor(EID, [paid({ paidP: 204000 })]), 200000);
+    expect(more).toEqual({ kind: 'more', paidP: 204000, askedP: 200000 });
+    const words = approveWords(more!, 'Ravi');
+    expect(words).toContain('Approve saves ₹2,000 as paid. The other ₹40 is not on the receipt');
+    expect(words).not.toContain('stays due');
+    expect(approveSale({ memberId: 'm1', join: JOIN, pay: paid({ paidP: 204000 }), plans, today: TODAY, taker })?.collectNowP).toBe(200000);
+    expect(approveWords(approveQuestion(joinPayFor(EID, [paid({ paidP: 150000 })]), 200000)!, 'Ravi')).toContain('the rest stays due');
+    expect(approveQuestion(joinPayFor(EID, [paid()]), 200000)).toBeNull();
+    expect(approveQuestion(joinPayFor(EID, [paid()]), 150000)).toEqual({ kind: 'more', paidP: 200000, askedP: 150000 });
   });
 });

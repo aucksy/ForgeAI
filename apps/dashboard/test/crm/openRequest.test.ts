@@ -305,6 +305,11 @@ describe('joinOpenStep: a form opens by itself only when that is safe', () => {
     expect(joinOpenStep({ ...base, pays: [pay({})] })).toBe('row');
   });
 
+  it('R-1360: the payment company was silent about a closed payment: only the row', () => {
+    expect(joinOpenStep({ ...base, pays: [pay({ status: 'cancelled', unsure: true })] })).toBe('row');
+    expect(joinOpenStep({ ...base, pays: [pay({ status: 'cancelled' })] })).toBe('make');
+  });
+
   it('the pay state not known, the payments not read, or no internet: only the row, never "not paid yet" (critic finding 1)', () => {
     expect(joinOpenStep({ ...base, pay: 'unknown', pays: null })).toBe('row');
     expect(joinOpenStep({ ...base, pays: null })).toBe('row');

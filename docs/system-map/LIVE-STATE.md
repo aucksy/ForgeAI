@@ -287,7 +287,7 @@ Two "behind switch" marks are stale: Member messages (0069, 0087, 0096 live) and
 |---|---|---|---|---|---|
 | F-panel-3100 Mobile boxes keep 10 digits | yes | yes | n/a | n/a | worked out in the browser; the join pages too |
 | F-panel-700 Import from another software | yes | yes | yes | n/a | saves through crm_push; undo import 0017 |
-| F-panel-701 Joined online (make member, approve paid, free trial) | yes | yes | yes | n/a | 0077 and 0088 live; joinPay on live |
+| F-panel-701 Joined online (make member, approve paid, free trial) | yes | yes | yes | n/a | 0077 and 0088 live; joinPay is OFF live (read 28 Dec 2026). R-1360 (built, not live): the row says when the payments could not be read, and "Make member" reads them first |
 | F-panel-702 Member ID card | yes | yes | n/a | n/a | made in the browser |
 | F-panel-703 Member messages | yes | **yes** (listed "behind switch") | yes | yes; "pick who reads it" needs 0.79.0 | 0069, 0087, 0096 functions live |
 | F-panel-704 Member photo at the desk | yes | yes | yes | n/a | 0043 live |

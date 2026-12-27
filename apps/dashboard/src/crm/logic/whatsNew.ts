@@ -1284,6 +1284,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
+    id: 'pending-paid-or-not-known',
+    lines: [
+      {
+        text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
+      },
+    ],
+  },
+  {
     // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
     // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
     id: 'pending-checkin-by-location',

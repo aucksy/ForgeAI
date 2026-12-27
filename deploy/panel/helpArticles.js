@@ -383,12 +383,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Let new people pay online when they join',
     text:
-      'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
-      'People who join with your link can then pay there, straight to your account. ' +
-      'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
-      'A payment straight to your UPI ID says "Check your bank before approving". ' +
-      'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
-      'Member app switch off: they still see what they owe, with no Pay button.',
+      'Open Settings, then Payments. With a UPI ID or a payment company added, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
+      'People who join with your link can then pay straight to your account. ' +
+      'On Today, "Joined online" says "Paid online". Check the details, then tap "Approve and make member". ' +
+      'A payment to your UPI ID says "Check your bank before approving". ' +
+      'An unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
+      '"We could not check"? Look at the payment on their phone first. ' +
+      'Member app switch off: they see what they owe, with no Pay button.',
   },
   {
     id: 'ai-assistant',
