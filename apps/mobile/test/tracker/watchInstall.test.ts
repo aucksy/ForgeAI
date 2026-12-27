@@ -102,6 +102,8 @@ describe('the words', () => {
     for (const f of [settings, page]) expect(f).toContain('readWatchUpdate(Constants.expoConfig?.version)');
     expect(page).toContain('updateOnWatch(targetNode(stale))');
     expect(page).toContain('stepWords(stepAfter(r))');
+    // The row has its name for phone tests, and its tap is the one that asks the watch.
+    expect(page).toContain('onPress={onOlder} testID="watch-older"');
   });
 
   it('R-1277: "Open MettleUp on my watch" is off: the words do not promise that it opens by itself', () => {

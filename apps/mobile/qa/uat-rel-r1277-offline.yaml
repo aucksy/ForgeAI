@@ -1,6 +1,7 @@
 # Part UAT, gym chain (after uatr910s): R-1277 (audit D-32, A-26). The runner stopped the app and put the phone in
 # airplane mode. The phone is Uma, a member of "QA UAT Gym"; flow uatr910s left the name, gym mates and machines switches
 # off, and the trainers switch is on (its starting value).
+#  - The row "What my gym can see" is in Settings, "Your gym", and opens the page.
 #  - HAPPY PATH, no internet: "Share my workouts with my trainers" is on the page and switches off with a tap.
 #  - It stays on the page after the tap, off (before R-1277 the page said only that the leaderboard is not on yet).
 #  - NEGATIVE: with no internet the page never says that the leaderboard is not switched on (nobody asked the gym).
@@ -13,7 +14,15 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
-- openLink: "forgeai://settings/gym-sees"
+# The way of a member: Settings, "Your gym", then the row. Before R-1277 the row was not there with no internet.
+- openLink: "forgeai://settings/gym"
+- scrollUntilVisible:
+    element:
+      id: "gym-sees-row"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "gym-sees-row"
 # in-view: the page title, as the page opens at its top
 - extendedWaitUntil:
     visible: "^What my gym can see$"
