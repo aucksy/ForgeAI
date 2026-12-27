@@ -91,7 +91,7 @@ The Shop page SHALL show each cancelled order whose online money the gym still h
 - THEN the line is still there
 
 #### Scenario: the money is given back
-- WHEN the owner taps "Money given back"
+- WHEN the owner taps "Mark as given back"
 - THEN the card says "is given back" and the line goes
 
 #### Scenario: staff
@@ -99,7 +99,7 @@ The Shop page SHALL show each cancelled order whose online money the gym still h
 - THEN they read "Tell the owner" and have no button, and the server refuses to mark it for them
 
 #### Scenario: no internet
-- WHEN "Money given back" gets no answer
+- WHEN "Mark as given back" gets no answer
 - THEN the card says that it was not saved, and the button stays
 
 ### Requirement: Receipts of fees do not wait for shop orders

@@ -8,13 +8,13 @@
 
 **D4. The order's card.** All paid: the pill "Paid online", no "Pay online" box, and "Order 7 collected. It was paid online." A part paid: "₹300 is paid online. Take the other ₹600." and the box asks for the rest; the member's app asks for the rest too. More than the total, or paid after the hand-over: "paid ₹900 too much online. This money must go back." The list can be 5 minutes old, so the server decides: "Collected (paid)", "Cancel order" and "Make a payment link" each get all the real payments of that order. One that this desk did not know stops the tap one time and says what to take.
 
-**D5. Cancel.** The tap first closes the open link, so nobody pays for a cancelled order. Did the member pay, and this desk did not know it? Then nothing is cancelled: the page says it, and a second tap cancels. No answer from the server: nothing is cancelled, because the link can still be open. A cancelled order with money: "This money must go back", where, and for the owner "Money given back". This only marks it, in one call that only the owner can make; the refund is made at the company. On Shop a line and the list "Money back" stay until each one is marked, and "Needs you" on Today has a line. A member can cancel their own order in the app after they paid: the same line shows.
+**D5. Cancel.** The tap first closes the open link, so nobody pays for a cancelled order. Did the member pay, and this desk did not know it? Then nothing is cancelled: the page says it, and a second tap cancels. No answer from the server: nothing is cancelled, because the link can still be open. A cancelled order with money: "This money must go back", where, and for the owner "Mark as given back". This only marks it, in one call that only the owner can make; the refund is made at the company. On Shop a line and the list "Money back" stay until each one is marked, and "Needs you" on Today has a line. A member can cancel their own order in the app after they paid: the same line shows.
 
 **D6. Words on two pages.** "Cancel this receipt?" says that online money does not come back with the receipt. "Paid online, receipt not made" says "They may have paid twice" when it is more than what is due. A link that was cancelled has "Make a payment link" again.
 
 **D7. News and help.** None now: online payments are off, and nothing that is switched off goes in. They come with the switch (R-1113).
 
-**Old and new together.** An old panel with the new server: as today; it does not read the new fields. A new panel with an old server: "Paid online" shows for 3 days, and there is no "Money given back" button. They are one program, so this is only the minute of a deploy.
+**Old and new together.** An old panel with the new server: as today; it does not read the new fields. A new panel with an old server: "Paid online" shows for 3 days, and there is no "Mark as given back" button. They are one program, so this is only the minute of a deploy.
 
 **Not in this change.** (1) The member's app says nothing about money that comes back: a line for Mobile, before online payments go on. (2) Cash taken with no answer from the server goes on, as today (R-550: a dead line never stops the desk). If the link is paid later, "too much online" says it. (3) An order that is no longer on the desk's list (more than 300 newer ones) shows no line.
 
@@ -24,7 +24,7 @@
 
 | Who | Sees | Can do |
 | --- | --- | --- |
-| Owner | "Paid online", "This money must go back", "too much online", "Money given back" | Hand over, cancel, mark the money as given back |
+| Owner | "Paid online", "This money must go back", "too much online", "Mark as given back" | Hand over, cancel, mark the money as given back |
 | Front desk | The same lines, and "Tell the owner" | Hand over, cancel |
 | Trainer | Nothing: no Shop | Nothing |
 | Member in the app | One payment and one link; the gym's UPI ID of now | Pay once |

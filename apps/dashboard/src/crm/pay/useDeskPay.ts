@@ -170,22 +170,25 @@ export function useBeforeDeskMoney(): (
  * R-1381: before the desk hands over or cancels a shop order: its open online payments are closed, and the online payments
  * that this desk did not know yet come back (`fresh`) and are kept for the Shop page. `failed`: online payments are on, but
  * the server gave no answer, so a link can still be open. It never throws.
+ * "Did not know" = not known at the tap: the check of the whole panel can bring the same payment while the server answers.
+ * Not known yet if online payments are on (the first read runs, or failed): the server is asked too. When that gives no
+ * answer, the desk goes on: a gym that never had online payments is not stopped, and the next check closes the link.
  */
 export async function closeShopLinks(desk: { key: string | null; state: DeskPay | null }, orderId: string): Promise<{ fresh: ShopPaid[]; failed: boolean }> {
   const { key, state } = desk;
-  if (!key || state?.on !== true) return { fresh: [], failed: false };
+  if (!key || (state?.on !== true && payStateKnown(state))) return { fresh: [], failed: false };
+  const known = new Set(readShopPaid(key).map((x) => x.id));
   try {
     const r = await settleShopOrder(key, orderId);
     const now = shopPaidOf(orderId, r.paidOnline);
     const all = r.shopPaid ?? (now ? [now] : []);
-    const known = new Set(readShopPaid(key).map((x) => x.id));
     addShopPaid(key, all);
     return { fresh: all.filter((x) => !known.has(x.id)), failed: false };
   } catch (e) {
     console.warn('[pay] the open online payments of a shop order were not closed', e instanceof Error ? e.message : e);
     // Payments are off on the server, or this is a demo gym: there is no link to close.
     const off = e instanceof PayRefused && ['NOT_READY', 'DEMO', 'NO_MASTER_KEY'].includes(e.code);
-    return { fresh: [], failed: !off };
+    return { fresh: [], failed: !off && state?.on === true };
   }
 }
 

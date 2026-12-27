@@ -228,6 +228,12 @@ test('3 and 10. "Money given back" is one call, safe to try again, and only the 
   const c = await call(e, n, '/api/pay/claim', { key: STAFF_KEY, id: 'paid-1' });
   assert.equal((await call(e, n, '/api/pay/recorded', { key: STAFF_KEY, id: 'paid-1', token: c.token, receiptNo: '' })).error, 'OWNER_ONLY');
   assert.equal(rows(e, 'shop')[0].recorded_at, '');
+  // Nor for one that nobody paid yet: a payment that comes in after it would be hidden.
+  for (const status of ['open', 'expired', 'cancelled']) {
+    await put(e, { id: `un-${status}`, kind: 'shop', ref: 'o-8', status });
+    assert.equal((await call(e, n, '/api/pay/recorded', { key: STAFF_KEY, id: `un-${status}`, method: 'cash', receiptNo: '' })).error, 'OWNER_ONLY', status);
+    assert.equal(rows(e, 'shop').find((x) => x.id === `un-${status}`).status, status);
+  }
   assert.equal((await back(OWNER_KEY)).request.recorded, true);
   const at = rows(e, 'shop')[0].recorded_at;
   assert.equal((await back(OWNER_KEY)).request.recorded, true, 'the first answer was lost: the same again');
@@ -251,6 +257,16 @@ test('4. the member cancelled the order in the app: its open link is closed when
   await call(e, n, '/api/pay/paid', { key: STAFF_KEY, orders: [], cancelled: ['o-1'] });
   assert.equal(rows(e, 'shop')[0].status, 'cancelled');
   assert.deepEqual(n.co.cancelled, ['plink_1']);
+});
+
+test('4. the desk closes an order whose link ran out: it stays closed, for this order only', async () => {
+  const e = await gym();
+  const n = net();
+  await put(e, { id: 'ran-1', kind: 'shop', ref: 'o-1', status: 'expired', provider: 'phonepe', mode: 'live' });
+  await put(e, { id: 'ran-2', kind: 'shop', ref: 'o-2', status: 'expired', provider: 'phonepe', mode: 'live' });
+  await put(e, { id: 'ran-3', kind: 'shop', ref: 'o-1', gym: 'gym-2', status: 'expired', provider: 'phonepe', mode: 'live' });
+  await call(e, n, '/api/pay/settle', { key: STAFF_KEY, kind: 'shop', ref: 'o-1' });
+  assert.deepEqual(rows(e, 'shop').map((x) => [x.id, x.status]), [['ran-1', 'cancelled'], ['ran-2', 'expired'], ['ran-3', 'expired']]);
 });
 
 test('4. paid in that moment: the payment is kept and the list says it', async () => {

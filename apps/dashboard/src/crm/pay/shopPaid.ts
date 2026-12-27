@@ -13,7 +13,7 @@ import { justPaidOnline } from './payWords';
 export interface ShopPaid {
   orderId: string;
   paidP: Paise;
-  /** The payment at our server; missing from an older server (then there is no "Money given back"). */
+  /** The payment at our server; missing from an older server (then there is no "Mark as given back"). */
   id?: string;
   /** The company that holds the money ("Razorpay"); null for a plain UPI payment. */
   by?: string | null;
@@ -117,11 +117,15 @@ export function mustGoBack(m: OrderMoney): boolean {
   return m.kind === 'give-back' || (m.kind === 'over' && m.id !== null);
 }
 
-/** The order ids the server is asked about: the cancelled ones, and the open ones (the server's limits: 8 KB a call). PURE. */
+/**
+ * The order ids the server is asked about (at most 8 KB a call): the cancelled ones, the open ones, and as many handed-over
+ * ones as there is room for (one that was paid two times says so also after 45 days). PURE.
+ */
 export function askedOrders(orders: readonly { orderId: string; status: string }[]): { orders: string[]; cancelled: string[] } {
-  const ids = (cancelled: boolean, most: number) =>
-    orders.filter((o) => (o.status === 'cancelled') === cancelled && (cancelled || o.status !== 'collected')).slice(0, most).map((o) => o.orderId);
-  return { orders: ids(false, 60), cancelled: ids(true, 110) };
+  const ids = (is: (status: string) => boolean, most: number) => orders.filter((o) => is(o.status)).slice(0, most).map((o) => o.orderId);
+  const cancelled = ids((s) => s === 'cancelled', 110);
+  const open = ids((s) => s !== 'cancelled' && s !== 'collected', 60);
+  return { orders: [...open, ...ids((s) => s === 'collected', 170 - open.length - cancelled.length)], cancelled };
 }
 
 /**

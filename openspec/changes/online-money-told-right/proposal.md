@@ -15,7 +15,7 @@ Read in the code of 27 Dec 2026 (b2b21734d). Nothing live was read. Rows F600 an
 1. Two fast taps on "Pay now", "Make a payment link" or a join request make one payment and one link. Today they can make two.
 2. You change or remove your UPI ID: every open payment shows the new one at once. Today an old request keeps the old ID.
 3. A shop order that is paid online says "Paid online". The desk does not ask for the money again.
-4. You cancel a paid order: the page says that the money does not go back by itself. A line stays on Shop until you tap "Money given back".
+4. You cancel a paid order: the page says that the money does not go back by itself. A line stays on Shop until you tap "Mark as given back".
 5. You cancel the receipt of an online payment: the page says to make the refund at your payment company.
 6. A person who paid too much for an order, or paid online after the desk took cash: the card and Today say that it must go back.
 7. A person who paid more than is due: the line says that they may have paid twice.

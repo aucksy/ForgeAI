@@ -1327,8 +1327,9 @@ async function claim(env, db, b, f, now) {
 async function recorded(env, db, b, f, now) {
   const { row } = await deskRow(env, db, b, f);
   if (!row) return no(404, 'NOT_FOUND');
-  // R-1381: a shop order makes no receipt. "Recorded" on a paid one means that its money went back: only the owner, givenBack.
-  if (row.kind === 'shop' && row.status === 'paid') return no(403, 'OWNER_ONLY');
+  // R-1381: a shop order makes no receipt. "Recorded" on it means that its money went back: only the owner, givenBack. Also not
+  // on an open one: it would read as paid and given back, and a real payment that comes after it would be lost.
+  if (row.kind === 'shop') return no(403, 'OWNER_ONLY');
   if (row.recorded_at) return ok({ request: requestView(row) });
   const receiptNo = str(b.receiptNo).slice(0, 40);
   if (row.status === 'paid') {
@@ -1396,7 +1397,9 @@ async function settleForDesk(env, db, b, f, now) {
   const before = nowIso(now - ago * 1000);
   const toClose = (r) => r.status === 'open' && (!ago || r.created_at <= before || (leftP !== null && Number(r.amount_p) > leftP));
   // Review round 4 (R-554): within this request's D1 queries (free plan: 50); the rest are closed here in one write.
-  const settled = await settleOpen(env, db, rows.filter(toClose), { f, now, keep: { calls: 0, queries: 1 } });
+  const settled = await settleOpen(env, db, rows.filter(toClose), { f, now, keep: { calls: 0, queries: kind === 'shop' ? 3 : 1 } });
+  // R-1381: a link of this order that ran out is closed for good too: PhonePe's would get a new one when the member looks.
+  if (kind === 'shop') await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status = 'expired'").bind(who.gymId, ref).run();
   const paid = [...(kind === 'fee' ? rows.filter((r) => r.status === 'paid') : []), ...settled.paid];
   // Review round 4 (R-554): the desk taking only what is LEFT of a due part paid online is not a second payment. With
   // the amount it is saving and what is due on that plan now (the online part has no receipt yet, so it is still in

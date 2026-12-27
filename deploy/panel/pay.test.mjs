@@ -334,9 +334,11 @@ test('a member pays a shop order: the amount is the order total from the gym ser
   assert.equal(r.upiId, 'gym@okhdfc');
   assert.equal(r.url, null, 'UPI only: no company connected');
   assert.equal((await call(e, '/api/pay/shop', { memberKey: MEMBER_KEY, orderId: 'o-404' }, n)).status, 404);
-  // UPI only: the desk takes it and taps Paid -> the request is done.
-  const desk = (await call(e, '/api/pay/recorded', { key: DESK_KEY, id: r.id, receiptNo: '', method: 'upi' }, n)).body.request;
-  assert.equal(desk.status, 'paid');
+  // UPI only: the desk takes it and taps "Collected (paid)" in Shop -> the request is closed. It is never marked as paid
+  // online (R-1381): Shop would read that as money that was given back.
+  assert.equal((await call(e, '/api/pay/recorded', { key: DESK_KEY, id: r.id, receiptNo: '', method: 'upi' }, n)).body.error, 'OWNER_ONLY');
+  const done = (await call(e, '/api/pay/settle', { key: DESK_KEY, kind: 'shop', ref: 'o-1' }, n)).body;
+  assert.deepEqual([done.closed, done.paidOnline, done.shopPaid], [1, null, []]);
 });
 
 // ------------------------------------------------------------------ the adapters' own rules

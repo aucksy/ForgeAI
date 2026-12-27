@@ -87,8 +87,13 @@ describe('the list that the desk holds', () => {
   it('the server is asked about the open and the cancelled orders, in a message that is never too big', () => {
     const many = Array.from({ length: 400 }, (_, i) => ({ orderId: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, status: ['ordered', 'cancelled', 'collected', 'ready'][i % 4] }));
     const a = askedOrders(many);
-    expect([a.orders.length, a.cancelled.length, a.orders[0], a.cancelled[0]]).toEqual([60, 100, many[0].orderId, many[1].orderId]);
+    expect([a.orders.length, a.cancelled.length, a.orders[0], a.cancelled[0]]).toEqual([70, 100, many[0].orderId, many[1].orderId]);
     expect(JSON.stringify({ key: 'k'.repeat(80), ...a }).length).toBeLessThan(8_192);
+    // A small shop: every order, so one that was paid two times says so also after 45 days.
+    expect(askedOrders(many.slice(0, 8))).toEqual({ orders: [0, 3, 4, 7, 2, 6].map((i) => many[i].orderId), cancelled: [many[1].orderId, many[5].orderId] });
+    // Many open and cancelled ones: still never more than 170.
+    const full = askedOrders([...many, ...many].map((o, i) => ({ ...o, orderId: `${o.orderId}${i % 2}` })));
+    expect([full.orders.length, full.cancelled.length]).toEqual([60, 110]);
   });
 
   it('says what to take now', () => {
@@ -117,6 +122,27 @@ describe('before the desk hands over or cancels a shop order', () => {
     expect(readShopPaid('desk-a').map((x) => x.id)).toEqual(['p-7']);
   });
 
+  it('the check of the whole panel brings the same payment while the server answers: the desk is still told', async () => {
+    const p = paid({ orderId: 'o-8', id: 'p-8' });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      addShopPaid('desk-b', [p]);
+      return new Response(JSON.stringify({ paidOnline: null, shopPaid: [p] }), { status: 200 });
+    }));
+    expect((await closeShopLinks({ key: 'desk-b', state: on }, 'o-8')).fresh.map((x) => x.id)).toEqual(['p-8']);
+    // The second tap: the page says it now, so the desk goes on.
+    expect((await closeShopLinks({ key: 'desk-b', state: on }, 'o-8')).fresh).toEqual([]);
+  });
+
+  it('not known yet if online payments are on: the server is asked; no answer to that does not stop the desk', async () => {
+    for (const state of [null, { on: false, why: 'FAILED' } as DeskPay]) {
+      const id = `p-${state ? 'failed' : 'first'}`;
+      answer({ paidOnline: null, shopPaid: [paid({ orderId: 'o-9', id })] });
+      expect((await closeShopLinks({ key: 'desk-c', state }, 'o-9')).fresh.map((x) => x.id)).toEqual([id]);
+      answer({ error: 'FAILED' }, 500);
+      expect(await closeShopLinks({ key: 'desk-c', state }, 'o-9')).toEqual({ fresh: [], failed: false });
+    }
+  });
+
   it('no answer: said, so a cancel can stop; payments off: nothing is asked', async () => {
     answer({ error: 'FAILED' }, 500);
     expect(await closeShopLinks({ key: 'desk-a', state: on }, 'o-7')).toEqual({ fresh: [], failed: true });
@@ -124,7 +150,7 @@ describe('before the desk hands over or cancels a shop order', () => {
     expect(await closeShopLinks({ key: 'desk-a', state: on }, 'o-7')).toEqual({ fresh: [], failed: false });
     const silent = vi.fn();
     vi.stubGlobal('fetch', silent);
-    for (const state of [null, { on: false, why: 'NOT_READY' } as DeskPay]) expect(await closeShopLinks({ key: 'desk-a', state }, 'o-7')).toEqual({ fresh: [], failed: false });
+    expect(await closeShopLinks({ key: 'desk-a', state: { on: false, why: 'NOT_READY' } as DeskPay }, 'o-7')).toEqual({ fresh: [], failed: false });
     expect(silent).not.toHaveBeenCalled();
   });
 });
