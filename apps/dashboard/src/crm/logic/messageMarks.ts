@@ -45,6 +45,25 @@ export function newestMarks(server: readonly MessageMark[], own: readonly Messag
   return newest;
 }
 
+/**
+ * F592: did somebody open WhatsApp for this member with this ready message in the last 3 days? Only the same message
+ * counts: a notice to the whole gym or an empty chat never stands for a reminder. A newer note about another thing hides
+ * the older one (the server gives one note of each member), so that member counts again: the safe side.
+ */
+export function wroteAbout(mark: MessageMark | null | undefined, kind: 'ending' | 'birthday', now: number): boolean {
+  return Boolean(mark && mark.kind === kind && now - mark.at < MARK_KEEP_MS);
+}
+
+/** F592: the same list in the same order, with the people somebody wrote to (`written`: member ids) at the end. */
+export function writtenLast<T>(list: readonly T[], idOf: (x: T) => string, written: ReadonlySet<string>): T[] {
+  return [...list.filter((x) => !written.has(idOf(x))), ...list.filter((x) => written.has(idOf(x)))];
+}
+
+/** F592: how long nobody may have touched the page before a list may change its order. */
+export const ORDER_IDLE_MS = 60_000;
+/** Back in the panel after a shorter time than this (for example from WhatsApp) counts as a touch. */
+export const ORDER_AWAY_MS = 10 * 60_000;
+
 /** "today, 10:40 am", then "yesterday", then "22 Dec" (days in India). */
 function whenLine(at: number, now: number): string {
   const today = dateISOFromEpoch(now);

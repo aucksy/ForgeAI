@@ -14,6 +14,7 @@ describe('upgrade from Starter to Pro', () => {
     const pu = '2026-11-20T23:59:59+05:30';
     expect(upgradeDaysLeft(pu, NOW)).toBe(15);
     expect(upgradePaise('monthly', pu, NOW)).toBe(25_000);
+    expect(upgradePaise('monthly', pu, NOW, true)).toBe(12_500); // R-1313: an extra branch
   });
 
   it('yearly, 100 days left: Rs 5,000 x 100/365 rounded up to Rs 1,370', () => {

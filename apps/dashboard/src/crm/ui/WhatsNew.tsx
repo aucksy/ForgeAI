@@ -687,7 +687,7 @@ export function NewsBell() {
       <button
         type="button"
         data-testid="bell-button"
-        aria-label={replies.length > 0 ? `${bellName}. ${HELP_HISTORY_WORDS.bellSpoken}` : bellName}
+        aria-label={replies.length > 0 ? `${bellName}. ${t(HELP_HISTORY_WORDS.bellSpoken)}` : bellName}
         aria-expanded={open}
         onClick={toggle}
         style={{

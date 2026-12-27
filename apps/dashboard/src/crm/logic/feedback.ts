@@ -198,16 +198,39 @@ export function senderId(store: Store = browserStore(), scope: string = helpScop
   }
 }
 
+/**
+ * R-1323: the random number that this browser had before the person's own one, while it is kept: a question sent under it
+ * may not have moved yet, and the server looks for it under both.
+ */
+function oldNumber(): { old?: string } {
+  try {
+    const old = browserStore()?.getItem(`${OLD_SENDER_PREFIX}:${helpScope()}`);
+    return isSender(old) ? { old } : {};
+  } catch (e) {
+    console.warn('[feedback] no older browser id', e);
+    return {};
+  }
+}
+
 /** "Did this solve it?" One tap, kept beside the message. False when it could not be sent (logged). */
 export async function rateHelp(id: number, helped: 'yes' | 'no', fetcher: typeof fetch = fetch): Promise<boolean> {
   // R-319 item 10: the tap is kept with the question in "Your questions" too.
   saveHistory(rateQuestion(readHistory(), id, helped));
-  try {
-    const res = await fetcher('/api/help/rate', {
+  const send = () =>
+    fetcher('/api/help/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, sender: senderId(), helped }),
+      body: JSON.stringify({ id, sender: senderId(), helped, ...oldNumber() }),
     });
+  try {
+    let res = await send();
+    const gym = res.status === 404 ? readCloudGym() : null;
+    if (gym?.person && gym.ownerKey) {
+      // R-1323: the server gave the question to the person before this browser heard the person's number: hear it, then once more.
+      const before = senderId();
+      await syncHelp(gym.ownerKey, fetcher);
+      if (senderId() !== before) res = await send();
+    }
     if (res.status !== 200) console.warn('[feedback] help rating answered', res.status);
     return res.status === 200;
   } catch (e) {
@@ -288,6 +311,7 @@ export async function refreshHistory(fetcher: typeof fetch = fetch, store: Store
   const keys = keysToAsk(list);
   const sender = senderId(store, scope);
   if (!sender || keys.length === 0) return list;
+  const before = cleared;
   try {
     const res = await fetcher('/api/help/replies', {
       method: 'POST',
@@ -301,6 +325,7 @@ export async function refreshHistory(fetcher: typeof fetch = fetch, store: Store
     }
     const items = serverItemsFrom((await res.json()) as unknown);
     if (items.length === 0) return list;
+    if (cleared !== before) return readHistory(store); // R-1323: signed out while it asked: nothing is written
     const next = mergeServer(readHistory(store, scope), items);
     saveHistory(next, store, scope);
     return next;
@@ -337,7 +362,9 @@ export async function syncHelp(forgeKey: string, fetcher: typeof fetch = fetch, 
     });
     if (res.status !== 200) {
       console.warn('[help] your questions answered', res.status);
-      return readHistory(store);
+      // R-1323: the gym server is down or the box is not set up: at least the replies to this browser's own questions.
+      // 401 = the sign-in is over: nothing more is asked with this list.
+      return res.status === 401 || cleared !== before || helpScope() !== scope ? readHistory(store) : refreshHistory(fetcher, store);
     }
     const body = (await res.json()) as { sender?: unknown } | null;
     const person = body?.sender;

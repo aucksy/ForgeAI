@@ -1,0 +1,79 @@
+{
+  "id": "R-1323",
+  "title": "Small repairs of our replies in the gym panel and of the gym delete in HQ, after two reviews",
+  "lane": "standard",
+  "family": "a new path without the old path as its fallback",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/hq-delete-uat.spec.mjs",
+    "apps/dashboard/test/crm/feedback.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/help.js",
+    "deploy/panel/help.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1323.json",
+    "openspec/changes/reply-list-small-repairs"
+  ],
+  "screens": [
+    "Help and feedback (gym panel)",
+    "Bell",
+    "HQ: Feedback",
+    "HQ: Delete requests"
+  ],
+  "neighbour_screens": [
+    "What's new"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "servers, gym panel and HQ only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/reply-list-small-repairs/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/reply-list-small-repairs/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "the finds are of two fresh readers, 25 Dec 2026: openspec/changes/reply-list-small-repairs/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

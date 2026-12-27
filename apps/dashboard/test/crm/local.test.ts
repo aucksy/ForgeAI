@@ -632,6 +632,37 @@ describe('check-in', () => {
     expect((await db.load()).visits).toHaveLength(1);
   });
 
+  // F221 (D4): the same person and day, but the visit was saved by the member's app at the gym's spot.
+  const byLocation = async () => {
+    const m = await db.createMember(memberDraft());
+    const v = await db.checkIn(m.id, TODAY, 'app', TODAY);
+    const id = `${m.id}:near:${TODAY}`;
+    const doc = JSON.parse(store.getItem(STORAGE_KEY)!) as { snapshot: CrmSnapshot };
+    doc.snapshot.visits = [{ ...v, id, checkedInAt: 7_000, how: 'near' }];
+    store.setItem(STORAGE_KEY, JSON.stringify(doc));
+    db = new LocalCrmData({ store, now: () => 9_000 });
+    return { m, id };
+  };
+
+  it("F221: the desk takes a visit by location over: one visit, the desk's, with its first time", async () => {
+    const { m, id } = await byLocation();
+    expect((await db.load()).visits[0].how).toBe('near');
+    const taken = await db.checkIn(m.id, TODAY, 'desk', TODAY);
+    expect(taken).toMatchObject({ id, source: 'desk', checkedInAt: 7_000 });
+    expect('how' in taken).toBe(false);
+    expect((await db.load()).visits).toEqual([taken]);
+    // The desk taps twice: the same visit again.
+    expect(await db.checkIn(m.id, TODAY, 'desk', TODAY)).toEqual(taken);
+    expect((await db.load()).visits).toEqual([taken]);
+  });
+
+  it("F221: a visit that did not come by location stays as it was, with its own way in", async () => {
+    const m = await db.createMember(memberDraft());
+    const scanned = await db.checkIn(m.id, TODAY, 'app', TODAY);
+    expect(await db.checkIn(m.id, TODAY, 'desk', TODAY)).toEqual(scanned);
+    expect((await db.load()).visits).toEqual([scanned]);
+  });
+
   it('records separate days separately', async () => {
     const m = await db.createMember(memberDraft());
     await db.checkIn(m.id, '2026-07-25', 'desk', TODAY);

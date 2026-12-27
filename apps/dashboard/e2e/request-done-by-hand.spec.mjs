@@ -578,6 +578,7 @@ test('R-1182 phone: joined online, then sold a plan by hand: Approve and Make me
   expect(plansOf(server, asha)).toHaveLength(1);
   await shot(page, 'phone-9-make-member-nothing-saved');
   await form.getByRole('button', { name: 'Close' }).tap();
+  await form.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(form).toBeHidden();
 
   // Approve (paid online): Cancel saves nothing; then yes, one more plan, once.
