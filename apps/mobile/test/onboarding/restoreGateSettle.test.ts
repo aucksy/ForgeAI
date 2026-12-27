@@ -68,7 +68,7 @@ vi.mock('@/onboarding/db/dataActions', () => ({
 vi.mock('@/db', () => ({ setMeta: async (k: string, v: string) => void f.meta.push([k, v]) }));
 
 import { goneStep } from '@/onboarding/restoreGate';
-import { askGoneAgain, askRestoreGate, useRestoreGate } from '@/onboarding/restoreGateRun';
+import { askGoneAgain, askRestoreGate, openRestoreGate, useRestoreGate } from '@/onboarding/restoreGateRun';
 
 const ACC = { userId: 'u1', email: 'a@b.c', name: 'Asha', since: 1, phoneEnd: null };
 const reset = { ok: true, data: { state: 'reset', at: 1000 } };
@@ -148,12 +148,16 @@ describe('the start of the app', () => {
     expect([f.erased, f.forgot]).toEqual([0, 1]);
     expect(g().view).toBe('open');
   });
-  it('gone, but it could not be forgotten: "Welcome back" shows', async () => {
+  it('gone, but it could not be forgotten: "Welcome back" shows, and asks again later', async () => {
     f.answer = { ok: true, data: { state: 'gone' } };
     f.forgets = false;
     await askRestoreGate(true);
-    expect(g()).toMatchObject({ view: 'signFirst', account: ACC, settling: false });
+    expect(g()).toMatchObject({ view: 'signFirst', account: ACC, settling: false, askAgain: true });
     expect(f.meta).toEqual([]);
+    f.forgets = true;
+    await askGoneAgain();
+    expect(f.forgot).toBe(2);
+    expect(g()).toMatchObject({ view: 'open', askAgain: false });
   });
   it('still works: the account exists: "Welcome back", never asked again', async () => {
     await askRestoreGate(true);
@@ -175,17 +179,26 @@ describe('the start of the app', () => {
   });
 });
 
-describe('"Welcome back" asks one time more', () => {
+describe('"Welcome back" asks again until there is an answer', () => {
   const noAnswerFirst = async () => {
     f.answer = none;
     await askRestoreGate(true);
   };
-  it('once only', async () => {
+  it('no answer again: the next moment asks again; a clear answer ends it', async () => {
     await noAnswerFirst();
     await askGoneAgain();
+    expect(g()).toMatchObject({ view: 'signFirst', askAgain: true });
+    f.answer = { ok: true, data: { state: 'here' } };
     await askGoneAgain();
-    expect(f.asked).toEqual(['u1', 'u1']);
-    expect(g().view).toBe('signFirst');
+    await askGoneAgain();
+    expect(f.asked).toEqual(['u1', 'u1', 'u1']);
+    expect(g()).toMatchObject({ view: 'signFirst', askAgain: false });
+  });
+  it('never two questions at once: the internet and the app come back in the same moment', async () => {
+    await noAnswerFirst();
+    f.answer = { ok: true, data: { state: 'here' } };
+    await Promise.all([askGoneAgain(), askGoneAgain()]);
+    expect(f.asked).toHaveLength(2);
   });
   it('follows the answer', async () => {
     await noAnswerFirst();
@@ -211,13 +224,26 @@ describe('"Welcome back" asks one time more', () => {
     await askGoneAgain();
     expect(f.asked).toHaveLength(1);
   });
-  it('a sign-in that starts while the server thinks: nothing goes', async () => {
+  it('a sign-in that starts while the server thinks: nothing goes, and the question is kept for later', async () => {
     await noAnswerFirst();
     f.answer = new Proxy(reset, {});
     const wait = askGoneAgain();
     useRestoreGate.setState({ phoneWay: true });
     await wait;
     expect(f.erased).toBe(0);
-    expect(g()).toMatchObject({ view: 'signFirst', phoneWay: true });
+    expect(g()).toMatchObject({ view: 'signFirst', phoneWay: true, askAgain: true });
+    useRestoreGate.setState({ phoneWay: false });
+    await askGoneAgain();
+    expect(f.erased).toBe(1);
+    expect(g().view).toBe('open');
+  });
+  it('the page is left for good while the server thinks: nothing goes, and no question is kept', async () => {
+    await noAnswerFirst();
+    f.answer = reset;
+    const wait = askGoneAgain();
+    openRestoreGate(true);
+    await wait;
+    expect(f.erased).toBe(0);
+    expect(g()).toMatchObject({ view: 'open', askAgain: false });
   });
 });

@@ -9,6 +9,7 @@
  *  - verify later with a typed name; she goes back; she wants no gym;
  *  - a second QR while the first check waits; a join on its way;
  *  - the internet comes back; still works: held join.
+ * And openspec/changes/welcome-back-true (R-1291): the page "Welcome back, {name}" and each of its ends.
  */
 import { createElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,11 @@ const srv = vi.hoisted(() => ({
   joins: [] as string[],
   /** What the app was set up with. */
   setUp: [] as { name: string; gymName?: string | null }[],
+  /** How many saves of the setup fail from now on. */
+  saveFails: 0,
+  /** R-1291: the answer about the account of the kept "Welcome back", and the erase after 'reset'. */
+  account: async (): Promise<unknown> => ({ ok: true, data: { state: 'here' } }),
+  erase: async (): Promise<string[]> => [],
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
@@ -54,13 +60,15 @@ vi.mock('@/db', () => ({
 vi.mock('@/cloud/drive', () => ({ isDriveConfigured: () => true, peekNewestDriveBackup: async () => null, signOutDrive: async () => undefined }));
 vi.mock('@/cloud/googleHere', () => ({ driveRestoreHere: () => true, googleSignInHere: () => true }));
 vi.mock('@/cloud/config', () => ({ isAccountBuild: () => true }));
-vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
+vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false, setCopyPaused: () => undefined, bringBackCopy: async () => ({ ok: true }) }));
+vi.mock('@/cloud/copyApi', () => ({ apiAccountState: () => srv.account() }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 48, left: 0, right: 0 }) }));
 vi.mock('@/cloud/deadAccountLook', () => ({ lookForDeadAccount: async () => false }));
 vi.mock('@/shop/PosterScanner', () => ({ PosterScanner: () => null }));
 vi.mock('@/tracker/components/SwitcherCard', () => ({ choosePendingImport: () => undefined }));
 vi.mock('@/onboarding/components/WelcomePhone', () => ({ WelcomePhone: () => null }));
 vi.mock('@/onboarding/components/ErasedNote', () => ({ ErasedNote: () => null }));
-vi.mock('@/onboarding/db/dataActions', () => ({ countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => false }));
+vi.mock('@/onboarding/db/dataActions', () => ({ countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => false, workoutsSince: async () => 0, workoutInProgress: async () => false }));
 vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
 vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));
@@ -93,7 +101,15 @@ vi.mock('@/onboarding/store/onboardingStore', async () => ({
   useOnboarding: await (await import('../helpers/draw')).storePart({
     status: 'welcome',
     busy: false,
-    complete: async (v: { name: string; gymName?: string | null }) => void srv.setUp.push(v),
+    welcomeRound: 0,
+    complete: async (v: { name: string; gymName?: string | null }) => {
+      if (srv.saveFails > 0) {
+        srv.saveFails -= 1;
+        throw new Error('the phone is full');
+      }
+      srv.setUp.push(v);
+    },
+    erase: () => srv.erase(),
     loadDemo: async () => undefined,
   }),
 }));
@@ -111,12 +127,22 @@ vi.mock('@/store/accountStore', async () => ({
 }));
 
 import { ACCOUNT_KEY, MERGE_PENDING_KEY } from '@/cloud/accountMeta';
+import { SETUP_NOT_SAVED } from '@/onboarding/accountWait';
+import { SetupNotSaved } from '@/onboarding/components/AccountStuck';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
 import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { forgetGymFirst, GYM_CHECK_KEY, GYM_HELD_KEY, useGymFirst } from '@/onboarding/gymFirstApi';
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { JOIN_QUIET_WORDS } from '@/onboarding/joinQuiet';
+import { JOIN_VERIFIED_WORDS } from '@/onboarding/joinVerified';
+import { useLaterNote } from '@/onboarding/laterNote';
+import { useStraightIn } from '@/onboarding/phoneSignInApi';
 import { SIGN_FIRST_WORDS as W } from '@/onboarding/signFirst';
+import { useOnboarding } from '@/onboarding/store/onboardingStore';
+import { BACK_FIND_WORDS } from '@/onboarding/welcomeBack';
+import { saveWelcomeBack } from '@/onboarding/welcomeBackMark';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
 import { peekPendingInvite, setPendingInvite } from '@/shop/pendingInvite';
@@ -166,12 +192,14 @@ const typeName = async (p: Drawn, first: string, last: string): Promise<void> =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   phone.reset();
-  Object.assign(srv, { runs: [], checks: [], looks: [], offline: false, joins: [], setUp: [] });
+  Object.assign(srv, { runs: [], checks: [], looks: [], offline: false, joins: [], setUp: [], saveFails: 0, account: async () => ({ ok: true, data: { state: 'here' } }), erase: async () => [] });
   srv.meta.clear();
   srv.meta.set(AGREED_KEY, agreementRecord(Date.now()));
   forgetGymFirst();
   setPendingInvite(null);
   useAccount.setState({ account: null });
+  useStraightIn.setState({ gymName: null, needsSteps: null, saveFailed: null });
+  useLaterNote.setState({ note: null });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -404,5 +432,147 @@ describe('the join page of a second gym (host: the app)', () => {
     expect(p.text()).not.toMatch(/no internet/i);
     expect(p.has('join-quiet')).toBe(true);
     expect(p.words()).not.toContain(JOIN_QUIET_WORDS.offlineTitle);
+  });
+});
+
+describe('R-1291: the kept page "Welcome back, {name}"', () => {
+  const NAME = 'Welcome back, Priya';
+  /** The app was closed on that page; `gym`: a scanned QR waits too. It is drawn as the root layout draws it. */
+  const openKept = async (gym = false): Promise<Drawn> => {
+    await saveWelcomeBack({ back: { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Iron Paradise' }, profile: { name: 'Priya Sharma', gymName: 'Iron Paradise' } as never });
+    srv.meta.set(ACCOUNT_KEY, JSON.stringify(ACCOUNT));
+    useAccount.setState({ account: ACCOUNT as never });
+    if (gym) setPendingInvite('IRONPA');
+    const Root = (): ReactElement => createElement(WelcomeScreen, { key: useOnboarding((s) => s.welcomeRound) });
+    const p = draw(createElement(Root));
+    page = p;
+    return p;
+  };
+  const shownKept = async (): Promise<Drawn> => {
+    const p = await openKept();
+    await p.until(() => p.text().includes(NAME));
+    await later(p, 1_000);
+    return p;
+  };
+  const only = (p: Drawn): void => {
+    expect(p.has('restore-settling')).toBe(true);
+    expect(p.words()).toEqual([]);
+    expect(p.has('join-quiet')).toBe(false);
+  };
+
+  it.each([false, true])('the server thinks: only the spinner, and Android Back does nothing; then the page (a scanned gym waits: %s)', async (gym) => {
+    let say: (a: unknown) => void = () => undefined;
+    srv.account = () => new Promise((r) => (say = r));
+    const p = await openKept(gym);
+    await p.until(() => p.has('restore-settling'));
+    await later(p, 2_000);
+    only(p);
+    expect(phone.back()).toBe(true);
+    await later(p, 500);
+    only(p);
+    say({ ok: true, data: { state: 'here' } });
+    await p.until(() => p.has('join-quiet'));
+    expect(p.has('restore-settling')).toBe(false);
+    expect([srv.setUp, srv.joins]).toEqual([[], []]);
+  });
+  it('the answer is "reset": the spinner stays until the phone is empty, then the new member pages', async () => {
+    let emptied: () => void = () => undefined;
+    srv.account = async () => ({ ok: true, data: { state: 'reset', at: 1000 } });
+    srv.erase = () => new Promise((r) => (emptied = () => r([])));
+    const p = await openKept(true);
+    await p.until(() => p.has('restore-settling'));
+    await later(p, 8_000);
+    only(p);
+    srv.meta.clear();
+    useAccount.setState({ account: null });
+    emptied();
+    await p.until(() => p.has('sign-first'));
+    expect(p.has('restore-settling')).toBe(false);
+    expect(p.text()).not.toContain('Priya');
+    expect(peekPendingInvite()).toBe('IRONPA');
+  });
+  it('no internet: the page after the 3 seconds of the question, and nothing goes', async () => {
+    const erase = vi.fn(async () => []);
+    srv.erase = erase;
+    srv.account = () => new Promise((r) => setTimeout(() => r({ ok: false, failure: 'offline' }), 3_000));
+    const p = await openKept();
+    await p.until(() => p.has('restore-settling'));
+    await later(p, 2_900);
+    only(p);
+    await later(p, 200);
+    await p.until(() => p.text().includes(NAME));
+    expect(p.has('restore-settling')).toBe(false);
+    expect(erase).not.toHaveBeenCalled();
+  });
+
+  it('the save fails, then Android Back saves it: "We could not save your setup" goes', async () => {
+    const p = await shownKept();
+    srv.saveFails = 1;
+    await p.tap('join-quiet-later');
+    await p.until(() => p.has('welcome-not-saved'));
+    expect(p.words()).toContain(SETUP_NOT_SAVED.title);
+    expect(phone.back()).toBe(true);
+    await p.until(() => srv.setUp.length > 0);
+    await later(p, 100);
+    expect(srv.setUp).toHaveLength(1);
+    expect(useStraightIn.getState().saveFailed).toBeNull();
+    expect(p.has('welcome-not-saved')).toBe(false);
+  });
+  it('two taps on "Try again" in one frame save one time', async () => {
+    let done: () => void = () => undefined;
+    const retry = vi.fn(() => new Promise<void>((r) => (done = r)));
+    const p = draw(createElement(SetupNotSaved, { onRetry: retry }));
+    page = p;
+    const tap = p.byId('welcome-not-saved-retry').onPress as () => void;
+    tap();
+    tap();
+    await p.settle();
+    expect(retry).toHaveBeenCalledTimes(1);
+    done();
+    await p.settle();
+    await p.tap('welcome-not-saved-retry');
+    expect(retry).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['android', 'ios'] as const)('%s: no gym has her number: the whole note is on the page long enough to read it', async (os) => {
+    phone.os = os;
+    const p = await shownKept();
+    const host = draw(createElement(LaterNoteHost));
+    useGymFirst.setState({ triedNumber: ME, backFind: { gymName: 'Iron Paradise', first: 'Priya', last: '', choice: {} as never, route: { kind: 'none' } } });
+    await p.until(() => useLaterNote.getState().note != null);
+    await host.settle();
+    const words = BACK_FIND_WORDS.none('+91 98765 00101');
+    expect(host.words()).toEqual([words]);
+    await later(host, Math.floor(words.length / 15) * 1000);
+    expect(host.text()).toContain('If there is a MettleUp QR code at its front desk, scan it to join.');
+    await later(host, 2_000);
+    expect(host.words()).toEqual([]);
+    host.unmount();
+  });
+
+  const foundOther = async (): Promise<Drawn> => {
+    const p = await shownKept();
+    useGymFirst.setState({
+      triedNumber: ME,
+      backFind: { gymName: 'Iron Paradise', first: 'Priya', last: 'Sharma', choice: {} as never, route: { kind: 'verified', gym: { gymId: 'g2', gymName: 'Bright Gym', joinCode: 'BBB222' } as never } },
+    });
+    await p.until(() => p.has('join-quiet-verified'));
+    return p;
+  };
+  it('another gym has her number (fault 4): the link says "Skip for now", and it opens the app with no join', async () => {
+    const p = await foundOther();
+    expect(p.words()).toContain(JOIN_VERIFIED_WORDS.skipForNow);
+    expect(p.text()).not.toContain(JOIN_QUIET_WORDS.notYourGym);
+    await p.tap('join-quiet-other-ways');
+    await p.until(() => srv.setUp.length > 0);
+    expect([srv.setUp[0].gymName, srv.joins]).toEqual(['Iron Paradise', []]);
+  });
+  it('her proof is too old (fault 5): the form comes back and says why; nothing is joined', async () => {
+    const p = await foundOther();
+    await p.tap('join-quiet-go');
+    await p.until(() => p.has('join-quiet'));
+    expect(p.words()).toContain(GYM_FIRST_WORDS.verifyTooOld);
+    expect(p.has('join-quiet-verified')).toBe(false);
+    expect(srv.joins).toEqual([]);
   });
 });

@@ -21,7 +21,7 @@ interface RestoreGateStore {
   phoneWay: boolean;
   /** R-1291: the account is asked about, or the phone is emptied: the start frame shows a spinner, and no button. */
   settling: boolean;
-  /** R-1291: the server gave no answer about the account: "Welcome back" asks one time more. */
+  /** R-1291: there is no answer about the account yet: "Welcome back" asks again at the next good moment. */
   askAgain: boolean;
 }
 
@@ -101,8 +101,8 @@ export async function readGone(userId: string): Promise<{ answer: GoneAnswer; st
 
 /**
  * R-1291 (F474): the account of "Welcome back" may be gone. 'left' = the page is left (the new member screens, or the app
- * with everything on this phone); 'stay' = the account is there, or the step did not work; 'noanswer' = nobody answered.
- * Never throws.
+ * with everything on this phone); 'stay' = the account is there, or the erase did not work; 'noanswer' = the question is
+ * still open: nobody answered, a sign-in came in between, or the second look before a forget failed. Never throws.
  */
 export async function settleGone(account: StoredAccount): Promise<'left' | 'stay' | 'noanswer'> {
   try {
@@ -112,7 +112,8 @@ export async function settleGone(account: StoredAccount): Promise<'left' | 'stay
     const { useAccount } = await import('@/store/accountStore');
     // In the wait a sign-in may have started, or the page may be left.
     const g = useRestoreGate.getState();
-    if (g.account?.userId !== account.userId || g.phoneWay || useAccount.getState().busy) return 'stay';
+    if (g.account?.userId !== account.userId) return 'stay';
+    if (g.phoneWay || useAccount.getState().busy) return 'noanswer';
     useRestoreGate.setState({ view: 'checking', settling: true });
     if (step === 'erase') {
       const [{ keepLinksOver }, { useOnboarding }] = await Promise.all([import('@/shop/pendingInvite'), import('./store/onboardingStore')]);
@@ -129,6 +130,8 @@ export async function settleGone(account: StoredAccount): Promise<'left' | 'stay
       openRestoreGate(true);
       return 'left';
     }
+    useRestoreGate.setState({ view: 'signFirst', settling: false });
+    return 'noanswer';
   } catch (e) {
     console.warn('[ForgeErr] restore: the stored account could not be settled; "Welcome back" stays', e);
   }
@@ -136,14 +139,15 @@ export async function settleGone(account: StoredAccount): Promise<'left' | 'stay
   return 'stay';
 }
 
-/** "Welcome back" opened with no answer from the server: one question more, never during a sign-in. */
+/** "Welcome back" has no answer from the server yet: the question once more, never during a sign-in, never two at once. */
 export async function askGoneAgain(): Promise<void> {
-  const g = useRestoreGate.getState();
-  if (!g.askAgain || g.view !== 'signFirst' || !g.account || g.phoneWay) return;
   const { useAccount } = await import('@/store/accountStore');
-  if (useAccount.getState().busy) return;
+  const g = useRestoreGate.getState();
+  if (!g.askAgain || g.view !== 'signFirst' || !g.account || g.phoneWay || useAccount.getState().busy) return;
   useRestoreGate.setState({ askAgain: false });
-  await settleGone(g.account);
+  const end = await settleGone(g.account);
+  // Still no answer: the next moment asks again. Not when the page is left.
+  if (end === 'noanswer' && useRestoreGate.getState().account?.userId === g.account.userId) useRestoreGate.setState({ askAgain: true });
 }
 
 /**

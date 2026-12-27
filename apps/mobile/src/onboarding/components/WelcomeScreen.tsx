@@ -336,13 +336,15 @@ export function WelcomeScreen() {
   // D34 (integration, final-merge item 3): the app was closed while a welcome-back mark was waiting: it reopens on
   // the same back-mode join screen (never the sign-in screen, never half set up). A join, "Verify later" or Back
   // finishes the mark (finishWelcomeBack). While the mark is read, a signed-in phone does not start the setup steps
-  // ('checking'); 'none' = read (a mark, if any, is now in `back`).
-  const [backHold, setBackHold] = useState<'checking' | 'none'>('checking');
+  // ('checking'); 'none' = read (a mark, if any, is now in `back`). R-1291: 'settling' = there is a mark, and the server
+  // is asked about its account (3 s at most) or the phone is emptied: a spinner and no button, as in the restore gate.
+  const [backHold, setBackHold] = useState<'checking' | 'settling' | 'none'>('checking');
   useEffect(() => {
     void import('../welcomeBackMark')
       .then(async (m) => {
         const mark = await m.readWelcomeBack();
-        // R-1291 (fault 1): the gym started this test member again: the page starts new, this one draws nothing more.
+        // R-1291 (fault 1): the gym started this test member again: the page starts new, this one keeps its spinner.
+        if (mark) setBackHold('settling');
         if (mark && (await m.settleBackMark())) return;
         if (mark) setBack(mark.back);
         else {
@@ -711,6 +713,8 @@ export function WelcomeScreen() {
   // Android back walks back through the steps; on the first step it leaves as usual.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // R-1291: only the spinner is on the page: Back waits, as every button.
+      if (backHold === 'settling') return true;
       if (restoring) {
         if (!restoreBusy.current) setRestoring(false);
         return true;
@@ -745,7 +749,7 @@ export function WelcomeScreen() {
     return () => sub.remove();
     // goTo and backToStart only touch setters and refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, skipName, restoring, started, view, othersOpen, kept, signedInHere]);
+  }, [step, skipName, restoring, started, view, othersOpen, kept, signedInHere, backHold]);
 
   const onNext = (): void => {
     const p = stepProblem(step, draft, units);
@@ -933,6 +937,16 @@ export function WelcomeScreen() {
             : null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
+
+  if (backHold === 'settling') {
+    return (
+      <Screen scroll={false}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="restore-settling">
+          <ActivityIndicator size="large" color={color.accent} accessibilityLabel="Loading" />
+        </View>
+      </Screen>
+    );
+  }
 
   // R-587: the join drew this screen afresh in the gym's colours; the phone screen's own line went with it.
   if (entering != null && !(view === 'phone' && phoneOn)) {

@@ -27,9 +27,10 @@ vi.mock('@/shop/gymApi', () => ({ apiClaimPhone: async () => null, apiFindGyms: 
 // A kept link starts the outbox; its senders are not part of this file.
 vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => undefined }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+const straight = vi.hoisted(() => ({ now: { gymName: null, needsSteps: null, saveFailed: null } as Record<string, unknown> }));
 vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
-  useStraightIn: { getState: () => ({ gymName: null, needsSteps: null }), setState: () => undefined },
+  useStraightIn: { getState: () => straight.now, setState: (p: Record<string, unknown>) => void Object.assign(straight.now, p) },
 }));
 // R-967 (10 Dec 2026): react-native and AsyncStorage resolve to ONE stub file in this lane, so this mock replaces the
 // AsyncStorage mock above; it carries the same fake storage, or every save vanished and "deleted" checks passed free.
@@ -71,6 +72,11 @@ beforeEach(() => {
 });
 
 describe('Erase everything forgets the gym-first join', () => {
+  it('R-1291: "We could not save your setup" and an owed setup question: nothing stays behind for the next set-up', async () => {
+    Object.assign(straight.now, { gymName: 'QA Test Gym', needsSteps: { firstName: 'Asha', gymName: 'QA Test Gym' }, saveFailed: { firstName: 'Asha', gymName: 'QA Test Gym', verified: true } });
+    await eraseDeviceData();
+    expect(straight.now).toEqual({ gymName: null, needsSteps: null, saveFailed: null });
+  });
   it('no joined gym, no Play code, no number, and the welcome finds nothing to resume (the fresh welcome)', async () => {
     useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'B4DFD5', gymName: 'QA Test Gym' } as never });
     noteJoined(JOINED);

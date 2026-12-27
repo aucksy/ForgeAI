@@ -2,7 +2,7 @@
  * F394: the welcome could not read who is signed in on this phone (onboarding/accountWait decides when). "Try again"
  * reads it again; "Sign in again" opens the sign-in screen, which writes the account again. Android and iPhone alike.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { GhostButton, PrimaryButton } from '@/components/ui';
@@ -37,12 +37,16 @@ export function AccountStuck({ onRetry, onSignIn }: { onRetry: () => void; onSig
 /** R-1291: "Welcome back" could not be saved on this phone. Her saved profile is kept; "Try again" saves it once more. */
 export function SetupNotSaved({ onRetry }: { onRetry: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  // The lock is a ref, as in the join form: two taps in one frame both read the old state.
+  const working = useRef(false);
   const again = async (): Promise<void> => {
-    if (busy) return;
+    if (working.current) return;
+    working.current = true;
     setBusy(true);
     try {
       await onRetry();
     } finally {
+      working.current = false;
       setBusy(false);
     }
   };

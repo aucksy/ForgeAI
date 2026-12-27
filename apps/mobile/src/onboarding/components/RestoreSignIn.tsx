@@ -68,7 +68,7 @@ export function RestoreSignIn() {
     return () => stop();
   }, []);
   const phoneWay = useRestoreGate((s) => s.phoneWay);
-  // R-1291: nobody answered if the account still exists: asked one time more, when the internet comes back or the app
+  // R-1291: nobody answered if the account still exists: asked again, when the internet comes back or the app
   // comes back to the front.
   const wasOffline = useRef(false);
   useEffect(() => {

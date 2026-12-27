@@ -277,6 +277,9 @@ function deviceSteps(): EraseStep[] {
         setPendingCheckIn(null);
         const { forgetGymFirst } = await import('./gymFirstApi');
         forgetGymFirst();
+        // R-1291: a save that failed, or setup questions that wait: nothing stays behind for the next set-up.
+        const { useStraightIn } = await import('./phoneSignInApi');
+        useStraightIn.setState({ gymName: null, needsSteps: null, saveFailed: null });
         // join-one-journey A3: the iPhone's "Find your gym" ask and "a sign-in went through" were the last person's.
         const { forgetFindGymAsk } = await import('./findGymAsk');
         await forgetFindGymAsk();

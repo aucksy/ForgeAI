@@ -275,8 +275,9 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/if \(prev == null && signedInHere\) return false;/);
     expect(w).toMatch(/previousStep\(step, skipName\) == null && signedInHere \? \(/);
-    // A killed app reopens on the back-mode join screen: the mount reads the mark into `back`, never finishes it.
-    expect(w).toMatch(/const mark = await m\.readWelcomeBack\(\);\s*if \(mark\) setBack\(mark\.back\);/);
+    // A killed app reopens on the back-mode join screen: the mount reads the mark into `back` (R-1291: after the
+    // question about its account), never finishes it.
+    expect(w).toMatch(/const mark = await m\.readWelcomeBack\(\);[\s\S]{0,400}?await m\.settleBackMark\(\)\)\) return;\s*if \(mark\) setBack\(mark\.back\);/);
     expect(w).not.toMatch(/readWelcomeBack\(\)\) await m\.finishWelcomeBack\(\)/);
     // The sign-in's back answer opens back mode too (final-merge item 2), never an instant finish.
     expect(w).not.toMatch(/if \(d\.kind === 'back'\)[\s\S]{0,200}finishWelcomeBack/);

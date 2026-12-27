@@ -149,6 +149,11 @@ export async function keepWelcomeBack(f: SaveFailed): Promise<boolean> {
   return held;
 }
 
+/** The setup is saved, by "Try again" or by another way out (Android Back): "We could not save your setup" is over. */
+function noteSaved(): void {
+  if (useStraightIn.getState().saveFailed) useStraightIn.setState({ saveFailed: null });
+}
+
 /** Joined, but the setup must be asked: kept in the store for whichever welcome screen is up (G1). */
 function askSteps(firstName: string, gymName: string): 'steps' {
   useStraightIn.setState({ needsSteps: { firstName, gymName } });
@@ -204,6 +209,7 @@ export async function finishStraightIn(firstName: string, gymName: string): Prom
   if (await back.readWelcomeBack()) {
     if (!(await back.finishWelcomeBack({ gymName }))) throw new Error('welcome back: the saved profile could not be set up');
     void saveWelcomeResume(null);
+    noteSaved();
     return 'in';
   }
   // F237: a profile saved on MettleUp (the phone sign-in brought it back) is used as it was, in this gym.
@@ -228,6 +234,7 @@ export async function finishStraightIn(firstName: string, gymName: string): Prom
   takeWelcomeDone();
   if (saved) await useAccount.getState().takeSavedProfile();
   void saveWelcomeResume(null);
+  noteSaved();
   console.log('[phone sign-in] a found member went straight into the gym');
   return 'in';
 }
