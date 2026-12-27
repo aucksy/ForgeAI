@@ -66,23 +66,31 @@ const HI = { title_hi: 'नए साल का ऑफ़र', body_hi: 'इस 
 const AI_FNS = ['owner_ai_wallet', 'owner_ai_task_save', 'owner_ai_spend', 'owner_ai_refund', 'owner_ai_tasks', 'owner_ai_status'];
 
 /** The credits of the pretend server, and a pretend AI. `asked` is each rewrite that the page asked for. */
-async function assistantOn(page, server) {
+const MESSAGE = { tool: 'draft_message', input: { audience: { group: 'everyone', days: 0, plan: '', batch: '', trainer: '', names: [] }, kind: 'announcement', lang: 'en', ...EN, ...HI, send_at: '', offer: '' } };
+const BILL = { tool: 'add_expense', input: { amount: 3200, category: 'electricity', date: '', method: 'cash', note: '' } };
+
+async function assistantOn(page, server, actions = [MESSAGE]) {
   const asked = [];
+  /** The tasks that the pretend server keeps, for History. */
+  const tasks = new Map();
   const base = server.answer.bind(server);
   server.answer = (fn, args) => {
     if (!AI_FNS.includes(fn)) return base(fn, args);
     if (fn === 'owner_ai_wallet') return { ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5, packs: [], recent: [] };
-    if (fn === 'owner_ai_task_save') return { ok: true, id: args.p_id, status: 'drafted' };
-    if (fn === 'owner_ai_tasks') return { ok: true, tasks: [] };
+    if (fn === 'owner_ai_task_save') {
+      tasks.set(args.p_id, { id: args.p_id, at: NOW.getTime(), request: args.p_request, spoken: false, actions: args.p_actions, status: 'drafted', credits: 0 });
+      return { ok: true, id: args.p_id, status: 'drafted' };
+    }
+    if (fn === 'owner_ai_spend') {
+      Object.assign(tasks.get(args.p_task_id), { status: 'done', credits: args.p_credits });
+      return { ok: true, task_id: args.p_task_id, credits: args.p_credits, balance: 83, free_left: 33 };
+    }
+    if (fn === 'owner_ai_tasks') return { ok: true, tasks: [...tasks.values()].reverse() };
     if (fn === 'owner_ai_status') return { ok: true, paid: true, trial: false };
     throw new Refusal('NOT_FOUND');
   };
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
-  await page.route('**/api/assist', (route) =>
-    json(route, {
-      actions: [{ tool: 'draft_message', input: { audience: { group: 'everyone', days: 0, plan: '', batch: '', trainer: '', names: [] }, kind: 'announcement', lang: 'en', ...EN, ...HI, send_at: '', offer: '' } }],
-      note: '', left: 40, masked: 0,
-    }));
+  await page.route('**/api/assist', (route) => json(route, { actions, note: '', left: 40, masked: 0 }));
   await page.route('**/api/assist/rewrite', (route) => {
     const body = route.request().postDataJSON();
     asked.push(body);
@@ -132,6 +140,12 @@ for (const look of LOOKS) {
     // He types his own words, and taps "Shorter": his words go, and the Hindi is written again from them.
     await card.getByRole('button', { name: 'Edit the words' }).click();
     await card.getByLabel('Message', { exact: true }).fill('Join before Friday evening and bring one friend for free.');
+    // The AI does not answer: his words stay, and the card says so.
+    await page.route('**/api/assist/rewrite', (route) => route.abort(), { times: 1 });
+    await card.getByRole('button', { name: 'Shorter', exact: true }).click();
+    await see(card.getByText('The AI could not be reached. Check the internet and try again.', { exact: true }), { timeout: 15_000 });
+    await expect(card.getByLabel('Message', { exact: true })).toHaveValue('Join before Friday evening and bring one friend for free.');
+    expect(asked).toHaveLength(0);
     await card.getByRole('button', { name: 'Shorter', exact: true }).click();
     await expect.poll(() => asked.length).toBe(1);
     expect(asked[0]).toMatchObject({ body_en: 'Join before Friday evening and bring one friend for free.', body_hi: '', how: 'Make it shorter. Write the same message in Hindi too.' });
@@ -255,6 +269,45 @@ for (const look of LOOKS) {
     const why = edit.getByText('Needed for the birthday wish.', { exact: true });
     await see(why);
     await shot(page, look, '4-date-of-birth', why);
+  });
+
+  test(`R-1391 ${look.size}: History names the message with his title and the expense with his amount`, async ({ page }) => {
+    const server = await gym(page);
+    const at = NOW.getTime() - 3_600_000;
+    put(server, 'member', 'mem-asha', {
+      fullName: 'Asha Verma', phone: '+919829011001', email: null, gender: null, dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null, joinedOn: '2026-08-01',
+      photoUri: null, notes: null, batch: null, archived: false, appUserId: null, createdAt: at, updatedAt: at,
+    });
+    server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011001', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
+    await assistantOn(page, server, [MESSAGE, BILL]);
+    await fresh(page, look, '/');
+    const scope = await openAssistant(page, look);
+    await scope.getByLabel('Ask or give a task', { exact: true }).fill('Do these two things');
+    await scope.getByRole('button', { name: 'Ask the AI Assistant' }).click();
+
+    // His own title, then a tap on "English", then Send.
+    const message = scope.getByRole('article', { name: 'Message to your members' }).last();
+    await see(message, { timeout: 15_000 });
+    await message.getByRole('button', { name: 'Edit the words' }).click();
+    await message.getByLabel('Title', { exact: true }).fill('Winter offer');
+    await message.getByRole('button', { name: 'English', exact: true }).click();
+    await message.getByRole('button', { name: /^Send now to / }).click();
+    await see(message.getByText(/^Sent to 1 in the app/), { timeout: 15_000 });
+    expect(server.messages[0]).toMatchObject({ title: 'Winter offer' });
+
+    // His own amount, then Save.
+    const bill = scope.getByRole('article', { name: 'Save an expense' }).last();
+    await bill.getByTestId('card-change').click();
+    await bill.getByLabel('Amount', { exact: true }).fill('3500');
+    await bill.getByRole('button', { name: /^Save expense/ }).click();
+    await see(bill.getByText('Expense saved.'), { timeout: 15_000 });
+
+    await scope.getByRole('tab', { name: 'History', exact: true }).click();
+    const history = scope.getByRole('list', { name: 'History', exact: true });
+    await see(history.getByText(/Message: Winter offer/).first(), { timeout: 15_000 });
+    await see(history.getByText(/Expense ₹3,500/).first());
+    await expect(history).not.toContainText(/New year offer|₹3,200/);
+    await shot(page, look, '6-history', history);
   });
 
   test(`R-1391 ${look.size}: Branding says to turn on the member app first`, async ({ page }) => {

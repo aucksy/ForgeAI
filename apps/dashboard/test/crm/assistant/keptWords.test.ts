@@ -206,6 +206,46 @@ describe('what the fresh reader found (27 Dec 2026)', () => {
   });
 });
 
+describe('what the second fresh reader found (27 Dec 2026, 22:35)', () => {
+  const hindiTyped = { title: 'ऑफ़र', body: 'शुक्रवार तक जुड़ें।' };
+  const pick = (c: DraftCard, lang: 'en' | 'hi' | 'both', shown: { title: string; body: string }): DraftCard => {
+    const p = pickLang(c, lang, shown);
+    if (p?.kind !== 'switch') throw new Error(`expected a switch, got ${p?.kind}`);
+    return withMessage(c, p.next, planData()) as DraftCard;
+  };
+  /** He typed the Hindi, tapped English, and types the English now. */
+  const bothTyped = (): DraftCard => typedOn(pick(typedOn(cardOf({ ...HI, lang: 'hi' })), 'en', hindiTyped));
+  const EDITED_EN = { title: 'Offer', body: 'Join by Friday.' };
+
+  it('he typed the Hindi, then the English: "Both" and "Shorter" keep his Hindi, and no line says that one is old', () => {
+    const card = bothTyped();
+    const both = pick(card, 'both', EDITED_EN);
+    expect(seen(both).body).toBe('Join by Friday.\n\nशुक्रवार तक जुड़ें।');
+    expect(langNote(both)).toBeNull();
+    expect(rewriteAsk(card, EDITED_EN, 'Make it shorter')).toEqual({
+      words: { title_en: 'Offer', body_en: 'Join by Friday.', title_hi: 'ऑफ़र', body_hi: 'शुक्रवार तक जुड़ें।' }, how: 'Make it shorter',
+    });
+  });
+
+  it('he changes the English once more: his Hindi stays, and the card says that it is the older one', () => {
+    const once = typedOn(pick(bothTyped(), 'en', EDITED_EN));
+    const again = { title: 'Offer', body: 'Join by Saturday.' };
+    const both = pick(once, 'both', again);
+    expect(seen(both).body).toBe('Join by Saturday.\n\nशुक्रवार तक जुड़ें।');
+    expect(langNote(both)).toBe(LANG_WORDS.oldHindi);
+    // "Shorter" sends both, and what comes back is still two different messages.
+    const asked = rewriteAsk(once, again, 'Make it shorter');
+    expect(asked.words).toMatchObject({ body_en: 'Join by Saturday.', body_hi: 'शुक्रवार तक जुड़ें।' });
+    expect(asked.keep).toEqual({ stale: 'hi', own: { en: true, hi: true } });
+  });
+
+  it('a "Gym closed" message: the day line shows one time after a language tap', () => {
+    const card = typedOn(cardOf({ kind: 'closed', title_en: 'Gym closed', body_en: 'Sorry.', day: '2026-11-15' }));
+    const body = seen(pick(card, 'en', { title: 'Gym closed', body: 'Gym closed: Sunday 15 Nov.\nSorry, a pipe broke.' })).body;
+    expect(body).toBe('Gym closed: Sunday 15 Nov.\nSorry, a pipe broke.');
+  });
+});
+
 describe('History names what went out (A-66)', () => {
   const name = (c: DraftCard) => jobLine([savedAction(c)]);
   /** The card with his own title in the box, as the card's edit makes it. */
@@ -217,6 +257,17 @@ describe('History names what went out (A-66)', () => {
   it('a message: the title he typed', () => {
     expect(name(cardOf({}))).toEqual({ text: 'Message: {title}', vars: { title: 'Offer' } });
     expect(name(withTitle(cardOf({}), 'Diwali offer'))).toEqual({ text: 'Message: {title}', vars: { title: 'Diwali offer' } });
+  });
+
+  it('he typed a title, then tapped a language or "Shorter": still his title', () => {
+    const typed = withTitle(cardOf({}), 'Diwali offer');
+    const p = pickLang(typed, 'en', seen(typed));
+    if (p?.kind !== 'switch') throw new Error('expected a switch');
+    const his = { text: 'Message: {title}', vars: { title: 'Diwali offer' } };
+    expect(name(withMessage(typed, p.next, planData()) as DraftCard)).toEqual(his);
+    // The AI's shorter version keeps his title.
+    const { next } = afterRewrite(typed.message!, { title_en: 'Diwali offer', body_en: 'Join.', ...NONE }, 'Make it shorter');
+    expect(name(withMessage(typed, next, planData()) as DraftCard)).toEqual(his);
   });
 
   it('a message changed in Hindi: the Hindi title, not the old English one', () => {
@@ -241,6 +292,10 @@ describe('the ask box (C-35)', () => {
     keepTyped('key-a', 'Who owes');
     expect(typedText('key-a')).toBe('Who owes');
     expect(typedText('key-b')).toBe('');
+    // The words of another branch do not push these out (a question that failed after he changed the branch).
+    keepTyped('key-b', 'Who came today');
+    expect(typedText('key-a')).toBe('Who owes');
+    keepTyped('key-b', '');
     keepTyped('key-a', '');
     expect(typedText('key-a')).toBe('');
   });

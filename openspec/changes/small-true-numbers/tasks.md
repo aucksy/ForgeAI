@@ -18,7 +18,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan and the code, openspec/changes/small-true-numbers/review.md. Proof: each point answered there.
 - [ ] 3.2 Cloud run, pictures read, then land/ after the panel of R-1363 to R-1381, openspec/changes/small-true-numbers/verify.md. Proof: run ids there.
-- [ ] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
+- [x] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
 - [ ] 3.4 After the live step: docs/qa/live-db-changes.txt holds 0224. Proof: a dated line.
 
 ## Open from build

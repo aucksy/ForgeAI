@@ -13,12 +13,13 @@ import type { CrmSnapshot } from '../../src/crm/data/adapter';
 import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/local';
 import { audienceMembers, compareCalls, ENDED_WITHIN_DAYS, endedRecently, endingSoon, onCallList } from '../../src/crm/logic/audience';
 import { addDays } from '../../src/crm/logic/dates';
+import { shopTakingsP } from '../../src/crm/logic/expenses';
 import { inTile } from '../../src/crm/logic/homeTiles';
 import { buildMemberView, endsInDays, needsAttentionToday } from '../../src/crm/logic/membership';
 import { owedOn, tileFigures, writtenOffIn, writtenOffPlans, writtenOffWords } from '../../src/crm/logic/ownerNumbers';
 import { weekNumbers } from '../../src/crm/logic/weekSummary';
 import { buildMessage, messageKindsFor } from '../../src/crm/logic/whatsapp';
-import { canGoBackToReady, NOT_COLLECTED_DAYS } from '../../src/crm/shop/logic';
+import { canGoBackToReady, collectedTodayP, NOT_COLLECTED_DAYS, type Order } from '../../src/crm/shop/logic';
 import type { Member, MemberDraft, Membership, MemberView, Payment } from '../../src/crm/types';
 import { answerData, fixtureGym, TODAY as GYM_DAY } from './assistant/gym';
 import { makeMember, makeMembership, makePayment, makeVisit, openTerm } from './fixtures';
@@ -59,6 +60,20 @@ describe('ended recently is one number', () => {
   it('the assistant uses the same number', () => {
     expect([ENDED_WITHIN_DAYS, DEFAULT_DAYS.ended, WINBACK_DAYS]).toEqual([45, 45, 45]);
   });
+
+  it('the list of the assistant: 45 days, and the days that the owner says win', () => {
+    const g = fixtureGym();
+    const ended = (days: number, asked: number): string[] => {
+      const memberships = g.memberships.map((m) => (m.memberId === 'm_vikas' ? { ...m, startsOn: addDays(GYM_DAY, -100), endsOn: addDays(GYM_DAY, -days) } : m));
+      const r = answerAsk('list_members', { group: 'ended', days: asked, plan: '', batch: '', trainer: '', gender: '' }, answerData({ snapshot: { ...g, memberships } }));
+      if (r.kind !== 'card') throw new Error('expected a card');
+      return r.card.rows.map((x) => x.memberId ?? '');
+    };
+    expect(ended(40, 0)).toEqual(['m_vikas']);
+    expect(ended(46, 0)).toEqual([]);
+    expect(ended(46, 60)).toEqual(['m_vikas']);
+    expect(ended(40, 10)).toEqual([]);
+  });
 });
 
 describe('a short plan that has not started', () => {
@@ -75,6 +90,14 @@ describe('a short plan that has not started', () => {
     expect(branchSummary('gym_1', 'Main', s, TODAY).endingSoon).toBe(1);
     expect(acrossBranches([{ gymId: 'gym_1', name: 'Main', snap: s }], 'ending', TODAY)).toHaveLength(1);
     expect(weekNumbers(s, [v], TODAY).endingThisWeek).toBe(1);
+  });
+
+  it('is on the list of the assistant: "Whose plan ends this week?"', () => {
+    const g = fixtureGym();
+    const booked = makeMembership({ id: 'ms_week', memberId: 'm_sanjay', startsOn: addDays(GYM_DAY, 1), endsOn: addDays(GYM_DAY, 7), createdAt: at(GYM_DAY) });
+    const r = answerAsk('list_members', { group: 'ending', days: 0, plan: '', batch: '', trainer: '', gender: '' }, answerData({ snapshot: { ...g, memberships: [...g.memberships, booked] } }));
+    if (r.kind !== 'card') throw new Error('expected a card');
+    expect(r.card.rows.map((x) => x.memberId)).toContain('m_sanjay');
   });
 
   it('the message names the last day of the plan, never "today"', () => {
@@ -194,6 +217,12 @@ describe('a collected order goes back to Ready', () => {
     expect(canGoBackToReady(order('collected'), false, false, now)).toBe(false);
     expect(canGoBackToReady(order('collected'), true, true, now)).toBe(false);
     for (const s of ['ordered', 'ready', 'cancelled'] as const) expect(canGoBackToReady(order(s), true, false, now)).toBe(false);
+  });
+
+  it('back on "Ready", its money is not in the takings of the day or of the month', () => {
+    const made = (status: 'ready' | 'collected'): Order => ({ orderId: 'o1', orderNo: 1, memberName: 'Dev Rao', lines: [], totalP: 900 * RS, cancelledBy: null, createdAt: now, ...order(status) });
+    expect([collectedTodayP([made('collected')], now), shopTakingsP([made('collected')], '2026-12-01', TODAY)]).toEqual([900 * RS, 900 * RS]);
+    expect([collectedTodayP([made('ready')], now), shopTakingsP([made('ready')], '2026-12-01', TODAY)]).toEqual([0, 0]);
   });
 });
 

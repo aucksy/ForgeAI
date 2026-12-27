@@ -52,6 +52,10 @@ Each rewrite button of a message card SHALL send the words that stand on the car
 - WHEN the owner changes only the Hindi and taps "Both"
 - THEN the card says "You changed only the Hindi words. The English words are still the old ones. Read them before you send."
 
+#### Scenario: he typed both languages
+- WHEN the owner changes the Hindi, taps "English", changes the English and taps "Both" or "Shorter"
+- THEN his Hindi words stay, the AI does not write them again by itself, and no line says that one language is old
+
 #### Scenario: another day
 - WHEN his own words name 15 Nov, he taps a language, and then picks 16 Nov
 - THEN the words name 16 Nov, and 15 Nov is not there
@@ -80,6 +84,10 @@ Each rewrite button of a message card SHALL send the words that stand on the car
 #### Scenario: another panel
 - WHEN another owner signs in on this browser
 - THEN the box is empty
+
+#### Scenario: a question of the old branch fails
+- WHEN he opened another branch before the answer came
+- THEN each branch keeps its own words
 
 ### Requirement: Small words are true
 #### Scenario: a pass member who owes money
@@ -128,6 +136,10 @@ Each rewrite button of a message card SHALL send the words that stand on the car
 - WHEN the owner changes the title of a message and sends it
 - THEN History names the message with his title
 
+#### Scenario: a changed title and then a button
+- WHEN the owner changes the title, taps a language or "Shorter", and sends
+- THEN History names the message with his title
+
 #### Scenario: still works: a message that nobody changed
 - WHEN the owner sends the AI's own words
 - THEN History names it with the AI's title
@@ -135,3 +147,11 @@ Each rewrite button of a message card SHALL send the words that stand on the car
 #### Scenario: another branch is opened while the credits are asked
 - WHEN the answer of the old branch comes after the new branch is open
 - THEN the credits of the new branch show, and the AI Assistant stays
+
+#### Scenario: a message of the old branch is paid after the change of branch
+- WHEN he taps Send in one branch and opens another one before the answer comes
+- THEN the other branch shows its own credits
+
+#### Scenario: one branch used all its questions of today
+- WHEN he opens another branch
+- THEN the ask box of that branch is open

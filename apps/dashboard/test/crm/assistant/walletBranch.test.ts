@@ -8,7 +8,7 @@ vi.mock('../../../src/crm/assistant/api', async (real) => ({
   aiQuestions: async () => null,
 }));
 
-import { assistantStateNow, refreshAssistantWallet, resetAssistantState } from '../../../src/crm/assistant/useAssistant';
+import { assistantStateNow, noteBalance, refreshAssistantWallet, resetAssistantState } from '../../../src/crm/assistant/useAssistant';
 
 const wallet = (balance: number) => ({ balance, freeLeft: 0 });
 
@@ -29,6 +29,17 @@ describe('the AI credits after a change of branch', () => {
     waits.get('branch-a')!(wallet(40));
     await old;
     expect(assistantStateNow()).toMatchObject({ key: 'branch-b', wallet: { balance: 7 } });
+  });
+
+  it('a message of the old branch was paid after he opened the new one: the new branch keeps its own number', async () => {
+    const now = refreshAssistantWallet('branch-b');
+    waits.get('branch-b')!(wallet(84));
+    await now;
+    noteBalance('branch-a', 0);
+    expect(assistantStateNow()).toMatchObject({ key: 'branch-b', wallet: { balance: 84 } });
+    // Still works: its own payment shows at once.
+    noteBalance('branch-b', 83);
+    expect(assistantStateNow()).toMatchObject({ key: 'branch-b', wallet: { balance: 83 } });
   });
 
   it('still works: the same branch asks one time', async () => {

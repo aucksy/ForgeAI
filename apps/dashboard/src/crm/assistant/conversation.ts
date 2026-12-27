@@ -45,6 +45,8 @@ export interface MessageState {
   missed?: 'hi' | 'both';
   /** R-1391: the language whose words are older than the owner's own edits (`staleLang`). */
   stale?: 'en' | 'hi';
+  /** R-1391: the languages he changed by hand since the AI last wrote: the AI never writes over them by itself. */
+  own?: { en?: true; hi?: true };
 }
 
 /** Rewrites one message card may ask for (03-design §2 B). */
@@ -139,30 +141,52 @@ export function editedWords(card: DraftCardModel, shown: { title: string; body: 
   return { ...titles, body_en: noDayLine(en, card, 'en'), body_hi: noDayLine(hi, card, 'hi') };
 }
 
+/** The languages that he changed in the card's boxes since the last tap. PURE. */
+function changedNow(msg: MessageState, words: MessageWords): { en: boolean; hi: boolean } {
+  const differs = (a: string, b: string): boolean => a.trim() !== b.trim();
+  const en = differs(words.body_en, msg.words.body_en) || differs(words.title_en, msg.words.title_en);
+  const hi = differs(words.body_hi, msg.words.body_hi) || differs(words.title_hi, msg.words.title_hi);
+  return { en, hi };
+}
+
+/** All the languages that he changed by hand since the AI last wrote (R-1391). PURE. */
+function ownLangs(msg: MessageState, words: MessageWords): { en?: true; hi?: true } {
+  const { en, hi } = changedNow(msg, words);
+  return { ...msg.own, ...(en ? { en: true } : {}), ...(hi ? { hi: true } : {}) };
+}
+
 /**
  * The language whose words are older than his own edits (R-1391): he changed the English, so the Hindi still says the
- * old thing. Kept on the card (`stale`) when he taps a language. Null: both say the same. PURE.
+ * old thing. Kept on the card (`stale`) when he taps a language. Null: both say the same, or he changed the old one by
+ * hand too. PURE.
  */
 export function staleLang(card: DraftCardModel, words: MessageWords): 'en' | 'hi' | null {
   const msg = card.message;
   if (!msg) return null;
-  const differs = (a: string, b: string): boolean => a.trim() !== b.trim();
-  const en = differs(words.body_en, msg.words.body_en) || differs(words.title_en, msg.words.title_en);
-  const hi = differs(words.body_hi, msg.words.body_hi) || differs(words.title_hi, msg.words.title_hi);
+  const { en, hi } = changedNow(msg, words);
   const old = en === hi ? (en ? null : (msg.stale ?? null)) : en ? 'hi' : 'en';
+  if (en !== hi && msg.stale === (en ? 'en' : 'hi')) return null;
   return old && words[old === 'hi' ? 'body_hi' : 'body_en'].trim() ? old : null;
+}
+
+/** The old language that the AI may write again: never the words that he typed himself (R-1391). PURE. */
+function writeAgain(card: DraftCardModel, words: MessageWords): 'en' | 'hi' | null {
+  const old = staleLang(card, words);
+  return old && card.message && !ownLangs(card.message, words)[old] ? old : null;
 }
 
 /**
  * What "Shorter", "More polite", the offer's last date and "Add Hindi" send: the words he sees, never the AI's first
- * words (R-1391, C-35). A language that is older than his edits is written again from his words. PURE.
+ * words (R-1391, C-35). A language that is older than his edits is written again from his words. When he typed that one
+ * himself, it goes as it is, and `keep` holds that it is still the older one. PURE.
  */
-export function rewriteAsk(card: DraftCardModel, shown: { title: string; body: string }, how: string): { words: MessageWords; how: string } {
+export function rewriteAsk(card: DraftCardModel, shown: { title: string; body: string }, how: string): { words: MessageWords; how: string; keep?: Pick<MessageState, 'stale' | 'own'> } {
   const words = editedWords(card, shown);
-  const old = staleLang(card, words);
+  const old = writeAgain(card, words);
   if (old === 'hi') return { words: { ...words, title_hi: '', body_hi: '' }, how: how.includes('Hindi') ? how : `${how}. Write the same message in Hindi too.` };
   if (old === 'en') return { words: { ...words, title_en: '', body_en: '' }, how: `${how}. Write the same message in English too.` };
-  return { words, how };
+  const older = staleLang(card, words);
+  return older && card.message ? { words, how, keep: { stale: older, own: ownLangs(card.message, words) } } : { words, how };
 }
 
 /** What the card takes from the AI's answer. Asked only for the Hindi, his English stays as it is, word for word. PURE. */
@@ -194,10 +218,12 @@ export function withDay(card: DraftCardModel, day: string, d: PlanData): DraftCa
 export function savedAction(card: DraftCardModel): { tool: string; input: unknown } {
   const draft = card.result.kind === 'draft' ? card.result.draft : null;
   if (draft?.tool === 'add_expense') return { tool: card.action.tool, input: { ...card.action.input, amount: draft.amountP / 100, date: draft.spentOn, note: draft.note } };
-  if (draft?.tool !== 'draft_message' || !card.message?.edited) return card.action;
+  if (draft?.tool !== 'draft_message' || !card.message) return card.action;
+  // His title can stand in the box, or on the card already (he tapped a language or "Shorter" after he typed it).
   const words = editedWords(card, draft);
+  const hindiOnly = card.message.lang === 'hi' && ownLangs(card.message, words).hi;
   // A message changed in Hindi goes out in Hindi only: the old English title is not its name.
-  return { tool: card.action.tool, input: { ...card.action.input, ...words, ...(card.message.lang === 'hi' ? { title_en: '', body_en: '' } : {}) } };
+  return { tool: card.action.tool, input: { ...card.action.input, ...words, ...(hindiOnly ? { title_en: '', body_en: '' } : {}) } };
 }
 
 /**
@@ -210,10 +236,9 @@ export function pickLang(card: Extract<CardModel, { kind: 'draft' }>, lang: Mess
   if (card.status === 'saving') return { kind: 'busy' };
   const words = editedWords(card, shown);
   const hindi = words.body_hi.trim() !== '';
-  const stale = staleLang(card, words) ?? undefined;
-  // He changed the English: the Hindi there is of the old words, so it is written again while a rewrite is left.
-  const oldHindi = hindi && stale === 'hi' && msg.rewrites < MAX_REWRITES;
-  if (lang === 'en' || (hindi && !oldHindi)) return { kind: 'switch', next: { ...msg, words, lang, edited: false, writing: undefined, missed: undefined, stale } };
+  // He changed the English: the AI's Hindi is of the old words, so it is written again while a rewrite is left.
+  const oldHindi = hindi && writeAgain(card, words) === 'hi' && msg.rewrites < MAX_REWRITES;
+  if (lang === 'en' || (hindi && !oldHindi)) return { kind: 'switch', next: { ...msg, words, lang, edited: false, writing: undefined, missed: undefined, stale: staleLang(card, words) ?? undefined, own: ownLangs(msg, words) } };
   if (msg.rewrites >= MAX_REWRITES) return { kind: 'cap' };
   return { kind: 'write', lang, how: ADD_HINDI_HOW, words: oldHindi ? { ...words, title_hi: '', body_hi: '' } : words };
 }
@@ -602,13 +627,14 @@ export function updateCard(turnId: string, cardId: string, change: (c: CardModel
   updateTurn(turnId, (t) => ({ ...t, cards: t.cards.map((c) => (c.id === cardId ? change(c) : c)) }));
 }
 
-/** R-1391 (C-35): what he typed in the ask box and did not send. In memory only, for one panel, like the turns. */
-let typed: { key: string; text: string } | null = null;
+/** R-1391 (C-35): what he typed in the ask box and did not send. In memory only, for each branch, like the turns. */
+const typed = new Map<string, string>();
 
-export const typedText = (key: string): string => (typed?.key === key ? typed.text : '');
+export const typedText = (key: string): string => typed.get(key) ?? '';
 
 export function keepTyped(key: string, text: string): void {
-  typed = text ? { key, text } : null;
+  if (text) typed.set(key, text);
+  else typed.delete(key);
 }
 
 /** What he said and did not send, after what stands in the box already. PURE. */

@@ -118,6 +118,9 @@ test('ONELINK-1 pages off: "Your gym’s join link" on a phone or a computer, on
   await expect(main).not.toContainText(/on your phone|own phone|Join on your phone/);
   // No web page words while pages are off.
   await expect(card).not.toContainText(/Google Maps|web page/);
+  // R-1390: online payment on the join page is off, so the page does not promise it.
+  await expect(card).toContainText('They pay at the desk, and you make them a member on Today.');
+  await expect(card).not.toContainText(/pay online/i);
   expect(server.calls).not.toContain('owner_gym_page');
   // The poster: the same link under its QR.
   await expect(card.getByRole('img', { name: 'QR code for https://app.mettleup.fit/m/QA0002' })).toBeVisible();

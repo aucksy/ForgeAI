@@ -83,7 +83,7 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const suggestions = useMemo(() => todaySuggestions(data), [data]);
   const asking = turns.some((t) => t.status === 'asking');
   // R-488: today's questions (free until F209 counts them on the credits). At the limit the box locks with a calm line; at 5 or fewer it says how many.
-  const allowance = useAllowance(data.today);
+  const allowance = useAllowance(assistKey, data.today);
   const full = allowance.full;
   const fewLeft = leftLine(allowance.left);
 

@@ -83,9 +83,12 @@ export function markAssistantOff(): void {
   console.info('[assistant] switched off by the server; hidden');
 }
 
-/** After a spend or refund: the server's new balance, shown at once (the wallet is asked again too). */
-export function noteBalance(balance: number | null): void {
-  if (balance === null || !state.wallet) return;
+/**
+ * After a spend or refund: the server's new balance, shown at once (the wallet is asked again too). `key`: the branch that
+ * paid. When he opened another branch meanwhile, the number is not that branch's own (R-1391).
+ */
+export function noteBalance(key: string, balance: number | null): void {
+  if (balance === null || !state.wallet || state.key !== key) return;
   set({ ...state, wallet: { ...state.wallet, balance, freeLeft: Math.min(state.wallet.freeLeft, balance) } });
 }
 

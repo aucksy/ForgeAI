@@ -18,7 +18,7 @@ declare
   a uuid; b uuid; s uuid; m uuid; o uuid; ord uuid; old_ord uuid; gone_ord uuid; fails text := ''; checks int := 0;
   td date := public._ist_today(); d0 text := to_char(public._ist_today(), 'YYYY-MM-DD');
   d1 text := to_char(public._ist_today() - 1, 'YYYY-MM-DD'); d2 text := to_char(public._ist_today() - 2, 'YYYY-MM-DD'); d3 text := to_char(public._ist_today() - 3, 'YYYY-MM-DD');
-  days jsonb; put text; grp uuid; sys0 int;
+  days jsonb; put text; grp uuid; sys0 int; prod uuid;
 begin
   sys0 := (public.hq_system('t224@example.com')->>'membersRegister')::int;
   insert into public.gyms(name, join_code, crm_version) values ('T224 Gym A', 'T224GA', 1) returning gym_id into a;
@@ -73,7 +73,8 @@ begin
     from public.offer_members where offer_id = o and roster_id = 'p-asha'), 'true 4');
 
   -- ---------------------------------------------------------------- C. a collected order goes back
-  insert into public.shop_orders(gym_id, member_id, order_no, lines, total_p, status, updated_at) values (a, m, 1, '[]', 90000, 'ordered', now()) returning order_id into ord;
+  insert into public.shop_products(gym_id, name, price_p, stock) values (a, 'T224 Bottle', 90000, 5) returning product_id into prod;
+  insert into public.shop_orders(gym_id, member_id, order_no, lines, total_p, status, updated_at) values (a, m, 1, jsonb_build_array(jsonb_build_object('productId', prod, 'optionId', null, 'qty', 1)), 90000, 'ordered', now()) returning order_id into ord;
   insert into public.shop_orders(gym_id, member_id, order_no, lines, total_p, status, updated_at) values (a, m, 2, '[]', 100, 'collected', now() - interval '8 days') returning order_id into old_ord;
   insert into public.shop_orders(gym_id, member_id, order_no, lines, total_p, status, cancelled_by, updated_at) values (a, m, 3, '[]', 100, 'cancelled', 'gym', now()) returning order_id into gone_ord;
   put := 'select public.owner_set_order_status(%L, %L, %L)';
@@ -87,6 +88,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t224_is('12not to cancelled', pg_temp.t224_try(format(put, 't224-owner', ord, 'cancelled')), 'BAD_STEP');
   checks := checks + 1; fails := fails || pg_temp.t224_is('7owner', pg_temp.t224_try(format(put, 't224-owner', ord, 'ready')), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t224_is('8takings', (select status from public.shop_orders where order_id = ord), 'ready');
+  -- The member's app reads the same word, and the shelf count does not move (the order still holds its item).
+  checks := checks + 1; fails := fails || pg_temp.t224_is('8app', (select status from public.member_orders('t224-asha') where order_id = ord), 'ready');
+  checks := checks + 1; fails := fails || pg_temp.t224_is('8stock', (select stock from public.shop_products where product_id = prod)::text, '5');
   checks := checks + 1; fails := fails || pg_temp.t224_is('9again', pg_temp.t224_try(format(put, 't224-desk', ord, 'collected')), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t224_is('9old', pg_temp.t224_try(format(put, 't224-owner', old_ord, 'ready')), 'BAD_STEP');
   checks := checks + 1; fails := fails || pg_temp.t224_is('9cancelled', pg_temp.t224_try(format(put, 't224-owner', gone_ord, 'ready')), 'BAD_STEP');
