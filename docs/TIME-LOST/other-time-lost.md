@@ -4,6 +4,42 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 27 Dec 2026 (00:00 to 05:50 IST): the panel of the evening and check-in by location, Admin Panel and HQ chat
+- No landing went red for a fault of this chat, and nothing went live. All red runs were on test branches. The whole run of both parts was green (52004121133).
+- PROCESS, 21 min: four quick checks red for the card only (51992606717, 51993093437, 51997559598, 52012779639; TF-480). A card named a screen with other words than its own list, or put a find on the later list.
+- Faulty tests, 24 min: TF-477, TF-478 and TF-479 (runs 51992606694, 52010277153, 52010277227, 52011019117, 52012779662), all in small try-outs. They are in time-lost-to-faulty-tests.md.
+- REAL SLIP, caught before main: a new button on Visits had no hidden test name (52011019117). Repaired in 72ee34f4b.
+- Stops next time: (1) the card check runs on the laptop (one minute) before each push, also before a small try-out; (2) a change of words looks for the old words in all tests first, in Hindi too.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch and Websites chats. Each chat writes its own.
+
+## 27 Dec 2026 (00:00 to 05:45 IST): pictures, films and the 0.88.0 join, Mobile Apps chat
+- No landing went red because of this chat, and nothing was released here. All red runs were on test branches. The cloud minutes of a public repo cost no money, but we have only 40 machines at one time.
+- PROCESS, the biggest one, about 7,000 machine minutes on 4 runs: each push to a lab/ branch starts a whole try-out round by itself, about 26 Android phones and the iPhones. I pushed only for pictures and films. The rounds were 51992119680 (2,774 minutes), 52006990584 (3,510), 52014283281 (730) and 52019570854 (16). I stopped all four. At about 04:00 two of them held all 40 machines, and the landing robot and the tests of the Watch chat waited for them.
+- CLOUD, 71 min of a Mac: the iPhone pictures of check-in by location (52007373354) are red at the last of four groups. The cloud iPhone gave no place in 10 seconds (TF-472). 16 of 17 pictures are good.
+- Faulty tests: the runs 51992655658 (TF-467, 29 min; its iPhone twin 51992671312 had the same line and was stopped) and 52014825839 (TF-474, 2 min). They are in time-lost-to-faulty-tests.md.
+- PROCESS, 3 to 6 min each: four quick checks went red on paper or lint points, no phone started. 51993093437 and 52018720790: no card file. 52009954989: two buttons without a test name and three workflow rules. 52014579668: a day written by hand in a new test. Type check and app tests were green in the last three.
+- PROCESS, small: the old film was refused two times at the push, because a new test name was first missing and then used by no test. I read only the end of the log and did not see the error line.
+- No real app bug came out of these red runs.
+- Stops next time: (1) my push script for lab/ stops the automatic round right after the push (2 of 2 since then); the question if the workflow must change is on the main manager's weekly list; (2) the card file is written before the first quick check, and the card check runs with --base; (3) the log of a refused push is searched for "::error", not read from the end.
+
+## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
+- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
+- WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
+- PROCESS, 2 min: the card of R-1329 was not written before the first push to a test branch (51992887113, TF-468).
+- PROCESS, about 8 min: the papers of this chat needed four tries to reach main. The laptop guard sees plan files that are not .md as code, and main still had the old red mark; one run stood in two fault rows.
+- REAL BUG: none found by a red run in these hours.
+- NOT LOOKED UP here: the red quick checks and films of the Mobile, Admin and Watch chats. Each chat writes its own.
+- Stops next time: (1) one big Android round at a time on the live server; (2) the store robot does not write on main while a landing waits (asked of the main chat); (3) a papers push holds only docs/ and .md files while main is red.
+
+## 27 Dec 2026 (00:00 to 05:55 IST): the last landing of 0.87.0 and the exercise clips, Watch Apps chat
+- The landing went in at 05:35 (f26f5749c). Its last iPhone part 51992192626 was green to the end, with no second try. No app bug found.
+- PROCESS, mine, 23 min: I started the code check of main (52015133783), so that the robot could land at once. It went red on the Sunday test J-DEMO-d (TF-465). I did not read that the check before it was already red on the same test.
+- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471). The Websites chat looks for the cause.
+- PROCESS, no minutes known: the automatic night round started late, at 05:05, on the old main beside the last landing part. The main manager stopped its 6 runs at 05:12.
+- PROCESS, 4 min: one exercise clip job was red (52028400466, not an app test). "sumo" was the name of two exercises in my check tool, so the deadlift got the rules of the squat.
+- PROCESS, 1 min: a push was refused, because the branch did not hold the newest main. No run was started. I had already written "UP" on the board; corrected at once.
+- Stops next time: (1) read main's newest check first, and when a known test is red, join main and start nothing; (2) the clip tool stops at once when one name stands for two exercises; (3) "UP" is written only from the result of the push.
+
 ## 25 Dec 2026 (00:00 to 13:15 IST): Saturday's landing, two tests that met their time limit, main manager chat
 Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together): they stop a paper or word fault before any phone starts, that is their job. 40 are other runs (1,520 min on the clock together). Faulty tests are in time-lost-to-faulty-tests.md (TF-312 to TF-319, TF-324).
 - WAIT, the biggest one: the Saturday batch landed at 12:50. Its first phone round (02:28) had three red groups: two old tests and one starved cloud Mac (TF-313, TF-314, TF-315). Its workout part then went red once more (TF-319) and ran again from 09:04 to about 11:57. No app bug in any of them.
@@ -566,3 +602,18 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 ## 26 Dec 2026 - two rows that stood in the wrong list (R-1293)
 - TF-419, run 51837906731 (iPhone pictures of check-in by location, 20 seconds): PROCESS. One line of the run's own script got lost when two branches were joined. No test ran. The line is back, and a test reads every script of every workflow now.
 - TF-423, run 51873464002 (the big test of the gym panel for the night of 26 December): a REAL fault, found by a right test: the bell kept its dot after a reply was read. No time was lost to a faulty test. Repaired before it went live.
+- TF-427, quick check 51896615133 (2 minutes): the privacy notice got one sentence, and its entry was not written in the same commit (Websites). The check did its job.
+- TF-428, quick check 51901069035 (2 minutes): a join commit of the panel had no R-number in its subject (Websites). The check did its job; the second one was green. From now on a join of two branches gets its own message with the R-number, never the message of git.
+- TF-456, iPhone run 51920182734, second try (14 minutes): a service of the cloud Mac was stuck, so the app had no secure connection. No fault of the app or of the test.
+
+## 26 Dec 2026 - import dues (R-1065): two red cloud runs (R-1065 chat)
+- Runs: 51862726031 (9 min, TF-440) and 51864343953 (22 min, TF-441). No app fault in either.
+- Cause 1: after the join with main, one pretend saver in a test missed a new step. Laptop tests do not check types. Way round: after a join, search every user of a changed signature by hand.
+- Cause 2: two older browser tests held an old sentence and an old column list. The changed-words check did not see the sentence, because it was a template string inside another template string.
+- Fix (proposed, not built): changed_words_guard.py also reads the pieces of a nested template string. To repeat it: put the old sentence back in desk-day-fixes.spec.mjs and run the guard with --base de825a6db; it passes and must fail.
+
+## 27 Dec 2026: the quick check of the new gym panel was red (5 minutes, TF-484, no app fault)
+
+- Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
+- Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
+- Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.

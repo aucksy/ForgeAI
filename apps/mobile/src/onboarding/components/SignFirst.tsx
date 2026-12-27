@@ -25,7 +25,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
-import { hasQaGoogleStandIn, qaGoogleAnswer, qaPhoneRefusal } from '@/cloud/qaGoogle';
+import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefusal, qaWelcomeBack } from '@/cloud/qaGoogle';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { HelpVideoRow } from '@/components/HelpVideoRow';
@@ -63,6 +63,7 @@ import {
 import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
 import { useOnboarding } from '../store/onboardingStore';
+import { peekPendingInvite } from '@/shop/pendingInvite';
 import { ErasedNote } from './ErasedNote';
 import { EraseForAnother } from './EraseForAnother';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
@@ -88,6 +89,8 @@ export function SignFirst({
   onPhone,
   onOtherWays,
   onOfflineStart,
+  onRunning,
+  owedWay,
   onApp,
   faceWords,
   googleNote,
@@ -108,6 +111,10 @@ export function SignFirst({
   onOtherWays: () => void;
   /** Offline "Start a workout": today's "Use without an account" setup (D5). */
   onOfflineStart: () => void;
+  /** F370: the sign-in here works on, or its "Try again" waits: the setup steps wait too (signFirst.accountCounts). */
+  onRunning?: (running: boolean) => void;
+  /** F370: the app was closed before the saved workouts came: this page opens on "Try again" for that account's way. */
+  owedWay?: Way | null;
   /** R-1054 B: a sign-in on a phone that is already set up (the 'app' step): the restore screen opens the app. */
   onApp?: () => void;
   /** R-1054 B: the title and line in place of the sign-in-first words (the gym tile still shows). */
@@ -123,17 +130,20 @@ export function SignFirst({
 }) {
   const [look, setLook] = useState<GymLook>(null);
   const [preview, setPreview] = useState<GymPreview | null>(null);
-  const [line, setLine] = useState<string | null>(null);
-  const [retry, setRetry] = useState(false);
+  const [line, setLine] = useState<string | null>(owedWay ? SIGN_FIRST_WORDS.notBack : null);
+  const [retry, setRetry] = useState(owedWay != null);
+  const [slow, setSlow] = useState(false);
   const [qaSaid, setQaSaid] = useState<string | null>(null);
   const [signing, setSigning] = useState<Way | null>(null);
   const [down, setDown] = useState(false);
   const [under18, setUnder18] = useState(false);
   const [refused, setRefused] = useState<{ other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; noWorkouts: boolean } | null>(null);
   const inFlight = useRef(false);
+  /** F370: starts the 15 s again while a sign-in still runs ("Try again" on the slow card); null when none runs. */
+  const countAgain = useRef<(() => void) | null>(null);
   /** The way of the last sign-in: "Try again" (workouts did not come back) uses it again. */
-  const lastWay = useRef<Way>('google');
-  const lastName = useRef<NameParts>({ first: null, last: null, full: null });
+  const lastWay = useRef<Way>(owedWay ?? 'google');
+  const lastName = useRef<NameParts>(owedWay ? googleNameParts({ name: useAccount.getState().account?.name }) : { first: null, last: null, full: null });
   /** R-1081 (D1b): this sign-in was answered by the QA stand-in (only then can the late-name mode run). */
   const usedQa = useRef(false);
   /** The QA stand-in asked for the late-name order (link late=1 or EXPO_PUBLIC_QA_LATE_NAME=1 in the build). */
@@ -150,6 +160,11 @@ export function SignFirst({
   useEffect(() => {
     if (useOnboarding.getState().status === 'welcome') void askHelpVideos('welcome');
   }, []);
+
+  // F370: this page went (a gym code came, another view opened): the setup steps never wait for it again.
+  const letGo = useRef(onRunning);
+  letGo.current = onRunning;
+  useEffect(() => () => letGo.current?.(false), []);
 
   // The waiting gym's preview: never blocks the buttons; the words switch when it arrives.
   useEffect(() => {
@@ -193,7 +208,14 @@ export function SignFirst({
     }
   }, [onOffline]);
 
+  // The no-internet line of "Try again" is over when the internet is back (B13).
+  useEffect(() => {
+    if (!offline) setLine((now) => (now === SIGN_FIRST_WORDS.retryOffline ? SIGN_FIRST_WORDS.notBack : now));
+  }, [offline]);
+
   const handOver = (step: SignInStep): void => {
+    // F370: no account came, or the app opens by itself: nothing waits for this screen any more.
+    if (step.kind === 'app' || (step.kind !== 'retry' && useAccount.getState().account == null)) onRunning?.(false);
     switch (step.kind) {
       case 'stay':
         setDown(false);
@@ -201,7 +223,9 @@ export function SignFirst({
         if (step.line) thud();
         return;
       case 'offline':
-        setLine(null);
+        // M2: with "Try again" on, the offline card does not show: the line says why.
+        setLine(retry ? SIGN_FIRST_WORDS.retryOffline : null);
+        if (retry) thud();
         onOffline(true);
         return;
       case 'retry':
@@ -272,15 +296,25 @@ export function SignFirst({
         await finishStraightIn(lastName.current.full ?? 'Priya', '');
         return { kind: 'signed-in', setUp: false, copyFailed: false, note: null };
       }
+      // F370: the real order: the store names the account, and the server's copy answers 3 seconds later.
+      if (qa.then && !onApp) {
+        useAccount.setState({ account: qaAccount(way, lastName.current.full) });
+        await new Promise<void>((r) => setTimeout(r, QA_COPY_MS));
+        if (qa.then === 'fail') return { kind: 'signed-in', setUp: true, copyFailed: true, note: null };
+        if (qa.then === 'back') return { kind: 'signed-in', setUp: false, copyFailed: false, note: null, welcomeBack: qaWelcomeBack(qa) };
+      }
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };
     const r = await useAccount.getState().signIn({ fromWelcome: true, way, onPicked });
     if (r.kind === 'cancelled') return { kind: 'closed', way };
-    if (r.kind === 'error') return { kind: 'error', words: r.refused ? welcomeRefusal(r.noWorkouts === true) : r.words, refused: r.refused, noWorkouts: r.noWorkouts, other: r.other, otherWay: r.otherWay };
+    if (r.kind === 'error') return { kind: 'error', words: r.refused ? welcomeRefusal(r.noWorkouts === true) : r.words, signedIn: r.signedIn, refused: r.refused, noWorkouts: r.noWorkouts, other: r.other, otherWay: r.otherWay };
     lastName.current = r.nameParts ?? googleNameParts({ name: r.name });
     return { kind: 'signed-in', setUp: r.setUp, copyFailed: r.copyFailed === true, note: r.note, welcomeBack: restore ? null : r.welcomeBack ?? null };
   };
+
+  /** A gym code can come while she signs in (Play answers late): the answer is read against the code of now. */
+  const codeNow = (): boolean => code != null || peekPendingInvite() != null;
 
   const go = async (way: Way): Promise<void> => {
     if (googleNote) {
@@ -297,7 +331,16 @@ export function SignFirst({
     // tick check and her time in the picker never count), both phones.
     const down: { timer: ReturnType<typeof setTimeout> | null } = { timer: null };
     const startDownCount = (): void => {
-      if (down.timer == null) down.timer = setTimeout(() => setDown(true), DOWN_LIMIT_MS);
+      // F370: with the account known the server did answer: the wait for the workouts ends by itself (cloud/copyApi).
+      if (down.timer == null) down.timer = setTimeout(() => {
+        if (useAccount.getState().account == null) setDown(true);
+        else setSlow(true);
+      }, DOWN_LIMIT_MS);
+    };
+    countAgain.current = () => {
+      if (down.timer != null) clearTimeout(down.timer);
+      down.timer = null;
+      startDownCount();
     };
     try {
       if (!retry) {
@@ -309,21 +352,24 @@ export function SignFirst({
         }
       }
       setSigning(way);
+      onRunning?.(true);
       lastWay.current = way;
       const answer = await ask(way, startDownCount);
-      const offlineNow = answer.kind === 'error' ? await readOffline() : false;
+      const offlineNow = answer.kind === 'error' || (answer.kind === 'signed-in' && answer.copyFailed) ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
       if (answer.kind === 'signed-in') setDown(false);
       // join-one-journey A3: the app's first screen reads it ("Find your gym" on iPhone).
       if (answer.kind === 'signed-in') noteSignInPassed();
-      handOver(afterSignIn(answer, { gymCode: code != null, offlineNow, name: lastName.current.full, iphone }));
+      handOver(afterSignIn(answer, { gymCode: codeNow(), offlineNow, name: lastName.current.full, iphone }));
     } catch (e) {
       console.warn('[signFirst] sign-in failed', e);
-      handOver(afterSignIn({ kind: 'error', words: SIGN_FIRST_WORDS.failed(way) }, { gymCode: code != null, offlineNow: await readOffline(), name: null, iphone }));
+      handOver(afterSignIn({ kind: 'error', words: SIGN_FIRST_WORDS.failed(way), signedIn: useAccount.getState().account != null }, { gymCode: codeNow(), offlineNow: await readOffline(), name: null, iphone }));
     } finally {
       if (down.timer != null) clearTimeout(down.timer);
       setSigning(null);
+      setSlow(false);
       inFlight.current = false;
+      countAgain.current = null;
     }
   };
 
@@ -402,13 +448,15 @@ export function SignFirst({
                   onPress={() => {
                     setDown(false);
                     setLine(null);
+                    // The first sign-in can still run: with no new count this page said "Signing in…" for ever.
+                    countAgain.current?.();
                   }}
                   testID="sign-first-down-retry"
                 />
               </View>
             </View>
           </Card>
-        ) : offline ? (
+        ) : offline && !retry ? (
           <Card>
             <View style={{ gap: space.sm }} accessibilityRole="summary" accessibilityLiveRegion="polite" testID="sign-first-offline">
               <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>{SIGN_FIRST_WORDS.offlineTitle}</WholeWordsText>
@@ -430,7 +478,12 @@ export function SignFirst({
                 }}
               />
             ) : null}
-            <InlineError message={line} />
+            <InlineError message={retry && lastWay.current === 'apple' && line === SIGN_FIRST_WORDS.notBack ? SIGN_FIRST_WORDS.notBackApple : line} />
+            {slow ? (
+              <Text accessibilityLiveRegion="polite" testID="sign-first-slow" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
+                {SIGN_FIRST_WORDS.slowCopy}
+              </Text>
+            ) : null}
             {refused ? (
               <View style={{ gap: space.sm }} testID="sign-first-refused">
                 {refused.other ? <OutlinePill label={signInAsLine(refused.other)} onPress={signInAsOther} testID="sign-first-sign-in-as" /> : null}
@@ -453,7 +506,12 @@ export function SignFirst({
               ),
             )}
             {retry ? (
-              <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
+              <View style={{ gap: space.xs }}>
+                <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
+                <Text testID="sign-first-come-by-themselves" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20, textAlign: 'center' }}>
+                  {SIGN_FIRST_WORDS.comeByThemselves}
+                </Text>
+              </View>
             ) : restore ? (
               <>
                 {/* R-1054 (D-S6): the restore screen keeps its phone button, account line and other ways. */}

@@ -265,13 +265,13 @@ begin
     (select (not public._self_join_closed(gy))::text from public.gyms gy where gy.gym_id = g));
   checks := checks + 1; fails := fails || pg_temp.t167_is('23again', public.member_ask_desk('t167-k17')->>'error', 'DECLINED');
 
-  -- 24. Declining a "Joined online" request (no deskAsk block): no desk note (today's WhatsApp words only).
-  select count(*) into n from public.member_push_notes where gym_id = g and kind = 'desk_ask';
+  -- 24. Declining her "Become a member" request (no deskAsk block): ONE pop-up since 0212 (R-1317), the kind line only.
   update public.crm_records
      set data = data || jsonb_build_object('status', 'lost', 'declined', jsonb_build_object('reason', null, 'at', ms)), updated_at = now()
    where gym_id = g and kind = 'enquiry' and id = 'join-t167';
   checks := checks + 1; fails := fails || pg_temp.t167_is('24joindecline',
-    (select (count(*) = n)::text from public.member_push_notes where gym_id = g and kind = 'desk_ask'), 'true');
+    (select count(*)::text || '|' || min(line) from public.member_push_notes where member_id = m9 and kind = 'desk_ask'),
+    '1|T167 Gym could not accept your request. Talk to the front desk if this is a mistake.');
 
   -- 25. She leaves the gym: her request closes (lost, no decline, no note), the pending number goes.
   m19 := pg_temp.t167_member(g, 't167-k19', 'Leela Iyer', '9001167019');

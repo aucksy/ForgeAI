@@ -82,7 +82,7 @@
     "openspec/changes/desk-money-true/specs/receipt-message/spec.md",
     "openspec/changes/desk-money-true/tasks.md",
     "openspec/changes/desk-money-true/verify.md",
-    "openspec/changes/request-done-by-hand/tasks.md"
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/tasks.md"
   ],
   "screens": [
     "Today (admin panel)",
@@ -159,8 +159,8 @@
       "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026, and private run 51493559229 (16 of 16 new browser tests, 16 new database checks) for the parts that no test touched before. A fresh reader closed the rows of verify.md and read 50 pictures: every scenario PASS but one: that the member reads the request in the app within 60 seconds can only be seen live (G7). No wrong sum"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: database file 0182 since 24 Dec 2026, 10:20 IST, and the gym panel since the deploy of the same day; both are in the version of 26 Dec 2026, 22:21 IST (531c6731). Not tried live with a made-up member, because writes on the live panel are closed; the browser and database tests prove it."
     }
   }
 }

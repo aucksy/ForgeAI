@@ -15,10 +15,10 @@ declare
 begin
   insert into public.gyms(name, join_code) values ('Upload Test Gym', 'UPLDT1') returning gym_id into gid;
   insert into public.gym_owner_keys(gym_id, key_hash) values (gid, public._hash_key(ko));
-  t := public.owner_photo_ticket(ko);
 
   -- 1. A file under a fresh ticket goes in, for both buckets.
   foreach b in array array['gym-logos', 'product-photos'] loop
+    t := public.owner_photo_ticket(ko);  -- one ticket = one file since 0202 (TF-466)
     begin
       perform set_config('request.jwt.claims', '{"role":"anon"}', true);
       execute 'set local role anon';

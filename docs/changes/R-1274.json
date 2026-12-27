@@ -151,7 +151,7 @@
   },
   "G6_proven": {
    "done": true,
-   "evidence": "openspec/changes/watch-small-faults-3/verify.md: 30 scenarios, 30 PASS (a fresh helper, 3 gaps repaired with tests after it). The whole phone round is the landing run itself"
+   "evidence": "openspec/changes/watch-small-faults-3/verify.md: 30 scenarios, 30 PASS (a fresh helper, 3 gaps repaired with tests after it). The whole phone round is the landing run itself. On main since 26 Dec 2026, 09:54 (9d3bb1607): ci 51879473041 green; Android phone parts br, inv, invf, uatc green on both phones (51879569360, 51879571183); the other Android parts and the iPhone tests were kept from earlier runs of this landing (51852235823, 51852237836 on bafd26af6)"
   },
   "G7_delivered": {
    "done": false,

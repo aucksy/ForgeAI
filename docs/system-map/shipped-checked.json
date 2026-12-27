@@ -1,4 +1,20 @@
 {
  "F242 R-695": "checked 9 Dec 2026: R-695 was skipped; the watch screen-log switch is still in feedback.tsx and FeedbackButton.tsx, so F242 stays open",
- "F345 R-1042": "checked 13 Dec 2026: R-1042 changed only phone-test flows (it named F345 in a test fault); the Charts page itself was not changed, so F345 stays open"
+ "F345 R-1042": "checked 13 Dec 2026: R-1042 changed only phone-test flows (it named F345 in a test fault); the Charts page itself was not changed, so F345 stays open",
+ "F350 R-951": "checked 26 Dec 2026: the 8-week rule of R-951 was switched off by R-961 on his word; the wrong Previous stays open",
+ "F350 R-961": "checked 26 Dec 2026: the 8-week rule of R-951 was switched off by R-961 on his word; the wrong Previous stays open",
+ "F431 R-1113": "checked 26 Dec 2026: R-1113 only switched online payment at join off; the repair (pay-to-join-safe) is not built",
+ "F406 R-1066": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1067": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1068": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1069": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1070": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1073": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1074": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1075": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1076": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1077": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1089": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1090": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open",
+ "F406 R-1091": "checked 26 Dec 2026: one part of a work in many parts; R-1068 is still open, so F406 stays open"
 }

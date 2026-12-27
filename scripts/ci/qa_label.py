@@ -6,8 +6,8 @@ machine (Maestro's own step record and the failing step's screen tree, the after
 log, the run's timeline) and writes ONE line per red flow: a label and the line that proves it.
 
 Labels, decided in this order (a crash outranks a cloud line that follows it):
-  APP BUG        our app crashed or froze (FATAL EXCEPTION / ANR for com.mettleup.app, iPhone "Terminating
-                 app due to uncaught exception", a crash report), a "must NOT show" check found the text on
+  APP BUG        our app crashed or froze (FATAL EXCEPTION / ANR for com.mettleup.app, iPhone "MettleUp[..]
+                 *** Terminating app due to uncaught exception", a crash report), a "must NOT show" check found the text on
                  screen, or a unit test of the app failed.
   CLOUD MACHINE  the machine, not the app and not the flow: no runner picked the job, the emulator did not
                  boot, an SDK / system image / font / package download failed, Maestro's phone driver died or
@@ -97,7 +97,10 @@ CLOUD_RULES = [
      r"runner has received a shutdown"),
 ]
 CRASH_RULES = [
-    ("our app crashed (iPhone)", r"Terminating app due to uncaught exception.*"),
+    # TF-454: only OUR process ("MettleUp[4242:1a2b] *** Terminating app ...", as the simulator writes it). The bare words
+    # are no proof: Apple's xcodebuild printed them in the iPhone jobs when its reader closed the pipe, so a red iPhone
+    # job read APP BUG and the automatic second try of a cloud fault never came.
+    ("our app crashed (iPhone)", r"\bMettleUp\w*\[[^\]\n]*\].*Terminating app due to uncaught exception.*"),
     ("our app stopped responding", r"ANR in " + re.escape(PKG) + r".*"),
     ("our app crashed (native)", r"Fatal signal \d+.*\(" + re.escape(PKG) + r"\).*"),
 ]

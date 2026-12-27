@@ -196,7 +196,7 @@ test('L2b (R-1328) the 10 minutes end with no internet: back online the page ask
   net.offline = false;
   net.answer = 'verified';
   await page.context().setOffline(false);
-  await expect(page.locator('#checked')).toBeVisible();
+  await see(page.locator('#checked'));
   await expect(page.locator('#phone-err')).toBeHidden();
   expect(net.errors).toEqual([]);
 });

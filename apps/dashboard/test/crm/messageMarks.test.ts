@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setLang } from '../../src/crm/lang/lang';
-import { MARK_KEEP_MS, markLine, marksFromAnswer, newestMarks, type MessageMark } from '../../src/crm/logic/messageMarks';
+import { MARK_KEEP_MS, markLine, marksFromAnswer, newestMarks, writtenLast, wroteAbout, type MessageMark } from '../../src/crm/logic/messageMarks';
 
 const listMessageMarks = vi.fn();
 const markMessage = vi.fn();
@@ -58,6 +58,26 @@ describe('the lines of the server and of this device', () => {
   it('an answer that is not readable gives no lines; a kind this panel does not know is a plain one', () => {
     expect(marksFromAnswer(null)).toEqual([]);
     expect(marksFromAnswer([{ memberId: 'm1' }, null, { memberId: 'm1', kind: 'new-kind', at: 5, byName: ' ' }])).toEqual([{ memberId: 'm1', kind: 'other', at: 5, byName: null }]);
+  });
+});
+
+describe('F592: who counts as written to, and the order of a list', () => {
+  it('only the same ready message of the last 3 days: never a notice to the whole gym, an empty chat or another message', () => {
+    expect(wroteAbout(mark(), 'ending', NOW)).toBe(true);
+    expect(wroteAbout(mark({ kind: 'birthday' }), 'birthday', NOW)).toBe(true);
+    for (const kind of ['other', 'fees', 'birthday'] as const) expect(wroteAbout(mark({ kind }), 'ending', NOW), kind).toBe(false);
+    for (const kind of ['other', 'ending'] as const) expect(wroteAbout(mark({ kind }), 'birthday', NOW), kind).toBe(false);
+    expect(wroteAbout(mark({ at: NOW - MARK_KEEP_MS + 1 }), 'ending', NOW)).toBe(true);
+    expect(wroteAbout(mark({ at: NOW - MARK_KEEP_MS }), 'ending', NOW)).toBe(false);
+    expect(wroteAbout(null, 'ending', NOW)).toBe(false);
+  });
+
+  it('people somebody wrote to go to the end; both parts keep their order', () => {
+    const list = ['a', 'b', 'c', 'd'];
+    expect(writtenLast(list, (x) => x, new Set(['a', 'c', 'gone']))).toEqual(['b', 'd', 'a', 'c']);
+    expect(writtenLast(list, (x) => x, new Set())).toEqual(list);
+    expect(writtenLast(list, (x) => x, new Set(list))).toEqual(list);
+    expect(list).toEqual(['a', 'b', 'c', 'd']);
   });
 });
 

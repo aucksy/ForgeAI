@@ -6,7 +6,7 @@
   "findings": [
     "audit 23 Dec 2026: double renewal",
     "FN-B-alerts-panel-logic-2-b-02",
-    "openspec/changes/request-done-by-hand"
+    "openspec/changes/archive/2026-12-27-request-done-by-hand"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
   "status": "active",
@@ -57,12 +57,12 @@
     "docs/release/live-db.json",
     "docs/system-map/FIX-QUEUE.md",
     "docs/system-map/features.json",
-    "openspec/changes/request-done-by-hand/design.md",
-    "openspec/changes/request-done-by-hand/proposal.md",
-    "openspec/changes/request-done-by-hand/review.md",
-    "openspec/changes/request-done-by-hand/specs/plan-requests/spec.md",
-    "openspec/changes/request-done-by-hand/tasks.md",
-    "openspec/changes/request-done-by-hand/verify.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/design.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/proposal.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/review.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/specs/plan-requests/spec.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/tasks.md",
+    "openspec/changes/archive/2026-12-27-request-done-by-hand/verify.md",
     "supabase/migrations/0182_request_done_by_hand.sql",
     "supabase/tests/0182_request_done_by_hand.sql",
     "supabase/tests/security.sql"
@@ -82,7 +82,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/request-done-by-hand/design.md; no new design: words in rows, sheets and pop-ups that exist"
+      "evidence": "openspec/changes/archive/2026-12-27-request-done-by-hand/design.md; no new design: words in rows, sheets and pop-ups that exist"
     },
     "G2_goldfish": {
       "done": true,
@@ -119,8 +119,8 @@
       "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026, and private run 51493559229 (16 of 16 new browser tests, 16 new database checks) for the parts that no test touched before. A fresh reader closed the rows of verify.md and read 50 pictures: every scenario PASS, no wrong sum. After the deploy, one live look (G7)"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: database file 0182 since 24 Dec 2026, 10:20 IST, and the gym panel since the deploy of the same day; both are in the version of 26 Dec 2026, 22:21 IST (531c6731). Not tried live with a made-up member, because writes on the live panel are closed; the browser and database tests prove it."
     }
   }
 }

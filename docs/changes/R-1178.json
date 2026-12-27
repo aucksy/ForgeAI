@@ -83,8 +83,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "openspec/changes/watch-heart-rate-is-now/verify.md: 21 scenarios, 21 PASS on cloud watches and tests. Still open: a loose strap on a real wrist (H1, H5); no cloud watch has one. Checked by fresh helpers on the built app; the landing runs stand in that file"
+   "done": true,
+   "evidence": "openspec/changes/watch-heart-rate-is-now/verify.md: 21 scenarios, 21 PASS on cloud watches and tests. Still open: a loose strap on a real wrist (H1, H5); no cloud watch has one. Checked by fresh helpers on the built app; the landing runs stand in that file. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
   },
   "G7_delivered": {
    "done": false,

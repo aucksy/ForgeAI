@@ -1,0 +1,72 @@
+{
+  "id": "R-1310",
+  "title": "A new branch has its own MettleUp plan",
+  "lane": "full",
+  "family": "A rule changed, and an older place kept the old rule",
+  "findings": [
+    "new-branch-own-plan"
+  ],
+  "approved_by": "25 Dec 2026 22:44, the main chat decided (question 8, A) on his word of that evening: build it with tests. The database step 0209 and the panel deploy each need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/branchNet.mjs",
+    "apps/dashboard/e2e/new-branch-own-plan.spec.mjs",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1310.json",
+    "docs/system-map/features.json",
+    "supabase/migrations/0209_new_branch_own_plan.sql",
+    "supabase/tests/0031_branches.sql",
+    "supabase/tests/0209_new_branch_own_plan.sql"
+  ],
+  "screens": [
+    "Settings, Add a branch",
+    "Pay MettleUp of a new branch"
+  ],
+  "neighbour_screens": [
+    "All branches",
+    "Pay MettleUp of the first branch"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Plan of the change; its papers come into the repository when the step is live"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new screen: one line in a sheet and one line on a page that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "A fresh critic, 25 Dec 2026, 12 finds; each find is answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

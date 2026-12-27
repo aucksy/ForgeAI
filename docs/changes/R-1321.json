@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "a control that stays after its other side is gone",
   "findings": [
-    "openspec/changes/workout-code-button-goes"
+    "openspec/changes/archive/2026-12-27-workout-code-button-goes"
   ],
   "approved_by": "\"Yeah, the fifth is also good.\" (owner, 25 Dec 2026, 19:59 IST), to: remove the button \"Check workout code\"; live in the evening of 27 December",
   "status": "active",
@@ -22,7 +22,7 @@
     "apps/dashboard/e2e/workoutcode.spec.mjs",
     "docs/changes/R-1321.json",
     "docs/system-map/features.json",
-    "openspec/changes/workout-code-button-goes",
+    "openspec/changes/archive/2026-12-27-workout-code-button-goes",
     "apps/dashboard/test/crm/whatsNew.test.ts"
   ],
   "screens": [
@@ -45,15 +45,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/workout-code-button-goes/proposal.md, Mentor view, Root cause"
+      "evidence": "openspec/changes/archive/2026-12-27-workout-code-button-goes/proposal.md, Mentor view, Root cause"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/workout-code-button-goes/design.md; no new design: one button less"
+      "evidence": "openspec/changes/archive/2026-12-27-workout-code-button-goes/design.md; no new design: one button less"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/workout-code-button-goes/review.md: 4 questions, all answered"
+      "evidence": "openspec/changes/archive/2026-12-27-workout-code-button-goes/review.md: 4 questions, all answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -73,8 +73,8 @@
       "evidence": "a fresh reader, 25 Dec 2026: 5 PASS; the front desk: workoutcode.spec.mjs J36b; the new sentence: offers.spec.mjs J37c; all green in run 51879995802"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). The page of one member of the test gym was read: the card \"Training pattern\" and the button \"Freeze / extra days\" are there, and no button and no sentence has the words \"workout code\"."
     }
   },
   "escapes": []

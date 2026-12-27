@@ -8,15 +8,18 @@
 
 
 import { requestTitle, type PlanRequestRow } from './planRequests';
-import { hasSelfJoinBlock, trialState, waitingOnlineJoins } from './selfJoin';
+import { enquiryBucket } from './enquiries';
+import { noNumber } from './pageChat';
+import { hasSelfJoinBlock, selfJoinOf, trialState, waitingOnlineJoins } from './selfJoin';
 import type { DateISO, Enquiry } from '../types';
 
 /**
  * What can wait. R-506 (14 Nov 2026): 'trainer-question' (members' "Ask a trainer" questions waiting for a reply,
  * 0053 owner_question_count) and 'member-message' ("Message your gym" conversations waiting for a reply, 0069
  * owner_talk_count) are read by ui/NeedsYou.tsx too, so they show here and ring (they never did: TODO 0053).
+ * F592: 'call-today' is only a line of the card (callLine), never an item: it is in no count and never rings.
  */
-export type NeedsKind = 'plan-request' | 'online-join' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message';
+export type NeedsKind = 'plan-request' | 'online-join' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message' | 'call-today';
 
 export interface NeedsItem {
   kind: NeedsKind;
@@ -73,6 +76,16 @@ export function joinsToReviewIds(enquiries: readonly Enquiry[] | null | undefine
       return (!trial || trial.kind === 'ended') && !(typeof enquiry.followUpOn === 'string' && enquiry.followUpOn > today);
     })
     .map(({ enquiry }) => enquiry.id);
+}
+
+/**
+ * F592: the people to call today: open enquiries whose call-back day is today or past. A "Become a member" request and an
+ * "Ask the desk to add me" request have their own lines, so they are not in this number, nor is a chat visitor who left no number. PURE.
+ */
+export function callsToday(enquiries: readonly Enquiry[] | null | undefined, today: DateISO): number {
+  const list = enquiries ?? [];
+  const asks = new Set(openDeskAskIds(list));
+  return list.filter((e) => ['overdue', 'today'].includes(enquiryBucket(e, today)) && selfJoinOf(e) === null && !asks.has(e.id) && !noNumber(e)).length;
 }
 
 export interface NeedsLine {
@@ -161,6 +174,11 @@ export function needsLines(items: readonly NeedsItem[], plans: readonly AskedPla
   const m = count('member-message');
   if (m) lines.push({ kind: 'member-message', count: m, text: `${plural(m, 'member message', 'member messages')} to reply to`, to: '/member-messages', one: null });
   return lines;
+}
+
+/** F592: "2 people to call today", the last line of the card; null at 0. Never an item of needsItems, so it is in no count and never rings. PURE. */
+export function callLine(n: number): NeedsLine | null {
+  return n > 0 ? { kind: 'call-today', count: n, text: `${plural(n, 'person', 'people')} to call today`, to: '/enquiries', one: null } : null;
 }
 
 /** "(3) MettleUp for Gyms"; the plain title at 0; 99+ past 99. PURE. */

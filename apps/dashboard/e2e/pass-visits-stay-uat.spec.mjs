@@ -112,6 +112,7 @@ for (const [size, width, height, theme] of SIZES) {
     await expect(first.box.getByRole('checkbox')).not.toBeChecked();
     await first.box.getByRole('checkbox').check();
     await first.edit.getByRole('button', { name: 'Cancel' }).tap();
+    await first.edit.getByTestId('form-close-yes').tap(); // R-1314: words were typed
     await expect(first.edit).toBeHidden();
     expect(deskSaves(server)).toBe(sent);
 

@@ -27,7 +27,9 @@
     "apps/dashboard/test/crm/gymFull.test.ts",
     "docs/changes/R-1322.json",
     "docs/system-map",
-    "openspec/changes/full-space-said-at-the-desk"
+    "openspec/changes/full-space-said-at-the-desk",
+    "supabase/migrations/0202_try_out_gyms_have_a_size.sql",
+    "supabase/tests/0202_try_out_gyms_have_a_size.sql"
   ],
   "screens": [
     "Bar at the top (gym panel)",
@@ -83,8 +85,8 @@
       "evidence": "a fresh reader, 26 Dec 2026: 6 of 8 PASS; \"space added\" and \"offline work\": gym-full.spec.mjs green in run 51879995802, pictures gym-full-01 to 04"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HQ c39399e5 (21:48) and the gym panel 531c6731 (22:21) are live, 26 Dec 2026. Database 0202 live 22:27, run two times, read back: 35 of 35 parts as the file says; no gym is near its size. His yes: \"Yes\" (25 Dec 2026, 22:37:08 IST, to the list for the night of 26 December)."
     }
   },
   "escapes": []

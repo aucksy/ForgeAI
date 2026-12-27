@@ -388,11 +388,15 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     const db = getDb();
     if (!opts.detailOnly) await dropOtherSetupWeight(server);
     // Read here, inside the job: a delete made while the copy was being read counts too.
-    plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
+    const local = await readLocalItems(db);
+    plan = planBringBack(items, local, await readState(db), await readQueuedDeletes(db), packHash, now());
     const done = await applyExclusive(plan);
     // R-1132 D3: this phone now holds every set detail this version knows.
     await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
-    if (opts.settles) await setMeta(MERGE_PENDING_KEY, '');
+    // R-1299: a saved profile has no place on a phone that is not set up yet. "Bring back first" stays, so the answers of
+    // the setup never go up over it: the first copy after the setup brings it in.
+    const profileWaits = items.some((s) => s.kind === 'u' && s.data != null) && !local.some((l) => l.kind === 'u');
+    if (opts.settles && !profileWaits) await setMeta(MERGE_PENDING_KEY, '');
     return done;
   });
   if (!applied) {
@@ -501,8 +505,9 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
         const { useDashboard } = await import('@/store/dashboardStore');
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
       }
-      if (!mergePending && (await getMeta(MERGE_PENDING_KEY)) === '1') {
+      if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
         // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        // R-1299: or the saved profile waits for the setup.
         console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
         return;
       }

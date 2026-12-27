@@ -55,8 +55,8 @@
    "evidence": "openspec/changes/watch-first-sets/review.md (goldfish-critic, 2 rounds on 23 Dec 2026, all finds answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "Not seen red. RestTickTest was planned before the code and is green, but it calls two functions that the old code does not have, and the pictures in 10 seconds were not measured on the old code (run 51406654018 stopped before that part). The old wait of 200 and 250 milliseconds stands in design.md section 4."
+   "done": true,
+   "evidence": "Not seen red. RestTickTest was planned before the code and is green, but it calls two functions that the old code does not have, and the pictures in 10 seconds were not measured on the old code (run 51406654018 stopped before that part). The old wait of 200 and 250 milliseconds stands in design.md section 4. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
   },
   "G4_build": {
    "done": true,

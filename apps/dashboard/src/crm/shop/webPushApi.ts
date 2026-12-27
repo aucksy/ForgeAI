@@ -118,9 +118,9 @@ export async function turnOnPush(key: string): Promise<TurnOn> {
   if (browserPushSupport() !== 'yes') return 'unsupported';
   const answer = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (answer !== 'granted') return 'blocked';
-  // R-1200: somebody wants alerts here again, so every "Turn off on this device" of this gym is over.
+  // R-1200: this person wants alerts here again, so their own "Turn off on this device" is over (R-1315: only theirs).
   const open = readCloudGym();
-  if (open?.ownerKey === key) clearAlertsOff(open.gymId);
+  if (open?.ownerKey === key) clearAlertsOff(open.gymId, key, open.person?.staffId);
   const reg = await registration();
   if (!reg) return 'unsupported';
   const res = await fetch('/api/push/web-key', { headers: { Accept: 'application/json' } });
@@ -161,9 +161,10 @@ async function alertsAreOf(gymId: string, key: string): Promise<boolean | 'unkno
  * they may still come with the admin app closed, and the person must try again.
  */
 export async function turnOffPush(key: string): Promise<'off' | 'unknown'> {
-  const gymId = readCloudGym()?.gymId;
+  const open = readCloudGym();
+  const gymId = open?.gymId;
   if (gymId !== undefined) {
-    setAlertsOff(gymId, key);
+    setAlertsOff(gymId, key, open?.person?.staffId);
     forgetDevice(gymId);
     const his = await alertsAreOf(gymId, key);
     if (his === 'unknown') return 'unknown';

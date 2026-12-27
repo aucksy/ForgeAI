@@ -23,6 +23,13 @@ export function waitingWords(n: number): string {
   return `${n} waiting to send`;
 }
 
+/** From when the details on screen are: "7:42 pm", and on another day "25 Dec, 7:42 pm" (R-1316). PURE. */
+export function detailsFrom(at: number, now: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date(now).toDateString() ? time : `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
+}
+
 /** The calm first line of the bar while offline: "Offline: 3 waiting to send." PURE. */
 export function offlineHeadline(n: number): string {
   return n > 0 ? `Offline: ${waitingWords(n)}.` : 'Offline: nothing waiting to send.';
@@ -218,7 +225,7 @@ export function DeskBar({
       setFailed(e instanceof Error ? e.message : 'That didn’t work. Please try again.');
     });
   };
-  const at = new Date(state.savedAt || state.since || Date.now()).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const at = detailsFrom(state.savedAt || state.since || Date.now(), Date.now());
   const showOffline = state.offline;
   // R-1183: what is not saved is never "waiting to send".
   const toSend = state.waiting - state.stuck;

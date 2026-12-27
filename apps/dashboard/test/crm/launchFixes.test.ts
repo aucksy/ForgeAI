@@ -117,6 +117,26 @@ describe('renewal price and the longer plan', () => {
     expect(longerPlanOffer(view(), [plan('p1', 1, 150000), plan('p12', 12, 1790000)])).toBeNull();
     expect(longerPlanOffer(view(), undefined)).toBeNull();
   });
+
+  // R-1314 (audit A-28): the desk cannot sell a plan that is switched off, so no message names its price or asks for money.
+  it('a plan the gym switched off: no price, no pay link, no longer plan; the words to renew stay', () => {
+    const off = PLANS.map((p) => (p.id === 'p1' ? { ...p, active: false } : p));
+    expect(renewAmountP(view(), off)).toBeNull();
+    expect(longerPlanOffer(view(), off)).toBeNull();
+    for (const [kind, v] of [['ending', view()], ['ended', view({ state: 'expired' })]] as const) {
+      for (const lang of ['en', 'hi', 'both'] as const) {
+        const said = buildMessage(kind, v, { ...gym, plans: off }, TODAY, lang);
+        expect(said, `${kind} ${lang}`).not.toMatch(/₹|upi:/i);
+        expect(buildMessage(kind, v, gym, TODAY, lang), `${kind} ${lang}, on sale`).toContain('upi://pay');
+      }
+      expect(buildMessage(kind, v, { ...gym, plans: off }, TODAY)).toMatch(/renew/i);
+    }
+  });
+
+  it('still works: a plan that is not in the list keeps the price it was sold at', () => {
+    expect(renewAmountP(view(), PLANS.filter((p) => p.id !== 'p1'))).toBe(150000);
+    expect(renewAmountP(view(), undefined)).toBe(150000);
+  });
 });
 
 // R-1201 (D6): the sum compares with the member's own plan, so the words must name that plan.

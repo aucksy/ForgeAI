@@ -112,6 +112,15 @@ export function parseAccountLook(raw: string | null | undefined): { way: 'google
   }
 }
 
+/**
+ * F370: the app was closed after the sign-in, before the saved workouts came: that account's way, so the welcome opens
+ * on "Try again" and not on the setup questions. null = nothing is owed, or a phone-number account (its own page). PURE.
+ */
+export function owedCopyWay(account: StoredAccount | null, pending: string | null | undefined): 'google' | 'apple' | null {
+  if (!account || pending !== '1') return null;
+  return account.way === 'google' || account.way === 'apple' ? account.way : null;
+}
+
 /** The account in a `meta` value, or null when there is none or it is unreadable. PURE. */
 export function parseStoredAccount(raw: string | null | undefined): StoredAccount | null {
   if (!raw) return null;

@@ -73,8 +73,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/help-videos-in-panel/verify.md: a fresh reader, 26 Dec 2026, 14 cases on run 51879995802: 10 PASS, 4 in part, none failed. Three of the four are closed by new tests in run 51901782148 on commit e5ac31b43 (a trainer sees the card; a tap opens WhatsApp with the message; an error of the address shows nothing). The fourth is a written limit: \"no link is set\" cannot run while both links are set. The live look at both buttons is G7"
     },
     "G7_delivered": {
       "done": false,

@@ -264,7 +264,7 @@ describe('JoinQuiet: the order of a tap, and where its words stand', () => {
   });
 
   it('only a tap that asks WhatsApp says so: not on the verified look, not with a kept proof, not after the join', () => {
-    expect(tap).toContain('setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));');
+    expect(tap).toContain('setOpens(!verified && !keep?.joined && joinAsksWhatsApp(code, number));');
     expect(tap.indexOf('setOpens(false);')).toBeLessThan(tap.indexOf('nameCheck(first, last)'));
   });
 

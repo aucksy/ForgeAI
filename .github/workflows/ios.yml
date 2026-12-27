@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link),ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -110,7 +110,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-r1131c ios-f580 ios-r1136-gym-change ios-update"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-r1131c ios-r1140 ios-f580 ios-r1136-gym-change ios-update"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -173,13 +173,13 @@ jobs:
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-f580", "ios-r1136-gym-change"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1140", "ios-f580", "ios-r1136-gym-change"]),
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               ("update", ["ios-update"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-f580", "ios-r1136-gym-change"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1140", "ios-f580", "ios-r1136-gym-change"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -828,12 +828,14 @@ jobs:
 
       # R-1099 12a A3.4: the versions this run used (Maestro, runner image + Xcode, the newest iOS runtime, as the
       # small-iPhone steps pick it) go into ios-out/versions.json and the summary; a blank never stops the run.
+      # TF-454: `sed -n 1p`, never `head -1`: head closes the pipe early, and xcodebuild then dies with "Terminating app
+      # due to uncaught exception", which read as a crash of our app.
       - name: Versions of this run
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           rt=$(xcrun simctl list runtimes -j | python3 scripts/ci/versions_note.py --ios-runtime || true)
-          python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | head -1)" --runtime "$rt" --out "$OUT/versions.json"
+          python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | sed -n 1p)" --runtime "$rt" --out "$OUT/versions.json"
 
       # R-1099 12a A1.4 (task 1.10): in a try-out round (tried flows given) the tried flows run from a softened copy
       # (scripts/ci/tryout_soften.py; git keeps them as pushed) and TRYOUT_KEEP lists the flows they lean on (IOS_NEEDS,
@@ -1744,7 +1746,7 @@ jobs:
       # no answer in 15 s ("No internet"). The simulator log shows why: the TLS handshake waited on trustd, which was
       # busy for minutes checking thousands of signatures (its revocation list update after first boot), so the
       # certificate check never came back. Not the app (a real iPhone updates that list in the background long
-      # before). So every simulator here waits until trustd is quiet before a flow that calls the server.
+      # before). So every simulator here waits until trustd is quiet AND one secure call works (TF-457: ios_wait_trust.sh).
       - name: R-917 gym join on the small and big iPhone (Maestro)
         id: r917
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r917,')
@@ -1754,17 +1756,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          # trustd quiet = no signature checks in the last 20 s (at most 8 minutes); the counts are the evidence.
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2097,16 +2089,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2173,16 +2156,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2248,16 +2222,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2328,16 +2293,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2406,16 +2362,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2458,16 +2405,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -2499,6 +2437,64 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-join-answer failed (exit $rc), see maestro-r1131c.log"; fi
           exit $rc
 
+      # R-1140 (found-member-gets-linked, task 3.3; D-69, F348): ios-r1140-link-late.yaml (the gym does not answer the link, and a
+      # later try links her by itself) and ios-r1140-terms-first.yaml (a second gym's link waits for the terms page). Two fresh
+      # online gyms. The second flow runs also when the first one is red, so one round shows the faults of both. The big
+      # iPhone at normal text. Needs no switch of its own. Trial only.
+      - name: R-1140 a later try links her, and the terms page comes first (Maestro)
+        id: r1140
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1140,')
+        continue-on-error: true
+        timeout-minutes: 40
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          # Sets CODE_MADE and SESS_MADE. $1 = the gym's name, $2 = the server's answer.
+          read_gym() {
+            local g="$2"
+            SESS_MADE=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+            [ -n "$SESS_MADE" ] && echo "::add-mask::$SESS_MADE"
+            CODE_MADE=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+            [ -n "$CODE_MADE" ] || { echo "::error::could not make the R-1140 test gym $1: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+            echo "R-1140 test gym $1 $CODE_MADE"
+          }
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          read_gym "QA Invite Gym" "$g"; code=$CODE_MADE; sess=$SESS_MADE
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Second Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          read_gym "QA Second Gym" "$g"; code2=$CODE_MADE; sess2=$SESS_MADE
+          set +e
+          xcrun simctl ui "$UDID" content_size large || true
+          # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
+          # in 10 s) while the small one, opened once and left 30 s first, passed. The big one gets the same warm-up.
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
+          wait_trust "$UDID"
+          bad=0
+          # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case (STEP).
+          for c in ios-r1140-link-late ios-r1140-terms-first ios-join-signin-order:back ios-join-signin-order:fail ios-join-signin-order:other ios-join-signin-order:noname; do
+            f=${c%%:*}; step=${c#*:}; n=${c/:/-}
+            maestro --device "$UDID" test -e STEP="$step" -e CODE="$code" -e TGYM="QA Invite Gym" -e CODE2="$code2" -e TGYM2="QA Second Gym" \
+              "$GITHUB_WORKSPACE/apps/mobile/qa/$f.yaml" \
+              --test-output-dir "$OUT/maestro-$n" --debug-output "$OUT/maestro-$n" > "$OUT/maestro-r1140-$n.log" 2>&1
+            rc=$?
+            export TREE_HIDE="$(printf '%s\n%s\n%s\n%s\n%s' "$code" "$code2" "$sess" "$sess2" "$key")"
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$n" $rc
+            tail -40 "$OUT/maestro-r1140-$n.log"
+            if [ $rc -ne 0 ]; then echo "::error::$n failed (exit $rc), see maestro-r1140-$n.log"; bad=1; fi
+          done
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r1140-* "$OUT"/maestro-ios-join-signin-order-* \( -name 'ios-r1140-*.png' -o -name 'ios-r1298-*.png' \) \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep -E "ios-r1140|ios-r1298" || true
+          exit $bad
+
       # R-1134 (verify-tap-answers, task 2.3; F580): pictures from the tap on "Join and verify with WhatsApp" until the member
       # is back from WhatsApp: ios-verify-tap-answers.yaml. A small iPhone at normal text (the page is longer than the screen
       # there). JUDGE=1: right after the tap the button must still be there and answer. Trial only.
@@ -2510,16 +2506,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
@@ -2583,16 +2570,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -3027,6 +3005,7 @@ jobs:
           O_R1132: ${{ steps.r1132.outcome }}
           O_R1131G: ${{ steps.r1131g.outcome }}
           O_R1131C: ${{ steps.r1131c.outcome }}
+          O_R1140: ${{ steps.r1140.outcome }}
           O_F580: ${{ steps.f580.outcome }}
           O_R1136: ${{ steps.r1136.outcome }}
           O_F420: ${{ steps.f420.outcome }}
@@ -3039,7 +3018,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-r1131c:$O_R1131C" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-r1131c:$O_R1131C" "ios-r1140:$O_R1140" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -3094,6 +3073,7 @@ jobs:
           F_R1132: ${{ steps.r1132.outcome }}
           F_R1131G: ${{ steps.r1131g.outcome }}
           F_R1131C: ${{ steps.r1131c.outcome }}
+          F_R1140: ${{ steps.r1140.outcome }}
           F_F580: ${{ steps.f580.outcome }}
           F_R1136: ${{ steps.r1136.outcome }}
           F_F420: ${{ steps.f420.outcome }}
@@ -3138,6 +3118,7 @@ jobs:
                    "r1132|ios-r1132|maestro-r1132.log|$F_R1132" \
                    "r1131g|ios-r1131-gym|maestro-r1131g.log|$F_R1131G" \
                    "r1131c|ios-r1131c|maestro-r1131c.log|$F_R1131C" \
+                   "r1140|ios-r1140|maestro-r1140-*.log|$F_R1140" \
                    "f580|ios-f580|maestro-f580.log|$F_F580" \
                    "r1136|ios-r1136-gym-change|maestro-r1136.log|$F_R1136" \
                    "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \

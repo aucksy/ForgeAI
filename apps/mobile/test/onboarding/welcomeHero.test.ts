@@ -28,7 +28,8 @@ describe('the welcome buttons keep their old behaviour', () => {
     expect(screen).toContain("onPress={() => goView('gym')}");
     // R-998: "Bring workouts" remembers where it was opened from (the first screen or the phone screen); Back returns there.
     expect(screen.match(/onPress=\{\(\) => \{ setBringBack\('main'\); goView\('bring'\); \}\}/g)).toHaveLength(2);
-    expect(screen.match(/<BackRow onPress=\{\(\) => goView\('main'\)\} \/>/g)).toHaveLength(1);
+    // J3 (R-1298): Back on "Join your gym" also brings back the gym that she left with "Not your gym?".
+    expect(screen).toContain('<BackRow onPress={leaveGymView} testID="welcome-gym-back" />');
     expect(screen).toContain('<BackRow onPress={() => goView(bringBack)} testID="welcome-bring-back" />');
     expect(screen).toContain('testID="welcome-bring-workouts-pair"');
     // F203 + R-917: the phone screen's Back also ends "back up only" (after Skip backup?), then the main view.

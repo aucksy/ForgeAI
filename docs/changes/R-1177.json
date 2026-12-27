@@ -115,8 +115,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "openspec/changes/watch-no-set-number/verify.md: 22 scenarios, 21 PASS. Still open: the 11 pictures of the website and the store are ready, and go live with the release (row 11). Checked by fresh helpers on the built app; the landing runs stand in that file"
+   "done": true,
+   "evidence": "openspec/changes/watch-no-set-number/verify.md: 22 scenarios, 21 PASS. Still open: the 11 pictures of the website and the store are ready, and go live with the release (row 11). Checked by fresh helpers on the built app; the landing runs stand in that file. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
   },
   "G7_delivered": {
    "done": false,

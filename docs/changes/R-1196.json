@@ -128,8 +128,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: the rows on real emails (the copy in Gmail, a refused email, a very big email, the way back) need the mail program live. It goes live in the night of 26 Dec 2026; the test emails follow. Nothing of it is in the member app. Cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green. A fresh reader matched each promise with a test: 35 PASS (the live privacy page was read on 26 Dec 2026, 04:02, in both languages), 7 PARTLY, 3 that wait for the live mail program, 0 FAIL. Paper: openspec/changes/contact-mail-in-hq/verify.md. No real email was sent yet"
+      "done": true,
+      "evidence": "OPEN: the rows on real emails (the copy in Gmail, a refused email, a very big email, the way back) need the mail program live. It goes live in the night of 26 Dec 2026; the test emails follow. Nothing of it is in the member app. Cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green. A fresh reader matched each promise with a test: 35 PASS (the live privacy page was read on 26 Dec 2026, 04:02, in both languages), 7 PARTLY, 3 that wait for the live mail program, 0 FAIL. Paper: openspec/changes/contact-mail-in-hq/verify.md. No real email was sent yet. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G7_delivered": {
       "done": false,

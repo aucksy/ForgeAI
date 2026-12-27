@@ -23,6 +23,8 @@ import {
   replySeenWords,
   replyWords,
   underpaidWords,
+  overpaidWords,
+  firstBranchDeleteWords,
   daysLeft,
   extendPaidUntil,
   outcomeWords,
@@ -311,6 +313,11 @@ test('gym groups (0031, #41): each business with its branches, members per branc
   const by = L.branchOf(groups);
   assert.deepEqual(by.get('g2'), { groupId: 'grp-1', groupName: 'Iron Temple', branchNo: 2, branches: 2, receiptPrefix: 'B2' });
   assert.equal(by.get('nope'), undefined);
+  // R-1313: only before the FIRST of several branches is deleted.
+  assert.equal(firstBranchDeleteWords(groups, 'g1'), 'This is the first branch. After it is gone, the next branch pays the full price. Tell the owner first.');
+  assert.equal(firstBranchDeleteWords(groups, 'g2'), '');
+  assert.equal(firstBranchDeleteWords(groups, 'nope'), '');
+  assert.equal(firstBranchDeleteWords(null, 'g1'), '');
   const cards = L.groupCards(groups, [{ gymId: 'g1', plan: 'pro' }]);
   assert.equal(cards.length, 1, 'a group of one is just a gym');
   assert.equal(cards[0].membersRegister, 180);
@@ -502,6 +509,14 @@ test('payments in words: the facts, what Confirm will do, and the outcome', () =
   assert.equal(underpaidWords({ ...p, plan: 'starter', billing: 'yearly', pricePaise: 999000, amountPaise: 500000 }), 'Underpaid: ₹4,990 less than the price of Starter, yearly (₹9,990).');
   assert.equal(underpaidWords(p), '');
   assert.equal(underpaidWords({ ...p, amountPaise: 150000 }), '');
+  // R-1313: an extra branch pays half; more than the price is said, because it is given back.
+  const half = { ...p, pricePaise: 74900, amountPaise: 74900, halfPrice: true };
+  assert.equal(paymentWords(half), 'Pro, monthly, half price (extra branch) · ₹749 by UPI · reference 123456789012 · sent 6 Nov 2026');
+  assert.equal(underpaidWords(half) + overpaidWords(half), '');
+  assert.equal(underpaidWords({ ...half, amountPaise: 50000 }), 'Underpaid: ₹249 less than the price of Pro, monthly (₹749).');
+  assert.equal(overpaidWords({ ...half, amountPaise: 149900 }), 'Overpaid: ₹750 more than the price of Pro, monthly (₹749). Give it back.');
+  assert.equal(overpaidWords(p), '');
+  assert.equal(overpaidWords({ ...p, pricePaise: null }), '');
   assert.equal(outcomeWords({ status: 'rejected', decidedAt: '2026-11-07T06:00:00Z', rejectReason: 'No money arrived' }), 'Not confirmed 7 Nov 2026. Reason: No money arrived');
   assert.equal(outcomeWords({ status: 'confirmed', decidedAt: '2026-11-07T06:00:00Z', paidUntil: '2026-12-06T18:29:59Z' }), 'Confirmed 7 Nov 2026: paid until 6 Dec 2026.');
   assert.deepEqual(needsLines({ paymentsWaiting: 2 }).map((l) => [l.key, l.words, l.href]), [['payments', '2 payments to confirm', '#payments']]);

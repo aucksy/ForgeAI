@@ -25,7 +25,7 @@ A gym link, a typed code, a scan or a found number SHALL open "Join {gym}". The 
 
 #### Scenario: still works: other ways on the join form
 - **WHEN** a new member taps "Not your gym? Other ways to start"
-- **THEN** the other ways show, as now
+- **THEN** "Join your gym" opens: scan, type a code, or go on without a gym (changed by join-no-dead-ends, 26 Dec 2026)
 
 #### Scenario: still works: a waiting request
 - **WHEN** a request to the desk waits
@@ -198,7 +198,7 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 
 #### Scenario: still works: other refusals keep their words
 - **WHEN** the number itself was tried too often
-- **THEN** "This number was tried too many times today. Try again tomorrow." shows
+- **THEN** "This number was tried too many times. Wait at least an hour, then try again. Your gym’s front desk can also help you." shows (changed by join-no-dead-ends, 26 Dec 2026)
 
 #### Scenario: still works: the owner's limit is unchanged
 - **WHEN** an owner resets a PIN or signs up a gym

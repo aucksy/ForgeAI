@@ -4,10 +4,49 @@
  * a server without 0100), which gyms show (never the gym they are in; their own gym as staff = noted, no card), the
  * "Not now" rules (14 days, then for good), the words (lapsed date, switch line, long and Hindi names, no banned word),
  * the QA stand-in link, and the wiring (the Workout tab notice, the Gym tab, the claim after a join).
+ * R-1140: a link after "Join" that gets no answer is owed and tried again; only after a tap on the card.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const phone = vi.hoisted(() => ({
+  claim: { ok: true } as { ok: boolean; problem?: string },
+  calls: [] as string[],
+  membership: null as unknown,
+  account: { userId: 'u1' } as { userId: string } | null,
+  kept: [] as unknown[][],
+  during: null as null | (() => void),
+  proofs: [] as string[],
+  cards: [] as string[],
+}));
+vi.mock('@/shop/gymApi', () => ({
+  apiPhoneAccountClaim: async (key: string) => {
+    phone.calls.push(key);
+    phone.during?.();
+    return phone.claim;
+  },
+  apiMembership: async () => phone.membership,
+  apiClaimPhone: async (_key: string, proof: string) => {
+    phone.proofs.push(proof);
+    return { ok: true };
+  },
+}));
+vi.mock('@/shop/verifiedNote', () => ({
+  showVerifiedNote: (gym: string) => {
+    phone.cards.push(gym);
+    return true;
+  },
+}));
+vi.mock('@/lib/outbox', () => ({ keepOutbox: async (...a: unknown[]) => void phone.kept.push(a) }));
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => phone.account }));
+vi.mock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: null }) } }));
+vi.mock('@/db', () => ({}));
+vi.mock('@/db/repos/userRepo', () => ({}));
+vi.mock('@/db/writeQueue', () => ({}));
+vi.mock('@/plan/memberPlanStore', () => ({ noteStaff: () => undefined, noteFoundGym: () => undefined }));
+vi.mock('@react-native-community/netinfo', () => ({ default: {} }));
+vi.mock('expo-constants', () => ({ default: {} }));
 
 import { NOTICE_ORDER, pickNotice } from '@/lib/workoutNotices';
 import { usesBannedWord } from '@/lib/words';
@@ -41,6 +80,9 @@ import {
   type AddedState,
   type CheckResult,
 } from '@/shop/gymAddedYou';
+import { claimIfJoined, rememberFound } from '@/shop/findGymApi';
+import { claimAddedIfJoined, noteJoinTap } from '@/shop/gymAddedYouApi';
+import type { GymLink } from '@/shop/types';
 
 const NOW = Date.UTC(2026, 10, 26, 6, 30);
 const HOUR = 60 * 60 * 1000;
@@ -370,9 +412,107 @@ describe('the wiring', () => {
     const api = read('shop/gymAddedYouApi.ts');
     expect(api).toMatch(/InteractionManager\.runAfterInteractions/);
     expect(api).toMatch(/apiPhoneAccountGyms\(firstName, CHECK_TIMEOUT_MS\)/);
-    expect(api).toMatch(/apiPhoneAccountClaim\(link\.memberKey\)/);
+    expect(api).toMatch(/tryLink\(link\.memberKey, \(\) => apiPhoneAccountClaim\(link\.memberKey\), false\)/); // old words on purpose
     // No number leaves the phone: the server works it out from the signed-in phone account (0100).
     expect(api).not.toMatch(/getMemberPhone/);
     expect(read('app/_layout.tsx')).toMatch(/startGymAddedYou\(\)/);
+  });
+});
+
+describe('R-1140: the link after "Join" on the card', () => {
+  const link = { gymId: 'g-iron', gymName: 'Iron Gym', memberId: 'm1', memberKey: 'k1', joinCode: 'IRON01', name: 'Asha' } as GymLink;
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 10));
+  const join = async (problem: string | null): Promise<void> => {
+    phone.claim = problem ? { ok: false, problem } : { ok: true };
+    noteJoinTap(match());
+    await claimAddedIfJoined(link);
+    await settle();
+  };
+  beforeEach(() => {
+    phone.calls.length = 0;
+    phone.kept.length = 0;
+    phone.proofs.length = 0;
+    phone.cards.length = 0;
+    phone.during = null;
+    phone.account = { userId: 'u1' };
+    phone.membership = { ok: true, data: { ok: false, problem: 'NO_PHONE' } };
+  });
+
+  it('no answer: one item is kept, with the ids only', async () => {
+    await join('OFFLINE');
+    expect(phone.calls).toEqual(['k1']);
+    expect(phone.kept).toEqual([['gym-link', 'account:m1', { route: 'account', memberId: 'm1', gymId: 'g-iron', person: 'u1' }]]);
+  });
+
+  it('she signs out, or another account signs in, while the call runs: nothing is kept', async () => {
+    for (const now of [null, { userId: 'u2' }]) {
+      phone.account = { userId: 'u1' };
+      phone.during = () => void (phone.account = now);
+      await join('OFFLINE');
+    }
+    expect(phone.calls).toHaveLength(2);
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('a good answer: one call, nothing is kept', async () => {
+    await join(null);
+    expect(phone.calls).toEqual(['k1']);
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('a good connection: she is linked with one try and no "verified" card; the same join from "Find my gym" shows one', async () => {
+    await join(null);
+    // Both readers of a new gym link run after each join.
+    await claimIfJoined(link);
+    await settle();
+    expect(phone.calls).toEqual(['k1']);
+    expect(phone.proofs).toEqual([]);
+    expect(phone.kept).toEqual([]);
+    expect(phone.cards).toEqual([]);
+    rememberFound('proof-1', { gymId: 'g-iron', gymName: 'Iron Gym', joinCode: 'IRON01', endsOn: null, pass: false }, '9876500101');
+    await claimAddedIfJoined(link);
+    await claimIfJoined(link);
+    await settle();
+    expect(phone.calls).toEqual(['k1']);
+    expect(phone.proofs).toEqual(['proof-1']);
+    expect(phone.cards).toEqual(['Iron Gym']);
+  });
+
+  it('no answer, and the membership is there: linked, nothing is kept', async () => {
+    phone.membership = { ok: true, data: { ok: true } };
+    await join('OFFLINE');
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('a clear refusal keeps nothing', async () => {
+    for (const problem of ['NOT_ON_ROSTER', 'NAME_MISMATCH', 'BAD_KEY', 'MISSING', 'NO_PHONE_ACCOUNT', 'NEW_WORD']) await join(problem);
+    expect(phone.calls).toHaveLength(6);
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('no account on the phone any more: nothing is kept', async () => {
+    phone.account = null;
+    await join('OFFLINE');
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('a join with no tap on the card: no call, nothing is kept', async () => {
+    phone.claim = { ok: false, problem: 'OFFLINE' };
+    await claimAddedIfJoined(link);
+    await settle();
+    expect(phone.calls).toEqual([]);
+    expect(phone.kept).toEqual([]);
+  });
+
+  it('this link is asked for from no other place', () => {
+    const where = (word: string): string[] =>
+      (readdirSync(SRC, { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile: () => boolean }[])
+        .filter((f) => f.isFile() && /\.tsx?$/.test(f.name))
+        .map((f) => resolve(f.parentPath, f.name))
+        .filter((f) => readFileSync(f, 'utf8').includes(word))
+        .map((f) => relative(SRC, f).split(sep).join('/'))
+        .sort();
+    expect(where('apiPhoneAccountClaim(')).toEqual(['shop/gymAddedYouApi.ts', 'shop/gymApi.ts', 'shop/gymLinkOwed.ts']);
+    expect(where('oweWithAccount(')).toEqual(['shop/gymAddedYouApi.ts', 'shop/gymLinkOwed.ts']);
   });
 });

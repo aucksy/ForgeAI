@@ -65,17 +65,24 @@
       "evidence": "run 51896615211: 4 of the 5 new page tests red on the old page, all 5 green on the new page; the same-proof server tests hold what the old test of the server said the other way round"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "e5ac31b43; whole runs 51901518916 and 51901782148 green (26 Dec 2026)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "a fresh reader of plan and code, 26 Dec 2026: 3 finds to repair first, all repaired in e8a870fd2; pictures read at 360 x 800, light and dark, English and Hindi: r1325-*, r1237-member-iphone-* (run 51901518916)",
+      "feel_findings": [
+        {
+          "what": "\"Female\" broke into two lines on a 360 wide phone",
+          "screen": "Gym join page (web)",
+          "status": "fixed",
+          "fix": "31ce0fd6b"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a second fresh reader proved each scenario against code, test and picture, 26 Dec 2026; every way to join and to verify that worked before is green in run 51901518916 (list of 17 ways). The live look is G7"
     },
     "G7_delivered": {
       "done": false,

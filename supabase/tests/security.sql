@@ -134,6 +134,9 @@ declare
     'owner_pay_mettleup','owner_report_mettleup_payment',
     -- 0063: online buying (each checks the key first: the gym OWNER only; read only, the owner's own gym and receipts).
     'owner_billing','owner_receipt',
+    -- 0208 F221: check-in by location (the spot: the gym OWNER only, a desk key gets OWNER_ONLY; the member two: the member
+    -- key, only that member's own gym and own visit).
+    'owner_checkin_spot','owner_save_checkin_spot','owner_set_checkin_spot_on','member_checkin_spots','member_check_in_near',
     -- 0061: sign-in codes by WhatsApp (the account check needs the Worker's HMAC signature; the PIN reset a one-use signed proof).
     'phone_code_has_account','staff_reset_pin_with_proof',
     -- 0121 (R-653): "Which gym?" for a number on two businesses (the same one-use signed proof / the PIN as above;
@@ -186,7 +189,7 @@ declare
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
-  auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
+  auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
     -- 0100: "A gym added you" (a signed-in PHONE account only; each checks the number is the caller's own account's).
     'phone_account_claim','phone_account_gyms',

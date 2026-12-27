@@ -9,7 +9,7 @@
  *  - No number is sent: the phone sign-in does not keep the number on the phone (its promise). The server works the
  *    number out from the signed-in phone account itself (0100); the phone only sends the first name.
  *  - After a join that came from the card, a member's number links the gym's list member (phone_account_claim),
- *    once; a failure is logged and never blocks the join.
+ *    once; a failure is logged and never blocks the join. With no clear answer it is owed and tried again (R-1140).
  *
  * QA builds with the 'gymAddedYou' stand-in: mettleup://qa-gymadded?found=... answers every check of this run
  * without the server (the card says so). Shared code: Android and iPhone alike.
@@ -47,6 +47,7 @@ import {
   type QaAdded,
 } from './gymAddedYou';
 import { apiPhoneAccountClaim, apiPhoneAccountGyms } from './gymApi';
+import { oweWithAccount, tryLink } from './gymLinkOwed';
 import { useGymShop } from './gymStore';
 import type { GymLink } from './types';
 
@@ -246,9 +247,21 @@ export async function claimAddedIfJoined(link: GymLink | null): Promise<void> {
     return;
   }
   try {
-    const a = await apiPhoneAccountClaim(link.memberKey);
-    if (a.ok) console.log(TAG, 'number linked after the join');
-    else console.warn(TAG, 'number link after the join refused', a.problem);
+    const before = await getStoredAccount()
+      .then((a) => a?.userId)
+      .catch((e: unknown) => {
+        console.warn(TAG, 'could not read the sign-in', e);
+        return undefined;
+      });
+    const step = await tryLink(link.memberKey, () => apiPhoneAccountClaim(link.memberKey), false);
+    if (step === 'linked') {
+      console.log(TAG, 'number linked after the join');
+      return;
+    }
+    console.warn(TAG, 'number link after the join refused', step);
+    if (step !== 'again') return;
+    // The link is for the account that joined: signed out, or another account now, and nothing is kept.
+    if (before && (await getStoredAccount())?.userId === before) oweWithAccount(link, before);
   } catch (e) {
     console.warn(TAG, 'number link after the join failed', e);
   }
