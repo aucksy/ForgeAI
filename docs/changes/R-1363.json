@@ -72,7 +72,7 @@
           "screen": "Sign in: a phone that still holds a payment",
           "what": "five sentences, partly for another reader",
           "status": "fixed",
-          "fix": "one sentence that says what to do"
+          "fix": "one short sentence that names the next step"
         },
         {
           "screen": "Remove a person: the box",
