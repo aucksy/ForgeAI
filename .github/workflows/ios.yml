@@ -2644,16 +2644,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          wait_trust() {
-            for i in $(seq 1 48); do
-              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
-                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
-              echo "trustd on $1: $n signature checks in the last 20 s"
-              [ "${n:-0}" -eq 0 ] && return 0
-              sleep 10
-            done
-            echo "::warning::trustd on $1 still busy after 8 minutes"
-          }
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
