@@ -125,6 +125,7 @@ How it goes:
 
 - **An offer that counts only the desk** (`deskOnlyLine` is not null): every kind has the words "At the gym? For your workout offer, check in at the desk." and no "Scan QR", because a scan takes that day away from the offer. "Allow location" and "Open settings" stay.
 
+- **Why to check in by hand (his words of 27 Dec 2026, 09:16):** the kinds 'refused' and 'location-off' say what the member loses, and only what is true for this gym. One pure function `handReason(board, offer, consent, today, memberId)` in nearCheckIn.ts gives the first that is true: 'challenge' = the kept leaderboard answer of this gym holds a challenge that has not ended with `measure` 'checkins' (shop/leaderboard.ts:67-71; such challenges are not live yet, so nobody reads it before they are); 'offer' = the member's own workout offer runs and counts QR check-ins (`me`, `mayShareDates`, `countAppCheckins` true, not after `windowEndsOn`); else 'plain'. A kept answer older than 48 hours counts as none. The desk-only rule below still wins.
 - The answer stands in the store as `offer: {startedAt, kind} | null`, in the memory only. A new workout, a new gym, `forgetNearCheckIn` and `nearGymScanned` set it to null.
 - When the server says SPOT_OFF, OTHER_GYM or NOT_SURE to a visit, the phone's copy of the spot is wrong: `spots` becomes empty and `spotsAt` null at once, then the spot is read, and `offer` becomes 'not-asked' directly, with no `scanOffer`, when `saidDay` is not this day. So "Check in" comes back in the Gym tab without a wait of 12 hours.
 - The new part shop/NearScanOffer.tsx draws it in app/session/finish.tsx directly under the orange card, as a card of its own in the style of the page: the words, then "Scan QR" (opens /scan) and, for 'refused', "Allow location"; for 'rough', "Open settings". It shows when `offer.startedAt` is the start time of this workout; opening an old workout never shows it. The first time it shows it calls `noteNearSaid()`. An offer that is known when the page is drawn is in the first frame. A later one opens its height in 220 ms (none with reduced motion), and its buttons work 500 ms after it shows.
@@ -203,10 +204,13 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 
 **QR offer on the summary page**
 - 'not-asked': "At the gym? Scan the QR to check in."
-- 'refused': "At the gym? Scan the QR to check in. Or allow location, and your visit is saved with your workout."
+- 'refused', plain: "At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout."
+- 'refused', challenge: "MettleUp cannot see your location. To take part in your gym's challenge, check in by hand: scan the QR at your gym."
+- 'refused', offer: "MettleUp cannot see your location. For your gym's workout offer, check in by hand: scan the QR at your gym."
+- 'location-off', challenge or offer: the same two, with "Location is off on this phone." as the first sentence
 - 'far': "At the gym? Scan the QR to check in."
 - every kind, for a member of an offer that counts only the desk: "At the gym? For your workout offer, check in at the desk."
-- 'location-off': "Location is off on this phone. At the gym? Scan the QR to check in."
+- 'location-off', plain: "Location is off on this phone. At the gym? Scan the QR, so your visit counts."
 - 'rough': "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in."
 - 'not-found': "We could not find your location. At the gym? Scan the QR to check in."
 - 'allowed' (after "Allow location"): "Location is on. Your next workout at {gym} counts when you save it. At the gym now? Scan the QR to check in."

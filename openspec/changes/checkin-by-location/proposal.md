@@ -97,6 +97,7 @@ His words: "So for a visit to count, they have to be able to save a workout ... 
 | "my preference is that somehow we have to convince them to do the location thing" | 17 Dec 2026, #105 | Requirement "The app asks once, with the reasons" |
 | "we do not give them any kind of option in the gym tab to check in. We completely remove that." | 27 Dec 2026 08:52, answer 34 | Requirement "No check-in option in the Gym tab" |
 | "The very first time when they start workout, we give them a pop-up to enable location ... some reason that benefits them ... a small explainer pop-up, and then Android's default allow location thingy" | 27 Dec 2026 08:52, answer 34 | Requirement "The app asks once, with the reasons" |
+| "if the user denies the location, we have to tell them that to take part in challenges by the gym, they will have to manually check in." | 27 Dec 2026 09:16, answer 34 | Scenario "the member said no, and the gym has a challenge that counts visits" |
 | "ensure that this pop-up is not clashing with any other pop-up. So it's gonna be seamless and minimalistic." | 27 Dec 2026 08:52, answer 34 | Scenario "another pop-up is open" |
 | "QR can be a backup in that case if you're not able to, detect the location" | 17 Dec 2026, #105 | Requirement "The QR poster is the backup" |
 | Reasons to give: fair challenges, their visits counted, nobody else uses their membership | 17 Dec 2026, #105 | Only "their visits counted" is on the sheet. The two others are not true for a phone that can be fooled |

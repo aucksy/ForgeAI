@@ -160,7 +160,11 @@ After a saved workout the summary page SHALL offer the QR scan when the app was 
 
 #### Scenario: the member said no
 - **WHEN** the member saves a workout and the phone does not let the app see the location
-- **THEN** the summary page says "At the gym? Scan the QR to check in. Or allow location, and your visit is saved with your workout." with "Scan QR" and "Allow location"; not at a second workout of that day
+- **THEN** the summary page says "At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout." with "Scan QR" and "Allow location"; not at a second workout of that day
+
+#### Scenario: the member said no, and the gym has a challenge that counts visits
+- **WHEN** the phone does not let the app see the location, or location is off, and the member's gym has a running or coming challenge that counts visits
+- **THEN** the summary page says that MettleUp cannot see the location (or that location is off), and "To take part in your gym's challenge, check in by hand: scan the QR at your gym."; for a running workout offer that counts QR check-ins it says "For your gym's workout offer, check in by hand: scan the QR at your gym."; a gym with neither never reads about a challenge or an offer
 
 #### Scenario: allow location from the summary page
 - **WHEN** the member taps "Allow location"
