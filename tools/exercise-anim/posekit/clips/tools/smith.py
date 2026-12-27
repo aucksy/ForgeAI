@@ -63,7 +63,7 @@ def q_at(w):
     a,z=(of(n,"root") for n in NM); x,y=(q_(n,PO[n]["lever"]) for n in NM); lv=lever(w); x.update(loc=mix(a["loc"],z["loc"],w),rot=mix(a["rot"],z["rot"],w),bones={k:mix(x["bones"].get(k,[0,0,0]),y["bones"].get(k,[0,0,0]),w) for k in {**x["bones"],**y["bones"]}},bar=list(lv["at"]),pole=lv["pole"],axis=mix(x["axis"],y["axis"],w)); return x
 def machine():
     P=[p for i,p in enumerate(S.get("machine",{}).get("parts",[])) if i not in C.get("drop",()) and p.get("name") not in C.get("drop",())]; bx=lambda n,s,a,m="frame",**k:dict(name=n,shape="box",size=[round(x,4) for x in s],at=r4(a),mat=m,mirror=True,**k); f=1 if C["post"]>0 else -1
-    P+=[bx("smith post",[.06,.06,TOP],[RX,PY,TOP/2]),bx("smith floor bar",[.07,1.10,.05],[RX,Y,.025]),bx("smith top arm",[.05,abs(PY-Y)+.10,.05],[RX,(PY+Y)/2,TOP-.025]),bx("smith low arm",[.05,abs(PY-Y)+.06,.05],[RX,(PY+Y)/2,.13]),
+    P+=[bx("smith post",[.06,.06,TOP],[RX,PY,TOP/2]),bx("smith floor bar",[.07,C.get("floor",[1.10,0])[0],.05],[RX,Y+C.get("floor",[1.10,0])[1],.025]),bx("smith top arm",[.05,abs(PY-Y)+.10,.05],[RX,(PY+Y)/2,TOP-.025]),bx("smith low arm",[.05,abs(PY-Y)+.06,.05],[RX,(PY+Y)/2,.13]),
         dict(name="smith rail",shape="rod",size=[.0135],a=r4([RX,Y,.13]),b=r4([RX,Y,TOP-.04]),mat="chrome",check=False,mirror=True),
         dict(name="smith slider",shape="box",size=[.055,.06,.13],at={"prop":"bar","loc":[RX,0,0]},mat="iron",mirror=True,role="slider"),
         dict(name="smith top beam",shape="box",size=[2*RX+.06,.06,.06],at=r4([0,PY,TOP+.03]),mat="frame")]

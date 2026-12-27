@@ -25,7 +25,7 @@ sys.path.insert(0,WT+"pipeline/forgeanim"); sys.path.insert(0,HERE+"tools")
 import inspect,pk,arc,bar_gaps as BG,muscle_map as MM; from pk import *
 src=inspect.getsource(pk.pose); assert "range(40)" in src and "return b.skin(),I" in src; ns=dict(pk.__dict__); exec(src.replace("range(40)","range(14)"),ns); pose14=ns["pose"]   # animate.py stops after 14 passes
 n0=dict(pk.__dict__); exec(src.replace("return b.skin(),I","return None,I"),n0); bones_only=n0["pose"]   # solving needs no skin
-FULL=False; j=lambda n:b.R[b.i[n]][:3,3]; HW=b.W[:,b.i["head"]].copy(); HZ=j("upperleg01.L")[2]-float(env["FA_HEM"])
+FULL=False; ONE=False; j=lambda n:b.R[b.i[n]][:3,3]; HW=b.W[:,b.i["head"]].copy(); HZ=j("upperleg01.L")[2]-float(env["FA_HEM"])
 def take(f,*names):
     t=open(HERE+"tools/"+f,encoding="utf8").read()
     for n in names: exec(re.search(rf"^def {n}\(.*?(?=^\S)",t,re.M|re.S)[0],globals())

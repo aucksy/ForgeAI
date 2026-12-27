@@ -401,7 +401,7 @@ class Clip:
     def flow(self, pose):
         """Every joint goes through its own knots, see arc.flow (27 Dec 2026)."""
         q = arc.flow(self.spec["flow"], pose["flow"]["u"]); o = {**pose, "root": {"loc": q["root"][:3], "rot": q["root"][3:]}, "bones": {**pose.get("bones", {}), **{k[5:]: v for k, v in q.items() if k.startswith("bone:")}}}
-        rot = Euler([math.radians(v) for v in q["root"][3:]], "XYZ").to_matrix(); lv = {}
+        rot = Euler([math.radians(v) for v in q["root"][3:]], "XYZ").to_matrix(); lv = {}; self.track_now = {k[3:]: Vector(v) for k, v in q.items() if k.startswith("pt.")}   # moving points of a machine or a weight, worked out with the body: machine point {"track": name}
         for s in R.SIDES:
             if "foot." + s in q:
                 f = q["foot." + s]; o["feet"] = {**o.get("feet", {}), s: {"at": f[:3], "rot": f[3:6]}}; o["toes"] = {**o.get("toes", {}), s: f[6]}
@@ -1387,7 +1387,7 @@ class Clip:
 
     @staticmethod
     def _is_dyn(P):
-        return isinstance(P, dict) and (any(k in P for k in ("fist", "bone", "tail", "prop", "along", "counter")) or ("a" in P and Clip._is_dyn(P["a"])))
+        return isinstance(P, dict) and (any(k in P for k in ("fist", "bone", "tail", "prop", "along", "counter", "track")) or ("a" in P and Clip._is_dyn(P["a"])))
 
     def _Pd(self, P):
         """Moving point -> world Vector now."""
@@ -1401,6 +1401,8 @@ class Clip:
                 p = self.spec["props"][P["counter"]]; p = self.lever_now if p["type"] == "rope" else self.stirrup_now[P["counter"]] if p["type"] == "stirrup" else p
                 return Vector(P["rest"]) + Vector((0, 0, arc.pulled(self.props[P["counter"]].matrix_world.translation, p, P["wheel"]) - P["length"])) + off
             return Vector(P["rest"]) + Vector((0, 0, P["from"] - self.props[P["counter"]].matrix_world.translation.z)) + off
+        if "track" in P:
+            return self.track_now[P["track"]] + off
         if "fist" in P:
             return self._fist[P["fist"]] + off
         if "bone" in P:

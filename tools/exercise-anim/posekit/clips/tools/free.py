@@ -10,6 +10,8 @@ import sys,os,json,copy,time,re,math,inspect
 T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
 sys.path.insert(0,WT+"pipeline/forgeanim"); sys.path.insert(0,WT+"pipeline"); sys.path.insert(0,HERE+"tools")
 from free_clips import CH
+try: from free_limits import LIMITS as LIM
+except ImportError: LIM={}
 def deep(a,v): return {**a,**{k:(deep(a[k],x) if isinstance(x,dict) and isinstance(a.get(k),dict) else x) for k,x in v.items()}}
 def merged(k): c=copy.deepcopy(CH[k]); return deep(merged(c.pop("base")),c) if "base" in c else c
 C=merged(KEY) if KEY in CH else {}
@@ -35,11 +37,11 @@ def cr(p,f):
     if isinstance(b_,(list,tuple)): return [cr(x,f) for x in zip(*p)]
     if isinstance(b_,str) or b_ is None: return b_ if f<.5 else c
     return .5*(2*b_+(c-a)*f+(2*a-5*b_+4*c-d)*f*f+(3*b_-a-3*c+d)*f**3)
-DONE_={}
+DONE_={}; RAW_={}   # RAW_ = legs still in angles (before "plant")
 def pose_of(n):
     """a pose with its base filled in; its "vars" are worked out here, unless the clip says each=True (then on every knot)"""
     if n in DONE_: return copy.deepcopy(DONE_[n])
-    p=copy.deepcopy(C["poses"][n]); own="vars" in p or "goal" in p; b_=C["poses"].get(p.get("base"),{}); V=p.get("vars",b_.get("vars")); G_=p.get("goal",b_.get("goal")); p=deep(pose_of(p.pop("base")),p) if "base" in p else p
+    p=copy.deepcopy(C["poses"][n]); own="vars" in p or "goal" in p; b_=C["poses"].get(p.get("base"),{}); V=p.get("vars",b_.get("vars")); G_=p.get("goal",b_.get("goal")); bs=p.pop("base",None); p=deep((pose_of(bs),copy.deepcopy(RAW_[bs]))[1 if own else 0],p) if bs else p
     if own and V: p["vars"],p["goal"]=V,G_
     elif not C.get("each") or not V: p.pop("vars",None); p.pop("goal",None)
     if "vars" in p and not C.get("each"): SOLVED.clear(); p=solved(p); print("solved",n,{k:(round(p["root"][int(k[5:])],4) if k.startswith("root.") else round(p[k.split(".")[0]][k.split(".")[1]],2) if "." in k else round(p[k],2)) for k in V})
@@ -52,9 +54,11 @@ def pose_of(n):
             FK.trunk(q,s=="R"); T,_=FK.frame_(); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3])); v=np.array(h,float)-S_; r=float(np.linalg.norm(v)); v=T.T@v/r
             p.setdefault("arm"+s,dict(up=math.degrees(math.acos(np.clip(-v[2],-1,1))),fwd=math.degrees(math.atan2(v[1],v[0])),bend=math.degrees(math.acos(np.clip((r*r-L1*L1-L2*L2)/(2*L1*L2),-1,1)))))
         [p.pop(k,None) for k in("hand","handL","handR","arm")]; print("arms",n,p.get("armL"))
+    RAW_[n]=copy.deepcopy(p)
     if C.get("plant") and not any(k in p for k in("foot","footL")):   # legs in angles in the poses, but the feet hold their places in between
         q=build({k:v for k,v in p.items()},True)
         for s in "LR": p["foot"+s]=[float(x) for x in q["foot."+s]]; p["knee"+s]=[float(x) for x in q["knee."+s]]
+        if isinstance(C["plant"],str) and n!=C["plant"]: p.update({k:v for k,v in pose_of(C["plant"]).items() if k in("footL","footR")})   # plant = a pose's name: every pose stands on that pose's feet
         [p.pop(k,None) for k in("leg","legL","legR")]
     DONE_[n]=p; return copy.deepcopy(p)
 def refl(a,b_):   # the knot before the first / after the last: turned over, so the way starts straight
@@ -75,9 +79,13 @@ def points(q):
         if s=="L": o.update(shs=(b.head("upperarm01.L")+b.head("upperarm01.R"))/2,neck=b.head("neck01"),head=b.head("head"),low=b.head("spine05"))
         f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L")); o["foot."+s]=np.array(f[3:6],float)
     return o
+AT={}
+def at_(n):
+    if n not in AT: AT[n]=points(build(pose_of(n),True))
+    return AT[n]
 def solved(p):
     """the free numbers of "vars" so that every goal is met (small Newton steps)"""
-    V=p["vars"]; G_=p["goal"]; ks=list(V); x=np.array([SOLVED.get(k,V[k]) for k in ks],float)
+    V=p["vars"]; G_=[[n,c,(float(at_(v[1:])[n][int(c)]) if isinstance(v,str) else v)] for n,c,v in p["goal"]]; ks=list(V); x=np.array([SOLVED.get(k,V[k]) for k in ks],float)
     def put(x):
         r={k:v for k,v in p.items() if k not in("vars","goal")}; r["root"]=list(p.get("root",[0,0,1.]))
         for k,v in zip(ks,x):
@@ -117,28 +125,47 @@ def build(p,quick=False):
             if not("foot" in p or "foot"+s in p): q["foot."+s][:3]=(np.array(q["foot."+s][:3])+d).tolist()
     for s in "LR":
         if pl=="hang": break
-        h=p.get("hand"+s,p.get("hand")); g=p.get("arm"+s,p.get("arm"))
-        if h is None and g is None: continue
-        at=list(h) if h is not None else FK.arm(q,s,g.get("up",0),g.get("fwd",0),g.get("bend",10)); q["hand."+s]=[*at,*p.get("handle"+s,p.get("handle",[-1,0,0])),*p.get("pole"+s,p.get("pole",[.5,-.6,-.6]))]
+        h,ho,u_,g=(p.get(k+s,p.get(k)) for k in("hand","hold","upper","arm"))
+        if h is None and g is None and ho is None and u_ is None: continue
+        FK.trunk(q,s=="R"); T,o_=FK.frame_(); po=p.get("pole"+s,p.get("pole",[.5,-.6,-.6])); ax=p.get("handle"+s,p.get("handle",[-1,0,0])); at_t=p.get("handle_t"+s,p.get("handle_t")); ax=(T@np.array(at_t,float)).tolist() if at_t is not None else ax
+        if h is not None: at=list(h)
+        elif ho is not None: at=(o_+T@np.array(ho,float)).tolist()
+        elif u_ is not None:   # directions of the upper arm and the forearm in the room (left-hand values): the elbow holds still when "upper" does
+            f_=p.get("fore"+s,p.get("fore")); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))-.0045; a_=un(np.array(u_,float)); at=S_+L1*a_+L2*un(np.array(f_,float)); w=un(at-S_); k_=a_-w*(a_@w); po=(T.T@k_).tolist() if np.linalg.norm(k_)>.02 else po; at=at.tolist()
+        else: at=FK.arm(q,s,g.get("up",0),g.get("fwd",0),g.get("bend",10))
+        q["hand."+s]=[*at,*ax,*po]
     if quick: return q
     if pl=="lie":
-        P=FK.state(q)[0]; m=np.any([M_[k] for k in p["on"]],0); dz=p.get("height",0)-float(P[m][:,2].min()); q["root"][2]+=dz
-        for s in "LR":
-            if not("foot" in p or "foot"+s in p): q["foot."+s][2]+=dz
-            if "hand."+s in q and p.get("hand"+s,p.get("hand")) is None: q["hand."+s][2]+=dz
+        for _ in range(3 if "foot" in p or "footL" in p else 1):   # feet that stand: the seat's skin changes with the thigh, so look again
+            P=FK.state(q)[0]; m=np.any([M_[k] for k in p["on"]],0); dz=p.get("height",0)-float(P[m][:,2].min()); q["root"][2]+=dz
+            for s in "LR":
+                if not("foot" in p or "foot"+s in p): q["foot."+s][2]+=dz
+                if "hand."+s in q and p.get("hand"+s,p.get("hand")) is None: q["hand."+s][2]+=dz
     if GN is not None:
         for s in "LR":
             if "hand."+s in q:
                 pm=p.get("palm"+s,p.get("palm")); am=p.get("aim"+s,p.get("aim"))
                 if pm is not None: q["aim."+s]=flat_aim(q["hand."+s][3:6],pm)
                 elif am is not None: q["aim."+s]=list(am)
+    for it in range(3):   # a hand that holds nothing goes where the arm's angles bring it; a hanging body goes where its hands hold the bar
+        d=[]
+        for s in "LR":
+            if "hand."+s not in q: continue
+            free_=pl!="hang" and all(p.get(k+s,p.get(k)) is None for k in("hand","hold","upper"))
+            if free_ or pl=="hang":
+                a_=FK.side(q,s); e=np.array(q["hand."+s][:3])-a_["hand"]; d.append(e)
+                if free_: q["hand."+s][:3]=[float(x) for x in a_["hand"]]
+            if "aim."+s not in q and (free_ or p.get("square")): f=un((a_ if free_ else FK.side(q,s))["wrist"]-(a_ if free_ else FK.side(q,s))["elbow"]); h=np.array(q["hand."+s][3:6],float); q["hand."+s][3:6]=[float(x) for x in un(h-f*(h@f))]   # nothing is held: the hand stays in line with the forearm
+        if pl=="hang": e=(d[0]+d[1])/2; q["root"][1]+=float(e[1]); q["root"][2]+=float(e[2]); [q["foot."+s].__setitem__(k,q["foot."+s][k]+float(e[k])) for s in "LR" for k in(1,2)]
+        if not d or max(np.linalg.norm(x) for x in d)<3e-4: break
+    if "track" in C: q.update({"pt."+n:[float(x) for x in v] for n,v in C["track"](q,FK.state(q,False)[1]).items()})   # moving points of a weight or a machine: C["track"](numbers, joints) -> {name: place}
     return q
-PATH=C["path"]; PS=[pose_of(n) for n in PATH]
-for k in("leg","foot","knee","arm","hand","handle","pole","palm","aim"):   # one side set in one pose: then every pose has both sides
-    if any(k+s in p for p in PS for s in "LR"):
+PATH=C["path"]; PS=[pose_of(n) for n in PATH] if "fn" not in C else [0]*C.get("parts",3)
+for k in("leg","foot","knee","arm","hand","hold","upper","fore","handle","handle_t","pole","palm","aim"):   # one side set in one pose: then every pose has both sides
+    if "fn" not in C and any(k+s in p for p in PS for s in "LR"):
         for p in PS:
             c=p.pop(k,None); [p.__setitem__(k+s,deep(c,p[k+s]) if isinstance(c,dict) and k+s in p else p.get(k+s,c)) for s in "LR" if k+s in p or c is not None]
-N_=C.get("knots",24*max(1,len(PS)-1)+1) if len(PS)>1 else 2; QS=[build(params(i/(N_-1))) for i in range(N_)]; NAMES=[[k,len(v)] for k,v in QS[0].items()]; KN=[[round(float(x),5) for k,_ in NAMES for x in q[k]] for q in QS]; FLOW={"names":NAMES,"knots":KN}
+N_=C.get("knots",24*max(1,len(PS)-1)+1) if len(PS)>1 else 2; FN=C.get("fn"); QS=[build(FN(i/(N_-1)) if FN else params(i/(N_-1))) for i in range(N_)]; NAMES=[[k,len(v)] for k,v in QS[0].items()]; KN=[[round(float(x),5) for k,_ in NAMES for x in q[k]] for q in QS]; FLOW={"names":NAMES,"knots":KN}
 q_at=lambda u:arc.flow(FLOW,u); K_=C["keys"]; hands=any(k.startswith("hand.") for k in QS[0])
 S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":{k:HF_[k] for k in("r","angles","c","axis")},"props":C.get("props") or {"hands":{"type":"free","lead":True}},"camera":{"yaw":C["yaw"],"pitch":C["pitch"],"lens":50,"fill":C.get("fill",.9),"res":768,"still_res":1024,"samples":16,**({"offset":C["offset"]} if "offset" in C else {})},
  "timing":{"fps":30,"keys":K_},"effort":C.get("effort",{"start":0.0,"end":1.0}),"check":{"move":C.get("move",KEY)},"leg_solver":"direct","defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
@@ -150,7 +177,7 @@ def u_at(t):
         if t0<=t<=t1: a,z=S["poses"][p0]["flow"]["u"],S["poses"][p1]["flow"]["u"]; return a+(z-a)*(globals()["ease"]((t-t0)/(t1-t0),*(kd[:1] or ["smooth"])) if t1>t0 else 0)
     return S["poses"][K_[-1][1]]["flow"]["u"]
 def measure(step):
-    F_=next((json.loads(x[7:]) for x in ARGV if x.startswith("limits=")),None) or FC.FLOWS.get(KEY); n=int(round(K_[-1][0]*30)); fs=sorted({*range(0,n,step),*(min(n-1,int(round(k[0]*30))) for k in K_)}); rows=[]; PP={}
+    F_=next((json.loads(x[7:]) for x in ARGV if x.startswith("limits=")),None) or LIM.get(KEY) or FC.FLOWS.get(KEY); n=int(round(K_[-1][0]*30)); fs=sorted({*range(0,n,step),*(min(n-1,int(round(k[0]*30))) for k in K_)}); rows=[]; PP={}
     if F_ is None: print("NO LIMITS in flow_checks.FLOWS for",KEY); F_={}
     for f in fs: P,I=FK.state(q_at(u_at(f/30))); PP[f]=P; rows.append(FC.frame(P,b.F[isb[b.F].all(1)],REST,M_,SETS,I))
     jump=max((float(np.linalg.norm(PP[f]-2*PP[f-1]+PP[f-2],axis=1)[isb].max()) for f in range(2,n)),default=0.) if step==1 else 0.
@@ -159,10 +186,12 @@ def measure(step):
     for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):
-    P,I=FK.state(q_at(u)); o=[body(bighead(P))]+draw_parts([p for p in S["machine"]["parts"] if not isinstance(p.get("at",p.get("a")),dict)]); pr=C.get("draw")
+    P,I=FK.state(q_at(u)); q=q_at(u); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; o=[body(bighead(P))]+draw_parts([{**p,**{k:wh(p[k]) for k in("at","a","b") if k in p}} for p in S["machine"]["parts"]]); pr=C.get("draw")
     if pr=="bar": g=QS[0]["hand.L"]; o.append((K.cyl(np.array([-.62,g[1],g[2]]),np.array([.62,g[1],g[2]]),R,12),COL["chrome"]))
-    if pr=="db":
-        for s,m in(("L",1),("R",-1)): h=q_at(u)["hand."+s]; c=np.array(h[:3])*[m,1,1]; a=un(np.array(h[3:6])*[m,1,1]); o+=[(K.cyl(c-a*.16,c+a*.16,R,12),COL["chrome"])]+[(K.cyl(c+a*t*.075,c+a*t*.16,.06,16),COL["iron"]) for t in(1,-1)]
+    if pr in("db","dbL","dbR"):
+        for s,m in(("L",1),("R",-1)):
+            if pr[2:] not in("",s): continue
+            h=q_at(u)["hand."+s]; c=np.array(h[:3])*[m,1,1]; a=un(np.array(h[3:6])*[m,1,1]); o+=[(K.cyl(c-a*.16,c+a*.16,R,12),COL["chrome"])]+[(K.cyl(c+a*t*.075,c+a*t*.16,.06,16),COL["iron"]) for t in(1,-1)]
     return o
 def sketch(out,views=None,px=430):
     body=painted(3); us=C.get("us",[0,.5,1]); it=[scene(body,u) for u in us]; Q=np.concatenate([FK.state(q_at(u))[0][isb] for u in us]); lo,hi=Q.min(0),Q.max(0); mid=(lo+hi)/2; sp=float(max(hi-lo))*1.12
