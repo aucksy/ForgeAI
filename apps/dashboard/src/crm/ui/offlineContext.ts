@@ -5,7 +5,7 @@
  */
 import { createContext, useContext } from 'react';
 
-import type { DeskState } from '../data/cloud';
+import type { DeskBlocked, DeskState } from '../data/cloud';
 import type { HeldMoney, RefusedMember } from '../data/outbox';
 
 export interface OfflineInfo {
@@ -21,9 +21,11 @@ export interface OfflineInfo {
   heldMoney: readonly HeldMoney[];
   /** R-1183 (D7): new members on this device that the server refused. */
   refusedMembers: readonly RefusedMember[];
+  /** R-1363: why nothing can be sent now (the gym is paused, or its plan ran out), or null. */
+  blocked: DeskBlocked;
 }
 
-export const NO_OFFLINE: OfflineInfo = { offline: false, waitingIds: new Set(), waiting: 0, canPayOffline: false, heldMoney: [], refusedMembers: [] };
+export const NO_OFFLINE: OfflineInfo = { offline: false, waitingIds: new Set(), waiting: 0, canPayOffline: false, heldMoney: [], refusedMembers: [], blocked: null };
 
 /** What the screens read from this desk's waiting list. PURE. */
 export function offlineInfoOf(desk: DeskState | null): OfflineInfo {
@@ -36,7 +38,16 @@ export function offlineInfoOf(desk: DeskState | null): OfflineInfo {
     canPayOffline: desk.canPayOffline,
     heldMoney: desk.heldMoney,
     refusedMembers: desk.refusedMembers,
+    blocked: desk.blocked,
   };
+}
+
+/**
+ * Another branch opens only online, and once what waits here is sent (another branch's panel would not send it).
+ * R-1363: in a paused gym that can take weeks, so there it opens; what waits stays on this device, and a line says so. PURE.
+ */
+export function cannotLeaveBranch(o: Pick<OfflineInfo, 'offline' | 'waiting' | 'blocked'>): boolean {
+  return o.offline || (o.waiting > 0 && o.blocked === null);
 }
 
 /** The waiting list as it was at the last look. */

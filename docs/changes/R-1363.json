@@ -1,0 +1,106 @@
+{
+  "id": "R-1363",
+  "title": "Cash taken without internet always has a way to the records",
+  "lane": "full",
+  "family": "A-18: cash taken at a desk without internet that the server does not take has no clear state (the part that R-1183 and R-1207 left)",
+  "findings": [
+    "unsent-money-has-a-way-out",
+    "FN-L5-panel-auth-data-01",
+    "FN-L5-server-database-2-03"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/unsent-money-way-out.spec.mjs",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/BranchSwitch.tsx",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/branches/OtherBranchHere.tsx",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/Welcome.tsx",
+    "apps/dashboard/src/crm/ui/leftHere.ts",
+    "apps/dashboard/src/crm/ui/offline.tsx",
+    "apps/dashboard/src/crm/ui/offlineContext.ts",
+    "apps/dashboard/test/crm/deskSmallTruths.test.ts",
+    "apps/dashboard/test/crm/unsentMoneyWayOut.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1363.json",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs",
+    "apps/dashboard/e2e/desk-small-truths.spec.mjs",
+    "apps/dashboard/e2e/desk-alerts-reach-someone.spec.mjs"
+  ],
+  "screens": [
+    "Sign in: a phone that still holds a payment",
+    "The bar at the top: why it waits",
+    "Remove a person: the box"
+  ],
+  "neighbour_screens": [
+    "All branches",
+    "Sign out of this device: the box"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/unsent-money-has-a-way-out/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/unsent-money-has-a-way-out/design.md; no new screen: lines and one button in places that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/unsent-money-has-a-way-out/review.md: goldfish-critic, 27 Dec 2026, 10 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/unsentMoneyWayOut.test.ts and e2e/unsent-money-way-out.spec.mjs: the old code has none of the lines (a paused gym says \"Sending\", a removed person's phone says nothing)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); 16 pictures of run 52039883139 read with impeccable and ui-ux-pro-max (verify.md)",
+      "feel_findings": [
+        {
+          "screen": "Sign in: a phone that still holds a payment",
+          "what": "five sentences, partly for another reader",
+          "status": "fixed",
+          "fix": "one short sentence that names the next step"
+        },
+        {
+          "screen": "Remove a person: the box",
+          "what": "does not say whose page must say \"All sent\"",
+          "status": "fixed",
+          "fix": "\"the top of the page on their device\""
+        },
+        {
+          "screen": "The bar at the top: why it waits",
+          "what": "a bare number: \"1 saved on this device\"",
+          "status": "fixed",
+          "fix": "\"1 thing saved on this device\""
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

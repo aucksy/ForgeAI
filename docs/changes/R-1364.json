@@ -1,0 +1,93 @@
+{
+  "id": "R-1364",
+  "title": "Days when the gym was closed do not count as staying away",
+  "lane": "standard",
+  "family": "D-13: \"Stopped coming\" counts days on which the member could not come (the part that R-1201 left)",
+  "findings": [
+    "closed-days-are-not-staying-away",
+    "FN-B-switch-panel-logic-1-a-03",
+    "FN-B-truth-panel-screens-1-b-01"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/closed-days-uat.spec.mjs",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/attendance.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/assistant/awayIdea.test.ts",
+    "apps/dashboard/test/crm/attendance.test.ts",
+    "apps/dashboard/test/crm/demo.test.ts",
+    "apps/dashboard/test/crm/freezeDays.test.ts",
+    "apps/dashboard/test/crm/quietDays.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1364.json",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/e2e/desk-lists-and-amounts.spec.mjs",
+    "apps/dashboard/e2e/desk-request-parts.spec.mjs",
+    "apps/dashboard/e2e/member-told-right.spec.mjs"
+  ],
+  "screens": [
+    "Member page",
+    "Visits: Losing the habit",
+    "Today: Losing the habit",
+    "Your numbers: stopped coming"
+  ],
+  "neighbour_screens": [
+    "AI Assistant: who has not come"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/closed-days-are-not-staying-away/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/closed-days-are-not-staying-away/design.md; no new screen and no new words on a screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/closed-days-are-not-staying-away/review.md: goldfish-critic, 27 Dec 2026, 11 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/quietDays.test.ts: each case is also worked out without the rule, and there the member is listed"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); 12 pictures of run 52039883139 read with impeccable and ui-ux-pro-max (verify.md)",
+      "feel_findings": [
+        {
+          "screen": "Visits: Losing the habit",
+          "what": "nothing says that the closed days are not counted",
+          "status": "fixed",
+          "fix": "a sentence on the page"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

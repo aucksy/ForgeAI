@@ -97,7 +97,7 @@ const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], o
 const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
 
 /** 'YYYY-MM-DD' + n days. */
-function plusDays(day, n) {
+export function plusDays(day, n) {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -172,6 +172,8 @@ export class FakeServer {
     this.reminderServer = false;
     this.autoReminders = null;
     this.hqStatus = 'active';
+    /** A server that answers but cannot save now (busy, broken): what waits on the device keeps waiting. Not a pause of MettleUp. */
+    this.savesNothing = false;
     this.hqGrants = [];
     this.hqActions = [];
     /** R-97 (0030): the gym's free trial { startsAt, endsAt, plan, billing, paidUntil }; undefined = a server before 0030. */
@@ -1149,6 +1151,7 @@ export class FakeServer {
         this.who(args.p_key);
         // #51 (0027): a gym MettleUp paused can look but not save.
         if (this.hqStatus === 'suspended') throw new Refusal('SUSPENDED');
+        if (this.savesNothing) throw new Refusal('remaining connection slots are reserved');
         if (Number(args.p_base) !== this.version) throw new Refusal('STALE');
         this.version += 1;
         for (const r of args.p_records) {
