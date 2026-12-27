@@ -60,7 +60,7 @@ Commit 3b7329fcb has 45/8 and 60/8 for the declines (the chest looks away there:
 |---|---|---|---|
 | The drawing tools in T (hinge, presses, smith, cables, pulleys, pushups, relatives) | the 125 clips that passed | still works: the 125 clips that passed | T/many.sh builds all relatives of the changed tool again; zero FAIL and zero Error lines for every relative (a tool writes a recipe only when all checks pass, so no difference in Git alone proves nothing); `git diff --stat` names only the recipes of the task |
 | The checks in A/pipeline/forgeanim/bar_gaps.py | every clip of the same movement | still works: the 125 clips that passed | all passed recipes that use the changed function are measured with the old and the new file: same lines, only the new line is added |
-| Films in C/READY | the app part (plan clips-from-our-own-site takes the files by name) | still works: the clip files for the app | names against the 402 keys, size and white border read by a script |
+| Films in C/READY | clip files for the app (plan clips-from-our-own-site takes them by name) | still works: the clip files for the app | names against the 402 keys, size and white border read by a script |
 | C/make_folder.py and again.jsonl | his folder D:/Apps/Exercise Animations | still works: his folder | the run line of make_folder.py |
 | Cloud machines | test runs and releases of the other chats | still works: other cloud work | max-parallel 20 in exercise-clips.yml, [skip ci] on the head commit; the release has the same files |
 

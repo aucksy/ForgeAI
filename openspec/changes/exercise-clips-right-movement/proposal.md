@@ -30,7 +30,7 @@ A beginner copies what the clip shows. A round back in a deadlift under load can
 ## What Changes
 - 69 recipes get their repair, sorted by shared cause (table in design.md).
 - 203 recipes are new, in 14 groups by base movement.
-- Three checks get wider, and the folder script takes an OK only from somebody who did not draw the clip. No new tool, no new package.
+- Three checks get wider, and the folder script takes an OK only from somebody who did not draw the clip. One short new script compares old and new checks. No new package.
 - Made before the plan: commit 3b7329fcb (27 Dec 2026, 20:08), only the camera numbers of 18 bench recipes. It went in through a helper script that the plan guard does not see. It is on the laptop only. The critic found that its angle for the four decline presses hides the chest; tasks 2.2, 3.1 and 3.2 replace those numbers before any cloud picture.
 
 ## Capabilities
