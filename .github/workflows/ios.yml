@@ -981,16 +981,52 @@ jobs:
           fi
           marker=$(mktemp); sleep 1
           log=$(mktemp)
-          "$REAL" "$@" > "$log" 2>&1; rc=$?
+          # TF-512 (27 Dec 2026, run 52102037824): on a small iPhone that had just started, Apple's own test run ended with
+          # "Executed 0 tests", so the driver could never come, and Maestro waited on without a word until the step's limit
+          # (60 min). A watcher beside each run stops Maestro when Apple's log says so for a minute and no flow has begun
+          # (a flow that began has its own logs/maestro.log; a healthy start takes under 2 minutes, a slow one is not cut).
+          never_comes() {
+            local d
+            for d in "${outdirs[@]}"; do
+              [ -d "$d" ] && find "$d" -type f -path '*/logs/maestro.log' -newer "$marker" 2>/dev/null | grep -q . && return 1
+            done
+            for d in "${outdirs[@]}"; do
+              [ -d "$d" ] && find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -l "Executed 0 tests" {} + 2>/dev/null | grep -q . && return 0
+            done
+            return 1
+          }
+          run_real() {
+            local pid watch code
+            perl -e 'setpgrp(0, 0); exec @ARGV; exit 127' "$REAL" "$@" &
+            pid=$!
+            ( n=0
+              while sleep 20 && kill -0 "$pid"; do
+                if never_comes; then n=$((n+1)); else n=0; fi
+                if [ $n -ge 3 ]; then : > "$log.quiet"; kill -TERM -"$pid"; sleep 10; kill -KILL -"$pid"; exit; fi
+              done ) > /dev/null 2>&1 &
+            watch=$!
+            trap 'kill -TERM -$pid 2>/dev/null; sleep 5; kill -KILL -$pid 2>/dev/null; kill $watch 2>/dev/null; exit 143' TERM INT HUP
+            wait "$pid"; code=$?
+            trap - TERM INT HUP
+            kill "$watch" 2>/dev/null
+            return $code
+          }
+          run_real "$@" > "$log" 2>&1; rc=$?
           cat "$log"
           driver=0
-          if [ $rc -ne 0 ] && grep -qE "iOS driver not ready in time|IOSDriverTimeoutException|MaestroDriverStartupException" "$log"              && ! grep -q "COMPLETED" "$log"; then
+          if [ -e "$log.quiet" ]; then
+            driver=1
+            echo "::warning::TF-512: Apple's test run ended with 0 tests and Maestro waited on in silence; stopping both and trying once more"
+          elif [ $rc -ne 0 ] && grep -qE "iOS driver not ready in time|IOSDriverTimeoutException|MaestroDriverStartupException" "$log"              && ! grep -q "COMPLETED" "$log"; then
             driver=1
             echo "::warning::R-956: Maestro's iPhone driver did not start before the app opened; stopping it and trying once more"
+          fi
+          if [ $driver = 1 ]; then
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             [ -n "$dev" ] && xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
             sleep 10
-            "$REAL" "$@"; rc=$?
+            rm -f "$log.quiet"; touch "$marker"; sleep 1   # the first run's log must not count for the second one
+            run_real "$@"; rc=$?
           fi
           if [ $rc -ne 0 ] && [ $driver = 0 ] && [ -n "$name" ]; then
             protected=${KEEP_APP:-0}   # KEEP_APP=1 (the read half of ios-update): never a new install, a new run only on proof
@@ -1067,14 +1103,14 @@ jobs:
               cp "$log" "$RUNNER_TEMP/try1/$name/maestro-output.log"
               echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; trying once more"
               new_run_ready
-              "$REAL" "$@"; rc=$?
+              run_real "$@"; rc=$?
               if [ $rc -ne 0 ]; then
                 again=$(touch_lost)
                 if [ -n "$again" ]; then
                   echo "::warning::$name: the test tool dropped its touch in the new run too, at $again UTC (kept in try1/$name-run2); one last run"
                   set_aside "$RUNNER_TEMP/try1/$name-run2"
                   new_run_ready
-                  "$REAL" "$@"; rc=$?
+                  run_real "$@"; rc=$?
                 fi
               fi
               if [ $rc -eq 0 ] && [ $died = 1 ]; then echo "::warning::TOOL DIED $name: Apple's test tool died on the first run; the new run passed"
@@ -1083,7 +1119,7 @@ jobs:
               else echo "FAILED TWICE $name"; echo "::error::FAILED TWICE $name"; fi
             fi
           fi
-          rm -f "$log" "$marker"
+          rm -f "$log" "$log.quiet" "$marker"
           exit $rc
           WRAP
           chmod +x "$RUNNER_TEMP/mwrap/maestro"
