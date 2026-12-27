@@ -18,8 +18,8 @@ Read design.md first; all words stand there. Nothing heavy on the laptop. Not cl
 
 ## 3. Browser tests
 - [x] 3.1 New e2e/paid-or-not-known.spec.mjs, 360 x 780 and 1280 x 800, with `payServer` of e2e/joinpay-uat.spec.mjs (line 346) plus a switch "down", and `workerSwitches`: every scenario of the spec, by its title. Pictures: the line on both pages, S1, S2, S3, S1 after a failed "Check again", Hinglish.
-- [ ] 3.2 Read, and repair only when the rule changed: e2e/joinpay-uat.spec.mjs:623 and 711, test/crm/renewLooks.test.ts:117, test/crm/openRequest.test.ts:334, test/crm/requestBudget.test.ts:106. Run again unchanged: e2e/today-rows-end, selfjoin-uat, r978-uat, jointrial-uat.
-- [ ] 3.3 e2e/paid-or-not-known.spec.mjs alone on check/try/, before a whole run. Proof: the run number here, green, and its pictures `paid-known-*.png` read.
+- [x] 3.2 Read, and repair only when the rule changed: e2e/joinpay-uat.spec.mjs:623 and 711, test/crm/renewLooks.test.ts:117, test/crm/openRequest.test.ts:334, test/crm/requestBudget.test.ts:106. Run again unchanged: e2e/today-rows-end, selfjoin-uat, r978-uat, jointrial-uat. Done 28 Dec 2026: green in run 52165525448 (joinpay-uat, today-rows-end, unit tests) and run 52160482649 (selfjoin-uat, r978-uat, jointrial-uat).
+- [x] 3.3 e2e/paid-or-not-known.spec.mjs alone on check/try/, before a whole run. Proof: the run number here, green, and its pictures `paid-known-*.png` read. Done 28 Dec 2026: run 52165525448, 45 of 45 browser tests and 4,772 of 4,772 unit tests green; the 26 pictures were read.
 
 ## 4. News, help, landing
 - [x] 4.1 src/crm/logic/whatsNew.ts, pending list: "Joined online: before you make someone a member, the panel now checks if they already paid online." It goes to the news on the day that online payments go on. Proof: test/crm/whatsNew.test.ts (the exact list of waiting lines).

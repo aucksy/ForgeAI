@@ -154,7 +154,7 @@ export function EnquiriesScreen({
   const [converting, setConverting] = useState<Enquiry | null>(null);
   const [unchecked, setUnchecked] = useState<Unchecked>(undefined);
   // R-978: Decline on a request (app or web page), with its reason, note and the money tick.
-  const [declining, setDeclining] = useState<Enquiry | null>(null);
+  const [declineFor, setDeclineFor] = useState<Enquiry | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [undo, setUndo] = useState<Enquiry | null>(null);
 
@@ -216,12 +216,14 @@ export function EnquiriesScreen({
     return Boolean(join && !join.trial && !join.paid) && !held && !payOff;
   };
   const decline = async (e: Enquiry) => {
+    let known = true;
     if (checksMoney(e)) {
       setDeclineCheck({ id: e.id, failed: false });
-      if ((await loadPays(e.id)) === null) return setDeclineCheck({ id: e.id, failed: true });
+      known = (await loadPays(e.id)) !== null;
     }
-    setDeclineCheck(null);
-    return setDeclining(e);
+    // Not known: the row says so, and the box stays closed.
+    setDeclineCheck(known ? null : { id: e.id, failed: true });
+    if (known) setDeclineFor(e);
   };
   /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
   const beforeDecline = async (e: Enquiry) => {
@@ -462,13 +464,13 @@ export function EnquiriesScreen({
 
       {adding && <AddEnquirySheet onClose={() => setAdding(false)} />}
       {rescheduling && <FollowUpSheet enquiry={rescheduling} afterContact={afterContact} onClose={() => setRescheduling(null)} />}
-      {declining && (
+      {declineFor && (
         <DeclineFlow
-          enquiry={declining}
-          money={moneyOf(declining)}
-          beforeDecline={() => beforeDecline(declining)}
-          onKeep={() => setDeclining(null)}
-          onDone={() => setDeclining(null)}
+          enquiry={declineFor}
+          money={moneyOf(declineFor)}
+          beforeDecline={() => beforeDecline(declineFor)}
+          onKeep={() => setDeclineFor(null)}
+          onDone={() => setDeclineFor(null)}
         />
       )}
       {converting && (
