@@ -47,7 +47,7 @@ test('Join online: a busy once id answers 409 STILL_SAVING, not the general TRY_
 test('the Join and gym pages show the approved words for STILL_SAVING', () => {
   const j = read('apps/dashboard/public/join-online.html');
   assert.ok(j.includes(`STILL_SAVING: '${WORDS}'`), 'join page words');
-  assert.match(j, /e === 'STILL_SAVING' \? e : 'TRY_AGAIN'/);
+  assert.match(j, /e === 'NOT_CONFIRMED' \|\| e === 'STILL_SAVING' \? e : 'TRY_AGAIN'/); // R-1374: a silent server too
   const g = read('apps/dashboard/public/gym-page/page.js');
   assert.ok(g.includes(`STILL_SAVING: '${WORDS}'`), 'gym page words (sayFail reads WORDS[error])');
 });

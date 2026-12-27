@@ -23,6 +23,7 @@ import {
   resetPushWarnings,
   runPush,
   signedJwt,
+  SECOND_TRY_UNTIL_MS,
 } from './push.js';
 import { BILLING_CRON, cronJob, NIGHTLY_CRON } from './worker.js';
 
@@ -508,6 +509,17 @@ test('R-1372: the member\u2019s own note gets a second try too', async () => {
   assert.equal(out.sent, 1);
   assert.equal(out.failed, 0);
   assert.equal(calls.fcm.length, 2);
+});
+
+test('R-1372: a run that is 10 seconds old asks nobody a second time', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['a', 'b'] }], fcm: busyOnce(['b']) });
+  let at = Date.now();
+  const net = async (url, init) => {
+    if (String(url).includes('hq_push_next')) at += SECOND_TRY_UNTIL_MS;
+    return fetchImpl(url, init);
+  };
+  const out = await quietly(() => runPush(ENV, { fetchImpl: net, again: 0, now: () => at }));
+  assert.deepEqual([out.sent, out.failed, calls.fcm.length], [1, 1, 2]);
 });
 
 test('R-1372: two tries, not more; a dead address and a bad message get no second try', async () => {

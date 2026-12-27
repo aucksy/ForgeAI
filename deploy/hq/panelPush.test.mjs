@@ -237,3 +237,21 @@ test('R-1372 (audit D-43): a browser alert that was answered "busy" goes out on 
   assert.deepEqual([urls.slice(0, 2).sort(), urls.slice(2)], [[gone, slow], [slow]]);
   assert.deepEqual(state.dropped, [gone]);
 });
+
+test('R-1372: after a second try no summary is claimed in this run; the next run sends it', async () => {
+  const slow = 'https://fcm.googleapis.com/fcm/send/slow';
+  const { fetchImpl, state } = await standIn({ instant: [slow], gyms: [due] });
+  let first = true;
+  const net = async (url, init) => {
+    if (String(url) === slow && first) {
+      first = false;
+      return new Response('', { status: 503 });
+    }
+    return fetchImpl(url, init);
+  };
+  const env = { SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key', VAPID_PRIVATE_JWK: await vapidSecret() };
+  assert.equal((await runPanelPush(env, { fetchImpl: net, now: NOW, again: 0 })).sent, 1);
+  assert.deepEqual(state.claims, []);
+  assert.equal((await runPanelPush(env, { fetchImpl: net, now: NOW, again: 0 })).digests, 1);
+  assert.equal(state.claims.length, 1);
+});

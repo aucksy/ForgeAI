@@ -44,8 +44,8 @@
       "evidence": "push.js, panelPush.js, webpush.js, webKey.js"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 2 finds, repaired and tested: a second try could take the calls of a summary that was claimed already (now no summary is claimed after a second try; it goes a minute later), and a late second try could hold up phones that had no first try (none after 10 seconds). No screen changes.",
       "feel_findings": []
     },
     "G6_proven": {

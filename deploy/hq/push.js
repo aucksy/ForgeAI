@@ -42,6 +42,8 @@ export const LINE_MAX = 120;
 const PARALLEL = 6;
 /** R-1232: a run asks for no new pop-ups after this time, so slow phones cannot make it run into the next ones. */
 const CLAIM_MS = 20_000;
+// R-1372: a run this old asks nobody a second time: the first try of the phones that wait comes first.
+export const SECOND_TRY_UNTIL_MS = 10_000;
 /** A pop-up older than this is not worth showing (the job is skipped by the server after 6 hours too). */
 const TTL = '21600s';
 /** Access tokens live 60 minutes; this one is used for 55 at most. */
@@ -368,6 +370,7 @@ async function sendGroup(group, { fetchImpl, url, token, spare, again }) {
 
 async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
   const started = now();
+  const early = () => now() - started < SECOND_TRY_UNTIL_MS;
   let late = false;
   if (!env.FCM_SERVICE_ACCOUNT) {
     warnOnce('secret', '[push] FCM_SERVICE_ACCOUNT is not set: no phone pop-ups are sent (the app still checks every ~15 minutes)');
@@ -421,7 +424,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
     for (let i = 0; i < tokens.length; i += PARALLEL) {
       const group = tokens.slice(i, i + PARALLEL);
       budget -= group.length;
-      const { results, used } = await sendGroup(group.map((t) => ({ t, message: fcmMessage(page, t) })), { fetchImpl, url, token, spare: budget - (tokens.length - i - group.length) - 2, again });
+      const { results, used } = await sendGroup(group.map((t) => ({ t, message: fcmMessage(page, t) })), { fetchImpl, url, token, spare: early() ? budget - (tokens.length - i - group.length) - 2 : 0, again });
       budget -= used;
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;
@@ -453,7 +456,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
   if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!refused && !out.left && budget >= 3) {
-    const notes = await sendNotes(env, fetchImpl, token, url, budget, again);
+    const notes = await sendNotes(env, fetchImpl, token, url, budget, again, early);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
     out.dead += notes.dead;
@@ -466,7 +469,7 @@ async function runOnce(env, fetchImpl, now, spent, claimMs, again) {
 }
 
 /** The 0054 notes, within what is left of the run's call budget. Never throws. */
-async function sendNotes(env, fetchImpl, token, url, budget, again) {
+async function sendNotes(env, fetchImpl, token, url, budget, again, early) {
   const out = { notes: 0, sent: 0, dead: 0, failed: 0, left: false };
   while (budget >= 3) {
     let page;
@@ -490,7 +493,7 @@ async function sendNotes(env, fetchImpl, token, url, budget, again) {
     for (let i = 0; i < sends.length && !stop; i += PARALLEL) {
       const group = sends.slice(i, i + PARALLEL);
       budget -= group.length;
-      const { results, used } = await sendGroup(group.map(({ n, t }) => ({ t, message: fcmNoteMessage(n, t) })), { fetchImpl, url, token, spare: budget - (sends.length - i - group.length) - 2, again });
+      const { results, used } = await sendGroup(group.map(({ n, t }) => ({ t, message: fcmNoteMessage(n, t) })), { fetchImpl, url, token, spare: early() ? budget - (sends.length - i - group.length) - 2 : 0, again });
       budget -= used;
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;

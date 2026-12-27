@@ -358,6 +358,7 @@
   var WORDS = {
     en: {
       lead: 'Join in 3 short steps. You pay at the gym desk.',
+      leadFree: 'Join in 3 short steps.',
       step1of3: 'Step 1 of 3', step2of3: 'Step 2 of 3', step3of3: 'Step 3 of 3',
       aboutYou: 'About you', yourPlan: 'Your plan', agreeSend: 'Agree and send',
       fullName: 'Full name', mobile: 'Mobile number',
@@ -477,6 +478,7 @@
     },
     hi: {
       lead: '3 छोटे स्टेप में मेंबर बनें। पैसे जिम के काउंटर पर देने हैं।',
+      leadFree: '3 छोटे स्टेप में मेंबर बनें।',
       step1of3: 'स्टेप 1 / 3', step2of3: 'स्टेप 2 / 3', step3of3: 'स्टेप 3 / 3',
       aboutYou: 'आपके बारे में', yourPlan: 'आपका प्लान', agreeSend: 'सहमति दें और भेजें',
       fullName: 'पूरा नाम', mobile: 'मोबाइल नंबर',
@@ -790,7 +792,7 @@
   function drawPayWords() {
     var online = payChoice() === 'online';
     var gymName = gym ? gym.gymName : '';
-    $('sub').textContent = offer ? t('leadOnline') : trialDays() ? nDays('leadTrial', trialDays()) : t('lead');
+    $('sub').textContent = freePlan() ? t('leadFree') : offer ? t('leadOnline') : trialDays() ? nDays('leadTrial', trialDays()) : t('lead');
     $('to-pay').textContent = t(onTrial() || freePlan() ? 'trialToPay' : online ? 'toPayOnline' : 'toPay');
     show('pay-online-opt', !!offer);
     $('pay-online-words').textContent = t(offer && offer.how === 'upi' ? 'payOnlineUpi' : 'payOnline');
@@ -1423,7 +1425,7 @@
         // F210: one free trial per number per gym; or the owner switched trials off a moment ago.
         if (e === 'TRIAL_USED') { S.plan = ''; S.trialUsed = true; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_USED'); return; }
         if (e === 'TRIAL_OFF') { reloadPlans().then(function () { if (gym) gym.trial = null; S.plan = ''; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_OFF'); }); return; }
-        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
+        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'NOT_CONFIRMED' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
       })
       .catch(function () { say('send-err', 'NOT_CONFIRMED'); })
       .then(function () { btn.disabled = false; });

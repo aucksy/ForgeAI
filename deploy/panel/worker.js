@@ -301,7 +301,7 @@ async function rpc(fn, args) {
   try {
     data = await r.json();
   } catch (e) {
-    if (signal.aborted) throw e; // stopped half-way: not an empty answer
+    if (signal.aborted || (r.ok && r.status !== 204)) throw e; // stopped or broken half-way: not an empty answer
     data = null;
   }
   return { status: r.status, data };

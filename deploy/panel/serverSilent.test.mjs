@@ -33,9 +33,11 @@ const never = (_url, init) =>
   });
 /** Says 200 at once; the body never comes. */
 const halfWay = (_url, init) => Promise.resolve({ status: 200, ok: true, json: () => never(null, init) });
+/** The line breaks after "200": no time limit fires. */
+const broken = () => Promise.resolve({ status: 200, ok: true, json: () => Promise.reject(new TypeError('terminated')) });
 const page = () => worker.fetch(new Request('https://join.mettleup.fit/example-fitness'), { GYM_PAGES: 'live' }, { waitUntil() {} });
 
-for (const [name, net] of [['no answer', never], ['an answer that stops half-way', halfWay]]) {
+for (const [name, net] of [['no answer', never], ['an answer that stops half-way', halfWay], ['an answer that breaks off', broken]]) {
   test(`the gym server, ${name}: the page says that the problem is ours, not "no such page"`, async () => {
     const { asked, out } = await silent((use) => {
       use(net);

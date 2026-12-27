@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: A silent server holds nobody up
-The gym panel server SHALL stop a question to the gym server after 14 seconds and a message to WhatsApp after 8 seconds.
+The gym panel server SHALL stop each short question to the gym server (gym pages, join, friend page) after 14 seconds and a message to WhatsApp after 8 seconds. Payments and the gym photo keep their own way.
 
 #### Scenario: The gym server never answers
 - **WHEN** a gym page or a join asks the gym server and no answer comes
 - **THEN** the person gets an answer after 14 seconds that lets them try again
+
+#### Scenario: A join or a friend's form gets no answer
+- **WHEN** the gym server stays silent after the person tapped Send
+- **THEN** the page says "We could not confirm this was sent. Try again.", and not that the internet is the fault
 
 #### Scenario: An answer that stops half-way
 - **WHEN** the gym server says 200 and then sends nothing

@@ -219,6 +219,7 @@ test.describe('the person pays on the join page', () => {
     await toStep3(page);
     await expect(page.locator('#pay-opts')).toBeHidden();
     await expect(page.locator('#pay-note')).toHaveText('This plan is free. You do not pay anything for it.');
+    await expect(page.locator('#sub')).toHaveText('Join in 3 short steps.'); // the line above every step names no payment
     await expect(page.locator('#send')).toHaveText('Send to the gym');
     await expect(page.locator('#summary')).toContainText('To pay nowNothing');
     await expect(page.locator('#summary')).not.toContainText('₹');

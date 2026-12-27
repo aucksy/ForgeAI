@@ -47,20 +47,13 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/public/join-online.html: freePlan(), canPayOnline(), the words in English and Hindi"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": [
-        {
-          "screen": "Forgot your PIN? (gym panel)",
-          "what": "Two red boxes at one time: the code has run out, and the internet cannot be reached",
-          "status": "not_a_problem",
-          "why": "Both are true, and they say two things: why there is no code, and why the tap on the button gave no new one. It was the same before this change."
-        }
-      ]
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 1 find, repaired: the line above every step still said \"You pay at the gym desk\" for a free plan. Pictures joinpay-page-10 and 11 of run 52083893635 read: \"To pay now: Nothing\", no rupee sign, one button.",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,

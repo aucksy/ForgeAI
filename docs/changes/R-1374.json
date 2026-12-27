@@ -53,8 +53,8 @@
       "evidence": "worker.js, gymPageServe.js, phoneInbound.js, phoneCode.js"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 2 finds, repaired and tested: a join that got no answer said \"Check your internet\" (now \"We could not confirm this was sent. Try again.\", also on the friend page), and an answer that broke off counted as \"no such page\". Payments and the gym photo keep their own way (spec). Only words on plain pages change.",
       "feel_findings": []
     },
     "G6_proven": {

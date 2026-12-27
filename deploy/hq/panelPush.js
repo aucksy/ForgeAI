@@ -129,6 +129,9 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now(), a
   let budget = Math.max(3, Math.min(Number(env.PANEL_PUSH_SUBREQUESTS) || 12, 40));
   const out = { instant: 0, digests: 0, sent: 0, failed: 0, dropped: 0, calls: 0, left: false };
   const gone = [];
+  // A second try took calls: no summary is claimed after it in this run (it could reach only some of the gym's browsers).
+  // It stays due and goes with the next minute's run.
+  let tried = false;
   const call = async (fn, args) => {
     budget -= 1;
     out.calls += 1;
@@ -150,6 +153,7 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now(), a
       // R-1372: "busy" is asked one more time, with the calls that this run does not need (the rest of the list, and 2 for the server).
       const busy = results.map((r, k) => (!r.ok && saidBusy(r.status) ? k : -1)).filter((k) => k >= 0).slice(0, Math.max(0, budget - (list.length - i) - 2));
       if (busy.length) {
+        tried = true;
         await new Promise((go) => setTimeout(go, again));
         budget -= busy.length;
         out.calls += busy.length;
@@ -171,10 +175,10 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now(), a
     out.instant = instant.length;
     await send(instant);
     // 2. The summaries that are due.
-    if (budget >= 4) {
+    if (budget >= 4 && !tried) {
       const gyms = await call('hq_panel_digest_gyms', {});
       for (const g of (gyms && Array.isArray(gyms.gyms) ? gyms.gyms : [])) {
-        if (budget < 4) {
+        if (budget < 4 || tried) {
           out.left = true;
           break;
         }
