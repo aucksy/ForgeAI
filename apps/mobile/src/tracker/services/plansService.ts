@@ -29,11 +29,13 @@ import {
   type NewRoutine,
   type RoutineFull,
 } from '../db/folderRepo';
+import { rangeForRow } from '../engine/repRanges';
 import type { BuilderInput, BuiltPlan, Level } from '../plans/builder';
 import { PLAN_EQUIPMENT, SORE_AREAS, type FitContext, type PlanEquipment, type SoreArea } from '../plans/fit';
 import { EASY_EVERY } from '../plans/easyWeek';
 import { programByKey, programRoutines, type ProgramEquipment } from '../plans/programs';
 import { fileFingerprint, makeRoutineFile, type RoutineFile, type SharedRoutine } from '../plans/routineFile';
+import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { saveImportedFolder } from './routineMerge';
 
 const easySchedule = (on: boolean): FolderSettings['easy'] => (on ? { every: EASY_EVERY, base: 0 } : null);
@@ -103,21 +105,26 @@ export async function saveBuiltPlan(plan: BuiltPlan, input: BuilderInput, opts: 
   });
 }
 
-/** The routines as a share file / text: names, library keys, sets, rep ranges, main muscles. */
+/**
+ * The routines as a share file / text: names, library keys, sets, rep ranges, main muscles. R-1277 (F8): the ranges are the
+ * ones that the routine page shows (Settings → "Rep range"), except for a timed exercise, whose row has no reps.
+ */
 export async function sharedRoutinesOf(routines: readonly (PlanDayFull | RoutineFull)[]): Promise<SharedRoutine[]> {
   const infos = await getTrackerExercisesByIds(routines.flatMap((r) => r.exercises.map((pe) => pe.exerciseId)));
+  const choice = useTrackerPrefs.getState().repRange;
   return routines.map((r) => ({
     name: r.name,
     dayType: r.dayType,
     exercises: r.exercises.map((pe) => {
       const info = infos.get(pe.exerciseId);
+      const range = info?.logType === 'time' ? pe : rangeForRow(pe, pe.exercise, choice);
       return {
         name: pe.exercise.name,
         catalogKey: info?.catalogKey ?? null,
         logType: info?.logType ?? 'weight_reps',
         sets: pe.targetSets,
-        repMin: pe.repRangeMin,
-        repMax: pe.repRangeMax,
+        repMin: range.repRangeMin,
+        repMax: range.repRangeMax,
         primary: info ? [...info.muscles.primary] : [],
         // RP-19: the routine's set types, rest, superset and note travel with it.
         ...('sets' in pe && pe.sets ? { setList: pe.sets } : {}),
@@ -137,7 +144,7 @@ export async function routineFileOf(folder: string | null, routines: readonly (P
 const PROGRAM_KIT: Record<ProgramEquipment, PlanEquipment> = { gym: 'gym', dumbbells: 'dumbbells_bench', home: 'bar' };
 
 /** The catalogue keys of the exercises the member hid. A failed read: none, with a log line. */
-async function hiddenKeys(): Promise<string[]> {
+export async function hiddenKeys(): Promise<string[]> {
   try {
     const ids = [...(await getHiddenExerciseIds())];
     if (ids.length === 0) return [];

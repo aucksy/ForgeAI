@@ -6,8 +6,6 @@ package com.forgeai.phone
  * tab. The words "Check in" have their own tap. Pure (GymTapTest).
  */
 object GymTap {
-  fun path(word: String, at: Long, now: Long, freshMs: Long): String {
-    // STUB for the red proof: the tap of before R-1277.
-    return if (word.isEmpty() && at == Long.MIN_VALUE && now < freshMs) "shop" else "scan"
-  }
+  fun path(word: String, at: Long, now: Long, freshMs: Long): String =
+    if (word.isNotEmpty() && at > 0L && now - at in 0L..freshMs) "scan" else "shop"
 }

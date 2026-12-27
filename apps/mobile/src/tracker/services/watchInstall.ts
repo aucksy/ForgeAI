@@ -132,19 +132,19 @@ export function watchOfferView(busy: boolean, note: string | null): WatchOfferVi
  * The Settings row's grey line; null = leave the row out (no watch, or Wear OS cannot say). R-1277: `older` = a connected
  * watch has an older MettleUp than this phone (watchUpdate.ts 'update-ready'). PURE.
  */
-export function watchRowLine(state: WatchState, _older = false): string | null {
-  if (state === 'installed') return WATCH_WORDS.installed;
+export function watchRowLine(state: WatchState, older = false): string | null {
+  if (state === 'installed') return older ? WATCH_WORDS.older : WATCH_WORDS.installed;
   if (state === 'missing') return WATCH_WORDS.install;
   return null;
 }
 
 /** The one line the member reads after "Install on watch". `opensByItself`: "Open MettleUp on my watch" is on. PURE. */
-export function installNote(r: InstallResult, _opensByItself = true): string {
+export function installNote(r: InstallResult, opensByItself = true): string {
   switch (r) {
     case 'opened':
       return WATCH_WORDS.opened;
     case 'installed':
-      return WATCH_WORDS.already;
+      return opensByItself ? WATCH_WORDS.already : WATCH_WORDS.alreadyByHand;
     case 'none':
       return WATCH_WORDS.noWatch;
     default:
