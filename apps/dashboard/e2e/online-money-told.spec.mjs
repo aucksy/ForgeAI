@@ -102,14 +102,14 @@ for (const size of SIZES) {
     };
     await page.setViewportSize(size.box);
 
-    // The desk sees which order is paid; that card asks for no money.
-    await go(page, '/shop');
-    await see(page.getByTestId('shop-give-back-open'), { timeout: 20_000 });
+    // The desk sees which order is paid; that card asks for no money. A fresh page reads the orders.
     await go(page, '/');
-    await expect(page.getByTestId('needs-you-shop-money')).toHaveText('2 shop orders have online money to give back');
+    await page.reload();
+    await expect(page.getByTestId('needs-you-shop-money')).toHaveText('2 shop orders have online money to give back', { timeout: 20_000 });
     await page.getByTestId('needs-you-shop-money').scrollIntoViewIfNeeded();
     await shot(page, `${size.name}-0-today`, false);
     await page.getByTestId('needs-you-shop-money').click();
+    await tab(page, /^All/).click({ timeout: 20_000 });
     await see(card(page, 7).getByText('Paid online', { exact: true }), { timeout: 20_000 });
     await expect(card(page, 7).getByText('Pay online', { exact: true })).toHaveCount(0);
     await expect(card(page, 9).getByText('Paid online', { exact: true })).toHaveCount(0);
@@ -223,7 +223,9 @@ test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)"
   };
   await page.setViewportSize(SIZES[0].box);
   await go(page, '/shop');
+  await page.reload();
   await see(page.getByTestId('shop-give-back-open'), { timeout: 20_000 });
+  await tab(page, /^All/).click();
 
   // The whole order was paid a minute ago: the first tap says it and hands nothing over, the second one does.
   pay.justPaid = paid(21);
@@ -261,6 +263,8 @@ test('R-1381 phone: a payment that this desk did not know, at "Collected (paid)"
   expect(pay.shopPaid.find((x) => x.id === 'pr-24').settled).toBe(false);
   pay.backDown = false;
   await back.getByTestId('shop-given-back').click();
-  await expect(card(page, 24)).toHaveCount(0);
+  // It was the only one, so the page shows all the orders again, and this one says that the money is back.
+  await see(card(page, 24).getByText('₹900 was paid online and is given back.'));
+  await expect(page.getByTestId('shop-give-back')).toHaveCount(0);
   expect(pay.shopPaid.find((x) => x.id === 'pr-24').settled).toBe(true);
 });
