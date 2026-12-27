@@ -89,6 +89,7 @@ import { TermsGate } from './auth/TermsGate';
 import { PinPrompt } from './auth/PinForms';
 import { Redirect, useRoute } from './ui/router';
 import { MoveBanner } from './move/MoveBanner';
+import { UpdateLine } from './ui/UpdateLine';
 import { DemoNeedsRealGym, demoNeedsRealGym, useDemo } from './demo/demoMode';
 import { GymPackProvider, useFeatureCheck } from './plan/GymPackProvider';
 import { proFeatureOfPage } from './plan/pack';
@@ -107,6 +108,8 @@ export function CrmApp() {
     <>
       {/* R-105: MettleUp's new address (old address: when it is safe to move; new: once, after). */}
       <MoveBanner />
+      {/* R-1202: MettleUp was updated while this tab stood open. Also on the sign-in page. */}
+      <UpdateLine />
       <AuthProvider>
         {/* #41: above the panel, so it lives on while the panel remounts for another branch. */}
         <BranchProvider>

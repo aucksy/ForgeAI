@@ -1,0 +1,92 @@
+{
+  "id": "R-1256",
+  "title": "When an alert rings, the open gym panel shows the new thing at once",
+  "lane": "standard",
+  "family": "a message arrives before the thing it speaks of",
+  "findings": [],
+  "approved_by": "\"let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (owner, 24 Dec 2026, about 20:10 IST; his row F270)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r1189-desk-side.spec.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/logic/panelNews.ts",
+    "apps/dashboard/src/crm/logic/visiblePoll.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/ui/alertTaps.ts",
+    "apps/dashboard/src/crm/ui/screens/Questions.tsx",
+    "apps/dashboard/test/crm/alertTaps.test.ts",
+    "apps/dashboard/test/crm/visiblePoll.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "docs/changes/R-1256.json",
+    "docs/system-map/features.json",
+    "openspec/changes/panel-hears-the-ring"
+  ],
+  "screens": [
+    "Today"
+  ],
+  "neighbour_screens": [
+    "Notifications (the bell)",
+    "Shop orders",
+    "Questions for trainers"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/proposal.md, Root cause: every repeating look of the panel goes through logic/visiblePoll.ts or store.tsx, and both are changed; HQ and the member app are named as out of scope"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/design.md, D1 to D5; no screen changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/review.md: a fresh critic, 25 Dec 2026, 10 finds, none serious, each one answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/visiblePoll.test.ts (3), webPush.test.ts (1), alertTaps.test.ts (1) and the browser test in e2e/r1189-desk-side.spec.mjs with a real push"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/review.md: a fresh critic read plan and code, 10 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. A fresh reader looked at the picture r1189-computer-owner-r1256-new-at-once on 25 Dec 2026.",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "the new row looks the same as an older one",
+          "status": "not_a_problem",
+          "why": "the row, its words and its place are the same as in the panel of 24 Dec 2026; this card changes only the moment when the row comes, and a tap on the alert opens the request itself"
+        },
+        {
+          "screen": "Today",
+          "what": "\"Make them a member on Today\" and \"Joined online\" are weak words",
+          "status": "not_a_problem",
+          "why": "the row, its words and its place are the same as in the panel of 24 Dec 2026; this card changes only the moment when the row comes, and a tap on the alert opens the request itself"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/panel-hears-the-ring/verify.md: a fresh reader on c29d09e51, 11 of 11 scenarios PASS"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

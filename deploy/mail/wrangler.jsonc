@@ -1,0 +1,19 @@
+// R-1196: mail to contact@mettleup.fit (worker.js). NOT DEPLOYED: each deploy needs the owner's own yes.
+// The mail rule of contact@mettleup.fit sends mail here. Way back: set that rule to the Gmail address. Never add the field addresses.
+// (With that field a deploy would change live mail by itself; the rule is made by hand in Cloudflare, Email Routing.)
+// From this folder, on a fresh copy of main: npx wrangler deploy
+{
+  "name": "mettleup-mail",
+  "compatibility_date": "2026-10-01",
+  "main": "worker.js",
+  // R-931: `wrangler deploy` runs this first and stops when it fails. See scripts/ci/deploy_gate.py.
+  "build": { "command": "python ../../scripts/ci/deploy_gate.py mail" },
+  "workers_dev": false,
+  "preview_urls": false,
+  // The same small Cloudflare database as HQ and the gym panel; HQ reads the rows that this Worker writes.
+  "d1_databases": [
+    { "binding": "WEB", "database_name": "forgeai-web", "database_id": "2c036974-ccdc-4a3c-adf8-47a2e243839d", "migrations_dir": "../panel/migrations" }
+  ],
+  // Cloudflare's own line for each run holds the sender's address, so it is off. Our own lines hold one word.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

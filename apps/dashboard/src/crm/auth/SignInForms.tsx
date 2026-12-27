@@ -12,6 +12,7 @@ import { rememberNewGym } from '../logic/newGymReady';
 import { isStartLink } from '../logic/trial';
 import { Button, CheckField, ErrorBanner, TextField, color, font, space, useIsCompact } from '../ui/kit';
 import { homeAfterSignIn } from '../ui/openRequest';
+import { forgetTyped } from '../ui/unsavedWork';
 import { replace } from '../ui/router';
 import { platformOf, runningAsApp } from '../install';
 import * as authApi from './api';
@@ -292,6 +293,7 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
       if (isStartLink(window.location.pathname)) window.history.replaceState(null, '', '/');
       // Owner, 1 Nov 2026: the gym code and join link are shown once on the next screen (ui/NewGymReady).
       rememberNewGym({ gymId: signed.gymId, name: signed.name, joinCode: signed.joinCode });
+      forgetTyped(); // the new gym's form is done with (ui/unsavedWork.ts)
       replace('/');
       adopt(signed, { online: true });
     } catch (err) {

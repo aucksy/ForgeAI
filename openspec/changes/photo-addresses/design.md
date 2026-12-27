@@ -38,7 +38,7 @@ Four columns hold a full address: `progress_photos.uri`, `workout_photos.uri`, `
 | `exerciseMedia.ts`, `backupStore.ts` | Google Drive restore and its undo | still works: Google Drive restore and its undo | test/backup/driveBackup.test.ts, test/cloud/undoRestore.test.ts |
 | `photoBackup.ts` | progress photos after a reinstall | still works: progress photos after a reinstall | test/tracker/auditPhase5Body.test.ts, test/tracker/auditPhase5Fixes.test.ts |
 | `profilePhoto.ts` | profile photo after a reinstall | still works: profile photo after a reinstall | test/tracker/profileBackupR917.test.ts |
-| `eraseDevice.ts`, the delete functions of the four photo kinds | erase all data, start over, delete or replace a photo | still works: erase all data | test/onboarding/eraseQuietRetry.test.ts, test/onboarding/eraseLeftBehind.test.ts, test/tracker/profilePhoto.test.ts |
+| `eraseDevice.ts`, the delete functions of the four photo kinds | erase all data, start over, delete or replace a photo | still works: erase all data, and start over, which runs the same erase | test/onboarding/eraseQuietRetry.test.ts, test/onboarding/eraseLeftBehind.test.ts, test/tracker/profilePhoto.test.ts |
 | `activeWorkoutStore.ts` | open workout after a restart | still works: open workout after a restart | test/tracker/draftUnread.test.ts |
 
 ## Who sees what

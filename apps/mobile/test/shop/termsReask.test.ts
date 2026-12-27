@@ -81,8 +81,8 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
     // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
     // R-1139 and F444 (25 Dec 2026): a crash report can wait on the phone, and a gym's pop-ups on iPhones; notice dated
-    // 26 Dec, one tick for both.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-26');
+    // 1 Jan 2027 (the notice of 26 Dec went live without them), one tick for both.
+    expect(TERMS_AGREED_VERSION).toBe('2027-01-01');
     // F378 (25 Dec 2026): the watch shows its own step count, and nobody ticks again. The Hindi notice has the same date
     // as the English one, whatever day it goes live: a day written here by hand went old when the day moved.
     const HINDI = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
@@ -99,8 +99,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
       if (c.says === null) expect(said, c.name).toBeNull();
       else expect(said ?? 'no problem', c.name).toContain(c.says);
     }
-    // One entry today; another one is a decision, not a habit.
-    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(1);
+    // Two entries: the watch steps (25 Dec 2026), and the private link on a receipt the gym sends to its own member
+    // (R-1181, 26 Dec 2026). Another one is a decision, not a habit.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(2);
     // Both notices promise it: the steps are not saved and not sent.
     expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
     expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');
@@ -215,12 +216,15 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.title).toBe("We've updated our terms");
     expect(REASK_WORDS.sub).toBe('Please read the changes and agree below.');
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
-    expect(REASK_WORDS.changedTitle).toBe('What changed in December 2026:');
+    expect(REASK_WORDS.changedTitle).toBe('What changed since 1 December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
     // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
-    expect(REASK_WORDS.changed.length).toBe(10);
-    expect(REASK_WORDS.changed[9]).toMatch(/^After 6 January 2027, gym pop-ups can reach iPhones/);
-    expect(REASK_WORDS.changed[9]).toMatch(/Apple's push service/);
+    expect(REASK_WORDS.changed.length).toBe(13);
+    expect(REASK_WORDS.changed[9]).toMatch(/steps the watch counted today/);
+    expect(REASK_WORDS.changed[10]).toMatch(/locked number for up to 30 minutes/);
+    expect(REASK_WORDS.changed[12]).toMatch(/^If the app crashes and the report cannot go out at once, it waits on your phone/);
+    expect(REASK_WORDS.changed[11]).toMatch(/^After 12 January 2027, gym pop-ups can reach iPhones/);
+    expect(REASK_WORDS.changed[11]).toMatch(/Apple's push service/);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
     expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);

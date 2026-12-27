@@ -25,6 +25,7 @@ import { loadImage, qrModules, roundRect } from '../shop/InviteScreen';
 import { whatsAppHref } from '../shop/invite';
 import { useShop } from '../shop/ShopProvider';
 import { Button, Sheet, color, font, space } from './kit';
+import { useMessageLang } from './MessageLanguage';
 
 /** Where everything sits on the card, in millimetres from its top-left corner. */
 const L = {
@@ -62,6 +63,7 @@ export function MemberCardSheet({
   say: (words: string) => void;
 }) {
   const { cloud } = useShop();
+  const [lang] = useMessageLang();
   const [brand, setBrand] = useState<GymBrand | null>(null);
 
   // The logo and colour, when the gym has set them (a gym without them gets a plain card).
@@ -101,7 +103,7 @@ export function MemberCardSheet({
           >
             Download picture
           </Button>
-          <Button onClick={() => window.open(whatsAppHref(cardMessage(facts), phone), '_blank', 'noopener')}>
+          <Button onClick={() => window.open(whatsAppHref(cardMessage(facts, lang), phone), '_blank', 'noopener')}>
             Send on WhatsApp
           </Button>
         </>

@@ -18,7 +18,8 @@ import { whyNoAnswer } from '@/lib/noAnswer';
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FindAnswer, type FoundGym } from './findGym';
+import { dropFindCheck } from './findGymCheck';
 import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
@@ -48,7 +49,7 @@ export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
-  if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
+  if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'SLOW' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
   if (start) return { ok: true, start };
   const problem = checkProblemFrom(r.status, r.body);
@@ -58,16 +59,30 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
+  const asked = Date.now();
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
-  if (!r) return null;
-  if (r.status < 200 || r.status >= 300) {
-    console.warn('[find-gym] status refused', r.status);
-    return r.status === 400 || r.status === 404 ? { state: 'expired' } : null;
+  const refused = r !== null && (r.status < 200 || r.status >= 300);
+  if (refused) console.warn('[find-gym] status refused', r.status);
+  if (!r || (refused && r.status !== 400 && r.status !== 404)) {
+    if (lostAt?.id !== id) lostAt = { id, at: asked };
+    return null;
   }
-  const s = checkStatusFrom(r.body);
-  if (s.state === 'verified' && s.proof) made = { proof: s.proof, at: Date.now() };
+  const s: CheckStatus = refused ? { state: 'expired' } : checkStatusFrom(r.body);
+  if (s.state === 'verified' && s.proof) {
+    const now = Date.now();
+    made = { proof: s.proof, at: lostAt?.id === id ? Math.max(lostAt.at, now - SAME_ANSWER_MS) : now };
+  }
+  // An answer with no proof: no good answer was lost before it.
+  lostAt = null;
   return s;
 }
+
+/**
+ * R-1341: the first question of a row of lost answers. The server may have made the proof at that question, and it gives
+ * the same good answer again for 2 minutes (R-1325), so the proof is never older than SAME_ANSWER_MS.
+ */
+let lostAt: { id: string; at: number } | null = null;
+const SAME_ANSWER_MS = 150_000;
 
 /** join-one-journey B2: the last proof that this phone got, and when. Its 15 minutes count from here. */
 let made: { proof: string; at: number } | null = null;
@@ -112,7 +127,28 @@ export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = 
 
 /** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
 export function keepLooseProof(proof: string, mobile: string | null): void {
-  loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
+  // K1: a proof that is kept again keeps its own time, also when a newer proof came meanwhile (Settings).
+  const at = loose?.proof === proof ? loose.at : proofMadeAt(proof);
+  loose = mobile ? { proof, mobile, at, person: signedInAs() } : null;
+}
+
+/** How a search of "Find my gym" failed: the number check before it (numberCheckNow), or the gym server's answer. */
+export type SearchFail = 'taken' | 'no-answer' | 'OFFLINE' | 'SLOW' | Extract<FindAnswer, { ok: false }>['problem'];
+
+/**
+ * K1: her WhatsApp arrived, but the search failed. The server only looks at a proof in a search (0068), so a good proof
+ * waits for her next tap (proofForSearch). It goes when the server refused it (BAD_PROOF), when it had its 5 searches
+ * (TOO_MANY: the count is by proof), and for a number of another account ('taken').
+ */
+export function afterFailedSearch(proof: string, mobile: string | null, why: SearchFail): void {
+  if (why === 'BAD_PROOF' || why === 'TOO_MANY' || why === 'taken') dropLooseProof(proof);
+  else keepLooseProof(proof, mobile);
+}
+
+/** K1: the proof that a search with this number can use now; null = WhatsApp is needed. A made-up one never counts. */
+export function proofForSearch(mobile: string | null): string | null {
+  const l = looseProof();
+  return l && l.mobile === mobile && l.proof !== QA_PROOF ? l.proof : null;
 }
 
 /** This proof is used up, or too old (R-1140): it waits for no join any more. */
@@ -199,6 +235,9 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  lostAt = null;
+  // J2: the running check of the page, with the number she typed.
+  void dropFindCheck();
   forgetOwed();
   alsoForget();
 }
@@ -256,9 +295,13 @@ let qaFoundDone = false;
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
+ * R-1341: find=none&list=lost = the first "not on the list" answer gets lost, one time; "Try again" then gets it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
   setQaLateClaim(p.claim === 'late');
+  // The app may read the same link again: a used one stays used.
+  if (p.list !== 'lost') qaList = 'off';
+  else if (qaList === 'off') qaList = 'lost';
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
@@ -269,6 +312,16 @@ export function setQaFind(p: Record<string, string | undefined>): void {
   // R-917: the app opening after the welcome's found verify reads the same qa-plan link again (cloud phone run
   // 47579886852): the same answer keeps the stand-in plan; only a different answer clears it.
   if (JSON.stringify(qaFind) !== before) qaFoundDone = false;
+}
+
+/** R-1341, QA builds only (list=lost): only setQaFind sets it, and qa-plan calls that only in QA builds. */
+let qaList: 'off' | 'lost' | 'used' = 'off';
+
+/** R-1341: does the made-up list answer get lost now? True one time for each link. */
+export function takeQaListLost(): boolean {
+  if (qaList !== 'lost') return false;
+  qaList = 'used';
+  return true;
 }
 
 /** R-1134, QA builds only: how long startCheck waits before it asks the server. */

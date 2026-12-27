@@ -71,6 +71,20 @@ appId: com.mettleup.app
 # in-view: the same button, centred by the sub-find above; nothing scrolled since
 - doubleTapOn:
     id: "gym-door-recommend"
+# The cloud phone can be slow with the second tap (0.8 s in run 51825518275): the list is open by then, so that tap lands
+# beside the list and Android closes it. Then one plain tap opens it again; the checks after it stay the same.
+# in-view: Android's own share list, over the page
+- extendedWaitUntil:
+    visible: '(Sharing text|No recommended people to share with)'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      notVisible: '(Sharing text|No recommended people to share with)'
+    commands:
+      # in-view: the same button; nothing scrolled since
+      - tapOn:
+          id: "gym-door-recommend"
 # in-view: Android's own share list, over the page
 - extendedWaitUntil:
     visible: '(Sharing text|No recommended people to share with)'

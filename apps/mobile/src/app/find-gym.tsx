@@ -14,6 +14,7 @@
  * gym already uses MettleUp, so no match shows "Not on your gym's list yet" (as from the verify pop-up), and a match's
  * Join tells the Join screen to clear Connect your gym and this page once the join went through.
  */
+import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
@@ -42,7 +43,11 @@ import {
   type CheckStart,
   type FoundGym,
 } from '@/shop/findGym';
-import { checkStatus, findGyms, keepLooseProof, noteQaProof, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { checkEnded } from '@/shop/checkEnded';
+import { whyNoAnswer } from '@/shop/useBackOnline';
+import { afterFailedSearch, checkStatus, findGyms, keepLooseProof, noteQaProof, proofForSearch, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { dropFindCheck, readFindCheck, saveFindCheck } from '@/shop/findGymCheck';
+import { clearsOfflineLine } from '@/shop/offlineLine';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -61,6 +66,7 @@ import { membershipView } from '@/shop/membership';
 import { keepMembership } from '@/shop/membershipKept';
 import { askForCodeBox } from '@/shop/scanPoster';
 import { shownNumber } from '@/shop/verifyMembership';
+import { useAccount } from '@/store/accountStore';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
@@ -179,12 +185,35 @@ export default function FindGymScreen() {
     };
   }, []);
 
+  // J2: the phone closed the app while she was in WhatsApp: the check goes on when the page opens again. Not before the
+  // account is known (the record is for one account), and never over something that she typed or tapped meanwhile.
+  const touched = useRef(step.kind !== 'form');
+  const accountReady = useAccount((s) => s.ready);
+  useEffect(() => {
+    if (!accountReady) return;
+    let live = true;
+    void readFindCheck(useAccount.getState().account?.userId ?? null).then((c) => {
+      if (!c || !live || touched.current) return;
+      setPhone(c.mobile);
+      setName(c.first);
+      setError(null);
+      setStep({ kind: 'waiting', start: c.start });
+    });
+    return () => {
+      live = false;
+    };
+  }, [accountReady]);
+
+  // Row 4: the internet is back: the line "No internet" goes, and only that line.
+  useEffect(() => NetInfo.addEventListener((st) => setError((now) => (clearsOfflineLine(now, st) ? null : now))), []);
+
   const search = useCallback(async (proof: string, first: string, mobile: string | null): Promise<void> => {
     setStep({ kind: 'checking' });
     // Final-merge item 7 (D18, G6): the proven number signs in ANOTHER MettleUp account: nothing is searched or
     // joined; "This number is on another account" (J's screen) offers another number or Verify later.
     const check = await numberCheckNow(proof);
     if (check === 'taken') {
+      afterFailedSearch(proof, mobile, 'taken');
       setError(null);
       setStep({ kind: 'taken' });
       return;
@@ -192,12 +221,14 @@ export default function FindGymScreen() {
     // Review fix (15 Dec 2026): no answer after one retry: nothing is searched or joined; the screen's own
     // "did not work" line, and Start tries again.
     if (check === 'no-answer') {
-      setError(findProblemWords('OTHER'));
+      afterFailedSearch(proof, mobile, 'no-answer');
+      setError(findProblemWords(await whyNoAnswer()));
       setStep({ kind: 'form' });
       return;
     }
     const a = await findGyms(proof, first);
     if (!a.ok) {
+      afterFailedSearch(proof, mobile, a.problem);
       setError(findProblemWords(a.problem));
       setStep({ kind: 'form' });
       return;
@@ -205,7 +236,7 @@ export default function FindGymScreen() {
     setError(null);
     // join-one-journey B2: no gym found: the proof waits 15 minutes for the gym whose QR or code she uses next.
     if (a.gyms.length === 0) keepLooseProof(proof, mobile);
-    // R-1060 (G3): on a list under another first name: ask for it once, then she verifies again.
+    // R-1060 (G3): on a list under another first name: ask for it once; her next tap searches again with the same proof (K1).
     if (a.gyms.length === 0 && a.nameCheck) {
       setNameCheck(true);
       setError(FIND_GYM.nameCheck);
@@ -218,6 +249,9 @@ export default function FindGymScreen() {
   // R-1060 (D8): while the number is being verified, Back waits (no way out half-way). Both phones: Android's
   // back button is held, and iPhone's edge swipe-back is off for the same moment (on again after it).
   const navigation = useNavigation();
+  // J2: she left the page (Skip, Back, swipe back, scan, code): the check does not come back. Not when the phone closes
+  // the app, and not when the gym's colours draw the app afresh.
+  useEffect(() => navigation.addListener('beforeRemove', () => void dropFindCheck()), [navigation]);
   useEffect(() => {
     const checking = step.kind === 'checking';
     navigation.setOptions({ gestureEnabled: !checking });
@@ -228,6 +262,7 @@ export default function FindGymScreen() {
 
   // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
   const goOnce = async (stillHere: () => boolean): Promise<void> => {
+    touched.current = true;
     const mobile = mobile10(phone);
     if (!mobile) return setError(FIND_PHONE_ERROR);
     const first = firstNameOf(name);
@@ -243,11 +278,20 @@ export default function FindGymScreen() {
         setStep(stand.gyms.length > 0 ? { kind: 'found', gyms: stand.gyms, proof: 'qa', mobile } : { kind: 'none' });
         return;
       }
+      // K1: she verified this number a moment ago and the search failed: it runs again, with no second WhatsApp.
+      const kept = proofForSearch(mobile);
+      if (kept) {
+        await search(kept, first, mobile);
+        return;
+      }
       setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
+      // J2: saved before WhatsApp opens: the phone may close the app the moment that WhatsApp is in front.
+      await saveFindCheck({ start: r.start, mobile, first, person: useAccount.getState().account?.userId ?? null });
+      if (!stillHere()) return void dropFindCheck();
       setStep({ kind: 'waiting', start: r.start });
       openWa(r.start);
     } finally {
@@ -285,15 +329,20 @@ export default function FindGymScreen() {
         if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
+          void dropFindCheck();
           await search(s.proof, firstNameOf(name), mobile10(phone));
           return;
         }
         if (s.state === 'verified') {
           // The proof was handed out already (another screen took it): start again.
           setError(stateWords('expired'));
+          void dropFindCheck();
           return;
         }
-        setError(stateWords(s.state, s.hint));
+        const words = stateWords(s.state, s.hint);
+        setError(words);
+        // J2: an ended check does not come back. After a wrong number it goes on: the server still takes the code.
+        if (checkEnded(words)) void dropFindCheck();
       } finally {
         asking.current = false;
       }
@@ -344,6 +393,7 @@ export default function FindGymScreen() {
   };
 
   const restart = (): void => {
+    void dropFindCheck();
     // An ask that still runs never moves her away from the number box.
     askTap.drop();
     setAskSending(false);
@@ -389,6 +439,9 @@ export default function FindGymScreen() {
   const none = findNoneShows({ from, inGym: link != null, adult, askBlocked: askNote?.blocked === true });
   const notListed = link ? membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: link.gymName }) : null;
 
+  // K1: the next tap needs no WhatsApp, so the line about the WhatsApp message goes, as on "Verify your gym membership".
+  const noWhatsApp = proofForSearch(mobile10(phone)) !== null;
+
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
@@ -410,6 +463,7 @@ export default function FindGymScreen() {
                   editable={!wait}
                   onChangeText={(t) => {
                     if (wait) return;
+                    touched.current = true;
                     // R-580: "+91 98765 43210" from the keyboard -> 9876543210 (mobileInput is the limit, no maxLength).
                     setPhone(mobileInput(phone, t));
                     setError(null);
@@ -430,6 +484,7 @@ export default function FindGymScreen() {
                 <TextInput
                   value={name}
                   onChangeText={(t) => {
+                    touched.current = true;
                     setName(t);
                     setError(null);
                   }}
@@ -446,7 +501,7 @@ export default function FindGymScreen() {
               </>
             ) : null}
             <VerifyTapButton label={FIND_GYM.go} busy={wait} opensWhatsApp={opens || here} error={error} onPress={() => void go()} testID="find-gym-go" />
-            <Text style={small}>{FIND_GYM.how}</Text>
+            {noWhatsApp ? null : <Text style={small}>{FIND_GYM.how}</Text>}
             <Text style={small}>{FIND_GYM.privacy}</Text>
           </Card>
         ) : null}

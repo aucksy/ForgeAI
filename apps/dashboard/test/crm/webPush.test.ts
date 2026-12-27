@@ -33,6 +33,15 @@ describe('alerts with the admin app closed: the words and checks', () => {
   it('reads the gym choice, refusing anything else', () => {
     expect(alertSettingsFrom({ ok: true, mode: 'weekly', minute: 1200, weekday: 5, canEdit: true })).toEqual({ mode: 'weekly', minute: 1200, weekday: 5, canEdit: true });
     expect(alertSettingsFrom({ ok: true, mode: 'daily', minute: 660, weekday: 1 })?.canEdit).toBe(false);
+    // R-1200 (0197): the number of phones and computers that get the gym's alerts, only when it is a whole number.
+    const old = { mode: 'daily', minute: 660, weekday: 1, canEdit: false };
+    for (const devices of [0, 3]) expect(alertSettingsFrom({ ok: true, ...old, devices })).toEqual({ ...old, devices });
+    for (const devices of [-1, 1.5, '2', null, undefined]) {
+      const s = alertSettingsFrom({ ok: true, ...old, devices });
+      expect(s).toEqual(old);
+      expect(Object.keys(s ?? {})).not.toContain('devices');
+    }
+    expect(alertSettingsFrom({ ok: true, ...old })).toEqual(old);
     expect(alertSettingsFrom({ ok: true, mode: 'hourly', minute: 660, weekday: 1 })).toBeNull();
     expect(alertSettingsFrom({ ok: true, mode: 'daily', minute: 1440, weekday: 1 })).toBeNull();
     expect(alertSettingsFrom({ ok: false })).toBeNull();
@@ -235,6 +244,14 @@ function loadWorker(
   return { fire, shown, opened, windows, fetched, end };
 }
 
+describe('R-1200: the words about devices', () => {
+  it('stand letter by letter as in the plan', () => {
+    expect(PUSH_WORDS.nobodyTold).toBe('No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.');
+    expect(PUSH_WORDS.elsewhere).toBe('This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.');
+    expect(PUSH_WORDS.stillRings).toBe('While the admin app is open, this device still makes a sound for new alerts.');
+  });
+});
+
 describe('the service worker shows an alert and opens its page', () => {
   it('R-1124: an alert about one request opens that request; a summary, a test, a bad id or another page stays as it was', async () => {
     const id = '0b8c1c1e-5790-4222-8333-000000001124';
@@ -315,6 +332,21 @@ describe('the service worker shows an alert and opens its page', () => {
     expect(w.shown[1].opts.body).toBe('Open the admin app to see what is new.');
     await w.fire('push', { data: { json: () => ({ body: 'x', route: 'https://evil.example' }) } });
     expect((w.shown[2].opts.data as { route: string }).route).toBe('/');
+  });
+
+  it('R-1256: a push tells each open page of the admin app that something is new, and never says what', async () => {
+    const one: FakeWindow = { url: 'https://app.mettleup.fit/#/members' };
+    const two: FakeWindow = { url: 'https://app.mettleup.fit/#/shop' };
+    const others: FakeWindow[] = [{ url: 'https://app.mettleup.fit/?demo=1#/' }, { url: 'https://app.mettleup.fit/j/3A9DE2' }];
+    const w = loadWorker([one, two, ...others]);
+    await w.fire('push', { data: { json: () => ({ title: 'T', body: 'Ravi asked to join', route: '/', tag: 'mettleup-alert-a3' }) } });
+    expect(w.shown).toHaveLength(1);
+    for (const p of [one, two]) expect(p.messages).toEqual([{ type: 'mettleup-news' }]);
+    for (const p of others) expect(p.messages).toBeUndefined();
+    // Nobody has the panel open: the alert shows as before.
+    const none = loadWorker([]);
+    await none.fire('push', { data: { json: () => ({ title: 'T', body: 'B', route: '/', tag: 'mettleup-alert-a4' }) } });
+    expect(none.shown).toHaveLength(1);
   });
 
   it('a tap opens the page in the open admin app tab, or a new one', async () => {

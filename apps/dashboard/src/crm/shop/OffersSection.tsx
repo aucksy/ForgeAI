@@ -129,7 +129,7 @@ export function OffersSection() {
       <Card>
         <EmptyState
           title="Workout offers need your gym online"
-          body="The offer checks each workout against your check-in register on the server. Put your gym's records online first (Settings → Staff & sign-in)."
+          body="The offer checks each workout against your check-in register on the server. Put your gym's records online first (Settings → Sign-in & data)."
         />
       </Card>
     );
@@ -141,8 +141,7 @@ export function OffersSection() {
         <SectionTitle>Workout offer</SectionTitle>
         <p style={{ ...quiet, fontSize: 14, color: color.ink }}>Workout offers in the app are not switched on for your gym yet.</p>
         <p style={{ ...quiet, marginTop: space.sm }}>
-          Until then, a member can open “Show my workouts to the desk” in the MettleUp app. Type their code on the member’s page (Check
-          workout code) and give the days with Freeze / extra days.
+          Until then, you can give a member free days by hand: open the member, then Freeze / extra days.
         </p>
       </Card>
     );

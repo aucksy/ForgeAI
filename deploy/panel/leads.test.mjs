@@ -87,7 +87,7 @@ test(`limits: ${PER_DAY} a day per address, ${ALL_PER_DAY} in all`, async () => 
   for (let i = 0; i < PER_DAY; i++) assert.equal((await handleLead(post(good), env(WEB))).status, 201);
   assert.equal((await handleLead(post(good), env(WEB))).status, 429);
   assert.equal((await handleLead(post(good, '2.2.2.2'), env(WEB))).status, 201);
-  while (WEB.rows.length < ALL_PER_DAY) WEB.rows.push({ at: new Date().toISOString(), ip_hash: 'x' });
+  while (WEB.rows.length < ALL_PER_DAY) WEB.rows.push({ at: WEB.rows[0].at, ip_hash: 'x' });
   assert.equal((await handleLead(post(good, '3.3.3.3'), env(WEB))).status, 429);
 });
 
@@ -144,4 +144,41 @@ test('source: a live table without the column yet (0007 not applied) still keeps
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 1);
   assert.match(lines.join(' '), /apply migration 0007/);
+});
+
+// R-1265: "Tell my gym" and the demo forms each have their own daily numbers. One fixed time: the network's mark
+// changes at midnight UTC.
+const NOW = new Date('2026-12-25T06:00:00Z');
+const status = async (WEB, body, ip) => (await handleLead(post(body, ip), env(WEB), NOW)).status;
+const tellMyGym = { gym: 'Iron Temple', city: 'Pune', source: 'member-app' };
+function fullDay(source) {
+  const WEB = sqliteD1();
+  const add = WEB.sqlite.prepare("INSERT INTO leads (at, phone, gym, city, ip_hash, source) VALUES (?, '', 'Other Gym', '', ?, ?)");
+  for (let i = 0; i < ALL_PER_DAY; i++) add.run(NOW.toISOString(), `other-${i}`, source);
+  return WEB;
+}
+
+test('counted apart: a full day of "Tell my gym" leaves the demo form its own numbers', async () => {
+  const WEB = fullDay('member-app');
+  assert.equal(await status(WEB, good, '1.1.1.1'), 201);
+  assert.equal(await status(WEB, tellMyGym, '1.1.1.1'), 429);
+});
+
+test('counted apart: a full day of demo requests leaves "Tell my gym" its own numbers', async () => {
+  const WEB = fullDay('');
+  assert.equal(await status(WEB, tellMyGym, '1.1.1.1'), 201);
+  assert.equal(await status(WEB, good, '1.1.1.1'), 429);
+});
+
+test(`counted apart: one network has ${PER_DAY} of each kind`, async () => {
+  const WEB = sqliteD1();
+  for (let i = 0; i < PER_DAY; i++) assert.equal(await status(WEB, tellMyGym, '1.1.1.1'), 201);
+  assert.equal(await status(WEB, good, '1.1.1.1'), 201);
+  assert.equal(await status(WEB, tellMyGym, '1.1.1.1'), 429);
+});
+
+test('a pamphlet counts as a demo form', async () => {
+  const WEB = sqliteD1();
+  for (let i = 0; i < PER_DAY; i++) assert.equal(await status(WEB, { ...good, source: 'paper-en' }, '1.1.1.1'), 201);
+  assert.equal(await status(WEB, good, '1.1.1.1'), 429);
 });

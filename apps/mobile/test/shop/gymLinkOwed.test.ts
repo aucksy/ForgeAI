@@ -70,6 +70,8 @@ vi.mock('@/shop/gymStore', () => ({
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => w.stored }));
 vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => void (w.started += 1) }));
 
+import { membershipView } from '@/shop/membership';
+
 const MIN = 60_000;
 const OK = { ok: true, gymName: 'Iron Paradise' };
 const no = (problem: string) => ({ ok: false, problem });
@@ -267,6 +269,27 @@ describe('what is kept', () => {
   });
 });
 
+describe('the app is closed before the repeat', () => {
+  it('after the restart no proof is left, the kept work goes with no claim, and the Gym tab shows "Verify your membership"', async () => {
+    await owe({ proof: 'proof-9876500101' });
+    expect(await box.readOutbox()).toHaveLength(1);
+    await open();
+    w.now += MIN;
+    expect(await box.drainOutbox({ force: true })).toEqual({ sent: 0, left: 0, dropped: 1 });
+    expect(await box.readOutbox()).toEqual([]);
+    expect([...w.mem.values()].join('')).not.toContain('9876500101');
+    expect(g.owedFor('m1')).toBe(false);
+    // The Gym tab asks the gym for her membership, and draws the answer with this.
+    w.membership = [{ ok: true, data: { ok: false, problem: 'NO_PHONE', gymName: 'Iron Paradise' } }];
+    const { apiMembership } = await import('@/shop/gymApi');
+    const m = await apiMembership('k1');
+    if (!m.ok) throw new Error('the made-up gym always answers');
+    expect(membershipView(m.data)).toMatchObject({ title: 'Verify your membership', action: 'verify', when: null });
+    expect(w.calls).toEqual(['read k1']);
+    expect(w.linked).toEqual([]);
+  });
+});
+
 describe('the sender, with her WhatsApp proof (D3)', () => {
   it('links her: the membership is read before the claim, the card is asked for once, nothing stays', async () => {
     await owe();
@@ -344,12 +367,12 @@ describe('the sender, with her WhatsApp proof (D3)', () => {
     expect(w.over).toEqual([]);
   });
 
-  it.each<[string, () => void]>([
-    ['she left the gym', () => void (w.link = null)],
-    ['she is in another gym', () => void (w.link = { ...LINK, memberId: 'm2', memberKey: 'k2' })],
-    ['another account signed in', () => void (w.person = 'u2')],
-    ['the proof is 15 minutes old', () => void (w.now += 15 * MIN)],
-  ])('%s: no call, over one time with "ended"', async (_n, change) => {
+  it.each([
+    ['she left the gym', (): void => void (w.link = null)],
+    ['she is in another gym', (): void => void (w.link = { ...LINK, memberId: 'm2', memberKey: 'k2' })],
+    ['another account signed in', (): void => void (w.person = 'u2')],
+    ['the proof is 15 minutes old', (): void => void (w.now += 15 * MIN)],
+  ] as const)('%s: no call, over one time with "ended"', async (_n, change) => {
     await owe();
     change();
     expect(await g.sendGymLink(DATA)).toBe('drop');
@@ -525,12 +548,12 @@ describe('the sender, with the number of her account (D3)', () => {
     expect(w.linked).toEqual([]);
   });
 
-  it.each<[string, () => void]>([
-    ['she signed out', () => void (w.stored = null)],
-    ['another account signed in', () => void (w.stored = { userId: 'u2' })],
-    ['she left the gym', () => void (w.link = null)],
-    ['she is in another gym', () => void (w.link = { ...LINK, memberId: 'm2' })],
-  ])('%s: dropped with no call', async (_n, change) => {
+  it.each([
+    ['she signed out', (): void => void (w.stored = null)],
+    ['another account signed in', (): void => void (w.stored = { userId: 'u2' })],
+    ['she left the gym', (): void => void (w.link = null)],
+    ['she is in another gym', (): void => void (w.link = { ...LINK, memberId: 'm2' })],
+  ] as const)('%s: dropped with no call', async (_n, change) => {
     change();
     expect(await g.sendGymLink(ACCOUNT)).toBe('drop');
     expect(w.calls).toEqual([]);

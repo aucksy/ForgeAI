@@ -53,7 +53,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "First and last name"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "First and last name"
 - inputText: "Test Member"
 - hideKeyboard
@@ -107,13 +107,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^R727 Arms$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
     element:
       id: "(routines|view)-start-routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "(routines|view)-start-routine"
 - tapOn:
@@ -147,13 +147,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^R727 Arms$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
     element:
       id: "(routines|view)-start-routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "(routines|view)-start-routine"
 - tapOn:

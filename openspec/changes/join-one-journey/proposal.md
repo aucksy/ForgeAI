@@ -1,5 +1,7 @@
 # One join journey: the gym is never lost, and every start ends right (F481, F482, F483, F474, F475, F477, F465 words, F394, I22, G27)
 
+**Split on 25 Dec 2026, by the order of the main manager:** "Welcome back" (F474, tasks 7.1 to 7.4) is not built and is now card R-1291, openspec/changes/welcome-back-true. This plan now stands only for code that is on main. The split proves nothing.
+
 ## Owner summary
 
 **What you asked (gym launch, 23 Dec 2026):** the iPhone "did not follow the onboarding journey". The Gym tab must always hold the newest verify journey, "the biggest change we need to make". The Oppo phone "somehow lost the QR journey completely" when the member opened the app from the home screen.

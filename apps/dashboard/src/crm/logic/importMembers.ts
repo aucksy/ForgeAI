@@ -23,13 +23,14 @@
 import { countOf } from './plural';
 import type { Gender, Member, MemberDraft } from '../types';
 import { csvDocument } from './csv';
-import { addDays, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
+import { addDays, dateISOFromEpoch, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
 import { DuplicatePhoneError, EARLIEST_DATE, PartialSaveError } from '../data/adapter';
 import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
 import { termFromRow, type ImportTerm } from './importTerms';
 import { ID_REMOVED, scrubIds } from './importIds';
+import { isUnder18 } from './guardian';
 
 // ---------------------------------------------------------------- fields
 
@@ -457,10 +458,13 @@ const NOT_MONEY_HEADER = / (id|no|nos|sr|s no|sno|serial|code|roll|receipt|invoi
 /**
  * A fees cell as paise (admin audit C7-5, 16 Oct 2026): "Rs. 1,500/-", "Rs 1500", "INR 1500",
  * "₹1,500", "1500 (paid)", "1500/- only", "1.5k", "1.2 lakh". Null when it is not an amount. PURE.
+ * R-1201: "1499,50" has a decimal comma (₹1,499.50); a comma that groups ("150,000", "1,00,000") goes, as before.
  */
 export function parseImportMoney(raw: string): number | null {
   let t = raw.normalize('NFKC').toLowerCase();
-  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ').replace(/[₹,]/g, '');
+  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ');
+  t = t.replace(/^(\D*\d{3,}),(\d{1,2})(?!\d|,)/, '$1.$2');
+  t = t.replace(/[₹,]/g, '');
   t = t.replace(/rupees|rupee|rs\.?|inr|only|paid/g, ' ').replace(/\s+/g, '');
   if (!t) return null;
   const scaled = /^(\d+(?:\.\d+)?)(k|l|lakh|lakhs|lac|lacs)$/.exec(t);
@@ -1577,8 +1581,18 @@ export function termsPreview(rows: readonly ImportRow[]): { members: number; nam
   };
 }
 
-/** One plain line: what happens to this row. */
-export function rowVerdict(row: ImportRow): string {
+/**
+ * R-1207 line 4: does a new plan from this day bring an archived member back? Only when it starts on the day he was
+ * archived, or later: somebody may have archived him on purpose while an older plan ran. Archiving writes `updatedAt`; a
+ * later edit moves that day too, and then the answer is no, never a wrong return. PURE.
+ */
+export function planBringsBack(member: Pick<Member, 'archived' | 'updatedAt'>, startsOn: DateISO): boolean {
+  const day = dateISOFromEpoch(member.updatedAt);
+  return member.archived && day !== '' && startsOn >= day;
+}
+
+/** One plain line: what happens to this row. `planToday`: the day of now when this import saves plans (the owner's), else null. */
+export function rowVerdict(row: ImportRow, planToday: DateISO | null = null): string {
   if (row.status === 'add') return 'Will be added';
   // #36: a problem row can be fixed on the screen now ("Rows to check"), so it is not "skipped" yet.
   if (row.status === 'problem') return row.ownerSkipped ? 'Skipped' : 'Not added yet. See “Rows to check”';
@@ -1590,6 +1604,9 @@ export function rowVerdict(row: ImportRow): string {
     return `Same mobile as row ${row.sameAsRow} — skipped`;
   }
   const who = row.existing?.fullName ?? '';
+  if (row.existing && planToday !== null && row.term && row.term.endsOn >= planToday && planBringsBack(row.existing, row.term.startsOn)) {
+    return `Already a member (${who}, archived). Back on your Members list if this plan is new`; // member-words
+  }
   return row.existing?.archived
     ? `Already a member (${who}, archived)`
     : `Already a member (${who})`;
@@ -1613,6 +1630,18 @@ export function fillBlanksPatch(existing: Member, draft: MemberDraft): Partial<M
   const fresh = Object.entries(draft.extra ?? {}).filter(([k, v]) => v && blank(had[k]));
   if (fresh.length > 0) patch.extra = { ...had, ...Object.fromEntries(fresh) };
   return patch;
+}
+
+/**
+ * R-1244: how many people this file brings in, or fills in, with a birth date under 18: the desk asks a parent or
+ * guardian of each one after the import. Each person once (a repeat row is the same person). No row is refused. PURE.
+ */
+export function under18InFile(rows: readonly ImportRow[], dupMode: 'skip' | 'fill', today: DateISO): number {
+  return rows.filter((r) => {
+    if (!r.draft || r.sameAsRow !== null) return false;
+    if (r.status === 'add') return isUnder18(r.draft.dateOfBirth, today);
+    return dupMode === 'fill' && r.existing !== null && isUnder18(fillBlanksPatch(r.existing, r.draft).dateOfBirth, today);
+  }).length;
 }
 
 // ---------------------------------------------------------------- files out

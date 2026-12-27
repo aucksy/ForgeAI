@@ -69,7 +69,7 @@ UAT_SPLIT = {
     "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u501 u705 upic u239",     # ~130
     "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942",          # + clip 10 = ~130
     # 25 Dec 2026: the parts of the last batches, one or two from each full group, plus uf510 (R-1164).
-    "10-uat-g": "uf510 u1131c u1131 u1131g u1132 u1136a u1136b u1140 u1145w u_boardkg u580 u420 u461 u862",  # ~118
+    "10-uat-g": "uf510 u1131c u1131 u1131g u1132 u1136a u1136b u1140 u1145w u_boardkg u580 u420 u461 u862",  # ~122
 }
 # R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain (it
 # leans on part D's body weights; TF-031). dnd, longrest and anim run after part M (run-device-qa.sh QA_EXTRA
@@ -87,7 +87,7 @@ GATE_SPLIT = {
 PART_MINUTES = {
     "uatc": 72.0,
     "u355": 7.5, "u344": 19.8, "u358": 13.2, "u366": 9.9, "usel": 6.6, "u198": 4.6, "u194": 12.1, "upic": 4.4,
-    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 8.5, "u1023": 6.0, "u1131": 12.0, "u1132": 7.0, "u1131g": 8.0, "u_boardkg": 7.0, "u1131c": 17.0, "u1140": 7.0, "u580": 6.0, "u1136a": 8.0, "u1136b": 9.0, "u1145w": 8.0, "u632": 4.7, "u704": 4.7,
+    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 8.5, "u1023": 6.0, "u1131": 12.0, "u1132": 7.0, "u1131g": 8.0, "u_boardkg": 7.0, "u1131c": 17.0, "u1140": 11.0, "u580": 6.0, "u1136a": 8.0, "u1136b": 9.0, "u1145w": 8.0, "u632": 4.7, "u704": 4.7,
     "u709": 20.8, "u725": 62.5, "u728": 5.2, "u630": 7.1,
     "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "uf438a": 20.0, "u439": 15.4,
     "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,
@@ -100,7 +100,7 @@ PART_MINUTES = {
     # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
     # u917 + R-966 (10 Dec 2026): three more flows (Profile number, stale and fresh Play code), ~3 min more.
     # u1131 (R-1131, 23 Dec 2026): 7 new-phone starts, a guess until its first run.
-    # u1132 (R-1132, 24 Dec 2026): one demo start, two workouts, two restarts, a guess until its first run. u1131g: 2 new phones, a guess too. u1131c (24 Dec 2026): 9 joins and 9 starts, a guess too. u1140 (R-1140, 24 Dec 2026): 2 new phones, a guess too.
+    # u1132 (R-1132, 24 Dec 2026): one demo start, two workouts, two restarts, a guess until its first run. u1131g: 2 new phones, a guess too. u1131c (24 Dec 2026): 9 joins and 9 starts, a guess too. u1140 (R-1140, R-1298): 6 new phones, 11 minutes.
     # u_boardkg (R-1157, 25 Dec 2026): 1 new phone, one join, one workout of three sets, a guess until its first run.
     # u580 (R-1134, 23 Dec 2026): 1 new phone, four short calls, a guess until its first run.
     # u1136a (R-1136, 24 Dec 2026): 1 new phone, one flow, a guess until its first run. u1136b: 1 new phone, four flows, a guess too.

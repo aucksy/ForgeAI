@@ -12,6 +12,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -52,6 +57,12 @@ appId: com.mettleup.app
     element: "^Start training$"
     timeout: 10000
 - tapOn: "^Start training$"
+# TF-444 (small iPhone, run 51879628308): the look below swiped before the page was drawn, so its top was out of sight.
+# Wait for the page first.
+- extendedWaitUntil:
+    visible: "Which body parts do you want to train[?]|Start empty workout|Train by body part|Up next: .*|^Join your gym$"
+    timeout: 30000
+    optional: true
 # in-view: the top of the first page after the welcome
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
@@ -63,13 +74,17 @@ appId: com.mettleup.app
     timeout: 60000
 # The QA stand-in answer lives in memory only, so it is set after the start above.
 - openLink: "mettleup://qa-plan?find=none"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Profile$"
 - openLink: "mettleup://shop"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Join your gym$"
 # 1. The door.
 # in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
@@ -126,6 +141,12 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501060"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876501060"
 - runFlow:
     when:
       visible:
@@ -174,9 +195,10 @@ appId: com.mettleup.app
 # 4. Find my gym for an iPhone that lost its gym code.
 # inside-ok: only the look of this form; the start itself is walked by ios-join-start-signin.yaml
 - openLink: "mettleup://find-gym?from=iphonecode"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "find-gym-phone"
 # in-view: the Find my gym screen's own top (its number box is the first field)
 - extendedWaitUntil:
     visible:

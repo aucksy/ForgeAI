@@ -35,7 +35,12 @@ vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { extra: { supabaseUrl: 'https://test.supabase.co', supabasePublishableKey: 'k', googleWebClientId: '123.apps.googleusercontent.com' } } },
 }));
-const h = vi.hoisted(() => ({ userId: 'user-1', free: 1e12 as number | null }));
+const h = vi.hoisted(() => ({
+  userId: 'user-1',
+  free: 1e12 as number | null,
+  /** What the server says about the stored account (member_account_state); null = it cannot be asked. */
+  accountState: null as unknown,
+}));
 vi.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
     configure: () => undefined,
@@ -52,6 +57,11 @@ vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     auth: {
       signInWithIdToken: async () => ({ data: { user: { id: h.userId, email: 'member@example.com' } }, error: null }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+    rpc: (fn: string) => {
+      if (fn !== 'member_account_state' || h.accountState === null) throw new Error('no server in this test');
+      return { abortSignal: async () => ({ data: h.accountState, error: null, status: 200 }) };
     },
   }),
   hasSupabase: () => false,
@@ -153,6 +163,7 @@ const DAY = 86_400_000;
 
 beforeEach(() => {
   vi.resetModules();
+  h.accountState = null;
 });
 
 describe('nobody signed in: nothing at all', () => {
@@ -710,6 +721,53 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: false });
   });
 
+  it('F490: the card stays away with no internet: no listener is called and the mark stays empty', async () => {
+    const { server, sync } = await copiedPhone(1);
+    const { onSignInMark } = await import('@/cloud/accountMeta');
+    let heard = 0;
+    const stop = onSignInMark(() => void (heard += 1));
+    updated();
+    fail(server, 'offline');
+    await workout(T + 5 * DAY, [[BENCH, 90, 5]]);
+    await sync.copyNow('no internet', { force: true });
+    await sync.drainCopy(() => Date.now() + 7 * DAY);
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: false });
+    expect(heard).toBe(0);
+    // The server says that the sign-in is lost: heard in the same moment.
+    fail(server, 'signed-out');
+    await sync.copyNow('signed out', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: true });
+    expect(heard).toBeGreaterThan(0);
+    stop();
+  });
+
+  it('F490: the workouts came back: "Bring back my workouts" takes "Sign in again" away; with no internet it stays', async () => {
+    const { server, sync } = await copiedPhone(3);
+    const { markSignIn } = await import('@/cloud/accountMeta');
+    const { useAccount } = await import('@/store/accountStore');
+    db.raw.run('DELETE FROM set_entries');
+    db.raw.run('DELETE FROM workout_sessions');
+    db.raw.run('DELETE FROM cloud_copy_state');
+    await markSignIn(true);
+
+    fail(server, 'offline');
+    await useAccount.getState().bringBack();
+    expect((await sync.copyStatus()).needsSignIn).toBe(true);
+
+    fail(server, null);
+    // The copy that follows a good bring-back must not be the one that clears the mark.
+    const marks: boolean[] = [];
+    const off = useAccount.subscribe((s, was) => {
+      if (s.note && s.note !== was.note) void sync.copyStatus().then((c) => marks.push(c.needsSignIn));
+    });
+    expect(await useAccount.getState().bringBack()).toBe(ACCOUNT_WORDS.broughtBack(3));
+    off();
+    await useAccount.getState().refreshStatus();
+    expect(marks).toEqual([false]);
+    expect(useAccount.getState().status?.needsSignIn).toBe(false);
+    expect(workouts()).toHaveLength(3);
+  });
+
   it('a full bring-back is still to come: "Start over" warns', async () => {
     const { server } = await copiedPhone(1);
     db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");
@@ -967,6 +1025,34 @@ describe('review fixes: nothing is lost', () => {
     await expect((await import('@/cloud/account')).signInWithGoogle()).rejects.toThrow(/another person’s workouts/);
     expect(await (await import('@/cloud/accountMeta')).getStoredAccount()).toBeNull();
     expect(meta('cloud_copy_owner')).toBe('user-1');
+  });
+
+  // join-one-journey: a member joins again after the gym reset her account.
+  it('F475: the account was reset, a new account signs in: every workout goes to the new account', async () => {
+    await phone();
+    const mine: string[] = [];
+    for (const n of [0, 1, 2]) mine.push(await workout(T + n * DAY, [['Barbell Bench Press', 80 + n, 5], ['Barbell Squat', 100 + n, 5]]));
+    const first = new FakeServer();
+    const sync = await googleSignIn(first, 'user-1');
+    await sync.copyNow('the first account');
+    expect(first.live('w').map((r) => r.id).sort()).toEqual([...mine].sort());
+    const before = workouts();
+
+    // The server clearly says "reset": the phone forgets that account, and no workout.
+    h.accountState = { state: 'reset', at: T + 5 * DAY };
+    expect(await (await import('@/cloud/account')).forgetDeadAccount()).toBe(true);
+    expect(await (await import('@/cloud/accountMeta')).getStoredAccount()).toBeNull();
+    expect(workouts()).toEqual(before);
+
+    // The new account has nothing yet.
+    const second = new FakeServer();
+    await googleSignIn(second, 'user-2');
+    await sync.copyNow('the new account', { force: true });
+    expect(second.live('w').map((r) => r.id).sort()).toEqual([...mine].sort());
+    expect(second.live('w').map((r) => r.data)).toEqual(first.live('w').map((r) => r.data));
+    expect(workouts()).toEqual(before);
+    expect(queued()).toEqual([]);
+    expect((await sync.copyStatus()).waiting).toBe(0);
   });
 
   it('11. two of the member’s own exercises missing from the copy stay two exercises', async () => {

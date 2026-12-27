@@ -4,6 +4,9 @@
  * instead of "Become a member", and the comeback picture run (uat-rel-night-d-comeback) could not reach the join page.
  * Real phones never take this path (qaFindAnswer is null outside QA builds).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Answer = { ok: true; start: Record<string, unknown> } | { ok: false; problem: string };
@@ -18,6 +21,8 @@ const seen = vi.hoisted(() => ({
   answer: null as Answer | null,
   qa: null as null | { gyms: unknown[] },
   under18: false,
+  /** The server's list was asked: never for the made-up answer. */
+  lists: 0,
 }));
 
 vi.mock('@/lib/keys', () => ({
@@ -31,7 +36,15 @@ vi.mock('@/shop/pendingLeave', () => ({
 }));
 vi.mock('@/shop/gymReminders', () => ({ forgetGymReminders: async () => undefined }));
 vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined }));
-vi.mock('@/shop/gymApi', () => ({ apiClaimPhone: async () => null, apiFindGyms: async () => null, apiMembership: async () => null }));
+vi.mock('@/shop/gymApi', () => ({
+  apiClaimPhone: async () => null,
+  apiFindGyms: async () => null,
+  apiMembership: async () => null,
+  apiNotOnList: async () => {
+    seen.lists += 1;
+    return null;
+  },
+}));
 vi.mock('@/shop/findGymApi', async (orig) => {
   const START = { id: 'chk-1', code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + 10 * 60_000 };
   return {
@@ -48,7 +61,6 @@ vi.mock('@/shop/findGymApi', async (orig) => {
     checkStatus: async () => ({ state: 'waiting' }),
     noteQaFound: () => undefined,
     qaFindAnswer: () => seen.qa,
-    setQaFind: () => undefined,
   };
 });
 // The real one takes the phone's front listener.
@@ -100,10 +112,11 @@ vi.mock('react-native', async () => {
 });
 
 
-import { forgetGymFirst, noteJoined, restartVerify, setVerifyNumber, startVerify, useGymFirst } from '@/onboarding/gymFirstApi';
+import { forgetGymFirst, noteJoined, readComeBack, restartVerify, setVerifyNumber, startVerify, useGymFirst } from '@/onboarding/gymFirstApi';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { setQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { becomeButton } from '@/shop/comeBack';
+import { setQaFind } from '@/shop/findGymApi';
 import { notOnListButtons } from '@/shop/frontDesk';
 import { forgetOwed, setQaLateClaim } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
@@ -114,7 +127,8 @@ const JOINED = { code: 'B4DFD5', gymName: 'QA Test Gym', firstName: 'Asha' };
 beforeEach(() => {
   resetFakes();
   forgetGymFirst();
-  Object.assign(seen, { opened: 0, starts: 0, refuseSave: false, hold: null, holdNext: false, answer: null, qa: { gyms: [] }, under18: false });
+  Object.assign(seen, { opened: 0, starts: 0, refuseSave: false, hold: null, holdNext: false, answer: null, qa: { gyms: [] }, under18: false, lists: 0 });
+  setQaFind({ find: 'off' });
   useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'B4DFD5', gymName: 'QA Test Gym' } as never });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -189,5 +203,33 @@ describe('QA build: the link that comes late (claim=late, R-1140)', () => {
   it('a store build: the switch does nothing', async () => {
     setQaLateClaim(true);
     expect((await notOnListNow()).step).toBe('notOnList');
+  });
+});
+
+describe('QA build: the first list answer gets lost (list=lost, R-1341)', () => {
+  const LINK = { find: 'none', list: 'lost' };
+
+  it('one time: the reason and "Try again", then the made-up answer; the server is never asked', async () => {
+    setQaFind(LINK);
+    let s = await notOnListNow();
+    expect(s).toMatchObject({ step: 'notOnList', notOnList: null, comeBack: 'noAnswer' });
+    // The app reads the same link again: the answer is not lost a second time.
+    setQaFind(LINK);
+    await readComeBack();
+    s = useGymFirst.getState();
+    expect(s).toMatchObject({ step: 'notOnList', comeBack: null, reading: false });
+    expect(notOnListButtons(s.notOnList, false)).toMatchObject({ become: true, ask: true });
+    expect([seen.lists, seen.starts, seen.opened]).toEqual([0, 0, 0]);
+  });
+  it('a link without it: the answer comes at once, as before', async () => {
+    setQaFind(LINK);
+    setQaFind({ find: 'none' });
+    expect(await notOnListNow()).toMatchObject({ comeBack: null, notOnList: { ok: true } });
+  });
+  it('a store build never reads the link: qa-plan asks for a test build before each setQaFind', () => {
+    const page = readFileSync(resolve(__dirname, '../../src/app/qa-plan.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(page.split('setQaFind(p)')).toHaveLength(3);
+    expect(page).toMatch(/if \(applyQaPlan\(p\)\) \{[\s\S]{0,400}if \(p\.find\) setQaFind\(p\);/);
+    expect(page).toMatch(/else if \(p\.find && isQaJoinProofBuild\(\)\) \{[\s\S]{0,200}setQaFind\(p\);/);
   });
 });

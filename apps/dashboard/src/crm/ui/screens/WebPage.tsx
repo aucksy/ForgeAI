@@ -36,6 +36,7 @@ import {
   gymSlug,
   letterCount,
   movePhoto,
+  ownPageOverNewest,
   pageAddress,
   pageLive,
   saveErrorOf,
@@ -58,6 +59,7 @@ import { ownerGym } from '../../shop/api';
 import { useCrm } from '../../store';
 import { Button, Card, CheckField, EmptyState, ErrorBanner, PageHeader, SectionTitle, Sheet, TOUCH, TextField, Toast, color, font, radius, space } from '../kit';
 import { Link, Redirect, navigate } from '../router';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; answer: PageAnswer };
 
@@ -71,15 +73,21 @@ export function WebPageScreen() {
   const known = useWebPage();
   const [load, setLoad] = useState<Load>(() => (known ? { state: 'ready', answer: known } : { state: 'loading' }));
 
+  /** How many saves this page made: a read that began before a save does not hold it, so its answer is not shown (R-1205). */
+  const saves = useRef(0);
+
   const fetchPage = useCallback(async () => {
     if (!key) return;
+    const at = saves.current;
     setLoad((l) => (l.state === 'ready' ? l : { state: 'loading' }));
     try {
       const answer = await getPage(key);
+      if (at !== saves.current) return;
       if (!answer) return setLoad({ state: 'missing' });
       rememberPage(key, answer);
       setLoad({ state: 'ready', answer });
     } catch (e) {
+      if (at !== saves.current) return;
       if (isNoSuchFunction(e)) return setLoad({ state: 'missing' });
       console.warn('[ForgeErr] web page: reading', e);
       setLoad({ state: 'error', message: thrownWords(e) ?? 'Your web page could not be opened. Check your internet and try again.' });
@@ -115,6 +123,7 @@ export function WebPageScreen() {
           ownerKey={key}
           saved={load.answer.page}
           onSaved={(page) => {
+            saves.current += 1;
             const answer = { page, canEdit: true };
             rememberPage(key, answer);
             setLoad({ state: 'ready', answer });
@@ -176,6 +185,17 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
   const gym = snapshot.gym;
   const gymInfo = useMemo(() => ({ name: gym.name, joinCode: gym.joinCode }), [gym.name, gym.joinCode]);
   const [draft, setDraft] = useState<PageDraft>(() => draftFrom(saved, gymInfo));
+  // The page these boxes were made from (R-1205). A newer page came: a box this person changed keeps its text, every
+  // other box shows the newest one.
+  const [base, setBase] = useState(() => ({ page: saved, draft }));
+  // The boxes as earlier taps on Save sent them, when no answer came: the page can have them, so Save can be tapped again.
+  const [tried, setTried] = useState<PageDraft[]>([]);
+  if (saved !== base.page) {
+    const shown = draftFrom(saved, gymInfo);
+    setBase({ page: saved, draft: shown });
+    setDraft(ownPageOverNewest(base.draft, draft, saved, tried));
+    if (tried.length) setTried(tried.map((x) => ownPageOverNewest(base.draft, x, saved)));
+  }
   // The owner typed the address: the area no longer changes it.
   const [slugTouched, setSlugTouched] = useState(saved !== null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -212,11 +232,12 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
   };
 
   const setArea = (area: string) => {
-    if (!slugTouched && !locked) set({ area, slug: gymSlug(gym.name, area, gym.joinCode) });
+    if (!slugTouched && !saved) set({ area, slug: gymSlug(gym.name, area, gym.joinCode) });
     else set({ area });
   };
 
-  const changed = draftChanged(draft, saved, gymInfo);
+  const changed = draftChanged(draft, saved, gymInfo) || tried.length > 0;
+  useUnsavedWork(changed);
 
   const save = async () => {
     if (saving) return;
@@ -229,18 +250,30 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
     setSaving(true);
     setBanner(null);
     try {
-      const r = await savePage(ownerKey, savePayload(draft, saved));
+      // The server saves the whole page, so the newest page is read first and only the changes made here go on top (R-1205).
+      const read = await getPage(ownerKey);
+      if (!read || (saved && !read.page)) throw new Error('no answer for the web page');
+      const newest = read.page ?? saved;
+      const sent = ownPageOverNewest(base.draft, draft, newest, tried);
+      setTried([...tried, draft]);
+      const r = await savePage(ownerKey, savePayload(sent, newest));
       if ('error' in r) {
-        const why = saveErrorOf(r.error, draft.slug);
+        // TRY_AGAIN: the answer was not understood, so the page can have this save.
+        if (r.error !== 'TRY_AGAIN') setTried(tried);
+        const why = saveErrorOf(r.error, sent.slug);
         if (why.field) setErrors({ [why.field]: why.words });
         setBanner(why.words);
         console.warn('[web page] the gym server refused the save:', r.error);
         return;
       }
-      const wasLive = pageLive(saved);
+      const wasLive = pageLive(newest);
       onSaved(r.page);
-      setDraft(draftFrom(r.page, gymInfo));
+      setBase({ page: r.page, draft: draftFrom(r.page, gymInfo) });
+      setTried([]);
+      // What was typed while it was saving stays in its box.
+      setDraft((now) => ownPageOverNewest(draft, now, r.page));
       setSlugTouched(true);
+      forgetTyped();
       flash(r.page.published && !wasLive ? 'Published. Your page is ready.' : r.page.published ? 'Saved. Your page shows the changes.' : 'Saved. Your page is not published.');
     } catch (e) {
       console.warn('[ForgeErr] web page: saving', e);

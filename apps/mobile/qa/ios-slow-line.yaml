@@ -60,6 +60,26 @@ appId: com.mettleup.app
     text: "Your mobile number"
     index: 1
 - inputText: "9876500002"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there. (This box has no
+# testID, so step-ios-number-typed.yaml cannot name it.)
+# in-view: the box typed in right above
+- copyTextFrom:
+    text: "Your mobile number"
+    index: 1
+- runFlow:
+    when:
+      true: ${String(maestro.copiedText) != '9876500002'}
+    commands:
+      # in-view: the same box
+      - tapOn:
+          text: "Your mobile number"
+          index: 1
+      - eraseText: 15
+      - inputText: "9876500002"
+# in-view: the number in the same box
+- assertVisible: "^9876500002$"
+# The number pad has no return key and hideKeyboard fails on it (run 47042792015): the shared step taps the plain
+# question text and must then reach "Check in" (R-874).
 - runFlow:
     file: step-ios-numpad-close.yaml
     env:

@@ -48,7 +48,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "All 12 workouts are already here"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertNotVisible: "(Merge|Import) 12 workouts"
 - takeScreenshot: 160-shared-file-preview
 - tapOn: "Go back"

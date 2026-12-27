@@ -57,6 +57,7 @@ import {
 } from '@/tracker/db/routineRepo';
 import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
 import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
+import { bodyPartLabel } from '@/tracker/lib/bodyPartLabel';
 import { hasReps, type LogType } from '@/tracker/engine/logTypes';
 import { routineUsualRest } from '@/tracker/lib/restButton';
 import {
@@ -100,7 +101,6 @@ import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
 import { tell } from '@/lib/tell';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
-const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 /** "Try again" is grey for at least this long: a retry that fails at once would look like a dead button. */
@@ -133,6 +133,9 @@ export default function RoutineEditorScreen() {
   const [logTypes, setLogTypes] = useState<Map<string, LogType>>(new Map());
   /** Phase 4: each exercise's library key (null for the member's own) — only library ones swap. */
   const [catalogKeys, setCatalogKeys] = useState<Map<string, string | null>>(new Map());
+  // The same body-part name as in the workout (a treadmill is "Cardio", not "Quads"). Null = not read yet: the tag
+  // keeps its place and stays empty, so its word never changes under the eye.
+  const [bodyParts, setBodyParts] = useState<Map<string, string> | null>(null);
   const [folderName, setFolderName] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [moveTo, setMoveTo] = useState<Folder[] | null>(null);
@@ -220,8 +223,12 @@ export default function RoutineEditorScreen() {
                 if (!alive) return;
                 setLogTypes(new Map([...infos].map(([k, v]) => [k, v.logType])));
                 setCatalogKeys(new Map([...infos].map(([k, v]) => [k, v.catalogKey])));
+                setBodyParts(new Map([...infos].map(([k, v]) => [k, bodyPartLabel(v.muscles.primary[0], v.muscleGroup)])));
               })
-              .catch(() => undefined);
+              // quiet: the page works without these; the tag then shows the plain body part of the routine.
+              .catch(() => {
+                if (alive) setBodyParts((had) => had ?? new Map());
+              });
             const restIds = r.exercises.map((pe) => pe.exerciseId);
             void getExerciseRestSecs(restIds)
               .then((rests) => {
@@ -804,8 +811,11 @@ export default function RoutineEditorScreen() {
                       >
                         {pe.exercise.name}
                       </Text>
-                      <View style={{ marginTop: 4, flexDirection: 'row' }}>
-                        <Badge label={cap(pe.exercise.muscleGroup)} tone="neutral" />
+                      <View style={{ marginTop: 4, flexDirection: 'row', opacity: bodyParts ? 1 : 0 }}>
+                        <Badge
+                          label={bodyParts?.get(pe.exerciseId) ?? bodyPartLabel(null, pe.exercise.muscleGroup)}
+                          tone="neutral"
+                        />
                       </View>
                     </View>
                     <MoveBtn

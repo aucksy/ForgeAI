@@ -36,6 +36,8 @@ Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together):
 - PROCESS, about 30 min: two big runs were stopped by us (51732016744, 51735946499), because other chats found an old date and an old fingerprint of the privacy page in tests that we had not read.
 - Faulty tests: runs 51649544867, 51669599697, 51689640644, 51714541679, 51748223727 and 51731360069 (family discount: all 30 new tests waited for a record that the pretend server makes only after a gym setting is saved; one line repaired). Their rows (TF-383 to TF-386, TF-392, TF-398 to TF-400) go to the fault log after the evening panel is on main, because a row must name a commit that is on main.
 - Stops next time: (1) the card file and the names of the old tests are written before the first quick check; (2) after a change of the privacy page, each test that holds its date or its fingerprint is read in the same commit.
+- Runs 51779020352 and 51779987983 (cloud checks of a second version of the evening panel, about 30 min): red because the taken-over commits came without the card file and one example file of the other chat. Cause: PROCESS, my slip. From now: a commit taken over from another chat brings its card in docs/changes and its example files, looked at with `git show --stat` first.
+- Run 51793409350 (the landing of the evening panel, about 8 min more): one red part, the known shaky mail test (TF-406, its repair lands with the panel of 26 Dec). Only that part ran again, green.
 
 ## 25 Dec 2026: the landing of the Saturday app version, Mobile Apps chat
 - PROCESS, about 40 min: land/saturday-batch went up 3 times (12:07, 12:14, 12:44) with the same code, because main moved each time by one line of the fix-me list robot. Each push started the light check again. It landed at 12:48 (b1ac9876a). No other landing was behind it that was ready.
@@ -560,3 +562,15 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Way round used: the fault row was taken out of the branch and corrected on main after the landing.
 - Fix (proposed, not built): land.py reads "Phones-skip:" from the newest commit that is not the robot's own. Sent to the testing chat.
 - Also about 5 min: the first deploy try stopped at bundling, because the worktree had no @anthropic-ai/sdk. Install that one package with the versions of package-lock.json before "wrangler deploy".
+
+## 26 Dec 2026 - landing of "only the red test runs again" (R-1293): about 27 minutes, no phone
+- Run 51830975467 (landing robot, 2 min, exit 5): a push of land/ starts the branch's own land.yml, but its step takes the scripts of main. The branch's land.yml named a new test file (test_only_red.py) that main did not have yet. The robot's next start did the landing. First time, so no change of the framework.
+- About 25 min: CI 51830975485 was green, but main had moved: the store read wrote docs/release/store-truth.json, which counts as code on purpose. The robot joined it and tested once more (51834536478, green, on main at 01:12 IST).
+- For a release-critical landing: ask first which robot of main is due (store read at 05:47, 11:47, 17:47 and 23:47 IST), and keep papers off main until it is through.
+
+## 26 Dec 2026 - two rows that stood in the wrong list (R-1293)
+- TF-419, run 51837906731 (iPhone pictures of check-in by location, 20 seconds): PROCESS. One line of the run's own script got lost when two branches were joined. No test ran. The line is back, and a test reads every script of every workflow now.
+- TF-423, run 51873464002 (the big test of the gym panel for the night of 26 December): a REAL fault, found by a right test: the bell kept its dot after a reply was read. No time was lost to a faulty test. Repaired before it went live.
+- TF-427, quick check 51896615133 (2 minutes): the privacy notice got one sentence, and its entry was not written in the same commit (Websites). The check did its job.
+- TF-428, quick check 51901069035 (2 minutes): a join commit of the panel had no R-number in its subject (Websites). The check did its job; the second one was green. From now on a join of two branches gets its own message with the R-number, never the message of git.
+- TF-456, iPhone run 51920182734, second try (14 minutes): a service of the cloud Mac was stuck, so the app had no secure connection. No fault of the app or of the test.

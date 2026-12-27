@@ -294,6 +294,11 @@ object WatchState {
       Log.i(TAG, "phone item dropped: ${WatchSync.PATH_REST} seq $seq is not newer")
       return
     }
+    // R-1270: only an item that STARTS a rest; one that ends a rest is always read, or an old rest would run on in a new workout.
+    if (endsAt > 0L && erased(p, seq, link)) {
+      Log.i(TAG, "rest item dropped: seq $seq is from before the erase")
+      return
+    }
     val mark = p.edit().putLong("restSeq", seq).putString("restLink", link)
     // R-1161: a phone app that sends the switch only with a rest: kept as the setting too.
     if (endsAt > 0L) mark.putBoolean("s_ringThroughDnd", ringThroughDnd)
@@ -366,6 +371,11 @@ object WatchState {
     val p = prefs(ctx)
     if (!WatchLink.accept(seq, link, p.getLong("workoutSeq", 0L), p.getString("workoutLink", "") ?: "", fresh)) {
       Log.i(TAG, "phone item dropped: ${WatchSync.PATH_WORKOUT} seq $seq is not newer")
+      return
+    }
+    // R-1270: only an open workout; the closing item is read, it holds no name, no time and no colour (WearSync.clearWatch).
+    if (active && erased(p, seq, link)) {
+      Log.i(TAG, "workout item dropped: seq $seq is from before the erase")
       return
     }
     // R-269: Finish on the phone (saved = true) for a workout the watch had open: "Workout saved".
@@ -456,6 +466,64 @@ object WatchState {
     }
     publish(ctx)
   }
+
+  // ------------------------------------------------------------------ R-1270: the data on the phone was erased
+  /**
+   * R-1270: what stays at a "forget": which items were read already (an older one must not come back), that the phone app is
+   * there, and whether the newest workout was locked (a member without MettleUp Plus is asked nothing, R-1171).
+   */
+  private val KEPT_AT_CLEAR = setOf("workoutSeq", "workoutLink", "restSeq", "restLink", "phoneAppSeen", "phoneAppDeclared", "lastLocked")
+
+  /** The keys of a rest, as [saveRest] writes them. */
+  private val REST_KEYS = setOf("startedAt", "endsAt", "next", "ringThroughDnd", "restDone")
+
+  /**
+   * R-1270: the member erased the data on the phone. [upTo], [upToLink]: the phone's last number before it, and the install
+   * that gave it; [at]: when. A workout or a rest that they began after that stays, whatever comes first, and so does an
+   * open workout or a rest of another install ([WatchLink.writtenBefore]).
+   */
+  @Synchronized
+  fun onClear(ctx: Context, seq: Long, link: String, upTo: Long, upToLink: String, at: Long, fresh: Boolean = true) {
+    val p = prefs(ctx)
+    if (!WatchLink.accept(seq, link, p.getLong("clearSeq", 0L), p.getString("clearLink", "") ?: "", fresh)) {
+      Log.i(TAG, "phone item dropped: ${WatchSync.PATH_CLEAR} seq $seq is not newer")
+      return
+    }
+    fun before(seqKey: String, linkKey: String): Boolean =
+      WatchLink.writtenBefore(p.getLong(seqKey, 0L), p.getString(linkKey, "") ?: "", upTo, upToLink)
+    // Saved LAST in both ways: when the app ends in the middle, the same "forget" is read and obeyed again.
+    fun obeyed(e: android.content.SharedPreferences.Editor) {
+      e.putLong("clearSeq", seq).putString("clearLink", link).putLong("clearUpTo", upTo).putString("clearUpToLink", upToLink).commit()
+    }
+    AmbientDiag.forget(ctx)
+    if (p.getBoolean("active", false) && !before("workoutSeq", "workoutLink")) {
+      val held = HeldStore.read(ctx, System.currentTimeMillis())
+      if (held != null && !LogFlow.sameWorkout(held, read(ctx))) HeldStore.drop(ctx)
+      obeyed(p.edit())
+      Log.i(TAG, "forget from the phone: a workout that it does not mean is open and stays")
+      return
+    }
+    // The rest of a new workout can come before the workout itself.
+    val newerRest = p.getLong("endsAt", 0L) > 0L && !before("restSeq", "restLink")
+    val keep = if (newerRest) KEPT_AT_CLEAR + REST_KEYS else KEPT_AT_CLEAR
+    HeldStore.drop(ctx)
+    WorkoutStarted.forget(ctx, at)
+    val e = p.edit()
+    for (key in p.all.keys) if (key !in keep) e.remove(key)
+    obeyed(e)
+    WorkoutLive.sync(ctx, false)
+    if (!newerRest) {
+      RestAlerts.restCleared(ctx)
+      RestAlerts.workoutEnded(ctx)
+    }
+    RestAlerts.overTapped(ctx)
+    publish(ctx)
+    Log.i(TAG, "forget from the phone: the watch's copy is gone")
+  }
+
+  /** R-1270: an item from before the erase, read after its "forget". */
+  private fun erased(p: android.content.SharedPreferences, seq: Long, link: String): Boolean =
+    WatchLink.erased(seq, link, p.getLong("clearUpTo", 0L), p.getString("clearUpToLink", "") ?: "")
 
   /**
    * Watch logging (3 Nov 2026): a set logged here starts its rest at once on the watch ([sec] long),

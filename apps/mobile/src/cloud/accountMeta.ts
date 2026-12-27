@@ -19,6 +19,25 @@ export const LAST_COPY_KEY = 'cloud_copy_last_at';
 export const COPY_TOO_LONG_KEY = 'cloud_copy_too_long';
 /** The server said this phone is not signed in any more: '1' until the member signs in again. */
 export const NEEDS_SIGN_IN_KEY = 'cloud_copy_needs_sign_in';
+/** F490: who hears that the sign-in was lost or works again (the Workout page's card, Settings). */
+const signInHeard = new Set<() => void>();
+export function onSignInMark(fn: () => void): () => void {
+  signInHeard.add(fn);
+  return () => {
+    signInHeard.delete(fn);
+  };
+}
+/** The one place that writes NEEDS_SIGN_IN_KEY. The listeners read the stored mark themselves. */
+export async function markSignIn(lost: boolean): Promise<void> {
+  await setMeta(NEEDS_SIGN_IN_KEY, lost ? '1' : '');
+  for (const fn of [...signInHeard]) {
+    try {
+      fn();
+    } catch (e) {
+      console.warn('[account] a listener of the sign-in mark failed', e);
+    }
+  }
+}
 /** The server's room for this member is full: '1' until a write goes through again. */
 export const COPY_FULL_KEY = 'cloud_copy_full';
 /**
@@ -110,6 +129,15 @@ export function parseAccountLook(raw: string | null | undefined): { way: 'google
     // quiet: an unreadable look means the refusal goes straight to the erase
     return null;
   }
+}
+
+/**
+ * F370: the app was closed after the sign-in, before the saved workouts came: that account's way, so the welcome opens
+ * on "Try again" and not on the setup questions. null = nothing is owed, or a phone-number account (its own page). PURE.
+ */
+export function owedCopyWay(account: StoredAccount | null, pending: string | null | undefined): 'google' | 'apple' | null {
+  if (!account || pending !== '1') return null;
+  return account.way === 'google' || account.way === 'apple' ? account.way : null;
 }
 
 /** The account in a `meta` value, or null when there is none or it is unreadable. PURE. */

@@ -73,6 +73,7 @@ import {
   useIsCompact,
 } from '../kit';
 import { Link, navigate, useReopenCount } from '../router';
+import { t } from '../../lang/lang';
 import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
 import { HeldMoneyLine, WaitingPill } from '../offline';
@@ -773,8 +774,8 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
     return (
       <Card>
         <EmptyState
-          title="No dues"
-          body="Every membership is fully paid."
+          title={t('No dues')}
+          body={t('Nobody owes money now.')}
           action={<Button onClick={() => navigate('/members')}>Open Members</Button>}
         />
       </Card>

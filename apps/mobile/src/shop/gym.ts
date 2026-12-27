@@ -296,6 +296,8 @@ export interface GymError {
   kind: GymErrorKind;
   /** SOLD_OUT only: the name the server gave ("Whey protein 1 kg · Strawberry"). */
   name?: string;
+  /** F475, kind 'offline' only: a server did answer (gymApi.call), so the words never say "No internet" (wordKind). */
+  answered?: true;
 }
 
 const CODES: readonly GymErrorKind[] = ['INVALID_CODE', 'EMPTY', 'BUSY', 'GONE', 'BAD_KEY', 'TOO_LATE', 'TOO_MANY', 'TOO_BIG', 'SUSPENDED'];
@@ -339,12 +341,20 @@ export function failedSend(r: { error: GymError; unreached?: boolean }): SendMis
   return r.error.kind === 'timeout' || r.error.kind === 'offline' ? 'noAnswer' : 'unsure';
 }
 
+/**
+ * F475: the kind for the WORDS only. An 'offline' that a server answered reads as a slow gym. `kind` itself stays, because
+ * the retry rules read it. PURE.
+ */
+function wordKind(err: GymError): GymErrorKind {
+  return err.kind === 'offline' && err.answered ? 'timeout' : err.kind;
+}
+
 const OFFLINE = "No internet. Try again when you're online.";
 const SLOW = "The gym didn't answer. Try again in a moment.";
 
 /** Words for a failed Join. PURE. */
 export function joinErrorText(err: GymError): string {
-  switch (err.kind) {
+  switch (wordKind(err)) {
     case 'INVALID_CODE':
       return "That code didn't match a gym. Check it with the front desk.";
     case 'EMPTY':
@@ -364,8 +374,8 @@ export function joinErrorText(err: GymError): string {
 export function refreshErrorText(err: GymError, hasCache: boolean): string {
   if (err.kind === 'SUSPENDED') return GYM_PAUSED_TEXT;
   if (hasCache) return "Couldn't refresh — showing the last list.";
-  if (err.kind === 'offline') return OFFLINE;
-  if (err.kind === 'timeout') return SLOW;
+  if (wordKind(err) === 'offline') return OFFLINE;
+  if (wordKind(err) === 'timeout') return SLOW;
   return "Couldn't reach your gym. Try again.";
 }
 
@@ -379,7 +389,7 @@ export interface PlaceFailure {
 }
 
 export function placeFailure(err: GymError, bag: readonly BagLine[], products: readonly Product[]): PlaceFailure {
-  switch (err.kind) {
+  switch (wordKind(err)) {
     case 'SOLD_OUT': {
       const name = err.name && err.name.length > 0 ? err.name : 'Something in your bag';
       return { message: `${name} just sold out. It's out of your bag now.`, removeKey: lineKeyNamed(bag, products, err.name ?? ''), refresh: true };
@@ -405,7 +415,7 @@ export function placeFailure(err: GymError, bag: readonly BagLine[], products: r
 
 /** Words for a failed cancel. PURE. */
 export function cancelErrorText(err: GymError): string {
-  switch (err.kind) {
+  switch (wordKind(err)) {
     case 'TOO_LATE':
       return 'The gym has already moved this order on, so it can no longer be cancelled here. Ask at the desk.';
     case 'GONE':
@@ -754,8 +764,8 @@ function stillIn(kind: LeaveKind): string {
 export function leaveCancelFailText(err: GymError, kind: LeaveKind, count: number): string {
   const still = stillIn(kind);
   const placed = count === 1 ? 'Your order is still placed' : 'Your orders are still placed';
-  if (err.kind === 'offline') return `No internet. ${placed} and ${still}. Try again when you're online.`;
-  if (err.kind === 'timeout') return `The gym didn't answer. ${placed} and ${still}. Try again in a moment.`;
+  if (wordKind(err) === 'offline') return `No internet. ${placed} and ${still}. Try again when you're online.`;
+  if (wordKind(err) === 'timeout') return `The gym didn't answer. ${placed} and ${still}. Try again in a moment.`;
   return `Couldn't cancel your order, so ${still}. Try again.`;
 }
 
@@ -948,12 +958,21 @@ export function afterJoinPath(code: string, then: unknown): string {
   return t === 'checkin' ? `/c/${code}` : '/workout';
 }
 
+/**
+ * K5: may the gym icon offer (and the notifications question after it) come up on this page? Only on the main tabs, the
+ * rule of UpdatePrompt and WatchUpdatePrompt: never over the workout summary or another page that is open on top. `segments` =
+ * expo-router's useSegments(). PURE.
+ */
+export function iconOfferMayShow(segments: readonly string[]): boolean {
+  return segments[0] === '(tabs)';
+}
+
 /** Where this phone stands against an invite: not in a gym, already in that one, or in another. PURE. */
 export type InviteStanding = 'fresh' | 'same' | 'other';
 /** Words when the gym could not be asked about an invite's code. PURE. */
 export function previewErrorText(err: GymError): string {
-  if (err.kind === 'offline') return OFFLINE;
-  if (err.kind === 'timeout') return SLOW;
+  if (wordKind(err) === 'offline') return OFFLINE;
+  if (wordKind(err) === 'timeout') return SLOW;
   return "Couldn't reach your gym. Try again.";
 }
 

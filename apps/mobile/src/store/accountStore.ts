@@ -14,7 +14,7 @@
 import { create } from 'zustand';
 
 import { AccountError, ACCOUNT_WORDS, bringBackFailureWords, copyFailureWords } from '@/cloud/accountWords';
-import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
+import { getStoredAccount, markSignIn, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
@@ -44,7 +44,8 @@ export type SignInOutcome =
   | { kind: 'cancelled' }
   /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7).
    * R-1132 `noWorkouts`: it holds their data, but no workout. */
-  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** `signedIn`: the account is known; what failed came after it (F370). */
+  | { kind: 'error'; words: string; signedIn?: boolean; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
   | {
       kind: 'signed-in';
@@ -125,6 +126,9 @@ export function onboardingFromProfile(p: ProfileRow): OnboardingInput {
       carbsTargetG: p.carbs_target_g,
       fatTargetG: p.fat_target_g,
     },
+    // R-1340: her pounds come with her. A saved kg says nothing: each older version saved it for everyone.
+    ...(p.unit_system === 'imperial' ? { units: 'imperial' as const } : {}),
+    ...(p.gym_name.trim() ? { gymNameFromCopy: p.gym_name } : {}),
   };
 }
 
@@ -180,7 +184,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     try {
       // The profile was skipped by the first bring-back (none on the phone yet); now it is applied in full, so the
       // next copy never sends the shorter one over it (review, 25 Nov 2026).
-      const again = await bringBackCopy();
+      const again = await bringBackCopy(Date.now, undefined, { settles: true });
       if (!again.ok) await setMeta(MERGE_PENDING_KEY, '1');
     } catch (e) {
       console.warn('[account] the saved profile could not be applied; tried again before the next copy', e);
@@ -299,6 +303,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       }
       let broughtBack = first.result.workouts;
       let setUp = false;
+      let profileWaits = false;
       if (opts.fromWelcome) {
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         const profile = profileIn(pulled.data);
@@ -330,10 +335,15 @@ export const useAccount = create<AccountState>()((set, get) => ({
         // F237: the welcome goes on to the gym; it uses the saved profile when it sets the app up.
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         const profile = profileIn(pulled.data);
-        if (profile && !(await hasMemberProfile())) set({ welcomeProfile: onboardingFromProfile(profile) });
+        if (profile && !(await hasMemberProfile())) {
+          // R-1299: only the memory holds it now. "Bring back first" stays until takeSavedProfile (or, after a closed app,
+          // the first copy after the setup), so new answers never go up over the saved profile.
+          profileWaits = true;
+          set({ welcomeProfile: onboardingFromProfile(profile) });
+        }
       }
       // The server copy is in: from now on the phone's newer edits may go up.
-      await settleBringBack(sitting);
+      if (!profileWaits) await settleBringBack(sitting);
       await refreshScreens();
       const note = setUp && broughtBack === 0 ? ACCOUNT_WORDS.welcomeNothing : ACCOUNT_WORDS.broughtBack(broughtBack);
       set({ note });
@@ -358,7 +368,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         });
         return { kind: 'error', words, noWorkouts, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
       }
-      return { kind: 'error', words };
+      return { kind: 'error', words, signedIn: copyAfter && get().account != null };
     } finally {
       setCopyPaused(false);
       set({ busy: false });
@@ -385,6 +395,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : bringBackFailureWords(r.failure);
       if (r.ok) {
         ok = true;
+        // F490: the server gave her saved copy, so the sign-in works: no "Sign in again" beside "3 workouts brought back".
+        await markSignIn(false).catch((e: unknown) => console.warn('[account] the sign-in mark could not be cleared', e));
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
         await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
         await refreshScreens();

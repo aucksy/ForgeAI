@@ -23,7 +23,7 @@ Read design.md first: D3 to D11 hold the exact code and words. Tests first: red,
 
 ## 4. The gym's side (apps/dashboard, deploy/panel)
 
-- [ ] 4.1 `apps/dashboard/src/crm/ui/screens/Challenges.tsx` and `apps/dashboard/src/crm/lang/hinglish.ts`: the hint and the empty line of design D9 in both languages; the pair of the old hint is taken out. Serves "The owner sets a kg goal" and "The panel's kg list is empty". Proof: the panel's Hinglish test is green in the CI run, and a search for "0.88.0" in `apps/dashboard/src` finds the hint and both languages.
+- [ ] 4.1 `apps/dashboard/src/crm/ui/screens/Challenges.tsx` and `apps/dashboard/src/crm/lang/hinglish.ts`: the hint and the empty line of design D9 in both languages; the pair of the old hint is taken out. Serves "The owner sets a kg goal" and "The panel's kg list is empty". Proof: the panel's Hinglish test is green in the CI run, and a search for "0.87.0" in `apps/dashboard/src` finds the hint and both languages.
 - [ ] 4.2 `deploy/panel/helpArticles.js`: the two texts of design D10. Proof: the help article tests are green in the CI run (all texts together stay under their limit of letters).
 - [ ] 4.3 `apps/dashboard/src/crm/logic/whatsNew.ts`: the two news lines of design D9 in the entry of the panel's deploy day. The panel goes live before the app release (design D13). Serves "The owner reads the news" and "An old version in the same challenge". Proof: the news tests are green in the CI run.
 - [ ] 4.4 `PROGRESS.md`, waiting list, and the What's new draft under it: the line of design D11 word for word. The line goes into `WHATS_NEW_LOG` at the release, when the owner picks it. Proof: the words tests are green in the CI run.
@@ -52,9 +52,9 @@ Built on 25 December 2026: sections 1 to 4 (not 4.5). Section 5: 5.1 and 5.2 are
 Still owed by the cloud: the type check and all test sets (6.2). 3.2 and 4.1 to 4.4 are written and stay open until their CI proof is there. `whatsNew.test.ts` and `challengesHinglish.test.ts` ran here only as copies with a changed import; `hinglish.test.ts` and `helpArticles.test.mjs` cannot run here.
 
 What the plan did not have right:
-- 4.2: the texts of D10 made the help library longer, and the room is needed. Both old texts were shortened, and that was not enough, so the two new texts were shortened too (D10 holds the new words). Total 45,782 before, 45,780 after. The example "Workout habit" went out. The cold read (4.5) must read both whole articles.
-- 4.3: the two news lines wait in `ADMIN_NEWS_PENDING` as `pending-leaderboard-kg`; the panel deploy moves them to its day.
-- 1.1 (d): the app does not save a workout of warm-ups only, so the test marks the sets of a saved workout as warm-ups. The body-weight day has no exercise with a weight, so it has no warm-up.
-- 1.3: `under18Held` is true until the app has read the age, so the test sets it to false first.
-- Not in the plan: `test/cloud/slowGymStop.test.ts` holds the read of the day totals, so it now holds `getLiftedTotalsBetween` too. The panel words got their own cases in `challengesHinglish.test.ts`.
-- 5.1: the new part logs a workout, so it also goes on `NO_RETRY`, with `QA_ONE_TRY_PART=u_boardkg` in its first `local` line.
+- 4.2: the texts of D10 made the help library longer, and the room is needed. Both old texts were shortened, and that was not enough, so the two new texts were shortened too (D10 holds the new words). Total 45,782 before, 45,780 after. The example "Workout habit" went out. The cold read (4.5) must read both whole articles. Answer: yes, the shorter texts stay; 4.5 reads them.
+- 4.3: the two news lines wait in `ADMIN_NEWS_PENDING` as `pending-leaderboard-kg`; the panel deploy moves them to its day. Answer: yes, as built.
+- 1.1 (d): the app does not save a workout of warm-ups only, so the test marks the sets of a saved workout as warm-ups. The body-weight day has no exercise with a weight, so it has no warm-up. Answer: yes, as built.
+- 1.3: `under18Held` is true until the app has read the age, so the test sets it to false first. Answer: yes, as built.
+- Not in the plan: `test/cloud/slowGymStop.test.ts` holds the read of the day totals, so it now holds `getLiftedTotalsBetween` too. The panel words got their own cases in `challengesHinglish.test.ts`. Answer: yes, as built.
+- 5.1: the new part logs a workout, so it also goes on `NO_RETRY`, with `QA_ONE_TRY_PART=u_boardkg` in its first `local` line. Answer: yes, as built.

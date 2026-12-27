@@ -203,20 +203,24 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
-    // DRAFT for the next release (not released: app.json is still 0.86.0, so no build shows a higher version yet). The
-    // releaser sets the real version and date and the owner's picked lines. Another draft for the same release joins
-    // this entry. The watch code changed, so the release owes a watch line (release_notes_check.py).
+    // 0.87.0. Claude's pick of 5 for the owner ("My 5" of the release page). He picks at the release: another line then
+    // takes the place of one of these. app.json gets the version in the release commit. The watch code changed, so one
+    // line is about the watch (release_notes_check.py).
     version: '0.87.0',
-    date: '27 Dec 2026',
-    // The release also carries repairs (the watch and the phone agree on a set, R-1160 to R-1164).
+    date: '26 Dec 2026',
+    // The release also carries repairs that no line names.
     stability: true,
     lines: [
+      // R-1131, R-1148: the join without the gym's link, Android and iPhone.
+      { text: 'If the app does not show your gym, scan the gym\'s QR code or type the gym\'s code in the "Gym" tab.' },
+      // R-1148: after the desk adds her, Android and iPhone.
+      { text: 'When your gym adds you, the app opens on the "Workout" tab and says that your membership is verified.' },
+      // R-1133: "Save routine" on a new routine, Android and iPhone.
+      { text: 'When you make a new routine, tap "Save routine" to keep it for your next workout.' },
+      // R-1146: the steps of 97 exercises, Android and iPhone.
+      { text: '97 exercises now explain more clearly how to set the safety bars and how to put the bar back.' },
       // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
       { text: 'On your watch, the rest screen can show your heart rate and your daily steps.', androidOnly: true },
-      // R-1173 (F378): the one-time question and the way to end a rest without Skip. The watch leaves out "Watch: ".
-      { text: 'Watch: To see your steps, tap Allow when your watch asks. To end a rest, tap the bottom line.', androidOnly: true },
-      // R-873 (F309, F585): no screen with an arrow before the first set of the next exercise.
-      { text: 'Watch: After your rest, the next exercise opens with its weight and reps ready for you to change.', androidOnly: true },
     ],
   },
   {

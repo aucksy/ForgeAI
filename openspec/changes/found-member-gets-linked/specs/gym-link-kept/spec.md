@@ -115,7 +115,7 @@ The number and the proof are never written to the phone's storage by this work.
 
 #### Scenario: still works: leave gym, erase and sign-out forget the number
 - **WHEN** she leaves the gym, erases the app's data, or signs out
-- **THEN** the proof and the number are gone, as today, and the owed link too
+- **THEN** no other person gets the proof or the number, as today, and the owed link is gone; after Leave gym and an erase they are gone for her too; after a sign-out alone, the same account can use its own number for 15 minutes, only while the app stays open
 
 #### Scenario: still works: the other kept work (Health removal, help rating, records rebuild)
 - **WHEN** a Health removal, a help rating or a rebuild of records waits beside an owed link

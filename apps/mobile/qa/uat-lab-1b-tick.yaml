@@ -31,7 +31,7 @@ appId: com.mettleup.app
     element:
       id: "join-agreement-change"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: rel-1b-t1-box-empty

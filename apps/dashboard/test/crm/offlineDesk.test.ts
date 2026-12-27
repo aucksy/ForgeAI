@@ -189,6 +189,20 @@ describe('R-55: offline front desk, step 2 (check-ins kept offline, sent later; 
     expect(waiting(outbox)).toHaveLength(1);
   });
 
+  it('R-1244: a member under 18 added with no internet keeps the parent\u2019s yes, and it is sent with the member', async () => {
+    const { server, outbox, desk } = await offlineDesk();
+    const yes = { name: 'Suresh Rao', on: TODAY, by: 'Ramesh Sharma' };
+    await desk.createMember({ ...member('Kabir Rao', '+919812345678'), dateOfBirth: '2010-05-01', guardian: yes });
+    const kabir = async () => (await desk.load()).members.find((x) => x.fullName === 'Kabir Rao');
+    expect(await kabir()).toMatchObject({ dateOfBirth: '2010-05-01', guardian: yes });
+    expect(waiting(outbox)).toHaveLength(1);
+    server.down = false;
+    await desk.refresh();
+    const sent = [...server.rows.values()].filter((r) => r.k === 'member').map((r) => r.d as { fullName: string; guardian?: unknown });
+    expect(sent.find((x) => x.fullName === 'Kabir Rao')?.guardian).toEqual(yes);
+    expect(waiting(outbox)).toHaveLength(0);
+  });
+
   it('a second tap for the same member the same day is the same check-in, never two', async () => {
     const { desk, m } = await offlineDesk();
     const a = await desk.checkIn(m.id, TODAY, 'desk', TODAY);

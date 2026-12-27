@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
 
 import type { CrmData, CrmSnapshot } from '../data/adapter';
+import { t } from '../lang/lang';
 import { formatDay } from '../logic/dates';
 import { formatINR, formatINRShort } from '../logic/money';
 import { formatPhone } from '../logic/members';
@@ -18,6 +19,8 @@ import { useCrm } from '../store';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Grid, PageHeader, Pill, SearchField, SectionTitle, StatTile, color, font, space } from '../ui/kit';
 import { navigate, replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
+import { useOffline } from '../ui/offlineContext';
+import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 import { acrossBranches, branchSummary, searchAcross, totalSummary, type AcrossList, type BranchSummary } from './logic';
 
@@ -29,11 +32,16 @@ interface Loaded {
 }
 
 const SHOW = 60;
+/** The search shows this many; one more is asked for, to know if there are more. */
+const SEARCH_MAX = 50;
 
 export function AllBranchesScreen() {
   const { branches, groupName, multi, canOpenOthers, currentGymId, dataFor } = useBranches();
   const { switchTo } = useBranchActions();
   const { snapshot, today } = useCrm();
+  // R-1202: the rule of the branch list at the top (BranchSwitch): what waits on this device is sent first.
+  const { offline, waiting } = useOffline();
+  const blocked = offline || waiting > 0;
   const [others, setOthers] = useState<Loaded[]>([]);
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<AcrossList>('ending');
@@ -84,11 +92,12 @@ export function AllBranchesScreen() {
   );
   const total = useMemo(() => totalSummary(summaries), [summaries]);
   const rows = useMemo(() => acrossBranches(all, list, today), [all, list, today]);
-  const found = useMemo(() => searchAcross(all, query, today), [all, query, today]);
+  const found = useMemo(() => searchAcross(all, query, today, SEARCH_MAX + 1), [all, query, today]);
 
   const open = async (gymId: string, path: string) => {
     setOpenError(null);
     if (gymId === currentGymId) return navigate(path);
+    if (blocked) return;
     setOpening(gymId);
     try {
       replace(path);
@@ -115,6 +124,11 @@ export function AllBranchesScreen() {
     <>
       <PageHeader title="All branches" subtitle={`${groupName} · ${countOf(branches.length, 'branch', 'branches')}`} />
 
+      {!offline && waiting > 0 && (
+        <p role="status" data-testid="branches-wait" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {WAIT_FIRST_WORDS}
+        </p>
+      )}
       {openError && <ErrorBanner>{openError}</ErrorBanner>}
       {failed.map((f) => (
         <ErrorBanner key={f.gymId}>{`${f.name}: ${f.error} Its numbers are not in the totals below. Tap “Refresh” to try again.`}</ErrorBanner>
@@ -151,7 +165,7 @@ export function AllBranchesScreen() {
                 </div>
               </div>
               {s.gymId !== currentGymId && (
-                <Button variant="ghost" disabled={opening !== null} onClick={() => void open(s.gymId, '/')} ariaLabel={`Open ${s.name}`}>
+                <Button variant="ghost" disabled={opening !== null || blocked} onClick={() => void open(s.gymId, '/')} ariaLabel={`Open ${s.name}`} data-testid="branch-open">
                   {opening === s.gymId ? 'Opening…' : 'Open'}
                 </Button>
               )}
@@ -189,7 +203,7 @@ export function AllBranchesScreen() {
                       : `Ends in ${r.view.daysRemaining} ${r.view.daysRemaining === 1 ? 'day' : 'days'}`
                     : r.view.coversUntil === null && r.view.current ? `Ended ${formatDay(r.view.current.endsOn)}` : ''
               }
-              busy={opening !== null}
+              busy={opening !== null || (blocked && r.gymId !== currentGymId)}
               onOpen={() => void open(r.gymId, `/members/${encodeURIComponent(r.view.member.id)}`)}
             />
           ))}
@@ -206,17 +220,20 @@ export function AllBranchesScreen() {
           {query.trim().length >= 3 && found.length === 0 && (
             <p style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>No member with that name or number.</p>
           )}
-          {found.map((r) => (
+          {found.slice(0, SEARCH_MAX).map((r) => (
             <MemberLine
               key={`${r.gymId}:${r.view.member.id}`}
               name={r.view.member.fullName}
               phone={r.view.member.phone}
               branch={r.branchName}
               info={r.view.member.allBranches ? 'Can train at every branch' : ''}
-              busy={opening !== null}
+              busy={opening !== null || (blocked && r.gymId !== currentGymId)}
               onOpen={() => void open(r.gymId, `/members/${encodeURIComponent(r.view.member.id)}`)}
             />
           ))}
+          {found.length > SEARCH_MAX && (
+            <p style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{t('Showing the first 50. Type more of the name or number.')}</p>
+          )}
         </div>
       </Card>
     </>

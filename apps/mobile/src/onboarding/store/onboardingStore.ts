@@ -23,7 +23,9 @@ import { ensureHistoryIndexes } from '@/tracker/db/historyIndexes';
 import { initTrackerSchema } from '@/tracker/db/trackerSchema';
 import { initWorkoutPhotoSchema } from '@/tracker/db/workoutPhotoRepo';
 import { initCloudCopySchema } from '@/cloud/copyLocal';
+import { takeWaitingUnit } from '@/cloud/unitKeeper';
 import { useDashboard } from '@/store/dashboardStore';
+import { useSettings } from '@/store/settingsStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { phoneAfterErase } from '@/tracker/phone/phoneSync';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -31,7 +33,7 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
 import { ERASED_NOTE_MS, type ErasedNote } from '../eraseWords';
-import { forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
+import { eraseWatchCopy, forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
 import {
@@ -294,6 +296,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
         set({ status: 'error', demo: false, bootError: bootFailureFrom(e) });
         return;
       }
+      // R-1340: pounds that came with the saved copy show from this start, before any page. Never throws.
+      await takeWaitingUnit();
       await get().boot();
     })().finally(() => {
       startRun = null;
@@ -338,6 +342,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await completeOnboarding(input);
+      // R-1340: the unit of a saved profile shows from the first page.
+      if (input.units) useSettings.getState().setUnitSystem(input.units);
       // R-632 G5: the next start must not drop the new person's pop-up address for the last person.
       await forgetPushRetryNote();
       await resetInMemoryState();
@@ -371,8 +377,14 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   erase: async (opts) => {
     set({ busy: true });
     try {
-      const failed = (await eraseAllData()) ?? [];
+      const failed = [...((await eraseAllData()) ?? [])];
       await resetInMemoryState(true);
+      // R-1270: after the rest and the workout are gone, so no open workout can reach the watch after its "forget".
+      // `resetInMemoryState` hides a workout that could not be closed: close it once more. Still open: no "forget" now
+      // (its next change would go to the watch again); the step counts as failed, as each other one.
+      const open = (): boolean => useActiveWorkout.getState().active;
+      if (open()) await useActiveWorkout.getState().discard().catch((e: unknown) => console.warn('[ForgeErr] erase: the workout did not close', e));
+      failed.push(...(open() ? ['watch'] : await eraseWatchCopy()));
       await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone
       // starts on the default figure, like a fresh install.

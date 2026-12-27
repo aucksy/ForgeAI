@@ -31,9 +31,14 @@
  * ONE SITTING (R-1132). A copy that is still reading or sending belongs to one sign-in on one phone (copySitting). An
  * erase, a sign-out, a deleted account or a new sign-in ends it: it writes nothing and sends nothing more.
  *
+ * UNIT AND GYM NAME (R-1340). The first time that the saved profile meets the one on this phone, her pounds wait for the
+ * next start and the gym name counts as not typed here (gymNameFill.ts). A phone in pounds whose saved profile says kg
+ * corrects it one time: it reads the saved PROFILE first and only that one, so nothing else on the phone can change.
+ *
  * NEVER for demo data (isDemoData): the sample member's made-up weeks never reach the server.
  * Google Drive backup is separate and stays as an optional extra copy.
  */
+import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 
 import { isStorageFull } from '@/components/saveProblemStore';
@@ -52,6 +57,7 @@ import {
   FRESH_PENDING_KEY,
   getStoredAccount,
   LAST_COPY_KEY,
+  markSignIn,
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
@@ -83,7 +89,10 @@ import {
   type ApplyResult,
   type QueuedRow,
 } from './copyLocal';
-import { packHash, SET_DETAIL_VERSION } from './pack';
+import { packHash, SET_DETAIL_VERSION, unpackProfile } from './pack';
+import { GYM_NAME_FROM_COPY_KEY, PROFILE_MET_KEY, unitAfterBack, unitOf, UNIT_PICKED_KEY, UNIT_SENT_KEY, UNIT_WAITING_KEY } from './profileKeeps';
+import { isKeptQaItem } from './qaGoogle';
+import { profileUnit, settingNow, unitCorrectionOwed, writeProfileUnit } from './unitKeeper';
 
 /** The calls the copy needs; the real ones load lazily (tests pass their own). */
 export interface CopyApi {
@@ -188,12 +197,20 @@ export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan |
       // next copy brings the saved copy back first.
       if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
       const db = getDb();
-      const p = planScan(await readLocalItems(db), await readState(db), now());
+      const state = await readState(db);
+      const p = planScan(await readLocalItems(db), state, now());
+      // R-1340: lasting, because a restore or the safety rule below forgets the records.
+      const profileKnown = state.some((s) => s.kind === 'u');
+      if (profileKnown && (await getMeta(PROFILE_MET_KEY)) !== '1') await setMeta(PROFILE_MET_KEY, '1');
       if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
         await inOneStep(async () => {
           await writeScan(db, p);
           // The safety rule fired: forget what was copied; the next copy brings the server's back first.
-          if (p.needsMerge) await forgetCopiedState(db);
+          if (p.needsMerge) {
+            await forgetCopiedState(db);
+            // R-1340: the saved profile is no news to this phone: its own unit stays.
+            if (profileKnown) await setMeta(UNIT_PICKED_KEY, 'metric');
+          }
         });
       }
       // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
@@ -286,9 +303,9 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   if (result.sent > 0) {
     await setMeta(LAST_COPY_KEY, String(now()));
     await setMeta(COPY_FULL_KEY, '');
-    await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await markSignIn(false);
   }
-  if (result.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+  if (result.failure === 'signed-out') await markSignIn(true);
   if (result.failure === 'full') await setMeta(COPY_FULL_KEY, '1');
   result.left = await queueSize();
   return result;
@@ -384,10 +401,11 @@ async function dropOtherSetupWeight(server: readonly ServerItem[]): Promise<void
  *
  * `detailOnly` (R-1132 D3, the one time after an app update): the server's empty rows are left out, so nothing on this
  * phone is deleted because of another phone (a "Start fresh" there leaves only empty rows).
+ * `profileOnly` (R-1340): only the saved profile goes into the merge; workouts and all the rest are not even looked at.
  * `settles`: this is the whole bring-back: MERGE_PENDING_KEY goes in the same job, so one asked for later stays.
  * `sitting`: with `pulled`, the copySitting() from before that read. The merge writes nothing when it is not the same now.
  */
-export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; settles?: boolean; sitting?: string | null } = {}): Promise<BringBack> {
+export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; profileOnly?: boolean; settles?: boolean; sitting?: string | null } = {}): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
   // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
@@ -395,7 +413,8 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   const sitting = opts.sitting !== undefined ? opts.sitting : await copySitting();
   // 'not-ready', never 'signed-out': that one would leave a "Sign in again" on an empty phone.
   const ended: BringBack = { ok: false, failure: 'not-ready' };
-  if (sitting === null) return ended;
+  // A made-up item of a test build has no account behind it (qaGoogle.ts); nothing else goes on without a sign-in.
+  if (sitting === null && !isKeptQaItem(pulled, Constants.expoConfig?.extra)) return ended;
   let server = pulled;
   if (!server) {
     const r = await pullCopy();
@@ -403,7 +422,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     server = r.data;
   }
   if ((await copySitting()) !== sitting) return ended;
-  const items = opts.detailOnly ? server.filter((s) => s.data != null) : server;
+  const items = opts.profileOnly ? server.filter((s) => s.kind === 'u' && s.data != null) : opts.detailOnly ? server.filter((s) => s.data != null) : server;
   // A phone still on the welcome screen has no exercise library yet (start-up adds it with the
   // profile): add it first, so the sets come back onto the real library rows, with their types.
   const lib = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE catalog_key IS NOT NULL');
@@ -411,6 +430,11 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     const { syncExerciseCatalog } = await import('@/tracker/catalog/catalogSync');
     await syncExerciseCatalog({ force: true, demo: false });
   }
+  // R-1340: the unit and the gym name of the saved profile. Read before the job: the wait never holds other saves up.
+  const packed = opts.detailOnly ? null : (items.find((s) => s.kind === 'u' && s.data != null)?.data ?? null);
+  const saved = packed ? unpackProfile(packed) : null;
+  const setting = opts.detailOnly || (!saved && !opts.profileOnly) || (await profileUnit()) === null ? null : await settingNow();
+  let firstMeeting = false;
   let plan: MergePlan | null = null;
   // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
   const { holdRecordsRebuild, rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
@@ -420,14 +444,33 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
     if ((await copySitting()) !== sitting) return null;
     const db = getDb();
-    if (!opts.detailOnly) await dropOtherSetupWeight(server);
+    if (!opts.detailOnly && !opts.profileOnly) await dropOtherSetupWeight(server);
     // Read here, inside the job: a delete made while the copy was being read counts too.
-    plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
+    const local = await readLocalItems(db);
+    const state = await readState(db);
+    plan = planBringBack(items, local, state, await readQueuedDeletes(db), packHash, now());
+    const profileHere = local.some((l) => l.kind === 'u');
+    const metBefore = state.some((s) => s.kind === 'u');
+    const profileComes = plan.apply.some((a) => a.kind === 'u');
+    const unitBefore = await profileUnit();
+    // Before the profile comes in: an app that stops right after it still knows that she did not type this gym name.
+    firstMeeting = saved !== null && profileHere && !metBefore && !opts.profileOnly;
+    // After a restored backup they met before: the saved name can be one that she typed here.
+    if (firstMeeting && profileComes && (await getMeta(PROFILE_MET_KEY)) !== '1') await setMeta(GYM_NAME_FROM_COPY_KEY, saved?.gym_name ?? '');
+    if (firstMeeting) await setMeta(PROFILE_MET_KEY, '1');
     const done = await applyExclusive(plan);
     wrote = true;
+    if (!opts.detailOnly && profileHere) {
+      const chosenElsewhere = metBefore && profileComes && unitBefore === 'imperial' && unitOf(saved?.unit_system) === 'metric';
+      await keepUnitOfThisPhone({ saved: saved?.unit_system, setting, firstMeeting, chosenElsewhere });
+    }
+    if (opts.profileOnly) return done;
     // R-1132 D3: this phone now holds every set detail this version knows.
     await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
-    if (opts.settles) await setMeta(MERGE_PENDING_KEY, '');
+    // R-1299: a saved profile has no place on a phone that is not set up yet. "Bring back first" stays, so the answers of
+    // the setup never go up over it: the first copy after the setup brings it in.
+    const profileWaits = items.some((s) => s.kind === 'u' && s.data != null) && !local.some((l) => l.kind === 'u');
+    if (opts.settles && !profileWaits) await setMeta(MERGE_PENDING_KEY, '');
     return done;
   }).catch(async (e: unknown) => {
     // Nothing came in: the note goes. The sets are in and only a mark failed: it stays, the next copy finds them here already.
@@ -445,8 +488,61 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     await rebuildRecordsSoon(applied.exerciseIds, (job) => ownWrite(job));
   }
   await recordsDone();
+  if (firstMeeting) {
+    // R-1340: she may have joined a gym here before her saved profile came: Profile names the gym that she is in.
+    const { applyGymName, deviceGymNameDeps } = await import('@/onboarding/gymNameFill');
+    const { useGymShop } = await import('@/shop/gymStore');
+    const link = (): ReturnType<typeof useGymShop.getState>['link'] => useGymShop.getState().link;
+    await applyGymName(deviceGymNameDeps(() => link()?.gymName, () => link()?.memberId));
+  }
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
+}
+
+/**
+ * R-1340, inside the bring-back's job, after the saved profile is in.
+ *   Her saved profile says pounds and this phone never met it before: the setting takes pounds at the next start, so a
+ *   number that she types now stays in the unit that she sees. A phone that met it keeps its own unit.
+ *   This phone uses pounds: the profile says so from now on, one time. `chosenElsewhere` = the saved profile knew the
+ *   pounds of this phone and says kg now: a real choice on another phone, so it stays.
+ */
+async function keepUnitOfThisPhone(o: { saved: string | null | undefined; setting: 'metric' | 'imperial' | null; firstMeeting: boolean; chosenElsewhere: boolean }): Promise<void> {
+  // One step: a close of the app in the middle never leaves the mark without the unit (C-67).
+  await inOneStep(async () => {
+    if (o.firstMeeting && unitAfterBack({ saved: o.saved, setting: o.setting, picked: (await getMeta(UNIT_PICKED_KEY)) === 'metric' })) {
+      await setMeta(UNIT_WAITING_KEY, 'imperial');
+    }
+    // Pounds that still wait for a start go too, when she chose kg after them.
+    if (o.chosenElsewhere && (await getMeta(UNIT_WAITING_KEY)) === 'imperial') await setMeta(UNIT_WAITING_KEY, '');
+    if ((await getMeta(UNIT_SENT_KEY)) === '1') return;
+    if (o.setting !== 'imperial' && (await getMeta(UNIT_WAITING_KEY)) !== 'imperial') return;
+    if (!o.chosenElsewhere) await writeProfileUnit('imperial');
+    await setMeta(UNIT_SENT_KEY, '1');
+  });
+}
+
+/**
+ * R-1340: the one-time correction of the saved unit (unitKeeper.unitCorrectionOwed). The profile is ONE item for the
+ * server, so the saved one comes in first: a newer name or target of another phone stays. True = the phone reads again.
+ */
+async function correctSavedUnit(why: string, sitting: string): Promise<boolean> {
+  if (!(await unitCorrectionOwed())) return false;
+  // What changed here is queued before it, as for the details above.
+  await scanCopy();
+  if ((await getMeta(MERGE_PENDING_KEY)) === '1') return false;
+  const r = await (await copyApi()).get('u', '', 1);
+  const back = r.ok ? await bringBackCopy(Date.now, r.data.items, { profileOnly: true, sitting }) : r;
+  if (!back.ok) {
+    // The card about a stopped backup shows now, not at the next change that she saves (R-1343).
+    if (back.failure === 'signed-out') await markSignIn(true);
+    console.warn(`[cloud copy] ${why}: the saved unit was not corrected (${back.failure}); the next copy tries again`);
+    return false;
+  }
+  if (back.result.other > 0) {
+    const { useDashboard } = await import('@/store/dashboardStore');
+    await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after the profile came in', e));
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------ when
@@ -543,23 +639,25 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
       const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting });
       if (!back.ok) {
-        if (back.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+        if (back.failure === 'signed-out') await markSignIn(true);
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
         return;
       }
       // The server answered: the sign-in works (perhaps nothing is left to send, which would clear this).
-      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await setMeta(NEEDS_SIGN_IN_KEY, '');
+      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await markSignIn(false);
       force = true;
       if (back.result.workouts + back.result.other + back.result.removed > 0) {
         const { useDashboard } = await import('@/store/dashboardStore');
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
       }
-      if (!mergePending && (await getMeta(MERGE_PENDING_KEY)) === '1') {
+      if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
         // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        // R-1299: or the saved profile waits for the setup.
         console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
         return;
       }
     }
+    if (await correctSavedUnit(why, sitting)) force = true;
     const stamp = await dataStamp().catch((e: unknown): string | null => {
       console.warn('[cloud copy] could not tell what changed; reading everything', e);
       return null;
@@ -680,11 +778,11 @@ export function watchCloudCopy(): void {
         const state = await signInState();
         if (state === 'live') {
           // R-942 G5 review: a "Sign in again" left from an earlier start with no internet goes once the sign-in works.
-          await setMeta(NEEDS_SIGN_IN_KEY, '');
+          await markSignIn(false);
           await ownWrite(() => wakeWaitingCopies());
           copySoon('app start', 2000);
         } else if (state === 'none') {
-          await setMeta(NEEDS_SIGN_IN_KEY, '1');
+          await markSignIn(true);
           console.warn('[cloud copy] an account is stored but this phone holds no sign-in; asking to sign in again');
         } else {
           // No internet to renew the sign-in: it is still stored, so nothing is said now; the next copy decides.

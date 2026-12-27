@@ -40,6 +40,14 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
+  // R-1340: how this phone and the saved profile agree on kg or lb and the gym name. The unit itself is in the backup.
+  unit_picked: 'R-1340: this phone keeps its own unit (this phone only)',
+  unit_waiting: 'R-1340: the unit of the saved profile, taken at the next start (this phone only)',
+  unit_sent: 'R-1340: the saved profile knows the unit of this phone (this phone only)',
+  gym_name_from_copy: 'R-1340: the gym name that came from the saved profile, not typed here (this phone only)',
+  gym_link_of_other: 'R-1340: the gym link that an earlier account made on this phone (this phone only)',
+  gym_link_at_sign_out: 'R-1340: the gym link that was here at the sign-out (this phone only)',
+  profile_met: 'R-1340: the saved profile was on this phone before (this phone only)',
   // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
   last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',
   // R-1057 (D33/D34): welcome-back mode in progress; the saved profile itself comes from the account copy.
@@ -124,6 +132,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
+  'forgeai-find-gym-check': 'J2: the running WhatsApp check of Find my gym (the number she typed and her first name; this phone only, removed when it ends, when she leaves the page, signs out or erases)',
   'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice, where the join goes on to; 24 h at most; this phone only, dropped when it ends)',
   'forgeai-gym-left': 'R-1055: she left for the gym\'s join page or front desk (gym code, kind, time; never a number; 24 h at most; this phone only)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',

@@ -336,7 +336,7 @@ export async function refreshInbox(): Promise<ActionWords> {
   if (useGymShop.getState().link?.memberKey !== link.memberKey) return null;
   if (!r.ok) {
     if (lostKey(r.error)) return null;
-    return r.error.kind === 'offline' ? "No internet — showing the last messages." : "Couldn't refresh — showing the last messages.";
+    return r.error.kind === 'offline' && !r.error.answered ? "No internet — showing the last messages." : "Couldn't refresh — showing the last messages.";
   }
   useGymInbox.getState().setList(link.memberId, r.data);
   // Notices that pop up on the phone: with the app in front they are only remembered (noticeAlertsRun.ts).

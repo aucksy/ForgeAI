@@ -44,16 +44,16 @@ describe('the WhatsApp check', () => {
     expect(checkProblemFrom(404, null)).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(400, { error: 'BAD_PHONE' })).toBe('BAD_PHONE');
     expect(checkProblemFrom(429, { error: 'TOO_SOON', retryAfter: 40 })).toBe('TOO_SOON');
-    expect(checkProblemFrom(500, {})).toBe('NO_ANSWER');
+    expect(checkProblemFrom(500, {})).toBe('SLOW');
     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
   });
   it('R-1145: a fault with no known word is "did not answer", never "not open yet"', () => {
-    expect(checkProblemFrom(503, null)).toBe('NO_ANSWER');
-    expect(checkProblemFrom(502, null)).toBe('NO_ANSWER');
+    expect(checkProblemFrom(503, null)).toBe('SLOW');
+    expect(checkProblemFrom(502, null)).toBe('SLOW');
     expect(checkProblemFrom(503, { error: 'TRY_AGAIN' })).toBe('TRY_AGAIN');
-    expect(checkProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
-    expect(signInProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
-    expect(findProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
+    expect(checkProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
+    expect(signInProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
+    expect(findProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
     expect(findProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
   });
   // F465 (join-one-journey design B4): the 61st start of an hour on one network. The number is fine, so the words
@@ -66,7 +66,9 @@ describe('the WhatsApp check', () => {
   });
   it('F465 negative: too many tries of one number keep their own words, and an unknown refusal is "try again"', () => {
     expect(checkProblemFrom(429, { error: 'TOO_MANY' })).toBe('TOO_MANY');
-    expect(checkProblemWords('TOO_MANY')).toBe('This number was tried too many times today. Try again tomorrow.');
+    expect(checkProblemWords('TOO_MANY')).toBe('This number was tried too many times. Wait at least an hour, then try again. Your gym’s front desk can also help you.');
+    // K2: the server gives one answer for 3 an hour and 5 a day: never "today" or "tomorrow".
+    expect(checkProblemWords('TOO_MANY')).not.toMatch(/today|tomorrow/i);
     expect(checkProblemFrom(429, { error: 'SOMETHING_NEW' })).toBe('TRY_AGAIN');
     expect(checkProblemFrom(429, null)).toBe('TRY_AGAIN');
   });
@@ -134,7 +136,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
       FIND_GYM.noneBody('98765 43210'),
-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'NO_ANSWER', 'TRY_AGAIN'] as const).map(checkProblemWords),
+      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'SLOW', 'TRY_AGAIN'] as const).map((p) => checkProblemWords(p)),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });

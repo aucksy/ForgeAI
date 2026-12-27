@@ -6,7 +6,7 @@
 // On a 360px phone.
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openApp, openMember, sell, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, open, openApp, openMember, see, sell, startOnlineGym } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -121,9 +121,9 @@ test('J37b on a server with 0025: a group message goes only to the group, at a c
   const sent = server.log.find((c) => c.fn === 'owner_send_message');
   expect(sent.args.p_to).toEqual(['app-asha']);
   expect(sent.args.p_send_at).toBe('2026-10-18T09:00:00+05:30');
-  // The Sent list: to a group, and when it goes out; it can still be cancelled.
+  // The Sent list: who gets it, and when it goes out; it can still be cancelled. R-1253: a group of one person says "To one member".
   await expect(page.getByRole('main')).toContainText('Goes out 18 Oct 2026, 9:00 am · 1 member');
-  await expect(page.getByRole('main')).toContainText('To a group');
+  await expect(page.getByRole('main')).toContainText('To one member');
   await expect(page.getByRole('button', { name: 'Cancel Steam room closed on Sunday' })).toBeVisible();
   await expectFitsPhone(page, 'with a timed message in the Sent list');
 });
@@ -134,6 +134,8 @@ test('J37c a server before 0025: the Workout offer page says it is not switched 
   await open(page, 'Messages & offers');
   await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Workout offer' }).tap();
   await expect(page.getByText('Workout offers in the app are not switched on for your gym yet.')).toBeVisible();
+  // R-1321: the way by hand has no workout code any more.
+  await see(page.getByText('Until then, you can give a member free days by hand: open the member, then Freeze / extra days.'));
   await expectFitsPhone(page, 'on an old server');
   expect(server.log.some((c) => c.fn === 'owner_save_offer')).toBe(false);
 });

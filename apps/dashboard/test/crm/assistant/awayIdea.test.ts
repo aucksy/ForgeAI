@@ -1,17 +1,24 @@
 // R-593 (live, Crispy Curves, 15 Nov 2026): the AI card's "Not seen for 10+ days: 1" counted a member who JOINED TODAY
 // (an annual plan from 15 Nov, no visit yet). Now "never came" counts only when the plan's run and the joining are both
 // 10 days old or more. And (owner, 16 Nov: "both are good") the idea names its members and has "See who".
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BIRTHDAY_WISH_NO_AUTO, answerAsk, awayDays, membersInGroup, type AnswerResult } from '../../../src/crm/assistant/answer';
+import { BIRTHDAY_WISH_NO_AUTO, answerAsk, awayDays, membersInGroup, visitDaysByMember, type AnswerResult } from '../../../src/crm/assistant/answer';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { messageReach, type MessageDraftA, type PlanData } from '../../../src/crm/assistant/plan';
 import { WHO_NAMED, todaySuggestions, whoLines } from '../../../src/crm/assistant/suggestions';
 import { autoWishIds, firstNameKey } from '../../../src/crm/logic/autoWish';
-import { coverageStartsOn } from '../../../src/crm/logic/membership';
+import { addDays } from '../../../src/crm/logic/dates';
+import { buildMemberView, coverageStartsOn } from '../../../src/crm/logic/membership';
 import type { CrmSnapshot } from '../../../src/crm/data/adapter';
+import type { Membership } from '../../../src/crm/types';
 import { makeMember, makeMembership, makeVisit } from '../fixtures';
 import { answerData, fixtureGym, TODAY, viewsOf } from './gym';
+
+// The code under test reads the clock in places. Only the date is set, so timers and promises run as always (TF-097).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-24T12:00:00+05:30') });
+});
 
 // TODAY is Thursday 12 Nov 2026.
 const away = (over: Partial<ToolInputs['list_members']> = {}): ToolInputs['list_members'] => ({ group: 'away', days: 10, plan: '', batch: '', trainer: '', gender: '', ...over });
@@ -69,11 +76,12 @@ describe('Not seen for 10+ days (R-593)', () => {
     const d = data();
     const v = (id: string) => d.views.find((x) => x.member.id === id)!;
     const terms = (id: string) => d.snapshot.memberships.filter((m) => m.memberId === id);
-    expect(awayDays(v('a_today'), terms('a_today'), TODAY)).toBe(0);
-    expect(awayDays(v('a_12'), terms('a_12'), TODAY)).toBe(12);
-    expect(awayDays(v('a_11'), terms('a_11'), TODAY)).toBe(11);
-    expect(awayDays(v('a_9'), terms('a_9'), TODAY)).toBe(9);
-    expect(awayDays(v('a_back'), terms('a_back'), TODAY)).toBe(0);
+    const came = (id: string) => visitDaysByMember(d.snapshot.visits, TODAY).get(id) ?? [];
+    expect(awayDays(v('a_today'), terms('a_today'), TODAY, came('a_today'))).toBe(0);
+    expect(awayDays(v('a_12'), terms('a_12'), TODAY, came('a_12'))).toBe(12);
+    expect(awayDays(v('a_11'), terms('a_11'), TODAY, came('a_11'))).toBe(11);
+    expect(awayDays(v('a_9'), terms('a_9'), TODAY, came('a_9'))).toBe(9);
+    expect(awayDays(v('a_back'), terms('a_back'), TODAY, came('a_back'))).toBe(0);
   });
 
   it('a shorter window works the same way ("5 din se kaun nahi aaya")', () => {
@@ -130,6 +138,51 @@ describe('"joined N days ago" counts from the joining day (R-600)', () => {
     const allViews = viewsOf(s2);
     const d = answerData({ snapshot: s2, views: allViews, allViews });
     expect((membersInGroup(away(), d) ?? []).map((v) => v.member.id)).toEqual(['r_new']);
+  });
+});
+
+// R-1201 (D2): the assistant counts as the lists do. `n` = days before (-) or after today.
+describe('a new plan after a gap, and a freeze (R-1201)', () => {
+  const D = (n: number) => addDays(TODAY, n);
+  const noon = (n: number) => Date.parse(`${D(n)}T12:00:00+05:30`);
+  const term = (id: string, from: number, to: number, over: Partial<Membership> = {}) =>
+    makeMembership({ id, memberId: 'ravi', planName: 'Yearly', startsOn: D(from), endsOn: D(to), ...over });
+  const ravi = makeMember({ id: 'ravi', fullName: 'Ravi Kumar', phone: '+919700000021', joinedOn: D(-300) });
+  const cameOn = (days: number[]) => days.map((n) => makeVisit({ memberId: 'ravi', visitedOn: D(n), checkedInAt: noon(n) }));
+  const gymOf = (memberships: Membership[], visits: number[]) => {
+    const snapshot: CrmSnapshot = { ...fixtureGym(), members: [ravi], memberships, payments: [], visits: cameOn(visits) };
+    const allViews = viewsOf(snapshot);
+    return answerData({ snapshot, views: allViews, allViews });
+  };
+  const named = (memberships: Membership[], visits: number[]) => (membersInGroup(away(), gymOf(memberships, visits)) ?? []).map((v) => v.member.id);
+  const hand = (given: number, days: number) => ({ freezes: [{ at: noon(given), from: D(given), to: D(given + days), app: false }] });
+
+  it('renewed after a gap 2 days ago, last came 60 days ago: not named (the reported case)', () => {
+    expect(named([term('old', -200, -30), term('new', -2, 300)], [-60])).toEqual([]);
+  });
+
+  it('a freeze on the old plan changes nothing; 12 days into the new plan he is named with his true days', () => {
+    const plans = [term('old', -200, -30, hand(-58, 30)), term('new', -12, 300)];
+    expect(named(plans, [-60])).toEqual(['ravi']);
+    expect(todaySuggestions(gymOf(plans, [-60])).find((s) => s.id === 'away')?.who).toEqual([{ text: '{name}: no visit in {days} days', vars: { name: 'Ravi', days: 60 } }]);
+  });
+
+  it('still works: the plans follow each other and the last visit was 11 days ago', () => {
+    expect(named([term('old', -200, -6), term('new', -5, 300)], [-11])).toEqual(['ravi']);
+  });
+
+  it('examples 1, 5 and 14 of the plan, with today as the day the freeze is given', () => {
+    const on = (plans: Membership[], visits: number[], day: number) => {
+      const past = visits.filter((n) => n <= day);
+      return awayDays(buildMemberView(ravi, plans, [], cameOn(past), D(day)), plans, D(day), visitDaysByMember(cameOn(visits), D(day)).get('ravi') ?? []);
+    };
+    const before = Array.from({ length: 31 }, (_, i) => -61 + 2 * i);
+    const one = [term('one', -300, 400, hand(0, 15))];
+    expect([10, 15, 24, 25].map((day) => on(one, before, day))).toEqual([0, 0, 9, 10]);
+    const five = [term('five', -300, 400, hand(0, 30))];
+    expect([18, 29, 30].map((day) => on(five, [...before, 18, 19, 20], day))).toEqual([0, 9, 10]);
+    const fourteen = [term('old', -300, -12, hand(-46, 30)), term('new', 0, 400)];
+    expect([9, 10].map((day) => on(fourteen, [-48], day))).toEqual([9, 10]);
   });
 });
 

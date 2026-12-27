@@ -92,7 +92,8 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
           ))}
         </select>
       </label>
-      {!offline && waiting > 0 && (
+      {/* "All branches" says it itself, under its title (R-1202). */}
+      {!offline && waiting > 0 && !onAll && (
         <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>{WAIT_FIRST_WORDS}</div>
       )}
       {busy && <div role="status" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>Opening the branch…</div>}

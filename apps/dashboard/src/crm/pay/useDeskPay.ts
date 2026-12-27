@@ -7,32 +7,66 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
+import { dropFeeAsk, feeAskStep, finishFeeAsk, noteFeeAsk, readFeeAsks, type FeeAskRecords } from '../logic/feeAsks';
 import { isRealMoney } from '../logic/joinPay';
+import { browserStore } from '../logic/sendQueue';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
-import { deskPay, settleForDesk, type DeskPay, type PayProvider, type PayRequest } from './payApi';
+import { PayRefused, deskPay, settleForDesk, type DeskPay, type PayProvider, type PayRequest } from './payApi';
 
 const FRESH_MS = 60_000;
 
 let cached: { key: string; at: number; value: DeskPay } | null = null;
-let inFlight: Promise<DeskPay> | null = null;
-const listeners = new Set<(v: DeskPay) => void>();
+/** The reading that runs now, with the gym key it is for. */
+let inFlight: { key: string; answer: Promise<DeskPay> } | null = null;
+/** The gym key asked for last: after a change of branch, a late answer for the old one is not kept. */
+let wantedKey: string | null = null;
+const listeners = new Set<(key: string, v: DeskPay) => void>();
 
 /** Forget the answer (after a connect or a disconnect) and tell every open screen. */
 export function setDeskPay(key: string, value: DeskPay): void {
   cached = { key, at: Date.now(), value };
-  for (const f of [...listeners]) f(value);
+  for (const f of [...listeners]) f(key, value);
 }
 
-async function load(key: string, gym: { upiId: string | null; name: string; owner: boolean }, force: boolean): Promise<DeskPay> {
+/** Read the state. One reading at a time for each gym; the answer for a gym that is no longer open is not kept. */
+export async function load(key: string, gym: { upiId: string | null; name: string; owner: boolean }, force: boolean): Promise<DeskPay> {
+  wantedKey = key;
   if (!force && cached && cached.key === key && Date.now() - cached.at < FRESH_MS) return cached.value;
-  if (inFlight) return inFlight;
-  inFlight = deskPay(key, gym).finally(() => {
-    inFlight = null;
-  });
-  const value = await inFlight;
-  setDeskPay(key, value);
-  return value;
+  if (inFlight?.key === key) return inFlight.answer;
+  const mine = { key, answer: deskPay(key, gym) };
+  inFlight = mine;
+  try {
+    const value = await mine.answer;
+    if (wantedKey === key) setDeskPay(key, value);
+    return value;
+  } finally {
+    if (inFlight === mine) inFlight = null;
+  }
+}
+
+/**
+ * R-1199: did the server say whether online payments are on? False before the first answer, with no internet and after a
+ * server error: then nobody knows if the member has an open request. PURE.
+ */
+export function payStateKnown(state: DeskPay | null): boolean {
+  return state !== null && (state.on || (state.why !== 'OFFLINE' && state.why !== 'FAILED'));
+}
+
+let rereadAt = -Infinity;
+
+/**
+ * R-1199: a panel that was opened without internet does not know whether online payments are on, so its later try
+ * (closeWaitingFeeAsks) could never start. While a note waits, this reads the state again: one reading at a time, never
+ * more than one a minute, and none when no note waits, the state is known, or this device says it has no internet.
+ */
+export async function rereadDeskPay(key: string, gym: { gymId: string; upiId: string | null; name: string; owner: boolean }): Promise<void> {
+  if (cached && cached.key === key && payStateKnown(cached.value)) return;
+  if (inFlight?.key === key || Date.now() - rereadAt < FRESH_MS) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (readFeeAsks(browserStore(), gym.gymId).length === 0) return;
+  rereadAt = Date.now();
+  await load(key, { upiId: gym.upiId, name: gym.name, owner: gym.owner }, true);
 }
 
 /** The connection that makes payment links now: the first one switched on, in the screen's order. PURE. */
@@ -46,7 +80,9 @@ export function useDeskPay(force = false): { state: DeskPay | null; key: string 
   const online = useAuth().session?.online === true;
   const { gym } = useCrm().snapshot;
   const key = online && cloud ? cloud.ownerKey : null;
-  const [state, setState] = useState<DeskPay | null>(() => (key && cached && cached.key === key ? cached.value : null));
+  // Kept with its gym key: after a change of branch, the state of the old gym is never read as the new one's.
+  const [held, setHeld] = useState<{ key: string | null; value: DeskPay } | null>(() => (key && cached && cached.key === key ? { key, value: cached.value } : null));
+  const state = held && held.key === key ? held.value : null;
   const [tick, setTick] = useState(0);
   const upi = gym.upiId ?? null;
   const name = gym.name;
@@ -55,13 +91,15 @@ export function useDeskPay(force = false): { state: DeskPay | null; key: string 
 
   useEffect(() => {
     if (!key) {
-      setState({ on: false, why: 'OFFLINE' });
+      setHeld({ key, value: { on: false, why: 'OFFLINE' } });
       return;
     }
     let live = true;
-    const hear = (v: DeskPay) => live && setState(v);
+    const hear = (of: string, value: DeskPay) => {
+      if (live && of === key) setHeld({ key, value });
+    };
     listeners.add(hear);
-    void load(key, { upiId: upi, name, owner }, force || tick > 0).then(hear, (e) => console.warn('[pay] state not read', e));
+    void load(key, { upiId: upi, name, owner }, force || tick > 0).then((v) => hear(key, v), (e) => console.warn('[pay] state not read', e));
     return () => {
       live = false;
       listeners.delete(hear);
@@ -76,25 +114,121 @@ export function useDeskPay(force = false): { state: DeskPay | null; key: string 
  * QR) for a due or a shop order. The server closes the open online payments for it, here and at the company. -> a REAL
  * payment made online a moment ago (the desk must not take the money again), else null. It never stops the desk: no
  * internet, an older server, a test payment or online payments not on all give null, and the desk saves as before.
+ * R-1199: for a due that could not be closed now, this device remembers the plan and tries again (closeWaitingFeeAsks).
+ * A gym whose online payments are known to be off has no request to close, so nothing is remembered.
  */
+export async function beforeDeskMoney(
+  desk: { key: string | null; gymId: string; state: DeskPay | null },
+  kind: 'fee' | 'shop',
+  ref: string | null | undefined,
+  amounts?: { amountP: number; dueP: number },
+): Promise<PayRequest | null> {
+  const { key, gymId, state } = desk;
+  if (!key || !ref) return null;
+  if (state?.on !== true) {
+    if (kind === 'fee' && !payStateKnown(state)) noteFeeAsk(browserStore(), gymId, ref, Date.now());
+    return null;
+  }
+  try {
+    const paid = await settleForDesk(key, kind, ref, amounts);
+    if (kind === 'fee') dropFeeAsk(browserStore(), gymId, ref);
+    return paid && isRealMoney(paid) ? paid : null;
+  } catch (e) {
+    console.warn('[pay] open online payments were not closed before a desk payment', e instanceof Error ? e.message : e);
+    if (kind === 'fee') noteFeeAsk(browserStore(), gymId, ref, Date.now());
+    return null;
+  }
+}
+
+/** [beforeDeskMoney] for the gym on screen. */
 export function useBeforeDeskMoney(): (
   kind: 'fee' | 'shop',
   ref: string | null | undefined,
   amounts?: { amountP: number; dueP: number },
 ) => Promise<PayRequest | null> {
   const { state, key } = useDeskPay();
-  const on = state?.on === true;
+  const { gymId } = useCrm().snapshot.gym;
   return useCallback(
-    async (kind: 'fee' | 'shop', ref: string | null | undefined, amounts?: { amountP: number; dueP: number }) => {
-      if (!key || !on || !ref) return null;
-      try {
-        const paid = await settleForDesk(key, kind, ref, amounts);
-        return paid && isRealMoney(paid) ? paid : null;
-      } catch (e) {
-        console.warn('[pay] open online payments were not closed before a desk payment', e instanceof Error ? e.message : e);
-        return null;
-      }
-    },
-    [key, on],
+    (kind: 'fee' | 'shop', ref: string | null | undefined, amounts?: { amountP: number; dueP: number }) =>
+      beforeDeskMoney({ key, gymId, state }, kind, ref, amounts),
+    [key, state, gymId],
   );
+}
+
+/** R-1199: a new request was made for this plan: an old note must not close it. */
+export function forgetFeeAsk(gymId: string, kind: 'fee' | 'shop', ref: string): void {
+  if (kind === 'fee') dropFeeAsk(browserStore(), gymId, ref);
+}
+
+/**
+ * R-1199: the desk cancelled a plan, so its request goes away too: noted first, then closed. It never throws. Nothing to do
+ * when online payments are known to be off: the member has no request.
+ */
+export async function closeFeeAsk(desk: { key: string | null; gymId: string; state: DeskPay | null }, ref: string): Promise<void> {
+  const { key, gymId, state } = desk;
+  if (!key || (state?.on !== true && payStateKnown(state))) return;
+  const store = browserStore();
+  noteFeeAsk(store, gymId, ref, Date.now());
+  const item = readFeeAsks(store, gymId).find((x) => x.ref === ref);
+  try {
+    await settleForDesk(key, 'fee', ref);
+    if (item) finishFeeAsk(store, gymId, item, null);
+  } catch (e) {
+    console.warn('[pay] the request of a cancelled plan is not closed yet; trying again later', e instanceof Error ? e.message : e);
+  }
+}
+
+/** [closeFeeAsk] for the gym on screen. Nobody waits for it. */
+export function useCloseFeeAsk(): (ref: string) => void {
+  const { state, key } = useDeskPay();
+  const { gymId } = useCrm().snapshot.gym;
+  return useCallback(
+    (ref: string) => void closeFeeAsk({ key, gymId, state }, ref),
+    [key, state, gymId],
+  );
+}
+
+/** No internet, a sign-in that ended, or a server that cannot answer: the next plan would get the same. PURE. */
+function stopsRound(e: unknown): boolean {
+  const code = e instanceof PayRefused ? e.code : e instanceof Error ? e.message : '';
+  return code === 'OFFLINE' || code === 'BAD_KEY' || code === 'HTTP_503';
+}
+
+/**
+ * R-1199: try again to close each request that is ready (logic/feeAsks.ts), one after the other. A payment made online
+ * that an answer names is left to the receipt job, which finds it by itself.
+ * `shown`: the records on screen. They only say whether a note looks ready; when none does, nothing is asked. They can be
+ * old (the saved copy, a computer that slept), so `fresh` then sends what waits here and reads the server's records, and
+ * those decide. No answer: nothing is closed, and the next round tries again.
+ */
+export async function closeWaitingFeeAsks(key: string, shown: FeeAskRecords['snapshot'], fresh: () => Promise<FeeAskRecords>): Promise<void> {
+  const store = browserStore();
+  const { gymId } = shown.gym;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (readFeeAsks(store, gymId).every((item) => feeAskStep(item, shown, Date.now()).step === 'wait')) return;
+  let records: FeeAskRecords;
+  try {
+    records = await fresh();
+  } catch (e) {
+    console.warn('[pay] the records could not be read, so no request is closed now; trying again later', e instanceof Error ? e.message : e);
+    return;
+  }
+  if (records.snapshot.gym.gymId !== gymId) return;
+  for (const item of readFeeAsks(store, gymId)) {
+    const { step, agoS, leftP, waitsFrom } = feeAskStep(item, records.snapshot, Date.now(), records.waitingIds);
+    if (step === 'wait') continue;
+    if (step === 'close') {
+      try {
+        await settleForDesk(key, 'fee', item.ref, undefined, { agoS, leftP });
+      } catch (e) {
+        const never = e instanceof PayRefused && (e.code === 'NOT_READY' || e.code === 'DEMO');
+        if (!never) {
+          console.warn('[pay] a request that is paid at the desk is not closed yet; trying again later', e instanceof Error ? e.message : e);
+          if (stopsRound(e)) return;
+          continue;
+        }
+      }
+    }
+    finishFeeAsk(store, gymId, item, waitsFrom);
+  }
 }

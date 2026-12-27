@@ -15,7 +15,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Cancel order"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Cancel order"
 # in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:

@@ -19,9 +19,11 @@ import {
   unreadableCopy,
   type KeyValueStore,
 } from '../../src/crm/data/local';
-import { unpaidForMembership } from '../../src/crm/logic/membership';
-import type { MemberDraft, PlanDraft } from '../../src/crm/types';
-import { openTerm } from './fixtures';
+import { freezesOf, unpaidForMembership } from '../../src/crm/logic/membership';
+import { addDays } from '../../src/crm/logic/dates';
+import { friendRewardReason } from '../../src/crm/logic/referrals';
+import type { Enquiry, MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
+import { makeMembership, openTerm } from './fixtures';
 
 const TODAY = '2026-07-26';
 
@@ -889,6 +891,163 @@ describe('Freeze / extra days', () => {
     const mine = await sellFrom(a.id, plan.id, TODAY);
     await sellFrom(b.id, plan.id, '2026-12-01');
     expect((await db.extendMembership(mine.id, 3, 'Extra')).endsOn).toBe('2026-10-28');
+  });
+
+  // R-1207 (D18): the thank-you for one friend is given one time, also when two desks tap.
+  describe('the thank-you for a friend', () => {
+    const friend = (id: string, over: Partial<Enquiry> = {}): Enquiry =>
+      ({
+        id,
+        gymId: 'g',
+        name: 'Ravi Kumar',
+        phone: '+919876505611',
+        interest: null,
+        followUpOn: TODAY,
+        status: 'joined',
+        memberId: null,
+        source: 'friend',
+        referral: { by: 'Asha Rao', memberId: 'm-asha' },
+        createdAt: 1,
+        updatedAt: 1,
+        ...over,
+      }) as Enquiry;
+    const gymWith = (enquiries: Enquiry[]) =>
+      new LocalCrmData({
+        store: memoryStore(),
+        now: () => 1_000,
+        today: () => TODAY,
+        seed: () => ({ ...emptySnapshot(0, 'Test Gym'), enquiries, memberships: [makeMembership({ id: 'ms', memberId: 'm-asha', endsOn: '2026-12-01', notes: null })] }),
+      });
+    const ONE = friendRewardReason('Ravi Kumar', 'friend-a1b2c3');
+    const TWO = friendRewardReason('Ravi Kumar', 'friend-d4e5f6');
+    const answer = (days: number) => ({ by: 'Asha Rao', memberId: 'm-asha', rewardGiven: { days, membershipId: 'ms', on: TODAY } });
+
+    it('one friend two times: the days are added once', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      expect((await gym.extendMembership('ms', 7, ONE)).endsOn).toBe('2026-12-08');
+      const again = await gym.extendMembership('ms', 7, ONE);
+      expect(again.endsOn).toBe('2026-12-08');
+      expect(again.notes?.split('\n')).toHaveLength(1);
+    });
+
+    it('two friends with one name: each counts', async () => {
+      const gym = gymWith([friend('friend-a1b2c3'), friend('friend-d4e5f6')]);
+      await gym.extendMembership('ms', 7, ONE);
+      expect((await gym.extendMembership('ms', 7, TWO)).endsOn).toBe('2026-12-15');
+    });
+
+    it('another desk said "Yes, it is done": no day is added', async () => {
+      const gym = gymWith([friend('friend-a1b2c3', { referral: answer(3) })]);
+      expect((await gym.extendMembership('ms', 7, ONE)).endsOn).toBe('2026-12-01');
+    });
+
+    it('two gifts of 7 days are two gifts', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      await gym.extendMembership('ms', 7, 'Gift - extra days');
+      expect((await gym.extendMembership('ms', 7, 'Gift - extra days')).endsOn).toBe('2026-12-15');
+    });
+
+    it('the first answer on the enquiry stays', async () => {
+      const gym = gymWith([friend('friend-a1b2c3')]);
+      await gym.updateEnquiry('friend-a1b2c3', { referral: answer(3) });
+      expect((await gym.updateEnquiry('friend-a1b2c3', { referral: answer(7) })).referral?.rewardGiven?.days).toBe(3);
+    });
+  });
+
+  // R-1201 (D1): each freeze keeps its own days, so "who stopped coming" knows when it runs.
+  describe('the list of freezes', () => {
+    const GIVEN = Date.parse('2026-07-26T12:00:00+05:30');
+    const PAUSE = { from: '2026-08-07', to: '2026-08-16' };
+    const REQUEST = '1a2b3c4d-0000-4000-8000-000000000001';
+    let at = GIVEN;
+    const gymWith = (over: Partial<Membership> = {}) => {
+      at = GIVEN;
+      return new LocalCrmData({
+        store: memoryStore(),
+        now: () => at,
+        today: () => TODAY,
+        seed: () => ({ ...emptySnapshot(0, 'Test Gym'), memberships: [makeMembership({ id: 'ms', endsOn: '2026-12-31', ...over })] }),
+      });
+    };
+    const hand = (given: number, days: number) => ({ at: given, from: TODAY, to: addDays(TODAY, days), app: false });
+
+    it('a freeze and free words are kept; a gift and a reward are not', async () => {
+      expect((await gymWith().extendMembership('ms', 15, 'Freeze - medical')).freezes).toEqual([hand(GIVEN, 15)]);
+      expect((await gymWith().extendMembership('ms', 5, 'was ill')).freezes).toEqual([hand(GIVEN, 5)]);
+      expect(await gymWith().extendMembership('ms', 5, 'Gift - extra days')).not.toHaveProperty('freezes');
+      expect(await gymWith().extendMembership('ms', 5, 'Reward - Bring a friend: Kabir Shah')).not.toHaveProperty('freezes');
+    });
+
+    it('a training pack gets them too', async () => {
+      expect((await gymWith({ ptSessions: 12 }).extendMembership('ms', 7, 'Freeze - travel')).freezes).toEqual([hand(GIVEN, 7)]);
+    });
+
+    it('two freezes and then a gift: each freeze keeps its days', async () => {
+      const gym = gymWith();
+      await gym.extendMembership('ms', 7, 'Freeze - travel');
+      at = GIVEN + 1;
+      await gym.extendMembership('ms', 9, 'Freeze - medical');
+      at = GIVEN + 2;
+      const after = await gym.extendMembership('ms', 3, 'Gift - extra days');
+      expect(after.freezes).toEqual([hand(GIVEN, 7), hand(GIVEN + 1, 9)]);
+      expect((await gym.load()).memberships[0]?.freezes).toEqual(after.freezes);
+    });
+
+    it('11 freezes: the newest 10 are kept', async () => {
+      const gym = gymWith();
+      for (let i = 0; i < 11; i += 1) {
+        at = GIVEN + i;
+        await gym.extendMembership('ms', 1, 'Freeze - travel');
+      }
+      const kept = (await gym.load()).memberships[0]?.freezes ?? [];
+      expect(kept.map((f) => f.at)).toEqual(Array.from({ length: 10 }, (_, i) => GIVEN + 1 + i));
+    });
+
+    it('a pause from the app has its own days; the same mark twice adds nothing', async () => {
+      const gym = gymWith();
+      const reason = 'Freeze - asked in the app (app #1a2b3c4d)';
+      const first = await gym.extendMembership('ms', 10, reason, PAUSE);
+      expect(first.freezes).toEqual([{ at: GIVEN, ...PAUSE, app: true }]);
+      at = GIVEN + 1;
+      const second = await gym.extendMembership('ms', 10, reason, PAUSE);
+      expect(second.freezes).toEqual(first.freezes);
+      expect(second.endsOn).toBe(first.endsOn);
+    });
+
+    it('a freeze that stands only in extraDaysAt moves into the list at the next freeze or gift', async () => {
+      const old = { extraDaysAt: GIVEN - 1, extraDays: 15, notes: '+15 days (Freeze - medical): 2026-12-16 -> 2026-12-31' };
+      expect((await gymWith(old).extendMembership('ms', 7, 'Freeze - travel')).freezes).toEqual([hand(GIVEN - 1, 15), hand(GIVEN, 7)]);
+      expect((await gymWith(old).extendMembership('ms', 7, 'Gift - extra days')).freezes).toEqual([hand(GIVEN - 1, 15)]);
+      // An old open tab gave days after the list was there.
+      const earlier = { at: GIVEN - 9, from: '2026-07-01', to: '2026-07-08', app: false };
+      expect((await gymWith({ ...old, freezes: [earlier] }).extendMembership('ms', 7, 'Gift - extra days')).freezes).toEqual([earlier, hand(GIVEN - 1, 15)]);
+    });
+
+    it('"Yes, close the request": the days of the request take the place of the days given by hand', async () => {
+      const gym = gymWith();
+      await gym.extendMembership('ms', 5, 'Freeze - travel');
+      at = GIVEN + 1;
+      await gym.extendMembership('ms', 10, 'Freeze - medical');
+      at = GIVEN + 2;
+      const own = { at: GIVEN + 2, ...PAUSE, app: true };
+      expect((await gym.markPauseByHand('ms', REQUEST, PAUSE)).freezes).toEqual([hand(GIVEN, 5), own]);
+      at = GIVEN + 3;
+      expect((await gym.markPauseByHand('ms', REQUEST, PAUSE)).freezes, 'a second tap').toEqual([hand(GIVEN, 5), own]);
+    });
+
+    it('"Yes, close the request" on a desk whose clock is 1 minute slow: the replaced freeze does not come back', async () => {
+      const gym = gymWith();
+      await gym.extendMembership('ms', 10, 'Freeze - medical');
+      at = GIVEN - 60_000;
+      const closed = await gym.markPauseByHand('ms', REQUEST, PAUSE);
+      expect(closed.freezes).toEqual([{ at: GIVEN, ...PAUSE, app: true }]);
+      expect(freezesOf(closed)).toEqual(closed.freezes);
+    });
+
+    it('"Yes, close the request" with no freeze by hand to replace adds it; without days nothing changes', async () => {
+      expect((await gymWith().markPauseByHand('ms', REQUEST, PAUSE)).freezes).toEqual([{ at: GIVEN, ...PAUSE, app: true }]);
+      expect(await gymWith().markPauseByHand('ms', REQUEST)).not.toHaveProperty('freezes');
+    });
   });
 });
 describe('createMembers (import: one write)', () => {

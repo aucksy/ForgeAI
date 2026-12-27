@@ -46,12 +46,14 @@
 /index.html
   Cache-Control: no-cache
 
-# Built files carry their content hash in the name: keep them for a year.
+# R-1202 (24 Dec 2026): not kept for a year any more. Our site answers a script that is gone with the normal page and
+# status 200, so a browser that asked at that moment kept a page as the script for a year, and the panel stayed empty
+# when that name came back. Now the browser keeps a file but asks each time if it is still the same (a short answer).
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-cache
 
 # R-631 D2: the font sheet keeps its name while a later build can write new font file names (Google moves a font
-# from v20 to v21), so the sheet is re-checked every time; the font files themselves keep the year-long rule.
+# from v20 to v21), so the sheet is re-checked every time (its own rule stays, also if the rule above ever changes back).
 /assets/fonts/fonts.css
   ! Cache-Control
   Cache-Control: no-cache

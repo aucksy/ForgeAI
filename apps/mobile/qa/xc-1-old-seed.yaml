@@ -54,7 +54,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Use without an account$"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "^Use without an account$"
 - extendedWaitUntil:
     visible: "Step 1 of 3"

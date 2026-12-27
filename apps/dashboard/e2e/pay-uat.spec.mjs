@@ -217,7 +217,7 @@ for (const size of ['phone', 'computer']) {
       await expect(c.getByRole('status').filter({ hasText: 'Waiting for the payment…' })).toBeVisible();
       const asked = pay.sent.find((s) => s.path === 'request')?.body;
       expect(asked?.amountP).toBe(100000);
-      expect(asked?.note).toMatch(/^Receipt /);
+      expect(asked?.note).toBe('Asha, Monthly');
       await expectFitsPhone(page, 'in Collect payment with a payment link');
       await shot(page, `${size}-pay-5-link`, false);
 

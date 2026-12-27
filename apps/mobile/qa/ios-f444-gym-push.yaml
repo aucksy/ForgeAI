@@ -46,10 +46,11 @@ appId: com.mettleup.app
 - takeScreenshot: ios-f444-${TAG}-01-joined
 # ================================================================ 2. Settings -> Reminders -> Messages from my gym
 - openLink: "forgeai://settings"
-# in-view: Apple's "Open in MettleUp?" question, if it shows (a system pop-up; it never scrolls)
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-459: iOS can ask "Open in MettleUp?" many seconds after the link; the shared step answers it until the page shows.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Settings$"
 # The Reminders row reads as one label on iPhone ("Reminders, <how it is set>"): match its start.
 - runFlow:
     file: sub-find.yaml

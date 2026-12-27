@@ -129,7 +129,9 @@ test('the admin help box: its sign-in key counts the question; staff and owner r
   assert.match(r1.answer, /Add a new member, or find one/);
   const owner = fakeGym({ ok: false, reason: 'no_credits', who: 'owner', per_day: 60 });
   const r2 = await (await handleHelp(post({ source: 'admin', text: 'How do I add a new member?', sender: SENDER }, { 'X-Forge-Key': STAFF_KEY }), env(), NOW, { fetchImpl: fakeClaude().fetchImpl, creditsFetch: owner.fetchImpl })).json();
-  assert.match(r2.answer, /To get more, open AI Assistant and tap your credits at the top\./);
+  // R-1202: Help never sends him back to the assistant, which sent him here.
+  assert.match(r2.answer, /To get more, write to us here how many credits you want\./);
+  assert.doesNotMatch(r2.answer, /open AI Assistant/);
   assert.equal(r2.credits, 'no_credits');
 });
 

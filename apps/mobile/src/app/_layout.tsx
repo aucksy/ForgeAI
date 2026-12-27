@@ -647,9 +647,11 @@ export default function RootLayout() {
     // R-1081 owner bug 21 Dec: the gym link's name fills an empty Profile gym name, so the server copy carries the gym
     // and a sign-in on a new phone opens "Welcome back" with the verify step (D33). Again whenever the link changes.
     const gymName = (): string | null => useGymShop.getState().link?.gymName ?? null;
-    void applyGymName(deviceGymNameDeps(gymName));
+    const member = (): string | null => useGymShop.getState().link?.memberId ?? null;
+    void applyGymName(deviceGymNameDeps(gymName, member));
     return useGymShop.subscribe((s, prev) => {
-      if (s.link?.gymName !== prev.link?.gymName && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName));
+      const changed = s.link?.gymName !== prev.link?.gymName || s.link?.memberId !== prev.link?.memberId;
+      if (changed && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName, member));
     });
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).

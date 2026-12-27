@@ -1,0 +1,151 @@
+{
+  "id": "R-1200",
+  "title": "Somebody at the gym is told, and \"Turn off on this device\" stays off",
+  "lane": "full",
+  "family": "A choice about alerts that did not hold on every device",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST). Three parts wait for his answers. The live database step 0197 and the panel deploy each need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-alerts-reach-someone.spec.mjs",
+    "apps/dashboard/e2e/pagechat-uat.spec.mjs",
+    "apps/dashboard/e2e/webpage-uat.spec.mjs",
+    "apps/dashboard/public/gym-page/page.js",
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/numberChange.ts",
+    "apps/dashboard/src/crm/logic/pushKeepAlive.ts",
+    "apps/dashboard/src/crm/logic/quickActions.ts",
+    "apps/dashboard/src/crm/logic/webPush.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/webPushApi.ts",
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/NumberStopsLine.tsx",
+    "apps/dashboard/src/crm/ui/QuickActions.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+    "apps/dashboard/test/crm/cloud.test.ts",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/dashboard/test/crm/numberChange.test.ts",
+    "apps/dashboard/test/crm/pushKeepAlive.test.ts",
+    "apps/dashboard/test/crm/quickActions.test.ts",
+    "apps/dashboard/test/crm/turnOffPush.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/gymPage.js",
+    "deploy/panel/gymPage.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1200.json",
+    "docs/system-map/**",
+    "supabase/migrations/0197_alert_devices.sql",
+    "supabase/tests/0076_panel_web_push.sql",
+    "supabase/tests/0197_alert_devices.sql"
+  ],
+  "screens": [
+    "Today",
+    "Settings, alerts",
+    "Edit member",
+    "The gym's web page"
+  ],
+  "neighbour_screens": [
+    "Bell",
+    "Sign out",
+    "Staff & sign-in",
+    "Enquiries",
+    "Branches",
+    "Invite poster button (every page)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The plan (its papers come with the deploy), Root cause and impact map"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Words and one line with a button in a card that exists; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Four critic readings on 24 Dec 2026; every find answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written with the code, before the first cloud run. Not run against the old code. supabase/tests/0197_alert_devices.sql, pushKeepAlive, turnOffPush, webPush, gymAlerts, numberChange and gymPage tests, e2e/desk-alerts-reach-someone.spec.mjs: they call functions, rows and lines that are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Built, with database step 0197. Three parts are not in this card's code: they wait for words of the owner or for the next deploy"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reviewer, 24 Dec 2026, no P1; the finds are repaired. Pictures: 124 pictures of the desk work read on 25 Dec 2026 (skills impeccable and ui-ux-pro-max; 0 P1, 16 P2, 14 P3); the P2 finds were repaired, and a second fresh reader opened 34 pictures of run 51793409350 to see the repairs. ",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "Alerts are on, but the card stayed red",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "The most important button was the weakest, and stood too close to the text",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "Two sentences that seemed to disagree for a gym with branches",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Settings, alerts",
+          "what": "\"Turn off on this device\" under \"Alerts are off\": now \"Stop the sound on this device\"",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Edit member",
+          "what": "The number line had no space above it",
+          "status": "fixed",
+          "fix": "in the landed code c29d09e51; seen in the pictures of run 51793409350"
+        },
+        {
+          "screen": "Today",
+          "what": "iPhone line: end with the exact button name",
+          "status": "not_a_problem",
+          "why": "The line gives the steps in order. The button is on the page that opens then."
+        },
+        {
+          "screen": "Today",
+          "what": "Another card still has a plain \"Turn on alerts\" button",
+          "status": "not_a_problem",
+          "why": "That button offers a sound while the page is open. The strong button is for the case that nobody of the gym gets alerts."
+        },
+        {
+          "screen": "Invite poster button (every page)",
+          "what": "On a phone the button covers a part of the text at the top of a page",
+          "status": "backlog",
+          "backlog_row": "F586"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Cloud run 51793409350 on c29d09e51 and cloud run 51803400940 on 651136da6 (tests only; the code of the panel, the server and the database is that of c29d09e51), all jobs green, 25 Dec 2026. Each promise of the plan matched with a test: 35 PASS, 5 PARTLY, 0 FAIL. The second run has e2e/desk-proofs-2.spec.mjs and small tests for rows that were open before. Only in PARTLY: words after a turn-off without an answer, the sound itself, the time of 5 seconds, the demo gym, two lines at once. 27 more promises belong to the parts that are not built. The paper is with the plan papers, which are published after the deploy. No live look yet: that follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

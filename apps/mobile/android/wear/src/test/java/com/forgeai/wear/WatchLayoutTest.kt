@@ -895,15 +895,36 @@ class WatchLayoutTest {
     assertEquals(WatchCopy.ALL_SETS_DONE, WatchCopy.status(done))
   }
 
+  /** R-1274, V16: the answers come one by one, as MainActivity.checkPhone counts them. */
+  @Test
+  fun oneEmptyAnswerIsNotEnough() {
+    var there = true
+    var empty = 0
+    fun answer(phone: Boolean): Boolean {
+      empty = PhoneApp.emptyInARow(empty, phone)
+      there = PhoneApp.connected(there, empty)
+      return there
+    }
+    assertTrue("one empty answer", answer(false))
+    assertFalse("two in a row", answer(false))
+    assertFalse("a third one", answer(false))
+    assertTrue("one answer with a phone is enough", answer(true))
+    assertTrue("the count starts over", answer(false))
+    assertTrue(answer(true))
+    assertTrue("two empty answers that are not in a row", answer(false))
+    assertFalse("not there, and one empty answer: still not there", PhoneApp.connected(before = false, empty = 1))
+    assertTrue("not there, and a phone answers", PhoneApp.connected(before = false, empty = 0))
+  }
+
   @Test
   fun bannedMemberWordsNeverShow() {
     val words = listOf(
       WatchCopy.START_A_WORKOUT, WatchCopy.NOTHING_OPEN_HINT, WatchCopy.PHONE_NOT_CONNECTED, WatchCopy.KEEP_PHONE_NEAR,
-      WatchCopy.REASON_HEART_RATE, WatchCopy.REASON_ALERTS, WatchCopy.REASON_ALARMS, WatchCopy.ALL_SETS_DONE, WatchCopy.ADD_AN_EXERCISE,
+      WatchCopy.REASON_HEART_RATE, WatchCopy.REASON_ALERTS, WatchCopy.TITLE_ALARMS, WatchCopy.REASON_ALARMS, WatchCopy.ALL_SETS_DONE, WatchCopy.ADD_AN_EXERCISE,
       WatchCopy.GET_PHONE_APP, WatchCopy.GET_PHONE_APP_REASON, WatchCopy.OPEN_ON_PHONE, WatchCopy.GET_PHONE_APP_SENT,
       WatchCopy.GET_PHONE_APP_FAILED, WatchCopy.WORKOUT_SAVED, WatchCopy.WORKOUT_SAVED_REASON,
       WatchCopy.TITLE_STEPS, WatchCopy.REASON_STEPS, WatchCopy.END_REST, WatchCopy.END_REST_SPOKEN,
-    )
+    ) + WatchAsks.Offer.values().map { WatchCopy.offer(it) }
     val banned = Regex("(^|[^A-Za-z])(volume|pr|prs|session)([^A-Za-z]|$)", RegexOption.IGNORE_CASE)
     for (w in words) assertFalse(w, banned.containsMatchIn(w))
   }
@@ -925,7 +946,8 @@ class WatchLayoutTest {
     assertEquals("Phone not connected", WatchCopy.PHONE_NOT_CONNECTED)
     assertEquals("Keep your phone near you with Bluetooth on.", WatchCopy.KEEP_PHONE_NEAR)
     assertEquals("Open MettleUp on your phone. Your rest timer shows up here.", WatchCopy.NOTHING_OPEN_HINT)
-    assertEquals("Turn on Alarms & reminders so your watch buzzes on time.", WatchCopy.REASON_ALARMS)
+    assertEquals("Alerts on time", WatchCopy.TITLE_ALARMS)
+    assertEquals("Turn on Alarms & reminders so the buzz is not late.", WatchCopy.REASON_ALARMS)
     assertEquals("Open settings", WatchCopy.OPEN_SETTINGS)
     assertEquals("Allow", WatchCopy.ALLOW)
     assertEquals("Not now", WatchCopy.NOT_NOW)

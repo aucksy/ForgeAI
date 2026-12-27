@@ -1,0 +1,83 @@
+{
+  "id": "R-1251",
+  "title": "Praise to one member and challenge prize messages no longer use the gym's 10 messages a day",
+  "lane": "full",
+  "family": "D-75: a new sender uses an old shared limit",
+  "findings": [
+    "FN-L8-panel-screens-2-01",
+    "FN-B-words-server-database-2-01"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST); the live database step needs his own yes",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/messages.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/messages.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "docs/changes/R-1251.json",
+    "openspec/changes/praise-has-its-own-limit",
+    "supabase/migrations/0198_praise_own_limit.sql",
+    "supabase/tests/0198_praise_own_limit.sql"
+  ],
+  "screens": [
+    "Training progress",
+    "Messages"
+  ],
+  "neighbour_screens": [
+    "Challenges"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server and gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/design.md: the newest version of every function that writes or counts gym_messages was read (0025, 0042, 0047, 0048, 0091, 0106, 0140, 0173)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/design.md, D1 to D13; no new control"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/review.md: a fresh critic, 24 Dec 2026, no serious find, 15 smaller ones, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0198_praise_own_limit.sql and apps/dashboard/test/crm/messages.test.ts, block R-1251; green in run 51793409350; a red run without the change was not made"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/review.md: the critic read the database file, the panel code and the tests. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Its list of praise (\"To one member\") was looked at in the pictures assistant-r1253-04, dark and light, by a fresh reader on 25 Dec 2026: no find on it.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/verify.md: a fresh reader on c29d09e51, 14 of 14 scenarios PASS. The database file 0198 goes live before the panel."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -94,27 +94,49 @@
    "evidence": "openspec/changes/watch-first-sets/review.md (goldfish-critic, 2 rounds on 23 Dec 2026, all finds answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "the fault as it was, written down by tests on the old code (229aa636d): ci 51406661224 and wear-build 51406654018 say the old results of lists A and C; the new results are green in ci 51752900248"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "code: a fresh review on 23 Dec 2026, no P0, P1 or P2, 1 P3 and small points repaired in ba15fc6d3 (tasks.md 4.4 and \"Open from build\"); pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Watch: next set",
+     "what": "A set page with no boxes (08c)",
+     "status": "not_a_problem",
+     "why": "The test shows what a phone app from before the logging pages sends. With the phone app of the same release the boxes are always there (K-first-set, uf510)"
+    },
+    {
+     "screen": "Watch: next set",
+     "what": "The boxes end 19 to 23 px above the big tick on the small watch",
+     "status": "not_a_problem",
+     "why": "The tick is a circle between the two boxes; the place is as before this card, and a second tap in the first moment after Saved does nothing"
+    },
+    {
+     "screen": "Watch: Not saved",
+     "what": "It does not repeat the numbers and has no Try again",
+     "status": "not_a_problem",
+     "why": "Done is the second try: after OK the boxes have the same numbers (F14, F16), and the phone knows the set by its row, so it is never saved twice"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/verify.md: 50 scenarios, 50 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
    "evidence": ""
   }
  },
- "commits": ["82e8edd70", "e6334356a"],
+ "commits": [
+  "82e8edd70",
+  "e6334356a"
+ ],
  "escapes": []
 }

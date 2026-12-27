@@ -180,10 +180,13 @@ declare
     -- 0175 (F474): "is this account still here, reset by its test gym, or gone" for an app whose sign-in is lost. It
     -- takes the account's random id and answers one word (and, for a reset, its time); never a name, number or e-mail.
     'member_account_state',
+    -- 0196 (R-1199): who opened WhatsApp for a member (each checks the key itself via _owner_gym: owner, desk or trainer of
+    -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
+    'desk_mark_message','desk_message_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
-  auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
+  auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
     -- 0100: "A gym added you" (a signed-in PHONE account only; each checks the number is the caller's own account's).
     'phone_account_claim','phone_account_gyms',

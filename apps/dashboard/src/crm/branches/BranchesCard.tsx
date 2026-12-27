@@ -11,6 +11,9 @@ import { SETTING_LINES } from '../logic/settingLines';
 import { Button, Card, CheckField, ErrorBanner, Pill, SectionTitle, Sheet, TextField, Toast, color, font, space } from '../ui/kit';
 import { replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
+import { useOffline } from '../ui/offlineContext';
+import { WriteToMettleUp } from '../ui/SupportLine';
+import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary } as const;
@@ -28,6 +31,10 @@ export function BranchesCard() {
   const online = session?.online === true && Boolean(session.person);
   const { branches, groupName, multi, currentGymId } = useBranches();
   const { serverReady, addBranch, renameGroup, switchTo } = useBranchActions();
+
+  // R-1202: the rule of the branch list at the top: what waits on this device is sent first.
+  const { offline, waiting } = useOffline();
+  const blocked = offline || waiting > 0;
 
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -61,7 +68,8 @@ export function BranchesCard() {
     return (
       <Card style={{ marginBottom: space.lg }}>
         <SectionTitle>Branches</SectionTitle>
-        <p style={body}>Branches are not switched on for your gym yet. Message MettleUp on WhatsApp to switch them on.</p>
+        <p style={body}>Branches are not switched on for your gym yet. Write to MettleUp to switch them on.</p>
+        <WriteToMettleUp />
       </Card>
     );
   }
@@ -97,7 +105,7 @@ export function BranchesCard() {
   };
 
   const openMade = async () => {
-    if (!made) return;
+    if (!made || blocked) return;
     try {
       replace('/settings/people');
       await switchTo(made.gymId);
@@ -146,7 +154,8 @@ export function BranchesCard() {
             {`${made.name} is added.${made.plansCopied > 0 ? ` ${made.plansCopied === 1 ? '1 plan was' : `${made.plansCopied} plans were`} copied to it.` : ''} Next: open it and add its front-desk staff.`}
           </p>
           <div>
-            <Button needsInternet onClick={() => void openMade()}>{`Open ${made.name}`}</Button>
+            <Button needsInternet disabled={blocked} onClick={() => void openMade()} data-testid="branch-open-new">{`Open ${made.name}`}</Button>
+            {!offline && waiting > 0 && <p style={{ ...body, marginTop: space.xs, fontSize: 13 }}>{WAIT_FIRST_WORDS}</p>}
           </div>
         </div>
       )}
@@ -179,7 +188,7 @@ export function BranchesCard() {
           </CheckField>
           <ul style={{ ...body, margin: `${space.md}px 0 0`, paddingLeft: 18, display: 'grid', gap: 4 }}>
             <li>Every owner of this gym is an owner of the new branch too.</li>
-            <li>To add its front-desk staff, pick the new branch at the top of the screen, then go to Settings → Staff & sign-in.</li>
+            <li>To add its front-desk staff, pick the new branch at the top of the screen, then go to Settings → Sign-in & data and tap “Staff & sign-in codes”.</li>
             <li>Its receipt numbers start with its own code (like B2), so two branches never print the same number.</li>
             <li>It gets its own gym code and QR poster for members.</li>
             <li>It starts with your first branch’s GST number. If the new branch has its own, change it in Settings after you open it.</li>

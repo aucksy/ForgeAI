@@ -13,7 +13,7 @@ Not committed. Nothing here is proven on a phone or in CI; the runs below are sm
   2026-12-12: a new Version asks each owner to accept again, and decision B says no. The day moves with 5.8.
 - `ios-f444-gym-push.yaml`: after "Allow", the row that asks (R16) must be gone.
 
-## Where the date "6 January 2027" stands (a later deploy moves it in each: 5.7)
+## Where the date "12 January 2027" stands (a later deploy moves it in each: 5.7)
 - `apps/mobile/src/shop/termsReask.ts`, `apps/mobile/test/shop/termsReask.test.ts`
 - `docs/legal/privacy.body.html`, `docs/legal/privacy-hi.body.html`, `docs/legal/data-agreement.body.html` (2 places)
 - `apps/dashboard/public/privacy.html`, `apps/dashboard/public/data-agreement.html` (built by `scripts/legal_pages.py`)

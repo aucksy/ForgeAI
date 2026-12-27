@@ -48,6 +48,30 @@ describe('Needs you', () => {
     });
   });
 
+  // F402: the line says what the request is and who asks.
+  it('a plan request line names its kind and its member; several are counted by kind', () => {
+    const row = (id: string, kind: 'freeze' | 'renew', memberName: string) => ({ id, kind, memberName });
+    const text = (ids: string[], plans?: ReturnType<typeof row>[]) =>
+      needsLines(needsItems({ planRequests: ids, phoneLinks: [], shopOrders: [] }), plans).map((l) => l.text);
+    const ravi = row('p1', 'freeze', 'Ravi Kumar');
+    const asha = row('p2', 'renew', 'Asha Rao');
+    const meena = row('p3', 'freeze', 'Meena Gupta');
+    const kabir = row('p4', 'freeze', 'Kabir Shah');
+    expect(text(['p1'], [ravi, asha])).toEqual(['Pause request from Ravi Kumar']);
+    expect(text(['p2'], [ravi, asha])).toEqual(['Renewal request from Asha Rao']);
+    expect(text(['p1', 'p2', 'p3'], [ravi, asha, meena])).toEqual(['2 pause requests and 1 renewal request from the app to answer']);
+    expect(text(['p1', 'p3', 'p4'], [ravi, meena, kabir])).toEqual(['3 pause requests from the app to answer']);
+    expect(text(['p2', 'p5'], [asha, row('p5', 'renew', 'Ravi Kumar')])).toEqual(['2 renewal requests from the app to answer']);
+    // Not in the list that was read: the general words, with no guess.
+    expect(text(['p9'], [ravi])).toEqual(['1 plan request from the app to approve']);
+    expect(text(['p1', 'p9'], [ravi])).toEqual(['2 plan requests from the app to approve']);
+    expect(text(['p1'])).toEqual(['1 plan request from the app to approve']);
+    // The gym's list has no name for the member.
+    expect(text(['p1'], [row('p1', 'freeze', 'A member')])).toEqual(['Pause request from a member']);
+    // The place and the one request stay as they were.
+    expect(needsLines(needsItems({ planRequests: ['p1'], phoneLinks: [], shopOrders: [] }), [ravi])[0]).toMatchObject({ count: 1, to: '#needs-plan-requests', one: 'p1' });
+  });
+
   it('the tab title carries the count', () => {
     expect(titleWithCount('MettleUp for Gyms', 3)).toBe('(3) MettleUp for Gyms');
     expect(titleWithCount('MettleUp for Gyms', 0)).toBe('MettleUp for Gyms');

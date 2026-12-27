@@ -1,0 +1,32 @@
+# Verify: training-session-is-told (R-1267)
+
+Run: 51754159910 on commit 901da5850 (25 Dec 2026), all jobs green. The newer commit 657ba952e (the message box grows with its text) is NOT in that run. PASS = the named test ran green in that run and I read what it asserts, or I opened the picture. Nothing was tried live, and no real WhatsApp was opened: the tests read the link behind the green button.
+
+Short names: **F105** = `apps/dashboard/e2e/trainers-uat.spec.mjs`, "F105: trainers, not ready, profiles, the week, booking clashes, cancel, the desk"; **lost** = the same file, "R-1267: a lost answer, another desk, a started session and a member with no full number"; **unit** = `apps/dashboard/test/crm/ptMessage.test.ts` (6 tests).
+
+| Scenario (exact title) | Proof: test file and exact test name, picture | Verdict |
+|---|---|---|
+| a session is booked | F105 (title, trainer, day, 5 pm to 6 pm, a chat with this member's number, "Nothing is sent to Asha by itself.")<br>unit, "booked, in English: who, with whom, the day and both times"<br>picture r1267-phone-session-booked | PASS |
+| a session is cancelled before it starts | F105<br>unit, "cancelled, with half hours and a gym that has no name yet"<br>picture r1267-phone-session-cancelled | PASS |
+| look: every line of the message can be read | F105 and "another member after a lost answer": no line is hidden, in English and in "Both" (green in run 51760180570 on 826916f77)<br>pictures r1267-phone-* of that run: all lines and the name of the gym are seen. It was a FAIL in run 51754159910, repaired in 657ba952e | PASS |
+| the gym writes in Hindi, or in both languages | F105 (tap on हिन्दी, the Hindi day and times)<br>unit, "Hindi, and both with one sign at the end" | PASS ("Both" by the unit test, not tapped on the screen) |
+| a booking that was made before: the button opens a message to this member, and the booking stays | F105 ("Message Bilal Khan", his number in the link, the booking is still there after "Close") | PASS |
+| a booking that was made before: it is the same message | F105 now reads the words in "Message Bilal Khan" (green in run 51760180570 on 826916f77) | PASS |
+| the answer of the first try was lost: the time was changed | lost ("Your first try was saved: ... 5:00 pm to 6:00 pm", the message says 5 pm to 6 pm)<br>picture r1267-phone-first-try-saved | PASS |
+| the answer of the first try was lost: the member was changed | "another member after a lost answer": Bilal is picked, the server has Asha, the name and the number are those of Asha (green in run 51760180570 on 826916f77)<br>picture r1267-phone-other-member-both | PASS |
+| another desk cancelled it meanwhile: "Message on WhatsApp" | lost ("Session cancelled", "7 pm to 8 pm, is cancelled.") | PASS |
+| another desk cancelled it meanwhile: "Cancel booking" | the same test, "Cancel booking" on a session that is cancelled already (green in run 51760180570 on 826916f77) | PASS |
+| the member left the gym | the same test, an archived member (green in run 51760180570 on 826916f77)<br>picture r1267-phone-archived-member | PASS |
+| no full mobile number, or the session is over | lost (Bilal with "98290": the short note, no sheet; the 9 am session: no message button, the short note, no sheet)<br>unit, "ptTellPhone: only a full mobile of a member on the list" | PASS |
+| still works: a refused booking | F105 (member busy, trainer busy, no classes left: the words of before, the booking sheet stays open and is used again, and still 1 booking) | PASS |
+| neighbour: the front desk gets the message too | F105 (second phone, "Session booked", the number in the link) | PASS |
+| neighbour: the page of one trainer has the same two sheets | lost (all of it runs on Rohit's own page) | PASS |
+| neighbour: ready messages on a member's page and in the lists, the green button | `apps/dashboard/e2e/member-told-right.spec.mjs`, "one desk opens WhatsApp, the other desk reads the line on Today, on Visits and in the box" (phone and computer) | PASS |
+| neighbour: the language choice is the one that this device remembers | the same test: "Both" picked on a member's page is the language of the next message (green in run 51760180570 on 826916f77) | PASS |
+| neighbour: the demo gym books and shows the message | demo, J-DEMO-d (green in run 51760180570 on 826916f77) | PASS |
+
+Read as a person at the desk: the title, the bold line and the message say the same person, day and time. The bold line says "11:00 am to 12:00 pm" and the message "11 am to 12 noon": the same times.
+
+Count: 18 PASS, 0 FAIL, 0 NOT PROVEN.
+
+The first reading was done by a fresh agent on run 51754159910. The builder then wrote tests for the missing rows and read their pictures (25 Dec 2026, 15:20). In run 51760180570 all browser parts are green; one other job is red on a faulty test of the mail server (TF-406), which has no part in this change.

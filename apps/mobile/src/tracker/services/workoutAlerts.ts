@@ -28,6 +28,7 @@ import { AppState, Platform } from 'react-native';
 
 import { onIphone } from '@/lib/onIphone';
 import { frontPushPost, gymPopupPlan } from '@/shop/gymPopup';
+import { iphoneGymAlertsOn } from '@/shop/iphoneGymAlerts';
 import { color } from '@/theme/tokens';
 
 import { liveWorkout } from '../phone/liveWorkout';
@@ -340,7 +341,7 @@ async function setupIphoneAlerts(): Promise<void> {
         const none = { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
         if (data?.kind === 'hold') return holdBehaviour();
         // F444: a pop-up from the gym shows with the app open too (Android does the same).
-        const gym = iphoneGymBanner(data, liveWorkout() != null);
+        const gym = iphoneGymAlertsOn() ? iphoneGymBanner(data, liveWorkout() != null) : null;
         if (gym) {
           if (!(await iphoneGymWanted(data))) return none;
           // R-1136: a changed plan or new measurements: the page that shows them reads the gym again, as on Android
@@ -472,13 +473,18 @@ export async function ensureRestAlertPermission(): Promise<void> {
   }
 }
 
+/** An iPhone that may have gym pop-ups (the switch, shop/iphoneGymAlerts.ts). */
+const iphoneGymPopups = (): boolean => onIphone() && iphoneGymAlertsOn();
+
 /**
  * F444 (D6): the ask for gym pop-ups ("Messages from my gym"). Android: ensureAlertPermission, unchanged. iPhone:
  * Apple's pop-up, the same ask as the rest alerts' and sharing their once-per-run flag, so one app run never asks
  * twice; a member who allowed rest alerts before is not asked again. Then the push address is saved (syncPushToken).
+ * While the switch in shop/iphoneGymAlerts.ts is off, all three below go Android's way, which asks and says nothing on
+ * an iPhone (as before F444).
  */
 export async function ensureGymNoticePermission(): Promise<void> {
-  if (!onIphone()) return ensureAlertPermission();
+  if (!iphoneGymPopups()) return ensureAlertPermission();
   await ensureRestAlertPermission();
   try {
     const { syncPushToken } = await import('@/shop/pushToken');
@@ -493,7 +499,7 @@ export async function ensureGymNoticePermission(): Promise<void> {
  * allowed, and the phone will still show it. Never asks; false when unknown.
  */
 export async function canAskForGymNotices(): Promise<boolean> {
-  if (!onIphone()) return canAskForAlerts();
+  if (!iphoneGymPopups()) return canAskForAlerts();
   const n = NI();
   if (!n || iphoneAsked) return false;
   try {
@@ -511,7 +517,7 @@ export async function canAskForGymNotices(): Promise<boolean> {
  * then says "tap", canAskForGymNotices). Android: notificationsGranted. Null = unknown.
  */
 export async function gymNoticesBlocked(): Promise<boolean | null> {
-  if (!onIphone()) {
+  if (!iphoneGymPopups()) {
     const g = await notificationsGranted();
     return g == null ? null : !g;
   }

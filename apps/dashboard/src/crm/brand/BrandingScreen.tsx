@@ -16,15 +16,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { brandReport, normalizeHex, suggestBrandColour, type BrandPalette, type GymBrand, type HeadingStyle, type LogoColour, type LogoSuggestion } from '@forgeai/theme';
 
 import * as api from '../shop/api';
+import { useBranches } from '../branches/context';
 import { t } from '../lang/lang';
 import { SETTING_LINES } from '../logic/settingLines';
 import { JoinCodeCard } from '../shop/JoinCode';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { tickGetStarted } from '../ui/GetStartedCard';
+import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, ErrorBanner, PageHeader, SectionTitle, Sheet, Toast, color, font, radius, space, useIsCompact } from '../ui/kit';
 import { navigate } from '../ui/router';
-import { CLEAR_ARGS, LOGO_WORDS, brandErrorWords, logoSuggestionLines, draftChanged, draftFromBrand, hexError, previewPalette, saveArgs, shortcutColoursOf, type BrandDraft } from './brandLogic';
+import { ownBrand } from '../logic/ownForms';
+import { forgetTyped, useUnsavedWork } from '../ui/unsavedWork';
+import { CLEAR_ARGS, LOGO_WORDS, brandErrorWords, logoSuggestionLines, draftChanged, draftFromBrand, hexError, previewPalette, shortcutColoursOf, type BrandDraft } from './brandLogic';
 import { LogoError, prepareLogo, readLogoColours, readSavedLogoColours, uploadGymLogo, type LogoPrep } from './logoUpload';
 import { gymLogos } from './GymLogo';
 import { PhonePreview } from './PhonePreview';
@@ -67,8 +71,11 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   const { handleError } = useShop();
   const gymId = useCrm().snapshot.gym.gymId;
   const compact = useIsCompact();
+  const { multi } = useBranches();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [draft, setDraft] = useState<BrandDraft>(() => draftFromBrand(null));
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<BrandDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +124,8 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   const palette = live ?? lastGood.current ?? previewPalette(draftFromBrand(null))!;
   const report = useMemo(() => (live ? brandReport(live) : []), [live]);
 
+  useUnsavedWork(load.state === 'ready' && (draftChanged(draft, load.saved) || tried.length > 0));
+
   if (load.state === 'loading') {
     return (
       <Card>
@@ -138,7 +147,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   }
 
   const saved = load.saved;
-  const changed = draftChanged(draft, saved);
+  const changed = draftChanged(draft, saved) || tried.length > 0;
   const set = (patch: Partial<BrandDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -146,12 +155,17 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
     setSaving(true);
     setError(null);
     try {
-      const next = await api.setBrand(ownerKey, saveArgs(draft));
+      // Only what was changed here goes on top of the newest look (R-1205).
+      const newest = (await api.ownerGym(ownerKey)).brand ?? null;
+      setTried([...tried, draft]);
+      const next = await api.setBrand(ownerKey, ownBrand(saved, draft, newest, tried));
+      setTried([]);
       setLoad({ state: 'ready', saved: next });
       // R-495: the new logo shows in the header at once (no reload).
       gymLogos.set(cloudGymId, next);
       setDraft(draftFromBrand(next));
       tickGetStarted(gymId, 'brand');
+      forgetTyped();
       flash(savedWords());
     } catch (e) {
       setError(brandErrorWords(e));
@@ -169,6 +183,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
       setLoad({ state: 'ready', saved: null });
       gymLogos.set(cloudGymId, null);
       setDraft(draftFromBrand(null));
+      setTried([]);
       flash('Back to MettleUp’s look.');
     } catch (e) {
       setError(brandErrorWords(e));
@@ -189,6 +204,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   return (
     <>
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      <AppReachLine margin={`0 0 ${space.lg}px`} />
       <div
         style={{
           display: 'grid',
@@ -303,6 +319,12 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
             )}
           </Card>
 
+          {/* R-1207, line 13: each branch is its own gym with its own look. */}
+          {multi && (
+            <p data-testid="brand-branch-line" style={{ margin: 0, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+              {t('This look is for {branch} only. To change the look of another branch, first open that branch at the top of the screen.', { branch: gymName })}
+            </p>
+          )}
           <div style={{ display: 'flex', gap: space.sm, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button onClick={() => void save()} disabled={!live || !changed || saving || uploading}>
               {saving ? 'Saving…' : 'Save'}

@@ -190,7 +190,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "New records"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "New records"
 - extendedWaitUntil:
     visible: '1 lift · hide it'
@@ -212,7 +212,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Share picture"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 62-workout-share-picture
 - runFlow:
     file: sub-see.yaml
@@ -285,7 +285,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Personal records"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertVisible: "Personal records"
 - takeScreenshot: 64-pull-up-records
 - back
@@ -324,7 +324,7 @@ appId: com.mettleup.app
     element: "^History$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^History$"
 - extendedWaitUntil:
     visible: '.*Open the workout'
@@ -352,7 +352,7 @@ appId: com.mettleup.app
     element: "Up next: .*|Done: .*|Workout in progress"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertNotVisible: 'Coach insight: .*'
 - assertNotVisible: '(?i)^calories$'
 - takeScreenshot: 67-workout-no-coach

@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { useGymShop } from './gymStore';
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { NOTICE_TASK_MINUTES, noticeTaskWanted } from './noticeAlerts';
 
 let chain: Promise<unknown> = Promise.resolve();
@@ -52,7 +53,8 @@ export function startNoticeTaskSync(): void {
   const android = Platform.OS === 'android';
   // F444 R2: the iPhone keeps its push address in step with the link and the switch too (saved, and removed when the
   // switch goes off or the member leaves); the 15-minute background check stays Android-only.
-  if (!android && Platform.OS !== 'ios') return;
+  // Only while the switch for gym pop-ups on iPhone is on (iphoneGymAlerts.ts).
+  if (!android && !(Platform.OS === 'ios' && iphoneGymAlertsOn())) return;
   void Promise.all([whenRead(useGymShop.persist), whenRead(usePhonePrefs.persist)]).then(() => {
     // R-153 step 2: the push address follows the same link and switch (pushToken.ts); step 1 stays the fallback.
     void import('./pushToken').then((m) => m.startPushTokenSync()).catch((e: unknown) => console.warn('[ForgeErr] gym push: start', e));

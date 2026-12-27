@@ -131,6 +131,34 @@ export function parseRupeeInput(text: string): Paise | null {
   return paise;
 }
 
+/** What may stand after a typed amount: "1500/-", "1500/=", "1500 only", "1500 rupees", "1500 Rs.", "1500 INR". */
+const AFTER_AMOUNT = /(?:\/-|\/=|only|rupees?|rs\.?|inr|\s)+$/;
+
+/**
+ * R-1201 (D5): rupees as a person types or pastes them ("Rs. 1500", "1,500/- only", "1.5k", "१५००"), or null when they
+ * cannot be read. Never guesses: a space inside ("1499 50") and a comma that could mean two things ("15,00") are null.
+ * parseRupeeInput reads what is left. PURE.
+ */
+export function readTypedRupees(text: string): Paise | null {
+  // A small raised or lowered digit, or a rupee sign in the middle of a number: not an amount.
+  if (/[\u00B2\u00B3\u00B9\u2070-\u2089]/.test(text) || /\d\s*₹\s*\d/.test(text)) return null;
+  const t = text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    .trim()
+    .replace(/^(?:rs\.?|inr|₹)\s*/, '')
+    .replace(AFTER_AMOUNT, '')
+    .trim();
+  if (/\s/.test(t)) return null;
+  if (/^\d+(\.\d+)?k$/.test(t)) {
+    const paise = rupeesToPaise(Number(t.slice(0, -1)) * 1000);
+    return isValidPaise(paise) ? paise : null;
+  }
+  if (/,\d{1,2}$/.test(t) && !/^\d{3,},\d{2}$/.test(t)) return null;
+  return parseRupeeInput(t);
+}
+
 /**
  * Strict whole-number parse for counts (plan duration, quantities).
  *

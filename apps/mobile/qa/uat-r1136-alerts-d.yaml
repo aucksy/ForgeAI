@@ -13,6 +13,21 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
+# in-view: the tab bar pinned at the bottom, or the one-time ask of flow c when flow c did not run
+- extendedWaitUntil:
+    visible: "^Profile$|^Not now$"
+    timeout: 60000
+# Flow a signs in with the made-up Google answer, which makes no account, so this start shows the one-time sign-in ask
+# with "Not now" (R-1058). A member with a real account never sees it.
+# in-view: the ask is the first screen; "Not now" sits under its buttons
+- runFlow:
+    when:
+      visible:
+        id: "sign-first-not-now"
+    commands:
+      # in-view: the button just seen
+      - tapOn:
+          id: "sign-first-not-now"
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Profile$"

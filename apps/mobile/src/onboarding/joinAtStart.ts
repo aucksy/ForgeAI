@@ -1,10 +1,11 @@
 /**
  * join-one-journey A3 and A4: what the app opens by itself at its first screen when no gym link and no check-in poster
- * waits: first the join that the phone closed while WhatsApp was open (both phones), then the iPhone's one "Find your
- * gym". The rules are gymFirstApi.appHeldWaiting and connectGym.findGymAskDue; this reads the phone and hands back the
+ * waits: first the join that the phone closed while WhatsApp was open (both phones), then a closed check of "Find your
+ * gym" (both phones), then the iPhone's one "Find your gym". The rules are gymFirstApi.appHeldWaiting and connectGym.findGymAskDue; this reads the phone and hands back the
  * page, app/_layout.tsx opens it.
  */
 import { getStoredAccount } from '@/cloud/accountMeta';
+import { readFindCheck } from '@/shop/findGymCheck';
 import { useGymShop } from '@/shop/gymStore';
 import { setPendingInvite } from '@/shop/pendingInvite';
 
@@ -37,6 +38,16 @@ async function hasAccount(): Promise<boolean> {
   }
 }
 
+/** Does a running check of "Find your gym" wait for this account? */
+async function findCheckWaits(): Promise<boolean> {
+  try {
+    return (await readFindCheck((await getStoredAccount())?.userId ?? null)) != null;
+  } catch (e) {
+    console.warn('[join at start] could not read a closed check', e);
+    return false;
+  }
+}
+
 /** The page to open now, or null. Never throws. */
 export async function joinPathAtStart(i: JoinAtStart): Promise<string | null> {
   try {
@@ -51,6 +62,8 @@ export async function joinPathAtStart(i: JoinAtStart): Promise<string | null> {
       await rememberHeld(held.held);
       return null;
     }
+    // M4: the phone closed the app while she was in WhatsApp for "Find your gym": the page opens again and goes on.
+    if (!inGym && !i.onLink && (await findCheckWaits())) return findGymPath();
     return (await findGymNow(i, inGym)) ? findGymPath('iphonecode') : null;
   } catch (e) {
     console.warn('[join at start] could not read what waits', e);

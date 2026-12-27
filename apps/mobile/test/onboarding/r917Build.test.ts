@@ -5,10 +5,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { GYM_FIRST_WORDS, parseJoined } from '@/onboarding/gymFirst';
 import { startButtons } from '@/onboarding/welcomeStart';
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { afterMembershipRead, shownNumber, verifyNumber, verifyPrivacyLine, verifyView } from '@/shop/verifyMembership';
 
@@ -43,7 +44,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   });
   it('"Not your gym? Other ways to start" always leaves: the code goes and every way in shows (no dead end)', () => {
     // R-1059: the held join (and its check) is dropped first, then the code goes and every way in shows.
-    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,200}dropHeldJoin\(\);\s*gym\.clear\(\);\s*setOthersOpen\(true\);/);
+    // J3: "Join your gym" opens in every build; the old view behind setOthersOpen is in test builds only.
+    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,900}dropHeldJoin\(\);\s*gym\.clear\(\);\s*goView\('gym'\);/);
   });
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
@@ -55,7 +57,13 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
 });
 
 describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
-  it('F444: the iPhone shows the news switch too, so it is saved ON there (was: hidden and saved off)', () => {
+  afterEach(() => setIphoneGymAlertsForTests(null));
+  it('iPhone shows no news switch, so it is saved off there', () => {
+    const shown = shownFeatures({ os: 'ios', machinesOn: true });
+    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: false });
+  });
+  it('F444, gym pop-ups on iPhone switched on: the iPhone shows the news switch too, so it is saved ON there', () => {
+    setIphoneGymAlertsForTests(true);
     const shown = shownFeatures({ os: 'ios', machinesOn: true });
     expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: true });
   });
@@ -109,11 +117,15 @@ describe('R-917 the verify screen', () => {
     // R-950: one more claim only when member_not_on_list answers CLAIMABLE (the desk added the number a moment ago);
     // a NOT_ON_ROSTER claim never uses the proof, so it is still unused then.
     expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(2);
-    expect(api).toMatch(/a\.problem === 'CLAIMABLE'\) \{[^}]*await apiClaimPhone\(/);
+    // R-1341: the one more claim stands in readList, which also reads the list again after a lost answer.
+    expect(api).toMatch(/a\.problem === 'CLAIMABLE' && \(await afterClaim\(await apiClaimPhone\(/);
   });
   it('the check signs in before the claim, never longer than 20 s, waiting for the R-680 question', () => {
     const api = read('onboarding/gymFirstApi.ts');
-    expect(api.indexOf('await signInWithProof(')).toBeLessThan(api.indexOf('await apiClaimPhone('));
+    // The first claim after the WhatsApp check is in onProof (R-1341 moved the second one, readList, above it).
+    const onProof = api.slice(api.indexOf('async function onProof('), api.indexOf('function goneAfterProof('));
+    expect(onProof.indexOf('await signInWithProof(')).toBeGreaterThan(0);
+    expect(onProof.indexOf('await signInWithProof(')).toBeLessThan(onProof.indexOf('await apiClaimPhone('));
     expect(api).toContain('const BACKUP_WAIT_MS = 20_000;');
     expect(api).toContain('if (useRestoreAsk.getState().open) await done;');
     expect(api).toContain('signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })');

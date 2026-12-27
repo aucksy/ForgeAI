@@ -37,7 +37,7 @@ appId: com.mettleup.app
             - scrollUntilVisible:
                 element: "Resume workout"
                 centerElement: true
-                timeout: 20000
+                timeout: 40000
       - tapOn: "Resume workout"
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."

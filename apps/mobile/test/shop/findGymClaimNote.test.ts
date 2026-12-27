@@ -22,7 +22,17 @@ vi.mock('@/shop/gymApi', () => ({
   apiFindGyms: async () => null,
   apiMembership: async () => phone.membership,
 }));
-vi.mock('@/plan/memberPlanStore', () => ({ noteFoundGym: (...a: unknown[]) => void note.found.push(a) }));
+// The real plan store; each note is also written down here.
+vi.mock('@/plan/memberPlanStore', async (orig) => {
+  const real = await orig<typeof import('@/plan/memberPlanStore')>();
+  return {
+    ...real,
+    noteFoundGym: (memberId: string, gymName: string, endsOn: string | null) => {
+      note.found.push([memberId, gymName, endsOn]);
+      real.noteFoundGym(memberId, gymName, endsOn);
+    },
+  };
+});
 vi.mock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: phone.link }), persist: { hasHydrated: () => true } } }));
 vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => undefined }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -40,6 +50,8 @@ vi.mock('@/shop/verifiedNote', () => ({
 }));
 
 import { readOutbox } from '@/lib/outbox';
+import { accessOf } from '@/plan/memberPlan';
+import { useMemberPlan } from '@/plan/memberPlanStore';
 import { askWhoIsSignedIn, claimIfJoined, dropLooseProof, forgetFound, looseProof, noteFoundFor, rememberFound } from '@/shop/findGymApi';
 import { sendGymLink, whenOwedEnds } from '@/shop/gymLinkOwed';
 import { showVerifiedNote } from '@/shop/verifiedNote';
@@ -128,6 +140,32 @@ describe('R-1140: the link got no answer', () => {
     expect(note.shown).toEqual(['Iron Paradise']);
     expect(note.found).toEqual([['m1', 'Iron Paradise', '2027-03-31']]);
     expect(looseProof()).toBeNull();
+  });
+
+  it('a found gym, with the real plan store: Plus is closed until the later try links her, then open until the end date of the search', async () => {
+    // Her free month is over, so only the gym's plan can open Plus.
+    useMemberPlan.setState({ trialStartedOn: '2026-01-01', gym: null, bought: null, staff: null });
+    const plusOn = (day: string): { all: boolean; why: string } => {
+      const a = accessOf(useMemberPlan.getState(), day, false);
+      return { all: a.all, why: a.why };
+    };
+    const closed = { all: false, why: 'free' };
+    const byGym = { all: true, why: 'gym' };
+    try {
+      await joinWith('OFFLINE');
+      expect(plusOn('2026-12-26')).toEqual(closed);
+      claim.answer = { ok: true };
+      expect(await sendGymLink(kept)).toBe('sent');
+      expect(note.shown).toEqual(['Iron Paradise']);
+      expect(useMemberPlan.getState().gym).toMatchObject({ memberId: 'm1', gymName: 'Iron Paradise', endsOn: '2027-03-31' });
+      expect(plusOn('2026-12-26')).toEqual(byGym);
+      expect(plusOn('2027-03-31')).toEqual(byGym);
+      // After the end date come the 7 days that each gym plan has, then it closes.
+      expect(plusOn('2027-04-07')).toEqual(byGym);
+      expect(plusOn('2027-04-08')).toEqual(closed);
+    } finally {
+      useMemberPlan.setState({ trialStartedOn: null, gym: null });
+    }
   });
 
   it('not on the list: one call, and nothing is kept', async () => {

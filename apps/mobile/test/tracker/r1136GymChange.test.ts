@@ -66,6 +66,7 @@ vi.mock('@/tracker/services/routineMerge', () => ({
 vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined, saveTrainerVideos: async () => undefined }));
 vi.mock('@/tracker/services/workoutFolders', () => ({ forgetWorkoutFolders: () => undefined }));
 
+import { STORAGE_LEFT_OUT } from '@/backup/backupCoverage';
 import { alertTapPath } from '@/lib/alertRoute';
 import { DIET_VIEW_START, dietRound, type DietView } from '@/shop/dietRound';
 import { freshNumber, gymSaidChanged, planTapGym, resetGymFreshForTests, useGymFresh } from '@/shop/gymFresh';
@@ -510,6 +511,28 @@ describe('a deleted plan that the gym changed (D5)', () => {
     gym.now.plans = plansAre([V2]);
     expect(await look(0)).toBe(true);
     expect(names()).toEqual(['Plan a']);
+  });
+  it('a new phone (today): the deleted plan shows again there, and stays away once deleted there', async () => {
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    deleteFolder('a');
+    await look(1);
+    expect(names()).toEqual([]);
+    // Why it is so today: the note of what was deleted is not in a backup, so a restored phone does not have it either.
+    expect(Object.keys(STORAGE_LEFT_OUT)).toContain(GYM_PLANS_KNOWN_KEY);
+    // The new phone: nothing kept, no folder, the app starts there for the first time.
+    mem.clear();
+    phone.folders = [];
+    resetGymPlansSyncForTests();
+    resetGymFreshForTests();
+    expect(await look(2)).toBe(true);
+    expect(names()).toEqual(['Plan a']);
+    // Deleted there too: no look brings it back, also after the app was closed.
+    deleteFolder('a');
+    expect(await look(3)).toBe(false);
+    resetGymPlansSyncForTests();
+    expect(await look(4)).toBe(false);
+    expect(names()).toEqual([]);
   });
 });
 

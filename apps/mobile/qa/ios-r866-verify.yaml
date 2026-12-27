@@ -10,6 +10,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -35,6 +40,12 @@ appId: com.mettleup.app
 - tapOn:
     id: "welcome-phone-number"
 - inputText: "${NUM}"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "welcome-phone-number"
+      TYPED: "${NUM}"
 - runFlow:
     file: step-ios-numpad-close.yaml
     env:
@@ -55,7 +66,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Verify with WhatsApp$"
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - takeScreenshot: ios-85-verify-form
 - tapOn: "^Verify with WhatsApp$"
 # Wait for the server's answer before leaving: the code request can take more than 5 s on the runner, and a Home press

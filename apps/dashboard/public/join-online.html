@@ -75,6 +75,7 @@
   .opts { display:grid; gap:8px; margin-top:8px; }
   .opts.three { grid-template-columns:repeat(3, minmax(0,1fr)); }
   .opts label { position:relative; display:flex; flex-direction:column; justify-content:center; min-height:52px; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--field); font-size:16px; cursor:pointer; overflow-wrap:anywhere; }
+  .opts.three label { padding:10px 8px; } /* R-1325: "Female" stays on one line on a 360 wide phone */
   .opts input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
   .opts label:has(input:checked) { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
   .plan { display:grid; grid-template-columns:1fr auto; gap:2px 12px; align-items:baseline; }
@@ -388,7 +389,7 @@
       expired: 'Time ran out. Tap "Verify with WhatsApp" again.',
       too_many: 'Too many messages came from other numbers. Tap "Verify with WhatsApp" again.',
       TOO_SOON: 'Please wait a minute, then try again.',
-      V_TOO_MANY: 'Too many tries for this number today. Please try again tomorrow.',
+      V_TOO_MANY: 'Too many tries for this number. Wait an hour and try again. If that does not work, join at the gym desk.',
       V_BUSY_HERE: 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.',
       V_OFF: 'We cannot verify numbers right now. Please try again later, or join at the gym desk.',
       gender: 'Gender (you can skip this)', male: 'Male', female: 'Female', other: 'Other',
@@ -500,7 +501,7 @@
       expired: 'समय खत्म हो गया। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       too_many: 'दूसरे नंबरों से बहुत मैसेज आए। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       TOO_SOON: 'एक मिनट रुककर फिर कोशिश करें।',
-      V_TOO_MANY: 'आज इस नंबर से बहुत बार कोशिश हो चुकी है। कल फिर कोशिश करें।',
+      V_TOO_MANY: 'इस नंबर से बहुत बार कोशिश हो चुकी है। एक घंटे बाद फिर कोशिश करें। तब भी न हो, तो जिम के काउंटर पर जॉइन करें।',
       V_BUSY_HERE: 'पिछले एक घंटे में इस नेटवर्क से बहुत लोगों ने नंबर वेरिफ़ाई करने की कोशिश की। मोबाइल डेटा चालू करके फिर कोशिश करें, या कुछ मिनट रुकें।',
       V_OFF: 'अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       gender: 'लिंग (चाहें तो छोड़ दें)', male: 'पुरुष', female: 'महिला', other: 'अन्य',
@@ -1055,6 +1056,7 @@
     var bar = n === 'P' ? 2 : n;
     show('step-photo', n === 'P');
     [1, 2, 3].forEach(function (i) { show('step' + i, i === n); $('bar' + i).classList.toggle('on', i <= bar); });
+    if (n === 1) drawVerify(); // R-1325: a proof can end while the page is open; the tick and the button say what is true now
     if (n === 3) { drawSummary(); drawConsent(); }
     if (n === 'P') drawPhoto();
     if (focus !== false) { var h = $(stepId(n)).querySelector('h2'); if (h) h.focus(); window.scrollTo(0, 0); }
@@ -1098,13 +1100,16 @@
       if (payOpen()) payAsk('pay-check').then(function () { if (S.payTapped) startPayPolling(); });
       return;
     }
+    // R-1325: nothing to pick here (no plan, no free trial): say so before they type and verify.
+    if (!(gym.plans || []).length && !gym.trial) { forgetPerson(); save(); only('closed'); drawWords(); return; }
     only('form');
     drawWords();
     var step = S.step === 'P' || S.step === 2 || S.step === 3 ? S.step : 1;
     if (step !== 1 && !proofOk()) step = 1;
     if ((step === 'P' || step === 3) && !picked()) step = 2;
     goStep(step, false);
-    if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) {
+    // R-1325: and up to 5 minutes after the end of the code: check() then asks one more time.
+    if (!proofOk() && S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
       // still waiting after a reload means they came back: "Verifying your number…", never the send look again.
       if (S.waState === 'waiting') waCameBack();
@@ -1156,13 +1161,22 @@
   });
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   function startPolling() { stopPolling(); timer = setInterval(check, 2500); check(); }
+  function timeUp() { S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); }
+  // R-1325. Two questions can be on the way at once (a slow phone back from WhatsApp): the server gives both the same proof.
+  // While WhatsApp is in front the page asks nothing: a phone may stop it in the middle and lose the answer; it asks when it is
+  // back. And when the 10 minutes are over it asks one more time: the message may have arrived in time.
   function check() {
     if (!S.wa) { stopPolling(); return; }
-    if (S.wa.expiresAt <= Date.now()) { stopPolling(); S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); return; }
-    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(S.wa.id), { cache: 'no-store' })
+    if (document.visibilityState === 'hidden') return;
+    var id = S.wa.id, late = S.wa.expiresAt <= Date.now();
+    if (late) {
+      stopPolling();
+      setTimeout(function () { if (S.wa && S.wa.id === id && S.waState !== 'expired') timeUp(); }, 5000);
+    }
+    fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(id), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (a) {
-        if (!S.wa) return;
+        if (!S.wa || S.wa.id !== id) return; // R-1325: an answer about an older code
         var st = a && a.state;
         if (st === 'verified' && a.proof) {
           stopPolling();
@@ -1172,16 +1186,18 @@
           return;
         }
         if (st === 'expired' || st === 'too_many' || st === 'verified') {
-          // 'verified' without a proof: it was handed to another tab already, so this one starts again.
+          // 'verified' without a proof: it was given more than 2 minutes ago, so this one starts again.
           stopPolling(); S.wa = null; S.waState = ''; save(); drawVerify();
           say('phone-err', st === 'too_many' ? 'too_many' : 'expired');
           return;
         }
+        if (S.waState === 'expired') return; // "Time ran out" is said already; only a good answer changes that
+        if (late) { timeUp(); return; }
         var shown = st === 'wrong_number' ? 'wrong_number' : a && a.hint === 'no_code' ? 'no_code' : 'waiting';
         if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
         if (shown === 'waiting') unsay('phone-err'); else say('phone-err', shown, { phone: phoneWords(S.wa.phone) });
       })
-      .catch(function () { /* quiet: the next tick asks again; a phone coming back from WhatsApp is often offline for a moment */ });
+      .catch(function () { /* quiet: the next tick asks again (or the 5 seconds end); a phone coming back from WhatsApp is often offline for a moment */ });
   }
   // Coming back from WhatsApp: ask at once, not at the next tick.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
@@ -1230,7 +1246,7 @@
     if (!partOk('first')) { say('first-err', 'BAD_FIRST'); bad = true; }
     if (!partOk('last')) { say('last-err', 'BAD_LAST'); bad = true; }
     if (!/^[6-9]\d{9}$/.test(digitsOf($('phone').value))) { say('phone-err', 'BAD_PHONE'); bad = true; }
-    else if (!proofOk()) { say('phone-err', 'NEED_CHECK'); bad = true; }
+    else if (!proofOk()) { drawVerify(); say('phone-err', S.proof ? 'PROOF_AGAIN' : 'NEED_CHECK'); bad = true; } // R-1325: "again" when it had worked and is too old now
     if (bad) { (!partOk('first') ? $('first') : !partOk('last') ? $('last') : $('phone')).focus(); return; }
     S.first = tidy($('first').value); S.last = tidy($('last').value);
     S.name = (S.first + ' ' + S.last).slice(0, 80); save();

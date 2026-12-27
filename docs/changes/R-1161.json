@@ -86,8 +86,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/watch-and-phone-agree/verify.md: the rows of this card PASS but 4 that only a real watch can prove: L6 and R1 (the watch follows the phone in 2 seconds or less: the change itself is proven, the time is not measured), R3 (the buzz of a rest that the watch started comes through Do Not Disturb: it is asked for as an alarm, not felt), P1 (the phone app is removed: the rule is proven, not the real removal). On main with c095b8d58 (25 Dec 2026): ci 51752900248, wear-build 51750222977 (1,312 watch tests, 3 cloud watches), watch-feel 51757874884 and Android phone rounds 51752991829 and 51752994415, all green. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
     },
     "G7_delivered": {
       "done": false,

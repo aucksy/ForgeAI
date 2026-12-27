@@ -58,6 +58,23 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
                    after the gym's link and opened from its icon.
 
+  centre-hurry     (R-1334, TF-443, run 51852237836) a must-pass scrollUntilVisible with centerElement: true and less
+                   than 40 s. A line near the end of a page or sheet can never come to the middle. Maestro then takes
+                   it as found only at its sixth look, and a slow phone had time for four looks in 15 s: red, while
+                   the line was in full view. Give it 40 s (it costs nothing when the line is found), or look with
+                   sub-see.yaml when the middle does not matter. No waiver.
+
+  save-hurry       (R-1334, TF-442, run 51852247207) a QA link that SAVES something (mettleup://qa-videos, qa-referrer,
+                   qa-draft, qa-backup, qa-update, qa-plan with desk= or deskNext=), then a restart, with less than 5 s
+                   of optional waits and no tap between them. Nothing on the screen says that the save is done, so a
+                   slow machine closes the app first. Put a pause of 5 s before the restart, or say what on the screen
+                   proves the save in '# saved-by: <reason>' right above the link.
+
+  early-swipe      (R-1334, TF-444, run 51879628308) a scrollUntilVisible right after the tap on "Start training", the
+                   last tap of the setup. On a slow machine the next page is not drawn yet, so the look swipes, and the
+                   page comes up already moved down: what stands at its top is out of sight for the next steps. Wait
+                   for the page first (extendedWaitUntil on its first words), then look down. No waiver.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -1010,6 +1027,71 @@ def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
 
 # ------------------------------------------------------------------ all
 
+# ------------------------------------------------------------------ centre-hurry
+
+CENTRE_MS = 40000  # six looks at 4 s each on the slow owner phone, with room (Maestro's own default is 20 s)
+
+
+def centre_hurries(cmds, file):
+    out = []
+    for c in cmds:
+        v = c.val
+        if c.name != "scrollUntilVisible" or not isinstance(v, dict) or v.get("optional") is True:
+            continue
+        if v.get("centerElement") is not True:
+            continue
+        t = v.get("timeout", 20000)
+        if str(t).isdigit() and int(t) < CENTRE_MS:
+            out.append(f"{file}:{c.line}: centre-hurry: a look for a line in the MIDDLE of the screen has {int(t) // 1000} s; "
+                       f"a line near the end of a page never gets there and a slow phone ends red. Give it {CENTRE_MS} "
+                       f"ms, or use sub-see.yaml")
+    return out
+
+
+# ------------------------------------------------------------------ save-hurry
+
+SAVING_LINK = re.compile(r"^(?:mettleup|forgeai):///?qa-(?:videos|referrer|draft|backup|update)\b|^(?:mettleup|forgeai):///?qa-plan\?(?:.*&)?desk(?:Next)?=")
+SAVE_MS = 5000
+
+
+def save_hurries(cmds, lines, file):
+    out = []
+    for i, c in enumerate(cmds):
+        if not SAVING_LINK.search(link_of(c) or "") or waived(lines, c.line, "saved-by"):
+            continue
+        ms = 0
+        for d in cmds[i + 1:]:
+            if restart(d):
+                if ms < SAVE_MS:
+                    out.append(f"{file}:{c.line}: save-hurry: the link saves something and the app is closed at line "
+                               f"{d.line} with {ms} ms of pause; a slow machine closes it before the save. Put a pause "
+                               f"of {SAVE_MS} ms before the restart, or '# saved-by: <what on the screen proves it>'")
+                break
+            if d.name == "openLink":
+                break
+            if d.name in ("tapOn", "inputText") and not (isinstance(d.val, dict) and d.val.get("optional") is True):
+                break  # the flow uses the app: seconds pass, and the page came from the answer
+            ms += _optional_wait_ms(d)
+    return out
+
+
+# ------------------------------------------------------------------ early-swipe
+
+SETUP_END = re.compile(r"Start training|welcome-screen-start")
+
+
+def early_swipes(cmds, file):
+    out = []
+    for c, d in zip(cmds, cmds[1:]):
+        if c.name != "tapOn" or d.name != "scrollUntilVisible":
+            continue
+        t = c.val.get("text") or c.val.get("id") or "" if isinstance(c.val, dict) else c.val or ""
+        if SETUP_END.search(str(t)):
+            out.append(f"{file}:{d.line}: early-swipe: this look swipes before the page after the setup is drawn, and the "
+                       f"top of the page is then out of sight. Wait for the page first (extendedWaitUntil), then look down")
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1022,6 +1104,9 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
+    out += centre_hurries(cmds, file)
+    out += save_hurries(cmds, lines, file)
+    out += early_swipes(cmds, file)
     return out
 
 
@@ -1055,7 +1140,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry, early-swipe)")
     return 0
 
 

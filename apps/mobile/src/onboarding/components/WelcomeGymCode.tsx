@@ -121,6 +121,14 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
   const inFlight = useRef(false);
   const inputRef = useRef<TextInput>(null);
 
+  // J3: she left this page (Back, "Continue without a gym"): a check that still runs never keeps its code after that.
+  useEffect(
+    () => () => {
+      checkRun.current += 1;
+    },
+    [],
+  );
+
   // A code kept from elsewhere (a gym link tapped now) shows in the box.
   useEffect(() => {
     if (kept) setTyped(kept);

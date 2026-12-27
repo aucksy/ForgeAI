@@ -82,7 +82,7 @@ describe('R-782 verify-membership pop-up: the words', () => {
   });
   it('a proof that ran out says "This took too long", never "check"', () => {
     expect(stateWords('expired')).toBe('This took too long. Tap Start again.');
-    expect(findProblemWords('BAD_PROOF')).toBe('This took too long. Tap Start again.');
+    expect(findProblemWords('BAD_PROOF')).toBe('This took too long. Tap “Verify with WhatsApp” again.');
     const all = Object.values(VERIFY_PROMPT).join(' | ');
     expect(all).not.toMatch(/\bcheck/i);
     expect(all).not.toMatch(/paid/i);

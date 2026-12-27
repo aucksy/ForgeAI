@@ -77,20 +77,40 @@
    "evidence": "openspec/changes/watch-small-faults-2/review.md: goldfish-critic, 25 Dec 2026, 10 finds, all answered"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red as planned in ci 51689343834 and wear-build 51689339467; green in ci 51752900248 and wear-build 51750222977"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "code: openspec/changes/watch-small-faults-2/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026) and openspec/changes/watch-no-set-number/pictures-review.md. The finds that stood open are repaired in R-1274 (ci 51791694798 and wear-build 51791691181 green on 5e33b6532)",
+   "feel_findings": [
+    {
+     "screen": "Watch: permission questions",
+     "what": "The finger areas of Allow and Not now lie too close",
+     "status": "fixed",
+     "fix": "R-1274, in the same landing as this line: each button has its own finger area of 48 dp and the two never lie over each other. Test fingerAreasDoNotOverlap on 7 sizes, wear-build 51791691181"
+    },
+    {
+     "screen": "Watch: next set",
+     "what": "The tip about the crown takes a full read",
+     "status": "not_a_problem",
+     "why": "It shows only in the first workouts and says what comes next after the tap"
+    },
+    {
+     "screen": "Phone: note \"Set 4 is not saved yet\"",
+     "what": "It stands under Silent, without weight and reps",
+     "status": "not_a_problem",
+     "why": "A loud note also buzzes the watch, so it has the quiet channel. The set is kept and saved when the app opens (uf510)"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults-2/verify.md: 16 scenarios, 16 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,

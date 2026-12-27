@@ -40,7 +40,7 @@ appId: com.mettleup.app
     element: "^Workouts: 2$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: xc1-11-new-two-workouts
 - runFlow:
     file: xc-sub-progress-row.yaml

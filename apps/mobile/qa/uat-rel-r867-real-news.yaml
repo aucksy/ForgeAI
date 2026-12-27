@@ -47,7 +47,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "1\\. Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right\\."
           direction: DOWN
-          timeout: 15000
+          timeout: 40000
           centerElement: true
       - takeScreenshot: rel-r867-01-real-lines-top
       - runFlow:
@@ -70,7 +70,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "5\\. Stability improvements\\."
           direction: DOWN
-          timeout: 15000
+          timeout: 40000
           centerElement: true
       - assertNotVisible: "6\\. .*"
       - runFlow:

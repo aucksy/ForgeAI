@@ -10,25 +10,28 @@ appId: com.mettleup.app
 # ================================================================ 1. A new phone joins the first gym
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
 # in-view: the title at the top of the first screen of a new phone
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 120000
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 10000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|^Sign in to join .*|I'm 18 or older.*|.*Continue with Apple.*"
 - openLink: "mettleup://j/${CODE}"
 - runFlow:
     file: ios-sub-open-prompt.yaml
@@ -61,33 +64,26 @@ appId: com.mettleup.app
     timeout: 10000
 # ================================================================ 2. The second gym's link while the terms page is open
 - openLink: "mettleup://terms-changed"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 10000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^We've updated our terms$"
 # in-view: the page opens at its top, where its title is
 - extendedWaitUntil:
     visible: "^We've updated our terms$"
     timeout: 30000
 - openLink: "mettleup://j/${CODE2}"
-# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 10000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
-# Nothing shows when a link waits, so this looks for 5 seconds at whether another page covers the terms page.
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-459: a late "Open in MettleUp?" question is answered until the page behind it is there.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^We've updated our terms$"
+# Nothing shows when a link waits, so this looks for 15 seconds at whether another page covers the terms page.
 - extendedWaitUntil:
     notVisible: "^We've updated our terms$"
-    timeout: 5000
+    timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml

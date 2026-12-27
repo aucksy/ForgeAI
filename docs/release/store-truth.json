@@ -4,14 +4,14 @@
   "phone_live": "0.81.0",
   "phone_live_proven_at": "2026-12-10T03:17:29Z",
   "phone_live_source": "api only",
-  "phone_production_completed": "0.86.0",
+  "phone_production_completed": "0.87.0",
   "phone_production_rollout": null,
-  "phone_production_waiting": "0.86.0",
+  "phone_production_waiting": "0.87.0",
   "public_page": {
     "reason": "the public Play page did not show one version (page changed, or 'Varies with device')",
     "version": null
   },
-  "read_at": "2026-12-22T14:17:40Z",
+  "read_at": "2026-12-26T21:59:44Z",
   "schema": 1,
   "tracks": {
     "alpha": [
@@ -34,20 +34,20 @@
     ],
     "internal": [
       {
-        "code": 86000,
+        "code": 87000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.86.0"
+        "version": "0.87.0"
       }
     ],
     "production": [
       {
-        "code": 86000,
+        "code": 87000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.86.0"
+        "version": "0.87.0"
       }
     ],
     "wear:Watch closed testing": [
@@ -70,22 +70,22 @@
     ],
     "wear:internal": [
       {
-        "code": 1000086000,
+        "code": 1000087000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.86.0"
+        "version": "0.87.0"
       }
     ],
     "wear:production": [
       {
-        "code": 1000081000,
+        "code": 1000087000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.81.0"
+        "version": "0.87.0"
       }
     ]
   },
-  "wear_production": "0.81.0"
+  "wear_production": "0.87.0"
 }

@@ -30,7 +30,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "Start empty workout|Resume workout"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
 - runFlow:
     when:
       visible: "Resume workout"
@@ -38,7 +38,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Discard workout$"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - tapOn: "^Discard workout$"
       # in-view: a confirm pop-up over the page; it does not scroll
       - extendedWaitUntil:

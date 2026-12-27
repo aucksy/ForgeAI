@@ -14,8 +14,28 @@ appId: com.mettleup.app
 # Reminders are on, so the app may ask for the permission again: this member refuses (as in phase6-i2.yaml).
 # in-view: the phone's own question, in front of everything, or the tab bar pinned at the bottom
 - extendedWaitUntil:
-    visible: "(?i)^don.t allow$|^Profile$"
+    visible: "(?i)^don.t allow$|^Profile$|^Not now$"
     timeout: 60000
+- runFlow:
+    when:
+      visible: "(?i)^don.t allow$"
+    commands:
+      - tapOn: "(?i)^don.t allow$"
+# Flow a signs in with the made-up Google answer, which makes no account, so this start shows the one-time sign-in ask
+# with "Not now" (R-1058). A member with a real account never sees it.
+# in-view: the ask is the first screen; "Not now" sits under its buttons
+- runFlow:
+    when:
+      visible:
+        id: "sign-first-not-now"
+    commands:
+      # in-view: the button just seen
+      - tapOn:
+          id: "sign-first-not-now"
+# in-view: the phone's own question again, or the tab bar pinned at the bottom
+- extendedWaitUntil:
+    visible: "(?i)^don.t allow$|^Profile$"
+    timeout: 30000
 - runFlow:
     when:
       visible: "(?i)^don.t allow$"

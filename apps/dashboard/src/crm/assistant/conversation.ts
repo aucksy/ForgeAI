@@ -100,6 +100,8 @@ export type CardModel =
       outcome: Line | null;
       steps: StepResult[];
       message: MessageState | null;
+      /** The request behind this card: it can name the plan that money is for (R-1207). */
+      said?: string;
     }
   | { kind: 'ask_back'; id: string; question: string; options: string[] }
   | { kind: 'open_page'; id: string; why: string; steps: string[]; path: string | null; name: string }
@@ -187,13 +189,16 @@ function startLang(a: Extract<Action, { tool: 'draft_message' }>, d: PlanData): 
  * The cards for one answer of the AI, in its order. `newId` makes ids (crypto.randomUUID in the panel). PURE.
  * R-485: one answer per how-to. When the AI also shows where to do it (open_page, with its steps and button),
  * the "Help and feedback answers it" card is dropped: the owner saw two buttons for one question.
+ * `said`: the owner's request.
  */
-export function cardsFor(actions: readonly Action[], d: PlanData, newId: () => string): CardModel[] {
-  const cards = cardsOf(actions, d, newId);
+export function cardsFor(actions: readonly Action[], d: PlanData, newId: () => string, said = ''): CardModel[] {
+  // Two payments in one request: a plan named for one member must not steer the money of the other (R-1207).
+  const heard = actions.filter((a) => a.tool === 'record_payment').length > 1 ? '' : said;
+  const cards = cardsOf(actions, d, newId, heard);
   return cards.some((c) => c.kind === 'open_page') ? cards.filter((c) => c.kind !== 'help') : cards;
 }
 
-function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): CardModel[] {
+function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string, said: string): CardModel[] {
   const cards: CardModel[] = [];
   for (const action of actions) {
     const id = newId();
@@ -227,7 +232,7 @@ function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): 
     }
     if (!isDraftTool(action.tool)) continue;
     const requestId = newId();
-    const result = planAction(action, d, requestId);
+    const result = planAction(action, d, requestId, null, said);
     if (!result) continue;
     const message: MessageState | null =
       action.tool === 'draft_message'
@@ -238,7 +243,7 @@ function cardsOf(actions: readonly Action[], d: PlanData, newId: () => string): 
             rewrites: 0,
           }
         : null;
-    cards.push({ kind: 'draft', id, action, taskId: newId(), requestId, result, status: 'open', outcome: null, steps: [], message });
+    cards.push({ kind: 'draft', id, action, taskId: newId(), requestId, result, status: 'open', outcome: null, steps: [], message, said });
   }
   return cards;
 }
@@ -250,7 +255,7 @@ export function chooseOnCard(card: CardModel, chosenId: string, d: PlanData): Ca
     return result && result.kind !== 'help' ? { ...card, result } : card;
   }
   if (card.kind === 'draft') {
-    const result = planAction(card.action, d, card.requestId, chosenId);
+    const result = planAction(card.action, d, card.requestId, chosenId, card.said);
     return result ? { ...card, result } : card;
   }
   if (card.kind === 'plan_writer' && card.what === 'workout') {

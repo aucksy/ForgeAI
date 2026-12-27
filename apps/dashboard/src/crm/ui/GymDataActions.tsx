@@ -1,6 +1,6 @@
 /**
  * Settings → Your data, the owner's two "leaving" actions (launch plan D8, 21 Oct 2026):
- *  - Download all your gym's data: one Excel file (a sheet per kind of record) + the full JSON copy
+ *  - Download main records: one Excel file (a sheet per kind of record) + the same records as JSON
  *    (logic/gymExport.ts). Works for every gym, online or in this browser only.
  *  - Delete our gym from MettleUp (online gyms): sends a delete request to MettleUp's box. The deletion
  *    itself is done by MettleUp within 30 days after calling the gym back (docs/launch/GYM-DELETE.md),
@@ -16,20 +16,25 @@ import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { downloadGymData, lastDownloadWords } from '../logic/gymExport';
 import { sendFeedback } from '../logic/feedback';
+import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../logic/panelUpdate';
+import { t } from '../lang/lang';
 import { useCrm } from '../store';
 import { downloadTextFile } from './download';
 import { Button, Card, SectionTitle, Sheet, color, font, space } from './kit';
+import { ReloadButton } from './UpdateLine';
 
 export const DELETE_WORDS = {
   ask: 'Delete our gym from MettleUp',
   title: 'Delete your gym from MettleUp?',
   body:
-    'Download your data first. Then we delete every member, payment, check-in and shop order of this gym from our server within 30 days, and call you on the gym’s number to confirm before we do. This cannot be undone.',
+    'Download your main records first, and ask us for any others you need. Then we delete every member, payment, check-in and shop order of this gym from our server within 30 days, and call you on the gym’s number to confirm before we do. This cannot be undone.',
   send: 'Send delete request',
   sent: 'Request sent. We will call you on the gym’s number before anything is deleted.',
 } as const;
 
 const lastKey = (gymId: string) => `mettleup.lastDownload.${gymId}`;
+
+const toMiddle = (el: HTMLDivElement | null): void => el?.scrollIntoView({ block: 'center' });
 
 /** When this browser last downloaded this gym's data (epoch ms), or null. */
 export function readLastDownload(gymId: string): number | null {
@@ -56,7 +61,7 @@ export function DownloadDataCard() {
   const gymId = snapshot.gym.gymId;
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState(() => readLastDownload(gymId));
-  const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; words: string; reload?: boolean } | null>(null);
 
   const download = async () => {
     setBusy(true);
@@ -66,10 +71,13 @@ export function DownloadDataCard() {
       const at = Date.now();
       keepLastDownload(gymId, at);
       setLast(at);
-      setNote({ ok: true, words: 'Downloaded: an Excel file and a full copy.' });
+      setNote({ ok: true, words: 'Downloaded: an Excel file and a file for other software.' });
     } catch (e) {
       console.warn('[gym export] failed', e);
-      setNote({ ok: false, words: 'Could not make the file. Try again.' });
+      if (e instanceof PartNotLoadedError) {
+        setNote({ ok: false, words: t(UPDATE_WORDS.fileNotMade), reload: true });
+        void checkForUpdate(true);
+      } else setNote({ ok: false, words: 'Could not make the file. Try again.' });
     } finally {
       setBusy(false);
     }
@@ -79,18 +87,24 @@ export function DownloadDataCard() {
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>Download a backup</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-        Download every member, plan, payment and check-in as an Excel file. Keep it on your phone or computer. We suggest once a month.
+        Download every member, plan, payment and check-in as an Excel file. Keep it on your phone or computer. We suggest once a month. For other records, such as shop orders or photos, write to us in Help and feedback.
       </p>
       <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{lastDownloadWords(last)}</p>
       <div style={{ marginTop: space.lg }}>
         <Button variant="ghost" wrap disabled={busy} needsInternet onClick={() => void download()}>
-          Download all your gym’s data
+          Download main records
         </Button>
       </div>
       {note && (
         <p role="status" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: note.ok ? color.goodText : color.criticalText }}>
           {note.words}
         </p>
+      )}
+      {note?.reload && (
+        // On a phone the words and the button stand under the bottom bar: bring them to the middle of the screen.
+        <div ref={toMiddle} style={{ marginTop: space.sm }}>
+          <ReloadButton />
+        </div>
       )}
     </Card>
   );

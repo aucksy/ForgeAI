@@ -36,6 +36,7 @@ import { errorWords } from '../../shop/logic';
 import { useCrm } from '../../store';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, SectionTitle, Sheet, TextField, Toast, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { WriteToMettleUp } from '../SupportLine';
 import { refreshEntryMachines, useEntryMachines } from '../useEntryMachines';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
@@ -131,6 +132,8 @@ export function EntryMachinesScreen() {
                   <Button variant="ghost" onClick={() => void refreshEntryMachines(key)}>
                     Try again
                   </Button>
+                ) : view.testId === 'entry-not-ready' ? (
+                  <WriteToMettleUp center />
                 ) : undefined
               }
             />

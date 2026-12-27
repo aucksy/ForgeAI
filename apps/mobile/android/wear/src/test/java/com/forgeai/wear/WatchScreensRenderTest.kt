@@ -22,9 +22,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -118,6 +121,9 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     val words: Map<String, String> = emptyMap(),
     /** R-1171: the number on a question; null = no number. */
     val askStep: String? = null,
+    /** R-1274: the button on the calm page, and whether it may be drawn. */
+    val offer: WatchAsks.Offer? = null,
+    val offerReady: Boolean = false,
   )
 
   /** Each screen in its active and its ambient form. */
@@ -135,26 +141,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     captureRoboImage(file.absolutePath) {
       // 30 Nov 2026 G5 round 3 (critic: before and after pairs at different clock times hid real moves): the
       // clock shows the test's fixed time, never the machine's.
-      CompositionLocalProvider(LocalClockNow provides now) { Scaled(s.fontScale) {
-        WatchScreen(
-          s.snap,
-          s.bpm,
-          s.hrStatus,
-          hrAllowed = s.hrAllowed,
-          ambient = ambient,
-          now = now,
-          askHeartRate = s.askHeartRate,
-          askAlerts = s.askAlerts,
-          alertsAlarmOnly = s.alertsAlarmOnly,
-          askStep = s.askStep,
-          phoneConnected = s.phoneConnected,
-          phoneAppMissing = s.phoneAppMissing,
-          phoneAppRequest = s.phoneAppRequest,
-          bpmAgeMs = s.bpmAgeMs,
-          news = s.news,
-          askSteps = s.askSteps,
-        )
-      } }
+      CompositionLocalProvider(LocalClockNow provides now) { Scaled(s.fontScale) { Page(s, ambient) } }
     }
     checkRoundCapture(file, size.dp, s.ring, px = size.px)
     TextFit.shown["clock"]?.let { shownTime ->
@@ -168,6 +155,29 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.onGlass) checkOnGlass(file.name, tag, size.px.toFloat())
     for ((tag, words) in s.words) assertEquals("${file.name}: the words of \"$tag\"", words, TextFit.shown[tag])
   }
+
+  /** The watch's screen in the state [s]. */
+  @Composable
+  private fun Page(s: Shot, ambient: Boolean) = WatchScreen(
+    s.snap,
+    s.bpm,
+    s.hrStatus,
+    hrAllowed = s.hrAllowed,
+    ambient = ambient,
+    now = now,
+    askHeartRate = s.askHeartRate,
+    askAlerts = s.askAlerts,
+    alertsAlarmOnly = s.alertsAlarmOnly,
+    askStep = s.askStep,
+    phoneConnected = s.phoneConnected,
+    phoneAppMissing = s.phoneAppMissing,
+    phoneAppRequest = s.phoneAppRequest,
+    bpmAgeMs = s.bpmAgeMs,
+    news = s.news,
+    askSteps = s.askSteps,
+    offer = s.offer,
+    offerReady = s.offerReady,
+  )
 
   /** R-730: [tag]'s line is where the member can read it on a round screen [w] px wide ([Shot.onGlass]). */
   private fun checkOnGlass(name: String, tag: String, w: Float) {
@@ -294,8 +304,209 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun permissionAlarmsOnly() = both(
     "09b-permission-alarms",
-    Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", words = mapOf("step" to "3 of 3")),
+    Shot(
+      idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", whole = listOf("title", "reason"), onGlass = listOf("title", "reason"),
+      words = mapOf("step" to "3 of 3", "title" to "Alerts on time", "reason" to "Turn on Alarms & reminders so the buzz is not late."),
+    ),
   )
+
+  /**
+   * R-1274: what [read] finds in the nodes of a page that is drawn into the picture [name]: [merged] = as a finger and a
+   * screen reader meet them, else each part on its own.
+   */
+  private fun <T : Any> nodesOf(name: String, merged: Boolean, read: (SemanticsNode) -> T?, content: @Composable () -> Unit): List<T> {
+    var found = emptyList<T>()
+    captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
+      val root = LocalView.current as RootForTest
+      Box(Modifier.onGloballyPositioned { found = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged).mapNotNull(read) }) { content() }
+    }
+    return found
+  }
+
+  /** The tags of the parts of a page. */
+  private fun tagsOf(name: String, content: @Composable () -> Unit): List<String> =
+    nodesOf(name, merged = false, read = { it.config.getOrNull(SemanticsProperties.TestTag) }, content = content)
+
+  /** One of the four questions, bright or dim. R-1274: [offered] = opened again from the calm page, which has no number. */
+  @Composable
+  private fun Question(page: String, ambient: Boolean, toSettings: Boolean = false, offered: Boolean = false) = WatchScreen(
+    idle,
+    132.0,
+    HeartRate.Status.READING,
+    hrAllowed = page != "heart-rate",
+    ambient = ambient,
+    now = now,
+    askHeartRate = page == "heart-rate",
+    askAlerts = page == "alerts" || page == "alarms",
+    alertsAlarmOnly = page == "alarms",
+    askStep = if (page == "steps" || offered) null else "2 of 3",
+    askSteps = page == "steps",
+    toSettings = toSettings,
+  )
+
+  /** R-1274, V7: the third question has a clock; the second one keeps its name and its bell. */
+  @Test fun theThirdQuestionHasItsOwnPicture() {
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      TextFit.shown.clear()
+      val alerts = tagsOf("23-picture-alerts$dim") { Question("alerts", ambient) }
+      assertEquals("${size.name}$dim: the title of the second question", "Rest alerts", TextFit.shown["title"])
+      assertTrue("${size.name}$dim: the second question has a bell: $alerts", "bellIcon" in alerts && "clockIcon" !in alerts)
+      val alarms = tagsOf("23-picture-alarms$dim") { Question("alarms", ambient) }
+      assertTrue("${size.name}$dim: the third question has a clock and no bell: $alarms", "clockIcon" in alarms && "bellIcon" !in alarms)
+    }
+  }
+
+  /**
+   * R-1274, V8: a wet finger near the line between the two buttons. Each has its own finger area, 48 dp high, and the two do
+   * not lie over each other. The dim page takes no tap at all.
+   */
+  @Test fun fingerAreasDoNotOverlap() {
+    val dp = size.px / size.dp.toFloat()
+    // The words of each part that takes a tap, and where a finger meets it.
+    val areas = { node: SemanticsNode ->
+      if (node.config.getOrNull(SemanticsActions.OnClick) == null) {
+        null
+      } else {
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } to node.touchBoundsInRoot
+      }
+    }
+    for (page in listOf("heart-rate", "alerts", "alarms", "steps")) {
+      val name = "${size.name}-24-finger-$page"
+      val found = nodesOf("24-finger-$page", merged = true, read = areas) { Question(page, ambient = false) }.toMap()
+      val first = if (page == "alarms") "Open settings" else "Allow"
+      assertEquals("$name: the two buttons", setOf(first, "Not now"), found.keys)
+      val upper = found.getValue(first)
+      val lower = found.getValue("Not now")
+      for ((words, area) in found) {
+        assertTrue("$name: the finger area of \"$words\" is only ${area.height / dp} dp high", area.height / dp >= 47.5f)
+        assertTrue("$name: the finger area of \"$words\" $area leaves the glass", area.top >= 0f && area.bottom <= size.px)
+      }
+      assertTrue("$name: the finger areas lie over each other: $upper and $lower", upper.bottom <= lower.top + 1f)
+      val dim = nodesOf("24-finger-$page-ambient", merged = true, read = areas) { Question(page, ambient = true) }
+      assertTrue("$name: the dim page takes a tap: $dim", dim.isEmpty())
+    }
+  }
+
+  /** R-1274: where each tagged part of a page stands. */
+  private fun placesOf(name: String, content: @Composable () -> Unit): Map<String, Rect> =
+    nodesOf(name, merged = false, read = { n -> n.config.getOrNull(SemanticsProperties.TestTag)?.let { it to n.boundsInRoot } }, content = content).toMap()
+
+  /** R-1274: the words of each part that takes a tap. */
+  private fun tapsOf(name: String, content: @Composable () -> Unit): List<String> =
+    nodesOf(
+      name,
+      merged = true,
+      read = { n ->
+        if (n.config.getOrNull(SemanticsActions.OnClick) == null) {
+          null
+        } else {
+          n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }
+        }
+      },
+      content = content,
+    )
+
+  private fun calmPage(offer: WatchAsks.Offer?, ready: Boolean, words: Map<String, String> = emptyMap()): Shot {
+    val tags = words.keys.toList()
+    return Shot(idle, ring = false, bpm = null, offer = offer, offerReady = ready, whole = tags, onGlass = tags, words = words)
+  }
+
+  /** R-1274, V1, V4, V6: one quiet button on the calm page for the thing that is off. */
+  @Test fun offerOnTheCalmPage() {
+    val offers = listOf(
+      Triple(WatchAsks.Offer.ALERTS, "alerts", "Turn on rest alerts"),
+      Triple(WatchAsks.Offer.HEART_RATE, "heart-rate", "Turn on heart rate"),
+      Triple(WatchAsks.Offer.ALARMS, "alarms", "Get alerts on time"),
+      Triple(WatchAsks.Offer.STEPS, "steps", "Turn on steps"),
+    )
+    for ((offer, page, text) in offers) {
+      val s = calmPage(offer, ready = true, words = mapOf("offerText" to text, "title" to "Start a workout on your phone"))
+      both("07b-offer-$page", s)
+      for (ambient in listOf(false, true)) {
+        val name = "25-offer-$page" + if (ambient) "-ambient" else ""
+        val at = placesOf(name) { Page(s, ambient) }
+        val icon = at["phoneIcon"] ?: throw AssertionError("${size.name}-$name: no phone picture")
+        val pill = at["offer"] ?: throw AssertionError("${size.name}-$name: no button")
+        assertEquals("${size.name}-$name: as much above the middle as under it", size.px / 2f - icon.top, pill.bottom - size.px / 2f, 1.5f)
+        assertEquals("${size.name}-$name: what takes a tap", if (ambient) emptyList() else listOf(text), tapsOf(name) { Page(s, ambient) })
+      }
+    }
+  }
+
+  /** R-1274, V6: while the questions can still come, the button's place is kept: nothing of it shows, and no text moves later. */
+  @Test fun offerWaitsWithNoJump() {
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      val waiting = calmPage(WatchAsks.Offer.ALERTS, ready = false)
+      val before = placesOf("26-offer-waits$dim") { Page(waiting, ambient) }
+      assertTrue("${size.name}$dim: something of the button shows: ${before.keys}", "offer" !in before && "offerText" !in before)
+      // The merged tree is the one that a screen reader gets; the other one still holds the words under a part with cleared semantics.
+      val texts = nodesOf("26-offer-waits$dim", merged = true, read = { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } }) { Page(waiting, ambient) }
+      assertTrue("${size.name}$dim: the test reads no words of the page: $texts", texts.any { it.contains("Start a workout") })
+      assertTrue("${size.name}$dim: a screen reader reads the button: $texts", texts.none { it.contains("Turn on") })
+      assertEquals("${size.name}$dim: what takes a tap", emptyList<String>(), tapsOf("26-offer-waits$dim") { Page(waiting, ambient) })
+      val after = placesOf("26-offer-there$dim") { Page(calmPage(WatchAsks.Offer.ALERTS, ready = true), ambient) }
+      for (tag in listOf("title", "reason", "phoneIcon")) {
+        val a = before.getValue(tag)
+        val b = after.getValue(tag)
+        assertEquals("${size.name}$dim: \"$tag\" moves up or down", a.top, b.top, 0.5f)
+        assertEquals("${size.name}$dim: \"$tag\" moves to a side", a.left, b.left, 0.5f)
+      }
+    }
+  }
+
+  /** R-1274, V4: nothing is off: no button. And no other page ever has it, also when something is off. */
+  @Test fun noOfferNoButton() {
+    val alerts = WatchAsks.Offer.ALERTS
+    val pages = mapOf(
+      "nothing-off" to calmPage(null, ready = true),
+      "locked" to Shot(locked, ring = false, offer = alerts, offerReady = true),
+      "saved" to Shot(idle.copy(savedAt = now - 1_000L), ring = false, bpm = null, offer = alerts, offerReady = true),
+      "not-connected" to Shot(idle, ring = false, bpm = null, phoneConnected = false, offer = alerts, offerReady = true),
+      "news" to Shot(idle, ring = false, bpm = null, news = news90, offer = alerts, offerReady = true),
+      "missing-app" to Shot(idle, ring = false, bpm = null, phoneAppMissing = true, offer = alerts, offerReady = true),
+    )
+    for ((page, s) in pages) for (ambient in listOf(false, true)) {
+      val name = "27-no-offer-$page" + if (ambient) "-ambient" else ""
+      val tags = placesOf(name) { Page(s, ambient) }.keys
+      assertTrue("${size.name}-$name: the test finds no part of the page", tags.any { it.startsWith("screen-") })
+      assertTrue("${size.name}-$name: the button shows: $tags", "offer" !in tags && "offerText" !in tags)
+    }
+  }
+
+  /** R-1274, V2, V3: a page that they opened again has no number; its first button says what a tap does. */
+  @Test fun offeredQuestion() {
+    for (page in listOf("heart-rate", "alerts", "steps")) for (toSettings in listOf(true, false)) {
+      val name = "28-offered-$page" + if (toSettings) "-settings" else "-allow"
+      val first = if (toSettings) "Open settings" else "Allow"
+      val content = @Composable { Question(page, ambient = false, toSettings = toSettings, offered = true) }
+      assertEquals("${size.name}-$name: the two buttons", setOf(first, "Not now"), tapsOf(name, content).toSet())
+      val at = placesOf(name, content)
+      assertTrue("${size.name}-$name: a number shows: ${at.keys}", "step" !in at)
+      val cut = nodesOf(
+        name,
+        merged = false,
+        read = { n ->
+          if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == first } != true) {
+            null
+          } else {
+            val laid = mutableListOf<TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+            laid.isEmpty() || laid.any { it.hasVisualOverflow }
+          }
+        },
+        content = content,
+      )
+      assertEquals("${size.name}-$name: \"$first\" is drawn one time and whole", listOf(false), cut)
+      // The far side of each round end is on the round glass.
+      val b = at.getValue("allow")
+      val c = size.px / 2f
+      for (x in listOf(b.left + b.height / 2f, b.right - b.height / 2f)) {
+        assertTrue("${size.name}-$name: \"$first\" $b runs past the edge of the glass", hypot(x - c, b.center.y - c) + b.height / 2f <= c)
+      }
+    }
+  }
 
   @Test fun allSetsDoneResting() = both(
     "x10-all-sets-done-resting",
@@ -412,6 +623,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       val (heartRate, alerts, alarmOnly) = ask
       val file = File(out, "${size.name}-22-apart-$page.png")
       val pills = mutableMapOf<String, Rect>()
+      val areas = mutableMapOf<String, Rect>()
       captureRoboImage(file.absolutePath) {
         val root = LocalView.current as RootForTest
         Box(
@@ -419,6 +631,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
             for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
               val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
               if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+              if (tag == "allowArea" || tag == "notNowArea") areas[tag] = node.boundsInRoot
             }
           },
         ) {
@@ -446,6 +659,14 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       assertTrue("$name: only $apart dp from the middle of one to the middle of the other", apart >= 31.5f)
       assertEquals("$name: the left edges", allow.left, notNow.left, 1.5f)
       assertEquals("$name: the right edges", allow.right, notNow.right, 1.5f)
+      // R-1274: each button has a finger area of 48 dp or more round it, and the two areas never lie over each other.
+      val allowArea = areas["allowArea"] ?: throw AssertionError("$name: no finger area on the upper button")
+      val notNowArea = areas["notNowArea"] ?: throw AssertionError("$name: no finger area on \"Not now\"")
+      for ((area, pill) in listOf(allowArea to allow, notNowArea to notNow)) {
+        assertTrue("$name: a finger area of only ${area.height / dp} dp", area.height / dp >= 47.5f)
+        assertTrue("$name: the area $area does not hold its button $pill", area.top <= pill.top + 1.5f && area.bottom >= pill.bottom - 1.5f)
+      }
+      assertTrue("$name: the finger areas lie over each other: $allowArea, $notNowArea", notNowArea.top >= allowArea.bottom - 1.5f)
       // Whole on the round glass: the far side of each round end is inside it.
       val c = size.px / 2f
       for ((tag, b) in pills) for (x in listOf(b.left + b.height / 2f, b.right - b.height / 2f)) {
@@ -472,7 +693,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   /** The four questions, by the name that their answers get in [tapTheButtons]. */
   private val questions = listOf("heart rate", "alerts", "alarms", "steps")
 
-  /** What a real touch answers on the [page]: the lower half of the upper button, then the upper half of "Not now", then the words. */
+  /** What a real touch answers: on the upper button and the two ends of its finger area, the same for "Not now", and on the words over them. */
   private class Taps(val onAllow: List<String>, val onNotNow: List<String>, val onTheWords: List<String>)
 
   /**
@@ -524,15 +745,19 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       repeat(2) { pass(50L) }
       val content = activity.findViewById<ViewGroup>(android.R.id.content)
       val pills = mutableMapOf<String, Rect>()
+      val areas = mutableMapOf<String, Rect>()
       for (node in root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
         val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
         if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+        if (tag == "allowArea" || tag == "notNowArea") areas[tag] = node.boundsInRoot
       }
       val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
       val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val allowArea = areas["allowArea"] ?: throw AssertionError("$name: no finger area on the upper button")
+      val notNowArea = areas["notNowArea"] ?: throw AssertionError("$name: no finger area on \"Not now\"")
       val scale = size.px / RingMath.DESIGN_PX
-      // Both are whole on this window, else the places below would be wrong.
-      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 52f * scale, b.height, 2f)
+      // Both are whole on this window, else the places below would be wrong. The height is the page's own, not a number by hand.
+      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", PILL_H * scale, b.height, 2f)
 
       fun tap(x: Float, y: Float): List<String> {
         answers.clear()
@@ -547,10 +772,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
         return answers.toList()
       }
       return Taps(
-        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f),
-        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f),
-        // Compose lets a small button answer up to 48 dp high: this is over that.
-        onTheWords = tap(allow.center.x, allow.top - 45f * scale),
+        // R-1274: the last two of each are outside the drawn button, at the two ends of its finger area.
+        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f) +
+          tap(allow.center.x, allowArea.top + 3f) + tap(allow.center.x, allowArea.bottom - 3f),
+        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f) +
+          tap(notNow.center.x, notNowArea.top + 3f) + tap(notNow.center.x, notNowArea.bottom - 3f),
+        // Over the finger area of the upper button, which is 48 dp high, so Compose makes it no larger.
+        onTheWords = tap(allow.center.x, allowArea.top - 6f),
       )
     } finally {
       controller.pause().stop().destroy()
@@ -563,12 +791,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   /**
    * R-1179, Z9: a wet finger on the lower half and the lower edge of "Allow" allows, one on the upper edge and the upper
    * half of "Not now" says not now, each one time. Red when the two answers are swapped or one button reaches over the other.
+   * R-1274: so do the two ends of each finger area, outside the drawn button.
    */
   @Test fun theTouchedButtonIsTheOneThatAnswers() {
     for (page in questions) {
       val t = tapTheButtons(page, ambient = false)
-      assertEquals("${size.name}, $page", List(2) { "$page: allow" }, t.onAllow)
-      assertEquals("${size.name}, $page", List(2) { "$page: not now" }, t.onNotNow)
+      assertEquals("${size.name}, $page", List(4) { "$page: allow" }, t.onAllow)
+      assertEquals("${size.name}, $page", List(4) { "$page: not now" }, t.onNotNow)
       // Negative: the words over the buttons answer nothing.
       assertEquals("${size.name}, $page", emptyList<String>(), t.onTheWords)
     }

@@ -38,6 +38,13 @@ if (!keyId.startsWith('rzp_test_')) {
 // (and never mid-run, so the link is still cancelled); the CI step waits and runs the check again only for 75.
 const RATE_LIMITED_EXIT = 75;
 let saw429 = 0;
+// R-1249 (run 51568336017): a call that throws in the middle ended the run with 1 even when the cause was the limit, so
+// the CI step did not try again. Any throw now ends here: 75 when Razorpay said too many requests, else 1.
+process.on('uncaughtException', (e) => {
+  console.error('FAIL  the check stopped in the middle:', e);
+  if (saw429) console.log(`Razorpay said too many requests ${saw429} time(s) (status: 429): this may be the limit, not our code.`);
+  process.exit(saw429 ? RATE_LIMITED_EXIT : 1);
+});
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts = {}) => {
   const r = await realFetch(url, { ...opts, signal: opts.signal || AbortSignal.timeout(15000) });

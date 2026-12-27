@@ -1,0 +1,88 @@
+{
+  "id": "R-1341",
+  "title": "A lost answer about the gym list has a reason and a \"Try again\"",
+  "lane": "full",
+  "family": "a dead end in the join when one answer gets lost",
+  "findings": [
+    "tracker rows F475 and F487",
+    "openspec/changes/join-lost-answer-says-so"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1341.json",
+    "apps/mobile/qa/ios-r950-not-on-list.yaml",
+    "apps/mobile/qa/uat-join-answer.yaml",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/frontDesk.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/test/onboarding/drawnJoinMore.test.ts",
+    "apps/mobile/test/onboarding/keptProof.test.ts",
+    "apps/mobile/test/onboarding/phoneBackupLostAnswer.test.ts",
+    "apps/mobile/test/onboarding/r1055QaNotOnListProof.test.ts",
+    "apps/mobile/test/shop/askDeskAfterFind.test.ts",
+    "apps/mobile/test/shop/gymApi.test.ts",
+    "apps/mobile/test/shop/r950FrontDesk.test.ts",
+    "openspec/changes/join-lost-answer-says-so/design.md",
+    "docs/system-map/features.json",
+    "docs/ios/PARITY.yaml",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "Join: \"Your number is not on the list\" card",
+    "Find my gym"
+  ],
+  "neighbour_screens": [
+    "Join: verify with WhatsApp",
+    "Welcome: phone number form"
+  ],
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "shared TypeScript; walked on both phones (u1131c list=lost and ios-r950)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Every place that asks for the list after a verified number: the join card, Find my gym, the phone page, the return from WhatsApp. Each has a reason and a way on"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page: two sentences and one button that exist in the app stand on one more card"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "critic reads answered: review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "keptProof: 19 red on the code before (66f92b20d), 149 of 149 green now; drawnJoinMore 30, joinFindGymAgain 34, phoneBackupLostAnswer 1 green"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "code review of 26 Dec 2026, 22:06: all finds answered: review.md. Pictures not read yet",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

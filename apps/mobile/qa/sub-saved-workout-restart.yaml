@@ -9,10 +9,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 20000
-# A pause only (3 s): the link's count and the ticked set are written before the app is closed.
+# A pause only (5 s, TF-442): the link's count and the ticked set are written before the app is closed.
 - extendedWaitUntil:
     visible: "^__never__$"
-    timeout: 3000
+    timeout: 5000
     optional: true
 - stopApp
 - launchApp:

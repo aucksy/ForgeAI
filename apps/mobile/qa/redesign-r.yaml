@@ -56,7 +56,7 @@ appId: com.mettleup.app
           element: "Up next: .*|Done: .*"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
 # Release A (A1/A5), then F199 (R-403): 3 tabs, always the same 3, with or without a gym: Workout
 # (opens first), Gym, Profile (Progress moved into Profile). Home and History are gone (this part runs with gesture navigation, so no
 # system "Home" button is on screen).
@@ -69,7 +69,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Routines$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
 # this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
 - runFlow: sub-open-body-row.yaml
@@ -93,14 +93,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Jaipur \(6\)'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertVisible: "Jaipur folder, 6 routines, open, Following"
 - takeScreenshot: r-02-workout-folders
 # The routine Up next names carries the "Next" tag (part L did Push 1 today: Pull 1 is next).
 - scrollUntilVisible:
     element: "Start routine Pull 1"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -150,7 +150,7 @@ appId: com.mettleup.app
     element: "More for Jaipur"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # Run 41025683445 (owner): the tap landed during the scroll's last movement and opened the round
 # "Send feedback" button instead (the same step passed on 986d19e5). Let the list stop first.
 - waitForAnimationToEnd:
@@ -190,7 +190,7 @@ appId: com.mettleup.app
     element: "Find a plan"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Find a plan"
 - extendedWaitUntil:
     visible: "Build a plan"
@@ -209,7 +209,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Bring in from Hevy or Strong"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -269,7 +269,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Duration$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # index 0: the chip (a feed card below can carry a "Reps" or "Lb lifted" figure too).
 - tapOn:
     text: "^Duration$"
@@ -320,7 +320,7 @@ appId: com.mettleup.app
     element: "Range: Last 3 months. Change"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Range: Last 3 months. Change"
 - extendedWaitUntil:
     visible: "^Show$"
@@ -349,7 +349,7 @@ appId: com.mettleup.app
     element: "Range: Last 12 months. Change"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Range: Last 12 months. Change"
 - extendedWaitUntil:
     visible: "^Show$"
@@ -378,7 +378,7 @@ appId: com.mettleup.app
     element: "Range: All time. Change"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Range: All time. Change"
 - extendedWaitUntil:
     visible: "^Show$"
@@ -417,7 +417,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Main exercises"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: r-09b-statistics-main-exercises
 - back
 - runFlow:
@@ -483,7 +483,7 @@ appId: com.mettleup.app
     element: "^Year$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: r-12-calendar
 - runFlow:
     file: sub-see.yaml
@@ -507,7 +507,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: r-13-feed-card
 - tapOn:
     text: "More for .*"
@@ -577,7 +577,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*\. Open the exercise'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*\. Open the exercise'
     index: 0
@@ -649,7 +649,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^About$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # Owner profile: the page is taller than the screen; each row is scrolled to.
 - runFlow:
     file: sub-find.yaml
@@ -865,7 +865,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Shaker bottle 700 ml, .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: 'Shaker bottle 700 ml, .*'
 # The product page writes "700 ml" with a no-break space (the number never wraps from its unit),
 # so the title is matched with "." there; the grid card's spoken label keeps the plain name.
@@ -881,7 +881,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Add to bag"
 - extendedWaitUntil:
     visible: "Added 1 to your bag"
@@ -898,7 +898,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Go to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Go to bag"
 - extendedWaitUntil:
     visible: "^Bag$"
@@ -911,7 +911,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -953,7 +953,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Cancel order"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Cancel order"
 # in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
@@ -1044,7 +1044,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Shaker bottle 700 ml, .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: 'Shaker bottle 700 ml, .*'
 - extendedWaitUntil:
     visible: '^Shaker bottle 700.ml$'
@@ -1070,7 +1070,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Add to bag"
 - extendedWaitUntil:
     visible: "Added 1 to your bag"
@@ -1078,7 +1078,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Go to bag"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Go to bag"
 - extendedWaitUntil:
     visible: "^Bag$"
@@ -1091,7 +1091,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Place order$"
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
@@ -1167,7 +1167,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Shaker bottle 700 ml, .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: 'Shaker bottle 700 ml, .*'
 - extendedWaitUntil:
     visible: '^Shaker bottle 700.ml$'

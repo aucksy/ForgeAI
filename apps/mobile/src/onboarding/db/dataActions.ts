@@ -26,6 +26,8 @@ import { SEED_PROFILE } from '@/db/seed/profile';
 import { forceReseed } from '@/db/seed';
 import { addDays, todayISO } from '@/lib/date';
 import { uuid } from '@/lib/uuid';
+import { GYM_NAME_FROM_COPY_KEY } from '@/cloud/profileKeeps';
+import { useSettings } from '@/store/settingsStore';
 import { applyCatalogSync, forgetCatalogSync, markCatalogSynced, resyncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { seedDemoMeasurements } from '@/tracker/db/demoBody';
 import { deleteAllProgressPhotoFiles } from '@/tracker/services/progressPhotos';
@@ -287,7 +289,7 @@ export async function holdsOwnData(): Promise<boolean> {
  * The workout in progress, and an older one set aside (activeWorkoutStore.ts DRAFT_KEY, KEPT_DRAFT_KEY). One with no
  * exercise yet does not count; one that cannot be read does.
  */
-async function workoutInProgress(): Promise<boolean> {
+export async function workoutInProgress(): Promise<boolean> {
   const rows = await getDb().getAllAsync<{ value: string | null }>("SELECT value FROM meta WHERE key IN ('activeWorkoutDraft', 'activeWorkoutDraftKept')");
   return rows.some((r) => {
     if (!r.value) return false;
@@ -396,6 +398,8 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
   const profileId = uuid();
   const bodyWeightRow =
     input.bodyWeightKg !== null ? { id: uuid(), dateISO: today, weightKg: input.bodyWeightKg } : null;
+  // R-1340: the unit that she uses, so her account knows it from the first day.
+  const units = input.units ?? useSettings.getState().unitSystem;
 
   await enqueueWrite(() =>
     getDb().withExclusiveTransactionAsync(async (tx) => {
@@ -432,10 +436,16 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
           input.targets.proteinTargetG,
           input.targets.carbsTargetG,
           input.targets.fatTargetG,
-          'metric',
+          units,
           'en',
         ],
       );
+      if (input.gymNameFromCopy) {
+        await tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
+          GYM_NAME_FROM_COPY_KEY,
+          input.gymNameFromCopy,
+        ]);
+      }
 
       // An empty library gets the whole bundle. A library already there (the demo's, linked to
       // the bundle, or kept workouts' exercises) goes through the catalog sync's own matching:

@@ -12,6 +12,7 @@
  */
 
 import { buildBrandPalette, ICON_CANVAS, ICON_VIEWPORT, normalizeHex, type BrandPalette, type GymBrand, type HeadingStyle, type LogoSuggestion, type ShortcutIconPlan } from '@forgeai/theme';
+import { isPicturesToday, picturesTodayWords } from '../shop/gymFull';
 
 export const LOGO_BUCKET = 'gym-logos';
 /** The bucket's own limit (file_size_limit). */
@@ -212,12 +213,13 @@ function text(err: unknown): string {
 /** What to tell the owner when Save (or the logo upload) fails. Never a raw database message. */
 export function brandErrorWords(err: unknown): string {
   const msg = text(err);
+  if (isPicturesToday(msg)) return picturesTodayWords(); // before BUSY: that word stands beside it
   if (/\bBAD_KEY\b/.test(msg)) return 'This demo gym is no longer available. Start a new demo gym.';
   if (/\bBAD_COLOUR\b/.test(msg)) return 'One of the colours isn’t a colour code. Pick it again.';
   if (/\bBAD_LOGO\b/.test(msg)) return 'That logo link can’t be used. Upload the logo again from this screen.';
   if (/\bBAD_HEADING\b/.test(msg)) return 'Pick a heading style again.';
   if (/\bBUSY\b/.test(msg)) return 'Too many uploads in the last few minutes. Wait a little and try again.';
-  if (/could not find the function|PGRST202/i.test(msg)) return 'Branding isn’t ready for your gym yet. Message MettleUp on WhatsApp to switch it on.';
+  if (/could not find the function|PGRST202/i.test(msg)) return 'Branding isn’t ready for your gym yet. Write to MettleUp from Help and feedback to switch it on.';
   if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out/i.test(msg)) {
     return 'Can’t reach the internet. Check the connection and try again.';
   }

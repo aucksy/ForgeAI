@@ -102,7 +102,8 @@ class WhatIsListed(unittest.TestCase):
         tree = {"packages/theme/src/palette.ts": "", "supabase/functions/phone-account/index.ts": "",
                 "apps/mobile/index.js": "", "apps/mobile/plugins/withWear.js": "",
                 "deploy/panel/wrangler.jsonc": "{}", ".github/actions/setup/action.yml": "",
-                "apps/mobile/android/wear/src/main/java/app/Tile.kt": "", "deploy/gate/worker.js": ""}
+                "apps/mobile/android/wear/src/main/java/app/Tile.kt": "", "deploy/gate/worker.js": "",
+                "deploy/mail/worker.js": ""}
         areas = {p: r["area"] for p, r in gaps_of(tree, [])["files"].items()}
         self.assertEqual(areas, {
             "packages/theme/src/palette.ts": "Shared code",
@@ -112,7 +113,8 @@ class WhatIsListed(unittest.TestCase):
             "deploy/panel/wrangler.jsonc": "Panel server",
             ".github/actions/setup/action.yml": "Build and test robots",
             "apps/mobile/android/wear/src/main/java/app/Tile.kt": "Watch app (Wear OS)",
-            "deploy/gate/worker.js": "Gate server"})
+            "deploy/gate/worker.js": "Gate server",
+            "deploy/mail/worker.js": "Mail server"})
 
     def test_a_file_nothing_uses_needs_a_person_with_the_reason_for_its_kind(self):
         tree = {"apps/mobile/android/wear/src/main/java/app/Tile.kt": "", ".github/workflows/new.yml": "",

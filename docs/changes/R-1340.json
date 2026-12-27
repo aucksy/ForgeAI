@@ -1,0 +1,101 @@
+{
+  "id": "R-1340",
+  "title": "A new phone keeps kg or lb, and her account keeps the gym that she is in now",
+  "lane": "full",
+  "family": "what a returning member brings to a new phone is not what she used",
+  "findings": [
+    "tracker rows F485 and F486",
+    "openspec/changes/new-phone-keeps-units-and-gym"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1340.json",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-join-signin-order.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-join-signin-order.yaml",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/settings/units.tsx",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/cloud/profileKeeps.ts",
+    "apps/mobile/src/cloud/qaGoogle.ts",
+    "apps/mobile/src/cloud/unitKeeper.ts",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/onboarding/form.ts",
+    "apps/mobile/src/onboarding/gymNameFill.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/onboarding/welcomeBackMark.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/test/cloud/unitsAndGymComeBack.test.ts",
+    "openspec/changes/new-phone-keeps-units-and-gym/design.md",
+    "openspec/changes/new-phone-keeps-units-and-gym/tasks.md",
+    "docs/system-map/features.json",
+    "docs/ios/PARITY.yaml",
+    "PROGRESS.md",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/onboarding/gymNameFill.test.ts",
+    "openspec/changes/new-phone-keeps-units-and-gym/proposal.md",
+    "openspec/changes/new-phone-keeps-units-and-gym/review.md",
+    "openspec/changes/new-phone-keeps-units-and-gym/specs/returning-member/spec.md"
+  ],
+  "screens": [
+    "Settings: Units",
+    "all pages with a weight",
+    "Welcome back"
+  ],
+  "neighbour_screens": [
+    "Welcome: setup steps",
+    "Gym tab"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "shared TypeScript; Google and Apple meet in the same sign-in code; walked on both phones (step pounds)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Everything that the saved profile brings back: name, age, height, goal, targets, bio, link: right before. Unit: always saved as kg, repaired for each way in (Google, Apple, phone number, restart, a copy that comes later, backup). Gym name: the saved one stood over the gym that she joined now, repaired in the one place that fills it. Each account starts with its own unit and gym. The weekly goal and the workout settings are not in the copy: own row after R-1330"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page and no new word. openspec/changes/new-phone-keeps-units-and-gym/specs/returning-member/spec.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "two critic reads, 13 and 9 points, all answered: review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "unitsAndGymComeBack: 39 of 50 red on the code before (66f92b20d), 50 of 50 green now; gymNameFill 16, phoneAccount 20, cloudCopy 49 green"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "code review of 26 Dec 2026, 22:06: 2 A, 3 B, 4 C, all answered: review.md. Pictures not read yet",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -932,3 +932,53 @@ test.describe('slice 1b: one pop-up for one alert on a computer', () => {
     expect(enquiryOf(server, 'join-ravi').status).toBe('open');
   });
 });
+
+// R-1256 (F270): the alert rang, and the lists of the open page still said the old thing for up to 2 minutes.
+test('R-1256 computer, owner: an alert comes in, and the open page shows the new request at once', async ({ page }) => {
+  await page.context().grantPermissions(['notifications']);
+  await payServer(page);
+  const { server, box, t } = await gym(page);
+  asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+  await ready(page, server, { size: 'computer', n: 1 });
+  const permission = await page.evaluate(() => Notification.permission);
+  expect(permission, 'without it there is no push, and this test proves nothing').toBe('granted');
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)), { timeout: 20_000 }).toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  const origin = new URL(page.url()).origin;
+  let registrationId = null;
+  cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+    const mine = registrations.find((r) => !r.isDeleted && r.scopeURL.startsWith(origin));
+    if (mine) registrationId = mine.registrationId;
+  });
+  await cdp.send('ServiceWorker.enable');
+  await expect.poll(() => registrationId, { timeout: 15_000 }).not.toBeNull();
+
+  // The desk types in a form. All looks of the page are done, and the next ones are far away. Then Ravi asks.
+  await goTo(page, '/members');
+  await page.getByRole('button', { name: '+ Add member' }).first().click();
+  const add = sheet(page, 'Add member');
+  await see(add.getByTestId('r978-step-body-number'));
+  await add.getByLabel('Mobile number').fill('98290 41188');
+  await wait(page, 61_000);
+  const pulls = () => server.calls.filter((fn) => fn === 'crm_pull').length;
+  await page.waitForTimeout(3_500);
+  asksToJoin(server, box, { n: 2, id: 'join-ravi', name: 'Ravi Kumar', phone: '+919000077006', at: t - MIN });
+
+  // The push comes in. No clock is moved: the page looks because of it.
+  const rang = Date.now();
+  const pulled = pulls();
+  await cdp.send('ServiceWorker.deliverPushMessage', {
+    origin,
+    registrationId,
+    data: JSON.stringify({ title: 'New request to join', body: 'Ravi asked to join your gym online.', route: '/', tag: `mettleup-alert-${uuid(2)}` }),
+  });
+  await expect.poll(pulls, { timeout: 5_000, message: 'the records are read because of the ring' }).toBeGreaterThan(pulled);
+  expect(Date.now() - rang, 'before the next look of the records (15 seconds)').toBeLessThan(10_000);
+  await expect(add.getByLabel('Mobile number'), 'the half-typed form stays').toHaveValue(/98290\s?41188/);
+  page.once('dialog', (d) => d.accept());
+  await closeForm(add);
+  await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 2 waiting/ }))).toHaveCount(1, { timeout: 8_000 });
+  await goTo(page, '/');
+  await see(row(page, 'join-ravi'));
+  await shot(page, 'computer-owner-r1256-new-at-once');
+});

@@ -198,7 +198,9 @@ internal class SetSender(
     val e = held.entry
     val at = if (held.at in 1L..t) held.at else t
     // R-1164: the set stays known until it is saved, so that "Not saved" gives his numbers back.
-    val sentSet = held.copy(entry = if (LogMath.setKeyOf(snap.row) == held.key) snap.entry ?: e else e)
+    // R-1274: with the unit that its weight has: after a change between kilos and pounds the entry of Done stays.
+    val newest = snap.entry?.takeIf { LogMath.setKeyOf(snap.row) == held.key && (e == null || it.unit == e.unit) }
+    val sentSet = held.copy(entry = newest ?: e)
     setUi(LogFlow.sent(ui(), held.key, t).copy(sentSet = sentSet))
     LogBus.waiting = true
     if (e != null && LogFlow.startsOwnRest(held, snap)) startRest(e.rest, at)

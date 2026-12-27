@@ -9,10 +9,13 @@
 import { useState } from 'react';
 
 import { browserStore, clearDone, nextNotDone, queueList, readDone, saveDone } from '../logic/sendQueue';
+import type { MessageKind } from '../logic/whatsapp';
 import { whatsAppHref } from '../shop/invite';
+import { useMessageMarks } from '../shop/messageMarks';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { Button, Sheet, color, font, radius, space } from './kit';
+import { MessagedMark } from './MessagedMark';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 
@@ -21,6 +24,7 @@ export function SendQueueSheet({
   textFor,
   signature,
   onePerNumber,
+  kind,
   onClose,
 }: {
   /** The people to go through (any order: the list is A to Z). */
@@ -31,9 +35,12 @@ export function SendQueueSheet({
   signature: string;
   /** The same words for all: a shared number gets them once. False for personal messages. */
   onePerNumber: boolean;
+  /** R-1199: which ready message this is, for the line "opened WhatsApp". Without it the line names no message. */
+  kind?: MessageKind;
   onClose: () => void;
 }) {
   const { snapshot } = useCrm();
+  const { noteOpened } = useMessageMarks();
   const gymId = snapshot.gym.gymId;
   // The list as it was when the sheet opened: sending changes nothing in it, and a live list would
   // move people under the owner's thumb.
@@ -104,6 +111,7 @@ export function SendQueueSheet({
             {`${at + 1} of ${people.length}: ${v.member.fullName}`}
             {done.has(v.member.id) ? ' · done' : ''}
           </p>
+          <MessagedMark memberId={v.member.id} />
           <p style={{ ...body, marginTop: 4 }}>
             {[`${doneCount} done so far`, ...leftOut].join(' · ')}
           </p>
@@ -134,6 +142,7 @@ export function SendQueueSheet({
                 // open by itself after the click could read the next member's link instead.
                 e.preventDefault();
                 window.open(href, '_blank', 'noopener');
+                noteOpened(v.member.id, kind ?? 'other');
                 markDone(v.member.id);
               }}
               style={{

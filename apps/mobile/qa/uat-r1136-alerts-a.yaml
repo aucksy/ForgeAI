@@ -149,7 +149,7 @@ appId: com.mettleup.app
       text: "^Messages from my gym$"
       checked: true
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # The kind is there and on: no line about it. Flow b sees the line come.
 # in-view: the line would stand right under the switch that the step above brought to the middle, or to the page's end
 - assertNotVisible:

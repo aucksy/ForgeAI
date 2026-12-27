@@ -41,6 +41,7 @@ import {
   renewalsDue,
   stoppedComingOn,
   tileFigures,
+  trendShape,
   windowFor,
   windowWords,
   type BusyHours,
@@ -50,6 +51,7 @@ import {
   type TrendPoint,
 } from '../logic/ownerNumbers';
 import { owedSince } from '../logic/membership';
+import { t } from '../lang/lang';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
 import { asksForMoney, type MessageKind } from '../logic/whatsapp';
@@ -195,6 +197,7 @@ function RangePicker({
  * A trend line. Drawn in a 100-wide box stretched to the tile, with a stroke that does not stretch,
  * so it is the same 2px line on a phone and on a wide screen. A flat run sits in the middle, not on
  * the floor, so "nothing changed" never reads as "nothing at all".
+ * All zero is nothing at all: a line on the floor, with no fill.
  */
 export function Sparkline({
   points,
@@ -215,13 +218,8 @@ export function Sparkline({
 }) {
   const values = points.map((p) => p.value);
   if (values.length === 0) return <div style={{ height }} aria-hidden />;
-  const max = Math.max(...values);
-  const min = fromZero ? Math.min(...values, 0) : Math.min(...values);
-  const flat = max === min;
-  const pad = 3;
-  const y = (v: number) => (flat ? height / 2 : pad + (1 - (v - min) / (max - min)) * (height - pad * 2));
-  const x = (i: number) => (values.length === 1 ? 50 : (i / (values.length - 1)) * 100);
-  const coords = values.length === 1 ? [`0,${y(values[0])}`, `100,${y(values[0])}`] : values.map((v, i) => `${x(i)},${y(v)}`);
+  const { y, fill } = trendShape(values, height, fromZero);
+  const coords = y.length === 1 ? [`0,${y[0]}`, `100,${y[0]}`] : y.map((at, i) => `${(i / (y.length - 1)) * 100},${at}`);
   const area = `M0,${height} L${coords.join(' L')} L100,${height} Z`;
   return (
     <svg
@@ -231,7 +229,7 @@ export function Sparkline({
       preserveAspectRatio="none"
       style={{ display: 'block', width: '100%', height, overflow: 'visible' }}
     >
-      <path d={area} fill={stroke} fillOpacity={0.12} stroke="none" />
+      {fill && <path d={area} fill={stroke} fillOpacity={0.12} stroke="none" />}
       <polyline
         points={coords.join(' ')}
         fill="none"
@@ -401,7 +399,7 @@ export function NumbersSection() {
             sub={f.stopped.registerUsed ? countChangeWords(f.stopped.count, f.stopped.before, beforeWords) : 'Check members in to see this'}
             tone={f.stopped.registerUsed && f.stopped.count > 0 ? 'warn' : 'plain'}
             onOpen={open}
-            picture={<Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} />}
+            picture={f.stopped.registerUsed ? <Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} /> : null}
           />
         );
       case 'new':
@@ -742,10 +740,10 @@ function ListEmpty({ id, registerUsed }: { id: NumberId; registerUsed: boolean }
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
     case 'owed':
-      return <EmptyState title="Nobody owes money" body="Every plan is fully paid." />;
+      return <EmptyState title={t('Nobody owes money')} body={t('Members who still have to pay will show here.')} />;
     case 'stopped':
       return registerUsed ? (
-        <EmptyState title="Everybody is coming" body="Every member with a running plan is coming as usual." />
+        <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (
         <EmptyState title="Start checking members in" body="After a few days of check-ins, this fills in by itself." />
       );
@@ -769,7 +767,7 @@ function BigTrend({ id, figures }: { id: NumberId; figures: ReturnType<typeof ti
   const last = points[points.length - 1];
   const step = diffDays(last.from, last.to) + 1;
   const stepWords = step === 1 ? 'each point is a day' : step === 7 ? 'each point is a week' : 'each point is a month';
-  const stroke = id === 'new' ? color.goodText : color.warning;
+  const stroke = points.every((p) => p.value === 0) ? lineColor('plain') : id === 'new' ? color.goodText : color.warning;
   return (
     <div style={{ display: 'grid', gap: space.sm }}>
       <Row gap={space.lg}>

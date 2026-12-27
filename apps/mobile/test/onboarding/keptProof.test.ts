@@ -19,15 +19,26 @@ const srv = vi.hoisted(() => ({
   under18: false,
   found: [] as { memberId: string; gymName: string; endsOn: string | null }[],
   search: [] as unknown[],
+  /** The gym search gives no answer, or a refusal. */
+  searchFail: null as string | null,
   /** What "My membership" answers, and what happens on the phone while it is asked. */
   membership: { ok: false, error: { kind: 'offline' } } as unknown,
   notOnList: null as unknown,
+  /** What happens on the phone while the list is asked. */
+  duringList: (): void | Promise<void> => undefined,
+  /** So many answers of the WhatsApp check get lost first. */
+  lostChecks: 0,
   duringMembership: (): void => undefined,
   /** What happens on the phone while the claim is asked. */
   duringClaim: (): void | Promise<void> => undefined,
   /** R-1140: the calls in their order, and the "verified" cards. */
   order: [] as string[],
   cards: [] as string[],
+  /** What went to the gym about her request, with the member key and the proof; and the pages that were opened. */
+  desk: [] as string[],
+  /** What the desk says when the app reads its answer (R-1148). */
+  deskSays: 'waiting' as 'waiting' | 'in',
+  opened: [] as string[],
   letGo: [] as (string | null)[],
   /** The gym deleted her account too: the phone still stores it, and the number check never gets an answer for it. */
   dead: false,
@@ -54,19 +65,37 @@ vi.mock('@/shop/gymApi', () => ({
     srv.duringMembership();
     return srv.membership;
   },
-  apiNotOnList: async () => srv.notOnList,
+  apiNotOnList: async (key: string, proof: string) => {
+    srv.desk.push(`list ${key} ${proof}`);
+    const answer = srv.notOnList;
+    await srv.duringList();
+    return answer;
+  },
+  apiAskDesk: async (key: string) => {
+    srv.desk.push(`ask ${key}`);
+    return { ok: true, linked: false, joinWaiting: false };
+  },
+  apiDeskRead: async (key: string) => {
+    srv.desk.push(`read ${key}`);
+    return srv.deskSays;
+  },
+  apiJoinTicket: async (key: string, proof: string) => {
+    srv.desk.push(`become ${key} ${proof}`);
+    return { ok: true, joinCode: 'IRONPA', ticket: 'ticket-1' };
+  },
+  apiLeaveQuietly: async () => true,
   apiPreview: async () => ({ ok: true, data: { gymName: 'Iron Paradise', joinCode: 'IRONPA', brand: null } }),
 }));
 vi.mock('@/shop/findGymApi', async (orig) => {
   const real = await orig<typeof import('@/shop/findGymApi')>();
   return {
     ...real,
-    findGyms: async () => ({ ok: true, gyms: srv.search, nameCheck: false }),
+    findGyms: async () => (srv.searchFail ? { ok: false, problem: srv.searchFail } : { ok: true, gyms: srv.search, nameCheck: false }),
     startCheck: async (mobile: string) => {
       srv.checks.push(mobile);
       return { ok: true, start: { id: `chk-${srv.checks.length}`, code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + 10 * 60_000 } };
     },
-    checkStatus: async (id: string) => ({ state: 'verified', proof: `wa-${id}` }),
+    checkStatus: async (id: string) => (srv.lostChecks-- > 0 ? null : { state: 'verified', proof: `wa-${id}` }),
     qaFindAnswer: () => null,
   };
 });
@@ -86,6 +115,7 @@ vi.mock('@/shop/gymActions', async () => {
   return { joinGym: join, joinFromInvite: join, gymLetGo };
 });
 vi.mock('@/shop/leaveFlow', () => ({ settleSwitchOrders: async () => true }));
+vi.mock('@/shop/gymMessagesAsk', () => ({ askGymMessages: async () => false }));
 vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));
 vi.mock('@/shop/joinSharing', async (orig) => ({ ...(await orig<Record<string, unknown>>()), applyJoinSharing: () => undefined }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
@@ -138,7 +168,7 @@ vi.mock('react-native', async () => {
         return { remove: () => undefined };
       },
     },
-    Linking: { openURL: async () => undefined, canOpenURL: async () => true },
+    Linking: { openURL: async (url: string) => void srv.opened.push(url), canOpenURL: async () => true },
     Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
   };
   const stub: unknown = new Proxy({}, {
@@ -157,6 +187,8 @@ vi.mock('react-native', async () => {
 import { mem, resetFakes } from './eraseFakes';
 import {
   applyQaFindLink,
+  askDesk,
+  becomeMember,
   clearJoined,
   dropBackFind,
   dropHeldJoin,
@@ -165,22 +197,33 @@ import {
   holdSwitch,
   joinAsksWhatsApp,
   joinBackFound,
+  joinedHeldWaits,
   joinedPageClosed,
   joinFormClosed,
   keptProof,
   keepTryingShown,
   keptProofEnds,
+  letGoIfGone,
   openVerify,
+  readComeBack,
   resumeHeld,
   setVerifyNumber,
   startBackFind,
   startJoinVerify,
   startVerify,
+  tryAnotherNumber,
   useGymFirst,
   type VerifyHost,
 } from '@/onboarding/gymFirstApi';
 import { keptNumberFill, keptNumberTyped } from '@/onboarding/joinQuiet';
-import { becomeButton } from '@/shop/comeBack';
+import { inviteProgress, listCardLeft } from '@/onboarding/joinVerified';
+import { drainOutbox, readOutbox, registerOutboxSender } from '@/lib/outbox';
+import { CHECK_IN_NOW } from '@/shop/checkInNow';
+import { becomeButton, COME_BACK_WORDS, notOnListShow } from '@/shop/comeBack';
+import { FRONT_DESK_WORDS, notOnListButtons } from '@/shop/frontDesk';
+import { inviteStanding } from '@/shop/gym';
+import { openInvite } from '@/shop/inviteLanding';
+import { verifyShows } from '@/shop/verifyMembership';
 import { setQaJoinProofBuild, setQaPlanBuild } from '@/plan/memberPlanStore';
 import { QA_PROOF, type FoundGym } from '@/shop/findGym';
 import { claimIfJoined, forgetFound, foundForJoin, keepLooseProof, looseProof, noteQaProof, proofWaiting, rememberFound, setQaFind } from '@/shop/findGymApi';
@@ -209,7 +252,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, order: [], cards: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], searchFail: null, membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, duringList: () => undefined, lostChecks: 0, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, order: [], cards: [], desk: [], deskSays: 'waiting', opened: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -854,6 +897,31 @@ describe('B2: a switch and /verify-gym use the kept proof too', () => {
     expect(srv.claims).toEqual(['p1']);
     expect(useGymFirst.getState().step).toBe('found');
   });
+  it('a switch, not on the new gym\'s list, added later: one join, and she ends in the new gym', async () => {
+    oldGym();
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', ME);
+    holdSwitch(JOIN);
+    await startVerify();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', notOnList: { ok: true, onList: false } });
+    expect(useGymShop.getState().link?.joinCode).toBe('IRONPA');
+
+    // She asks the desk of the NEW gym; until it answers, the card waits.
+    await askDesk();
+    expect(srv.desk).toEqual(['list k-IRONPA p1', 'ask k-IRONPA']);
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'asked', requestSent: true });
+    await readComeBack();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'deskWait', notYet: true });
+
+    // The desk added her: "Refresh" ends the switch.
+    srv.deskSays = 'in';
+    await readComeBack();
+    expect(srv.desk.filter((x) => x === 'read k-IRONPA')).toHaveLength(2);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'found', joined: { code: 'IRONPA', gymName: 'Iron Paradise' } });
+    expect(useGymShop.getState().link).toMatchObject({ gymId: 'gym-IRONPA', memberKey: 'k-IRONPA' });
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
+    expect(srv.checks).toEqual([]);
+  });
   it('a switch with another number: WhatsApp, and she stays in the old gym until then', async () => {
     oldGym();
     keepLooseProof('p1', ME);
@@ -1027,6 +1095,32 @@ describe('B2 (S09): welcome back with no gym code', () => {
     expect(await joinBackFound({ first: 'Asha Rani', last: 'D Souza' }, JOIN.choice)).toBeNull();
     expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rani D Souza' }]);
     useGymFirst.setState({ qa: false });
+  });
+  it.each([['the number check', 'no-answer', null], ['the gym search', 'free', 'OFFLINE'], ['a slow gym search', 'free', 'SLOW']] as const)('M1: %s gives no answer: the next tap searches with the same proof, with no second WhatsApp', async (_name, taken, fail) => {
+    srv.taken = taken;
+    srv.searchFail = fail;
+    await verifyBack();
+    await vi.waitFor(() => expect([useGymFirst.getState().step, !!useGymFirst.getState().error]).toEqual(['form', true]));
+    expect(looseProof()).toMatchObject({ proof: 'wa-chk-1', mobile: ME });
+    expect(joinAsksWhatsApp(null, ME)).toBe(false);
+    srv.taken = 'free';
+    srv.searchFail = null;
+    srv.search = [GYM];
+    await startBackFind(BACK);
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
+    expect(srv.claims).toEqual(['wa-chk-1']);
+    expect(looseProof()).toBeNull();
+  });
+  it('M1, negative: a refused proof, or another number, needs a new WhatsApp', async () => {
+    srv.searchFail = 'BAD_PROOF';
+    await verifyBack();
+    await vi.waitFor(() => expect(!!useGymFirst.getState().error).toBe(true));
+    expect(looseProof()).toBeNull();
+    keepLooseProof('p-old', ME);
+    setVerifyNumber('9876500000');
+    await startBackFind(BACK);
+    expect(srv.checks).toEqual([ME, '9876500000']);
   });
   it('the number signs in another account: nothing is kept', async () => {
     srv.taken = 'taken';
@@ -1608,5 +1702,411 @@ describe('R-1140: the gym did not answer the link', () => {
     expect(keepTryingShown()).toBe(false);
     const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(page).toMatch(/redrawn \}\)\) clearJoined\(\);\n(\s*\/\/[^\n]*\n)*\s*if \(mine && !redrawn && keepTryingShown\(\)\) clearJoined\(\);/);
+  });
+
+  /** What is kept is written a moment after the answer. */
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 10));
+  const waiting = async (): Promise<string[]> => (await readOutbox()).map((x) => x.kind);
+
+  it('a good connection (join, welcome, switch, /verify-gym): linked with one try, and no repeat is kept', async () => {
+    const ways: Record<string, () => Promise<void>> = {
+      join: () => join(NUMBER),
+      welcome: () => join(NUMBER, {}, 'welcome'),
+      switch: async () => {
+        oldGym();
+        holdSwitch(JOIN);
+        await startVerify();
+      },
+      verify: async () => {
+        oldGym();
+        openVerify('Old Gym', 'Asha', 'AAAAAA');
+        setVerifyNumber(NUMBER);
+        await startVerify();
+      },
+    };
+    for (const [way, run] of Object.entries(ways)) {
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      srv.claims.length = 0;
+      srv.claim = { ok: true };
+      keepLooseProof(`p-${way}`, NUMBER);
+      await run();
+      await settle();
+      expect(srv.claims).toEqual([`p-${way}`]);
+      // The app opens: the welcome lands on the Workout tab, each page of the app is "found".
+      expect(useGymFirst.getState()).toMatchObject(way === 'welcome' ? { landVerified: 'Iron Paradise', joined: null } : { step: 'found' });
+      expect(await waiting()).toEqual([]);
+    }
+    expect(srv.checks).toEqual([]);
+    // Must differ: with no answer one repeat is kept.
+    forgetGymFirst();
+    useGymShop.setState({ link: null });
+    await lost();
+    await settle();
+    expect(await waiting()).toEqual(['gym-link']);
+  });
+
+  it('a tap needs no second message: while the gym is asked again the page shows that it works, and one more tap does nothing', async () => {
+    await lost();
+    const seen: string[] = [];
+    const look = (): void => {
+      const s = useGymFirst.getState();
+      // InviteScreen draws the verify step in place of the form with these two rules.
+      const progress = inviteProgress({ heldHere: s.held?.code === 'IRONPA', step: s.step, switching: false, joined: s.held?.joined === true });
+      seen.push(`${progress} ${verifyShows(s.step, s.start != null)}`);
+    };
+    srv.duringMembership = look;
+    srv.duringClaim = async () => {
+      look();
+      await join(NUMBER);
+      await startVerify();
+    };
+    srv.claim = { ok: true };
+    expect(verifyShows(useGymFirst.getState().step, false)).toBe('form');
+    await join(NUMBER);
+    expect(seen).toEqual(['true checking', 'true checking']);
+    expect(srv.order).toEqual(['read', 'claim']);
+    expect(srv.checks).toEqual([]);
+    expect(srv.opened).toEqual([]);
+    expect(useGymFirst.getState().step).toBe('found');
+  });
+
+  it('she closes the page on an iPhone, and a repeat links her: the card one time, and her next scan shows "Check in now"', async () => {
+    const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const cut = (from: string, to: string): string => {
+      const at = page.indexOf(from);
+      const end = page.indexOf(to, at);
+      expect(at).toBeGreaterThan(0);
+      expect(end).toBeGreaterThan(at);
+      return page.slice(at, end + to.length);
+    };
+    // What the page does when it closes, its own code: both effects, in their order.
+    const parts: Record<string, unknown> = {
+      useGymFirst,
+      useGymTheme: { getState: () => ({ epoch: 1 }) },
+      code: 'IRONPA',
+      dropHeldJoin,
+      joinedPageClosed,
+      letGoIfGone,
+      listCardLeft,
+      clearJoined,
+      keepTryingShown,
+    };
+    const run = (code: string): unknown => (new Function(...Object.keys(parts), code) as (...a: unknown[]) => unknown)(...Object.values(parts));
+    await lost();
+    const second = run(cut('const look = useGymTheme.getState().epoch;', 'keepTryingShown()) clearJoined();\n    };')) as () => void;
+    run(cut("const s = useGymFirst.getState();\n      if (s.host === 'app' && s.held && !s.held.joined", 'joinedPageClosed();\n'));
+    second();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: null, held: null, joined: null });
+    srv.claim = { ok: true };
+    expect(await sendGymLink(owed())).toBe('sent');
+    await vi.waitFor(() => expect(srv.cards).toEqual(['Iron Paradise']));
+    expect(await sendGymLink(owed())).toBe('drop');
+    expect(srv.cards).toHaveLength(1);
+
+    // The next scan: the page of the gym she is in, with no join on it and nothing to wait for.
+    const { held } = useGymFirst.getState();
+    const standing = inviteStanding(useGymShop.getState().link, 'IRONPA');
+    expect(standing).toBe('same');
+    const progress = inviteProgress({ heldHere: held !== null, step: useGymFirst.getState().step, switching: false, joined: false });
+    expect(progress).toBe(false);
+    const spinner: boolean[] = [];
+    const end = await openInvite(
+      { standing, progress, checkIn: false },
+      { saved: async () => ({ savedJoined: await joinedHeldWaits('IRONPA'), deskAsk: false }), shown: () => false, read: async () => 'in', waiting: (on) => void spinner.push(on), limitMs: 50 },
+    );
+    expect(end).toBe('stay');
+    expect(spinner).toEqual([]);
+    expect(CHECK_IN_NOW).toBe('Check in now');
+    expect(page).toMatch(/standing === 'same' \? \([\s\S]{0,500}\{code && !fromFind \? \(\s*<PrimaryButton\s*label=\{CHECK_IN_NOW\}/);
+  });
+
+  it('not on the list: "Ask the desk" and "Become a member" both work with the proof of her first message, and WhatsApp does not open again', async () => {
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', NUMBER);
+    await join(NUMBER);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', proof: 'p1' });
+    expect(srv.desk).toEqual(['list k-IRONPA p1']);
+    await askDesk();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'asked', requestSent: true, askError: null });
+    await becomeMember();
+    // The gym got the proof with "not on the list"; the request to the desk names the same member of that answer.
+    expect(srv.desk).toEqual(['list k-IRONPA p1', 'ask k-IRONPA', 'become k-IRONPA p1']);
+    expect(srv.opened).toEqual(['https://app.mettleup.fit/m/IRONPA#t=ticket-1']);
+    expect(useGymFirst.getState().becomeError).toBeNull();
+    expect(srv.checks).toEqual([]);
+    await settle();
+    expect(await waiting()).toEqual([]);
+  });
+
+  it('she leaves the gym, erases the app\'s data, or signs out: the proof, the number and the owed link are gone', async () => {
+    const ways: Record<string, () => Promise<unknown>> = {
+      leave: async () => (await vi.importActual<typeof import('@/shop/gymActions')>('@/shop/gymActions')).leaveGym(),
+      erase: async () => (await import('@/onboarding/eraseDevice')).eraseDeviceData(),
+      signOut: () => useAccount.getState().signOut(),
+    };
+    registerOutboxSender('gym-link', sendGymLink);
+    for (const [way, run] of Object.entries(ways)) {
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      signedInAs('u1');
+      await lost();
+      await settle();
+      expect(await waiting()).toEqual(['gym-link']);
+      const link = useGymShop.getState().link;
+      expect(useGymFirst.getState().triedNumber === NUMBER || useGymFirst.getState().number === NUMBER).toBe(true);
+      // The app really holds the proof before she goes, so "nothing is left" below is not empty talk.
+      expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
+      await run();
+      await vi.waitFor(() => expect(useGymFirst.getState()).toMatchObject({ number: '', triedNumber: '', error: null }));
+      if (way !== 'signOut') expect(useGymShop.getState().link).toBeNull();
+      // Nobody gets the number now: no account, and not the next person on this phone.
+      expect(looseProof()).toBeNull();
+      expect(keptProof('IRONPA')).toBeNull();
+      signedInAs('u2');
+      expect(looseProof()).toBeNull();
+      expect(keptProof('IRONPA')).toBeNull();
+      // The same person and the same gym again: still nothing is left to send. After a sign-out her own number may be
+      // there for her own next tap (15 minutes, memory only); after Leave gym and an erase it is gone for her too.
+      signedInAs('u1');
+      useGymShop.setState({ link });
+      expect(looseProof()).toBeNull();
+      if (way === 'signOut') expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
+      else expect(keptProof('IRONPA')).toBeNull();
+      Object.assign(srv, { claim: { ok: true }, claims: [], cards: [] });
+      later(MIN);
+      expect(await drainOutbox({ force: true })).toMatchObject({ sent: 0, left: 0 });
+      expect(await sendGymLink(owed())).toBe('drop');
+      expect(srv.claims).toEqual([]);
+      expect(srv.cards).toEqual([]);
+      later(15 * MIN);
+      expect(keptProof('IRONPA')).toBeNull();
+    }
+  });
+
+  it('she signs out and the app starts again: her number was only in memory, so it is gone for her too', async () => {
+    signedInAs('u1');
+    await lost();
+    await settle();
+    expect(keptProof('IRONPA')).toMatchObject({ mobile: NUMBER });
+    await useAccount.getState().signOut();
+    vi.resetModules();
+    const again = await import('@/onboarding/gymFirstApi');
+    (await import('@/store/accountStore')).useAccount.setState({ account: { userId: 'u1' } as never });
+    expect(again.keptProof('IRONPA')).toBeNull();
+    expect((await import('@/shop/findGymApi')).looseProof()).toBeNull();
+  });
+});
+
+/** openspec/changes/join-lost-answer-says-so (R-1341): her number is not on the list, and the gym's list answer gets lost. */
+describe('R-1341: the list answer gets lost after her WhatsApp', () => {
+  const LIST = 'list k-IRONPA p1';
+  const GOOD = { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null };
+  const lose = (problem: string): void => void (srv.notOnList = { ok: false, problem });
+  const now = (): ReturnType<typeof useGymFirst.getState> => useGymFirst.getState();
+  /** She verified, the claim says "not on the list", and the list answers `problem`. */
+  const card = async (problem: string): Promise<void> => {
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    lose(problem);
+    keepLooseProof('p1', ME);
+    await join(ME);
+    expect(srv.desk).toEqual([LIST]);
+  };
+
+  it.each([
+    ['the server is slow', 'NO_ANSWER', 'noAnswer'],
+    ['any other fault', 'OTHER', 'noAnswer'],
+    ['the phone is offline', 'OFFLINE', 'offline'],
+  ])('%s: the card says why', async (_name, problem, note) => {
+    await card(problem);
+    expect(now()).toMatchObject({ step: 'notOnList', notOnList: null, comeBack: note, proof: 'p1', reading: false });
+  });
+  it('the answer comes after "Try again": the buttons, one more list call, no desk request, no second WhatsApp', async () => {
+    await card('NO_ANSWER');
+    srv.notOnList = GOOD;
+    await readComeBack();
+    expect(srv.desk).toEqual([LIST, LIST]);
+    expect(srv.checks).toEqual([]);
+    expect(now()).toMatchObject({ notOnList: GOOD, comeBack: null, proof: 'p1', reading: false });
+    // From here "Ask the desk to add me" works as before.
+    await askDesk();
+    expect(srv.desk).toEqual([LIST, LIST, 'ask k-IRONPA']);
+  });
+  it('two fast taps: one call, and "Trying again…" while it runs', async () => {
+    await card('NO_ANSWER');
+    srv.duringList = () => void expect(now().reading).toBe(true);
+    const first = readComeBack();
+    await readComeBack();
+    await first;
+    expect(srv.desk).toEqual([LIST, LIST]);
+    expect(now().reading).toBe(false);
+  });
+  it('no answer again: the card stays, with the reason of now, and the next tap asks again', async () => {
+    await card('NO_ANSWER');
+    lose('OFFLINE');
+    await readComeBack();
+    expect(now()).toMatchObject({ step: 'notOnList', comeBack: 'offline' });
+    lose('NO_ANSWER');
+    await readComeBack();
+    expect(now()).toMatchObject({ step: 'notOnList', comeBack: 'noAnswer' });
+    expect(srv.desk).toEqual([LIST, LIST, LIST]);
+  });
+  it('the desk added her meanwhile: she is in the gym', async () => {
+    await card('NO_ANSWER');
+    lose('CLAIMABLE');
+    srv.claim = { ok: true };
+    await readComeBack();
+    expect(now().step).toBe('found');
+    expect(srv.claims).toEqual(['p1', 'p1']);
+  });
+  it('the list says yes and the claim says no: as no answer, and one claim only', async () => {
+    await card('NO_ANSWER');
+    lose('CLAIMABLE');
+    await readComeBack();
+    expect(now()).toMatchObject({ step: 'notOnList', notOnList: null, comeBack: 'noAnswer' });
+    expect(srv.claims).toEqual(['p1', 'p1']);
+  });
+  it('the gym removed this join: the "no longer joined" card, at once and after "Try again"', async () => {
+    await card('GONE');
+    expect(now()).toMatchObject({ step: 'notOnList', comeBack: 'gone', goneKey: 'k-IRONPA', proof: null });
+    forgetGymFirst();
+    useGymShop.setState({ link: null });
+    srv.desk = [];
+    await card('NO_ANSWER');
+    lose('GONE');
+    await readComeBack();
+    expect(now()).toMatchObject({ comeBack: 'gone', goneKey: 'k-IRONPA', reading: false });
+  });
+  it.each(['at once', 'after "Try again"'])('the server does not take the number any more, %s: verify again', async (when) => {
+    await card(when === 'at once' ? 'BAD_PROOF' : 'NO_ANSWER');
+    if (when !== 'at once') {
+      lose('BAD_PROOF');
+      await readComeBack();
+    }
+    expect(now()).toMatchObject({ step: 'notOnList', comeBack: 'verifyAgain', askError: FRONT_DESK_WORDS.askNoProof, proof: null, proofAt: null });
+  });
+  it('more than 15 minutes after the verification: verify again, and no call', async () => {
+    await card('NO_ANSWER');
+    later(15 * MIN + 1);
+    await readComeBack();
+    expect(srv.desk).toEqual([LIST]);
+    expect(now()).toMatchObject({ comeBack: 'verifyAgain', askError: FRONT_DESK_WORDS.askNoProof, proof: null });
+  });
+  it('"Change" while the first or the second answer is on its way: the late answer changes nothing', async () => {
+    srv.duringList = tryAnotherNumber;
+    await card('NO_ANSWER');
+    expect(now()).toMatchObject({ step: 'form', comeBack: null, notOnList: null });
+    forgetGymFirst();
+    useGymShop.setState({ link: null });
+    srv.desk = [];
+    srv.duringList = () => undefined;
+    await card('NO_ANSWER');
+    srv.notOnList = GOOD;
+    srv.duringList = tryAnotherNumber;
+    await readComeBack();
+    expect(now()).toMatchObject({ step: 'form', comeBack: null, notOnList: null, proof: null, reading: false });
+  });
+  it('she leaves the gym while the answer is on its way: nothing changes', async () => {
+    await card('NO_ANSWER');
+    srv.notOnList = GOOD;
+    srv.duringList = () => {
+      useGymShop.setState({ link: null });
+      forgetGymFirst();
+    };
+    await readComeBack();
+    // The list was asked, and its good answer opens no card for a gym that she left.
+    expect(srv.desk.filter((c) => c.startsWith('list')).length).toBeGreaterThan(1);
+    expect(now()).toMatchObject({ step: useGymFirst.getInitialState().step, notOnList: null, comeBack: null, proof: null });
+  });
+  it('under 18: the reason and "Try again", then no proof and never "Become a member"', async () => {
+    srv.under18 = true;
+    await card('NO_ANSWER');
+    expect(now()).toMatchObject({ comeBack: 'noAnswer', proof: null, proofAt: null });
+    srv.notOnList = GOOD;
+    await readComeBack();
+    expect(srv.desk).toEqual([LIST, LIST]);
+    expect(now()).toMatchObject({ notOnList: GOOD, comeBack: null, proof: null, proofAt: null });
+  });
+  it.each([
+    ['"Change"', tryAnotherNumber],
+    ['an erase, Leave gym or a sign-out', forgetGymFirst],
+  ])('the kept number goes away with %s', async (_name, leave) => {
+    await card('NO_ANSWER');
+    const { link } = useGymShop.getState();
+    leave();
+    // The same card again, by hand: "Try again" must not find the old proof.
+    useGymShop.setState({ link });
+    useGymFirst.setState({ step: 'notOnList', comeBack: 'noAnswer', notOnList: null, left: null });
+    await readComeBack();
+    expect(srv.desk.filter((c) => c.startsWith('list'))).toEqual([LIST]);
+  });
+  it('still works: her own desk request that failed goes again, and the list is not asked', async () => {
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', ME);
+    await join(ME);
+    useGymFirst.setState({ comeBack: 'noAnswer' });
+    await readComeBack();
+    expect(srv.desk).toEqual([LIST, 'ask k-IRONPA']);
+  });
+  it.each([false, true])('the card shows the line and "Try again", and "Ask at the front desk." stays (under 18: %s)', async (under18) => {
+    srv.under18 = under18;
+    await card('NO_ANSWER');
+    const s = now();
+    const show = notOnListShow({ gymName: 'Iron Paradise', comeBack: s.comeBack, asked: false, notYet: false, buttons: notOnListButtons(s.notOnList, under18), askBlocked: s.askBlocked, askError: s.askError, deskKnown: null, proofAtMs: s.proofAt, nowMs: Date.now() });
+    expect(show).toMatchObject({ view: 'card', note: COME_BACK_WORDS.noAnswer, tryAgain: true, askAtDesk: true, ask: null, become: null, desk: null });
+  });
+});
+
+describe('R-1341: a lost good answer costs no second WhatsApp', () => {
+  const now = (): ReturnType<typeof useGymFirst.getState> => useGymFirst.getState();
+  it('verify your gym membership: the first good answer gets lost, the second one verifies her', async () => {
+    srv.lostChecks = 1;
+    await join(ME);
+    expect(srv.checks).toEqual([ME]);
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(now().step).toBe('waiting');
+    await vi.advanceTimersByTimeAsync(3_100);
+    await vi.waitFor(() => expect(now().step).toBe('found'));
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.claims).toEqual(['wa-chk-1']);
+  });
+  const real = (): Promise<typeof import('@/shop/findGymApi')> => vi.importActual<typeof import('@/shop/findGymApi')>('@/shop/findGymApi');
+  const proof = 'b'.repeat(32);
+  /** An answer as fetchWithTimeout reads it: the whole text first. */
+  const answer = (status: number, body: unknown): { status: number; headers: Record<string, string>; text: () => Promise<string> } => ({ status, headers: {}, text: async () => (body === null ? '' : JSON.stringify(body)) });
+  const VERIFIED = answer(200, { ok: true, state: 'verified', proof });
+  const WAITING = answer(200, { ok: true, state: 'waiting' });
+  /** The answers of the check, one after the other, 90 seconds apart; an Error = the answer is lost. */
+  const ageAfter = async (answers: unknown[], gap = 90_000): Promise<number> => {
+    const api = await real();
+    api.forgetFound();
+    const id = `chk-${Math.random()}`;
+    try {
+      for (const [i, a] of answers.entries()) {
+        if (i > 0) later(gap);
+        vi.stubGlobal('fetch', async () => {
+          if (a instanceof Error) throw a;
+          return a;
+        });
+        await api.checkStatus(id);
+      }
+      return Date.now() - api.proofMadeAt(proof);
+    } finally {
+      vi.unstubAllGlobals();
+      api.forgetFound();
+    }
+  };
+  const LOST = new Error('Network request failed');
+  it('the time counts from the lost answer: 90 seconds after it, the number is 90 seconds old', async () => {
+    expect(await ageAfter([LOST, VERIFIED])).toBe(90_000);
+    expect(await ageAfter([answer(502, null), VERIFIED])).toBe(90_000);
+  });
+  it('more lost answers: from the first one, and never more than 150 seconds', async () => {
+    expect(await ageAfter([LOST, LOST, VERIFIED], 60_000)).toBe(120_000);
+    expect(await ageAfter([LOST, LOST, LOST, VERIFIED])).toBe(150_000);
+  });
+  it('never when no good answer was lost: none lost, or "waiting" came after it', async () => {
+    expect(await ageAfter([VERIFIED])).toBe(0);
+    expect(await ageAfter([LOST, WAITING, VERIFIED])).toBe(0);
   });
 });

@@ -173,14 +173,15 @@ test('/backup/status: public, only fresh or not and when; no good night on recor
   const later = new Date(NIGHT.getTime() + (FRESH_HOURS + 1) * 3600000);
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: later }));
   const after = await (await backupStatus(env({ BACKUP: kv }), new Date(later.getTime() + 3600000))).json();
-  assert.deepEqual(Object.keys(after).sort(), ['fresh', 'lastGoodAt', 'lastRunOk', 'setUp']);
+  assert.deepEqual(Object.keys(after).sort(), ['fresh', 'how', 'lastGoodAt', 'lastRunOk', 'setUp']);
   assert.equal(after.fresh, true);
   assert.equal(after.lastRunOk, true);
-  // After a failed night: the same four fields, no reason in public.
+  assert.equal(after.how, 'whole', 'this test server has no pieces: the old way (R-1266)');
+  // After a failed night: the same fields, no reason in public.
   const next = new Date(later.getTime() + 24 * 3600000);
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: async () => new Response('{"code":"57014","message":"canceling statement"}', { status: 500 }), now: next }));
   const failed = await (await backupStatus(env({ BACKUP: kv }), next)).json();
-  assert.deepEqual(Object.keys(failed).sort(), ['fresh', 'lastGoodAt', 'lastRunOk', 'setUp']);
+  assert.deepEqual(Object.keys(failed).sort(), ['fresh', 'how', 'lastGoodAt', 'lastRunOk', 'setUp']);
   assert.equal(failed.lastRunOk, false);
   assert.equal(failed.lastGoodAt, after.lastGoodAt, 'the last good copy stays');
   // Through the Worker, signed out, with the strict headers.
@@ -431,6 +432,17 @@ test('the web copy leaves out the sign-in codes, never reads them, and names the
   const status = JSON.parse(kv.data.get('status'));
   assert.equal(status.web.tables, 1);
   assert.equal(status.web.rows, 1);
+});
+
+test('R-1196 still works: the nightly backup: with 3,000 emails and 4 million letters, all that HQ keeps, the web copy is made, with all its tables', async () => {
+  const kv = fakeKv();
+  const mails = Array.from({ length: 3000 }, (_, i) => ({ id: i + 1, at: NIGHT.toISOString(), source: 'email', status: 'mail', ip_hash: `mail:${'a'.repeat(64)}`, device: 'a'.repeat(200), text: '\u{1f600}'.repeat(1334) })); // the biggest letters: 4 bytes each
+  const web = fakeD1({ feedback: mails, leads: [{ id: 1 }], pay_requests: [{ id: 'r1' }] });
+  const out = await quiet(() => runWhole(env({ BACKUP: kv, WEB: web }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  assert.equal(out.ok, true);
+  const text = new TextDecoder().decode(await new Response(kv.data.get('web/2026-11-04.json')).arrayBuffer());
+  assert.deepEqual(JSON.parse(text).counts, { feedback: 3000, leads: 1, pay_requests: 1 });
+  assert.ok(new TextEncoder().encode(text).length < 25 * 1024 * 1024, 'one KV value holds 25 MB');
 });
 
 test('a failed night names the failed copy and keeps last night web size', async () => {

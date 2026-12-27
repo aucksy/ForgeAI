@@ -47,8 +47,8 @@ import type {
   WorkoutPlan,
   WorkoutPlanDraft,
 } from '../types';
-import { addDays, diffDays, formatDay, isValidDateISO, minDate, todayISO, type DateISO } from '../logic/dates';
-import { endDateForPlan, movedEndDate, moveStartProblem, unpaidForMembership } from '../logic/membership';
+import { addDays, diffDays, formatDay, isValidDateISO, maxDate, minDate, todayISO, type DateISO } from '../logic/dates';
+import { endDateForPlan, freezesOf, isGiftReason, keptFreezes, movedEndDate, moveStartProblem, unpaidForMembership } from '../logic/membership';
 import {
   overDueProblem,
   priceProblem,
@@ -61,9 +61,10 @@ import { findDuplicatePhone } from '../logic/members';
 import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
 import { PAID_UPFRONT } from '../logic/selling';
-import { passCompanyOf } from '../logic/passMembers';
+import { passCompanyOfVisit, passFields, settlePassVisits } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
+import { alreadyRewarded, friendMarkIn, friendMarkOf, referralOf } from '../logic/referrals';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
@@ -378,7 +379,7 @@ export class LocalCrmData implements CrmData {
     return { ...member };
   }
 
-  async updateMember(id: string, patch: Partial<MemberDraft>): Promise<Member> {
+  async updateMember(id: string, patch: Partial<MemberDraft>, moveFrom: string | null = null): Promise<Member> {
     return this.update((db) => {
       const member = db.members.find((m) => m.id === id);
       if (!member) throw new NotFoundError('That member');
@@ -389,7 +390,13 @@ export class LocalCrmData implements CrmData {
       }
 
       const clean = 'batch' in patch ? { ...patch, batch: normalizeBatch(patch.batch) } : patch;
-      Object.assign(member, clean, { updatedAt: this.now() });
+      // The first pass day follows the member on the list at this moment.
+      const before = { ...member };
+      const passPart = 'passCompany' in patch ? passFields(Boolean(patch.passCompany), patch.passCompany ?? '', before, this.today(), moveFrom) : {};
+      Object.assign(member, clean, passPart, { updatedAt: this.now() });
+      // R-829: earlier pass visits keep the company they were made for, in the same save.
+      const again = new Map(settlePassVisits(before, member, db.visits, this.today(), moveFrom).map((v) => [v.id, v]));
+      if (again.size > 0) db.visits = db.visits.map((v) => again.get(v.id) ?? v);
       return { ...member };
     });
   }
@@ -732,6 +739,13 @@ export class LocalCrmData implements CrmData {
         };
         db.memberships.push(membership);
         result.memberships += 1;
+        // R-1207 line 4: an archived member with a new plan that still runs may come back (logic/importSave.ts decides).
+        if (member.archived && term.endsOn >= today) {
+          const came = (result.cameWithPlan ??= []);
+          const there = came.find((c) => c.id === member.id);
+          if (there) there.startsOn = maxDate(there.startsOn, term.startsOn);
+          else came.push({ id: member.id, fullName: member.fullName, startsOn: term.startsOn });
+        }
         if (term.paidP > 0) {
           db.payments.push({
             id: newId(),
@@ -907,7 +921,7 @@ export class LocalCrmData implements CrmData {
         source,
       };
       // F123: a pass member's visit names the pass company it counts for (logic/passMembers.ts).
-      const pass = passCompanyOf(member);
+      const pass = passCompanyOfVisit({ visitedOn: day }, member);
       if (pass) visit.passCompany = pass;
       db.visits.push(visit);
       return { ...visit };
@@ -947,6 +961,8 @@ export class LocalCrmData implements CrmData {
       if (onlyIfOpen && enquiry.status !== 'open') {
         throw new Error('ALREADY_DONE: Another desk already approved or declined this request.');
       }
+      // R-1207 (D18): the first answer about a friend's thank-you counts; a second desk never writes over it.
+      if (rest.referral?.rewardGiven && referralOf(enquiry)?.rewardGiven) rest.referral = enquiry.referral;
       Object.assign(enquiry, rest, { updatedAt: this.now() });
       return { ...enquiry };
     });
@@ -1014,7 +1030,7 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async extendMembership(id: string, days: number, reason: string): Promise<Membership> {
+  async extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership> {
     return this.update((db) => {
       const membership = db.memberships.find((m) => m.id === id);
       if (!membership) throw new NotFoundError('That membership');
@@ -1030,6 +1046,10 @@ export class LocalCrmData implements CrmData {
       // newest records): its mark is in the notes already, so the days are not added a second time.
       const mark = markInReason(reason);
       if (mark && (membership.notes ?? '').includes(mark)) return { ...membership };
+      // R-1207 (D18): a friend's thank-you that another desk gave, or answered, a second ago: no day is added again.
+      const friend = friendMarkIn(reason);
+      const e = friend ? db.enquiries.find((x) => friendMarkOf(x.id) === friend && referralOf(x)?.memberId === membership.memberId) : undefined;
+      if (e && (referralOf(e)?.rewardGiven || alreadyRewarded(db.memberships, db.enquiries, membership.memberId, e))) return { ...membership };
       // Gym plans and PT packs run side by side (logic/pt.ts), so they never block each other. Only a
       // later GYM plan blocks a gym plan. A PT pack is never blocked: packs may overlap (sessions are
       // counted per pack and used oldest first), and extending an old pack under a new one is exactly
@@ -1052,6 +1072,8 @@ export class LocalCrmData implements CrmData {
       if (!Number.isInteger(days) || days < 1 || days > 365) {
         throw new Error('Days must be a whole number from 1 to 365.');
       }
+      // R-1201 (D1): read before the notes and `extraDaysAt` change: a freeze that stands only there moves into the list now.
+      const rows = freezesOf(membership);
       const before = membership.endsOn;
       membership.endsOn = addDays(membership.endsOn, days);
       membership.notes = appendNote(membership.notes, `+${days} days (${reason.trim() || 'extra days'}): ${before} -> ${membership.endsOn}`);
@@ -1059,12 +1081,17 @@ export class LocalCrmData implements CrmData {
       // R-1182: when, and how many: a pause asked in the app is then not given a second time without a question.
       membership.extraDaysAt = ts;
       membership.extraDays = days;
+      if (!isGiftReason(reason)) {
+        const today = this.today();
+        rows.push({ at: ts, ...(pause ?? { from: today, to: addDays(today, days) }), app: Boolean(pause) });
+      }
+      if (rows.length > 0) membership.freezes = keptFreezes(rows);
       membership.updatedAt = ts;
       return { ...membership };
     });
   }
 
-  async markPauseByHand(membershipId: string, requestId: string): Promise<Membership> {
+  async markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership> {
     return this.update((db) => {
       const membership = db.memberships.find((m) => m.id === membershipId);
       if (!membership) throw new NotFoundError('That membership');
@@ -1074,8 +1101,17 @@ export class LocalCrmData implements CrmData {
       const mark = requestMark(requestId);
       // The first tap was saved and its answer was lost: the mark is there already.
       if ((membership.notes ?? '').includes(mark)) return { ...membership };
+      // R-1201 (D1): the days given by hand WERE this pause, so its own days take their place: one pause, one freeze.
+      const rows = freezesOf(membership);
       membership.notes = appendNote(membership.notes, `Pause given by hand (${mark})`);
-      membership.updatedAt = this.now();
+      const ts = this.now();
+      if (pause) {
+        // Never before `extraDaysAt`: with a slow clock here, `freezesOf` would read the replaced freeze from the notes again.
+        const own = { at: Math.max(ts, membership.extraDaysAt ?? 0), ...pause, app: true };
+        const i = rows.findIndex((f) => !f.app && f.at === membership.extraDaysAt);
+        membership.freezes = keptFreezes(i < 0 ? [...rows, own] : rows.map((f, n) => (n === i ? own : f)));
+      }
+      membership.updatedAt = ts;
       return { ...membership };
     });
   }

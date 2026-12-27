@@ -7,6 +7,7 @@
  * PURE apart from the pause flag. termsTickRun.ts does the calls; app/terms-changed.tsx is the sheet.
  * Words finalized by Claude (owner rule 27 Nov 2026: he does not read privacy words; member-words rules).
  */
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { agreementKept, TERMS_AGREED_VERSION } from './joinTerms';
 import type { SharingChoice } from './joinSharing';
 
@@ -132,7 +133,7 @@ export const REASK_WORDS = {
   agreeTerms: 'Terms',
   agreeAnd: ' and ',
   agreePrivacy: 'Privacy notice',
-  changedTitle: 'What changed in December 2026:',
+  changedTitle: 'What changed since 1 December 2026:',
   // G2 (5 Dec 2026): exactly the notice's 4 Dec changes (docs/legal/privacy.body.html), Gemini-checked.
   // Legal words: the owner's yes is needed before release.
   changed: [
@@ -147,8 +148,13 @@ export const REASK_WORDS = {
     'You now need a MettleUp account to use the app. Sign in with Google, or with Apple on an iPhone.',
     'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
     'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
+    // The notices of 25 and 26 Dec 2026 asked nobody to tick (F378); this tick covers them too, so they stand here.
+    'On a Wear OS watch, the app can now show the steps the watch counted today, if you allow it. MettleUp does not save or send them.',
+    'When you verify your number with WhatsApp, we now keep the locked number for up to 30 minutes, so that a slow phone still gets the answer.',
     // F444 (iphone-gym-alerts, design D10 / R14): the notice's line on iPhone pop-ups.
-    'After 6 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
+    'After 12 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
+    // R-1139 / R-1153: the notice's line on crash reports (section 4D), shortened.
+    'If the app crashes and the report cannot go out at once, it waits on your phone and is sent later. The app now also reports when it freezes and then closes.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
@@ -171,10 +177,12 @@ export const reaskAfterList = (inGym: boolean): string => (inGym ? `${REASK_WORD
  * Which optional features the sheet shows (G2, 5 Dec 2026). F444 (R1): gym news pop-ups now reach iPhones, so
  * "messages" shows on both phones (each switch starts at the member's saved value: an iPhone member saved OFF before
  * starts OFF). Busy machines only when the member's gym has the feature on (machineBusySync answer.on, as Settings ->
- * What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave). PURE.
+ * What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave).
+ * While the switch for gym pop-ups on iPhone is off (iphoneGymAlerts.ts), an iPhone does not show "messages", as before.
  */
 export function shownFeatures(f: { os: string; machinesOn: boolean }): Array<(typeof REASK_WORDS.features)[number]> {
-  return REASK_WORDS.features.filter((x) => !(x.key === 'machines' && !f.machinesOn));
+  const messages = f.os !== 'ios' || iphoneGymAlertsOn();
+  return REASK_WORDS.features.filter((x) => !(x.key === 'messages' && !messages) && !(x.key === 'machines' && !f.machinesOn));
 }
 
 /**

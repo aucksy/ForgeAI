@@ -196,7 +196,7 @@ const CHECKOUT_WORDS: Readonly<Record<string, string>> = {
   FOUNDING_FULL: 'All founding places are taken.',
   BAD_PLAN: 'That plan cannot be bought here.',
   BAD_DATE: 'Your plan is already paid far ahead. You cannot pay for more yet.',
-  TOO_MANY: 'Too many tries today. Try again tomorrow, or message MettleUp.',
+  TOO_MANY: 'Too many tries today. Try again tomorrow, or write to MettleUp from Help and feedback.',
   OWNER_ONLY: 'Only the gym owner can pay MettleUp.',
   BAD_KEY: 'Your sign-in has ended. Sign in again, then try.',
   LINK_REFUSED: 'The payment page could not be opened. Try again in a minute.',

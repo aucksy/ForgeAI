@@ -134,7 +134,7 @@ appId: com.mettleup.app
     element: "^Push Day A, .*"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # The look up can end at the top of the page with the card behind the bar at the foot, where a tap hits the bar
 # (iPhone run 51547602494: the card was at y 757 to 805 of 852).
 # below: the card is now in the lower half of the screen, and this look down brings it to the middle

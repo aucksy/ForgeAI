@@ -399,7 +399,11 @@ for (const theme of ['light', 'dark']) {
     reqs.rows.push(pause(server, REQ, 'Asha Verma'));
     await openPlanDays(page);
     const lastDay = () => plansOf(server, asha)[0].d.endsOn;
+    // R-1201: the freezes that are saved: first day, last day, asked in the app or not.
+    const freezes = () => plansOf(server, asha)[0].d.freezes.map((f) => [f.from, f.to, f.app]);
+    const ASKED = ['2026-10-20', '2026-10-26', true];
     await expect.poll(lastDay).toBe('2026-11-23');
+    expect(freezes()).toEqual([[TODAY, plusDays(TODAY, 7), false]]);
 
     await freshToday(page);
     const r = row(page, REQ);
@@ -417,6 +421,7 @@ for (const theme of ['light', 'dark']) {
     await expect(r).toContainText('Paused by Ramesh Sharma. Plan now ends 23 Nov 2026.', { timeout: 15_000 });
     expect(lastDay()).toBe('2026-11-23');
     expect(plansOf(server, asha)[0].d.notes).toContain('Pause given by hand (app #1a2b3c4d)');
+    expect(freezes(), 'the days of the request take the place of the days given by hand').toEqual([ASKED]);
 
     // A second pause. Decline asks too; after that "No, add 7 more days" adds them.
     reqs.rows.push(pause(server, REQ2, 'Asha Verma'));
@@ -433,6 +438,7 @@ for (const theme of ['light', 'dark']) {
     await ask(page, REQ2).getByTestId('plan-request-again').tap();
     await expect(r2).toContainText('Paused by Ramesh Sharma. Plan now ends 30 Nov 2026.', { timeout: 15_000 });
     expect(lastDay()).toBe('2026-11-30');
+    expect(freezes(), 'Approve saves the days of the request, not the day of the tap').toEqual([ASKED, ASKED]);
   });
 }
 

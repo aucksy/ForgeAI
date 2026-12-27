@@ -12,6 +12,7 @@
 
 import { indianMobile } from '@forgeai/theme';
 import { t } from '../lang/lang';
+import { gymFullWords } from '../shop/gymFull';
 import { INVITE_ORIGIN, firstName } from '../shop/invite';
 import { NEW_PIN_WORDS, waitWhen } from './newPinWords';
 
@@ -278,6 +279,8 @@ export function whatsAppToMobile(phone: string, text: string): string {
 // ---------------------------------------------------------------- refusals
 
 export type AuthErrorCode =
+  // The gym's space on MettleUp is full (shop/gymFull.ts).
+  | 'GYM_FULL'
   | 'BAD_PHONE'
   | 'NO_CODE'
   | 'WRONG_CODE'
@@ -344,6 +347,8 @@ export type PlanRefusal = 'PLAN_READ_ONLY' | 'PLAN_BASIC' | 'PLAN_NO_NEW_MEMBERS
 export const PLAN_REFUSALS: readonly PlanRefusal[] = ['PLAN_READ_ONLY', 'PLAN_BASIC', 'PLAN_NO_NEW_MEMBERS', 'PLAN_PRO_ONLY'];
 
 const CODES: readonly AuthErrorCode[] = [
+  // First: it comes with older codes beside it ("GYM_FULL TOO_MANY PLAN_BASIC").
+  'GYM_FULL',
   'BAD_PHONE', 'NO_CODE', 'WRONG_CODE', 'TOO_MANY_TRIES', 'PHONE_TAKEN', 'OWNER_ONLY', 'SELF',
   'LAST_OWNER', 'TOO_MANY', 'GONE', 'BAD_KEY', 'EMPTY', 'BUSY', 'SUSPENDED', 'STAFF_ELSEWHERE',
   'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', 'IDLE_LOGIN', 'PIN_WAITS', 'PIN_OVER', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
@@ -481,6 +486,8 @@ function pinWaitsWords(err: unknown): string {
 export function authErrorWords(err: unknown): string {
   const code = err instanceof SignInError ? err.code : authErrorCode(err);
   switch (code) {
+    case 'GYM_FULL':
+      return gymFullWords();
     case 'BAD_PHONE':
       return 'Type a 10-digit mobile number, like 98290 12345.';
     case 'NO_CODE':

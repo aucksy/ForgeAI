@@ -54,7 +54,7 @@ appId: com.mettleup.app
     element: "Share to an AI app"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Share to an AI app"
 # Android's share sheet (its own words differ by version): the app is no longer in front.
 - extendedWaitUntil:

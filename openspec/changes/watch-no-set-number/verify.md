@@ -46,3 +46,7 @@ Checked on 25 Dec 2026 by a fresh agent that did not build it, on commit cf8f33c
 - The check for a set number reads only the lines that have a tag. The lines without a tag were read in the code: "×", "·", "Next", the unit and the numbers. None can hold a set number.
 - "Saved" with a warm-up or with a long name stands very close to the pill over it and the boxes under it on the small watch. It does not cover a word.
 - In a superset, "Rest over" does not name the exercise when it was done before in this workout. The old page did not name it either; the next page does after 5 seconds.
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. K-new-exercise ("New exercise" and no set number) and K-end-rest are PASS on both watches. Row 11 still waits for the release: the pictures are not live yet.

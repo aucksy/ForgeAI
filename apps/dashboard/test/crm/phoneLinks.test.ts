@@ -13,6 +13,7 @@ vi.mock('../../src/lib/demoLock', () => ({ isDemoLocked: () => false }));
 
 import {
   linkErrorWords,
+  linkOtherName,
   linkQuestion,
   linkWho,
   pendingLinks,
@@ -302,5 +303,44 @@ describe('round 5: the card', () => {
     // The notice is drawn even when the list is now empty (the row went with the Yes).
     expect(card).toContain('if (!key || !rows || rows.length === 0) return toast;');
     expect(PHONE_LINK_WORDS.visitFailed).toBe('Number saved, but the visit was not. Check them in from their page.');
+  });
+});
+
+describe('R-1259: the app user has another first name', () => {
+  const on = (fullName: string, phone = '9829048001', archived = false) => ({ fullName, phone, archived });
+  const ask = (appName: string, members = [on('Asha Verma')], memberName = 'Asha Verma') =>
+    linkOtherName(row({ appName, memberName }), members);
+
+  it('says so when no member with this number has that first name', () => {
+    expect(ask('Bharat')).toBe(true);
+    expect(ask('Bharat Verma')).toBe(true); // the family name alone is not the person
+    expect(ask('Bharat', [])).toBe(true); // the member list is not read yet: the request itself has the name
+  });
+
+  it('is quiet when the first name is the same, however it is typed', () => {
+    for (const n of ['Asha', 'asha', ' ASHA  V', 'Asha.']) expect(ask(n), n).toBe(false);
+  });
+
+  it('is quiet for a family on one number, but not for a member who left the list', () => {
+    expect(ask('Bharat', [on('Asha Verma'), on('Bharat Verma', '+91 98290 48001')])).toBe(false);
+    expect(ask('Bharat', [on('Asha Verma'), on('Bharat Verma', '9829048001', true)])).toBe(true);
+    expect(ask('Bharat', [on('Asha Verma'), on('Bharat Singh', '9829099999')])).toBe(true); // another number
+  });
+
+  it('is quiet when there is nothing to compare', () => {
+    expect(ask('')).toBe(false);
+    expect(ask('123')).toBe(false);
+    expect(ask('Bharat', [], 'A member')).toBe(false);
+    expect(ask('आशा')).toBe(false); // the same name in Hindi letters
+    expect(ask('Asha', [on('आशा वर्मा')], 'आशा वर्मा')).toBe(false);
+    expect(ask('भरत', [on('आशा वर्मा')], 'आशा वर्मा')).toBe(true); // both in Hindi letters, two names
+  });
+
+  it('the card shows the line under the question', () => {
+    const card = readFileSync(fileURLToPath(new URL('../../src/crm/ui/PhoneLinksCard.tsx', import.meta.url)), 'utf8');
+    expect(card).toContain('linkOtherName(r, snapshot.members)');
+    expect(PHONE_LINK_WORDS.otherName).toBe(
+      'The names are different. Before you tap “Yes, it’s theirs”, ask this person for their full name and their mobile number. If they are not the member on this line, tap “No”.',
+    );
   });
 });

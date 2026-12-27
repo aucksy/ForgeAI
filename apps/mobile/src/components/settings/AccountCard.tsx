@@ -15,10 +15,11 @@
  * on iPhone gets Apple.
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
+import { onSignInMark } from '@/cloud/accountMeta';
 import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody, signInAgainWords, storedWay } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
@@ -62,6 +63,14 @@ export function AccountCard() {
       void useAccount.getState().init().catch((e: unknown) => console.warn('[account card] could not read the account', e));
       return followCopyStatus();
     }, []),
+  );
+  // F490: "Sign in again" comes and goes in the moment the app learns it. During a sign-in its own end reads the state.
+  useEffect(
+    () =>
+      onSignInMark(() => {
+        if (!useAccount.getState().busy) void useAccount.getState().refreshStatus();
+      }),
+    [],
   );
 
   if (under18) return <Under18Status state={under18} onChanged={reloadUnder18} />;

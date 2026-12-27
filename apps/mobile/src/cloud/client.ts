@@ -3,7 +3,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
-import { routedFetch, sessionKey } from '@/cloud/address';
+import { endsSignIn, routedFetch, sessionKey } from '@/cloud/address';
 import { closableStorage } from '@/cloud/sessionStore';
 import { SUPABASE_KEY, SUPABASE_PROXY_URLS, SUPABASE_URL, isCloudConfigured } from '@/cloud/config';
 import { fetchWithTimeout, stoppedError } from '@/lib/fetchTimeout';
@@ -58,7 +58,7 @@ export function getSupabase(): SupabaseClient {
         detectSessionInUrl: false,
         storageKey: sessionKey(SUPABASE_URL), // what was kept before the switch stays readable
       },
-      global: { fetch: SUPABASE_PROXY_URLS.length === 0 ? limitedFetch : routedFetch(SUPABASE_PROXY_URLS, SUPABASE_URL, limitedFetch) },
+      global: { fetch: SUPABASE_PROXY_URLS.length === 0 ? limitedFetch : endsSignIn(routedFetch(SUPABASE_PROXY_URLS, SUPABASE_URL, limitedFetch)) },
     });
     if (!appStateWired) {
       appStateWired = true;

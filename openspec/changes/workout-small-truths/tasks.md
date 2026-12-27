@@ -43,5 +43,5 @@ Read design.md first; each task names its part. Tests first: red, then green. La
 - [ ] 6.4 A fresh agent runs openspec-verify-change and writes `openspec/changes/workout-small-truths/verify.md`: one row for each scenario with its exact title, the proof (run id, picture or test name) and PASS. Proof: verify.md.
 
 ## Open from build
-- 5.2: the picture of the one copy has no fixed name; the two flows pass it as SHOT (f420-03b-one-copy, ios-f420-${TAG}-03b-one-copy), so part u420 keeps it with its other pictures and the two iPhone sizes do not overwrite each other.
-- 4.4: two old cases of r1141ProfileMenu.test.ts now wait the 700 ms that "Save as routine" holds; two new cases are there (two quick taps on a folder, a failed save).
+- 5.2: the picture of the one copy has no fixed name; the two flows pass it as SHOT (f420-03b-one-copy, ios-f420-${TAG}-03b-one-copy), so part u420 keeps it with its other pictures and the two iPhone sizes do not overwrite each other. Answer: yes.
+- 4.4: two old cases of r1141ProfileMenu.test.ts now wait the 700 ms that "Save as routine" holds; two new cases are there (two quick taps on a folder, a failed save). Answer: yes.

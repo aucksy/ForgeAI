@@ -41,7 +41,7 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-f444")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
@@ -265,7 +265,7 @@ CODE_APPS = ("apps/mobile", "apps/dashboard")
 UNIT_DIRS = ("apps/mobile/test/", "apps/dashboard/test/", "apps/dashboard/src/")  # flows_to_check UNIT_DIRS of the apps
 UNIT_FILE = re.compile(r"\.test\.(?:[cm]?[jt]sx?)$")  # flows_to_check.UNIT_FILE
 # The globs of ci.yml's two `node --test` lines (a * never crosses a /).
-WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|apps/hq/test)/[^/]+\.test\.mjs$")
+WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|deploy/mail|apps/hq/test)/[^/]+\.test\.mjs$")
 PANEL_SPEC = re.compile(r"^apps/dashboard/e2e/[^/]+\.spec\.mjs$")
 SOURCE_FILE = re.compile(r"\.(?:[cm]?[jt]sx?)$")
 
@@ -386,7 +386,7 @@ def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
     import tryout_imports
     changed = [ln.split("\t")[-1] for ln in name_status.splitlines()
                if "\t" in ln and ln.split("\t")[0][:1] in ("A", "M", "R")]
-    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "apps/hq/test",
+    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "deploy/mail", "apps/hq/test",
                             "scripts/watch", "scripts/backup").splitlines()
              if is_unit_test(t) or WORKER_TEST.match(t)]
     root = os.path.dirname(os.path.dirname(HERE))

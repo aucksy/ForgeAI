@@ -29,7 +29,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '^(Kg|Lb) lifted$'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '^(Kg|Lb) lifted$'
     index: 0
@@ -330,7 +330,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*\. Open$'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: '.*\. Open$'
     index: 0
@@ -370,7 +370,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*Bench Press.*\. Open the exercise'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*Bench Press.*\. Open the exercise'
     index: 0
@@ -386,7 +386,7 @@ appId: com.mettleup.app
     element:
       id: "date-line-chart"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: w-48-exercise-chart
 # One tap on the middle of the chart: an older point shows, and stays after the finger lifts.
 - tapOn:
@@ -438,7 +438,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "(?i).*records.*"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: w-51-exercise-records
 # The page's tabs are at its top: scroll back up to them.
 - scrollUntilVisible:

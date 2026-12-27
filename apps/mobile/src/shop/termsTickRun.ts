@@ -8,6 +8,7 @@ import { onIphone } from '@/lib/onIphone';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { useGymShop } from './gymStore';
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { AGREED_KEY, agreementKept, agreementRecord, TERMS_AGREED_VERSION } from './joinTerms';
 import { applyJoinSharing, type SharingChoice } from './joinSharing';
 import { termsPageCount, termsPageOpening } from './termsFirst';
@@ -247,7 +248,7 @@ export async function agreeFromReask(choice: SharingChoice | null): Promise<bool
  * asked now ("Allow notifications"), once; before, nothing asked her. Android keeps its own moments (F450). Never throws.
  */
 export async function askAfterTerms(choice: SharingChoice | null): Promise<void> {
-  if (!choice?.messages || !onIphone() || termsPaused()) return;
+  if (!choice?.messages || !onIphone() || !iphoneGymAlertsOn() || termsPaused()) return;
   try {
     const { askGymMessages } = await import('./gymMessagesAsk');
     await askGymMessages('request');

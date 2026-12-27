@@ -499,6 +499,10 @@ describe('where a card opens', () => {
     ]) expect(alertPerson(card('desk_ask', line)), line).toBe('Simran');
     // No name the server knew: nobody to search for.
     expect(alertPerson(card('phone_link', 'A member typed their number at the check-in poster. Confirm it on Today.'))).toBeNull();
+    // R-1259 (0204): two names on the line: the card is about the member who has the number.
+    const TWO = "Sonu typed Rahul's number at the check-in poster. Confirm it on Today.";
+    expect(alertPerson(card('phone_link', TWO))).toBe('Rahul');
+    expect(cardRoute(card('phone_link', TWO, { done: true }), '/')).toBe('/members/find/Rahul');
     expect(alertPerson(card('page_question', 'A visitor asked for a call, from the chat on your web page. Open Enquiries to call them.'))).toBeNull();
     // A friend's enquiry names the member who invited them, not the friend on the enquiry.
     expect(alertPerson(card('friend_referred', "Ravi's friend asked about joining your gym. Call them from Enquiries."))).toBeNull();

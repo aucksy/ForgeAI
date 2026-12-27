@@ -68,6 +68,22 @@ function quiet(fn) {
   };
 }
 
+test('R-1200: the page data carries the gym\'s number only when the gym shows it', () => {
+  const dataOf = (html) => JSON.parse(/<script type="application\/json" id="gym-data">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const shown = renderGymPage(pageFrom(RAW), { nowMs: THU_EVENING });
+  assert.equal(dataOf(shown).phone, '9000000001');
+  assert.equal(dataOf(shown).slug, 'example-fitness-sector-12');
+  for (const contact of [undefined, {}, { phone: null, whatsapp: false }]) {
+    const html = renderGymPage(pageFrom({ ...RAW, contact }), { nowMs: THU_EVENING });
+    assert.equal(dataOf(html).phone, null);
+    assert.doesNotMatch(html, /90000 ?00001/);
+  }
+  // Not a mobile number: null, and its digits stand nowhere in the page.
+  const odd = renderGymPage(pageFrom({ ...RAW, contact: { phone: '5550001234', whatsapp: true } }), { nowMs: THU_EVENING });
+  assert.equal(dataOf(odd).phone, null);
+  assert.doesNotMatch(odd, /5550001234/);
+});
+
 test('slug: name and area in small letters, never a reserved word, falls back to the gym code', () => {
   assert.equal(gymSlug('Example Fitness', 'Sector 12'), 'example-fitness-sector-12');
   assert.equal(gymSlug('Power & Café  Gym!!', ''), 'power-and-cafe-gym');

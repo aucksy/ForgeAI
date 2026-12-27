@@ -23,8 +23,40 @@ export type HideKind = 'PHONE' | 'EMAIL' | 'ID';
 
 const KINDS: readonly HideKind[] = ['PHONE', 'EMAIL', 'ID'];
 const PLACEHOLDER = /\[(PHONE|EMAIL|ID)_(\d+)\]/g;
-const EMAIL = /[\p{L}\p{Nd}._%+-]+@[\p{L}\p{Nd}.-]+\.\p{L}{2,}/gu;
-const PAN = /(?<![\p{L}\p{Nd}])[A-Za-z]{5}\d{4}[A-Za-z](?![\p{L}\p{Nd}])/gu;
+/** R-1255: it starts only where a word starts, so a very long text costs no extra time. */
+const EMAIL = /(?<![\p{L}\p{Nd}._%+-])[\p{L}\p{Nd}._%+-]+@[\p{L}\p{Nd}.-]+\.\p{L}{2,}/gu;
+/** Between two groups on one line: spaces, dashes, and marks that nobody sees. Never a line break: two lines are two numbers. */
+const SP = String.raw`[^\S\r\n]`;
+const HID = String.raw`[\u200b-\u200f\u2060]`;
+const DASH = String.raw`[\-\u2010-\u2015\u2212]`;
+const PAN_GAP = String.raw`(?:${SP}{0,2}(?:${DASH}|[./])${SP}{0,2}|${SP}{1,3}|${HID}{1,3})?`;
+/**
+ * A PAN: 5 letters, 4 digits, 1 letter. R-1255: also "ABCPE 1234 F", "ABCPE–1234–F" and Hindi digits. With a gap it is
+ * only a PAN in capitals, with the P of a person as 4th letter, and not a known name or word ("DEEPA 1250 F",
+ * "STEPS 7550 A DAY"); "Deepa 1250 F" and "BATCH 2024 B" stay too.
+ */
+const PAN = new RegExp(
+  String.raw`(?<![\p{L}\p{Nd}])(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|(?!DEEP[AIU]|ROOPA|ANUPA|HAPPY|STEPS)[A-Z]{3}P[A-Z]${PAN_GAP}\p{Nd}{4}${PAN_GAP}[A-Z](?!${SP}+(?:DAY|WEEK|MONTH|YEAR)))(?![\p{L}\p{Nd}])`,
+  'gu',
+);
+/**
+ * R-1255: ways of writing that DIGIT_RUN does not hold together. A wide gap is a dash of any length with or without
+ * spaces, a tab, two or three spaces, a slash, an underscore, a comma, or marks nobody sees.
+ */
+const WIDE_GAP = String.raw`(?:${SP}{0,2}${DASH}${SP}{0,2}|\t|${SP}{2,3}|${SP}?/${SP}?|[_,]|${HID}{1,3})`;
+const FOUR = String.raw`\p{Nd}{4}`;
+const ALONE_BEFORE = String.raw`(?<!\p{Nd}|\p{Nd}(?:[.,/_]|${DASH}))`;
+const ALONE_AFTER = String.raw`(?!\p{Nd}|[.,/_]\p{Nd}|${DASH}\p{Nd}{4})`;
+const WIDE_CARD = new RegExp(String.raw`${ALONE_BEFORE}${FOUR}(?:${WIDE_GAP}${FOUR}){3}${ALONE_AFTER}`, 'gu');
+const WIDE_ID = new RegExp(String.raw`${ALONE_BEFORE}${FOUR}(?:${WIDE_GAP}${FOUR}){2}${ALONE_AFTER}`, 'gu');
+/** One wide gap and one plain one: "2345–6789 0124". */
+const MIXED_ID = new RegExp(String.raw`${ALONE_BEFORE}${FOUR}(?:${WIDE_GAP}${FOUR}[ .]|[ .]${FOUR}${WIDE_GAP})${FOUR}${ALONE_AFTER}`, 'gu');
+/** A mobile as 5 and 5 with such a gap, or 3, 3 and 4 with dashes, after an optional 0 or +91. */
+const PHONE_GAP = String.raw`(?:${SP}{0,2}${DASH}${SP}{0,2}|\t|${SP}{2,3}|/|${HID}{1,3})`;
+const WIDE_PHONE = new RegExp(
+  String.raw`${ALONE_BEFORE}(?:\+?91[ \-]?|0)?(?:(\p{Nd}{5})${PHONE_GAP}(\p{Nd}{5})|\p{Nd}{3}${DASH}\p{Nd}{3}${DASH}\p{Nd}{4})${ALONE_AFTER}`,
+  'gu',
+);
 /** A run of digits in any script, with single spaces, dashes or dots between them, and an optional + first. */
 const DIGIT_RUN = /\+?\p{Nd}(?:[ \-.]?\p{Nd})*/gu;
 /** The zero of each common digit script (ASCII, Arabic-Indic, Devanagari, Bengali ... full-width). */
@@ -81,6 +113,43 @@ export function digitKind(run: string): HideKind | null {
   return null;
 }
 
+/** Aadhaar's check digit (Verhoeff, as in the panel's import, importIds.ts); 1 in 10 other numbers has it by chance. PURE. */
+const V_D = ['0123456789', '1234067895', '2340178956', '3401289567', '4012395678', '5987604321', '6598710432', '7659821043', '8765932104', '9876543210'];
+const V_P = ['0123456789', '1576283094', '5803796142', '8916043527', '9453126870', '4286573901', '2793806415', '7046913258'];
+function verhoeff(digits: string): boolean {
+  let c = 0;
+  for (let i = 0; i < digits.length; i += 1) c = Number(V_D[c]?.[Number(V_P[i % 8]?.[Number(digits[digits.length - 1 - i])])]);
+  return c === 0;
+}
+
+/** Groups of four that are fees or years, not one number: "2500 - 3000 - 3500", "2499/4999/8999", "2025/2026/0124". PURE. */
+function feesOrYears(groups: string[]): boolean {
+  return (
+    /^20[0-3]/.test(groups[0] ?? '') || groups.every((g) => /(?:0|99)$/.test(g)) || groups.filter((g) => /(?:00|99)$/.test(g)).length >= 2
+  );
+}
+
+/** The groups of digits in a match, as plain digits. PURE. */
+const groupsOf = (m: string): string[] => [...m.matchAll(/\p{Nd}+/gu)].map((g) => asciiDigits(g[0]));
+
+/** An Aadhaar in groups of four with a wide gap: only with the right check digit, so record numbers and fees stay. PURE. */
+function wideAadhaar(m: string): boolean {
+  const groups = groupsOf(m);
+  const digits = groups.join('');
+  return /^[2-9]/.test(digits) && !feesOrYears(groups) && verhoeff(digits);
+}
+
+/** A card in groups of four with wide gaps: the right check digit, or dashes and spaces and no fees or years. PURE. */
+function wideCard(m: string): boolean {
+  return luhn(asciiDigits(m)) || (!/[/,_]/.test(m) && !feesOrYears(groupsOf(m)));
+}
+
+/** A mobile with a wide gap. "65000 – 75000" is an amount from - to. PURE. */
+function widePhone(m: string, x?: string, y?: string): boolean {
+  const digits = asciiDigits(m).slice(-10);
+  return /^[6-9]\d{9}$/.test(digits) && !(x && y && asciiDigits(x).endsWith('00') && asciiDigits(y).endsWith('00'));
+}
+
 /** Card numbers carry a Luhn check digit; a list of prices almost never does. PURE. */
 function luhn(digits: string): boolean {
   let sum = 0;
@@ -94,6 +163,9 @@ function luhn(digits: string): boolean {
   }
   return sum % 10 === 0;
 }
+
+/** The most pieces of one number: a card of 19 digits in groups of four. */
+const MAX_PIECES = 5;
 
 /** How a mobile is written after an optional +91 / 91 / 0 part: 98765 43210, 987 654 3210, 9876 543 210. */
 const PHONE_SPLITS = new Set(['10', '5,5', '3,3,4', '4,3,3']);
@@ -136,7 +208,8 @@ function hideRun(run: string, put: (kind: HideKind, original: string) => string)
   while (i < pieces.length) {
     let hit = -1;
     let kind: HideKind | null = null;
-    for (let j = pieces.length - 1; j >= i; j -= 1) {
+    // R-1255: no number has more than 5 pieces; a list of 1,000 short numbers cost seconds before.
+    for (let j = Math.min(pieces.length - 1, i + MAX_PIECES - 1); j >= i; j -= 1) {
       if (i === 0 && j === pieces.length - 1) continue; // the whole run: judged above
       kind = piecesKind(pieces.slice(i, j + 1).map((p) => p.s));
       if (kind) {
@@ -181,17 +254,25 @@ export function hideForAi(text: string, map: HideMap = {}): { text: string; map:
   const src = String(text ?? '');
   const used = usedNumbers(src, map);
   const out: HideMap = { ...map };
+  const known = new Map(Object.entries(out).map(([k, v]) => [`${k.slice(0, k.indexOf('_') + 1)}${v}`, k]));
   const put = (kind: HideKind, original: string): string => {
-    const found = Object.keys(out).find((k) => out[k] === original && k.startsWith(`[${kind}_`));
+    const found = known.get(`[${kind}_${original}`);
     if (found) return found;
     used[kind] += 1;
     const p = `[${kind}_${used[kind]}]`;
     out[p] = original;
+    known.set(`[${kind}_${original}`, p);
     return p;
   };
   let t = src.replace(EMAIL, (m) => put('EMAIL', m));
   t = t.replace(PAN, (m) => put('ID', m));
+  // Before DIGIT_RUN: "2345–6789–3124 2500 3000" must not lose only its end.
+  t = t.replace(WIDE_CARD, (m) => (wideCard(m) ? put('ID', m) : m));
+  t = t.replace(WIDE_ID, (m) => (wideAadhaar(m) ? put('ID', m) : m));
   t = t.replace(DIGIT_RUN, (m) => hideRun(m, put));
+  // After it: two numbers it knows, side by side ("98765 43210 - 98111 22233"), are gone already and cannot join.
+  t = t.replace(MIXED_ID, (m) => (wideAadhaar(m) ? put('ID', m) : m));
+  t = t.replace(WIDE_PHONE, (m, x?: string, y?: string) => (widePhone(m, x, y) ? put('PHONE', m) : m));
   return { text: t, map: out };
 }
 

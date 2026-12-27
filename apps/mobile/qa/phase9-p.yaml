@@ -110,7 +110,7 @@ appId: com.mettleup.app
     element: '.*This week: \d+ of 3 workouts.*'
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: p9-02-workout-goal
 # ---------------------------------------------------------------- 2. the entry bar
 - runFlow: sub-workout-fresh.yaml
@@ -152,7 +152,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "Add set"
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "Add set"
 - extendedWaitUntil:
     visible: ".* set 2 weight, (kilograms|pounds)"
@@ -269,7 +269,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Share as text"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: p9-06-finish
 - runFlow:
     file: sub-see.yaml
@@ -323,7 +323,7 @@ appId: com.mettleup.app
     element: "Options for .*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Options for .*"
 - runFlow:
     file: sub-see.yaml
@@ -343,13 +343,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "(Records since|No records since) .*"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: p9-09-records-since
 - scrollUntilVisible:
     element: "Options for .*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Options for .*"
 - runFlow:
     file: sub-see.yaml

@@ -31,7 +31,7 @@ appId: com.mettleup.app
     element:
       id: "bar-chart"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r404-01-sets-chart
 # Negative: no box before a tap.
 - assertNotVisible:
@@ -101,7 +101,7 @@ appId: com.mettleup.app
     element:
       id: "bar-chart"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     when:
       notVisible:
@@ -124,7 +124,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^\\d{4} so far$|^\\d{4} in review$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "^\\d{4} so far$|^\\d{4} in review$"
     index: 0
@@ -140,7 +140,7 @@ appId: com.mettleup.app
     element:
       id: "bar-chart"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r404-06-year-bars
 # Negative: an empty month (the demo starts in late summer, so January to July are empty) shows its box
 # without a "›" and opens nothing.

@@ -9,7 +9,9 @@ import { t } from '../../lang/lang';
 import { useIsCompact, Button, Sheet, color, font, space } from '../../ui/kit';
 import { navigate } from '../../ui/router';
 import { SendQueueSheet } from '../../ui/SendQueueSheet';
-import { messageSignature } from '../../logic/sendQueue';
+import { whatsAppWords } from '../../logic/messageTemplates';
+import { messageListKey, wordsListKey } from '../../logic/sendQueue';
+import { signLine } from '../../logic/whatsapp';
 import type { MemberView } from '../../types';
 import { leftLine, useAllowance } from '../allowance';
 import { aiTasks, type AiTaskRow, type AiWallet } from '../api';
@@ -66,7 +68,7 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const [credits, setCredits] = useState(false);
   const [voice, setVoice] = useState(false);
   const [examples, setExamples] = useState(false);
-  const [queue, setQueue] = useState<{ people: readonly MemberView[]; text: string } | null>(null);
+  const [queue, setQueue] = useState<{ people: readonly MemberView[]; text: string; signature: string } | null>(null);
   const convo = useConversation(assistKey, data, reload, () => setCredits(true));
   const { turns } = convo;
   const box = useRef<HTMLTextAreaElement>(null);
@@ -121,7 +123,13 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
     confirm: (turnId, card) => void convo.confirm(turnId, card),
     rewrite: (turnId, card, how, want) => void convo.rewrite(turnId, card, how, want),
     openCredits: () => setCredits(true),
-    openQueue: (people, words) => setQueue({ people, text: words }),
+    // R-1253: the Messages page's own words and list, so a member done here is done in its Sent list too.
+    openQueue: (people, words, messageId) =>
+      setQueue({
+        people,
+        text: whatsAppWords(words, signLine(data.snapshot.gym, data.gymLang === 'hi' ? 'hi' : 'en')),
+        signature: messageId ? messageListKey(messageId) : wordsListKey(words, data.today),
+      }),
     writePlan: (turnId, card) => void convo.writePlan(turnId, card),
     savePlan: (turnId, card, plan) => convo.savePlan(turnId, card, plan),
   };
@@ -401,7 +409,7 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
         </Sheet>
       ) : null}
       {queue ? (
-        <SendQueueSheet group={queue.people} textFor={() => queue.text} signature={messageSignature(queue.text)} onePerNumber onClose={() => setQueue(null)} />
+        <SendQueueSheet group={queue.people} textFor={() => queue.text} signature={queue.signature} onePerNumber onClose={() => setQueue(null)} />
       ) : null}
     </div>
   );

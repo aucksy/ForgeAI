@@ -44,7 +44,7 @@ member's record is deleted, or the member's mobile number is changed. The desk c
 PDF" button, one small line about the link, and the short messages for a link that does not work. A cancelled receipt leaves out the desk's reason. You see real
 pictures of these before they go live.
 
-One question for you: some lines leave the WhatsApp message, because the receipt page shows them (who took the money, discount, plan total, "pay the rest by", the UPI link). Is that right? My pick: yes.
+One question for you: some lines leave the WhatsApp message, because the receipt page shows them (who took the money, discount, plan total, "pay the rest by", the UPI link). Is that right? My pick: yes. Answered: "All A" (Aakash, 24 Dec 2026, 20:09 IST, the 8 PM report): the short message with the link. The live step of 0177 gets its own yes.
 
 ## Mentor view
 

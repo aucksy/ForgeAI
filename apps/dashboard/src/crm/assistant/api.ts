@@ -34,7 +34,7 @@ const OFFLINE = 'The AI could not be reached. Check the internet and try again.'
 const SLOW = 'The AI took too long. Try again.';
 /** F209: the same words as the panel worker's (deploy/panel/assist.js), here so Hinglish can translate them. */
 export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credits at the top to get more.';
-export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help to turn them back on.';
+export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 
 /** The owner's line for a refused or failed answer: the server's own words when it sent some. */
 function failOf(status: number, body: unknown, tag: string): AssistFail {

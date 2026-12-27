@@ -6,7 +6,7 @@
  * start". "Join gym" joins now (the same join as the gym's join screen) with the member's own feature choice, then the
  * welcome shows "Verify your gym membership" (gymFirstApi.noteJoined). JoinHead and JoinChoices are reused by the
  * set-up app's join screen (shop/InviteScreen.tsx), so both look and save the same.
- * Shared code: Android and iPhone alike (since F444 the news pop-ups too).
+ * Shared code: Android and iPhone alike (the news pop-ups on iPhone wait for the switch of F444, shop/iphoneGymAlerts.ts).
  */
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';

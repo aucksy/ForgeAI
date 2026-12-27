@@ -4,7 +4,7 @@ check as an app release, for the cards whose code that Worker ships.
 
 Why: the phone release now judges only cards whose commits change what the phone app ships (apps/mobile and the
 workspace packages it depends on; card_check.ship_prefixes). Cards whose code ships only in a Worker (the admin
-panel and website = deploy/panel + apps/dashboard, HQ = deploy/hq + apps/hq, the gate) must be judged at THAT
+panel and website = deploy/panel + apps/dashboard, HQ = deploy/hq + apps/hq, the gate, the mail Worker) must be judged at THAT
 deploy instead, or accuracy drops.
 
 How it runs: each Worker's wrangler.jsonc has "build": {"command": "python ../../scripts/ci/deploy_gate.py <name>"}.
@@ -21,7 +21,7 @@ origin/main: a flaky panel test listed for more than 7 days stops it (fix the te
 never stop a deploy, and a flaky panel test never stops the app release.
      (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
 
-Run: python scripts/ci/deploy_gate.py panel|hq|gate      (exit 0 = deploy may go on)
+Run: python scripts/ci/deploy_gate.py panel|hq|gate|mail      (exit 0 = deploy may go on)
 Self-test: python -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import card_check as cc  # noqa: E402
 
-NAMES = ("panel", "hq", "gate")
+NAMES = ("panel", "hq", "gate", "mail")
 
 
 def git(*args: str) -> tuple[int, str]:

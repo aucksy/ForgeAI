@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   confirmAnswer: false as boolean,
-  asked: [] as { title: string; confirmLabel: string; cancelLabel?: string }[],
+  asked: [] as { title: string; body?: string; confirmLabel: string; cancelLabel?: string }[],
 }));
 
 vi.mock('@/db', () => ({
@@ -54,7 +54,7 @@ const { workoutItems } = await import('@/tracker/services/routineOffer');
 const { diffRoutine } = await import('@/tracker/services/routineDiff');
 const { draftToRichSets } = await import('@/tracker/services/draftSets');
 const { holdCloseIntent } = await import('@/tracker/services/holdTimerRules');
-const { askAboutOpenWorkout, openActiveWorkout, resetOpenGuardForTests } = await import('@/tracker/services/workoutStart');
+const { askAboutOpenWorkout, openActiveWorkout, openWorkoutQuestion, resetOpenGuardForTests } = await import('@/tracker/services/workoutStart');
 const { useWorkoutUi } = await import('@/tracker/store/workoutUiStore');
 type DraftExercise = import('@/tracker/store/activeWorkoutStore').DraftExercise;
 type DraftSet = import('@/tracker/store/activeWorkoutStore').DraftSet;
@@ -267,6 +267,30 @@ describe('LW-24 — a second start is never a dead end', () => {
     h.confirmAnswer = true;
     expect(await askAboutOpenWorkout()).toBe('replaced');
     expect(useActiveWorkout.getState().active).toBe(false);
+  });
+
+  // Review of 25 Dec 2026: a past workout that is being logged is saved nowhere, but the question said "the saved
+  // workout stays as it was", so a member could throw away all her typed sets.
+  it('a past workout being logged: the question says that it is not saved, and how many sets go', async () => {
+    start([card('bench', { sets: [row(true), row(true), row(false)] })]);
+    useActiveWorkout.setState({ pastLog: true });
+    h.confirmAnswer = false;
+    expect(await askAboutOpenWorkout()).toBe('resume');
+    expect(useActiveWorkout.getState().active).toBe(true);
+    expect(h.asked[0]).toMatchObject({
+      title: 'You are logging a past workout',
+      body: 'It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets.',
+      confirmLabel: 'Discard and start new',
+      cancelLabel: 'Resume logging',
+    });
+    expect(h.asked[0].body).not.toContain('saved workout stays');
+  });
+
+  it('a past workout with nothing ticked never sounds safe; a saved workout in the editor keeps its words', () => {
+    const past = openWorkoutQuestion({ editingSessionId: null, pastLog: true, exercises: [] }, 'Start workout');
+    expect(past.body).toBe('It is not saved yet. Resume it, or discard it and go on. Discarding deletes what you typed.');
+    expect(past.confirmLabel).toBe('Start workout');
+    expect(openWorkoutQuestion({ editingSessionId: 's1', pastLog: false, exercises: [] }).body).toContain('the saved workout stays as it was');
   });
 });
 
