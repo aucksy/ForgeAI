@@ -32,7 +32,7 @@ The pictures ran again in 52072915374 (27 Dec 2026): every page is equal to the 
 | Part | Result | What was seen |
 |---|---|---|
 | 1 near | PASS | the set goes to the iPhone and the answer comes back |
-| 2 closed | PASS | the same with the watch app closed |
+| 2 closed | PASS | the iPhone app is closed, the watch logs a set; when the iPhone app opens, the row is ticked |
 | 3 away | PASS | three sets wait on the watch; on the return their three rows come within 0.5 s |
 | 4 both | PASS | 12 taps of the iPhone fell between the 20 sets of the watch; 20 of 20 answers; picture: "Waiting: 0, Answer: saved" |
 | 5 rest | PASS | the rest moved by 15 s, then ended, on both sides |
