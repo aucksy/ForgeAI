@@ -533,6 +533,9 @@ def setup_lines(scene):
             # Recipe env FA_FACE_LINE = 1: a face in front of a mat or a bench gets its outer line there too. Without it the
             # face has a line only against the empty background (push-up, 27 Dec 2026: a white patch on the mat).
             ls.select_contour = True
+            # 2 = also where the face stands in front of the own arm or hand: they are one object with the body, so a
+            # contour does not see that edge, a silhouette does (push-ups, 27 Dec 2026, second round).
+            ls.select_silhouette = os.environ["FA_FACE_LINE"] == "2"
         if not outer_only:
             ls.select_by_face_marks = True; ls.face_mark_negation = "EXCLUSIVE"; ls.face_mark_condition = "ONE"
         if nol is not None:
