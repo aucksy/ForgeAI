@@ -297,7 +297,7 @@ else:
           ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),
           ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > .05), ("bar and plates to bench and rack, nearest (m)", mn("bar_rack"), mn("bar_rack") > .02)]
 if pads:
-    FREE = BENCH and BG.BENCHES[MOVE].get("over")   # overhead on an upright pad: the pad ends at the shoulders, so the head only has to stay clear of it
+    FREE = BENCH and (BG.BENCHES[MOVE].get("over") or BG.BENCHES[MOVE].get("upright"))   # overhead on an upright pad: the pad ends at the shoulders, so the head only has to stay clear of it
     ok = lambda k, x, y: ((round(mn(k), 4), round(mx(k), 4)), x < mn(k) and mx(k) < y)
     CHECKS += [("upper back to the pad, least / most (m)", *ok("pad_back", -.008, .002)), ("hips to the pad, least / most (m)", *ok("pad_hips", -.008, .008 if BENCH and BG.BENCHES[MOVE].get("floor") else .002)),   # on a hard floor the shorts keep the skin off
                ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > (.005 if not (BENCH and BG.BENCHES[MOVE].get("floor")) else -.004))]

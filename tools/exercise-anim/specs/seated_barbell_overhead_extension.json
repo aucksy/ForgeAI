@@ -1,192 +1,418 @@
 {
-  "key": "seated_barbell_overhead_extension",
-  "name": "Seated Barbell Overhead Extension",
-  "primary": [
-    "triceps"
+ "key": "seated_barbell_overhead_extension",
+ "name": "Seated Barbell Overhead Extension",
+ "style": "muscle",
+ "primary": [
+  "triceps"
+ ],
+ "secondary": [],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
   ],
-  "secondary": [],
-  "girdle": {
-    "start": 30,
-    "knee": 15,
-    "ur": 0.4,
-    "ur_max": 50,
-    "ur_pivot": 0.92,
-    "scap_plane": 30,
-    "elev": 0.08,
-    "elev_max": 11,
-    "retract": 0.12,
-    "retract_max": 16
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "bar": {
+   "type": "barbell",
+   "lead": true,
+   "grip_x": 0.2377,
+   "shaft": 1.05,
+   "sleeve": 0.2,
+   "shaft_r": 0.016,
+   "plates": [
+    0.15
+   ],
+   "plate_t": 0.045
+  }
+ },
+ "camera": {
+  "yaw": 35,
+  "pitch": 12,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    0.2,
+    "start"
+   ],
+   [
+    1.7,
+    "end"
+   ],
+   [
+    1.8,
+    "end"
+   ],
+   [
+    2.9,
+    "start"
+   ],
+   [
+    3.0,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "ext_bar_up"
+ },
+ "leg_solver": "direct",
+ "defaults": {
+  "root": {
+   "loc": [
+    0.0,
+    0.11,
+    0.5258
+   ],
+   "rot": [
+    -3.09,
+    0.0,
+    0.0
+   ]
   },
-  "skin": {
-    "preserve_volume": true,
-    "calm_armpits": {
-      "amount": 0.45,
-      "radius": 0.05,
-      "fade": 0.05,
-      "down": 0.08,
-      "extra": [
-        [
-          -0.02,
-          0.08,
-          -0.08,
-          0.4
-        ]
-      ],
-      "hl_cut": 0.8
-    }
-  },
-  "props": {
-    "bar": {
-      "type": "barbell",
-      "shaft": 1.1,
-      "sleeve": 0.2,
-      "plates": [
-        0.16
-      ],
-      "plate_t": 0.035
-    }
-  },
-  "camera": {
-    "lens": 50,
-    "fill": 0.9,
-    "res": 640,
-    "samples": 20,
-    "yaw": -45,
-    "pitch": 10
-  },
-  "timing": {
-    "fps": 30,
-    "keys": [
-      [
-        0,
-        "start"
-      ],
-      [
-        1,
-        "end"
-      ],
-      [
-        2,
-        "start"
-      ]
+  "feet": {
+   "L": {
+    "at": [
+     0.27,
+     -0.36,
+     0.0756
+    ],
+    "rot": [
+     0,
+     0,
+     12
     ]
+   }
   },
-  "poses": {
-    "start": {
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            -1,
-            0,
-            0
-          ],
-          "arm": {
-            "elev": 168,
-            "plane": 150,
-            "elbow": 4,
-            "bend": [
-              0,
-              -1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      },
-      "ground": {
-        "feet": 0.0
-      }
-    },
-    "end": {
-      "hands": {
-        "L": {
-          "prop": "bar",
-          "axis": [
-            -1,
-            0,
-            0
-          ],
-          "arm": {
-            "elev": 160,
-            "plane": 150,
-            "elbow": 130,
-            "bend": [
-              0,
-              -1,
-              0
-            ],
-            "tilt": 0
-          }
-        }
-      },
-      "ground": {
-        "feet": 0.0
-      }
-    }
+  "knees": {
+   "L": [
+    0.45,
+    -1.1,
+    1.0
+   ]
   },
-  "scene": {
-    "bench": {
-      "deg": 85,
-      "back_len": 0.5
-    }
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
   },
-  "defaults": {
-    "root": {
-      "loc": [
-        0,
-        -0.035,
-        0.494
-      ],
-      "rot": [
-        -6,
-        0,
-        0
-      ]
-    },
-    "bones": {
-      "spine05": [
-        0,
-        0,
-        0
-      ],
-      "spine04": [
-        0,
-        0,
-        0
-      ],
-      "spine03": [
-        0,
-        0,
-        0
-      ],
-      "spine02": [
-        0,
-        0,
-        0
-      ]
-    },
-    "feet": {
-      "L": {
-        "at": [
-          0.37,
-          -0.58,
-          0.075
-        ],
-        "rot": [
-          0,
-          0,
-          18
-        ]
-      }
-    },
-    "knees": {
-      "L": [
-        0.62,
-        -1.0,
-        0.9
-      ]
-    }
+  "bones": {
+   "spine05": [
+    -1,
+    0,
+    0
+   ],
+   "spine04": [
+    -2,
+    0,
+    0
+   ],
+   "spine03": [
+    -3,
+    0,
+    0
+   ],
+   "spine02": [
+    -3,
+    0,
+    0
+   ],
+   "neck01": [
+    -0.92,
+    0,
+    0
+   ],
+   "head": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "roll": 0.6,
+ "poses": {
+  "start": {
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     22
+    ]
+   },
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.0,
+     0.16347,
+     1.73003
+    ],
+    "pivot": [
+     0.0,
+     0.12459,
+     1.36007
+    ],
+    "pole": [
+     0.1392,
+     0.1893,
+     0.972
+    ]
+   }
   },
-  "research": "13 Nov 2026 (pics-fixes), new. Seated upright on the end of a flat bench (pelvis on the seat top 0.44 by 'ground'), a short barbell (1.1 m shaft, 0.16 plates) held close-grip, palms forward/up (axis [-1,0,0]); collarbone/shoulder-blade girdle and armpit smoothing copied from dumbbell_shoulder_press (arms overhead). START: arms straight overhead, upper arms beside the head and angled in so the hands are ~0.26 m apart (elev 168, plane 150). END: upper arms stay up (elev 160), elbows bent 130 deg folding BACK (bend [0,-1,0]) so the bar drops behind the head to about neck/upper-head level. Facts: research/seated_barbell_overhead_extension.json. 13 Nov 2026 (pics-fixes, run 43453136627): from the front only a sliver of the triceps showed; the camera moves behind his right side (yaw -115) so the back of the upper arm and the bar dropping behind the head both show. The library says a bench WITH back support: now the passed dumbbell_shoulder_press seat (85 deg back, same body and feet) with a short back pad (0.5 m, top at ~0.94 m, mid-back) so the bar can pass behind the head. 13 Nov 2026 (pics-fixes, run 43456018974): with the arms overhead the triceps faces FORWARD, so the behind view showed less red; camera front-right (yaw -45) shows the lit triceps and the bar behind the head."
+  "end": {
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     22
+    ]
+   },
+   "lever": {
+    "way": "swing",
+    "at": [
+     0.0,
+     0.41773,
+     1.13104
+    ],
+    "pivot": [
+     0.0,
+     0.12459,
+     1.36007
+    ],
+    "pole": [
+     0.1392,
+     0.1893,
+     0.972
+    ]
+   }
+  }
+ },
+ "machine": {
+  "parts": [
+   {
+    "name": "back pad",
+    "shape": "box",
+    "size": [
+     0.29,
+     0.6653,
+     0.075
+    ],
+    "at": [
+     0.0,
+     0.2087,
+     0.7697
+    ],
+    "mat": "pad",
+    "rot": [
+     80,
+     0,
+     0
+    ],
+    "role": "pad"
+   },
+   {
+    "name": "seat",
+    "shape": "box",
+    "size": [
+     0.32,
+     0.34,
+     0.075
+    ],
+    "at": [
+     0.0,
+     -0.061,
+     0.4173
+    ],
+    "mat": "pad",
+    "rot": [
+     -6,
+     0,
+     0
+    ],
+    "role": "seat"
+   },
+   {
+    "name": "pad board",
+    "shape": "box",
+    "size": [
+     0.18,
+     0.5173,
+     0.02
+    ],
+    "at": [
+     0.0,
+     0.2597,
+     0.7851
+    ],
+    "mat": "frame",
+    "rot": [
+     80,
+     0,
+     0
+    ]
+   },
+   {
+    "name": "seat board",
+    "shape": "box",
+    "size": [
+     0.18,
+     0.26,
+     0.02
+    ],
+    "at": [
+     0.0,
+     -0.066,
+     0.3701
+    ],
+    "mat": "frame",
+    "rot": [
+     -6,
+     0,
+     0
+    ]
+   },
+   {
+    "name": "front post",
+    "shape": "box",
+    "size": [
+     0.06,
+     0.06,
+     0.2719
+    ],
+    "at": [
+     0.0,
+     -0.0839,
+     0.231
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "rear post",
+    "shape": "box",
+    "size": [
+     0.06,
+     0.06,
+     0.7539
+    ],
+    "at": [
+     0.0,
+     0.2784,
+     0.4669
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "beam",
+    "shape": "box",
+    "size": [
+     0.07,
+     0.6446,
+     0.06
+    ],
+    "at": [
+     0.0,
+     0.1161,
+     0.08
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "front floor bar",
+    "shape": "box",
+    "size": [
+     0.44,
+     0.07,
+     0.06
+    ],
+    "at": [
+     0.0,
+     -0.1562,
+     0.03
+    ],
+    "mat": "frame"
+   },
+   {
+    "name": "rear floor bar",
+    "shape": "box",
+    "size": [
+     0.44,
+     0.07,
+     0.06
+    ],
+    "at": [
+     0.0,
+     0.4384,
+     0.03
+    ],
+    "mat": "frame"
+   }
+  ]
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FRONT": "1",
+  "FA_TRI": "1"
+ }
 }
