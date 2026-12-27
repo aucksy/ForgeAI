@@ -4,7 +4,7 @@ import XCTest
 @testable import WatchLink
 
 /// A watch with its disk and its pages. The test plays the phone and the finger; nothing happens by itself.
-private final class Desk {
+final class Desk {
   struct NoSetPage: Error {}
 
   let clock = TestClock()
