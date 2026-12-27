@@ -505,7 +505,7 @@ def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR
 # what differs per move: row = trunk lean (deg), place of the bar along the trunk at the top (0 hips, 1 neck), elbow outside the shoulder at most (m);
 # hang (starts standing, never touches the floor) = trunk lean at the bottom (deg), knee bend at most and its change (deg), bar against the knee joint at the bottom (m), bar to the skin at most (m), hips back at least (m)
 ROWS = {"row": ((40, 75), (.32, .58), 9.), "row_floor": ((75, 92), (.45, .70), 9.), "row_belly": ((40, 52), (.14, .34), .10)}
-HANGS = {"romanian": ((65, 82), 32, 18, (-.16, -.02), .055, .12), "stiff": ((78, 95), 14, 5, (-.30, -.16), .10, .08)}
+HANGS = {"romanian": ((65, 82), 32, 18, (-.16, -.02), .055, .12), "stiff": ((68, 82), 22, 5, (-.24, -.03), .10, .08)}   # stiff: lean 78 to 95, knees at most 14, bar 16 to 30 cm under the knee until 27 Dec 2026; new from Renaissance Periodization, Scott Herman and Squat University (knees barely unlocked and still, bar just under the knee to mid-shin, before the back rounds)
 # two dumbbells (26 Dec 2026). foot = weights against the middle of the foot (m, - = in front): a plate is 9 cm round, so weights in front of the thighs hang that much further forward than
 # a bar; front = shoulders in front of the weights at the bottom (m); fold = lowest trunk and knee bend at the bottom (deg), sink = how far the hips go down (m); touch = weights to the trunk at the top of a row (m)
 ROWS["db_row"] = ((40, 75), (.24, .50), 9.)   # lower ribs
@@ -634,6 +634,17 @@ def hinge_frame(c, joints, low, neck, hip, bar, knee, ankle, toe, weight=None):
             "plate_low": float(c[2] - max(bar.get("plates", (.225,)))) if weight is None else float(weight_points(np.asarray(weight, float))[:, 2].min()), "bar_along": float((c - low) @ d / n), "elbow_back": float((E - S) @ back), "knee_side": float(w[0] * np.cos(a) + w[1] * np.sin(a)),
             "hip_y": float(hip[1]), "bar_knee": float(c[2] - knee[2]), "elbow_out": float(E[0] - S[0]), "shin_back": float(np.degrees(np.arctan2(w[1], w[2]))),
             "bar_z": float(c[2]), "ankle_x": float(ankle[0]), "knee_x": float(knee[0]), "toe": float(toe), "grip_x": float(joints["L"][3][0]), "thigh_out": float(np.degrees(np.arctan2(knee[0] - hip[0], hip[1] - knee[1])))}
+
+
+SPINE = ("spine05", "spine04", "spine03", "spine02", "spine01", "neck01")
+SPINE_FLAT, SH_BACK = -2.5, .006   # see back_line (27 Dec 2026): the middle between the standing body (0 deg, shoulders .007 in FRONT: every deadlift the experts called round had exactly this trunk) and the flat trunk they passed (-5 deg, .020 behind)
+
+
+def back_line(spine, spine0, shoulder):
+    """a flat back under load. spine, spine0 = the joints SPINE now and on the body at rest: degrees the back is bent forward more than standing (- = flatter), in all and at its worst joint;
+    sh_drop = the shoulder joint against the line hip - neck, + = it hangs in front. Joints, not skin: the skin of the back moves with the hips, the arms and a lifted head"""
+    J, J0 = (np.asarray(v, float) for v in (spine, spine0)); a, a0 = (np.degrees(np.unwrap(np.arctan2(-np.diff(v[:, 1]), np.diff(v[:, 2])))) for v in (J, J0)); b = np.diff(a) - np.diff(a0); d = J[-1] - J[0]; d = d / np.linalg.norm(d)
+    return {"spine_bend": float(b.sum()), "spine_worst": float(b.max()), "sh_drop": float((J[0] - np.asarray(shoulder, float)) @ np.array([0, d[2], -d[1]]))}
 
 
 def rest_frame(P, c, bar, skin, hand, solids):
@@ -769,6 +780,8 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
         rise = (q["hip_z"] - st["hip_z"]) / max(1e-6, q["sh_z"] - st["sh_z"])
         C += [("bar stays close to the legs, farthest from the skin (m)", near, near < (hang[4] if hang else .055)), ("arms straight all the way, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 17),
               ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 4), ("knees at the top, bend (deg)", top["knee_bend"], top["knee_bend"] < 14), ("shoulders over or a little in front of the bar at the bottom (m)", st["sh_front"], FRONT[0] < st["sh_front"] < FRONT[1])]
+        if "spine_bend" in A:
+            C += [("back flat: bent forward against standing, in all / at the worst joint (deg)", (round(mx("spine_bend"), 1), round(mx("spine_worst"), 1)), mx("spine_bend") < SPINE_FLAT and mx("spine_worst") < .5)] + ([] if db.get("free") else [("shoulders pulled back, joint behind the spine line, least (m)", -mx("sh_drop"), -mx("sh_drop") > SH_BACK)])
         if hang:
             C += [("trunk at the bottom, lean (deg)", st["lean"], hang[0][0] < st["lean"] < hang[0][1]), ("knees bend, least / most (deg)" if "fold" in db else "knees stay soft, bend least / most (deg)", two("knee_bend"), mx("knee_bend") < hang[1] and mx("knee_bend") - mn("knee_bend") < hang[2] and st["knee_bend"] > db.get("fold", -1)),
                   ("bar at the bottom against the knee joint, - = below (m)", st["bar_knee"], hang[3][0] < st["bar_knee"] < hang[3][1]), ("hips go back (m)", st["hip_y"] - top["hip_y"], st["hip_y"] - top["hip_y"] > hang[5]),
@@ -1092,6 +1105,8 @@ def pulley_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, handles, t
             if s not in n: r["cable_arm"] = min(r["cable_arm"], float(w[m].min())); r["handle_body"] = min(r["handle_body"], float(d[m].min()))
         r["handle_body"] = min(r["handle_body"], float(d[part["trunk"] | part["leg"]].min())); e, u, a = (np.asarray(h[k], float) for k in ("eye", "wheel", "at")); y = (u - a) / np.linalg.norm(u - a); r["line"] = max(r["line"], float(np.linalg.norm(e - a - y * ((e - a) @ y))))
         c = float(np.linalg.norm(u - e)); r[f"out_{i}"], r[f"rise_{i}"] = c, h["rise"]; r["grip_angle"].append(round(float(np.degrees(np.arccos(np.clip((u - e) @ np.asarray(h["dir"], float) / c, -1, 1)))), 1)); r[f"over_{i}"] = float(np.degrees(np.arcsin((u - e)[2] / c))); ends.append((e, u))
+        if e[0] * u[0] < 0 and (e + (u - e) * e[0] / (e[0] - u[0]))[1] < min(spine[0][1], spine[1][1]) - .05:   # it runs from one side to the other in front of the body: never near the throat (27 Dec 2026)
+            r["cable_cross"] = min(r.get("cable_cross", 9.), float(w[part["head"]].min()))
         for x, z in enumerate(handles[:i]):
             r["cables"] = min(r["cables"], line_gap(*ends[x], e, u) - .012); r["handles"] = min(r["handles"], *[line_gap(a1, b1, a2, b2, 12) - r1 - r2 for a1, b1, r1, _ in z["parts"] for a2, b2, r2, _ in h["parts"]])
             for k, (g1, g2) in enumerate(((z, ends[-1]), (h, ends[x]))): r["handles"] = min(r["handles"], *[line_gap(a1, b1, *g2, 20) - r1 - .006 for a1, b1, r1, _ in g1["parts"]])   # a handle to the other cable
@@ -1120,6 +1135,7 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
          ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .05), ("handle to the machine, nearest (m)", mn("handle_machine"), mn("handle_machine") > .05), ("the cable comes from the right height, over level at the start (deg)", over, within(over, *lim["from_"])),
          ("trunk lean least / most, + = forward (deg)", two("lean"), lim["lean"][0] < mn("lean") and mx("lean") < lim["lean"][1] and mx("lean") - mn("lean") < 3), ("arms and hands of the two sides, nearest (m)", mn("arms"), mn("arms") > .008)]
     if "bench_body" in A: C += [("body on the bench, deepest (m)", mn("bench_body"), -.035 < mn("bench_body") and mx("bench_body") < .004), ("cable to the bench, nearest (m)", mn("bench_cable"), mn("bench_cable") > .03)]
+    if any("cable_cross" in r for r in rows): v = min(r.get("cable_cross", 9.) for r in rows); C += [("cable that crosses in front of the body, to the neck and head, nearest (m)", v, v > .09)]
     if not rope: C += [("cable against the grip, least / most (deg)", (min(ang), max(ang)), 60 <= min(ang) and max(ang) <= 120)]
     if len(n) == 2: C += [("cable to the other cable, nearest (m)", mn("cables"), mn("cables") > .01), ("handle to the other handle and its cable, nearest (m)", mn("handles"), mn("handles") > .01)]
     if len(s) == 1 or move in ("rear_fly", "rear_seat", "raise_cross", "raise_y"): C += [("cable to the other arm, nearest (m)", mn("cable_arm"), mn("cable_arm") > .02)]
@@ -1600,6 +1616,25 @@ def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", 
     else: C += [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
+
+
+def bench_view(b, yaw, pitch):
+    """how a bench of b degrees (+ = head up) looks from this camera: (degrees it is DRAWN, + = head up; how much the chest side faces the camera, 1 = straight on). Yaw 0 = from the feet, 90 = the side, 180 = from the head"""
+    b, y, p = np.radians([b, yaw, pitch])
+    return float(np.degrees(np.arctan2(np.cos(b) * np.sin(p) * np.cos(y) + np.sin(b) * np.cos(p), np.cos(b) * abs(np.sin(y))))), float(np.sin(b) * np.cos(y) * np.cos(p) + np.cos(b) * np.sin(p))
+
+
+def camera_checks(spec):
+    """the picture shows the bench as steep as it is (27 Dec 2026: 25 clips showed a flat bench as an incline and a decline as an incline). Limits: every clip the experts sent back was drawn 20 to 53 degrees too
+    upright, the passed ones at most 16. The numbers say where things point, not what stands in front of them: look at the picture too. A pad under the chest (rows) and an upright back rest are left alone"""
+    pads = [p for p in (spec.get("machine") or {}).get("parts", []) if p.get("role") in ("pad", "bench", "back") and p.get("name", "back pad") == "back pad"]; b = float((pads[0].get("rot") or [0])[0]) if pads else 0. if BENCHES.get((spec.get("check") or {}).get("move"), {}).get("floor") else 99.
+    if not -20 < b < 62:
+        return []
+    c = spec["camera"]; d, f = bench_view(b, c["yaw"], c["pitch"]); C = [("bench drawn more upright than it is (deg)", d - b, d - b <= 17)]
+    if b < 0: C.append(("decline drawn with the head down (deg)", -d, -d >= 10))
+    elif b == 0: C.append(("flat bench drawn with the head down at most (deg)", -d, -d <= 31))
+    if "chest" in spec.get("primary", []): C.append(("chest side to the camera, 1 = straight on", f, f >= .2))
+    return C
 
 
 def names_used_twice():

@@ -16,7 +16,8 @@ Detail that this plan links and does not repeat: C/REVIEW-2026-12-27/CHECKLIST.m
 | Flat, bar | barbell, wide grip, Smith | 157/14 (clip 081, passed) | 30 head-down | 0.24 |
 | Flat, dumbbells | press, neutral grip, single arm, fly, floor press (on a mat) | 130/13 | 11 head-down | 0.22 |
 | Flat | squeeze press | 62/13 | 7 up | 0.22 |
-| Decline 15 | bar, Smith, dumbbell press, fly | 115/10 | 20 head-down | 0.28 |
+| Decline 15 | bar, Smith (the post stands beside the chest) | 125/10 | 24 head-down | 0.31 |
+| Decline 15 | dumbbell press, fly | 115/10 | 20 head-down | 0.28 |
 | Decline 15, triceps | dumbbell and EZ skull crusher | 60/8 | 13 head-down | not asked |
 | Incline 30 | bar, Smith, dumbbell, neutral grip | 65/11 | 36 up | 0.37 |
 | Incline 30 | fly | 50/11 | 42 up | 0.48 |

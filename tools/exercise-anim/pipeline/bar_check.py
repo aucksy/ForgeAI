@@ -188,6 +188,7 @@ for f in range(n):
         if HINGE:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
             g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], (WM or {}).get("L"))); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+            g_.update(BG.back_line([W(q) for q in BG.SPINE], [tuple(rig.matrix_world @ rig.data.bones[q].head_local) for q in BG.SPINE], W("upperarm01.L")))
         if ONE:
             g_.update(BG.kneel_frame(P, part, rest, top, machine, J, (W("upperleg01.L"), W("upperleg01.R"), W("lowerleg01.R")), WM.values()))
             if ch.get("shoes") is not None and f % 3 == 0:   # the kneeling foot's shoe
@@ -288,6 +289,7 @@ elif CURL:
         CHECKS.append(("kneeling foot's shoe to the bench, nearest (m)", mn("shoe_pad"), mn("shoe_pad") > -.004))
     if SEATED:
         CHECKS += BG.seat_checks(rows)
+    CHECKS += BG.camera_checks(spec)
     if posts:
         CHECKS += BG.post_checks(rows)
     if OTHER:

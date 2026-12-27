@@ -40,3 +40,6 @@ Closed: 1, 2, 4, 5, 7, 8, 9, 12, 13, 14. What it still wanted, and what I did:
 | New 7: calf degrees are our reviewer's | said in the table |
 
 Cameras of commit 3b7329fcb: squeeze press and the two decline skull crushers stay; barbell and Smith flat bench stay; the other 13 get new values (design 6).
+
+## Found while building (27 Dec, 20:50)
+Task 1.1 wanted the back measured "against the same body standing upright". That can never fail: the old deadlifts have exactly the standing trunk (no spine bone is moved). What looks round is the normal curve of the upper back together with shoulders that hang forward. So the two numbers are absolute now. The five rows have the same trunk, so they join the second look (task 2.0).

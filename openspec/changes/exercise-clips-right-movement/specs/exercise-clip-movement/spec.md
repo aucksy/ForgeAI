@@ -47,8 +47,8 @@ A clip SHALL count as finished only when somebody who did not draw it learned th
 Each clip SHALL show a flat back under load, straight wrists, supported bodies and no cable near the throat, in every frame.
 
 #### Scenario: Back in a hinge
-- **WHEN** a deadlift, a row or a good morning is measured
-- **THEN** the skin line of the back between hip and neck bulges no more, and the shoulders hang no further forward, against the same body standing upright, than the two limits of task 1.1 allow
+- **WHEN** a deadlift, a good morning or a squat is measured
+- **THEN** the spine is at least 2.5 degrees flatter than in the standing body and is bent forward at no joint, and with a weight in the hands the shoulder joints stay at least 6 mm behind the spine line; a row is judged by an exact side view at its lowest point
 
 #### Scenario: Cable near the neck
 - **WHEN** a loaded cable runs from one side of the body to the other in front of it
