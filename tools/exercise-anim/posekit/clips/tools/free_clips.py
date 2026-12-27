@@ -91,5 +91,6 @@ import free_walk; free_walk.add(CH,C_,LEG,NECK)
 import free_core; free_core.add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,free_core.box,free_core.rod,free_core.P)
 import free_hips; free_hips.add(CH,C_,LEG,NECK,UP_,UPF,KN,QUAD,free_core.CROSS_)
 import free_push; free_push.add(CH,C_,LEG,NECK,KN,PLK,QUAD,DOWN,HOLD)
+import free_hang; free_hang.add(CH,C_,HB,HANG,PULLBAR,DP,BARS,None)
 # ---- camera and colours after the look at the cloud pictures of 28 Dec: the main muscle must be seen, and only the working side is lit
 for k_,v_ in {"concentration_curl":dict(yaw=-12,env={"FA_ONE_SIDE":"L"}),"bird_dog":dict(yaw=74,pitch=26),"single_leg_calf_raise":dict(env={"FA_ONE_SIDE":"L"})}.items(): CH[k_]={**CH[k_],**v_,**({"env":{**CH[k_].get("env",{}),**v_["env"]}} if "env" in v_ else {})}

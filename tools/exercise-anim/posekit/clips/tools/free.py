@@ -34,7 +34,13 @@ if C.get("hand","bar")!="bar":   # a flat or a loose hand (hinge/flathand.json)
 else: HF_=RP.HF; GN=None
 def cr(p,f):
     a,b_,c,d=p
-    if isinstance(b_,dict): return {k:cr([x.get(k,b_[k]) if isinstance(x,dict) else b_[k] for x in p],f) for k in b_ if k in c}
+    if isinstance(b_,dict):   # a joint that only one of the two poses names: 0 in the other one (or, for a bone of the right side, the value of the left side); 28 Dec: it was forgotten before, so a leg or a shoulder jumped
+        def ge(x,k,v): return x[k] if isinstance(x,dict) and k in x else x[k[:-2]+".L"] if isinstance(x,dict) and k.endswith(".R") and k[:-2]+".L" in x else 0. if isinstance(v,(int,float)) else [0.]*len(v)
+        both=[k for k in [*b_,*(k for k in c if k not in b_)] if (k in b_ and k in c) or isinstance(b_.get(k,c.get(k)),(int,float)) or k.startswith(("spine","neck","head","clavicle","shoulder"))]
+        def val(x,k):
+            v=b_.get(k,c.get(k))
+            return ge(x,k,v) if not isinstance(v,(str,dict,type(None))) and k not in("hand","foot","root") and (isinstance(v,(int,float)) or k.startswith(("spine","neck","head","clavicle","shoulder"))) else x[k] if isinstance(x,dict) and k in x else (b_[k] if x is a else c[k])
+        return {k:cr([val(x,k) for x in p],f) if (k in b_ and k in c) or not isinstance(b_.get(k,c.get(k)),(str,dict)) else b_.get(k,c.get(k)) for k in both}
     if isinstance(b_,(list,tuple)): return [cr(x,f) for x in zip(*p)]
     if isinstance(b_,str) or b_ is None: return b_ if f<.5 else c
     if C.get("mono"):   # a value never goes past a place where it turns or rests: a hand that stands does not sink before the next pose

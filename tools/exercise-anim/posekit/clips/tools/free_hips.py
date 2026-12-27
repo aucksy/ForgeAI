@@ -12,7 +12,7 @@ def add(CH,C_,LEG,NECK,UP_,UPF,KN,QUAD,CROSS):
     CH["donkey_kick"]=C_("Donkey Kick","glutes","hamstrings",100,8,U(1.1,.4,1.5,.2),SE,{"start":KN,"end":dict(base="start",legL=dict(flex=-11,knee=90,ankle=14))},swing=True,env={**LEG,"FA_HAM":"1"},**QUAD)
     # ---- clamshell: on the side, the feet stay together, the upper knee opens round the line hip - ankle
     CS=dict(lean=0,roll=79,on=["trunk"],height=.022,legL=dict(flex=42,out=-13,knee=90,ankle=8),footR=[-.655,-.036,.203,53,83,0,0],kneeR=[.47,-.525,.058],handL=[1.12,-.10,-.0005],handleL=[0,-1,0],palmL=[0,0,-1],poleL=[-1,1,.3],handR=[-.52,-.32,-.0005],handleR=[0,-1,0],palmR=[0,0,-1],poleR=[1,1,.5])
-    CH["clamshell"]=C_("Clamshell","abductors","glutes",20,26,U(1.0,.4,1.5,.2),["start","mid","end"],{"start":CS,"mid":dict(base="start",kneeR=[.399,-.476,.267]),"end":dict(base="start",kneeR=[.268,-.352,.415])},at={"start":0,"end":1},env=LEG,place="lie",hand="flat")   # the upper knee turns 0 / 25 / 48 degrees round the line from the hip to the ankle
+    CH["clamshell"]=C_("Clamshell","abductors","glutes",172,16,U(1.0,.4,1.5,.2),["start","mid","end"],{"start":CS,"mid":dict(base="start",kneeR=[.399,-.476,.267]),"end":dict(base="start",kneeR=[.268,-.352,.415])},at={"start":0,"end":1},env=LEG,place="lie",hand="flat")   # the upper knee turns 0 / 25 / 48 degrees round the line from the hip to the ankle
     # ---- lying leg curl on a bench, a dumbbell upright between the feet
     def bell(q,I):
         a=(np.asarray(I["L"]["ankle"],float)+I["R"]["ankle"])/2; k=(np.asarray(I["L"]["knee"],float)+I["R"]["knee"])/2; d=un(a-k); n=np.array([0,d[2],-d[1]]); c=a+d*.014+n*.10; n_=lambda t:(c+d*t).tolist(); return {"h1":n_(-.075),"h2":n_(.075),"i1":n_(-.065),"i2":n_(-.115),"o1":n_(.065),"o2":n_(.115)}

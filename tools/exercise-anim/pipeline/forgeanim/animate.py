@@ -1494,7 +1494,7 @@ class Clip:
                 if d.length < 1e-6:
                     d = Vector((0, 0, 1e-3))
                 u = d.normalized(); a = a - u * ext[0]; b = b + u * ext[1]; d = b - a
-                ob.matrix_world = Matrix.Translation((a + b) / 2) @ u.to_track_quat("Y", "Z").to_matrix().to_4x4() @ Matrix.Diagonal((1, d.length, 1, 1))
+                ob.matrix_world = Matrix.Translation((a + b) / 2) @ u.to_track_quat("Y", "Z").to_matrix().to_4x4() @ Matrix.Diagonal((min(1, d.length / .03), d.length, min(1, d.length / .03), 1))   # a rod shorter than 3 cm gets thin too: a line on the floor that ends leaves no dot (28 Dec 2026)
                 return d.length, math.degrees(u.angle(Vector((0, 0, 1))))
             if da or db:
                 self.machine_dyn.append({"ob": ob, "place": place, "name": name, "check": pt.get("check", True)})

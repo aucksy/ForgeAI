@@ -11,7 +11,7 @@ def floor(n,d,w=.42,half=1.05):
     """lines across the way, d apart; they get short at both ends, so none of them jumps in or out"""
     t={}
     for i in range(n):
-        y=(i*d-AT["s"]+half)%(n*d)-half; e=.003+w*sm(0,.30,half-abs(y)) if abs(y)<half else .003; y=min(half,y); t[f"a{i}"]=[e,float(y),-.004]; t[f"b{i}"]=[-e,float(y),-.004]
+        y=(i*d-AT["s"]+half)%(n*d)-half; e=.0002+w*sm(0,.30,half-abs(y)) if abs(y)<half else .0002; y=min(half,y); t[f"a{i}"]=[e,float(y),-.004]; t[f"b{i}"]=[-e,float(y),-.004]
     return t
 LINES=lambda n:[dict(name=f"line {i}",shape="rod",size=[.006],a={"track":f"a{i}"},b={"track":f"b{i}"},mat="frame",check=False) for i in range(n)]
 flip=lambda p:{**p,**{a+"L":[-p[a+"R"][0],*p[a+"R"][1:4],-p[a+"R"][4],-p[a+"R"][5],p[a+"R"][6]] if a=="foot" else [-p[a+"R"][0],*p[a+"R"][1:]] for a in("foot","knee")},**{a+"R":[-p[a+"L"][0],*p[a+"L"][1:4],-p[a+"L"][4],-p[a+"L"][5],p[a+"L"][6]] if a=="foot" else [-p[a+"L"][0],*p[a+"L"][1:]] for a in("foot","knee")}}

@@ -4,8 +4,9 @@ FLOWS[key] = what must hold for ONE clip, taken from its expert card before anyt
  up / down = seconds; wrist = most degrees off straight; press = how deep arm and trunk may press together."""
 import numpy as np
 from . import bar_gaps as BG
+from .flow_limits import LIMITS
 
-FLOWS = {}
+FLOWS = dict(LIMITS)
 PARTS = {"hand": ("wrist", "finger", "metacarpal"), "foot": ("foot", "toe"), "toe": ("toe",), "shin": ("lowerleg",), "thigh": ("upperleg",), "fore": ("lowerarm",)}
 un = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 ang = lambda a, b: float(np.degrees(np.arccos(np.clip(un(a) @ un(b), -1, 1))))
