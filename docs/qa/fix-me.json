@@ -3,27 +3,6 @@
  "entries": [
   {
    "kind": "panel",
-   "flow": "r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-19",
-   "last_seen": "2026-12-26",
-   "runs": [
-    50533310226,
-    51073356041,
-    51276948920,
-    52020401716
-   ],
-   "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
-   "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
-   "group": null,
-   "green_dates": [
-    "2026-12-27"
-   ],
-   "last_flaky_at": "2026-12-26T22:48:05Z"
-  },
-  {
-   "kind": "panel",
    "flow": "bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
    "part": null,
    "area": null,
