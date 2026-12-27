@@ -32,7 +32,7 @@ export async function getAiSummaryWorkouts(today: string = todayISO()): Promise<
   // R-1277 (D-68): only the member's own workouts go to an AI, never the demo's.
   const demo = await demoSessionIds();
   const rows = demo.size === 0 ? read : read.filter((r) => !demo.has(r.workout_id));
-  const infos =await getTrackerExercisesByIds([...new Set(rows.map((r) => r.exercise_id))]);
+  const infos = await getTrackerExercisesByIds([...new Set(rows.map((r) => r.exercise_id))]);
   const byWorkout = new Map<string, SummaryWorkout>();
   for (const r of rows) {
     const info = infos.get(r.exercise_id);

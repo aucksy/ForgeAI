@@ -177,7 +177,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       }
       for (const plan of plans) {
         const key = gymPlanKey(gymId, plan.id);
-        const from =folders.find((f) => f.settings.fromGym?.gymId === gymId && f.settings.fromGym.planId === plan.id)?.settings.fromGym;
+        const from = folders.find((f) => f.settings.fromGym?.gymId === gymId && f.settings.fromGym.planId === plan.id)?.settings.fromGym;
         // On the phone in this version: its print. Deleted before R-1136 (no print): the print now, so its NEXT change can
         // come back. Deleted with a print: nothing, that print is the plan as the member deleted it.
         const print = from ? from.version === plan.version : known.has(key) && printOf(known, key) === null;
