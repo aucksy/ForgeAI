@@ -39,6 +39,9 @@ sys.path.insert(0, HERE)
 RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
 
 
+OWN = "own server"  # a phone with its own small gym server (own_server.py) is never the twin of a normal run
+
+
 def run_key(title):
     """PURE. (only parts as a frozenset (empty = whole), profile, api, env) of a qa-device.yml run name, or None for
     a name this script cannot read. Mirrors qa-device.yml's run-name."""
@@ -46,19 +49,21 @@ def run_key(title):
     if not t.startswith("Device QA ("):
         return None
     if "(partial " in t:
-        m = re.search(r"\(partial (.*?), api (\d+), profile (\w+)(?:, \+ [^,)]*)?(?:, env ([^)]*))?\)", t)
+        m = re.search(r"\(partial (.*?), (?:api|own server on Android) (\d+), profile (\w+)(?:, \+ [^,)]*)?(?:, env ([^)]*))?\)", t)
         if not m:
             return None
         only = m.group(1)
         parts = frozenset() if only == "whole run" else frozenset(only.replace(",", " ").split())
-        return parts, m.group(3), m.group(2), (m.group(4) or "").strip()
+        env = (m.group(4) or "").strip()
+        return parts, m.group(3), m.group(2), f"{OWN} {env}".strip() if f", {OWN} on" in t else env
     if "(owner phone" in t:
         return frozenset(), "owner", "34", ""
     return frozenset(), "default", "34", ""
 
 
-def want_key(only, profile, api="34", env=""):
-    return frozenset((only or "").replace(",", " ").split()), profile or "default", str(api or "34"), env or ""
+def want_key(only, profile, api="34", env="", own=False):
+    env = f"{OWN} {env or ''}".strip() if own else env or ""
+    return frozenset((only or "").replace(",", " ").split()), profile or "default", str(api or "34"), env
 
 
 def twins(runs, sha, key):
@@ -135,9 +140,15 @@ def main(argv=None):
     ap.add_argument("--whole-because", default="", help="R-927: reason to start a whole run that cancels a running one")
     ap.add_argument("--behind-ok", default="", help="R-1099: reason to run a branch that is behind main or its source")
     ap.add_argument("--no-affected", default="", help="R-1099: reason to run only the named parts")
+    ap.add_argument("--own-server", action="store_true", help="the phones use their own small gym server, not the live "
+                                                              "one (own_server.py); needs --only")
     ap.add_argument("--nightly", action="store_true", help="R-1044: never cancel a running whole run; skip a commit "
                                                            "whose whole run already finished")
     a = ap.parse_args(argv)
+    if a.own_server:
+        import own_server
+        if own_server.main(["named", a.only]):
+            return 1
     rp.cert_env(os.environ)
     pg.TOKEN = pg.TOKEN or rp.token()
     pg.REPO = pg.REPO or rp.repo_of(rp.git("remote", "get-url", "origin"))
@@ -155,10 +166,11 @@ def main(argv=None):
     if a.no_affected and a.only:
         a.only = f"{a.only} noaffected"
         print(f"Only the named parts run (--no-affected: {a.no_affected})")
-    key = want_key(a.only, a.profile, a.api, a.env)
+    key = want_key(a.only, a.profile, a.api, a.env, a.own_server)
     runs = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?head_sha={head}&per_page=100")
     same = twins(runs.get("workflow_runs", []), head, key)
-    what = f"only={a.only or '(whole run)'} profile={a.profile} api={a.api}" + (f" env={a.env}" if a.env else "")
+    what = f"only={a.only or '(whole run)'} profile={a.profile} api={a.api}" + (f" env={a.env}" if a.env else "") + (
+        " own_server" if a.own_server else "")
     if same:
         r = same[0]
         print(f"REFUSED: run {r['id']} ({r.get('status')}) already runs {what} on {head[:12]}: {r.get('html_url')}. "
@@ -196,6 +208,8 @@ def main(argv=None):
         inputs["env"] = a.env
     if a.extra:
         inputs["extra"] = a.extra
+    if a.own_server:
+        inputs["own_server"] = "true"
     pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/dispatches", {"ref": a.ref, "inputs": inputs})
     rid = ""
     for _ in range(6):  # the new run shows up after a few seconds
