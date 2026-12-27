@@ -1,0 +1,181 @@
+{
+  "id": "R-1390",
+  "title": "The same number on every page, and small true words",
+  "lane": "full",
+  "family": "SAME-NUMBER-TWO-RULES: a count or a word that follows another rule on another page, or stays after a step back",
+  "findings": [
+    "A-43",
+    "A-10",
+    "D-52",
+    "A-29",
+    "A-59",
+    "C-44"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy, the HQ deploy and database step 0224 need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/new-branch-own-plan.spec.mjs",
+    "apps/dashboard/e2e/small-true-numbers.spec.mjs",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/auth/signin.ts",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/gymState.ts",
+    "apps/dashboard/src/crm/logic/homeTiles.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/logic/weekSummary.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/shop/JoinCode.tsx",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/audience.test.ts",
+    "apps/dashboard/test/crm/deskMoneyTrue.test.ts",
+    "apps/dashboard/test/crm/gymState.test.ts",
+    "apps/dashboard/test/crm/hqAccess.test.ts",
+    "apps/dashboard/test/crm/shop.test.ts",
+    "apps/dashboard/test/crm/smallTrueNumbers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/assistCatalogue.js",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/pageChat.js",
+    "deploy/panel/planLists.test.mjs",
+    "docs/changes/R-1390.json",
+    "supabase/migrations/0224_small_true_numbers.sql",
+    "supabase/tests/0224_small_true_numbers.sql",
+    "supabase/tests/uat_shop_orders.sql"
+  ],
+  "screens": [
+    "Shop: Collected orders",
+    "Today: Your numbers, Fees due",
+    "Fees due: how it changed",
+    "All branches: Plan ended",
+    "Pay MettleUp: Amount paid"
+  ],
+  "neighbour_screens": [
+    "Shop: Ready orders",
+    "Messages: Plan ending"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/small-true-numbers/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/small-true-numbers/design.md; no new screen: a line, a button and a question on cards that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/small-true-numbers/review.md: 14 points, all answered, 27 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0224; test/crm/smallTrueNumbers.test.ts; e2e/small-true-numbers.spec.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "All build lines of openspec/changes/small-true-numbers/tasks.md; green in the small try-out 52120017937 (27 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code: a fresh reader, 27 Dec 2026, 8 finds, 6 repaired, 2 accepted (review.md). Pictures: 14 read on phone and computer (skills impeccable and ui-ux-pro-max), 1 find repaired. A fresh screen reader (screen-critic), 27 Dec 2026, 15 pictures, 10 finds: none serious, 7 repaired, 3 no fault of this change (review.md)",
+      "feel_findings": [
+        {
+          "screen": "Shop: Collected orders",
+          "what": "The button \"Not collected\" looked like a state next to the tag \"Collected\"",
+          "status": "fixed",
+          "fix": "It says \"Mark as not collected\", like \"Mark as given back\" on the same page"
+        },
+        {
+          "screen": "All branches: Plan ended",
+          "what": "The page says \"sign out\", and that sign-in has no such button",
+          "status": "fixed",
+          "fix": "It says why, and the button \"Help and feedback\" opens the page to write to MettleUp"
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "For an order that was paid online, the owner can fear a refund or a second charge",
+          "status": "fixed",
+          "fix": "\"₹900 was paid online and stays on this order. You do not take it again.\""
+        },
+        {
+          "screen": "Today: Your numbers, Fees due",
+          "what": "\"no change in 30 days\" stands beside \"written off\" and a line that goes up and down",
+          "status": "fixed",
+          "fix": "The words \"no change\" are away when money was written off"
+        },
+        {
+          "screen": "Fees due: how it changed",
+          "what": "The page does not say whose money was written off",
+          "status": "fixed",
+          "fix": "One line for each plan: the member, the plan, the day and the sum; it opens the member"
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "Two orders of the same age, and one has the button: the day of \"Collected\" is not shown",
+          "status": "fixed",
+          "fix": "The card says \"Collected yesterday\", \"Collected 9 days ago\""
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "\"Mark as not collected\" is text with no border",
+          "status": "fixed",
+          "fix": "It has a border like \"Mark as given back\""
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "The question says \"Put order 10 back to Ready?\" and the button says \"Mark as not collected\"",
+          "status": "fixed",
+          "fix": "The question and its button use the words of the first button, and the text says that it goes back to Ready"
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "The round button \"Invite & QR poster\" covers the end of a button",
+          "status": "not_a_problem",
+          "why": "An older button of the whole panel, not in this change; the page scrolls, so the button can be reached"
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "A message about order 10 stands on top of the question about order 12",
+          "status": "not_a_problem",
+          "why": "The message goes away after some seconds; only a test taps so fast"
+        },
+        {
+          "screen": "Shop: Collected orders",
+          "what": "A short question fills the whole phone screen",
+          "status": "not_a_problem",
+          "why": "All questions of the panel open so on a phone; one page must not differ"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

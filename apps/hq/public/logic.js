@@ -621,7 +621,7 @@ export const FILTERS = [
   ['look', 'Need a look'],
   ['trial', 'On free trial'],
   ['ending', `Free trial ends within ${ENDING_SOON_DAYS} days`],
-  ['ended', 'Free trial ended, not paid'],
+  ['ended', 'Trial or plan ended, not paid'],
   ['paying', 'Paying'],
   ['lifetime', 'Lifetime'],
   ['unchecked', 'New, not checked yet'],

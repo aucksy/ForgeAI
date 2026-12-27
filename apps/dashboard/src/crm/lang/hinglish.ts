@@ -1001,6 +1001,14 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.':
     'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
+  'People pick a plan on a phone or a computer and send it to you. They pay online or at the desk.':
+    'Log phone ya computer par plan chunte hain aur aapko bhejte hain. Paise woh online ya desk par dete hain.',
+  'People see your fees, timings and photos on a phone or a computer, and ask to join. They pay online or at the desk.':
+    'Log phone ya computer par aapki fees, timings aur photos dekhte hain, aur join karne ke liye poochte hain. Paise woh online ya desk par dete hain.',
+  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay online or at the desk, and you make them a member on Today.':
+    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh online ya desk par dete hain, aur aap Today par unhe member banate hain.',
+  'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay online or at the desk, and you make them a member on Today.':
+    'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh online ya desk par dete hain, aur aap Today par unhe member banate hain.',
   'Put this link on your gym’s Google Maps listing. In Google Business Profile, open Edit profile and paste it as your website.':
     'Yeh link apne gym ki Google Maps listing par daalo. Google Business Profile mein Edit profile kholo aur ise website ki jagah paste karo.',
   'Make your free gym web page, and this card will share it instead. It shows your fees, timings and photos, and its “Become a member” button opens this same join form.':
@@ -1615,6 +1623,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Members on your list': 'Aapki list ke members',
   'Members with a running plan': 'Chalte plan wale members',
   'Plans ending in the next {days} days': 'Agle {days} din mein khatam hone wale plans',
+  'These days have not come yet.': 'Yeh din abhi nahi aaye hain.',
   'Plans ending in the next 1 day': 'Agle 1 din mein khatam hone wale plans',
   'Send them a renewal reminder': 'Unhe renewal reminder bhejo',
   'Plans that ended in the last {days} days': 'Pichhle {days} din mein khatam hue plans',

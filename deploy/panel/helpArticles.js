@@ -554,9 +554,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Handle shop orders and products',
     text:
-      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
-      'Products: 1. Tap "+ Add product". 2. Type the "Name", "Category", "Price" and "Stock". 3. Tap "Add product". ' +
-      '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock. Members pay at the desk.',
+      'Orders: new orders show up in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
+      'By mistake? The owner taps "Mark as not collected" within 7 days. ' +
+      'Products: 1. Tap "+ Add product". 2. Type the name, category, price and stock. 3. Tap "Add product". ' +
+      '"Hide from app" takes a product off the app without deleting it.',
     screens: ['apps/dashboard/src/crm/shop/ShopScreen.tsx'],
   },
   {

@@ -28,7 +28,7 @@ import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { RenewReminder, useRenewWords } from '../BillingOnline';
 import { useCan, useRole } from '../../auth/AuthProvider';
 import { canOpen } from '../../auth/permissions';
-import { endingSoon } from '../../logic/audience';
+import { compareCalls, endingSoon, onCallList } from '../../logic/audience';
 import { isBirthdayToday } from '../../logic/homeTiles';
 import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
@@ -41,7 +41,7 @@ import { ShopTodayCard } from '../../shop/ShopTodayCard';
 import { useCrm } from '../../store';
 import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet, riskReasonShort } from '../../logic/attendance';
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
-import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
+import { bookedP, lastPlanDay, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
 import { takenHere } from '../../logic/payments';
 import { formatPhone, initials, phoneDigits } from '../../logic/members';
@@ -162,8 +162,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // is a win-back campaign, not a phone call this morning — and a list that never
   // forgets anyone is a list the owner stops opening.
   const renewals = useMemo(
-    () => writtenLast(memberViews.filter((v) => needsAttentionToday(v)).sort(compareByAttention), (v) => v.member.id, written),
-    [memberViews, written],
+    () => writtenLast(memberViews.filter((v) => onCallList(v, today)).sort(compareCalls(today)), (v) => v.member.id, written),
+    [memberViews, today, written],
   );
 
   const duesList = useMemo(
@@ -415,7 +415,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                       v.current
                         ? `${v.current.planName} · ${
                             v.state === 'expired' ? 'expired' : 'ends'
-                          } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
+                          } ${relativeDay(lastPlanDay(v) ?? v.current.endsOn, today)}`
                         : t('No membership')
                     }
                     tone={v.state === 'expired' ? color.criticalText : color.warning}
@@ -633,7 +633,7 @@ function MessageNudges() {
   const counts = useMemo(() => {
     const now = Date.now();
     const wishes = wish === 'waiting' ? [] : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids)));
-    const plans = memberViews.filter((v) => endingSoon(v));
+    const plans = memberViews.filter((v) => endingSoon(v, today));
     const left = (list: typeof plans, kind: 'birthday' | 'ending') => {
       const open = list.filter((v) => !wroteAbout(markOf(v.member.id), kind, now));
       return open.length === list.length ? open.length : open.filter((v) => validateE164(v.member.phone) !== null).length;

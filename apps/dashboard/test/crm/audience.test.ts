@@ -80,10 +80,10 @@ describe('who gets it', () => {
     expect(ids({ type: 'everyone' })).toEqual(['a', 'b', 'c', 'd', 'e', 'g']);
   });
 
-  it('plan running today, ending within 7 days, ended in the last 30 days', () => {
+  it('plan running today, ending within 7 days, ended in the last 45 days', () => {
     expect(ids({ type: 'active' })).toEqual(['a', 'b', 'e']);
     expect(ids({ type: 'ending7' })).toEqual(['a']);
-    expect(ids({ type: 'ended30' })).toEqual(['c']);
+    expect(ids({ type: 'ended30' })).toEqual(['c', 'd']); // R-1390: 45 days, as on Today
   });
 
   it('stopped coming is the Away list (a member whose plan ends this week is the renewal list\'s)', () => {

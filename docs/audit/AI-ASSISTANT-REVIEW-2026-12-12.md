@@ -199,3 +199,7 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   in the browser. The AI gets nothing new.
 - 27 Dec 2026, R-1364: "Who has not come for 10 days?" leaves out the days when nobody at all came to the gym (3 or more in a row), as the page
   Visits does. The headline says so when it matters. The AI's tools, the credits and what goes to the AI are the same.
+- 27 Dec 2026, R-1390: "plans that ended" means the last 45 days when no number of days is said (it was 30), as on Today. "Who came" on one day and
+  "who is inside" list each member once. A question about days that have not come gets the card "These days have not come yet." and no 0. All of
+  this is worked out in the panel. The AI helper on a gym page says "pays online or at the gym" only while online payment on the join page is on.
+  The AI's tools and the credits are the same. No new data goes to any AI.

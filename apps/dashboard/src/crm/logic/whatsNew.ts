@@ -1200,6 +1200,22 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1390 (small-true-numbers): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0224.
+    id: 'pending-true-numbers',
+    lines: [
+      {
+        text: 'Shop: if an order was marked “Collected” by mistake, the owner can put it back within 7 days. In the Shop, choose “Collected”, then tap “Mark as not collected” on that order.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'When you cancel a plan that still had money to pay, “Fees due” in “Your numbers” now shows how much was written off.',
+      },
+      {
+        text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
+      },
+    ],
+  },
+  {
     // R-1380 (visits-count-in-challenges): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0223.
     id: 'pending-visit-challenges',
     lines: [
