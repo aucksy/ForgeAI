@@ -297,7 +297,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         <Text
           key={line}
           style={{ fontFamily: i === 0 ? type.bodySemi : type.body, fontSize: type.size.sub, color: i === 0 ? color.ink : color.inkSecondary, lineHeight: 20 }}
-          testID={i === 0 ? 'plan-paused-line' : undefined}
+          testID={`plan-paused-line${i === 0 ? '' : `-${i}`}`}
         >
           {line}
         </Text>

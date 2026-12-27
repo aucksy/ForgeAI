@@ -265,7 +265,7 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
   it('an answer that changes the card reads it again (W9: quiet, so no Workout tab card); its line shows in place of the waiting line', () => {
     expect(c).toContain('if (step.reload) setTries((n) => n + 1);');
     expect(c).toContain('asked.current.tries !== tries');
-    expect(c).toContain('[link.memberId, link.memberKey, refreshKey, comeBacks, tries]');
+    expect(c).toContain('[link.memberId, link.memberKey, refreshKey, comeBacks, tries, news]');
     expect(c).toContain('deskAskLines(shown.answer, v.lines, deskLine).map(');
     expect(c).toContain('void keepMembership(link.memberId, answer, { quiet: true, stillMine })');
   });
