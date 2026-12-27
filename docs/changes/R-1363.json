@@ -65,8 +65,8 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); the new pictures of round 2 are still to be read",
+      "done": true,
+      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); 16 pictures of run 52039883139 read with impeccable and ui-ux-pro-max (verify.md)",
       "feel_findings": [
         {
           "screen": "Sign in: a phone that still holds a payment",

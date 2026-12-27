@@ -125,6 +125,12 @@ test('R-1363 the phone of a removed person says that a payment is still there, a
   const out = sheet(page, `Sign ${DESK.name} out everywhere?`);
   await expect(out).toContainText(ASK_FIRST);
   await out.getByRole('button', { name: 'Cancel' }).tap();
+  // Kiran never signed in, so there is no device to ask about: the usual words only.
+  await personCard(page, KIRAN.name).getByRole('button', { name: 'Remove' }).tap();
+  const never = sheet(page, `Remove ${KIRAN.name}?`);
+  await see(never.getByRole('button', { name: 'Remove' }));
+  await expect(never).not.toContainText('without internet');
+  await never.getByRole('button', { name: 'Cancel' }).tap();
   await personCard(page, DESK.name).getByRole('button', { name: 'Remove' }).tap();
   const remove = sheet(page, `Remove ${DESK.name}?`);
   await expect(remove).toContainText(ASK_FIRST);
