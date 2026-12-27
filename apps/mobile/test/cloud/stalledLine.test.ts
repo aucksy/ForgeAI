@@ -94,6 +94,8 @@ async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> 
 
 const turn = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await new Promise<void>((done) => setImmediate(done));
+  // TF-527: a part of the app that is still loading loads on the real clock; the made-up clock waits for it.
+  await vi.dynamicImportSettled();
 };
 /** Lets the made-up clock run until `job` ends; `ms` = how long that took on this clock. */
 async function ends<T>(job: Promise<T>, most = 120_000): Promise<{ answer: T | 'still waiting'; ms: number }> {
