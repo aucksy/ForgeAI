@@ -9,8 +9,8 @@
  * Story 1080 × 1920) and Background (Dark / See-through, a PNG with no background). A failure is
  * logged with "[ForgeErr] share picture" and told in plain words, never swallowed.
  *
- * F146 (4 Nov 2026): a member in a gym gets the gym's logo and name at the top (share/gymBrand.ts)
- * and a third choice, "Your gym": Show (default) / Hide, remembered. The logo comes from the gym
+ * F146 (4 Nov 2026): a member in a gym gets the gym's logo and name at the top (share/gymBrand.ts),
+ * always (R-1137: the gym pays for the app, so there is no choice that hides it). The logo comes from the gym
  * look the app already shows (theme/gymTheme.ts `look`, the header mark's); its size is read first
  * so its box keeps its shape, and a logo that cannot load leaves the name alone. `header` lets the
  * before/after sheet put its photo choice above the picture. Before saving, every picture in it
@@ -32,7 +32,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { tell } from '@/lib/tell';
 
 import { framedFileName, framedScene, SHARE_LOOK_OPTIONS, SHARE_SIZE_OPTIONS } from '../share/frame';
-import { cleanGymName, SHARE_GYM_OPTIONS, shareSheetNote, withGym, type ShareGym } from '../share/gymBrand';
+import { cleanGymName, shareSheetNote, withGym, type ShareGym } from '../share/gymBrand';
 import { waitForPictures } from '../share/pictureReady';
 import { SceneSvg } from '../share/SceneSvg';
 import { pictureFileName, sceneImages, type Scene } from '../share/scene';
@@ -55,12 +55,13 @@ const pictureMemory = {
 
 /**
  * The member's gym for the picture: its name, and its logo once the logo's size is known (null
- * while loading or when it fails, so the name shows alone). Null when not in a gym.
+ * while loading or when it fails, so the name shows alone). Null when not in a gym: the look of a gym that
+ * removed the member stays until the next app start, so only the link says that they are in one.
  */
 function useShareGym(active: boolean): ShareGym | null {
   const look = useGymTheme((s) => s.look);
   const linkName = useGymShop((s) => s.link?.gymName ?? null);
-  const name = cleanGymName(look?.gymName ?? linkName);
+  const name = linkName ? cleanGymName(look?.gymName ?? linkName) : null;
   const logoUrl = look?.brand?.logoUrl ?? null;
   const href = logoUrl ? pictureUrl(logoUrl) : null;
   const [size, setSize] = useState<{ href: string; width: number; height: number } | null>(null);
@@ -113,15 +114,13 @@ export function ShareSheet({
   const look = useTrackerPrefs((s) => s.shareLook);
   const setSize = useTrackerPrefs((s) => s.setShareSize);
   const setLook = useTrackerPrefs((s) => s.setShareLook);
-  const showGym = useTrackerPrefs((s) => s.shareGym);
-  const setShowGym = useTrackerPrefs((s) => s.setShareGym);
   const gym = useShareGym(visible);
   // A logo that would not load into memory: the name stands alone from then on.
   const [logoGone, setLogoGone] = useState<string | null>(null);
   const shownGym = useMemo<ShareGym | null>(() => {
-    if (!gym || !showGym) return null;
+    if (!gym) return null;
     return gym.logo && gym.logo.href === logoGone ? { ...gym, logo: null } : gym;
-  }, [gym, showGym, logoGone]);
+  }, [gym, logoGone]);
   // The card with the gym, in the chosen size and background — what the preview shows and the PNG saves.
   const picture = useMemo(() => framedScene(withGym(scene, shownGym), size, look), [scene, shownGym, size, look]);
   // Fit the picture on screen with room for the choices and the button below it.
@@ -230,18 +229,6 @@ export function ShareSheet({
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkSecondary }}>Background</Text>
         <SegmentedControl label="Picture background" options={SHARE_LOOK_OPTIONS} value={look} onChange={setLook} large />
       </View>
-      {gym ? (
-        <View style={{ gap: space.xs }}>
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkSecondary }}>Your gym</Text>
-          <SegmentedControl
-            label="Your gym on the picture"
-            options={SHARE_GYM_OPTIONS}
-            value={showGym ? 'show' : 'hide'}
-            onChange={(v) => setShowGym(v === 'show')}
-            large
-          />
-        </View>
-      ) : null}
       <PrimaryButton label="Share picture" icon="send" loading={busy} disabled={preparing} onPress={() => void onShare()} testID="share-sheet-share-picture" />
       <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>
         {shareSheetNote({ clear: look === 'clear', gymShown: shownGym != null, photos })}

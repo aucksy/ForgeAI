@@ -101,14 +101,29 @@ appId: com.mettleup.app
 # 0.72.0 (F146, share/gymBrand.ts shareSheetNote): the see-through note now reads "It has no
 # background, so you can place it on a photo or an Instagram story." then what the picture shows.
 - extendedWaitUntil:
-    visible: 'It has no background, so you can place it on a photo or an Instagram story\..*'
+    visible: 'It has no background, so you can place it on a photo or an Instagram story\. The picture never shows your name, your gym or your body weight\.'
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'It has no background, so you can place it on a photo or an Instagram story\..*'
+      FIND: 'It has no background, so you can place it on a photo or an Instagram story\. The picture never shows your name, your gym or your body weight\.'
 - takeScreenshot: 44b-share-story-see-through
+# R-1137: Size and Background are remembered. Close the sheet, open it again: the see-through note is still there.
+- back
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Share as a picture'
+- tapOn: "Share as a picture"
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'It has no background, so you can place it on a photo or an Instagram story\. The picture never shows your name, your gym or your body weight\.'
 - runFlow:
     file: sub-see.yaml
     env:

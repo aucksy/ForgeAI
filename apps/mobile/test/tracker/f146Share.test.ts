@@ -4,6 +4,9 @@
  * matters most (D:/Brain/Lessons/public-numbers-can-divide-back-to-private-data.md) — no body weight
  * and no new number anyone could divide back into one.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { WORDMARK_METTLE_D, WORDMARK_UP_D } from '@/components/brand/mettleUpMark';
@@ -116,6 +119,16 @@ describe('F146 gym on the workout picture', () => {
     expect(sceneTexts(s)).toContain('Logged with');
   });
 
+  it('the year picture gets the gym the same way', async () => {
+    const { buildYearReview } = await import('@/tracker/engine/reports');
+    const { yearShareScene } = await import('@/tracker/share/reportCard');
+    const s = withGym(yearShareScene(
+      buildYearReview({ year: 2026, complete: false, lastMonth: '2026-10', sessions: [], recordCount: 0, strength: [], muscles: [], bodyweight: [] }),
+    ), IRON);
+    expect(images(s)).toHaveLength(1);
+    expect(sceneTexts(s)).toContain('Iron Temple Gym');
+  });
+
   it('See-through and Story keep the logo and the name', () => {
     for (const size of ['post', 'story'] as const) {
       const s = framedScene(withGym(plain, IRON), size, 'clear');
@@ -199,5 +212,27 @@ describe('F146 share sheet words and picture memory', () => {
     const missing = await waitForPictures(['logo'], { query: async () => ({}), load: async () => Promise.reject(new Error('404')), wait: async () => undefined }, 3);
     expect(missing).toEqual(['logo']);
     expect(await waitForPictures([], { query: async () => ({}), load: async () => undefined, wait: async () => undefined })).toEqual([]);
+  });
+});
+
+describe('R-1137 (F589): the gym is always on the picture of a member in a gym', () => {
+  const sheet = readFileSync(resolve(__dirname, '../../src/tracker/components/ShareSheet.tsx'), 'utf8');
+
+  it('the sheet has no choice that hides the gym', () => {
+    expect(sheet).not.toMatch(/>\s*Your gym\s*</);
+    expect(sheet).not.toContain('Your gym on the picture');
+    expect(sheet).not.toContain('shareGym');
+  });
+
+  it('the name comes only with a gym link: a gym that removed the member is not named', () => {
+    expect(sheet).toContain('const name = linkName ? cleanGymName(look?.gymName ?? linkName) : null;');
+  });
+
+  it('an old saved "Hide" is dropped; Size and Background are remembered; the other workout settings stay', async () => {
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    const now = useTrackerPrefs.getState();
+    const merged = useTrackerPrefs.persist.getOptions().merge!({ shareGym: false, shareSize: 'story', shareLook: 'clear', weeklyGoal: 5, sounds: false }, now);
+    expect(merged).not.toHaveProperty('shareGym');
+    expect(merged).toMatchObject({ shareSize: 'story', shareLook: 'clear', weeklyGoal: 5, sounds: false });
   });
 });

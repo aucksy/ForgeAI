@@ -2186,7 +2186,7 @@ uat_flow() {  # $1 = name, $2 = flow file, then -e NAME=value pairs
 # F146 (4 Nov 2026): every share picture carries the gym's logo and name; a before/after picture of two
 # progress photos. The run's fresh "QA UAT Gym" gets a sample 2:1 logo (qa/uat_logo.py, as the admin app's
 # Branding page saves one), the two SAMPLE pictures go into the gallery, and flow uat-rel-f146 shares a
-# workout picture (Your gym: Hide, then Show) and a before/after picture (Post, then Story). Android's
+# workout picture (the gym is always on it, R-1137) and a before/after picture (Post, then Story). Android's
 # share menu hides the picture itself, so the PNGs the app saved (cache/share/) are pulled as root into
 # qa-out/uat-release/rel-f146-picture-*.png for reading.
 part_uat_f146() {

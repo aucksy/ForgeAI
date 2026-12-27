@@ -25,7 +25,8 @@
     "docs/system-map/features.json",
     "docs/system-map/journeys/F-phone-807.json",
     "docs/system-map/journeys/F-phone-1132.json",
-    "openspec/changes/share-always-names-gym"
+    "openspec/changes/share-always-names-gym",
+    "docs/system-map/journeys/F-phone-108.json"
   ],
   "screens": [
     "Share as a picture"
@@ -45,12 +46,12 @@
       "evidence": "review.md of the change, 24 Dec 2026"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "27 Dec 2026: test/tracker/f146Share.test.ts 3 cases and test/backup/backupFormat.test.ts 1 case were red on the old code, all green on the new"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built 27 Dec 2026 on build/share-gym"
     },
     "G5_review": {
       "done": false,

@@ -4,7 +4,7 @@
  * "Logged with" + MettleUp's mark and name, small. PURE.
  *
  * Fallbacks, in order: the logo and the name; the name alone (no logo, a logo that will not load,
- * or a Starter gym, whose look has no logo); no gym (not in one, or the member chose "Hide") —
+ * or a Starter gym, whose look has no logo); no gym (the member is not in one) —
  * today's picture, untouched.
  *
  * Designer's rules:
@@ -127,12 +127,6 @@ export function withGym(scene: Scene, gym: ShareGym | null): Scene {
   if (!placed) nodes.push(...header);
   return { ...scene, nodes };
 }
-
-/** The share sheet's "Your gym" choice (F146), shown only to a member in a gym. */
-export const SHARE_GYM_OPTIONS: readonly { id: 'show' | 'hide'; label: string }[] = [
-  { id: 'show', label: 'Show' },
-  { id: 'hide', label: 'Hide' },
-];
 
 /** The line under the share button: what the picture shows, and what it never shows. PURE. */
 export function shareSheetNote(o: { clear: boolean; gymShown: boolean; photos: boolean }): string {

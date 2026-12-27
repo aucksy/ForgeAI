@@ -4,9 +4,8 @@
 # and pushed the two SAMPLE progress pictures into the gallery. Here, as the member "Uma":
 #  1. the app picks the logo up (a launch saves the new look; the next launch shows it): the
 #     header mark "Your gym: QA UAT Gym" appears;
-#  2. Profile -> a workout's Share -> "Share as a picture": the sheet has "Your gym" Show / Hide and says
-#     "The picture shows your gym. It never shows your name or body weight."; Hide and Show change the
-#     words; Share picture writes the PNG (the script pulls cache/share/*.png for reading) and opens
+#  2. Profile -> a workout's Share -> "Share as a picture": the sheet says "The picture shows your gym. It never
+#     shows your name or body weight." and has no choice that hides the gym (R-1137); Share picture writes the PNG (the script pulls cache/share/*.png for reading) and opens
 #     Android's share menu;
 #  3. Progress -> Body -> Progress photos: two photos added from the gallery (each asks its day), then
 #     "Share before and after": Before / After tiles, the note about photos staying on the phone, Share.
@@ -96,37 +95,17 @@ appId: com.mettleup.app
             FIND: '^Dark$'
       - tapOn: "^Dark$"
 - takeScreenshot: rel-f146-20-workout-share-sheet-top
-# "Your gym" is near the end of the sheet, so it can never come to the middle of the screen: a look for
-# "in the middle" ends red on a slow phone while the line is in full view (TF-443, run 51852237836).
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Your gym$'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Hide$'
-- tapOn: "^Hide$"
-- scrollUntilVisible:
-    element: "The picture never shows your name, your gym or your body weight\\."
-    timeout: 10000
-- takeScreenshot: rel-f146-21-workout-share-gym-hidden
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Your gym$'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Show$'
-- tapOn: "^Show$"
+# removed-check: R-1137, the choice "Your gym" (Show / Hide) is gone on purpose, so its two taps are gone too. The gym's
+# note must stand there without any tap, and the choice must not.
 - scrollUntilVisible:
     element: "The picture shows your gym\\. It never shows your name or body weight\\."
     timeout: 10000
+- assertNotVisible: "^Your gym$"
+- assertNotVisible: "^Hide$"
+- takeScreenshot: rel-f146-21-workout-share-gym
 - scrollUntilVisible:
     element: "^Share picture$"
     timeout: 10000
-- takeScreenshot: rel-f146-22-workout-share-gym-shown
 - runFlow:
     file: sub-see.yaml
     env:
@@ -309,6 +288,8 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Your photos stay on this phone until you tap Share picture\\. The picture shows your gym\\. It never shows your name or body weight\\."
     timeout: 15000
+- assertNotVisible: "^Your gym$"
+- assertNotVisible: "^Hide$"
 - scrollUntilVisible:
     element: "^Share picture$"
     timeout: 10000

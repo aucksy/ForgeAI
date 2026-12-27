@@ -53,6 +53,11 @@ describe('reading a backup', () => {
     const r = parseBackup(JSON.stringify({ ...base, items: [], settings: { 'forgeai-tracker-prefs': { weightJump: 'large', somethingNew: 1 }, 'not-a-store': { a: 1 } } }));
     expect(r.ok && r.file.settings).toEqual({ 'forgeai-tracker-prefs': { weightJump: 'large' } });
   });
+
+  it('R-1137: an old backup that hid the gym on share pictures restores without that choice', () => {
+    const r = parseBackup(JSON.stringify({ ...base, items: [], settings: { 'forgeai-tracker-prefs': { shareGym: false, shareSize: 'story' } } }));
+    expect(r.ok && r.file.settings).toEqual({ 'forgeai-tracker-prefs': { shareSize: 'story' } });
+  });
 });
 
 describe('ForgeAI 0.55.1 / 0.55.2 settings', () => {

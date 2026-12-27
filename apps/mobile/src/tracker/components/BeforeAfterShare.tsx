@@ -1,7 +1,7 @@
 /**
  * F146 (from #58): "Share before and after" — two progress photos side by side in one picture, with
  * their days and the gym's logo and name, through the same share sheet as a workout (Post / Story,
- * Dark / See-through, Your gym: Show / Hide).
+ * Dark / See-through).
  *
  * The pair starts as the first photo and the latest (or the two the member compared). Above the
  * picture, "Before" and "After" show the two photos: tap one, then tap any photo in the row under
