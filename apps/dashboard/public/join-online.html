@@ -418,6 +418,8 @@
       send: 'Send to the gym',
       doneTitle: 'Sent to {gym}', donePlan: 'Your plan: {plan}, starting {date}.',
       donePay: 'Pay {total} at the gym desk on your first visit. The gym then makes you a member.',
+      freeNote: 'This plan is free. You do not pay anything for it.',
+      doneFree: 'This plan is free. When you visit the gym for the first time, tell the front desk your name. The gym then makes you a member.',
       doneClose: 'You can close this page now.',
       doneApp: 'Back to MettleUp',
       memberTitle: 'This number is already a member of this gym. You can renew your plan instead.',
@@ -534,6 +536,8 @@
       send: 'जिम को भेजें',
       doneTitle: '{gym} को भेज दिया', donePlan: 'आपका प्लान: {plan}, {date} से।',
       donePay: 'पहली बार आने पर जिम के काउंटर पर {total} दें। फिर जिम आपको मेंबर बना देगा।',
+      freeNote: 'यह प्लान फ़्री है। इसके लिए आपको कुछ नहीं देना है।',
+      doneFree: 'यह प्लान फ़्री है। जब आप पहली बार जिम आएँ, तो काउंटर पर अपना नाम बताएँ। फिर जिम आपको मेंबर बना देगा।',
       doneClose: 'अब आप यह पेज बंद कर सकते हैं।',
       doneApp: 'MettleUp पर वापस जाएँ',
       memberTitle: 'यह नंबर पहले से इस जिम का मेंबर है। आप इसके बजाय अपना प्लान रिन्यू कर सकते हैं।',
@@ -778,22 +782,26 @@
   }
 
   // ---------------------------------------------------------------- R-528: paying online
-  function payChoice() { return offer && S.pay !== 'desk' && !onTrial() ? 'online' : 'desk'; }
+  // D-82: a plan that costs nothing: no "How you pay", and every page says that there is nothing to pay. The server makes
+  // no online payment below 1 rupee (joinPay.js joinCharge), so the page offers none.
+  function freePlan() { var p = selectedPlan(); return !onTrial() && !!p && !(Number(p.totalP) > 0); }
+  function canPayOnline() { var p = selectedPlan(); return !!offer && !onTrial() && !(p && Number(p.totalP) < 100); }
+  function payChoice() { return canPayOnline() && S.pay !== 'desk' ? 'online' : 'desk'; }
   function drawPayWords() {
     var online = payChoice() === 'online';
     var gymName = gym ? gym.gymName : '';
     $('sub').textContent = offer ? t('leadOnline') : trialDays() ? nDays('leadTrial', trialDays()) : t('lead');
-    $('to-pay').textContent = onTrial() ? t('trialToPay') : t(offer && online ? 'toPayOnline' : 'toPay');
+    $('to-pay').textContent = t(onTrial() || freePlan() ? 'trialToPay' : online ? 'toPayOnline' : 'toPay');
     show('pay-online-opt', !!offer);
     $('pay-online-words').textContent = t(offer && offer.how === 'upi' ? 'payOnlineUpi' : 'payOnline');
     all('input[name=pay]').forEach(function (i) { i.checked = i.value === payChoice(); });
-    $('pay-note').textContent = online ? t('payNoteOnline', { gym: gymName }) : t('payNote');
+    $('pay-note').textContent = online ? t('payNoteOnline', { gym: gymName }) : t(freePlan() ? 'freeNote' : 'payNote');
     show('pay-test', online && !!offer.testMode);
     $('send').textContent = t(online ? 'sendPay' : 'send');
     // F210: a free trial has nothing to pay, so there is no "How you pay" choice, only a note. R-950 (owner point 4):
     // a gym that takes no payments on this page shows no choice either (never a lone "Pay at the desk"), only the line.
-    show('pay-legend', !onTrial() && !!offer);
-    show('pay-opts', !onTrial() && !!offer);
+    show('pay-legend', canPayOnline());
+    show('pay-opts', canPayOnline());
     if (onTrial()) {
       $('pay-note').textContent = t('trialPayNote');
       $('send').textContent = t('sendTrial');
@@ -991,7 +999,7 @@
       $('total-parts').textContent = t('trialDays', { from: dayWords(S.start), to: dayWords(trialEnd()) });
       return;
     }
-    $('to-pay').textContent = t(offer && payChoice() === 'online' ? 'toPayOnline' : 'toPay');
+    $('to-pay').textContent = t(freePlan() ? 'trialToPay' : payChoice() === 'online' ? 'toPayOnline' : 'toPay');
     $('total').textContent = p ? rupees(p.totalP) : '—';
     $('total-parts').textContent = p && Number(p.joiningFeeP) > 0 ? t('parts', { p: rupees(p.priceP), f: rupees(p.joiningFeeP) }) : '';
   }
@@ -1000,7 +1008,7 @@
     var p = selectedPlan();
     var dl = $('summary');
     dl.innerHTML = '';
-    var rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', p ? p.name + ' (' + lengthWords(p) + ')' : ''], ['sStarts', dayWords(S.start)], [payChoice() === 'online' ? 'sTotalOnline' : 'sTotal', p ? rupees(p.totalP) : '']];
+    var rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', p ? p.name + ' (' + lengthWords(p) + ')' : ''], ['sStarts', dayWords(S.start)], freePlan() ? ['trialToPay', t('sNothing')] : [payChoice() === 'online' ? 'sTotalOnline' : 'sTotal', p ? rupees(p.totalP) : '']];
     // F210: a free trial: how long, from and until when, and nothing to pay.
     if (onTrial()) rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', t('sTrial') + ' (' + nDays('sTrialLen', trialDays()) + ')'], ['sStarts', dayWords(S.start)], ['sUntil', dayWords(trialEnd())], ['trialToPay', t('sNothing')]];
     rows.forEach(function (r) {
@@ -1037,7 +1045,8 @@
     }
     var p = d.online && !d.payDesk ? d.pay : null;
     var line = 'donePay', good = false, box = false;
-    if (d.online && !d.payDesk && !p) line = 'payNoStart';
+    if (!p && d.totalP === 0) line = 'doneFree';
+    else if (d.online && !d.payDesk && !p) line = 'payNoStart';
     else if (p && p.status === 'paid') { line = 'paidLine'; good = true; total = rupees(p.paidP || p.amountP); }
     else if (p && p.status === 'open' && p.said) { line = 'saidLine'; good = true; }
     else if (p && p.status === 'open' && (p.url || p.upiId)) { line = 'payLead'; total = rupees(p.amountP); box = true; }
