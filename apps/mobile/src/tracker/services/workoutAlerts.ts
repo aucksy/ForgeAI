@@ -29,6 +29,7 @@ import { AppState, Platform } from 'react-native';
 import { onIphone } from '@/lib/onIphone';
 import { frontPushPost, gymPopupPlan } from '@/shop/gymPopup';
 import { iphoneGymAlertsOn } from '@/shop/iphoneGymAlerts';
+import { planRequestPushArrived } from '@/shop/planRequestNews';
 import { color } from '@/theme/tokens';
 
 import { liveWorkout } from '../phone/liveWorkout';
@@ -600,6 +601,8 @@ export function setupWorkoutAlerts(): Promise<void> {
       // This listener only hears pushes while the app is in front, so a push in the background is not doubled.
       try {
         n.addNotificationReceivedListener((notification) => {
+          // R-1206: the membership card that is open reads the plan again (one note counts once, planRequestNews).
+          planRequestPushArrived(notification);
           const post = frontPushPost(notification.request, liveWorkout() != null);
           if (!post) return;
           void import('@/shop/noticeAlertsRun')

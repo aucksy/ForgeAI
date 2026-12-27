@@ -18,7 +18,7 @@ import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
 import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
-import { clockTime } from '@/lib/date';
+import { clockTime, todayISO } from '@/lib/date';
 import { joinVideoOnMembership, joinWordsOnMembership } from '@/lib/helpVideos';
 import { color, space, type } from '@/theme/tokens';
 
@@ -35,9 +35,11 @@ import { keepMembership, readKeptMembership } from './membershipKept';
 import { membershipShown } from './membershipShown';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
-import { PlanRequestPanel } from './PlanRequestPanel';
+import { keepPause, readKeptPause } from './pauseKept';
+import { PlanRequestPanel, type OnPause } from './PlanRequestPanel';
 import { useReportReady } from './gymSectionReady';
-import { isNoPlanYet } from './planRequest';
+import { isNoPlanYet, pauseLines, type PlanPause } from './planRequest';
+import { usePlanRequestNews } from './planRequestNews';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -87,6 +89,10 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   // 1b (design E9, E12): the desk-request card's "Try again" (one at a time) and the line its answer shows; an answer
   // that changes the card ('in', declined, closed) reads the card again, counted like a pull.
   const [tries, setTries] = useState(0);
+  // R-1206 (F401): the desk answered a pause or a renewal: the plan has a new last day, so it is read again.
+  const news = usePlanRequestNews((s) => s.n);
+  // R-1206: the approved pause: the one that the phone kept until the first good answer comes (`day` = the gym's date).
+  const [pause, setPause] = useState<{ pause: PlanPause | null; day: string | null } | null>(null);
   const [deskReading, setDeskReading] = useState(false);
   const [deskLine, setDeskLine] = useState<string | null>(null);
   const deskBusy = useRef(false);
@@ -99,12 +105,13 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   // 1b (E11 build): "Join a different gym" under the closed-request card opens the join card there (as the door does).
   const [otherOpen, setOtherOpen] = useState(false);
   // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
-  const asked = useRef({ refreshKey, comeBacks, tries });
+  const asked = useRef({ refreshKey, comeBacks, tries, news });
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
     setForMember(link.memberId);
     setShown(null);
+    setPause(null);
     setOtherOpen(false);
     setAskNote(null);
   }
@@ -115,8 +122,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks || asked.current.tries !== tries;
-      asked.current = { refreshKey, comeBacks, tries };
+      const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks || asked.current.tries !== tries || asked.current.news !== news;
+      asked.current = { refreshKey, comeBacks, tries, news };
       // 1b: a fresh read replaces the last "Try again" line.
       setDeskLine(null);
       setAskNote(null);
@@ -126,7 +133,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       const mine = latest.current.next();
       const stillMine = beginGymJob(link.memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
-        const kept = await readKeptMembership(link.memberId);
+        const [kept, keptPause] = await Promise.all([readKeptMembership(link.memberId), readKeptPause(link.memberId)]);
+        if (live && keptPause) setPause((p) => p ?? { pause: keptPause, day: null });
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
         if (live && keptOk) {
           setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
@@ -184,7 +192,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       return () => {
         live = false;
       };
-    }, [link.memberId, link.memberKey, refreshKey, comeBacks, tries]),
+    }, [link.memberId, link.memberKey, refreshKey, comeBacks, tries, news]),
   );
   // Read on every visit: Profile may have changed the age.
   useFocusEffect(
@@ -258,7 +266,18 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     router.push('/verify-gym?from=gym' as never);
   };
 
+  // R-1206: only a real answer of the gym changes the pause, and only this card keeps it.
+  const onPause: OnPause = (next, day, stillMine) => {
+    setPause({ pause: next, day });
+    if (!qaMembershipOn()) void keepPause(link.memberId, next, stillMine);
+  };
+
   if (!shown) return null;
+  // A pass has no plan to pause. A kept card has the phone's date; a fresh one the gym's.
+  const paused =
+    shown.answer.ok && shown.answer.current && !shown.answer.pass && pause
+      ? pauseLines(pause.pause, shown.keptAt == null && pause.day ? pause.day : todayISO())
+      : [];
   const v = membershipView(shown.answer);
   const deskWaiting = deskAskWaiting(shown.answer);
   const declined = deskDeclinedButtons(shown.answer);
@@ -273,6 +292,16 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         {v.title}
       </WholeWordsText>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
+      {/* R-1206 (F401): the pause stays here until its last day, also after "Got it" and with no internet. */}
+      {paused.map((line, i) => (
+        <Text
+          key={line}
+          style={{ fontFamily: i === 0 ? type.bodySemi : type.body, fontSize: type.size.sub, color: i === 0 ? color.ink : color.inkSecondary, lineHeight: 20 }}
+          testID={i === 0 ? 'plan-paused-line' : undefined}
+        >
+          {line}
+        </Text>
+      ))}
       <View style={{ gap: 2, marginTop: space.xs }}>
         {deskAskLines(shown.answer, v.lines, deskLine).map((line) => (
           <Text key={line} style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
@@ -341,7 +370,16 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
-      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? (
+        <PlanRequestPanel
+          key={link.memberKey}
+          link={link}
+          hasCurrentPlan={shown.answer.current != null}
+          noPlanYet={isNoPlanYet(shown.answer)}
+          refreshKey={refreshKey + comeBacks + tries + news}
+          onPause={onPause}
+        />
+      ) : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>

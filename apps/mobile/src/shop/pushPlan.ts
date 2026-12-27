@@ -162,13 +162,25 @@ export function gymPushWanted(raw: unknown, now: { gymId: string | null; switchO
  * noteKindFromTap, the `gymId` text of the record that holds `push`. '' when it names none. PURE.
  */
 export function gymIdFromTap(raw: unknown): string {
+  return textBesidePush(raw, 'gymId');
+}
+
+/** R-1206: the `noteId` text of the same record: one note = one id, also when two listeners hear its pop-up. PURE. */
+export function noteIdFromTap(raw: unknown): string {
+  return textBesidePush(raw, 'noteId');
+}
+
+function textBesidePush(raw: unknown, key: 'gymId' | 'noteId'): string {
   const seen = new Set<unknown>();
   const queue: unknown[] = [raw];
   while (queue.length > 0) {
     const r = asRecord(queue.shift());
     if (!r || seen.has(r)) continue;
     seen.add(r);
-    if (typeof r.push === 'string' && /^[a-z_]{1,30}$/.test(r.push)) return typeof r.gymId === 'string' ? r.gymId : '';
+    if (typeof r.push === 'string' && /^[a-z_]{1,30}$/.test(r.push)) {
+      const text = r[key];
+      return typeof text === 'string' ? text : '';
+    }
     for (const k of ['data', 'body', 'dataString', 'content', 'request', 'notification']) {
       if (k in r) queue.push(r[k]);
     }

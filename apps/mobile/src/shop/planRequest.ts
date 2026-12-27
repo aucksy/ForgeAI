@@ -42,8 +42,15 @@ export interface RenewChoice {
   priceP?: number | null;
 }
 
+/** R-1206 (0199): the pause that the desk approved and that is not over: its first and last day, both counted. */
+export interface PlanPause {
+  from: string;
+  to: string;
+}
+
 export type PlanRequestsAnswer =
-  | { ok: true; day: string; plans: RenewChoice[]; requests: PlanRequest[] }
+  /** `pause`: null on a server without 0199, and when no approved pause runs or waits to start. */
+  | { ok: true; day: string; plans: RenewChoice[]; requests: PlanRequest[]; pause: PlanPause | null }
   /** The member's identity problem (0023): the plan card already explains it, so no buttons. */
   | { ok: false; problem: string };
 
@@ -68,6 +75,14 @@ export function planLength(unit: unknown, count: unknown): string {
   const w = typeof unit === 'string' ? UNIT_WORD[unit] : undefined;
   if (!w || typeof count !== 'number' || !Number.isInteger(count) || count < 1) return '';
   return `${count} ${count === 1 ? w[0] : w[1]}`;
+}
+
+/** A pause from the server or from the phone's own copy; null when its two days cannot be read. PURE. */
+export function planPauseFrom(v: unknown): PlanPause | null {
+  if (!isObj(v)) return null;
+  const from = day(v.from);
+  const to = day(v.to);
+  return from && to && daysBetween(from, to) >= 0 ? { from, to } : null;
 }
 
 /** One request from the server; null when it is not one. PURE. */
@@ -114,7 +129,7 @@ export function planRequestsFromRow(raw: unknown): PlanRequestsAnswer | null {
     const req = planRequestFromRow(q);
     if (req) requests.push(req);
   }
-  return { ok: true, day: today, plans, requests };
+  return { ok: true, day: today, plans, requests, pause: planPauseFrom(r.pause) };
 }
 
 /** member_ask_plan_change's answer: the new request, or the server's refusal code. PURE. */
@@ -175,6 +190,19 @@ export const PLAN_REQUEST_WORDS = {
   send: 'Send to the desk', // member-words
   sent: 'Request sent. The desk will confirm.', // member-words
   takeBack: 'Take back my request', // member-words
+  // R-1206 (F403): the question before it, and what happened after it.
+  takingBack: 'Taking it back...', // member-words
+  takeBackTitle: 'Take back your request?', // member-words
+  takeBackBody: 'The desk will not see it any more. You can ask again later.', // member-words
+  takeBackPaidBody: 'You already paid for this request. The desk still sees your payment. Ask the front desk about your money.', // member-words
+  takeBackYes: 'Yes, take it back', // member-words
+  takeBackNo: 'Keep my request', // member-words
+  takenBack: 'Your request is taken back.', // member-words
+  alreadyAnswered: 'The desk already answered this request.', // member-words
+  takeBackNoSignal: 'We could not take it back. Check your internet and try again.', // member-words
+  takeBackRefused: 'We could not take it back. Please ask the front desk.', // member-words
+  // R-1206 (F401): under the line of the pause on the membership card.
+  pauseChange: 'To change this pause, ask the front desk.', // member-words
   gotIt: 'Got it', // member-words
   pickStart: 'Tap the first day of your pause.', // member-words
   pickEnd: 'Now tap the last day of your pause.', // member-words
@@ -279,8 +307,8 @@ export function requestLine(r: PlanRequest, today: string, pay: RenewPay | null 
   if (r.status === 'declined') return `${what}. The desk could not do this request. Please ask them.`; // member-words
   if (r.kind === 'freeze') {
     return r.endsOn
-      ? `Your plan is paused. It now ends ${tinyDateWithYear(r.endsOn, today)}.` // member-words
-      : 'Your plan is paused. The desk added the days.'; // member-words
+      ? `The desk approved your pause. Your plan now ends ${tinyDateWithYear(r.endsOn, today)}.` // member-words
+      : 'The desk approved your pause and added the days to your plan.'; // member-words
   }
   const plan = r.planName ?? 'Your new plan';
   if (paid) {
@@ -293,11 +321,58 @@ export function requestLine(r: PlanRequest, today: string, pay: RenewPay | null 
     : `Renewed: ${plan}. Pay at the desk if you have not yet.`; // member-words
 }
 
-/** Which of the two buttons the card shows: none while one of that kind waits. PURE. */
+/**
+ * R-1206 (F401): the pause on the membership card, from the approval until its last day: two lines, or none. PURE.
+ */
+export function pauseLines(pause: PlanPause | null, today: string): string[] {
+  if (!pause || pause.to < today) return [];
+  if (pause.from <= today) return [`Your plan is paused until ${tinyDateWithYear(pause.to, today)}.`, PLAN_REQUEST_WORDS.pauseChange]; // member-words
+  const when = pause.from === pause.to ? `on ${tinyDateWithYear(pause.from, today)}` : `from ${tinyDateWithYear(pause.from, today)} to ${tinyDateWithYear(pause.to, today)}`;
+  return [`Your plan will be paused ${when}.`, PLAN_REQUEST_WORDS.pauseChange]; // member-words
+}
+
+/**
+ * Which of the two buttons the card shows: none while one of that kind waits. R-1206: no second pause from the approval
+ * of the first until its last day (a second approval would add the days twice). PURE.
+ */
 export function planRequestButtons(a: PlanRequestsAnswer | null, hasCurrentPlan: boolean): { pause: boolean; renew: boolean } {
   if (!a || !a.ok) return { pause: false, renew: false };
   const waiting = (k: PlanRequestKind) => a.requests.some((r) => r.kind === k && r.status === 'pending');
-  return { pause: hasCurrentPlan && !waiting('freeze'), renew: a.plans.length > 0 && !waiting('renew') };
+  const paused = a.pause != null || a.requests.some((r) => r.kind === 'freeze' && r.status === 'approved' && r.to != null && r.to >= a.day);
+  return { pause: hasCurrentPlan && !waiting('freeze') && !paused, renew: a.plans.length > 0 && !waiting('renew') };
+}
+
+/** R-1206 (F403): the question before "Take back my request". `paid`: paid online, or said to be paid by UPI. PURE. */
+export function takeBackQuestion(paid: boolean): { title: string; body: string; confirmLabel: string; cancelLabel: string } {
+  const W = PLAN_REQUEST_WORDS;
+  return { title: W.takeBackTitle, body: paid ? W.takeBackPaidBody : W.takeBackBody, confirmLabel: W.takeBackYes, cancelLabel: W.takeBackNo };
+}
+
+export type TakeBackResult = 'taken' | 'answered' | 'failed';
+
+/**
+ * What became of the take back, from the fresh list and the call together. `fresh`: the requests read after the call,
+ * null = no fresh list. `cancelled`: what the call said (null = it gave no answer; it can still have worked). PURE.
+ */
+export function takeBackResult(id: string, fresh: readonly PlanRequest[] | null, cancelled: boolean | null): TakeBackResult {
+  if (!fresh) return cancelled === true ? 'taken' : 'failed';
+  const now = fresh.find((r) => r.id === id);
+  if (now) return now.status === 'pending' ? 'failed' : 'answered';
+  return cancelled === false ? 'answered' : 'taken';
+}
+
+/** The line for it. `noSignal`: the call failed on the internet (offline, or too slow). PURE. */
+export function takeBackLine(result: TakeBackResult, noSignal: boolean): string {
+  const W = PLAN_REQUEST_WORDS;
+  if (result === 'taken') return W.takenBack;
+  if (result === 'answered') return W.alreadyAnswered;
+  return noSignal ? W.takeBackNoSignal : W.takeBackRefused;
+}
+
+/** R-1206: one mark for each request that waited before and is answered now: the plan itself changed too. PURE. */
+export function answeredSince(before: readonly PlanRequest[], fresh: readonly PlanRequest[]): string[] {
+  const waited = new Set(before.filter((r) => r.status === 'pending').map((r) => r.id));
+  return fresh.filter((r) => r.status !== 'pending' && waited.has(r.id)).map((r) => `answer:${r.id}:${r.status}`);
 }
 
 /**

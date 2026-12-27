@@ -20,6 +20,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { refreshInbox } from './gymActions';
 import { lastGymRing, ringGymMessage } from './gymAlertRing';
 import { gymSaidChanged } from './gymFresh';
+import { planRequestPushArrived } from './planRequestNews';
 import {
   type FrontPushPost,
   GYM_MESSAGES_CHANNEL,
@@ -387,6 +388,8 @@ export async function onPushArrived(raw: unknown): Promise<void> {
   try {
     // R-1136: a changed plan or new measurements: the page that shows them reads the gym again, with no tap.
     gymSaidChanged(raw, false);
+    // R-1206: the desk answered a pause or a renewal: the membership card that is open reads the plan again.
+    planRequestPushArrived(raw);
     const { pushFromData, pushOnGymChannel } = await import('./pushPlan');
     const p = pushFromData(raw);
     if (!p) {

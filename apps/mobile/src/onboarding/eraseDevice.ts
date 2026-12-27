@@ -320,6 +320,9 @@ function deviceSteps(): EraseStep[] {
           // "My membership"'s kept answer (OWNER-INBOX #6).
           const { MEMBERSHIP_STORAGE_KEY } = await import('@/shop/membership');
           await AsyncStorage.removeItem(MEMBERSHIP_STORAGE_KEY);
+          // R-1206: and the kept pause of that plan.
+          const { PAUSE_STORAGE_KEY } = await import('@/shop/pauseKept');
+          await AsyncStorage.removeItem(PAUSE_STORAGE_KEY);
           // The workout offer's consent record, a pending "Leave the offer" and the kept card (#49).
           const { OFFER_STORAGE_KEYS } = await import('@/shop/offer');
           for (const k of OFFER_STORAGE_KEYS) await AsyncStorage.removeItem(k);

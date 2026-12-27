@@ -6,12 +6,14 @@
  * R-950: when the gym can take money online (the panel Worker's renew-info), the renew sheet shows prices and "How you
  * pay"; "Send and pay" SENDS the request first, then opens the payment (the company's page or the UPI app). A waiting
  * renewal then says "Paid ₹X online" or "You paid ₹X by UPI", or offers to pay again (renewPay.ts).
+ * R-1206 (F401, F403): the newest read wins; a waiting request is read again while the card is on screen; "Take back my
+ * request" asks first and says what happened. The line of an approved pause is on MembershipCard, which gets it here.
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
-import { GhostButton, Icon, PrimaryButton, Sheet, SheetRow } from '@/components/ui';
+import { askConfirm, GhostButton, Icon, PrimaryButton, Sheet, SheetRow } from '@/components/ui';
 import { fromISO, monthTitle } from '@/lib/date';
 import { holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -19,9 +21,12 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { monthGrid } from '@/tracker/lib/calendar';
 
 import { apiAskPlanChange, apiCancelPlanRequest, apiPlanRequests, apiSawPlanRequests } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { PAY_WORDS, upiLink } from './memberPay';
 import { apiPayRenew, apiRenewCancel, apiRenewInfo, apiRenewSaid } from './memberPayApi';
+import { newestOnly } from './membershipRecheck';
 import {
+  answeredSince,
   decidedIds,
   lastStartDay,
   pauseProblem,
@@ -35,9 +40,16 @@ import {
   renewWords,
   requestLine,
   requestWhat,
+  takeBackLine,
+  takeBackQuestion,
+  takeBackResult,
   tapPauseDay,
+  type PlanPause,
+  type PlanRequest,
   type PlanRequestsAnswer,
+  type TakeBackResult,
 } from './planRequest';
+import { bumpPlanRequestNews, watchWaiting } from './planRequestNews';
 import { qaPlanRequestsAnswer } from './membershipQa';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
@@ -62,7 +74,26 @@ function NamedRow({ testID, ...rest }: ComponentProps<typeof SheetRow> & { testI
   );
 }
 
-export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
+/** `day` = the gym's date of that answer; `stillMine` = taken before the gym was asked (gymJob.beginGymJob). */
+export type OnPause = (pause: PlanPause | null, day: string, stillMine: () => Promise<void>) => void;
+
+/**
+ * `refreshKey`: a new number reads the requests again (a pull, a return to the app, an answer of the desk). `onPause`
+ * gets the pause of each good answer that is the newest; never a made-up one.
+ */
+export function PlanRequestPanel({
+  link,
+  hasCurrentPlan,
+  noPlanYet = false,
+  refreshKey = 0,
+  onPause,
+}: {
+  link: GymLink;
+  hasCurrentPlan: boolean;
+  noPlanYet?: boolean;
+  refreshKey?: number;
+  onPause?: OnPause;
+}) {
   const renew = renewWords(noPlanYet);
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
@@ -81,25 +112,47 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const payTap = useRef(false);
   const [asking, setAsking] = useState<{ id: string; what: 'pay' | 'back' } | null>(null);
 
-  const load = useCallback(async (isLive: () => boolean) => {
+  // R-1206: reads overlap (focus, a pull, a pop-up, every 30 seconds). Only the newest is drawn, and a change that the
+  // member made meanwhile takes a number too, so a read from before it never brings a request back.
+  const latest = useRef(newestOnly());
+  const shownNow = useRef<PlanRequestsAnswer | null>(null);
+  shownNow.current = answer;
+  const [backLine, setBackLine] = useState<{ result: TakeBackResult; text: string } | null>(null);
+  const pauseSaid = useRef(onPause);
+  pauseSaid.current = onPause;
+
+  /** Reads the requests (and the online payment, unless `only`). Returns the fresh list; null = none came. */
+  const load = useCallback(async (isLive: () => boolean, only = false): Promise<PlanRequest[] | null> => {
     // R-1014, QA builds only: the "noplan" phone test's made-up plan list (membershipQa); never in a store build.
     const qa = qaPlanRequestsAnswer();
     if (qa) {
       setRenewInfo(null);
       setAnswer(qa);
-      return;
+      return qa.ok ? qa.requests : null;
     }
-    const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), apiRenewInfo(link.memberKey)]);
-    if (!isLive()) return;
-    setRenewInfo(info);
+    const mine = latest.current.next();
+    const stillMine = beginGymJob(link.memberKey);
+    const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), only ? null : apiRenewInfo(link.memberKey)]);
+    const fresh = r.ok && r.data.ok ? r.data.requests : null;
+    if (!isLive() || !latest.current.isNewest(mine)) return fresh;
+    // No answer about the payment: what shows stays (no internet takes no pay button away).
+    if (info) setRenewInfo(info);
     if (r.ok) {
+      const before = shownNow.current;
       setAnswer(r.data);
-      return;
+      if (r.data.ok) {
+        pauseSaid.current?.(r.data.pause, r.data.day, stillMine);
+        // The desk answered: the plan has a new last day, so the card reads the plan again.
+        for (const key of answeredSince(before?.ok ? before.requests : [], r.data.requests)) bumpPlanRequestNews(key);
+      }
+      return fresh;
     }
-    if (!('missing' in r) && 'error' in r && r.error.kind !== 'offline' && r.error.kind !== 'timeout') {
+    if (!('missing' in r) && 'error' in r) {
+      if (r.error.kind === 'offline' || r.error.kind === 'timeout') return null;
       console.warn('[ForgeErr] plan requests', r.error);
     }
     setAnswer(null);
+    return null;
   }, [link.memberKey]);
 
   useFocusEffect(
@@ -109,7 +162,24 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       return () => {
         live = false;
       };
-    }, [load]),
+      // refreshKey is not read here: a new number is a new read.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, refreshKey]),
+  );
+  // Only a new visit takes the line about a take back away; a pull or a read while it shows does not.
+  useFocusEffect(useCallback(() => setBackLine(null), []));
+  const waits = answer?.ok === true && asking === null && answer.requests.some((q) => q.status === 'pending');
+  useFocusEffect(
+    useCallback(() => {
+      if (!waits) return undefined;
+      let live = true;
+      const stop = watchWaiting({ read: () => load(() => live, true), inFront: () => AppState.currentState === 'active' });
+      return () => {
+        live = false;
+        stop();
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [waits, load, refreshKey]),
   );
 
   // R-950: back from the payment page or the UPI app: ask again, so "Paid" shows without a refresh.
@@ -226,6 +296,8 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     setSending(false);
     if (r.ok) {
       close();
+      setBackLine(null);
+      latest.current.next();
       setAnswer((a) => (a && a.ok ? { ...a, requests: [r.data, ...a.requests.filter((q) => q.id !== r.data.id)] } : a));
       // R-950: sent first; now the payment. A payment that does not start leaves the request sent, for the desk.
       if (paying) await startPay(r.data.id);
@@ -248,24 +320,32 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     // R-950: an open payment for it is closed first (a paid one stays: the desk sees that money).
     if (answer && answer.ok && answer.requests.some((q) => q.id === id && q.kind === 'renew') && renewInfo) await apiRenewCancel(link.memberKey, id);
     const r = await apiCancelPlanRequest(link.memberKey, id);
-    if (!r.ok) {
-      if ('error' in r && r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] plan request: take back', r.error);
-    }
-    // Either way, read again: the desk may have answered in the meantime.
-    await load(() => true);
+    const why = !r.ok && 'error' in r ? r.error : null;
+    const noSignal = why?.kind === 'offline' || why?.kind === 'timeout';
+    if (why && !noSignal) console.warn('[ForgeErr] plan request: take back', why);
+    // Either way, read again: the desk may have answered in the meantime, and a lost answer can still have worked.
+    const fresh = await load(() => true);
+    const result = takeBackResult(id, fresh, r.ok ? r.data : null);
+    // Taken back, but the list did not come: the request goes from the card all the same.
+    if (result === 'taken') setAnswer((a) => (a && a.ok ? { ...a, requests: a.requests.filter((q) => q.id !== id) } : a));
+    setBackLine({ result, text: takeBackLine(result, noSignal) });
   };
-  const takeBack = (id: string): Promise<unknown> =>
-    runGuarded(
+  const takeBack = async (id: string, paid: boolean): Promise<void> => {
+    if (!(await askConfirm(takeBackQuestion(paid)))) return;
+    setBackLine(null);
+    await runGuarded(
       payTap,
       async () => {
         setAsking({ id, what: 'back' });
         await takeBackNow(id).finally(() => setAsking(null));
       },
-      () => setPayProblem({ id, text: W.failed }),
+      () => setBackLine({ result: 'failed', text: W.takeBackRefused }),
     );
+  };
 
   const gotIt = async (): Promise<void> => {
     const ids = decidedIds(answer);
+    latest.current.next();
     setAnswer((a) => (a && a.ok ? { ...a, requests: a.requests.filter((q) => q.status === 'pending') } : a));
     if (ids.length === 0) return;
     const r = await apiSawPlanRequests(link.memberKey, ids);
@@ -323,19 +403,24 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
             />
           ) : null}
           {payProblem?.id === r.id ? <Text style={{ ...small, color: color.criticalText }}>{payProblem.text}</Text> : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void takeBack(r.id)}
-            disabled={asking !== null}
-            hitSlop={8}
-            style={{ opacity: asking !== null ? 0.45 : 1 }}
+          <NamedGhost
             testID="plan-request-panel-take-back"
-          >
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{W.takeBack}</Text>
-          </Pressable>
+            label={asking?.id === r.id && asking.what === 'back' ? W.takingBack : W.takeBack}
+            onPress={() => void takeBack(r.id, pay != null && (pay.status === 'paid' || pay.said))}
+            disabled={asking !== null}
+          />
         </View>
         );
       })}
+      {backLine ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ ...small, color: backLine.result === 'failed' ? color.criticalText : color.ink }}
+          testID="plan-request-panel-taken-back"
+        >
+          {backLine.text}
+        </Text>
+      ) : null}
       {buttons.pause ? <GhostButton label={W.pauseButton} onPress={openPause} /> : null}
       {buttons.renew ? <GhostButton label={renew.button} onPress={openRenew} /> : null}
 

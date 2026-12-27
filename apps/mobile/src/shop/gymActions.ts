@@ -49,6 +49,7 @@ import { clearFindGymAsk } from '@/onboarding/findGymAsk';
 import { closeReferrer } from './installReferrer';
 import { useGymShop } from './gymStore';
 import { MEMBERSHIP_STORAGE_KEY } from './membership';
+import { PAUSE_STORAGE_KEY } from './pauseKept';
 import { OFFER_STORAGE_KEYS } from './offer';
 import { priceBag, removeLine } from './money';
 import type { GymOrder } from './types';
@@ -568,6 +569,7 @@ export async function leaveGym(): Promise<void> {
   useGymInbox.getState().clear();
   // "My membership"'s kept plan goes with the gym (OWNER-INBOX #6).
   AsyncStorage.removeItem(MEMBERSHIP_STORAGE_KEY).catch((e: unknown) => console.warn('[ForgeErr] leave: forgetting the kept plan', e));
+  AsyncStorage.removeItem(PAUSE_STORAGE_KEY).catch((e: unknown) => console.warn('[ForgeErr] leave: forgetting the kept pause', e));
   // The workout offer's consent and kept card go too (the gym's member_leave leaves its offers).
   for (const k of OFFER_STORAGE_KEYS) AsyncStorage.removeItem(k).catch((e: unknown) => console.warn('[ForgeErr] leave: forgetting the offer', k, e));
   // R-86: no reminder from a gym the member left.

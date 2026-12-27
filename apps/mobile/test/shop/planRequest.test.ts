@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import {
+  answeredSince,
   askAnswerFromRow,
   decidedIds,
   isNoPlanYet,
   pauseDays,
+  pauseLines,
   pauseProblem,
   planLength,
   planRequestButtons,
@@ -17,7 +19,11 @@ import {
   renewWords,
   requestLine,
   requestWhat,
+  takeBackLine,
+  takeBackQuestion,
+  takeBackResult,
   tapPauseDay,
+  type PlanPause,
   type PlanRequest,
 } from '@/shop/planRequest';
 
@@ -65,7 +71,7 @@ describe('reading the server', () => {
     expect(planRequestsFromRow({ error: 'NO_PHONE', gymName: 'X' })).toEqual({ ok: false, problem: 'NO_PHONE' });
     expect(planRequestsFromRow({ ok: true })).toBeNull();
     expect(planRequestsFromRow(null)).toBeNull();
-    expect(planRequestsFromRow([{ ok: true, day: TODAY }])).toEqual({ ok: true, day: TODAY, plans: [], requests: [] });
+    expect(planRequestsFromRow([{ ok: true, day: TODAY }])).toEqual({ ok: true, day: TODAY, plans: [], requests: [], pause: null });
   });
 
   it('a request needs an id, a kind and a status; a pause needs both days', () => {
@@ -120,13 +126,18 @@ describe('picking the pause days', () => {
 });
 
 describe('the card', () => {
-  const answer = (requests: PlanRequest[], plans = [{ id: 'pl', name: 'Gold', length: '3 months' }]) => ({ ok: true as const, day: TODAY, plans, requests });
+  const answer = (requests: PlanRequest[], plans = [{ id: 'pl', name: 'Gold', length: '3 months' }], pause: PlanPause | null = null) => ({ ok: true as const, day: TODAY, plans, requests, pause });
 
   it('both buttons when nothing waits; each hides while its own kind waits', () => {
     expect(planRequestButtons(answer([]), true)).toEqual({ pause: true, renew: true });
     expect(planRequestButtons(answer([freeze()]), true)).toEqual({ pause: false, renew: true });
     expect(planRequestButtons(answer([renew()]), true)).toEqual({ pause: true, renew: false });
-    expect(planRequestButtons(answer([freeze({ status: 'approved' })]), true)).toEqual({ pause: true, renew: true });
+    // R-1206 (F401): an approved pause that is not over takes no second one (it would add the days twice).
+    expect(planRequestButtons(answer([freeze({ status: 'approved' })]), true)).toEqual({ pause: false, renew: true });
+    expect(planRequestButtons(answer([freeze({ status: 'approved', from: '2026-10-20', to: TODAY })]), true).pause).toBe(false);
+    expect(planRequestButtons(answer([freeze({ status: 'approved', from: '2026-10-20', to: '2026-10-29' })]), true).pause).toBe(true);
+    expect(planRequestButtons(answer([freeze({ status: 'declined' })]), true).pause).toBe(true);
+    expect(planRequestButtons(answer([], undefined, { from: '2026-11-03', to: '2026-11-09' }), true)).toEqual({ pause: false, renew: true });
   });
 
   it('no pause without a running plan; no renew without a plan to pick; nothing on a missing or problem answer', () => {
@@ -154,7 +165,8 @@ describe('the card', () => {
     expect(requestWhat(freeze(), TODAY)).toBe('Pause 3 Nov to 9 Nov (7 days)');
     expect(requestLine(freeze(), TODAY)).toBe('Pause 3 Nov to 9 Nov (7 days). Request sent. The desk will confirm.');
     expect(requestLine(renew(), TODAY)).toBe('Renew: Gold 3 months. Request sent. The desk will confirm.');
-    expect(requestLine(freeze({ status: 'approved', endsOn: '2027-01-25' }), TODAY)).toBe('Your plan is paused. It now ends 25 Jan 2027.');
+    expect(requestLine(freeze({ status: 'approved', endsOn: '2027-01-25' }), TODAY)).toBe('The desk approved your pause. Your plan now ends 25 Jan 2027.');
+    expect(requestLine(freeze({ status: 'approved' }), TODAY)).toBe('The desk approved your pause and added the days to your plan.');
     expect(requestLine(renew({ status: 'approved', startsOn: '2027-01-26', endsOn: '2027-04-25' }), TODAY)).toBe(
       'Renewed: Gold 3 months, 26 Jan 2027 to 25 Apr 2027. Pay at the desk if you have not yet.',
     );
@@ -182,5 +194,72 @@ describe('the card', () => {
       requestLine(renew({ status: 'declined' }), TODAY),
     ].join(' ');
     for (const banned of BANNED_MEMBER_WORDS) expect(all, banned.word).not.toMatch(banned.re);
+  });
+});
+
+describe('R-1206 (F401): the pause stays on the card until its last day', () => {
+  const PAUSE: PlanPause = { from: '2026-11-03', to: '2026-11-09' };
+  const read = (pause: unknown) => {
+    const a = planRequestsFromRow({ ok: true, day: TODAY, plans: [], requests: [], pause });
+    return a?.ok ? a.pause : 'not read';
+  };
+
+  it('reads the pause of the server; an old server or one that cannot be read is no pause', () => {
+    expect(read(PAUSE)).toEqual(PAUSE);
+    expect(read({ from: TODAY, to: TODAY })).toEqual({ from: TODAY, to: TODAY });
+    for (const bad of [undefined, null, 'x', {}, { from: '2026-11-03' }, { from: '3 Nov', to: '9 Nov' }, { from: '2026-11-09', to: '2026-11-03' }]) expect(read(bad)).toBeNull();
+  });
+
+  it('starts later, runs, its last day, the day after', () => {
+    const ask = 'To change this pause, ask the front desk.';
+    expect(pauseLines(PAUSE, TODAY)).toEqual(['Your plan will be paused from 3 Nov to 9 Nov.', ask]);
+    expect(pauseLines({ from: '2026-11-03', to: '2026-11-03' }, TODAY)).toEqual(['Your plan will be paused on 3 Nov.', ask]);
+    expect(pauseLines(PAUSE, '2026-11-03')).toEqual(['Your plan is paused until 9 Nov.', ask]);
+    expect(pauseLines(PAUSE, '2026-11-09')).toEqual(['Your plan is paused until 9 Nov.', ask]);
+    expect(pauseLines(PAUSE, '2026-11-10')).toEqual([]);
+    expect(pauseLines(null, TODAY)).toEqual([]);
+    expect(pauseLines({ from: '2026-12-28', to: '2027-01-05' }, '2026-12-30')[0]).toBe('Your plan is paused until 5 Jan 2027.');
+  });
+});
+
+describe('R-1206 (F403): take back my request', () => {
+  it('asks first; a paid request says where the money is', () => {
+    expect(takeBackQuestion(false)).toEqual({
+      title: 'Take back your request?',
+      body: 'The desk will not see it any more. You can ask again later.',
+      confirmLabel: 'Yes, take it back',
+      cancelLabel: 'Keep my request',
+    });
+    expect(takeBackQuestion(true).body).toBe('You already paid for this request. The desk still sees your payment. Ask the front desk about your money.');
+  });
+
+  it.each([
+    // the request in the fresh list, what the call said, the result
+    ['waits still', [freeze()], true, 'failed'],
+    ['waits still, no answer', [freeze()], null, 'failed'],
+    ['approved', [freeze({ status: 'approved' })], false, 'answered'],
+    ['declined, no answer', [freeze({ status: 'declined' })], null, 'answered'],
+    ['gone, the call took it', [renew()], true, 'taken'],
+    ['gone, the answer was lost', [], null, 'taken'],
+    ['gone, but not by the call', [], false, 'answered'],
+    ['no fresh list, the call took it', null, true, 'taken'],
+    ['no fresh list, not taken', null, false, 'failed'],
+    ['no fresh list, no answer', null, null, 'failed'],
+  ] as const)('%s', (_name, fresh, cancelled, want) => {
+    expect(takeBackResult('r1', fresh, cancelled)).toBe(want);
+  });
+
+  it('a line for each result; "check your internet" only when the internet failed', () => {
+    expect(takeBackLine('taken', true)).toBe('Your request is taken back.');
+    expect(takeBackLine('answered', false)).toBe('The desk already answered this request.');
+    expect(takeBackLine('failed', true)).toBe('We could not take it back. Check your internet and try again.');
+    expect(takeBackLine('failed', false)).toBe('We could not take it back. Please ask the front desk.');
+  });
+
+  it('finds the requests that the desk answered since the read before', () => {
+    expect(answeredSince([freeze(), renew()], [freeze({ status: 'approved' }), renew()])).toEqual(['answer:r1:approved']);
+    expect(answeredSince([freeze()], [])).toEqual([]);
+    expect(answeredSince([], [freeze({ status: 'approved' })])).toEqual([]);
+    expect(answeredSince([freeze({ status: 'approved' })], [freeze({ status: 'approved' })])).toEqual([]);
   });
 });
