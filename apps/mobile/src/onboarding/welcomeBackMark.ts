@@ -109,6 +109,8 @@ export async function finishWelcomeBack(opts: { gymName?: string } = {}): Promis
   try {
     const { hasMemberProfile } = await import('./db/dataActions');
     if (!(await hasMemberProfile())) {
+      // R-1291: a test build can make this save fail once (qaGoogle.ts); everywhere else this is never true.
+      if ((await import('@/cloud/qaGoogle')).takeQaSaveFail()) throw new Error('[QA] this save fails, the next one works');
       const { useOnboarding } = await import('./store/onboardingStore');
       const joined = (opts.gymName ?? '').trim();
       await useOnboarding.getState().complete(joined ? { ...mark.profile, gymName: joined } : mark.profile);

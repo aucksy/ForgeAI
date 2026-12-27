@@ -1,0 +1,66 @@
+# Part u942, R-1291 (F474, openspec/changes/welcome-back-true): a phone with old data and no sign-in asks the server first if
+# its account still exists (Android only: this gate never runs on an iPhone). The made-up answer of the stand-in account:
+# mettleup://qa-backup?state=gone|reset. "The account exists" and "no answer" are in uat-rel-r1054-restore.yaml.
+#  STEP=gone: the gym or the member deleted the account: nothing is erased; the app opens after the sign-in page with
+#    "Not now", and the workouts are there.
+#  STEP=reset: the gym started the person again, no workout after it: the phone is a new one, also after a restart.
+# Pictures rel-r1291-*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- openLink: "mettleup://qa-backup?lost=1&reinstall=1&state=${STEP}"
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+- launchApp:
+    stopApp: true
+    clearState: false
+- runFlow:
+    when:
+      true: ${STEP == 'gone'}
+    commands:
+      # in-view: "Not now" sits under the buttons of the sign-in page, on screen without scrolling
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first-not-now"
+          timeout: 60000
+      - assertNotVisible: "^Welcome back$"
+      - takeScreenshot: rel-r1291-01-gone-sign-in
+      - tapOn:
+          id: "sign-first-not-now"
+      # in-view: the tab bar at the bottom of the app that opens
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      # Her workouts are there: the list of all workouts is not empty.
+      - openLink: "mettleup://history"
+      # in-view: the first workout stands at the top of the list
+      - extendedWaitUntil:
+          visible: ".*(Push|Pull|Legs).*"
+          timeout: 30000
+      - takeScreenshot: rel-r1291-02-gone-workouts-stay
+- runFlow:
+    when:
+      true: ${STEP == 'reset'}
+    commands:
+      # in-view: the title at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 60000
+      - assertNotVisible: "^Welcome back$"
+      - takeScreenshot: rel-r1291-03-reset-new-phone
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # in-view: the same title after a restart
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 60000
+      - assertNotVisible: "^Welcome back$"
+      - takeScreenshot: rel-r1291-04-reset-after-restart

@@ -41,7 +41,7 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'pounds'}
     commands:
-      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back&units=lb&gym=QA%20Old%20Gym"
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back&units=lb&gym=QA%20Old%20Gym&save=fail"
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
       - runFlow: ios-sub-open-prompt-quiet.yaml
       - runFlow:
@@ -128,6 +128,17 @@ appId: com.mettleup.app
             FIND: "join-quiet-later"
       - tapOn:
           id: "join-quiet-later"
+      # R-1291 (F474, fault 6): the first save fails (save=fail). The page says so; no setup question comes.
+      # in-view: the small page stands in the middle of the screen
+      - extendedWaitUntil:
+          visible: "^We could not save your setup$"
+          timeout: 30000
+      - assertVisible: "^Nothing is lost[.] Try again[.]$"
+      - assertNotVisible:
+          id: "onboard-next"
+      - takeScreenshot: ios-r1298-07-not-saved
+      - tapOn:
+          id: "welcome-not-saved-retry"
       # in-view: the tab bar at the bottom of the app that opens
       - extendedWaitUntil:
           visible: "^Profile$"

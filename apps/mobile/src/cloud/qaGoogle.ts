@@ -41,6 +41,8 @@ export interface QaGoogle {
    */
   units?: 'lb';
   gym?: string;
+  /** R-1291: save=fail (with then=back) = the first save at the end of "Welcome back" fails, the next one works. */
+  save?: 'fail';
 }
 
 export const QA_COPY_MS = 3_000;
@@ -70,7 +72,7 @@ export function qaGoogleFrom(p: Record<string, string | undefined>): QaGoogle | 
     return t ? t : null;
   };
   const end = /^\d{4}$/.test((p.end ?? '').trim()) ? (p.end ?? '').trim() : '4321';
-  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}), ...(a === 'ok' && p.profile === 'nogym' ? { profile: 'nogym' as const } : {}), ...(a === 'ok' && (p.then === 'new' || p.then === 'back' || p.then === 'fail') ? { then: p.then } : {}), ...(a === 'ok' && p.then === 'back' && p.units === 'lb' ? { units: 'lb' as const } : {}), ...(a === 'ok' && p.then === 'back' && name(p.gym) ? { gym: name(p.gym) ?? undefined } : {}) };
+  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}), ...(a === 'ok' && p.profile === 'nogym' ? { profile: 'nogym' as const } : {}), ...(a === 'ok' && (p.then === 'new' || p.then === 'back' || p.then === 'fail') ? { then: p.then } : {}), ...(a === 'ok' && p.then === 'back' && p.units === 'lb' ? { units: 'lb' as const } : {}), ...(a === 'ok' && p.then === 'back' && name(p.gym) ? { gym: name(p.gym) ?? undefined } : {}), ...(a === 'ok' && p.then === 'back' && p.save === 'fail' ? { save: 'fail' as const } : {}) };
 }
 
 /** answer=phone: the refused answer SignFirst gets, exactly as a real refused sign-in (accountStore S4). PURE. */
@@ -110,6 +112,14 @@ export function keepQaGoogle(qa: QaGoogle | null, extra: unknown): boolean {
 /** The made-up answer set by a qa-google link this run, or null (the real Google sign-in). */
 export function qaGoogleAnswer(): QaGoogle | null {
   return kept;
+}
+
+/** R-1291: true one time after a link with save=fail (kept only in a build with the stand-in). */
+export function takeQaSaveFail(): boolean {
+  if (kept?.save !== 'fail') return false;
+  const { save: _once, ...rest } = kept;
+  kept = rest;
+  return true;
 }
 
 let keptItem: ServerItem | null = null;

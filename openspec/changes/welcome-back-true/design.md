@@ -159,7 +159,8 @@ Limit: if the server gave no answer on "Welcome back", a person with a deleted a
 
 | Scenario | Test |
 |---|---|
-| reset, gone, here, no answer, a workout after the reset, a workout in progress, the erase fails, internet comes back | restoreGate.test.ts, and the phone flow uat-restore-reset.yaml for reset, gone and here |
-| old app updated, old data put back | the phone flow: `qa-backup?reinstall=1&state=reset` is a phone with the old data, no sign-in and no mark |
-| faults 1, 4, 5, 6, 7 | r1061WelcomeBack.test.ts, r1061BackNoCode.test.ts, gymFirst store test welcomeBackKeeps.test.ts, and the flows uat-welcome-back.yaml and ios-welcome-back.yaml |
-| each "still works" | the parts uupgrade1, u1131c and u1023 of the whole round, and the tests that exist now |
+| reset, gone, here, no answer, a workout after the reset, a workout in progress, the erase fails, internet comes back | restoreGateSettle.test.ts; on the phone uat-r1291-account-gone.yaml (gone, reset) and uat-rel-r1054-restore.yaml (no answer) |
+| old app updated, old data put back | the same phone flow: `reinstall=1&state=reset` is a phone with the old data, no sign-in and no mark |
+| fault 1, 4, 5, 7 | welcomeBackKeeps.test.ts, r1061WelcomeBack.test.ts, r1061BackNoCode.test.ts |
+| fault 6 | unitsAndGymComeBack.test.ts with a real database; on both phones uat-join-signin-order.yaml and ios-join-signin-order.yaml, STEP pounds |
+| each "still works" | the parts u942, u1140 and u1131c, the update proof of the whole round, and the tests that exist now |
