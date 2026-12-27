@@ -16,7 +16,10 @@ const INDIA = { latMin: 6, latMax: 38, lngMin: 68, lngMax: 98 } as const;
 export const CHECKIN_SPOT_WORDS = {
   title: 'Check-in by location',
   noSpot:
-    'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.',
+    'Set the spot of {gym} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything.',
+  /** Aakash, 27 Dec 2026 (question 34): with this on, the app has no check-in button; the owner reads it before the tap. */
+  inTheApp:
+    'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.',
   always:
     'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
   here: 'Use this spot',
