@@ -633,7 +633,7 @@ describe('the membership of the gym', () => {
     const { join: path } = await import('node:path');
     const src = (f: string): string => readFileSync(path(__dirname, '..', '..', 'src', 'shop', f), 'utf8');
     for (const [f, begin, first] of [
-      ['MembershipCard.tsx', 'const stillMine = beginGymJob(link.memberKey);', 'await readKeptMembership('],
+      ['MembershipCard.tsx', 'const stillMine = beginGymJob(link.memberKey);', 'await Promise.all([readKeptMembership('],
       ['PlanEndsCard.tsx', 'const stillMine = beginGymJob(memberKey);', 'await readKeptMembership('],
     ]) {
       const s = src(f);

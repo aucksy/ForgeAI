@@ -293,7 +293,7 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
     expect(c).toMatch(/\{declined\.otherGym && otherOpen \? \(\s*<View[^>]*>\s*<JoinGymCard scan \/>/);
     // Under the card, not inside it; a new member on this screen starts closed.
     expect(c.indexOf('<JoinGymCard scan />')).toBeGreaterThan(c.indexOf('</Card>'));
-    expect(c).toMatch(/setShown\(null\);\s*setOtherOpen\(false\);/);
+    expect(c).toMatch(/setShown\(null\);\s*setPause\(null\);\s*setOtherOpen\(false\);/);
   });
 
   it('the join card is safe for a member already in a gym: a code, the poster and Find my gym all open the join screen', () => {
