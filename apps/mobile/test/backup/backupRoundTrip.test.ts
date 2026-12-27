@@ -429,3 +429,69 @@ describe('files that are not a backup', () => {
     expect(db.count('workout_sessions')).toBe(0);
   });
 });
+
+describe('R-1330: the totals of a backup file and of this phone stay', () => {
+  const CUR = 'Dumbbell Curl'; // two dumbbells in the library
+
+  /** A phone with one workout of Dumbbell Curl; `counting` = the member's own choice, null = the library's. */
+  async function curlPhone(id: string, day: number, kg: number, counting: 'one' | null): Promise<MemIo> {
+    const io = await newPhone();
+    const { completeOnboarding } = await import('@/onboarding/db/dataActions');
+    await completeOnboarding(MEMBER);
+    if (counting) await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(lib(CUR), counting);
+    const start = T + day * DAY;
+    db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES (?, ?, ?, ?, 'pull', 'manual')`, [
+      id, new Date(start).toISOString().slice(0, 10), start, start + 3600_000,
+    ]);
+    db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) VALUES (?, ?, ?, 1, ?, 10, 0)', [`${id}-s`, id, lib(CUR), kg]);
+    return io;
+  }
+  /** The kg of each Dumbbell Curl workout, newest first. */
+  const totals = async (): Promise<number[]> => {
+    const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
+    return (await getExerciseOverview(lib(CUR)))!.history.map((x) => x.volumeKg);
+  };
+
+  it('replace, and the file counts the library\'s way: 20 kg x 10 stays 400 kg (not 200) on a phone that counts as typed', async () => {
+    const { zip } = await save(await curlPhone('w-file', 0, 20, null));
+    const io = await curlPhone('w-mine', 1, 24, 'one');
+    await restore(io, zip, 'replace');
+    expect(await totals()).toEqual([400]);
+  });
+
+  it('add, and this phone has old sets: its 400 kg stay, and the file\'s 24 kg x 10 as typed shows 240 kg', async () => {
+    const { zip } = await save(await curlPhone('w-file', 0, 24, 'one'));
+    const io = await curlPhone('w-mine', 1, 20, null);
+    await restore(io, zip, 'add');
+    expect(await totals()).toEqual([400, 240]);
+  });
+
+  // R-1330: a restore makes a library exercise that the phone lacks; an empty log type would read as "weight and reps".
+  for (const mode of ['add', 'replace'] as const) {
+    it(`${mode}, and the phone lacks three library exercises: each is logged as in the file, or the library's own way when the file names none`, async () => {
+      await curlPhone('w-file', 0, 24, null);
+      const { CATALOG } = await import('@/tracker/catalog/exerciseCatalog');
+      const [plain, changed, counted] = CATALOG.filter((e) => e.type === 'reps');
+      db.raw.run("UPDATE exercises SET log_type = 'weighted' WHERE catalog_key = ?", [changed.key]);
+      db.raw.run("UPDATE exercises SET load_mode = 'both' WHERE catalog_key = ?", [counted.key]);
+      for (const [n, e] of [plain, changed, counted].entries()) {
+        db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) VALUES (?, ?, ?, 1, 0, 10, 0)', [`more-${n}`, 'w-file', lib(e.name)]);
+      }
+      const { zip } = await save(new MemIo());
+      const io = await curlPhone('w-mine', 1, 20, null);
+      db.raw.run('DELETE FROM exercises WHERE catalog_key IN (?, ?, ?)', [plain.key, changed.key, counted.key]);
+      await restore(io, zip, mode);
+      const type = (key: string): unknown => db.all<{ t: string | null }>('SELECT log_type AS t FROM exercises WHERE catalog_key = ?', [key])[0].t;
+      expect([type(plain.key), type(changed.key), type(counted.key)]).toEqual(['reps', 'weighted', 'reps']);
+    });
+  }
+
+  it('still works: replace, and the file names a counting: 240 kg, and the exercise counts as typed; the file holds no account list', async () => {
+    const { zip } = await save(await curlPhone('w-file', 0, 24, 'one'));
+    const io = await curlPhone('w-mine', 1, 20, null);
+    const { opened } = await restore(io, zip, 'replace');
+    expect(await totals()).toEqual([240]);
+    expect(db.all('SELECT load_mode FROM exercises WHERE name = ?', [CUR])).toEqual([{ load_mode: 'one' }]);
+    expect(opened.file.items.filter((i) => i[0] === 'p' && i[1] === 'count')).toEqual([]);
+  });
+});

@@ -38,6 +38,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_too_long: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_counting: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
   // R-1340: how this phone and the saved profile agree on kg or lb and the gym name. The unit itself is in the backup.

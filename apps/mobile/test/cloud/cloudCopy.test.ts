@@ -161,6 +161,37 @@ const queued = (): { kind: string; item_id: string; attempts: number; next_try_a
 const T = Date.UTC(2026, 9, 1, 6);
 const DAY = 86_400_000;
 
+/** What the exercise page shows: the total of each workout (newest first), the bests and the record log. */
+async function shown(name: string): Promise<{ totals: number[]; bests: Record<string, number>; log: string[] }> {
+  const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
+  const id = exerciseId(name);
+  const ov = (await getExerciseOverview(id))!;
+  return {
+    totals: ov.history.map((x) => x.volumeKg),
+    bests: Object.fromEntries(ov.records.bests.map((b) => [b.kind, b.value])),
+    log: db
+      .all<{ kind: string; value: number }>('SELECT kind, value FROM personal_records WHERE exercise_id = ? ORDER BY date_iso, kind', [id])
+      .map((r) => `${r.kind} ${r.value}`),
+  };
+}
+const countings = (name: string): (string | null)[] =>
+  db
+    .all<{ m: string | null }>('SELECT s.load_mode AS m FROM set_entries s JOIN workout_sessions w ON w.id = s.session_id WHERE s.exercise_id = ? ORDER BY w.started_at, s.set_number', [exerciseId(name)])
+    .map((r) => r.m);
+
+/** The first phone sends its copy. */
+async function send(server: FakeServer, at: number): Promise<void> {
+  const sync = await signIn(server);
+  await sync.scanCopy(() => at);
+  expect((await sync.drainCopy(() => at)).left).toBe(0);
+}
+async function newPhone(server: FakeServer, at: number): Promise<typeof import('@/cloud/copySync')> {
+  await phone({ member: { ...MEMBER, name: 'New Phone' } });
+  const sync = await signIn(server);
+  expect((await sync.bringBackCopy(() => at)).ok).toBe(true);
+  return sync;
+}
+
 beforeEach(() => {
   vi.resetModules();
   h.accountState = null;
@@ -1360,5 +1391,62 @@ describe('a full phone: Settings never says "saved" when the app could not look 
     expect(qa.indexOf('await haltCopyAndWait(')).toBeGreaterThan(0);
     expect(qa.indexOf('await noteScanFailure(')).toBeGreaterThan(qa.indexOf('await haltCopyAndWait('));
     expect(qa).toContain('setCopyPaused(false)');
+  });
+});
+
+// F597, review find F1 (design D12): a normal set has no counting of its own; it is read with its exercise's. A restore puts
+// the sets of an own exercise on the library exercise of the same name, so the copy's counting must go with them.
+describe('a restore keeps the counting of an own exercise', () => {
+  async function own(name: string, counting: 'one' | 'both' | 'side' = 'one'): Promise<string> {
+    const { createCustomExercise } = await import('@/tracker/db/customExercise');
+    const id = await createCustomExercise(
+      { name, logType: 'weight_reps', muscles: { primary: ['upper_back'], secondary: [] }, equipment: 'machine', isCompound: true, incrementKg: 5, countsBodyweight: false },
+      { uri: null, type: null },
+    );
+    if (counting !== 'one') await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(id, counting);
+    return id;
+  }
+
+  it('two own exercises of one name on two phones, each with its own counting: 20 kg each x 10 stays 400 kg', async () => {
+    await phone();
+    await own('Garage Curl', 'both');
+    await workout(T, [['Garage Curl', 20, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+    await own('Garage Curl');
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect((await shown('Garage Curl')).totals).toEqual([400]);
+  });
+
+  it('three phones, two own exercises of one name, and the counting of one changes in the same run: 100 kg x 10 stays 1,000 kg', async () => {
+    const GARAGE = 'Garage Row';
+    const b = await phone();
+    const q = await own(GARAGE);
+    await workout(T, [[GARAGE, 60, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await newPhone(server, T + 2 * DAY);
+    const c = db;
+    expect(exerciseId(GARAGE)).toBe(q);
+
+    // The second phone now counts its exercise per side.
+    await phone({ db: b });
+    await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(q, 'side');
+    await send(server, T + 3 * DAY);
+    // The third phone has its own exercise of that name, as typed. Its item is the newest, so it is written first.
+    await phone({ member: { ...MEMBER, name: 'Third Phone' } });
+    await own(GARAGE);
+    await workout(T + 3 * DAY, [[GARAGE, 100, 10]]);
+    await send(server, T + 4 * DAY);
+
+    await phone({ db: c });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 5 * DAY)).ok).toBe(true);
+    expect(db.all('SELECT id, load_mode FROM exercises WHERE name = ?', [GARAGE])).toEqual([{ id: q, load_mode: 'side' }]);
+    expect((await shown(GARAGE)).totals).toEqual([1000, 600]);
+    expect(countings(GARAGE)).toEqual(['one', 'one']);
   });
 });

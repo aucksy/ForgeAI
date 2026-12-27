@@ -46,6 +46,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1341 (openspec/changes/join-lost-answer-says-so; Android and iPhone): when the gym does not answer during the join, the
   card says so and has a "Try again" button. Phone runs not done yet.
   What's new draft: "When your gym does not answer during the join, the app says so and you can try again."
+- R-1330 (openspec/changes/library-counting-restored; Android and iPhone; for 0.88.0), joined on build/counting-088, not on main yet:
+  the account copy also holds how a member counts and logs library exercises ("as typed" or two dumbbells), so a new phone
+  shows the same totals, records and week; a backup file keeps its own.
+  What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."

@@ -27,7 +27,8 @@ import {
   describeSnapshot,
   exportSnapshot,
   parseSnapshot,
-  replaceAllInTransaction,
+  replaceForRestore,
+  replaceForUndo,
   type BackupInfo,
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
@@ -522,7 +523,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
         // One transaction: a failed restore changes nothing (and the safety copy is kept).
         await enqueueWrite(async () => {
           stopIfErased(mark); // R-1132: the phone was erased while the copy of its data was written
-          await getDb().withExclusiveTransactionAsync((tx) => replaceAllInTransaction(tx, env));
+          await getDb().withExclusiveTransactionAsync((tx) => replaceForRestore(tx, env));
         });
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
@@ -591,7 +592,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       await enqueueWrite(() =>
         getDb().withExclusiveTransactionAsync(async (tx) => {
           stopIfErased(mark);
-          await replaceAllInTransaction(tx, env);
+          await replaceForUndo(tx, env);
           await writeDemoMeta(tx, file.meta ?? {});
         }),
       );

@@ -71,6 +71,7 @@ import {
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
 import { nextTryAt, planBringBack, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
+import { joinLists, joinWithAccount, markListSent, noteChanges, readBook, saveBook } from './copyCounting';
 import {
   applyExclusive,
   dueOps,
@@ -82,6 +83,7 @@ import {
   readLocalItems,
   readQueuedDeletes,
   readState,
+  remember,
   wakeOfflineCopies,
   waitingReason,
   wakeWaitingCopies,
@@ -89,7 +91,7 @@ import {
   type ApplyResult,
   type QueuedRow,
 } from './copyLocal';
-import { packHash, SET_DETAIL_VERSION, unpackProfile } from './pack';
+import { COUNTING_ID, packCounting, packHash, SET_DETAIL_VERSION, unpackCounting, unpackProfile } from './pack';
 import { GYM_NAME_FROM_COPY_KEY, PROFILE_MET_KEY, unitAfterBack, unitOf, UNIT_PICKED_KEY, UNIT_SENT_KEY, UNIT_WAITING_KEY } from './profileKeeps';
 import { isKeptQaItem } from './qaGoogle';
 import { profileUnit, settingNow, unitCorrectionOwed, writeProfileUnit } from './unitKeeper';
@@ -197,6 +199,8 @@ export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan |
       // next copy brings the saved copy back first.
       if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
       const db = getDb();
+      // Before the records are read: without a book it takes the list's own record away.
+      await noteChanges(db, now());
       const state = await readState(db);
       const p = planScan(await readLocalItems(db), state, now());
       // R-1340: lasting, because a restore or the safety rule below forgets the records.
@@ -311,25 +315,83 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   return result;
 }
 
+const isCounting = (o: { kind: string; id: string }): boolean => o.kind === 'p' && o.id === COUNTING_ID;
+
+/**
+ * R-1330: the list of how library exercises count is joined with the account's before it is sent, so two phones never drop
+ * each other's rows (copyCounting.ts joinLists). Gives the row to send, never with an older time than the account's; or why
+ * the account's list could not be read; or 'stopped' when the sitting ended meanwhile, and then nothing is written.
+ */
+async function joinBeforeSend(api: CopyApi, due: QueuedRow, of: { sitting: string }): Promise<QueuedRow | SendFailure | 'stopped'> {
+  // The first item after "p:coun" is "p:count", when the account has it.
+  const r = await api.get('p', COUNTING_ID.slice(0, -1), 1);
+  return ownWrite(async () => {
+    if ((await copySitting()) !== of.sitting) return 'stopped';
+    if (!r.ok) return r.failure;
+    // An emptied or damaged list has no rows, but its time counts.
+    const theirs = r.data.items.find(isCounting);
+    const rows = (theirs?.data && unpackCounting(theirs.data)) || [];
+    const db = getDb();
+    const book = await readBook(db);
+    const mine = joinLists((due.data && unpackCounting(due.data)) || [], book?.list ?? []);
+    const list = joinWithAccount(mine, book ? book.unsent : mine.map((m) => m[1]), rows, theirs?.editedAt ?? 0);
+    const data = packCounting(list);
+    const editedAt = Math.max(due.editedAt, theirs?.editedAt ?? 0);
+    // No book (a restore just forgot the copy records): sent all the same; the next look at the phone makes the book.
+    if (book) {
+      await db.withTransactionAsync(async () => {
+        await saveBook(db, { ...book, list });
+        await remember(db, [{ kind: due.kind, id: due.id, hash: packHash(data), editedAt }]);
+      });
+    }
+    return { ...due, data, editedAt };
+  });
+}
+
 /** One batch. A refused batch is sent one by one, so one damaged item never holds the rest back. */
 async function sendBatch(
   api: CopyApi,
-  due: QueuedRow[],
+  batch: QueuedRow[],
   now: () => number,
   of: { sitting: string; userId: string },
 ): Promise<{ sent: number; failure: SendFailure | null; stopped?: true }> {
   // R-1132: rows read before an erase or a sign-out are not sent after it.
   if ((await copySitting()) !== of.sitting) return { sent: 0, failure: null, stopped: true };
-  const r = await api.put(due, of.userId);
+  let due = batch;
+  let send = batch;
+  const counting = batch.find(isCounting);
+  if (counting) {
+    const joined = await joinBeforeSend(api, counting, of);
+    if (joined === 'stopped') return { sent: 0, failure: null, stopped: true };
+    if (typeof joined === 'string') {
+      // R-1330: only the list waits; the rest of the batch goes as always.
+      await notSent([counting], joined, now);
+      due = batch.filter((o) => o !== counting);
+      if (due.length === 0) return { sent: 0, failure: joined === 'refused' ? null : joined };
+      send = due;
+    } else {
+      send = batch.map((o) => (o === counting ? joined : o));
+    }
+  }
+  const r = await api.put(send, of.userId);
   if (r.ok) {
-    await ownWrite(() => markSent(getDb(), due));
-    if (r.data.older > 0) {
+    // R-1330: another phone sent its list between our read and our send. Ours stays in the queue: a later copy reads, joins
+    // and sends it again. It never asks for the full bring-back, which carries out deletes.
+    const late = counting !== undefined && r.data.olderIds.some(isCounting) ? counting : null;
+    const done = late ? due.filter((o) => o !== late) : due;
+    const list = late ? undefined : send.find(isCounting);
+    await ownWrite(async () => {
+      await markSent(getDb(), done);
+      if (list) await markListSent(getDb(), list.data);
+    });
+    if (late) await notSent([late], 'older', now);
+    if (r.data.older > (late ? 1 : 0)) {
       // The server holds a newer edit of these (another phone): they come to this phone next time.
       const ids = r.data.olderIds.slice(0, 5).map((o) => `${o.kind}:${o.id}`).join(', ');
       console.warn(`[cloud copy] the server kept ${r.data.older} newer edit(s) (${ids}); brought to this phone on the next copy`);
       await setMeta(MERGE_PENDING_KEY, '1');
     }
-    return { sent: due.length, failure: null };
+    return { sent: done.length, failure: null };
   }
   if (r.failure === 'refused' && due.length > 1) {
     let sent = 0;
@@ -341,12 +403,16 @@ async function sendBatch(
     }
     return { sent, failure: null };
   }
-  // The server without 0032 yet: wait hours, not seconds. A refused item: the longest wait.
   const failure = r.failure;
-  const wait = (n: number): number => nextTryAt(failure === 'not-ready' || failure === 'refused' ? Math.max(n, 6) : n, now());
-  await ownWrite(() => markFailed(getDb(), due, failure, wait));
+  await notSent(due, failure, now);
   if (failure === 'refused') console.warn(`[cloud copy] ${due[0].kind}:${due[0].id} refused by the server; tried again in 6 hours`);
   return { sent: 0, failure: failure === 'refused' ? null : failure };
+}
+
+/** These wait for their next try. The server without 0032 yet: wait hours, not seconds. A refused item: the longest wait. */
+async function notSent(rows: readonly QueuedRow[], why: SendFailure | 'older', now: () => number): Promise<void> {
+  const wait = (n: number): number => nextTryAt(why === 'not-ready' || why === 'refused' ? Math.max(n, 6) : n, now());
+  await ownWrite(() => markFailed(getDb(), rows, why, wait));
 }
 
 // ------------------------------------------------------------------ bring back
@@ -404,8 +470,10 @@ async function dropOtherSetupWeight(server: readonly ServerItem[]): Promise<void
  * `profileOnly` (R-1340): only the saved profile goes into the merge; workouts and all the rest are not even looked at.
  * `settles`: this is the whole bring-back: MERGE_PENDING_KEY goes in the same job, so one asked for later stays.
  * `sitting`: with `pulled`, the copySitting() from before that read. The merge writes nothing when it is not the same now.
+ * `idle` (R-1330): looks again for a running workout just before it writes; then nothing is written and the pending mark
+ * stays, so the copy after the workout does it. The counting of an exercise never changes in the middle of a workout.
  */
-export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; profileOnly?: boolean; settles?: boolean; sitting?: string | null } = {}): Promise<BringBack> {
+export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; profileOnly?: boolean; settles?: boolean; sitting?: string | null; idle?: boolean } = {}): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
   // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
@@ -436,6 +504,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   const setting = opts.detailOnly || (!saved && !opts.profileOnly) || (await profileUnit()) === null ? null : await settingNow();
   let firstMeeting = false;
   let plan: MergePlan | null = null;
+  const workoutNow = opts.idle ? (await import('@/tracker/store/activeWorkoutStore')).useActiveWorkout : null;
   // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
   const { holdRecordsRebuild, rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
   const recordsDone = await holdRecordsRebuild();
@@ -443,8 +512,11 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   const applied = await ownWrite(async () => {
     // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
     if ((await copySitting()) !== sitting) return null;
+    if (workoutNow?.getState().active) return 'workout' as const;
     const db = getDb();
     if (!opts.detailOnly && !opts.profileOnly) await dropOtherSetupWeight(server);
+    // R-1330: a change made here since the last look gets its time before the two lists are joined. Not with `profileOnly`.
+    if (!opts.profileOnly) await noteChanges(db, now());
     // Read here, inside the job: a delete made while the copy was being read counts too.
     const local = await readLocalItems(db);
     const state = await readState(db);
@@ -458,7 +530,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     // After a restored backup they met before: the saved name can be one that she typed here.
     if (firstMeeting && profileComes && (await getMeta(PROFILE_MET_KEY)) !== '1') await setMeta(GYM_NAME_FROM_COPY_KEY, saved?.gym_name ?? '');
     if (firstMeeting) await setMeta(PROFILE_MET_KEY, '1');
-    const done = await applyExclusive(plan);
+    const done = await applyExclusive(plan, { profileOnly: opts.profileOnly });
     wrote = true;
     if (!opts.detailOnly && profileHere) {
       const chosenElsewhere = metBefore && profileComes && unitBefore === 'imperial' && unitOf(saved?.unit_system) === 'metric';
@@ -479,6 +551,11 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   });
   if (!applied) {
     console.warn('[cloud copy] the sign-in on this phone ended while the saved copy was read; nothing was written');
+    await recordsDone();
+    return ended;
+  }
+  if (applied === 'workout') {
+    console.warn('[cloud copy] a workout started while the saved copy was read; nothing was written, it comes back after the workout');
     await recordsDone();
     return ended;
   }
@@ -637,7 +714,7 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     const mergePending = (await getMeta(MERGE_PENDING_KEY)) === '1';
     if (mergePending || oldDetail) {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
-      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting });
+      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting, idle: true });
       if (!back.ok) {
         if (back.failure === 'signed-out') await markSignIn(true);
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
