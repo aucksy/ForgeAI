@@ -97,9 +97,15 @@ appId: com.mettleup.app
       visible: '^My gym$'
     commands:
       - tapOn: '^My gym$'
+# 28 Dec 2026: the membership card can load a moment later, at the top; a look only down went past it. Down, then up.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: membership-verify
 - scrollUntilVisible:
     element:
       id: membership-verify
+    direction: UP
     centerElement: true
     timeout: 40000
 - takeScreenshot: rel-r782-i4-gym-tab-verify-card
