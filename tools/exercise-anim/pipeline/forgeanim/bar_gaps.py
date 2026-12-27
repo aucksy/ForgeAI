@@ -1001,6 +1001,7 @@ PULLEYS = {"fly_high": dict(kind="fly", up0=(-.12, .12), up1=(-.34, -.10), lean=
            # only the elbow bends (27 Dec 2026): bend0 / bend1 = elbow bend at the start / end (deg), el = place of the elbow against the shoulder joint: (out, forward), still = the elbow moves at most (m)
            "elbow_curl_one": dict(kind="elbow", up0=(-.72, -.45), up1=(-.24, .05), lean=(-4, 8), from_=(-88, -15), bend0=(5, 25), bend1=(105, 145), el=((-.04, .10), (-.06, .14)), still=.09),
            "elbow_push_one": dict(kind="elbow", up0=(-.36, -.08), up1=(-.72, -.45), lean=(2, 14), from_=(20, 85), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.02, .16)), still=.04),
+           "cable_press": dict(kind="press", up0=(-.30, -.08), up1=(-.14, .04), lean=(2, 16), from_=(-25, 25), bend0=(80, 125), bend1=(4, 22)),   # both hands straight forward from beside the chest
            "elbow_kick_one": dict(kind="elbow", up0=(-.50, -.20), up1=(-.25, .08), lean=(60, 80), from_=(-60, 5), bend0=(80, 112), bend1=(4, 22), el=((-.04, .10), (-.34, -.15)), still=.04),   # bent over, the upper arm lies along the trunk
            "elbow_curl_high": dict(kind="elbow", up0=(-.10, .18), up1=(-.05, .36), lean=(-4, 8), from_=(-5, 60), bend0=(5, 25), bend1=(100, 145), el=((.18, .32), (-.06, .14)), still=.05),
            "elbow_curl_behind": dict(kind="elbow", up0=(-.72, -.45), up1=(-.30, .05), lean=(-4, 10), from_=(-88, -5), bend0=(5, 25), bend1=(100, 145), el=((-.04, .10), (-.16, .06)), still=.12)}
@@ -1076,6 +1077,9 @@ def pulley_checks(rows, start, end, jump, up, down, move, sides="LR"):
         spread = max(mx(k + x) - mn(k + x) for x in s for k in ("el_out_", "el_fwd_", "el_up_")); go, gf = lim["el"]
         C += [("elbow bend at the start (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("elbow bend at the end (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("the elbow stays in its place, moves at most (m)", round(spread, 4), spread < lim["still"]),
               ("elbow out from the shoulder joint, least / most (m)", rnd(every("el_out_")), within(every("el_out_"), *go)), ("elbow forward of the shoulder joint, least / most (m)", rnd(every("el_fwd_")), within(every("el_fwd_"), *gf))]
+    elif kind == "press":
+        C += [("elbow bend at the start (deg)", rnd(at("bend_", A), 1), within(at("bend_", A), *lim["bend0"])), ("arms nearly straight at the end, elbow bend (deg)", rnd(at("bend_", Z), 1), within(at("bend_", Z), *lim["bend1"])), ("hands beside the chest at the start, forward of the shoulder joint (m)", at("hand_fwd_", A), within(at("hand_fwd_", A), .10, .30)),
+              ("arms straight forward at the end, hand forward of the shoulder joint (m)", at("hand_fwd_", Z), min(at("hand_fwd_", Z)) > .48), ("hands in front of the shoulders at the end, out from the shoulder joint (m)", at("hand_out_", Z), within(at("hand_out_", Z), -.12, .06)), ("elbows under the shoulders at the start (m)", at("el_up_", A), within(at("el_up_", A), -.27, -.08))]
     elif kind == "rear":
         C += [("elbows a little bent and even, all frames (deg)", rnd(every("bend_"), 1), within(every("bend_"), 5, 32) and even < 14), ("arms crossed at the start, hand past the middle line (m)", at("hand_past_", A), min(at("hand_past_", A)) > .02), ("arms in line with the body at the end, hand forward of the shoulder joint (m)", at("hand_fwd_", Z), within(at("hand_fwd_", Z), -.12, .10)), ("arms out to the side at the end (m)", at("hand_out_", Z), min(at("hand_out_", Z)) > .45)]
     else:
