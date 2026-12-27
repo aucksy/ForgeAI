@@ -93,12 +93,12 @@
    "evidence": "openspec/changes/phone-small-faults-1/review.md (goldfish-critic, 28 Dec 2026: 14 finds, 1 blocker and 6 major, all answered in the plan)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red on purpose on red/phone-small-faults-1: run 52168283448 (33 red tests, only T1 to T9, 12126 passed) and run 52164494182 (GymTapTest, 3 red); green with the repairs: run 52178991017 and run 52178994975"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "repairs 7f00c0e5e, d059f0361, 1ed6685b4; whole ci.yml run 52178991017 and wear-build.yml run 52178994975 green on 0278b7edd (with version 0.88.0 and main 732601004 inside)"
   },
   "G5_review": {
    "done": false,
