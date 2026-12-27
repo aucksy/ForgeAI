@@ -116,7 +116,7 @@ if CUP:   # hand and dumbbell are one piece: the hand's grip line and its aim ar
     def dbM(lv): Rt=euler((lv["tilt"],0,0)); M=np.eye(4); M[:3,:3]=Rt@np.stack([[0,0,1.],[1,0,0],[0,1,0]],1); M[:3,3]=np.array(lv["at"])-Rt@HOLD; M[0,3]=0; return M
 put(); K_=S["timing"]["keys"]; DF=S["defaults"]
 def q_of(lv,w,free=False):
-    ft=DF["feet"]["L"]; a,z=(S["poses"][p]["bones"] for p in("start","end")); q=dict(loc=LOC,rot=ROT,bones=dict(DF["bones"],**{k:mix(a[k],z[k],w) for k in a}),foot=ft["at"],frot=ft["rot"],knee=DF["knees"]["L"],bar=[lv["at"][0] if BAR else 0,*lv["at"][1:]],gx=S["props"]["bar"]["grip_x"] if BAR else lv["at"][0],pole=lv["pole"],axis=DF["hands"]["L"]["axis"])
+    ft=DF["feet"]["L"]; a,z=(S["poses"][p]["bones"] for p in("start","end")); q=dict(loc=LOC,rot=ROT,bones=dict(DF["bones"],**{k:mix(a.get(k,DF["bones"].get(k,[0,0,0])),z.get(k,DF["bones"].get(k,[0,0,0])),w) for k in {**a,**z}}),foot=ft["at"],frot=ft["rot"],knee=DF["knees"]["L"],bar=[lv["at"][0] if BAR else 0,*lv["at"][1:]],gx=S["props"]["bar"]["grip_x"] if BAR else lv["at"][0],pole=lv["pole"],axis=DF["hands"]["L"]["axis"])
     if CUP: Rt=euler((lv.get("tilt",0),0,0)); q["step"]=.6; q["fit"]=FITC; q["axis"],q["aim"]=((Rt@np.array(S["props"]["db"]["cup"][k])).tolist() for k in("axis","aim")); return q
     if not BAR: q["step"]=.6; q["axis"]=(TT.T@np.array(arc.handle(lv))).tolist()   # the hand follows the handle
     if EZ: q["step"]=.6; q["axis"]=(TT.T@np.array(arc.handle(lv))).tolist()

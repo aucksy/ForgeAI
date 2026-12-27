@@ -1,8 +1,8 @@
 """pose_cloud.py <part> <parts>: runs pose tests (env JOBS = JSON list) side by side on one cloud machine.
 A job = {"id": "deadlift_a", "run": [["hinge", "deadlift", "check=2", "sketch", "try={...}"], ["smith", "smith_machine_deadlift"]]}: its steps run one after the other in a folder of its own,
 so two tests of one clip never touch each other. "set" = {"specs/x.json": {"camera.yaw": 90}} changes a recipe before the first step; "old" = a commit whose checks are used.
-The tools use the paths of the laptop ("D:/Brain/..."): on Linux that is a folder with the name "D:" in the working folder. Out: out/<id>/ with the log, the pictures and the recipes that changed."""
-import json, os, shutil, subprocess, sys, time
+The tools use the paths of the laptop ("D:/Brain/..."): on Linux that is a folder with the name "D:" in the working folder. A first item {"files": zlib + base64 of {"path under tools/exercise-anim": text}} brings tools that are newer than the branch. Out: out/<id>/ with the log, the pictures and the recipes that changed."""
+import base64, json, os, shutil, subprocess, sys, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__)); EA = os.path.dirname(HERE); OUT = os.path.join(EA, "out", "pose")
@@ -38,7 +38,10 @@ def one(j):
 
 
 if __name__ == "__main__":
-    J = json.loads(os.environ["JOBS"]); assert len({j["id"] for j in J}) == len(J), "two jobs with one id"
+    J = json.loads(os.environ["JOBS"])
+    for f, t in json.loads(zlib.decompress(base64.b64decode(J.pop(0)["files"]))).items() if "files" in J[0] else ():   # tools newer than the branch come along with the list: no push for each small change
+        os.makedirs(os.path.dirname(f"{EA}/{f}"), exist_ok=True); open(f"{EA}/{f}", "w", newline="\n").write(t); print("newer than the branch:", f)
+    assert len({j["id"] for j in J}) == len(J), "two jobs with one id"
     a, n = int(sys.argv[1]), int(sys.argv[2])
     with ThreadPoolExecutor(os.cpu_count()) as ex:
         for r in ex.map(one, J[a::n]): print(r, flush=True)

@@ -4,7 +4,7 @@ The clips stand in free_clips.py: CH[key] = dict(base=.., name, primary, seconda
 P (degrees, metres; a pose may have base=<other pose>): lean = trunk leans forward (root x), roll, turn (root y, z); root = [x, y, z] when place is "free"; bones = {..};
  leg / legL / legR = dict(flex, out, turn, knee, ankle, toes) as in flowkit.leg, or foot / footL / footR = [ankle 3, turn 3, toes] with knee / kneeL / kneeR = direction: a planted foot (one value for both = the right side is its mirror picture);
  arm / armL / armR = dict(up, fwd, bend) in the trunk's frame, or hand / handL / handR = [x, y, z] in the room (left-hand values); under = [dx, dy, z]: both hands at height z, dx and dy from the shoulder; handle, pole, aim = directions (handle and aim in the room, pole in the trunk's frame).
-vars = {"lean": deg, "root.2": m, ...} with goal = [["ankle.L", 2, .18], ...]: these numbers are worked out so that the points come to these places (hip, knee, ankle, toe, sh = one shoulder, .L or .R; shs, neck, head, low = middle).
+vars = {"lean": deg, "root.2": m, ...} with goal = [["ankle.L", 2, .18], ...]: these numbers are worked out so that the points come to these places (hip, knee, ankle, toe, sh = one shoulder, foot = its turn in degrees, .L or .R; shs, neck, head, low = middle).
 place: "hang" = the hands hold still, the body hangs under them (P: grip = [x, y, z], back = deg the arms lean back from the bar, bend = elbow); "feet" = the left ankle stands at P["stand"]; "lie" = skin of P["on"] (part names) rests at height P.get("height", 0); "free"."""
 import sys,os,json,copy,time,re,math,inspect
 T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
@@ -39,9 +39,23 @@ DONE_={}
 def pose_of(n):
     """a pose with its base filled in; its "vars" are worked out here, unless the clip says each=True (then on every knot)"""
     if n in DONE_: return copy.deepcopy(DONE_[n])
-    p=copy.deepcopy(C["poses"][n]); p=deep(pose_of(p.pop("base")),p) if "base" in p else p
-    if "vars" in p and not C.get("each"): SOLVED.clear(); p=solved(p); print("solved",n,{k:(round(p["root"][int(k[5:])],4) if k.startswith("root.") else round(p[k.split(".")[0]][k.split(".")[1]],2) if "." in k else round(p[k],2)) for k in C["poses"][n]["vars"]})
+    p=copy.deepcopy(C["poses"][n]); own="vars" in p or "goal" in p; b_=C["poses"].get(p.get("base"),{}); V=p.get("vars",b_.get("vars")); G_=p.get("goal",b_.get("goal")); p=deep(pose_of(p.pop("base")),p) if "base" in p else p
+    if own and V: p["vars"],p["goal"]=V,G_
+    elif not C.get("each") or not V: p.pop("vars",None); p.pop("goal",None)
+    if "vars" in p and not C.get("each"): SOLVED.clear(); p=solved(p); print("solved",n,{k:(round(p["root"][int(k[5:])],4) if k.startswith("root.") else round(p[k.split(".")[0]][k.split(".")[1]],2) if "." in k else round(p[k],2)) for k in V})
     if "under" in p: u=p.pop("under"); sh=points(build(p,True))["sh.L"]; p["hand"]=[float(sh[0]+u[0]),float(sh[1]+u[1]),u[2]]; print("hand",n,[round(x,3) for x in p["hand"]],"shoulder",sh.round(3))
+    if C.get("swing") and any(k in p for k in("hand","handL","handR")):   # hands on the floor in one pose, free in another: every hand in angles from its shoulder, so a straight arm swings
+        q=build({k:v for k,v in p.items() if k not in("hand","handL","handR","arm","armL","armR")},True)
+        for s in "LR":
+            h=p.get("hand"+s,p.get("hand"))
+            if h is None: continue
+            FK.trunk(q,s=="R"); T,_=FK.frame_(); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3])); v=np.array(h,float)-S_; r=float(np.linalg.norm(v)); v=T.T@v/r
+            p.setdefault("arm"+s,dict(up=math.degrees(math.acos(np.clip(-v[2],-1,1))),fwd=math.degrees(math.atan2(v[1],v[0])),bend=math.degrees(math.acos(np.clip((r*r-L1*L1-L2*L2)/(2*L1*L2),-1,1)))))
+        [p.pop(k,None) for k in("hand","handL","handR","arm")]; print("arms",n,p.get("armL"))
+    if C.get("plant") and not any(k in p for k in("foot","footL")):   # legs in angles in the poses, but the feet hold their places in between
+        q=build({k:v for k,v in p.items()},True)
+        for s in "LR": p["foot"+s]=[float(x) for x in q["foot."+s]]; p["knee"+s]=[float(x) for x in q["knee."+s]]
+        [p.pop(k,None) for k in("leg","legL","legR")]
     DONE_[n]=p; return copy.deepcopy(p)
 def refl(a,b_):   # the knot before the first / after the last: turned over, so the way starts straight
     return {k:refl(a[k],b_[k]) if k in b_ else a[k] for k in a} if isinstance(a,dict) else [refl(x,y) for x,y in zip(a,b_)] if isinstance(a,(list,tuple)) else (2*a-b_ if not isinstance(a,(str,type(None))) else a)
@@ -59,7 +73,7 @@ def points(q):
     for s in "LR":
         FK.trunk(q,s=="R"); w=(lambda v:np.array(v,float)) if s=="L" else (lambda v:np.array(v,float)*[-1,1,1]); o["hip."+s]=w(b.head("upperleg01.L")); o["sh."+s]=w(b.head("upperarm01.L"))
         if s=="L": o.update(shs=(b.head("upperarm01.L")+b.head("upperarm01.R"))/2,neck=b.head("neck01"),head=b.head("head"),low=b.head("spine05"))
-        f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L"))
+        f=q["foot."+s]; L=[*mir(f[:3]),*mrot(f[3:6]),f[6]] if s=="R" else f; k=FK.leg_(L,mir(q["knee."+s]) if s=="R" else q["knee."+s]); o["knee."+s]=w(k["knee"]); o["ankle."+s]=w(k["ankle"]); o["toe."+s]=w(b.head("toe2-1.L")); o["foot."+s]=np.array(f[3:6],float)
     return o
 def solved(p):
     """the free numbers of "vars" so that every goal is met (small Newton steps)"""
