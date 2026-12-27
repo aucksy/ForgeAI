@@ -388,6 +388,73 @@ class FakeMac(P.Mac):
         return self.finish()
 
 
+def conduit(text):
+    return f"2026-12-27 08:23:16.277 Df appconduitd[2225:42693] (MobileSystemServices) 0x16f9e3000 -[ACX x]_block_invoke: {text}\n"
+
+
+ASKED = conduit(f"Enqueueing (first) install operation for {P.WATCH_ID}") + conduit(f"Dequeued install operation for {P.WATCH_ID} (0 remaining in queue)")
+NOTED = conduit(f"Setting state to installed for {P.WATCH_ID} watchKitAppExecutableHash=(null)")
+FAILED = conduit(f'Failed to install app {P.WATCH_ID} (p = Y, ui = N) : Error Domain=ACXErrorDomain Code=12 "Got error 12 in hello response from remote side"')
+
+
+class InstallNote(unittest.TestCase):
+    """The lines are those of run 52072915374."""
+
+    def test_the_order_of_that_run(self):
+        self.assertEqual(P.install_note(""), "")
+        self.assertEqual(P.install_note(ASKED), "asked")
+        self.assertEqual(P.install_note(ASKED + NOTED), "asked", "Apple's own try still runs: its end wipes the note")
+        self.assertEqual(P.install_note(ASKED + NOTED + FAILED), "failed")
+        self.assertEqual(P.install_note(ASKED + NOTED + FAILED + NOTED), "installed")
+        self.assertEqual(P.install_note(NOTED), "installed")
+
+    def test_other_apps_and_other_programs_do_not_count(self):
+        self.assertEqual(P.install_note(NOTED.replace(P.WATCH_ID, "com.apple.NanoCalculator.watchkitapp")), "")
+        self.assertEqual(P.install_note(NOTED.replace("appconduitd", "wcd")), "")
+
+    def start(self, answers, first=ASKED):
+        """`answers` = what the iPhone writes after each install by hand; `first` = what it wrote by itself."""
+        import contextlib
+        import io
+        from unittest import mock
+        clock, did = [1e9], []
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(P.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)), \
+                mock.patch.object(P.time, "time", lambda: clock[0]):
+            mac = P.Mac(Path(folder) / "MettleUp.app", Path(folder) / "out")
+            log = mac.out / "iphone-system.log"
+            log.write_text(first, encoding="utf-8")
+
+            def sim(*args, limit=120, must=True):
+                did.append(args[0])
+                if args[0] == "install":
+                    with open(log, "a", encoding="utf-8") as f:
+                        f.write(answers.pop(0) if answers else "")
+                return ""
+
+            mac.sim = sim
+            mac.put_watch_app()
+            mac.own_try_ended()
+            return did, mac.note(), clock[0] - 1e9
+
+    def test_the_app_is_put_there_again_after_the_failed_try(self):
+        did, note, _ = self.start([NOTED + FAILED, NOTED])
+        self.assertEqual((did, note), (["install", "install"], "installed"))
+
+    def test_no_second_install_when_apple_does_not_try(self):
+        did, note, took = self.start([NOTED], first="")
+        self.assertEqual((did, note), (["install"], "installed"))
+        self.assertLess(took, 300)
+
+    def test_a_second_copy_that_is_not_noted_is_taken_off_first(self):
+        did, note, _ = self.start([NOTED + FAILED, "", NOTED])
+        self.assertEqual((did, note), (["install", "install", "uninstall", "install"], "installed"))
+
+    def test_a_try_that_never_ends_does_not_hold_the_job_for_ever(self):
+        _, _, took = self.start([NOTED])
+        self.assertLess(took, P.OWN_S + 600)
+
+
 class Parts(unittest.TestCase):
     def go(self, **how):
         import contextlib

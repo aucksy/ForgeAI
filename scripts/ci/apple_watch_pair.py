@@ -40,8 +40,7 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     iPhone's ticks between the watch's first and last set. Under 3 = NOT PROVEN, not a pass.
 12. Nothing crosses, and the test calls that a "no" too early. A new pair first compares its lists of apps; on this slow
     Mac that took 20 minutes after the start, and until then the watch says active=false (run 51647418991: the first
-    message came 3 seconds before the test gave up). So the iPhone gets 35 minutes to put the watch app on the watch by
-    itself, `ping` asks Apple's session itself, past our code, again and again for 20 minutes, and no device starts
+    message came 3 seconds before the test gave up). So the test first waits for the end of that work (16), `ping` asks Apple's session itself, past our code, again and again for 20 minutes, and no device starts
     again in between (that begins the 20 minutes anew). Still nothing = the job says so in one line and is not red
     (P3 = no). It IS red when the iPhone app never made its link files: then our part did not run at all.
 13. An app that broke and started again would look fine. The process number of part 4 is compared, and every crash
@@ -54,6 +53,11 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     there by hand only after that first comparing. Run 52045580366 started too early: the watch was heard, the iPhone
     said nothing, and six parts were red for this one reason. So the parts start only when the iPhone app has sent its
     state too; if it never does, the job is red with that one line, and no part runs.
+    Run 52072915374 showed why Apple forgets it again. The iPhone also tries to put the watch app there by itself. On
+    a watch of the simulator that can never work: it says "Current available space is 0 bytes". The try fails 10
+    minutes after it began, and then the iPhone notes "not installed", also when the app is there. So the test puts the
+    app there at once, waits until Apple's own try has failed, and puts it there again: only that note stays. It looks
+    at the note again before each part, because an iPhone that starts anew can try again.
 17. The demo has no account, so at its second start the app shows its sign-in page once, with "Not now". `closed` writes
     that answer into the app's own database, as the button does.
 """
@@ -86,7 +90,7 @@ NO_TALK = "the simulators of this Mac do not pass messages"
 ROW_A = "Link Row A"
 ROW_B = "Link Row B"
 TOTAL_S = 115 * 60
-PUT_S = 2100  # the iPhone puts the watch app on the watch by itself; 26 minutes after the pair was made in run 52045580366
+OWN_S = 3000  # Apple's own try to put the watch app on the watch; it failed 39 minutes after the pair was made in run 52072915374
 HELLO_S = 1200  # the first message of a new pair, and the iPhone app's first one
 LATE_S = 600  # after the iPhone was off or its app closed: late is not lost
 
@@ -255,6 +259,22 @@ def pages(other: list[str], kind: str) -> list[str]:
     return [line[len(start):] for line in other if line.startswith(start)]
 
 
+def install_note(phone_log: str) -> str:
+    """What the iPhone has noted about the watch app, from the lines of `appconduitd`: "asked" = Apple's own try has not
+    ended, so its end can still wipe the note; "failed" = it wiped it; "installed" = noted and safe; "" = nothing yet."""
+    note = ""
+    for line in phone_log.splitlines():
+        if WATCH_ID not in line or "appconduitd" not in line:
+            continue
+        if f"install operation for {WATCH_ID}" in line:  # "Enqueueing (first) ..." and "Dequeued ..."
+            note = "asked"
+        elif f"Failed to install app {WATCH_ID}" in line:
+            note = "failed"
+        elif f"Setting state to installed for {WATCH_ID}" in line and note != "asked":
+            note = "installed"
+    return note
+
+
 def talk(watch_log: str, phone_heard: bool) -> dict:
     """What crossed, by each way. `none`: not one message in either direction."""
     log = read_log(watch_log)
@@ -310,6 +330,7 @@ class Mac:
         self.results: dict[str, tuple[str, str]] = {}
         self.phone_heard = False
         self.mute = False  # the watch was heard, and the iPhone app never sent its state
+        self.watch_app = app  # the watch app inside the built iPhone app
         self.ready = False  # both apps are on the two devices
         self.flow_now: Flow | None = None
         (out / "pictures").mkdir(parents=True, exist_ok=True)
@@ -375,16 +396,45 @@ class Mac:
         watch_apps = list((self.app / "Watch").glob("*.app"))
         if len(watch_apps) != 1:
             raise Unproven(f"TEST: {len(watch_apps)} apps in the Watch folder of the built app")
-        # An iPhone may hand its watch app to the watch by itself. A second copy on top would end the app at a bad moment.
-        if self.wait("the iPhone has put the watch app on the watch by itself", PUT_S, self.watch_app_there, every=10):
-            self.say("the watch app came by the pair")
-        else:
-            self.sim("install", self.watch, str(watch_apps[0]), limit=600)
-            self.say("the watch app is installed by hand")
+        self.watch_app = watch_apps[0]
+        self.put_watch_app()
+        self.own_try_ended()
         self.ready = True
 
-    def watch_app_there(self) -> bool:
-        return bool(self.sim("get_app_container", self.watch, WATCH_ID, "app", limit=60, must=False).strip())
+    def note(self) -> str:
+        file = self.out / "iphone-system.log"
+        return install_note(file.read_text(encoding="utf-8", errors="replace")) if file.exists() else ""
+
+    def put_watch_app(self) -> None:
+        self.sim("install", self.watch, str(self.watch_app), limit=600)
+        self.say("  the watch app is installed by hand")
+
+    def own_try_ended(self) -> None:
+        """Fault 16: only what is installed after Apple's own try stays noted on the iPhone."""
+        since: list[float] = []
+
+        def ended() -> bool:
+            note = self.note()
+            if note != "installed":
+                since.clear()
+            elif not since:
+                since.append(time.time())
+            return note == "failed" or bool(since) and time.time() - since[0] > 180  # noted, and no try of its own
+
+        self.wait("Apple's own try to put the watch app on the watch has ended", OWN_S, ended, every=10)
+        self.say(f"  the iPhone's note about the watch app: '{self.note()}'")
+        if self.note() != "installed":
+            self.noted_again(clean=True)
+
+    def noted_again(self, clean: bool = False) -> None:
+        """`clean`: when the second copy is not noted, the app is taken off first (its data goes too)."""
+        time.sleep(10)  # the note is wiped 2 seconds after the line "Failed to install"
+        self.put_watch_app()
+        if self.wait("the iPhone notes the watch app", 180, lambda: self.note() == "installed", every=5) or not clean:
+            return
+        self.sim("uninstall", self.watch, WATCH_ID, must=False)
+        self.put_watch_app()
+        self.wait("the iPhone notes the new watch app", 180, lambda: self.note() == "installed", every=5)
 
     def boot_both(self) -> None:
         for udid in (self.phone, self.watch):
@@ -636,6 +686,8 @@ class Mac:
             self.results[name] = ("NOT RUN", "CLOUD: the time of the job is used up")
             return
         try:
+            if name != "7 colour" and self.note() == "failed":  # part 7 runs inside part 3, while the iPhone is off
+                self.noted_again()
             note = work()
             self.results[name] = ("PASS", note or "")
         except Bad as e:
@@ -682,6 +734,8 @@ class Mac:
         start, tries = time.time(), 0
         while True:
             tries += 1
+            if self.note() == "failed":
+                self.noted_again()
             # The watch app starts anew each time: a session that began before the lists were compared stays silent.
             self.command("ping")
             self.wait("the ping has ended", 150, lambda: "ping end" in self.text())
