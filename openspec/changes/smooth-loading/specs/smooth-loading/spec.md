@@ -220,6 +220,10 @@ The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh 
 - **THEN** the member sees it on this visit, right under "Check in", and "Check in" does not move
 - **AND** at the next visit it stands in the membership card
 
+#### Scenario: "Renew my plan" on a good line
+- **WHEN** a member with a kept plan opens the Gym tab for the first time after the app started, and the gym answers within 1.5 seconds
+- **THEN** "Renew my plan" stands in the membership card in the first picture, and "Message your gym" does not move
+
 #### Scenario: The gym's request for a report comes late
 - **WHEN** the gym's request for a workout report arrives after the page is shown
 - **THEN** "Check in" does not move, and the request shows at the next visit or after a pull to refresh
@@ -243,6 +247,32 @@ The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh 
 #### Scenario: Member without a gym
 - **WHEN** a member has no gym
 - **THEN** the page to join a gym comes in as today
+
+### Requirement: A tap on Start is one change
+The Workout tab SHALL stay as it was after a tap on Start until the workout page covers it. It SHALL show "Resume workout" when the member comes back to it.
+
+#### Scenario: Start on a slow phone
+- **WHEN** a member taps Start and the workout page needs 2 seconds
+- **THEN** the page keeps "Up next" with the busy sign on Start, and then the workout opens
+
+#### Scenario: Back from the workout
+- **WHEN** the member closes the workout page with the arrow while the workout is open
+- **THEN** the tab shows "Workout in progress" and "Resume workout"
+
+#### Scenario: A workout that was started on the watch
+- **WHEN** the Workout tab is on screen and the member starts a workout on the watch
+- **THEN** the tab shows "Resume workout" within half a second
+
+### Requirement: Profile opens as one picture
+Profile SHALL show its title and buttons at once, and all other parts together. It SHALL wait at most 3 seconds.
+
+#### Scenario: First visit with 500 workouts
+- **WHEN** a member with 500 workouts taps Profile for the first time after the app started
+- **THEN** grey shapes stand there after 0.3 seconds, then the whole page comes in one time, and nothing moves after that
+
+#### Scenario: A part of Profile can not be read
+- **WHEN** the chart can not be read
+- **THEN** the page comes in with all other parts, and "Try again" stands in the place of the chart
 
 ### Requirement: The moves are counted
 A cloud test SHALL film the main pages on Android and iPhone with animations on, and SHALL print, for each case, the total movement in dp, the movement of Start, Resume or Check in, the time to the first usable picture, the time from a tap on Start to the workout, the number of steps, and plain frames after the logo. It SHALL say "better", "worse" or "the same", and SHALL do so only when the noise between two runs of the same app is at most one third of the wanted gain.

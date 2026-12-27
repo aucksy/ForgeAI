@@ -28,6 +28,7 @@ import { NewDot } from '@/components/NewDot';
 import { LinkRow } from '@/components/stats/parts';
 import { Card, GhostButton, Icon, LoadError, Screen, Skeleton, type IconName } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { OnePicture } from '@/components/ui/OnePicture';
 import { quietSince, writeQueueMark } from '@/db/writeQueue';
 import { todayISO } from '@/lib/date';
 import { fmtInt } from '@/lib/format';
@@ -35,6 +36,7 @@ import { navigateOnce } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
 import { useLitSpots } from '@/lib/newDotsStore';
+import { useOnePicture } from '@/lib/useOnePicture';
 import { readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
@@ -168,6 +170,25 @@ function MonthHeading({ ym, count }: { ym: string; count: number }) {
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: 2 }}>
         {h.count}
       </Text>
+    </View>
+  );
+}
+
+/** R-1287: the grey shapes of the page: the photo and the numbers, the chart, the first rows. */
+function ProfileGrey() {
+  return (
+    <View style={{ gap: space.xl }} testID="profile-wait">
+      <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'center' }}>
+        <Skeleton width={76} height={76} radius={38} />
+        <View style={{ flex: 1, gap: space.sm }}>
+          <Skeleton width="60%" height={18} radius={radius.sm} />
+          <Skeleton width="100%" height={36} radius={radius.sm} />
+        </View>
+      </View>
+      <Skeleton width="100%" height={260} radius={radius.lg} />
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} width="100%" height={76} radius={radius.lg} />
+      ))}
     </View>
   );
 }
@@ -359,17 +380,29 @@ export default function ProfileScreen() {
   // a finished workout moves Up next on and changes "last time".
   const [goal, setGoal] = useState<TodayGoal | null>(null);
   const [months, setMonths] = useState<readonly string[] | null>(null);
+  // R-1287: the page opens as one picture: these parts have their first answer (shown, empty or failed).
+  const [goalKnown, setGoalKnown] = useState(false);
+  const [hintKnown, setHintKnown] = useState(false);
+  const [backupKnown, setBackupKnown] = useState(false);
+  const [badgesKnown, setBadgesKnown] = useState(false);
+  const onBackupKnown = useCallback(() => setBackupKnown(true), []);
+  const onBadgesKnown = useCallback(() => setBadgesKnown(true), []);
   useFocusEffect(
     useCallback(() => {
       let live = true;
       void hintDue('progressInProfile').then((due) => {
-        if (live) setProgressHint(due);
+        if (!live) return;
+        setProgressHint(due);
+        setHintKnown(true);
       });
       getTodayGoal()
         .then((g) => {
           if (live) setGoal(g);
         })
-        .catch((e: unknown) => console.warn('[profile] today goal could not be read', e));
+        .catch((e: unknown) => console.warn('[profile] today goal could not be read', e))
+        .finally(() => {
+          if (live) setGoalKnown(true);
+        });
       getTrainedMonths()
         .then((m) => {
           if (live) setMonths(m);
@@ -461,7 +494,7 @@ export default function ProfileScreen() {
         <LoadError compact what="your profile" onRetry={() => void loadAll(null)} />
       ) : (
         <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'center' }}>
-          <Skeleton width={84} height={84} radius={42} />
+          <Skeleton width={76} height={76} radius={38} />
           <View style={{ flex: 1, gap: space.sm }}>
             <Skeleton width="60%" height={18} radius={radius.sm} />
             <Skeleton width="100%" height={36} radius={radius.sm} />
@@ -470,7 +503,7 @@ export default function ProfileScreen() {
       )}
 
       {/* R-917: "Back up your workouts", after the first saved workout while not signed in (never under 18). */}
-      <BackupReminderCard />
+      <BackupReminderCard onKnown={onBackupKnown} />
 
       {progressHint ? (
         <Card style={{ gap: space.sm }}>
@@ -567,7 +600,7 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* F58: the badge shelf (opens /badges). */}
-      <BadgeShelfRow />
+      <BadgeShelfRow onKnown={onBadgesKnown} />
 
       {/* 12 Oct 2026: no "Workouts" heading over the feed — the first month heading ("October 2026",
           "12 workouts" under it, R-954) already heads it, and the two stacked with a gap. */}
@@ -619,6 +652,17 @@ export default function ProfileScreen() {
       </View>
     ) : null;
 
+  const phase = useOnePicture([
+    header != null || headerFailed,
+    bars != null || chartFailed,
+    feedStatus !== 'loading',
+    months != null,
+    goalKnown,
+    hintKnown,
+    backupKnown,
+    badgesKnown,
+  ]);
+
   return (
     <Screen
       // The tab's own name, short enough never to wrap; the member's name shows once, beside the
@@ -634,6 +678,7 @@ export default function ProfileScreen() {
         </View>
       }
     >
+      <OnePicture phase={phase} grey={<ProfileGrey />}>
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
@@ -647,6 +692,7 @@ export default function ProfileScreen() {
         windowSize={7}
         contentContainerStyle={{ paddingBottom: space.xxl + bubbleRoom }}
       />
+      </OnePicture>
       <FeedMenu
         request={menu}
         onClose={() => setMenu(null)}

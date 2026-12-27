@@ -24,6 +24,7 @@ import {
   type ReportRequestsAnswer,
 } from './gymReport';
 import { makeGymReport } from './gymReportMake';
+import { takeEarly } from './gymEarly';
 import { useGateHeld, useGymLook, useReportReady } from './gymSectionReady';
 import type { GymLink } from './types';
 
@@ -37,7 +38,7 @@ export function GymReportPanel({ link }: { link: GymLink }) {
   const [done, setDone] = useState<Done>(null);
 
   const load = useCallback(async (isLive: () => boolean) => {
-    const r = await apiReportRequests(link.memberKey);
+    const r = await takeEarly('report', link.memberKey, () => apiReportRequests(link.memberKey));
     if (!isLive()) return;
     if (r.ok) {
       setAnswer(r.data);

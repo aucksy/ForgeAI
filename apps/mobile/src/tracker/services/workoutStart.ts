@@ -18,6 +18,11 @@ let lastOpen = Number.NEGATIVE_INFINITY;
 
 export const ACTIVE_WORKOUT_PATH = '/session/active';
 
+/** R-1287: when the workout page was asked for (Date.now), -Infinity before the first time. */
+export function workoutPageAskedAt(): number {
+  return lastOpen;
+}
+
 /** Open the workout screen once. Returns false when a second tap was ignored. */
 export function openActiveWorkout(
   nav: { push: (path: typeof ACTIVE_WORKOUT_PATH) => void; replace: (path: typeof ACTIVE_WORKOUT_PATH) => void },

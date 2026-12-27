@@ -74,7 +74,7 @@ describe('the workout that still opens', () => {
     expect(tab).toContain('if (ok) void discardNow();');
   });
   it('both buttons are off meanwhile', () => {
-    expect(tab).toContain('starting={starting || settling}');
+    expect(tab).toContain('starting={starting || settling || (leaving && startTapped.current)}');
     expect(tab).toContain('disabled={settling}');
     expect(src('tracker/components/UpNextCard.tsx')).toContain("loading={starting && (primary.action === 'start' || primary.action === 'resume')}");
   });

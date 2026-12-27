@@ -8,8 +8,12 @@
 export const GYM_READY_KEYS = ['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet'] as const;
 export type GymReadyKey = (typeof GYM_READY_KEYS)[number];
 
-/** Parts of the membership card: they are asked only after the gym said who she is, so they join the wait late. */
-export const GYM_LATE_KEYS = ['plan', 'report', 'pay'] as const;
+/**
+ * Parts of the membership card: they are asked only after the gym said who she is, so they join the wait late.
+ * 'money' = the card opened from the phone's copy and its parts are asked already (gymEarly.ts): the picture waits for
+ * them too, never past the limit.
+ */
+export const GYM_LATE_KEYS = ['plan', 'report', 'pay', 'money'] as const;
 export type GymPartKey = GymReadyKey | (typeof GYM_LATE_KEYS)[number];
 
 /** The parts about money: a late one never waits, it shows under "Check in" (gymLate.tsx). In their order there. */

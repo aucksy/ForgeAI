@@ -13,6 +13,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { GhostButton, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { takeEarly } from './gymEarly';
 import { GymLate } from './gymLate';
 import { useGymLook, useMoneyPlace, useReportReady } from './gymSectionReady';
 import { PAY_WORDS as W, askLine, feesToShow, onlineButton, statusLine, upiLink, type MemberPayRequest, type PayShopProblem } from './memberPay';
@@ -101,7 +102,7 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
 
   const load = useCallback(
     async (isLive: () => boolean) => {
-      const a = await apiPayMine(link.memberKey);
+      const a = await takeEarly('pay', link.memberKey, () => apiPayMine(link.memberKey));
       // R-1145: no answer this time says nothing about the fees, so a fee that shows stays.
       if (!isLive() || a === 'missed') return;
       setFees(a ? feesToShow(a.requests, Date.now()) : []);

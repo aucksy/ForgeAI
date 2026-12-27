@@ -183,6 +183,6 @@ describe(`R-917: the Profile tab's "Back up your workouts" card`, () => {
     expect(card).toContain("'/settings/backup'");
     expect(card).toContain('backupCardDue(');
     const profile = readFileSync(join(__dirname, '../../src/app/(tabs)/profile.tsx'), 'utf8');
-    expect(profile).toContain('<BackupReminderCard />');
+    expect(profile).toContain('<BackupReminderCard onKnown={onBackupKnown} />');
   });
 });

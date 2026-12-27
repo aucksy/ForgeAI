@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { steadyBuild } from '@/lib/qaSteady';
+import { isLightLook } from '@/theme/brandTokens';
 
 import { motionMode, useReduceMotion } from './useReduceMotion';
 
@@ -65,14 +66,15 @@ export function Skeleton({ width, height, radius = 10 }: SkeletonProps) {
         width,
         height,
         borderRadius: radius,
-        backgroundColor: 'rgba(255, 255, 255, 0.055)',
+        // R-1287: on the light look a white plate could not be seen, so a page that loads looked empty.
+        backgroundColor: isLightLook() ? 'rgba(28, 25, 20, 0.07)' : 'rgba(255, 255, 255, 0.055)',
         overflow: 'hidden',
       }}
     >
       {reduced ? null : (
         <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.7 }, sweep]}>
           <LinearGradient
-            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0)']}
+            colors={['rgba(255,255,255,0)', isLightLook() ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0)']}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={{ flex: 1 }}

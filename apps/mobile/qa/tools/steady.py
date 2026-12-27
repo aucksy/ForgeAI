@@ -8,6 +8,10 @@ Two runs of the same app, and the app after a change:  steady.py --compare run1.
 
 What it prints for a film:
   total movement   for each step after the page came in: how far the parts of the page moved (dp), added up
+  swapped          for each step after the page came in: the part of the page (%) that is another picture than before
+                   the step, added up. A card that takes the place of another moves nothing, but the member sees it
+                   (27 Dec 2026: Gym, Profile and Start had 0 dp and were not smooth). Above SWAP the film is named:
+                   look at it
   button moved     how far Start, Resume, Check in or "Empty workout" moved after it could first be used (dp)
   first usable     ms from the act until that button stands on the page at full strength
   steps            groups of changed frames with less than 100 ms between them; printed, never judged alone
@@ -41,6 +45,7 @@ TURN_AREA = 0.03
 TURN_FRAMES = 8
 BAND_DP = 8
 REACH_DP = 400
+SWAP = 3              # % of the page that may be another picture after the page came in, before a person must look
 SAME = 0.08           # normalised difference under which a band is found again
 FULL = 0.02           # the same for a button at full strength
 
@@ -260,6 +265,7 @@ def measure(video, name, density, top=24, bottom=0, button=None, splash=None):
             break
     later = steps[page_in + 1:] if page_in is not None else []
     moves = [step_move(frames[a - 1], frames[b], dp) for a, b in later]
+    swaps = [100 * float((np.abs(frames[b].astype(np.int16) - frames[a - 1]) > PIXEL).sum()) / size for a, b in later]
 
     plain, logo_seen = 0, None
     if start is not None:
@@ -292,6 +298,7 @@ def measure(video, name, density, top=24, bottom=0, button=None, splash=None):
         steps=len(later),
         moves_dp=[round(m * dp) for m in moves],
         total_dp=round(sum(moves) * dp),
+        swap_pct=round(sum(swaps), 1),
         button_dp=moved,
         usable_ms=usable,
         still_ms=round(float(times[steps[-1][1]] - times[start]) * 1000) if steps else None,
@@ -324,15 +331,18 @@ def by_name(rows):
 
 
 def table(rows):
-    out = ["| name | films | total movement dp (middle, worst) | button moved dp (worst) | first usable picture ms (middle, worst) "
+    out = ["| name | films | total movement dp (middle, worst) | swapped % of the page (middle, worst) | button moved dp (worst) | first usable picture ms (middle, worst) "
            "| steps (middle, worst) | ms until still (middle) | plain frames after the logo (worst) | left out |",
-           "|---|---|---|---|---|---|---|---|---|"]
+           "|---|---|---|---|---|---|---|---|---|---|"]
     both = ("middle", "worst")
     for name, rs in by_name(rows).items():
         out.append("| " + " | ".join([
-            name, str(len(rs)), cell(rs, "total_dp", both), cell(rs, "button_dp", ("worst",)), cell(rs, "usable_ms", both),
+            name, str(len(rs)), cell(rs, "total_dp", both), cell(rs, "swap_pct", both), cell(rs, "button_dp", ("worst",)), cell(rs, "usable_ms", both),
             cell(rs, "steps", both), cell(rs, "still_ms", ("middle",)), cell(rs, "plain_frames", ("worst",)),
             str(max(len(r["left_out"]) for r in rs))]) + " |")
+    look = [f"{name} ({max(numbers(rs, 'swap_pct')):.0f} %)" for name, rs in by_name(rows).items() if max(numbers(rs, "swap_pct"), default=0) > SWAP]
+    if look:
+        out += ["", "LOOK AT THESE FILMS, a part of the page became another picture after the page came in: " + ", ".join(look)]
     return "\n".join(out)
 
 

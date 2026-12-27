@@ -147,6 +147,21 @@ class Steady(unittest.TestCase):
         self.said(r, 0, 0, 0)
         self.assertEqual(len(r["left_out"]), 1, "the turning area is printed")
 
+    def test_5_a_card_in_the_place_of_another(self):
+        """27 Dec 2026: the last card became another card and nothing moved. The count said 0; the member saw it."""
+        other = app()
+        d = ImageDraw.Draw(other)
+        box(d, 16, 610, 328, 78, (150, 90, 40))
+        for line in range(3):
+            words(d, 28, 622 + line * 20, 90 + line, fill=(20, 20, 20))
+        r = self.read("another card", [(before(), 1000), (app(), 500), (other, 1000)], button=self.png)
+        self.said(r, 1, 0, 0)
+        self.assertGreater(r["swap_pct"], steady.SWAP)
+        self.assertIn("LOOK AT THESE FILMS", steady.table([r]))
+        still = self.read("nothing after it", [(before(), 1000), (app(), 1500)], button=self.png)
+        self.assertEqual(still["swap_pct"], 0)
+        self.assertNotIn("LOOK AT", steady.table([still]))
+
     # ------------------------------------------------------------ what the four films do not show
     def test_logo_then_plain_then_page(self):
         plain, _ = page()
@@ -191,7 +206,7 @@ class Steady(unittest.TestCase):
         row = dict(name="c1", total_dp=0, button_dp=0, usable_ms=400, steps=1, still_ms=500, plain_frames=0, left_out=[])
         rows = [dict(row, total_dp=t) for t in (90, 100, 110)]
         t = steady.table(rows)
-        self.assertIn("| c1 | 3 | 100, 110 | 0 | 400, 400 | 1, 1 | 500 | 0 | 0 |", t)
+        self.assertIn("| c1 | 3 | 100, 110 | - | 0 | 400, 400 | 1, 1 | 500 | 0 | 0 |", t)
         w = steady.compare(rows, [dict(r, total_dp=r["total_dp"] + 4) for r in rows], [dict(r, total_dp=0) for r in rows])
         self.assertIn("| c1 | total movement dp | 102 | 4 | 0 | better |", w)
         self.assertIn("| c1 | first usable picture ms | 400 | 0 | 400 | the same |", w)

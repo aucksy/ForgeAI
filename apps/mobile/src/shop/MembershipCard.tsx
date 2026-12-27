@@ -27,11 +27,13 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from
 import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
 import { gymLetGo } from './gymActions';
-import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
+import { apiDeskRead, apiMembership, apiPlanRequests, apiRelink, apiReportRequests } from './gymApi';
+import { askEarly } from './gymEarly';
 import { beginGymJob } from './gymJob';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
+import { apiPayMine, apiRenewInfo } from './memberPayApi';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { AGE_LINE_MS, MEMBERSHIP_WAIT_HEIGHT, ageRoom, membershipPanels, membershipPlace } from './membershipPlace';
 import { membershipShown } from './membershipShown';
@@ -73,6 +75,16 @@ function answerKind(a: MembershipAnswer): string {
   return a.problem;
 }
 
+/** R-1287: the parts of a member's card ask together with the plan. A pass has no plan to renew. */
+function askMoneyEarly(key: string, pass: boolean): void {
+  if (!pass) {
+    askEarly('plan', key, () => apiPlanRequests(key));
+    askEarly('renewInfo', key, () => apiRenewInfo(key));
+  }
+  askEarly('report', key, () => apiReportRequests(key));
+  askEarly('pay', key, () => apiPayMine(key));
+}
+
 const toneColor =(t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
 /**
@@ -104,6 +116,10 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const asked = useRef({ refreshKey, comeBacks, tries });
   // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
   const [answered, setAnswered] = useState(false);
+  // R-1287: the page opens with "Renew my plan" and a fee in this card: with a kept plan they are asked at once, and the
+  // picture waits for them (gymEarly.ts). Reported before 'membership', so the page never opens between the two.
+  const [moneyAsked, setMoneyAsked] = useState(false);
+  useReportReady('money', !moneyAsked);
   useReportReady('membership', answered);
   // R-1287: a visit without a new focus (back from Leaderboard, a tap on a push of the gym) reads again, like a pull.
   const look = useGymLook();
@@ -153,12 +169,19 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
         if (live && keptOk) {
           setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
-          if (first) setAnswered(true); // R-1287: the page opens from the phone's copy; a later visit waits for the gym
+          if (first) {
+            setAnswered(true); // R-1287: the page opens from the phone's copy; a later visit waits for the gym
+            if (keptOk.answer.ok) {
+              setMoneyAsked(true);
+              askMoneyEarly(link.memberKey, !!keptOk.answer.pass);
+            }
+          }
         }
         const r = await readMembership(link.memberKey);
         if (!live || !latest.current.isNewest(mine)) return;
         // D9: the answer below (shown, hidden or failed) is the first answer; drawn in the same update.
         setAnswered(true);
+        setMoneyAsked(false);
         // R-1014, QA builds only: the phone tests' made-up answer (declined, waiting, no plan). Kept like a real one,
         // so the offline test sees the real kept path ("No internet. As of ..."); with no signal the kept copy shows.
         // The next real answer online (after mship=off) replaces it.

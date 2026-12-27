@@ -39,7 +39,8 @@ export function BadgeMedal({ icon, earned, size = 44 }: { icon: BadgeIcon; earne
   );
 }
 
-export function BadgeShelfRow() {
+/** `onKnown`: R-1287, the badges are read (or could not be): the Profile page shows all its parts together. */
+export function BadgeShelfRow({ onKnown }: { onKnown?: () => void } = {}) {
   const router = useRouter();
   const units = useUnits();
   const [badges, setBadges] = useState<BadgeState[] | null>(null);
@@ -51,11 +52,14 @@ export function BadgeShelfRow() {
         .then((b) => {
           if (live) setBadges(b);
         })
-        .catch((e: unknown) => console.warn('[badges] could not read the badges for Profile', e));
+        .catch((e: unknown) => console.warn('[badges] could not read the badges for Profile', e))
+        .finally(() => {
+          if (live) onKnown?.();
+        });
       return () => {
         live = false;
       };
-    }, []),
+    }, [onKnown]),
   );
 
   const earned = badges ? earnedNewestFirst(badges) : [];

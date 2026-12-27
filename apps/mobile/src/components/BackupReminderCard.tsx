@@ -35,7 +35,8 @@ async function profileAgeNow(): Promise<number | null> {
   }
 }
 
-export function BackupReminderCard() {
+/** `onKnown`: R-1287, it is known whether the card shows: the Profile page shows all its parts together. */
+export function BackupReminderCard({ onKnown }: { onKnown?: () => void } = {}) {
   const router = useRouter();
   const busy = useRef(false);
   const signedIn = useAccount((s) => s.account != null);
@@ -53,11 +54,15 @@ export function BackupReminderCard() {
         if (!live) return;
         const a = useAccount.getState();
         setDue(backupCardDue({ workouts, signedIn: a.account != null, accountAvailable: a.configured, age }));
-      })();
+      })()
+        .catch((e: unknown) => console.warn('[backup card] could not read if it is due', e))
+        .finally(() => {
+          if (live) onKnown?.();
+        });
       return () => {
         live = false;
       };
-    }, []),
+    }, [onKnown]),
   );
 
   if (!due || signedIn) return null;

@@ -463,3 +463,28 @@ The page change of `polish-one` (the phone's own) stays as it is then. No file o
 | F7 | `src/app/stats.tsx`, `BalanceCard.tsx`, `src/app/session/finish.tsx`, `src/app/(tabs)/workout.tsx` | Charts: the start date before the range read. Finish: milestone, badge and routine offer with the summary, limit 500 ms. "Update routine?" opens `FINISH_STILL_MS` = 1200 after the first draw of the finish page (the movement of `polish-one` takes 880), 300 with reduced motion. Empty workout: the remembered exercises before the page, limit 300 ms | "Workout complete", Done, the save, the rest timer |
 | F8 | `src/app/settings/index.tsx`, `src/app/calendar.tsx`, `src/app/find-gym.tsx` | The rows Health Connect and Your watch, the calendar's top and the known name are read before the first draw (limit 300 ms); after the limit a row waits for the next visit | Verify |
 | F9 | `KeyboardRoom.tsx`, `src/components/ui/useTypingRoom.ts` | Measured only. A repair is a new change with its own plan | The set being typed |
+
+## 15. Finds in the films of 27 Dec 2026 (run 52023458942), repaired in the first part
+
+The films were read picture by picture. The count said 0 dp for three places that a member sees change.
+
+### 15.1 Gym tab: "Renew my plan" was always late
+Cause: the page opened from the kept plan (6.2), and the buttons and the fee were asked only after the gym's fresh answer. So on the first visit after a start they came after the picture each time, and pushed "Message your gym" down. This was also the case on a good line.
+- New `src/shop/gymEarly.ts`: `askEarly(part, key, ask)` and `takeEarly(part, key, ask)`, for `plan`, `renewInfo`, `report` and `pay`. An answer is used once, for the same member only, and not after `EARLY_MS` = 10000.
+- `MembershipCard.tsx`: on the first read, when the kept answer says that she is a member, `askMoneyEarly()` asks them together with the plan. A pass does not ask `plan` and `renewInfo`. The number of calls stays the same.
+- `gymReady.ts`: `GYM_LATE_KEYS` gets `money`: false from that moment until the gym's fresh answer. The picture waits for it, and never longer than `GYM_READY_CAP_MS`. On a slow line 6.3 stays as it is: a late fee shows at once under "Check in".
+
+### 15.2 A tap on Start: one change, not two
+Cause: the store says "a workout is open" before the workout page is drawn (0.5 to 2 seconds on the cloud phone). The tab drew "Workout in progress" and "Resume workout" in between.
+- New pure `src/tracker/lib/startHold.ts` and hook `src/tracker/components/useStartHold.ts`. The tab stays as it was until `START_COVERED_MS` = 1000 after it lost the focus, or until it has the focus again. The page was not asked for within `START_OPENS_MS` = 300 (a start on the watch): the card shows then. It never holds longer than `START_HOLD_MAX_MS` = 6000.
+- `workoutStart.ts`: `workoutPageAskedAt()`. `workout.tsx`: `active` is false while it holds; the busy sign stays on Start; taps on the page do nothing while it holds.
+- A saved workout that comes back after a restart never holds.
+
+### 15.3 Profile opens as one picture (F6 of section 14, taken forward)
+New `src/lib/useOnePicture.ts` (`onePicture({ known, sinceMs })`, pure, and its hook) and `src/components/ui/OnePicture.tsx`. The page is drawn unseen until its eight parts have their first answer (name and numbers, chart, workouts, months, goal, note, backup card, badges), or `PLACE_FAIL_MS`. Grey shapes stand there from `QUIET_MS`. The title and its three buttons never wait. A part that failed counts as answered and shows its own "Try again". Later visits refresh in place, as before.
+
+### 15.4 The grey shapes could not be seen on the light look
+`Skeleton.tsx` drew a white plate of 5.5 % on a cream page. On the light look it is now a dark plate of 7 %. The dark look does not change.
+
+### 15.5 The count sees a swap
+`qa/tools/steady.py` prints "swapped % of the page" for each case, and names each film above 3 %: a person must look at it. It is a hint, not a limit: a soft page change can be above it too.

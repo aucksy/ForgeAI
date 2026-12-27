@@ -40,6 +40,7 @@ import {
   type PlanRequestsAnswer,
 } from './planRequest';
 import { qaPlanRequestsAnswer } from './membershipQa';
+import { takeEarly } from './gymEarly';
 import { GymLate } from './gymLate';
 import { useGymLook, useMoneyPlace, useReportReady } from './gymSectionReady';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
@@ -92,7 +93,10 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       setAnswer(qa);
       return;
     }
-    const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), apiRenewInfo(link.memberKey)]);
+    const [r, info] = await Promise.all([
+      takeEarly('plan', link.memberKey, () => apiPlanRequests(link.memberKey)),
+      takeEarly('renewInfo', link.memberKey, () => apiRenewInfo(link.memberKey)),
+    ]);
     if (!isLive()) return;
     setRenewInfo(info);
     if (r.ok) {

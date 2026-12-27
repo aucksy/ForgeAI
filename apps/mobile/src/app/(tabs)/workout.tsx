@@ -14,7 +14,7 @@
  * Profile → Exercises; ready programs and the plan builder are behind Explore.
  */
 import Constants from 'expo-constants';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -62,6 +62,7 @@ import { SavedWorkoutCard } from '@/tracker/components/SavedWorkoutCard';
 import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/components/SwitcherCard';
 import { UpNextCard } from '@/tracker/components/UpNextCard';
 import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
+import { useStartHold } from '@/tracker/components/useStartHold';
 import { followedFolder } from '@/tracker/db/folderRepo';
 import { startsFromRoutines, topCard } from '@/tracker/lib/bodyPartCard';
 import { showsImportOffer, startedWords, upNextCard, type UpNextAction } from '@/tracker/lib/upNext';
@@ -118,7 +119,7 @@ export default function WorkoutScreen() {
   const router = useRouter();
   const planLabel = usePlanLabelShown();
 
-  const active = useActiveWorkout((s) => s.active);
+  const activeNow = useActiveWorkout((s) => s.active);
   // LW-23: ticked working sets only — never "6 exercises logged" before anything is logged.
   const countsLine = useActiveWorkout((s) => liveCountsLine(s.exercises));
   const workoutName = useActiveWorkout((s) => s.workoutName);
@@ -126,6 +127,9 @@ export default function WorkoutScreen() {
   const opening = useActiveWorkout((s) => (s.active ? null : s.openingDraft));
   const startedAt = useActiveWorkout((s) => (s.active ? s.startedAt : s.openingDraft?.startedAt ?? null));
   const hydrated = useActiveWorkout((s) => s.hydrated);
+  // R-1287: after a tap on Start this page stays as it is until the workout page covers it: one change for one tap.
+  const leaving = useStartHold({ active: activeNow, none: hydrated && !activeNow && opening == null, focused: useIsFocused() });
+  const active = activeNow && !leaving;
   const savedWorkout = useActiveWorkout((s) => s.savedWorkout);
   const pastLog = useActiveWorkout((s) => s.pastLog);
   const hydrate = useActiveWorkout((s) => s.hydrate);
@@ -168,6 +172,9 @@ export default function WorkoutScreen() {
   // after the next save.
   const readFailed = ([answers.up, answers.kinds, answers.plan, answers.goal, answers.counts, answers.folders] as const).includes('failed');
   const [starting, setStarting] = useState(false);
+  /** R-1287: Start on the Up next card was tapped: its busy sign stays until the workout page is there. */
+  const startTapped = useRef(false);
+  if (!starting && !leaving) startTapped.current = false;
   /** R-1287: Resume or Discard was tapped while the saved workout opens: it is on its way. */
   const [settling, setSettling] = useState(false);
   // R-58: the one muscle tip for the routine up next (most days none; never once it is done today).
@@ -348,6 +355,7 @@ export default function WorkoutScreen() {
     runGuarded(
       startGuard,
       async () => {
+        startTapped.current = true;
         setStarting(true);
         try {
           await startShownWorkout(router, today?.nextId ?? null);
@@ -461,7 +469,8 @@ export default function WorkoutScreen() {
   // R-721: the PLUS pill under the logo, on this tab only. Passed only when shown: an empty child would move the
   // logo up for everyone (BrandCorner top-aligns when it has children).
   return (
-    <View style={{ flex: 1 }}>
+    // R-1287: while the workout page is on its way a second tap here does nothing.
+    <View style={{ flex: 1 }} pointerEvents={leaving ? 'none' : 'auto'}>
       <Screen title="Workout" right={<BrandCorner>{planLabel ? <PlanLabel /> : null}</BrandCorner>}>
         <View style={{ gap: space.lg }}>
           {/* R-336: while a newer version exists, the slim orange line sits above everything (no close
@@ -514,7 +523,7 @@ export default function WorkoutScreen() {
           {/* R-1287: nobody knows yet what comes here: one grey card in its place, never "Start". */}
           {view.upNext === 'grey' ? <Skeleton width="100%" height={176} radius={radius.lg} /> : null}
           {view.upNext === 'card' && card.kind !== 'none' ? (
-            <UpNextCard card={card} onAction={onAction} starting={starting || settling} fade={upFades}>
+            <UpNextCard card={card} onAction={onAction} starting={starting || settling || (leaving && startTapped.current)} fade={upFades}>
               {onRoutine || card.kind === 'emptyPlan' ? (
                 <>
                   {week && !easyNow ? (
