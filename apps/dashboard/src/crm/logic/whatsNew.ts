@@ -1227,6 +1227,15 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
+    id: 'pending-paid-or-not-known',
+    lines: [
+      {
+        text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
+      },
+    ],
+  },
+  {
     // R-1380 (visits-count-in-challenges): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0223.
     id: 'pending-visit-challenges',
     lines: [

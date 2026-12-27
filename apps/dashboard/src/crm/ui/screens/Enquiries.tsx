@@ -50,7 +50,7 @@ import { LATE_SAVE_WORDS, deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJ
 import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
 import { useOffline } from '../offlineContext';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
-import { usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
+import { useJoinPayHeld, useJoinPayOn, usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
 import {
   CHAT_STATUS_WORDS,
   PAGE_CHAT_PREFIXES,
@@ -62,9 +62,11 @@ import {
   pageChatOf,
 } from '../../logic/pageChat';
 import { formatINR } from '../../logic/money';
-import { ENQUIRY_PAY_WORDS, enquiryPayLine, joinPayFor } from '../../logic/joinPay';
+import { ENQUIRY_PAY_WORDS, enquiryPayLine, joinMoneyKnown, joinPayFor, rowKnown, type JoinMoneyKnown } from '../../logic/joinPay';
+import { startRenewLooks } from '../../logic/renewLooks';
 import { joinPays, type JoinPay } from '../../pay/payApi';
-import { useDeskPay } from '../../pay/useDeskPay';
+import { payStateKnown, useDeskPay } from '../../pay/useDeskPay';
+import { useJoinMoneyCheck, type Unchecked } from '../../pay/useJoinMoneyCheck';
 import type { CrmSnapshot } from '../../data/adapter';
 import { DIAL_CODES, findDuplicatePhone, formatPhone, normalizePhone, phoneDigits } from '../../logic/members';
 import { whatsAppHref } from '../../shop/invite';
@@ -100,6 +102,10 @@ import { foundExactly, isExactly } from '../../logic/alertInbox';
 import { newRequestId } from '../../data/local';
 import { DayField } from '../DayField';
 import { JoinPhoto } from '../JoinPhoto';
+
+/** R-1360: as on Today: how often the join page's payments are read again while people can pay there. */
+const JOIN_PAYS_EVERY_MS = 2 * 60_000;
+const NO_PAYS: readonly JoinPay[] = [];
 
 function filterLabel(f: EnquiryFilter): string {
   switch (f) {
@@ -146,6 +152,7 @@ export function EnquiriesScreen({
   const [afterContact, setAfterContact] = useState(false);
   const { offline } = useOffline();
   const [converting, setConverting] = useState<Enquiry | null>(null);
+  const [unchecked, setUnchecked] = useState<Unchecked>(undefined);
   // R-978: Decline on a request (app or web page), with its reason, note and the money tick.
   const [declining, setDeclining] = useState<Enquiry | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -161,21 +168,70 @@ export function EnquiriesScreen({
   const { state: deskPay, key: payKey } = useDeskPay();
   const payOn = deskPay?.on === true && Boolean(payKey);
   const joinWaiting = useMemo(() => enquiries.some((e) => e.status === 'open' && Boolean(selfJoinOf(e)) && !selfJoinOf(e)?.trial), [enquiries]);
-  const [joinPayList, setJoinPayList] = useState<JoinPay[]>([]);
+  // R-1360: the list with its gym key (after a change of branch, the old gym's list counts for nothing), and as on Today:
+  // read again every 2 minutes while people can pay when they join, else until one answer came.
+  const [payRead, setPayRead] = useState<{ key: string; list: JoinPay[]; read: boolean; failed: boolean } | null>(null);
+  const mine = payRead !== null && payRead.key === payKey ? payRead : null;
+  const joinPayList = mine?.list ?? NO_PAYS;
+  const held = useJoinPayHeld();
+  const joinPayOn = useJoinPayOn();
+  // The same rule as Today's card (JoinedOnlineCard.tsx).
+  const payOff = payKey === null || (deskPay !== null && !deskPay.on && payStateKnown(deskPay) && (held || deskPay.why !== 'NOT_READY'));
+  const known = joinMoneyKnown({ held, off: payOff, read: mine?.read === true, lastFailed: mine?.failed === true });
+  const loadPays = useCallback(
+    async (enquiryId?: string): Promise<JoinPay[] | null> => {
+      if (!payKey) return null;
+      try {
+        const list = await joinPays(payKey, enquiryId);
+        setPayRead({ key: payKey, list, read: true, failed: false });
+        return list;
+      } catch (e) {
+        console.warn('[join-pay] Enquiries: payments on the join page not read', e instanceof Error ? e.message : e);
+        setPayRead((old) => ({ ...(old?.key === payKey ? old : { key: payKey, list: [], read: false }), failed: true }));
+        return null;
+      }
+    },
+    [payKey],
+  );
+  const readsPays = joinWaiting && (payOn || (!held && !payOff && deskPay !== null));
+  const againPays = joinPayOn || joinPayList.some((p) => p.status === 'open');
   useEffect(() => {
-    if (!payOn || !payKey || !joinWaiting) return;
-    let live = true;
-    joinPays(payKey).then(
-      (p) => {
-        if (live) setJoinPayList(p);
-      },
-      // An older server or no internet: the rows say "Pays at the desk", as before.
-      (e) => console.warn('[join-pay] Enquiries: payments on the join page not read', e instanceof Error ? e.message : e),
-    );
-    return () => {
-      live = false;
+    if (!readsPays) return undefined;
+    return startRenewLooks(async () => (await loadPays()) !== null, againPays, JOIN_PAYS_EVERY_MS);
+  }, [readsPays, loadPays, againPays]);
+  const money = useJoinMoneyCheck({ place: 'enquiries', key: payOff ? null : payKey, held, pays: joinPayList, load: loadPays, tell: setError });
+  const convert = (e: Enquiry) => {
+    const go = (next: Unchecked) => {
+      setUnchecked(() => next);
+      setConverting(e);
     };
-  }, [payOn, payKey, joinWaiting]);
+    const join = selfJoinOf(e);
+    if (join && !join.trial && !join.paid) money.tap(e, go);
+    else go(undefined);
+  };
+  /** "Decline" reads the payments first, as on Today: a person who paid is never declined as "not paid". */
+  const [declineCheck, setDeclineCheck] = useState<{ id: string; failed: boolean } | null>(null);
+  const checksMoney = (e: Enquiry) => {
+    const join = selfJoinOf(e);
+    return Boolean(join && !join.trial && !join.paid) && !held && !payOff;
+  };
+  const decline = async (e: Enquiry) => {
+    if (checksMoney(e)) {
+      setDeclineCheck({ id: e.id, failed: false });
+      if ((await loadPays(e.id)) === null) return setDeclineCheck({ id: e.id, failed: true });
+    }
+    setDeclineCheck(null);
+    return setDeclining(e);
+  };
+  /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
+  const beforeDecline = async (e: Enquiry) => {
+    if (!checksMoney(e)) return closeJoinPays(payKey, e, joinPayList);
+    const list = await loadPays(e.id);
+    if (!list) throw new Error(t('Could not check their online payment. Check your internet and try again.'));
+    const join = selfJoinOf(e);
+    if (join && !moneyOf(e) && moneyToGiveBack(join, joinPayFor(e.id, list))) throw new Error(t(DECLINE_WORDS.paidJustNow, { name: firstName(e.name) }));
+    return closeJoinPays(payKey, e, list);
+  };
   const rows = useMemo(() => {
     const list = filterEnquiries(enquiries, filter, today).filter((e) => matchesEnquiry(e, query));
     return pageAi ? chatsNeedingOwnerFirst(list) : list;
@@ -366,7 +422,10 @@ export function EnquiriesScreen({
               found={e.id === foundId}
               today={today}
               gymName={snapshot.gym.name}
-              onConvert={() => setConverting(e)}
+              onConvert={() => convert(e)}
+              checking={money.busyId === e.id}
+              busy={money.busyId !== null || (declineCheck !== null && !declineCheck.failed)}
+              declineFailed={declineCheck?.id === e.id && declineCheck.failed}
               onReschedule={() => {
                 setAfterContact(false);
                 setRescheduling(e);
@@ -380,7 +439,7 @@ export function EnquiriesScreen({
                   : undefined
               }
               onLost={() => void markLost(e)}
-              onDecline={() => setDeclining(e)}
+              onDecline={() => void decline(e)}
               onReopen={() => void reopen(e)}
               onLostReason={(v) => void setLostReason(e, v)}
               reward={friendReward(e, snapshot, today)}
@@ -388,6 +447,7 @@ export function EnquiriesScreen({
               onReward={() => setThanking({ enquiryId: e.id, memberId: null })}
               onChatDone={() => void chatDone(e)}
               joinPayList={joinPayList}
+              known={known}
             />
           ))}
         </Card>
@@ -406,17 +466,19 @@ export function EnquiriesScreen({
         <DeclineFlow
           enquiry={declining}
           money={moneyOf(declining)}
-          beforeDecline={() => closeJoinPays(payKey, declining, joinPayList)}
+          beforeDecline={() => beforeDecline(declining)}
           onKeep={() => setDeclining(null)}
           onDone={() => setDeclining(null)}
         />
       )}
+      {money.sheet}
       {converting && (
         <ConvertFlow
           enquiry={converting}
           members={snapshot.members}
           money={moneyOf(converting)}
-          beforeDecline={() => closeJoinPays(payKey, converting, joinPayList)}
+          beforeDecline={() => beforeDecline(converting)}
+          unchecked={unchecked}
           onClose={() => setConverting(null)}
           onError={setError}
           onJoined={(member) => joined(converting, member)}
@@ -489,12 +551,15 @@ export function MakeMemberFlow({
   enquiry,
   money,
   beforeDecline,
+  unchecked,
   onClose,
   onError,
 }: {
   enquiry: Enquiry;
   money?: { amountP: number } | null;
   beforeDecline?: () => Promise<void>;
+  /** R-1360: they may have paid online (pay/useJoinMoneyCheck.tsx). */
+  unchecked?: () => void;
   onClose: () => void;
   onError: (message: string) => void;
 }) {
@@ -524,6 +589,7 @@ export function MakeMemberFlow({
       members={snapshot.members}
       money={money}
       beforeDecline={beforeDecline}
+      unchecked={unchecked}
       onClose={() => {
         if (!thanking.current) onClose();
       }}
@@ -607,6 +673,10 @@ function EnquiryRow({
   onReward,
   onChatDone,
   joinPayList,
+  known,
+  checking,
+  busy,
+  declineFailed,
 }: {
   enquiry: Enquiry;
   first: boolean;
@@ -629,6 +699,13 @@ function EnquiryRow({
   onChatDone: () => void;
   /** R-950 piece D: the join page's payments (Today's card reads the same list). */
   joinPayList: readonly JoinPay[];
+  /** R-1360: does the panel know who paid online? (logic/joinPay.ts) */
+  known: JoinMoneyKnown;
+  /** The check before "Add as member" runs for this row; `busy`: for any row. */
+  checking: boolean;
+  busy: boolean;
+  /** "Decline" could not read the payments. */
+  declineFailed: boolean;
 }) {
   const bucket = enquiryBucket(e, today);
   const referral = referralOf(e);
@@ -699,11 +776,11 @@ function EnquiryRow({
             // R-950 piece D: how this request is paid, while it is open (not for a free trial: "Nothing paid").
             const j = selfJoinOf(e);
             if (!j || j.trial || !open) return null;
-            const pay = enquiryPayLine(j, joinPayFor(e.id, joinPayList));
+            const pay = enquiryPayLine(j, joinPayFor(e.id, joinPayList), rowKnown(known, joinPayList, e.id));
             return (
               <div
                 data-testid="enquiry-join-pay"
-                style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: pay.kind === 'paid' ? color.goodText : color.warning, marginTop: 2, overflowWrap: 'anywhere' }}
+                style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: pay.kind === 'paid' ? color.goodText : pay.kind === 'checking' ? color.inkSecondary : color.warning, marginTop: 2, overflowWrap: 'anywhere' }}
               >
                 {t(ENQUIRY_PAY_WORDS[pay.kind], { total: formatINR(pay.amountP) })}
               </div>
@@ -800,8 +877,8 @@ function EnquiryRow({
         )}
         {open && (
           <>
-            <Button wrap needsInternet onClick={onConvert} ariaLabel={`Make ${e.name} a member`}>
-              Add as member
+            <Button wrap needsInternet disabled={request && busy} onClick={onConvert} data-testid="enquiry-add-member" ariaLabel={`Make ${e.name} a member`}>
+              {checking ? t('Checking…') : 'Add as member'}
             </Button>
             <Button wrap variant="ghost" needsInternet onClick={onReschedule} ariaLabel={`Change follow-up date for ${e.name}`}>
               Follow-up date
@@ -809,7 +886,7 @@ function EnquiryRow({
             {/* R-978: a request from the app or the web page is declined (reason and note for the team, a kind line for
                 them); "Not interested" stays for enquiries the desk typed. */}
             {request ? (
-              <Button wrap variant="ghost" tone="danger" needsInternet onClick={onDecline} data-testid="r978-row-decline" ariaLabel={t('Decline {name}’s request', { name: e.name })}>
+              <Button wrap variant="ghost" tone="danger" needsInternet disabled={busy} onClick={onDecline} data-testid="r978-row-decline" ariaLabel={t('Decline {name}’s request', { name: e.name })}>
                 {t(DECLINE_WORDS.button)}
               </Button>
             ) : (
@@ -837,6 +914,12 @@ function EnquiryRow({
           </Button>
         )}
       </div>
+
+      {declineFailed && (
+        <div role="status" data-testid="enquiry-pay-unread" style={{ marginTop: -space.sm, fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>
+          {t('Could not check their online payment. Check your internet and try again.')}
+        </div>
+      )}
 
       {reward.kind !== 'none' && reward.kind !== 'ready' && (reward.kind === 'given' || canReward) && (
         <div style={{ marginTop: -space.sm, fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
@@ -1226,6 +1309,7 @@ function ConvertFlow({
   members,
   money,
   beforeDecline,
+  unchecked,
   onClose,
   onError,
   onJoined,
@@ -1236,6 +1320,8 @@ function ConvertFlow({
   money?: { amountP: number } | null;
   /** R-978: closes the join page's open payment before Decline (Today's card). */
   beforeDecline?: () => Promise<void>;
+  /** R-1360: they may have paid online (pay/useJoinMoneyCheck.tsx). */
+  unchecked?: () => void;
   onClose: () => void;
   onError: (message: string) => void;
   /** Opens the member's page, or first the F147 thank-you for a friend a member invited. */
@@ -1351,7 +1437,7 @@ function ConvertFlow({
   };
 
   if (request) {
-    return <RequestSheet enquiry={enquiry} money={money ?? null} beforeDecline={beforeDecline} onClose={closeUnlessSaved} onSaved={saved} />;
+    return <RequestSheet enquiry={enquiry} money={money ?? null} beforeDecline={beforeDecline} unchecked={unchecked} onClose={closeUnlessSaved} onSaved={saved} />;
   }
   // R-1082: a request from the app ("Ask the desk to add me") carries a number the member verified with WhatsApp.
   // Two desks on one request (review fix): refused before anything is saved when another desk already handled it, as

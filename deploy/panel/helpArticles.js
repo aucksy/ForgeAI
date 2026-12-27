@@ -388,6 +388,7 @@ export const ALL_HELP_ARTICLES = [
       'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
+      '"We could not check"? Ask to see the payment on their phone before you take money. ' +
       'Member app switch off: they still see what they owe, with no Pay button.',
   },
   {

@@ -21,6 +21,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { browserStore } from '../logic/sendQueue';
 import { startVisiblePoll, type PollHost } from '../logic/visiblePoll';
 
 /** How often an open page looks if it is time to ask, and how old an answer is before it asks. */
@@ -87,8 +88,12 @@ export function checkPagesOpen(fetchImpl: typeof fetch = fetch, timeoutMs = TIME
       if (r.status === 429 || r.status >= 500) throw new Error(`answer ${r.status}`);
       const real = r.ok && type.includes('json');
       // An address without the answer (an older Worker, a dev server) is "off", not an error.
-      setKnown(real ? switchesFrom(await r.json()) : { ...ALL_OFF });
-      if (real) answeredAt = Date.now();
+      const next = real ? switchesFrom(await r.json()) : { ...ALL_OFF };
+      if (real) {
+        answeredAt = Date.now();
+        rememberJoinPay(next.joinPay);
+      }
+      setKnown(next);
     } catch (e) {
       console.info('[web page] /api/switches not answered; web page parts stay as they were', e instanceof Error ? e.message : e);
       if (known === undefined) setKnown({ ...ALL_OFF });
@@ -137,6 +142,37 @@ export function usePagesOpen(): boolean {
 /** R-555: is pay online on the join page switched on (JOIN_PAY)? false until the Worker says so. */
 export function useJoinPayOn(): boolean {
   return useSyncExternalStore(subscribe, () => known?.joinPay === true, () => false);
+}
+
+const JOIN_PAY_KEY = 'mettleup:join-pay-live';
+/** R-1360: the last real answer about join payments stays on this device, for the seconds before the next one and for a bad network. */
+function rememberJoinPay(live: boolean): void {
+  try {
+    if (live) browserStore()?.setItem(JOIN_PAY_KEY, '1');
+    else browserStore()?.removeItem(JOIN_PAY_KEY);
+  } catch (e) {
+    console.info('[web page] the switch for join payments was not kept on this device', e instanceof Error ? e.message : e);
+  }
+}
+
+/** [useJoinPayHeld], read once. */
+export function joinPayHeldNow(): boolean {
+  if (known?.joinPay) return false;
+  if (answeredAt !== null) return true;
+  try {
+    return browserStore()?.getItem(JOIN_PAY_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * R-1360: are join payments held (nobody can pay on the join page)? Then "not paid" is true without a question. false: they
+ * are live, or they were when this device had its last answer: useJoinPayOn alone reads "no answer" as "held", and a
+ * person who paid must then not read as "not paid". A device that never had an answer: held, as every gym was.
+ */
+export function useJoinPayHeld(): boolean {
+  return useSyncExternalStore(subscribe, joinPayHeldNow, () => true);
 }
 
 /** R-555: are AI questions charged on the gym's credits (AI_CREDITS_CHARGE)? false until the Worker says so. */

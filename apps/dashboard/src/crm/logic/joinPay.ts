@@ -56,11 +56,16 @@ export function isRealMoney(p: { testMode: boolean }): boolean {
 /**
  * What Approve must ask first, or null to go ahead: a plain UPI payment nobody confirmed ("I have paid"), or a payment
  * that is not the amount the plan costs. Amounts in paise. PURE.
+ * `planP` (R-1360): the price of the request as it is now. They can send it again with another plan after they paid, and
+ * approveSale saves that plan's price.
  */
-export function approveQuestion(s: JoinPayState): { kind: 'bank' | 'amount'; paidP: number; askedP: number } | null {
+export function approveQuestion(s: JoinPayState, planP?: number): { kind: 'bank' | 'amount' | 'more'; paidP: number; askedP: number } | null {
   if (s.kind === 'said') return { kind: 'bank', paidP: s.pay.amountP, askedP: s.pay.amountP };
-  if (s.kind === 'paid' && isRealMoney(s.pay) && (s.pay.paidP || s.pay.amountP) !== s.pay.amountP) {
-    return { kind: 'amount', paidP: s.pay.paidP, askedP: s.pay.amountP };
+  const askedP = planP ?? (s.kind === 'desk' ? 0 : s.pay.amountP);
+  const paidP = s.kind === 'desk' ? 0 : s.pay.paidP || s.pay.amountP;
+  if (s.kind === 'paid' && isRealMoney(s.pay) && paidP !== askedP) {
+    // R-1360: more than the plan (a payment company can add its fee): approveSale saves the plan's price, so nothing "stays due".
+    return { kind: paidP > askedP ? 'more' : 'amount', paidP, askedP };
   }
   return null;
 }
@@ -93,6 +98,45 @@ export function joinLeftover(
  */
 export function openJoinPays(enquiryId: string, pays: readonly JoinPay[] | null | undefined): JoinPay[] {
   return (pays ?? []).filter((p) => p.kind === 'join' && p.ref === enquiryId && p.status === 'open');
+}
+
+/**
+ * R-1360: does the panel know if people paid online when they joined? 'sure': nobody can (join payments are held, or the
+ * gym takes none), so "to pay at the desk" is true without a question. 'unknown': the last reading failed; a person who
+ * paid must then never read as "not paid". PURE.
+ */
+export type JoinMoneyKnown = 'sure' | 'known' | 'checking' | 'unknown';
+export function joinMoneyKnown(o: { held: boolean; off: boolean; read: boolean; lastFailed: boolean }): JoinMoneyKnown {
+  if (o.held || o.off) return 'sure';
+  if (o.lastFailed) return 'unknown';
+  return o.read ? 'known' : 'checking';
+}
+
+/** The same for one request: the payment company can stay silent about this one (`unsure`). PURE. */
+export function rowKnown(known: JoinMoneyKnown, pays: readonly JoinPay[], enquiryId: string): 'known' | 'checking' | 'unknown' {
+  if (known === 'sure') return 'known';
+  if (known === 'known' && pays.some((p) => p.kind === 'join' && p.ref === enquiryId && p.unsure)) return 'unknown';
+  return known;
+}
+
+/**
+ * R-1360: what must happen before the desk makes this person a member, from a list that was read just now:
+ *   paid    real money came in: "Approve", or the question in Enquiries
+ *   says    a plain UPI payment that they say they made: look in the bank first
+ *   close   a payment is still open: close it first (openJoinPays)
+ *   test    paid in test mode only: no real money
+ *   unsure  the payment company did not answer: nobody knows
+ *   go      nothing was paid
+ * PURE.
+ */
+export type JoinMoneyNext = 'paid' | 'says' | 'close' | 'test' | 'unsure' | 'go';
+export function nextStep(pays: readonly JoinPay[], enquiryId: string): JoinMoneyNext {
+  const mine = pays.filter((p) => p.kind === 'join' && p.ref === enquiryId);
+  if (mine.some((p) => p.status === 'paid' && isRealMoney(p))) return 'paid';
+  if (mine.some((p) => p.status === 'open' && p.said && !p.provider)) return 'says';
+  if (mine.some((p) => p.status === 'open')) return 'close';
+  if (mine.some((p) => p.unsure)) return 'unsure';
+  return mine.some((p) => p.status === 'paid') ? 'test' : 'go';
 }
 
 /** After closing them: did one turn out paid a moment ago? Then it is Approve, never Make member. PURE. */
@@ -193,11 +237,26 @@ export const ENQUIRY_PAY_WORDS = {
   desk: 'Pays at the desk {total}',
   paid: 'Paid online {total}',
   said: 'Says they paid {total} by UPI (check the bank)',
+  // R-1360: also on Today's card, in place of "Not paid yet", while nobody knows.
+  checking: '{total} · Checking if they paid online…',
+  unknown: '{total} · We could not check if they paid online',
 } as const;
 
-export function enquiryPayLine(join: Pick<EnquirySelfJoin, 'paid' | 'totalP'>, s: JoinPayState): { kind: keyof typeof ENQUIRY_PAY_WORDS; amountP: number } {
+/** R-1360: the question before "Make member" when the money is not clear (ui/JoinMoneySheet.tsx); the screen fills it with t(). */
+export const JOIN_MONEY_WORDS = {
+  askTitle: 'Did {name} pay online?', // member-words
+  ask: 'We could not check. Ask them to show the payment on their phone. If they paid online, do not take the money again.', // member-words
+  askAgain: 'We still could not check. Try again in a minute, or look at the payment on their phone.', // member-words
+  paidTitle: '{name} already paid online', // member-words
+  paid: '{name} paid online. Approve the request on Today, so that the money gets its receipt.', // member-words
+  says: '{name} says they paid by UPI. Look in your bank first. If the money is there, do not take it again.', // member-words
+  saysToday: '{name} says they paid by UPI. Look in your bank, then tap Approve.', // member-words
+  openToday: 'Open Today', // member-words
+} as const;
+
+export function enquiryPayLine(join: Pick<EnquirySelfJoin, 'paid' | 'totalP'>, s: JoinPayState, known: 'known' | 'checking' | 'unknown' = 'known'): { kind: keyof typeof ENQUIRY_PAY_WORDS; amountP: number } {
   if (join.paid) return { kind: 'paid', amountP: join.totalP };
   if (s.kind === 'paid' && isRealMoney(s.pay)) return { kind: 'paid', amountP: s.pay.paidP || s.pay.amountP };
   if (s.kind === 'said') return { kind: 'said', amountP: join.totalP };
-  return { kind: 'desk', amountP: join.totalP };
+  return { kind: known === 'known' ? 'desk' : known, amountP: join.totalP };
 }

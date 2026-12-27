@@ -1,0 +1,88 @@
+{
+  "id": "R-1360",
+  "title": "Paid online, or not known",
+  "lane": "full",
+  "family": "Money states that the first plan of online payments did not list (F631, with F600 and F625)",
+  "findings": [],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/paid-or-not-known.spec.mjs",
+    "apps/dashboard/src/crm/gympage/pagesOpen.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/joinPay.ts",
+    "apps/dashboard/src/crm/logic/openRequest.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/PaymentsScreen.tsx",
+    "apps/dashboard/src/crm/pay/joinMoneyStep.ts",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/pay/useJoinMoneyCheck.tsx",
+    "apps/dashboard/src/crm/ui/JoinMoneySheet.tsx",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/test/crm/gymPagesOpen.test.ts",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/joinMoneyStep.test.ts",
+    "apps/dashboard/test/crm/joinPay.test.ts",
+    "apps/dashboard/test/crm/openRequest.test.ts",
+    "apps/dashboard/test/crm/requestBudget.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/payNoAnswer.test.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1360.json",
+    "docs/system-map/LIVE-STATE.md"
+  ],
+  "screens": [
+    "Today: Joined online",
+    "Enquiries",
+    "Membership request",
+    "Settings: Payments"
+  ],
+  "neighbour_screens": [
+    "Today: Needs you",
+    "Today: Paid online, receipt not made",
+    "Decline a request"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/paid-or-not-known/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/paid-or-not-known/design.md; one small sheet of the kind that the panel has, and lines on cards that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/paid-or-not-known/review.md: 15 points on 26 Dec 2026 and 9 points on 28 Dec 2026, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/payNoAnswer.test.mjs: 4 of the first 6 red on the old server text, all 7 green on the new; joinPay.test.ts, joinMoneyStep.test.ts, openRequest.test.ts, gymPagesOpen.test.ts; paid-or-not-known.spec.mjs"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

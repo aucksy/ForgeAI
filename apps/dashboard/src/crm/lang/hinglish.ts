@@ -1079,7 +1079,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member, with their plan and receipt.': 'Approve karne par yeh member ban jaate hain, plan aur receipt ke saath.',
   Approve: 'Approve',
   'Approve {name}': '{name} ko approve karo',
-  'The plan they picked is no longer sold. Tap Make member and pick a plan.': 'Inka chuna hua plan ab nahi bikta. Member banao dabao aur plan chuno.',
+  'The plan they picked is no longer sold. Open Enquiries, tap Add as member and pick a plan.': 'Inka chuna hua plan ab nahi bikta. Enquiries kholo, Member banao dabao aur plan chuno.',
   'Someone else at the desk is approving this person now. Wait a minute and look again.':
     'Desk par koi aur abhi inhe approve kar raha hai. Ek minute ruko aur phir dekho.',
   'Their name or number could not be saved. Tap Make member to check them.': 'Inka naam ya number save nahi hua. Member banao dabakar check karo.',
@@ -1904,6 +1904,26 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pays at the desk {total}': 'Desk par {total} denge',
   'Paid online {total}': '{total} online pay kiya',
   'Says they paid {total} by UPI (check the bank)': 'Kehte hain {total} UPI se pay kiya (bank check karo)',
+  // R-1360: while nobody knows if they paid online, and the question before "Make member".
+  '{total} · Checking if they paid online…': '{total} · Online payment check ho raha hai…',
+  '{total} · We could not check if they paid online': '{total} · Online payment check nahi ho paya',
+  'Did {name} pay online?': 'Kya {name} ne online pay kiya hai?',
+  'We could not check. Ask them to show the payment on their phone. If they paid online, do not take the money again.':
+    'Hum check nahi kar paaye. Unse phone par payment dikhane ko kaho. Agar online pay kiya hai, to dobara paise mat lo.',
+  'We still could not check. Try again in a minute, or look at the payment on their phone.':
+    'Abhi bhi check nahi ho paya. Ek minute baad try karo, ya unke phone par payment dekho.',
+  '{name} already paid online': '{name} ne online pay kar diya hai',
+  '{name} paid online. Approve the request on Today, so that the money gets its receipt.':
+    '{name} ne online pay kiya hai. Today par request approve karo, taaki receipt ban jaye.',
+  '{name} says they paid by UPI. Look in your bank first. If the money is there, do not take it again.':
+    '{name} kehte hain ki UPI se pay kiya. Pehle apna bank dekho. Paisa aa gaya hai to dobara mat lo.',
+  '{name} says they paid by UPI. Look in your bank, then tap Approve.': '{name} kehte hain ki UPI se pay kiya. Apna bank dekho, phir Approve dabao.',
+  'Open Today': 'Today kholo',
+  'Check again': 'Phir se check karo',
+  '{name} paid {paid}. The plan is {total}. Approve saves {total} as paid. The other {extra} is not on the receipt: it can be the fee of the payment company.':
+    '{name} ne {paid} pay kiya. Plan {total} ka hai. Approve se {total} paid save hoga. Baaki {extra} receipt par nahi hoga: yeh payment company ki fee ho sakti hai.',
+  'If you give money back in {name}, also cancel its receipt here. MettleUp does not see money that you give back.':
+    '{name} mein paise wapas karo, to yahan uski receipt bhi cancel karo. Wapas kiye paise MettleUp ko nahi dikhte.',
   'This address shows on your receipts.':
     'Yeh address aapki receipts par dikhta hai.',
   'Fee reminders, renewal messages and receipts show this UPI ID with a link that opens the member’s UPI app with the amount already filled in.':

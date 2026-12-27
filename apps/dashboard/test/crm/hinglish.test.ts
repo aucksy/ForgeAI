@@ -29,7 +29,7 @@ import { CHECKIN_SPOT_WORDS } from '../../src/crm/logic/checkinSpot';
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
 import { FORGE_ACCESS_WORDS } from '../../src/crm/ui/ForgeAccessCard';
 import { HELP_VIDEO_LINES } from '../../src/crm/logic/helpVideos';
-import { ENQUIRY_PAY_WORDS } from '../../src/crm/logic/joinPay';
+import { ENQUIRY_PAY_WORDS, JOIN_MONEY_WORDS } from '../../src/crm/logic/joinPay';
 import { PHONE_EMPTY } from '../../src/crm/ui/screens/GymPhoneStep';
 
 const ROOT = fileURLToPath(new URL('../../src/crm', import.meta.url));
@@ -177,6 +177,7 @@ describe('the translated screens are complete', () => {
       ...Object.values(DESK_PHONE_WORDS),
       PHONE_EMPTY,
       ...Object.values(ENQUIRY_PAY_WORDS),
+      ...Object.values(JOIN_MONEY_WORDS),
       // F221: the card "Check-in by location" in Settings.
       ...Object.values(CHECKIN_SPOT_WORDS),
       // R-1212: the small lines of the Hindi help videos.
