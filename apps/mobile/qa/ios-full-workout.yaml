@@ -99,6 +99,41 @@ appId: com.mettleup.app
 - tapOn:
     text: "Skip rest"
     waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- 2b. a tap on set 1's saved weight
+# F472 (owner, 27 Dec 2026: "in the middle of the box there is a separator"): a tap selects the whole number. The picture
+# shows the box with the number selected and the number pad open. Nothing is typed, so set 1 keeps its weight.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.* set 1 weight, (kilograms|pounds)'
+- runFlow:
+    when:
+      notVisible:
+        text: '.* set 1 weight, (kilograms|pounds)'
+        below: 'This workout so far: .*'
+    commands:
+      - swipe:
+          start: "50%, 40%"
+          end: "50%, 62%"
+          duration: 800
+# in-view: set 1's weight box, below the top bar (the scroll and the small pull above).
+- tapOn:
+    text: '.* set 1 weight, (kilograms|pounds)'
+    below: 'This workout so far: .*'
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: "Done" is the bar on top of the open number pad, never a part of the page
+- extendedWaitUntil:
+    visible: "^Done$"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-18-number-selected
+# in-view: the same bar, just seen
+- tapOn: "^Done$"
+- extendedWaitUntil:
+    notVisible: "^Done$"
+    timeout: 10000
 # ---------------------------------------------------------------- 3. set 2 ticked
 # R-943 (nightly run 48081111780, small and big iPhone): sub-find's centring swipe overshot on the iPhone and left
 # set 2's tick at y=62..81, under the top bar, where it still counts as "visible"; the tap hit the round Help button
