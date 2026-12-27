@@ -18,6 +18,7 @@ import {
   findProblemWords,
   firstNameOf,
   showWaNumber,
+  isOtherNumber,
   stateWords,
   whatsAppLink,
 } from '@/shop/findGym';
@@ -77,7 +78,12 @@ describe('the WhatsApp check', () => {
     expect(showWaNumber('919000099999')).toBe('+91 90000 99999');
   });
   it('words for each way it can end', () => {
-    expect(stateWords('wrong_number')).toMatch(/different number/);
+    expect(stateWords('wrong_number')).toBe('Your message came from another number.');
+    // F590: the newest message had no code and came from the right number: the number is not blamed.
+    expect(stateWords('wrong_number', 'no_code')).toBe('The message arrived without its code. Send it again without changing it.');
+    expect(isOtherNumber(stateWords('wrong_number'))).toBe(true);
+    for (const s of ['expired', 'too_many', 'waiting'] as const) expect(isOtherNumber(stateWords(s))).toBe(false);
+    expect(isOtherNumber(stateWords('waiting', 'no_code'))).toBe(false);
     expect(stateWords('expired')).toMatch(/Start again/);
     expect(stateWords('waiting')).toBeNull();
     expect(stateWords('waiting', 'no_code')).toMatch(/without its code/);

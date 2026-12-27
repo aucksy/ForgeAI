@@ -718,7 +718,7 @@ export const ALL_HELP_ARTICLES = [
       'Joined with the QR code or gym code, but not on the list? Tap "Ask the desk to add me" (newest app). ' +
       'We send your name and verified number to your gym. ' +
       'Until the desk replies, the Gym tab shows your request. Tap "Refresh" to see if the desk added you. ' +
-      'If the desk cannot find your membership, the app says what to do next. ' +
+      'Do you have two WhatsApp numbers? Send the message from the number you typed. ' +
       'If you are under 18, talk to the front desk instead.',
   },
   {

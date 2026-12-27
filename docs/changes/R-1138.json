@@ -27,7 +27,21 @@
     "deploy/panel/phoneInbound.test.mjs",
     "deploy/panel/helpArticles.js",
     "apps/dashboard/public/join-online.html",
-    "openspec/changes/other-whatsapp-number"
+    "openspec/changes/other-whatsapp-number",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-verify-other-number.yaml",
+    "apps/mobile/qa/uat-verify-tap-answers.yaml",
+    "apps/mobile/qa/ios-verify-tap-answers.yaml",
+    "apps/mobile/test/onboarding/otherNumberCard.test.ts",
+    "apps/mobile/test/onboarding/waCheckPhase.test.ts",
+    "apps/mobile/test/onboarding/verifyTapPages.test.ts",
+    "apps/mobile/test/onboarding/drawnJoinMore.test.ts",
+    "apps/mobile/test/shop/drawnFindGym.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "docs/system-map/features.json"
   ],
   "screens": [
     "The waiting card of the WhatsApp number check",
@@ -36,8 +50,8 @@
   "neighbour_screens": [],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "All four places that draw the waiting card, and the web join page (otherNumberCard.test.ts counts them)"
     },
     "G1_design": {
       "done": true,
@@ -48,12 +62,12 @@
       "evidence": "review.md of the change, 24 Dec 2026"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "otherNumberCard.test.ts (new), findGym.test.ts, drawnJoinMore.test.ts, drawnFindGym.test.ts: the page and both buttons do not exist on the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "build/next-088; small tests green on the laptop: otherNumberCard 10, waCheckPhase 30, verifyTapPages 42, findGym 13, drawnFindGym 14, drawnJoinMore 32; the cloud check follows"
     },
     "G5_review": {
       "done": false,

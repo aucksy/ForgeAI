@@ -323,7 +323,7 @@ describe('InviteScreen: the join page stays until the app has left', () => {
 
 /** The pages with a check of their own: the form and the waiting card never show together, and never neither. */
 const formOrCard = (src: string): void => {
-  expect(src).toMatch(/const \{ phase, here \} = useWaCheck\(\w+, error !== null, openedAt\);/);
+  expect(src).toMatch(/const \{ phase, here \} = useWaCheck\(\w+, error, openedAt\);/);
   expect(src).toContain("const formShown = step.kind === 'form' || here;");
   expect(src).toMatch(/\{formShown \? \(/);
   expect(src).toMatch(/\{step\.kind === 'waiting' && !here \? \(\s*<WaCheckWaiting/);
@@ -358,7 +358,7 @@ describe('Phone backup in Settings: the form stays until the app has left', () =
   const p = read('components/settings/PhoneBackup.tsx');
   const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
   it('the form or the card', () => {
-    expect(p).toContain('const { phase, here } = useWaCheck(start, error !== null, openedAt);');
+    expect(p).toContain('const { phase, here } = useWaCheck(start, error, openedAt);');
     expect(p).toMatch(/if \(start && !here\) \{\s*return \(\s*<WaCheckWaiting/);
   });
   it('the spinner before the 18+ tick is read, inside the try that clears it; "Opening WhatsApp…" only after the tick', () => {

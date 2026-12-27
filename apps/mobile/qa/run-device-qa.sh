@@ -3343,7 +3343,7 @@ part_u1140() {
 }
 
 # R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
-# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
+# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, five calls of one flow
 # (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
 part_u580() {
   local rc=0 p1a
@@ -3365,6 +3365,8 @@ part_u580() {
       adb shell svc data enable >/dev/null 2>&1 || true
       sleep 5
       uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
+      # F590 (R-1138): the message came from another number.
+      uat_flow uatf580e uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=other || rc=1
     else
       rc=1
     fi
