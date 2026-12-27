@@ -2404,6 +2404,18 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
       log "PART UATR910S FAILED: the test gym's Busy machines could not be switched on (uat_gym.py machines)"; rc=1; status=1
     fi
     python3 "$QA_DIR/uat_gym.py" machines U off 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+    # R-1277 (D-32, A-26): the same page and "Backup and restore" with no internet, after a new start of the app; then the
+    # internet is back, and the next flow puts the trainers switch on again.
+    adb shell am force-stop com.mettleup.app >/dev/null 2>&1 || true
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 5
+    uat_flow uatr1277 uat-rel-r1277-offline.yaml || rc=1
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 15
+    adb shell am force-stop com.mettleup.app >/dev/null 2>&1 || true
+    uat_flow uatr1277b uat-rel-r1277-online.yaml || rc=1
     adb shell am force-stop com.mettleup.app >/dev/null 2>&1 || true
     adb shell am start -W -a android.intent.action.VIEW -d "forgeai://workout" com.mettleup.app >/dev/null 2>&1 || true
     sleep 4

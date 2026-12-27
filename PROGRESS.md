@@ -14,6 +14,18 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1277 (openspec/changes/phone-small-faults-1; audit D-32, A-26, D-68, D-47, C-59, A-65; Android and iPhone, the photo card, the widget
+  and the watch row on Android only): six small groups of the audit. For the version after 0.88.0. Phone parts not run yet.
+  - "What my gym can see" always shows in Settings, and each switch that is on shows there, with no leaderboard and with no internet.
+  - A member who still has "Include photos in my backup" on gets its card on "Backup and restore". The demo stays out of the history
+    file, the gym's report and the text for an AI. The gym widget opens what its words say. A plan's folder takes the trainer's new
+    name. A shared routine carries the rep ranges that the member sees. "Build a plan" leaves out hidden exercises.
+  - The help article "What your gym can see" names app version 0.89.0: when the release has another number, change it there first.
+  What's new drafts (his pick at release): "You can now always turn off what you share with your gym, even with no internet." with
+  `go: { label: 'What my gym can see', href: '/settings/gym-sees' }`; "When your trainer renames your plan, you see the new name.";
+  "The plan builder no longer picks exercises that you have hidden."; and with `androidOnly: true`: "Settings tells you when your watch
+  has an older version of MettleUp." and "Did you turn on photos in your phone's backup? You can turn it off again under Backup and
+  restore."
 - R-1157 (openspec/changes/leaderboard-kg-you-lift; Android and iPhone): the leaderboard shows the kg you lift. The panel goes
   live first (news entry `pending-leaderboard-kg`, two help articles). Its words name app version 0.88.0: when the release
   has another number, change it there first. Cloud and phone runs not done yet.

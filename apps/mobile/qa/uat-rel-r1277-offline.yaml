@@ -1,0 +1,109 @@
+# Part UAT, gym chain (after uatr910s): R-1277 (audit D-32, A-26). The runner stopped the app and put the phone in
+# airplane mode. The phone is Uma, a member of "QA UAT Gym"; flow uatr910s left the name, gym mates and machines switches
+# off, and the trainers switch is on (its starting value).
+#  - HAPPY PATH, no internet: "Share my workouts with my trainers" is on the page and switches off with a tap.
+#  - It stays on the page after the tap, off (before R-1277 the page said only that the leaderboard is not on yet).
+#  - NEGATIVE: with no internet the page never says that the leaderboard is not switched on (nobody asked the gym).
+#  - Every switch off: the page says what to do.
+#  - The photo copy: on, then "Backup and restore" shows its card; off, and the next visit has no card.
+# The runner puts the internet back, and uat-rel-r1277-online.yaml switches the trainers on again.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# ------------------------------------------------------------ 1. no internet: the switch that is on shows
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# in-view: the switch of the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+- assertNotVisible: "^Your gym's leaderboard is not switched on yet\\.$"
+- takeScreenshot: rel-r1277-01-offline-trainers-on
+- scrollUntilVisible:
+    element: "^Share my workouts with my trainers$"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    text: "^Share my workouts with my trainers$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+# in-view: the row just tapped stays, off
+- assertVisible: "^Share my workouts with my trainers$"
+- takeScreenshot: rel-r1277-02-offline-trainers-off
+- back
+# ------------------------------------------------------------ 2. every switch off: what to do
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# in-view: the only line under the title
+- extendedWaitUntil:
+    visible: "^There is nothing to switch on or off here right now\\. If your phone is offline, open this page again when you are online\\.$"
+    timeout: 60000
+- assertNotVisible: "^Share my workouts with my trainers$"
+- takeScreenshot: rel-r1277-03-offline-nothing
+- back
+# ------------------------------------------------------------ 3. the photo copy
+- openLink: "forgeai://settings/phone-backup"
+- scrollUntilVisible:
+    element: "^Include photos in my backup$"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    text: "^Include photos in my backup$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Include photos in my backup$"
+      checked: true
+    timeout: 30000
+- back
+- openLink: "forgeai://settings/backup"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Include photos in my backup$"
+- takeScreenshot: rel-r1277-04-backup-photos-on
+- scrollUntilVisible:
+    element: "^Include photos in my backup$"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    text: "^Include photos in my backup$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Include photos in my backup$"
+      checked: true
+    timeout: 30000
+# in-view: the card stays until the page is left
+- assertVisible: "^Include photos in my backup$"
+- back
+- openLink: "forgeai://settings/backup"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Restore from a backup$"
+- assertNotVisible: "^Include photos in my backup$"
+- takeScreenshot: rel-r1277-05-backup-photos-off
+- back
