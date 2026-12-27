@@ -38,6 +38,8 @@ Nothing is public. A listing goes live only after a build is submitted for revie
 
 `.github/workflows/ios-release.yml`: started by hand only. It ends green with a notice until three repo secrets exist (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8). Then it builds a signed store build on GitHub's free Mac runner and uploads it to TestFlight. It never submits for review.
 
+The build number is the run number of the workflow. A re-run keeps that number, and Apple takes each number one time. So never re-run an upload: look in TestFlight for the build with that number, and when it is not there after 45 minutes, start a new run with `gh workflow run ios-release.yml --ref <tag>`.
+
 ## Only he can do
 
 1. Done 19 Nov (his yes in chat): Apple API terms accepted; key "GitHub upload" made (Key ID 8W23T9A7QW, role App Manager, issuer f32203cc-7342-403a-9619-afb148ba298c). GitHub secrets ASC_KEY_ID and ASC_ISSUER_ID added by Claude.
