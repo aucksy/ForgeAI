@@ -32,7 +32,11 @@
     "apps/dashboard/test/crm/unsentMoneyWayOut.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "deploy/panel/helpArticles.js",
-    "docs/changes/R-1363.json"
+    "docs/changes/R-1363.json",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs",
+    "apps/dashboard/e2e/desk-small-truths.spec.mjs",
+    "apps/dashboard/e2e/desk-alerts-reach-someone.spec.mjs"
   ],
   "screens": [
     "Sign in: a phone that still holds a payment",

@@ -392,7 +392,7 @@ async function twoStopped(page) {
   people.forEach(([fullName, id, planId], i) => {
     put('member', id, { ...asha, fullName, phone: `+91982901100${i + 1}`, joinedOn: dayAt(-120) });
     put('membership', planId, { ...plan, memberId: id, requestId: null });
-    const days = fullName === 'Meera Iyer' ? [0, -1, -2, -3, -4, -5, -6] : [-15, -17, -19, -21, -23, -25];
+    const days = fullName === 'Meera Iyer' ? Array.from({ length: 27 }, (_, n) => -n) : [-15, -17, -19, -21, -23, -25];
     for (const n of days) put('visit', `visit-${i}-${-n}`, { gymId: server.gym.gymId, memberId: id, visitedOn: dayAt(n), checkedInAt: Date.parse(`${dayAt(n)}T07:00:00+05:30`), source: 'desk' });
   });
   return { server, planId: plan.id, ashaId: asha.id };

@@ -31,7 +31,11 @@
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "deploy/panel/helpArticles.js",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
-    "docs/changes/R-1364.json"
+    "docs/changes/R-1364.json",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/e2e/desk-lists-and-amounts.spec.mjs",
+    "apps/dashboard/e2e/desk-request-parts.spec.mjs",
+    "apps/dashboard/e2e/member-told-right.spec.mjs"
   ],
   "screens": [
     "Member page",
