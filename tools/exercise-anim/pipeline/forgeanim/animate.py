@@ -182,6 +182,10 @@ class Clip:
             elif p["type"] == "rope":   # "bar": {"type": "rope", "lead": true, "length": m, "wheel": [x, y, z]}: leads the hands; pose "lever" has "rope": {"x", "dir"}, see arc.rope (25 Dec 2026)
                 self.lever = p; q = next(v["lever"] for v in self.spec["poses"].values() if "lever" in v)
                 self.lever_ob, self.rope_pieces, eye = P.lead_rope("FA_" + name, arc.rope(p, q)["parts"]); self.props[name] = self.lever_ob; self.props[name + "_eye"] = eye
+            elif p["type"] == "stirrup":   # "h_L", "h_R": {"type": "stirrup", "lead": true, "wheel": [x, y, z]}: one handle on its own cable per hand, leads like a dumbbell, see arc.stirrup (27 Dec 2026, cable flies and raises)
+                q = arc.side(next(v["lever"] for v in self.spec["poses"].values() if "lever" in v), name[-1])
+                ob, pieces, eye = P.lead_rope("FA_" + name, arc.stirrup(p, q["at"], arc.handle(q), name[-1])["parts"]); self.props[name] = ob; self.props[name + "_eye"] = eye
+                self.lever = p; self.lever_ob = ob; self.hand_obs = {**getattr(self, "hand_obs", {}), name[-1]: ob}; self.rope_pieces = getattr(self, "rope_pieces", []) + pieces; self.stirrups = {**getattr(self, "stirrups", {}), name: pieces}; self.stirrup_now = {}
             elif p["type"] in ("v_handle", "side_grips", "v_bar", "row_bar", "pull_bar", "v_down"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
                 self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "ez_curl":   # "bar": {"type": "ez_curl", "lead": true, "grip_x": m, "slope": deg}: the bent curl bar; it turns with the forearms, pose "lever" has "palm" = slope (25 Dec 2026)
@@ -424,7 +428,7 @@ class Clip:
         if self.spec.get("leg_solver") == "direct":
             self.place_legs()
         if pose.get("lever"):
-            if self.lever["type"] in ("dumbbell", "free"):
+            if self.lever["type"] in ("dumbbell", "free", "stirrup"):
                 self.place_dumbbells(pose, T)
             elif self.lever["type"] == "rope":
                 self.place_rope(pose, T)
@@ -490,6 +494,24 @@ class Clip:
         if self.lever["type"] == "free":
             self.lever_ob.matrix_world = Matrix.Translation(Vector((0, *pose["lever"]["at"][1:])))
         R.update()
+        for name, pieces in getattr(self, "stirrups", {}).items():
+            q = arc.side(pose["lever"], name[-1]); now = self.stirrup_now[name] = arc.stirrup(self.spec["props"][name], q["at"], arc.handle(q), name[-1]); c = self.hand_goal[name[-1]]; w = Vector(now["wheel"]); w.x *= 1 if name[-1] == "L" else -1
+            self.put_pieces(pieces, now, c); eye = c + Vector(now["eye"]); self.props[name + "_eye"].matrix_world = Matrix.Translation(eye) @ (w - eye).to_track_quat("Z", "Y").to_matrix().to_4x4()
+        R.update()
+
+    def put_pieces(self, pieces, now, c):
+        for e, (a, b, r, grip) in zip(pieces, now["parts"]):
+            self._stretch(e, c + Vector(a), c + Vector(b))
+            if "joint" in e:
+                bpy.data.objects[e["joint"]].matrix_world = Matrix.Translation(c + Vector(a))
+
+    def stirrup_seen(self, name):
+        """bar_check: one stirrup as its pieces stand in the scene on this frame: world points of the pieces, the eye, the hand's centre, the wheel, the grip's direction toward the thumb"""
+        o = []
+        for e, (_, _, r, grip) in zip(self.stirrups[name], self.stirrup_now[name]["parts"]):
+            a = e.matrix_world.translation; o.append((list(a), list(a + e.matrix_world.to_3x3().col[2]), r, grip))
+        w = self.spec["props"][name]["wheel"]; ob = self.props[name].matrix_world; lo, hi = (Vector(v) for v in o[0][:2])
+        return {"sides": name[-1], "parts": o, "eye": list(self.props[name + "_eye"].matrix_world.translation), "at": list(ob.translation), "wheel": [w[0] * (1 if name[-1] == "L" else -1), *w[1:]], "dir": list((hi - lo).normalized())}
 
     def place_ez(self, pose, T):
         """The bent curl bar goes round the elbows and turns with the forearms, so its angled grips stay in the hands (25 Dec 2026)."""
@@ -1338,7 +1360,7 @@ class Clip:
             # {"counter": "bar", "from": 1.635, "rest": [x, y, z]}: hangs on the other end of that prop's cable, so it
             # rises from `rest` by as much as the prop is below height `from` (weight plates, 25 Dec 2026)
             if "wheel" in P:   # {"counter": "bar", "wheel": [x, y, z], "length": m, "rest": [...]}: rises by as much cable as is pulled out past `length`, in any direction
-                p = self.spec["props"][P["counter"]]; p = self.lever_now if p["type"] == "rope" else p
+                p = self.spec["props"][P["counter"]]; p = self.lever_now if p["type"] == "rope" else self.stirrup_now[P["counter"]] if p["type"] == "stirrup" else p
                 return Vector(P["rest"]) + Vector((0, 0, arc.pulled(self.props[P["counter"]].matrix_world.translation, p, P["wheel"]) - P["length"])) + off
             return Vector(P["rest"]) + Vector((0, 0, P["from"] - self.props[P["counter"]].matrix_world.translation.z)) + off
         if "fist" in P:

@@ -41,7 +41,7 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; machine = []; CURL = THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] in ("dumbbell", "stirrup") or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 ONE = bool(BG.BENTS.get(MOVE, {}).get("one"));   # one knee and one flat hand on a bench, see kneel_frame
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
@@ -50,6 +50,14 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
         ob = next(objs)
         if LEGS or PULL:
             machine.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), pt["shape"], ob, pt["size"])); continue
+        if PULLEY:   # one or two cables, each with its own plates
+            if pt.get("role") == "plate":
+                plates.setdefault(pt["at"]["counter"], (ob, pt["at"]["rest"][2]))
+            elif pt.get("role") == "cable":
+                ropes[pt["a"]["prop"][:-4]] = pt
+            elif pt["shape"] != "rod":
+                things.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), pt["shape"], np.array(ob.matrix_world), pt["size"]))
+            continue
         if LAT or CABLE:
             if pt.get("role") == "plate":
                 lifted = lifted or (ob, pt["at"]["rest"][2])
@@ -79,6 +87,7 @@ SQUAT = MOVE in BG.SQUATS; GOB = bar["type"] == "goblet"   # the weight in front
 if CARRY or HINGE or LEGS:
     FOLDS = BG.folds(rest, FACES, top)
 if CURL or SQUAT or CLOSE:
+    OWN = {s: (part["arm"] | part["hand"]) & ((rest[:, 0] > 0) == (s == "L")) for s in R.SIDES}
     SETS = {s: BG.arm_sets(rest, FACES, top, s) for s in R.SIDES}; HF = {s: {k: v for k, v in fingers.items() if k.endswith(s)} for s in R.SIDES}
 
 
@@ -91,6 +100,18 @@ def grip(s):
     if not DB:
         return clip.lever_grip(s)
     return clip.hand_obs[s].matrix_world.translation.copy() if s in clip.hand_obs else (rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]).translation
+
+
+def pulleys():
+    """the handles of this frame as they stand in the scene, see BG.pulley_frame"""
+    o = []
+    for name, (ob, z) in plates.items():
+        if ROPE:
+            at_ = np.array(clip.lever_ob.matrix_world.translation); h = {"sides": "LR", "parts": [(at_ + p, at_ + q, r_, g) for p, q, r_, g in bar["parts"]], "eye": at_ + bar["eye"], "at": at_, "dir": bar["dir"], "wheel": bar["wheel"]}
+        else:
+            h = clip.stirrup_seen(name)
+        o.append({**h, "wheel": ropes[name]["b"], "cable": ropes[name]["size"][0], "rise": ob.matrix_world.translation.z - z})
+    return o
 
 
 def standing():
@@ -131,6 +152,7 @@ for f in range(n):
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
         g_ = BG.push_frame(P, FACES, rest, top, SETS, J, {"hip": W("upperleg01.L"), "knee": W("lowerleg01.L"), "ankle": W("foot.L"), "low": W("spine05"), "neck": W("neck01"), "head": W("head")}, machine, MOVE) if PUSH else \
             {} if THRUST and FREE else \
+            BG.pulley_frame(P, FACES, part, HF, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, {s: J[s] for s in ("LR" if ROPE else clip.hand_obs)}, pulleys(), things, (W("spine05"), W("neck01")), OWN, np.where(sw("foot", "toe") & (rest[:, 0] < 0))[0]) if PULLEY else \
             BG.pull_frame(P, FACES, part, fingers, FOOT, CHIN, SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), W("root"), (W("lowerleg01.L"), W("foot.L"))) if PULL else \
             BG.cable_frame(P, FACES, part, fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar, c, cable["b"], cable["size"][0], things, (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L"))) if CABLE else \
             BG.legs_frame(P, FACES, part, fingers, FOOT, W("foot.L"), foot_turn(), SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L")), FOLDS) if LEGS else \
@@ -148,6 +170,8 @@ for f in range(n):
             own = part["hand"] & (rest[:, 0] < 0); g_.update(BG.post_frame(P, posts, own, HF["R"], (code >= 0) & ~own, WM.values()))
         if OTHER:   # the empty right hand of a one-arm curl
             g_.update(BG.free_hands(P, FACES, rest, top, (-1,)))
+        if PULLEY and ROPE:
+            g_.update(BG.rope_shape(bar))
         if CABLE:
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
         if HINGE:
@@ -184,7 +208,7 @@ for f in range(n):
                 g_["cloth_low"] = float(H[:, 2].min()); g_.update({"cloth_bench": float(BG.box(H, M_, s_).min()) for _, role, M_, s_ in machine if role == "seat"})
             if PUSH:
                 g_["cloth_low"] = float(H[:, 2].min()); g_.update(BG.push_mat(H, machine))
-            g_["cloth"] = 9. if FREE else float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ or PULL else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
+            g_["cloth"] = 9. if FREE else float(BG.pulley_gap(H, pulleys()).min()) if PULLEY else float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ or PULL else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
         g_ = BG.goblet_frame(P, part, fingers, np.array(M)) if GOB else BG.frame(P, part, fingers, c, bar, pads, solids)
         if SQUAT:
@@ -203,7 +227,7 @@ for f in range(n):
         real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]; ax = real.to_3x3().col[0]
         S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"); fo = (Wr - E).normalized()
         r["hand_" + s] = (real.translation - grip(s)).length; r["axis_" + s] = deg(min(ax.angle(Vector((1, 0, 0))), ax.angle(Vector((-1, 0, 0)))))
-        if CABLE or LEGS or EZ or PULL:
+        if CABLE or LEGS or EZ or PULL or PULLEY and ROPE:
             gl = Vector(BG.arc.grip_line(bar, s)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))
@@ -244,7 +268,7 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.thrust_checks(*q, MOVE)) if THRUST else (lambda *q, **k: BG.push_checks(*q, MOVE)) if PUSH else (lambda *q, **k: BG.pull_checks(*q, MOVE)) if PULL else (lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008, kind=spec.get("check", {}).get("curl"))) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.pulley_checks(*q, MOVE, k["sides"])) if PULLEY else (lambda *q, **k: BG.thrust_checks(*q, MOVE)) if THRUST else (lambda *q, **k: BG.push_checks(*q, MOVE)) if PUSH else (lambda *q, **k: BG.pull_checks(*q, MOVE)) if PULL else (lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008, kind=spec.get("check", {}).get("curl"))) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB and not FREE else "LR")
     if FREE:   # nothing in the hands: the rules for a handle say nothing
         CHECKS = [q for q in CHECKS if not q[0].startswith(("hands on the bar", "grip line", "fingers and thumb", "skin inside"))]
     if ONE and any("shoe_pad" in r for r in rows):

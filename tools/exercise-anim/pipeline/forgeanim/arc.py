@@ -13,6 +13,9 @@ def way(a, b, u):
     the middle of the way lies off that line (a bar that goes round the face)."""
     mix = lambda x, y: [p + (q - p) * u for p, q in zip(x, y)]; norm = lambda v: math.sqrt(sum(x * x for x in v))
     o = {"way": a["way"], "pivot": mix(a["pivot"], b["pivot"]), "pole": mix(a["pole"], b["pole"])}
+    if "rope" in a:   # a rope that goes round the shoulder joints or on a line (27 Dec 2026, face pull, front raise): the LEFT hand takes the way, "at" stays on the middle line
+        l = lambda q: {**{k: v for k, v in q.items() if k != "rope"}, "at": [q["rope"]["x"], *q["at"][1:]], "handle": q["rope"]["dir"]}; o = way(l(a), l(b), u)
+        return {**{k: v for k, v in o.items() if k != "handle"}, "at": [0., *o["at"][1:]], "rope": {"x": o["at"][0], "dir": o["handle"]}}
     if a["way"] == "swing":
         p, q = [x - y for x, y in zip(a["at"], a["pivot"])], [x - y for x, y in zip(b["at"], b["pivot"])]; m, n = norm(p), norm(q)
         w = math.acos(max(-1., min(1., sum(x * y for x, y in zip(p, q)) / (m * n)))); f, g = ((math.sin((1 - u) * w) / math.sin(w), math.sin(u * w) / math.sin(w)) if w > 1e-6 else (1 - u, u))
@@ -161,6 +164,19 @@ def rope(p, q):
         m = lambda v: [s * v[0], v[1], v[2]]
         o += [(m(on(-lo)), m(top), r, True)] + [(m(a), m(b), r, False) for a, b in zip(L, L[1:])] + [(m(on(-lo - .022)), m(on(-lo - .023)), .024, False)]   # the knob is a ball
     return {**p, "grip_x": x, "dir": d, "parts": o, "eye": [v * (t + .035) for v in w], "knot": L[-1], "strand": size(t)}
+
+
+def stirrup(p, at, d, s="L"):
+    """One handle for ONE hand on its own cable ("stirrup", 27 Dec 2026, cable flies and raises, our own shape). at, d = hand centre and grip direction toward the
+    thumb, p["wheel"] = where the cable meets its wheel, all in left-hand values (a crossed cable: wheel x below 0); s = the side it is drawn for.
+    A round grip, from each end a strap that runs beside the fist and then in to the eye; the eye lies on the line hand - wheel on every frame.
+    Returns the prop plus parts and eye, off the hand's centre, in the form of rope()."""
+    n = lambda v: math.sqrt(sum(x * x for x in v)); un = lambda v: [x / n(v) for x in v]; d = un(d); w = un([a - b for a, b in zip(p["wheel"], at)])
+    c = sum(x * y for x, y in zip(d, w)); q = un([y - x * c for x, y in zip(d, w)]); r = p.get("r", .016); h, lo, k, e = p.get("up", .062), p.get("low", .084), p.get("deep", .105), p.get("eye_at", .165); m = 1. if s == "L" else -1.
+    on = lambda a, b=0.: [a * x + b * y for x, y in zip(d, q)]; g = lambda v: [m * v[0], v[1], v[2]]; eye = [v * e for v in w]; t = p.get("strap_r", .006); o = [(g(on(-lo)), g(on(h)), r, True)]
+    for a, b in ((h - t, p.get("wide", .072)), (-lo + t, -p.get("wide", .072))):
+        o += [(g(on(a)), g(on(b, k)), t, False), (g(on(b, k)), g(eye), t, False)]
+    return {**p, "parts": o, "eye": g(eye), "dir": g(d)}
 
 
 def row_bar(p):
