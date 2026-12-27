@@ -124,7 +124,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-near-offer.yaml
           env:
-            WORDS: "^Your phone shares only a rough location, so we cannot see that you are at the gym[.] Scan the QR to check in[.]$"
+            WORDS: "^Your phone shares only a rough location, so we cannot see that you are at the gym[.] Scan the QR to check in, or turn on precise location in the phone settings[.]$"
             BUTTON: "near-offer-settings"
             SHOT: "ios-r1208-10-rough"
 # ---------------------------------------------------------------- location is off on the whole phone

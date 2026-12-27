@@ -24,6 +24,7 @@ import {
   markFor,
   markShown,
   newsFor,
+  versionOfPlayBuild,
   popupDue,
   quietInstallPlan,
   readMark,
@@ -173,6 +174,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
           if (info && (info.available || info.status === 'downloaded' || info.status === 'downloading')) {
             key = `play:${info.versionCode}`;
             kind = 'play';
+            version = versionOfPlayBuild(info.versionCode);
             staleDays = info.staleDays;
             playStatus = info.status;
           }
@@ -191,7 +193,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
           set({ key: null, kind: null, version: null, url: null, behind: 1, news: [], standIn: false, standInReal: false, popup: false });
           return;
         }
-        if (!qaVersion) news = await findReleaseNews(kind === 'github' ? version : null, now);
+        if (!qaVersion) news = await findReleaseNews(version, now);
         const told = newsFor({ kind, version, current, news });
         const saved = readMark(await readUpdateMeta(POPUP_KEY));
         const fresh = markFor(saved, key, now);

@@ -12,3 +12,6 @@
 | 8 | "You typed" can be false; another number can be another account; silent on iPhone; old red line on the web | D2, D6 |
 
 Checked and true: the line stays the error on all four screens; a right message after a wrong one verifies with the same code; five wrong ones end the check; no part of the other number is sent or shown.
+
+## Fresh look at the phone pictures (27 Dec 2026)
+Taken: a second wrong message has its own title; the message goes "to MettleUp", not "to the same number"; the number and the message stand on two clear lines. Not taken: the number that the message came from is never shown (the safety rule of this plan); no "Verify later" here, the page's own back does it.

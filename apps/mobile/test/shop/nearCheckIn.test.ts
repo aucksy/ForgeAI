@@ -234,7 +234,8 @@ describe('the question (D7)', () => {
 
 describe('the QR offer after a save (D8)', () => {
   const NOW = START + HOUR;
-  const S: OfferState = { ...BASE, workout: null, saidDay: null };
+  const { workout: _none, ...REST } = BASE;
+  const S: OfferState = { ...REST, saidDay: null };
   const tried = (looks: number, more: object = {}) => ({ startedAt: START, looks, nearAt: null, unsure: false, ...more });
   const offer = (change: Partial<OfferState> = {}, t: Parameters<typeof scanOffer>[1] = tried(2, { unsure: true })) => scanOffer({ ...S, ...change }, t, NOW);
 
@@ -289,7 +290,7 @@ describe('the QR offer after a save (D8)', () => {
     expect(w('far')).toEqual({ text: 'At the gym? Scan the QR to check in.', buttons: ['Scan QR'] });
     expect(w('refused')).toEqual({ text: 'At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout.', buttons: ['Scan QR', 'Allow location'] });
     expect(w('location-off')).toEqual({ text: 'Location is off on this phone. At the gym? Scan the QR, so your visit counts.', buttons: ['Scan QR'] });
-    expect(w('rough')).toEqual({ text: 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in.', buttons: ['Scan QR', 'Open settings'] });
+    expect(w('rough')).toEqual({ text: 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings.', buttons: ['Scan QR', 'Open settings'] });
     expect(w('not-found')).toEqual({ text: 'We could not find your location. At the gym? Scan the QR to check in.', buttons: ['Scan QR'] });
     expect(w('allowed')).toEqual({ text: 'Location is on. Your next workout at Iron Temple counts when you save it. At the gym now? Scan the QR to check in.', buttons: ['Scan QR'] });
   });

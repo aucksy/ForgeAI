@@ -59,6 +59,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   the membership card says until which day a plan is paused, and "Take back my request" asks first and says what became of it.
   Phone runs not done yet.
   What's new draft: "My membership now says until which day your plan is paused. If you take back a request, the app asks you first and tells you when it is done."
+- R-1347 (audit D-76; openspec/changes/small-true-repairs; Android): the update page shows the news only when they are about the
+  version that Google Play gives. No line in What's new.
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."

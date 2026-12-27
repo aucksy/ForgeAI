@@ -15,18 +15,18 @@ Before "Welcome back", the Android app SHALL ask the server about the saved acco
 
 #### Scenario: no internet or a server fault
 - **WHEN** the phone is offline, the server is slow, gives an error, or does not know this question
-- **THEN** "Welcome back" shows and nothing is erased
+- **THEN** "Welcome back" shows after 3 seconds at most from the question, and nothing is erased
 
 #### Scenario: internet comes back on Welcome back
-- **WHEN** "Welcome back" opened offline and the internet returns while no sign-in is running
-- **THEN** the app asks once more and follows the answer
+- **WHEN** "Welcome back" opened with no answer from the server, no sign-in is running, and the internet returns or the app comes back to the front
+- **THEN** the app asks one time more and follows the answer, and no button works while the phone is emptied
 
 #### Scenario: the account is gone, but not by a reset
 - **WHEN** the server says that the account is gone
 - **THEN** nothing is erased, the app opens with everything that was on the phone, the one-time sign-in screen with "Not now" shows, and a new sign-in works
 
 #### Scenario: a workout after the reset
-- **WHEN** the account was reset and the phone holds a workout that started after the reset
+- **WHEN** the account was reset and the phone holds a workout that started after the reset, or a workout in progress
 - **THEN** nothing is erased, and the app opens as for an account that is gone
 
 #### Scenario: the new set-up opens the app
@@ -34,15 +34,19 @@ Before "Welcome back", the Android app SHALL ask the server about the saved acco
 - **THEN** the app opens, with no empty page and no "Welcome back"
 
 #### Scenario: the erase fails
-- **WHEN** the erase of a reset phone fails
+- **WHEN** the erase of a reset phone cannot start
 - **THEN** "Welcome back" shows and the app does not stop
+
+#### Scenario: one step of the erase stays open
+- **WHEN** the phone is empty but one step outside the database failed
+- **THEN** the new member screens open, "Welcome back" does not come over the app later, and the next start finishes that step
 
 #### Scenario: still works: delete my account keeps workouts
 - **WHEN** a member uses "Delete my account"
 - **THEN** their workouts stay on the phone, as now
 
 #### Scenario: old app updated after a reset (possible cause a)
-- **WHEN** 0.84 was signed in, the account was reset, and the new version is installed over it
+- **WHEN** 0.84 was signed in, the account was reset, the new version is installed over it, and the server refuses the old sign-in
 - **THEN** the new member screens open
 
 #### Scenario: old data put back by phone backup (possible cause b)
@@ -74,7 +78,7 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: no gym has the number
 - **WHEN** no gym has the verified number and no gym code is known
-- **THEN** the Workout tab opens with "No gym on MettleUp has {number} on its member list. To join your gym, scan the QR code at its front desk."
+- **THEN** the Workout tab opens with "No gym on MettleUp has {number} on its member list. Your gym may not use MettleUp yet. If it does, scan the QR code at its front desk to join."
 
 #### Scenario: another gym has the number
 - **WHEN** one gym with another name has the number
@@ -82,15 +86,15 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: the proof is too old
 - **WHEN** the member waits more than 14 minutes and then taps "Join {gym}"
-- **THEN** the form asks to verify again and shows the reason
+- **THEN** the form asks to verify again and says "Too much time has passed. Verify your number with WhatsApp again."
 
 #### Scenario: the setup cannot be saved
-- **WHEN** the save fails at the end of "Welcome back"
+- **WHEN** the save fails at the end of "Welcome back": after a verified join, "Verify later", "Continue without a gym" or no gym found
 - **THEN** the screen says "We could not save your setup. Nothing is lost. Try again.", no setup question shows, and a second tap works
 
 #### Scenario: reset while the app is closed on Welcome back
 - **WHEN** the owner resets the person and the app opens again on "Welcome back, {name}"
-- **THEN** the new member screens open; with no internet "Welcome back" stays
+- **THEN** the new member screens open with no old name, count or answer, and the gym of a scanned QR stays; with no internet "Welcome back" stays
 
 #### Scenario: still works: Verify later keeps the saved profile
 - **WHEN** a returning member taps "Verify later" or Android Back

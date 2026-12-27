@@ -57,6 +57,8 @@ vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
 vi.mock('@/shop/ShopParts', () => ({ shopInputStyle: () => ({}) }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined, select: () => undefined }));
 vi.mock('@/db', () => ({ getMeta: async () => null, setMeta: async () => undefined }));
+// The summary of the Home page is not part of these cases; a real one would read the database after the test ends.
+vi.mock('@/store/dashboardStore', async () => ({ useDashboard: await (await import('../helpers/draw')).storePart({ refresh: async () => undefined }) }));
 vi.mock('@/db/repos/userRepo', () => ({ getProfile: async () => ({ name: 'Asha Rao' }) }));
 vi.mock('@/cloud/client', () => ({ getSupabase: () => null }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
