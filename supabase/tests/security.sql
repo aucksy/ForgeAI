@@ -26,6 +26,10 @@ declare
     'member_join_offer','member_leave_offer','member_offer_days','member_offers',
     -- 0028: the gym owner's "ForgeAI access" list and "Let ForgeAI support look" (each checks an owner key).
     'owner_hq_access','owner_hq_end','owner_hq_grant',
+    -- 0220 (R-1367): who on the gym's list is in use, ids only (the gym OWNER only, a desk key gets OWNER_ONLY).
+    'owner_people_in_use',
+    -- 0222 (R-1369): a reward or a prize that was given by hand is marked (a gym key; the prize: the gym OWNER only).
+    'staff_reward_by_hand','owner_challenge_prize_by_hand',
     -- 0029: automatic reminders (owner/desk key, or a member key, checked by each).
     'member_auto_reminders','owner_auto_reminders','owner_save_auto_reminders',
     -- 0031: branches (each checks an owner or desk key itself; opening and adding: owners only).
@@ -134,6 +138,9 @@ declare
     'owner_pay_mettleup','owner_report_mettleup_payment',
     -- 0063: online buying (each checks the key first: the gym OWNER only; read only, the owner's own gym and receipts).
     'owner_billing','owner_receipt',
+    -- 0208 F221: check-in by location (the spot: the gym OWNER only, a desk key gets OWNER_ONLY; the member two: the member
+    -- key, only that member's own gym and own visit).
+    'owner_checkin_spot','owner_save_checkin_spot','owner_set_checkin_spot_on','member_checkin_spots','member_check_in_near',
     -- 0061: sign-in codes by WhatsApp (the account check needs the Worker's HMAC signature; the PIN reset a one-use signed proof).
     'phone_code_has_account','staff_reset_pin_with_proof',
     -- 0121 (R-653): "Which gym?" for a number on two businesses (the same one-use signed proof / the PIN as above;

@@ -28,6 +28,8 @@ import {
 } from 'react';
 
 import { color, font, gradients, radius, space } from '../../theme';
+import { t } from '../lang/lang';
+import { CLOSE_WORDS } from '../logic/formTyped';
 import { NEEDS_INTERNET_WORDS, useOffline } from './offlineContext';
 
 /** Minimum comfortable touch target. Google and Apple both land near 44px. */
@@ -927,6 +929,14 @@ export function sheetOverlayStyle(compact: boolean): CSSProperties {
   };
 }
 
+/** R-1314: the question of a form with typed words (useCloseAsk). While it stands, the form under it cannot be used. */
+export interface SheetAsk {
+  words: string;
+  stay?: 'stay' | 'close';
+  onClose: () => void;
+  onKeep: () => void;
+}
+
 /**
  * Modal sheet. Full-height on a phone (where it reads as a page), centred card on
  * desktop.
@@ -943,6 +953,7 @@ export function Sheet({
   footer,
   wide,
   steps,
+  ask,
 }: {
   title: string;
   onClose: () => void;
@@ -951,15 +962,41 @@ export function Sheet({
   wide?: boolean;
   /** R-978: a step-by-step form with a step list and a live bill beside it (the widest sheet). */
   steps?: boolean;
+  /** R-1314: the question before the form closes. It takes the place of the footer. */
+  ask?: SheetAsk;
 }) {
   const compact = useIsCompact();
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const askRef = useRef<HTMLDivElement>(null);
+  // The box that was typed in last. Of the body only: a click on the cross moves the focus before the question opens.
+  const lastInBody = useRef<HTMLElement | null>(null);
   // Admin audit C7-16 (16 Oct 2026): the latest onClose, read when it is needed. The setup below
   // depended on onClose, and every redraw (the 15-second refresh, the shop's 30-second clock) hands
   // a new one, so the setup re-ran and pulled the focus to the panel: the phone keyboard closed
   // mid-amount. Now the setup runs once per opening.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // While the question stands, Escape and the cross mean "Keep typing": a second Escape never loses work.
+  if (ask) onCloseRef.current = ask.onKeep;
+
+  const asking = ask !== undefined;
+  const asked = useRef(false);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (asking) {
+      asked.current = true;
+      // Set by hand: this React does not know the attribute. An old browser without it only lets the desk type on.
+      body?.setAttribute('inert', '');
+      askRef.current?.querySelector<HTMLElement>('[data-testid="form-close-keep"]')?.focus();
+      return;
+    }
+    if (!asked.current) return;
+    asked.current = false;
+    body?.removeAttribute('inert');
+    const last = lastInBody.current;
+    (last && document.contains(last) ? last : panelRef.current)?.focus();
+  }, [asking]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -974,7 +1011,7 @@ export function Sheet({
       const panel = panelRef.current;
       if (!panel) return;
       const focusable = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (el) => el.offsetParent !== null || el === panel,
+        (el) => (el.offsetParent !== null || el === panel) && !el.closest('[inert]'),
       );
       if (focusable.length === 0) {
         e.preventDefault();
@@ -1047,7 +1084,7 @@ export function Sheet({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Close"
             style={{
               appearance: 'none',
@@ -1065,11 +1102,55 @@ export function Sheet({
           </button>
         </div>
 
-        <div style={{ padding: `${space.md}px ${space.xl}px ${space.xl}px`, overflowY: 'auto', flex: 1 }}>
+        <div
+          ref={bodyRef}
+          onFocusCapture={(e) => {
+            lastInBody.current = e.target as HTMLElement;
+          }}
+          style={{ padding: `${space.md}px ${space.xl}px ${space.xl}px`, overflowY: 'auto', flex: 1 }}
+        >
           {children}
         </div>
 
-        {footer && (
+        {ask ? (
+          <div
+            ref={askRef}
+            role="alertdialog"
+            aria-label={ask.words}
+            data-testid="form-close-ask"
+            style={{
+              display: 'flex',
+              gap: space.sm,
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              padding: `${space.lg}px ${space.xl}px`,
+              borderTop: `1px solid ${color.border}`,
+            }}
+          >
+            <p style={{ margin: `0 0 ${space.sm}px`, flexBasis: '100%', fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.ink, overflowWrap: 'anywhere' }}>
+              {ask.words}
+            </p>
+            {ask.stay === 'close' ? (
+              <>
+                <Button variant="ghost" onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(CLOSE_WORDS.stay)}
+                </Button>
+                <Button onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" tone="danger" onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+                <Button onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(ask.stay ? CLOSE_WORDS.stay : CLOSE_WORDS.keep)}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : footer && (
           <div
             style={{
               display: 'flex',

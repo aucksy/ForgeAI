@@ -4,7 +4,7 @@
   "lane": "full",
   "family": "Our own server in front of the gym server hid who is calling, so every limit by address counted all gyms as one (PLAN-STATE-MISSING)",
   "findings": [
-    "openspec/changes/caller-address-is-real",
+    "openspec/changes/archive/2026-12-27-caller-address-is-real",
     "F550"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
@@ -22,7 +22,7 @@
     "deploy/hq/billing.test.mjs",
     "docs/WHATSAPP-SETUP.md",
     "docs/system-map/features.json",
-    "openspec/changes/caller-address-is-real"
+    "openspec/changes/archive/2026-12-27-caller-address-is-real"
   ],
   "screens": [],
   "neighbour_screens": [],
@@ -37,15 +37,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/caller-address-is-real/proposal.md, \"What is wrong today\" (live read 23 Dec 2026: the 2 real gyms have the same address); design.md A3 lists every place that counts by address"
+      "evidence": "openspec/changes/archive/2026-12-27-caller-address-is-real/proposal.md, \"What is wrong today\" (live read 23 Dec 2026: the 2 real gyms have the same address); design.md A3 lists every place that counts by address"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/caller-address-is-real/design.md (A, B, C); server rules only, no screen changes"
+      "evidence": "openspec/changes/archive/2026-12-27-caller-address-is-real/design.md (A, B, C); server rules only, no screen changes"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/caller-address-is-real/review.md (goldfish-critic, 23 Dec 2026: 11 finds, 1 serious, each answered)"
+      "evidence": "openspec/changes/archive/2026-12-27-caller-address-is-real/review.md (goldfish-critic, 23 Dec 2026: 11 finds, 1 serious, each answered)"
     },
     "G3_tests_first": {
       "done": true,
@@ -57,16 +57,16 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/caller-address-is-real/review.md, Code review, 23 Dec 2026 (fresh eyes): 1 money find and 1 undo find fixed with tests 17a and 17b; 2 belong to the panel words change. No screen changes, so no pictures",
+      "evidence": "openspec/changes/archive/2026-12-27-caller-address-is-real/review.md, Code review, 23 Dec 2026 (fresh eyes): 1 money find and 1 undo find fixed with tests 17a and 17b; 2 belong to the panel words change. No screen changes, so no pictures",
       "feel_findings": []
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/caller-address-is-real/verify.md (fresh verifier, 23 Dec 2026): 29 of 32 scenarios and 13 of 14 neighbours PASS, 2 live-only, 1 not proven (the restore drill holds no sign-in row; the backup copies whole rows). Live database part: 19 of 19 people still signed in, self-test RESULT PASS (83 checks)"
+      "evidence": "openspec/changes/archive/2026-12-27-caller-address-is-real/verify.md (fresh verifier, 23 Dec 2026): 29 of 32 scenarios and 13 of 14 neighbours PASS, 2 live-only, 1 not proven (the restore drill holds no sign-in row; the backup copies whole rows). Live database part: 19 of 19 people still signed in, self-test RESULT PASS (83 checks)"
     },
     "G7_delivered": {
       "done": true,
-      "evidence": "database 0178 live 2026-12-23 21:09 IST; panel live 22:20:57 IST and HQ live 22:25 IST from main 4d0f0f2b6 (Worker versions 9b9ecd3f and 9a69eba1); live address test 22:26 IST in openspec/changes/caller-address-is-real/verify.md; the nightly log line (task 5.5) is read on 24 Dec"
+      "evidence": "Live since 23 Dec 2026 (database 0178, panel and HQ). The last two looks are proven on 27 Dec 2026: the nightly log line of the plan changes (03:00:13 IST), and the sign-in rows in the restore drill (CI 51992107200). Archived 27 Dec 2026."
     }
   },
   "escapes": []

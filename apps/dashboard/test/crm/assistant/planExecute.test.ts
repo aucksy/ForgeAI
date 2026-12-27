@@ -84,7 +84,8 @@ describe('drafts', () => {
 
   it('extend, enquiry, expense: days, names, dates checked', () => {
     const ext = draftOf({ tool: 'extend', input: { member: 'Pooja', days: 7, reason: 'travel' } });
-    expect(ext).toMatchObject({ membershipId: 'ms_pooja', days: 7 });
+    // R-1367: the card keeps the last day that it was made on, so the same days are never given twice.
+    expect(ext).toMatchObject({ membershipId: 'ms_pooja', days: 7, seenEndsOn: d.snapshot.memberships.find((m) => m.id === 'ms_pooja')!.endsOn });
     expect(fields(ext)).toEqual([]);
     expect(fields({ ...ext, days: 0 } as Draft)).toEqual(['days']);
     expect(fields({ ...ext, days: 120 } as Draft)).toEqual(['days']);

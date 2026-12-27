@@ -40,6 +40,11 @@ export async function hideOnBoard(key: string, memberId: string, hidden: boolean
   await call<unknown>('owner_hide_on_board', { p_key: key, p_member: memberId, p_hidden: hidden });
 }
 
+/** R-1369 (0222): the owner gave this prize by hand: mark it (or take the mark back). No plan changes. Throws NOT_OWNER / GONE. */
+export async function markPrizeByHand(key: string, challengeId: string, memberId: string, undo: boolean): Promise<HitterReward | null> {
+  return rewardFrom(await call<unknown>('owner_challenge_prize_by_hand', { p_key: key, p_challenge: challengeId, p_member: memberId, p_undo: undo }));
+}
+
 /**
  * 0048: the owner gives (give true) or skips one finished challenge's winner's free days. Answers the
  * winner's reward as it is now. Throws NOT_OWNER / GONE / SUSPENDED.

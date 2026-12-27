@@ -188,6 +188,49 @@ describe('CloudCrmData', () => {
     expect(snap.enquiries[0]?.referral?.rewardGiven?.days).toBe(7);
   });
 
+  it('R-1367: two desks give one freeze at the same moment: the days are added one time, and the second desk reads why', async () => {
+    const server = new FakeServer();
+    const deskA = new CloudCrmData('k', server);
+    const asha = await deskA.createMember(member());
+    const term = await openTerm(deskA, asha.id, TODAY);
+    const deskB = new CloudCrmData('k', server);
+    const seen = (await deskB.load()).memberships.find((m) => m.id === term)!.endsOn;
+    await deskA.extendMembership(term, 7, 'Freeze - medical', undefined, seen);
+    // Desk B still shows the old last day: STALE -> done again on the newest records -> stopped.
+    await expect(deskB.extendMembership(term, 7, 'Freeze - medical', undefined, seen)).rejects.toThrow(/^This plan was changed a moment ago\. It now ends on /);
+    const now = (await deskB.load()).memberships.find((m) => m.id === term)!;
+    expect(now.endsOn).toBe(addDays(seen, 7));
+    expect(now.freezes).toHaveLength(1);
+    // The person looked at the new day and still wants to give days: that works.
+    expect((await deskB.extendMembership(term, 3, 'Gift - extra days', undefined, now.endsOn)).endsOn).toBe(addDays(seen, 10));
+  });
+
+  it('R-1367: the answer of "Add 7 days" was lost, and the person taps again: the days are added one time', async () => {
+    const server = new FakeServer();
+    const desk = new CloudCrmData('k', server, { wait: async () => undefined });
+    const asha = await desk.createMember(member());
+    const term = await openTerm(desk, asha.id, TODAY);
+    const before = (await desk.load()).memberships.find((m) => m.id === term)!.endsOn;
+    // The server saves the days, and then the internet goes: no answer of the 3 tries comes back.
+    const push = server.push.bind(server);
+    let cut = true;
+    server.push = async (...a: Parameters<FakeServer['push']>) => {
+      const saved = await push(...a);
+      if (!cut) return saved;
+      cut = false;
+      server.offline = 2;
+      throw new Error('Failed to fetch');
+    };
+    await expect(desk.extendMembership(term, 7, 'Freeze - medical', undefined, before)).rejects.toThrow(/internet/);
+    // The same tap again, on the same page.
+    await expect(desk.extendMembership(term, 7, 'Freeze - medical', undefined, before)).rejects.toThrow(/saved just now|changed a moment ago/);
+    // The page has the new last day now, and so has the server.
+    expect((await desk.load()).memberships.find((m) => m.id === term)!.endsOn).toBe(addDays(before, 7));
+    const now = (await new CloudCrmData('k', server).load()).memberships.find((m) => m.id === term)!;
+    expect(now.endsOn).toBe(addDays(before, 7));
+    expect(now.freezes).toHaveLength(1);
+  });
+
   const pay = (memberId: string, membershipId: string) => ({
     memberId,
     membershipId,
@@ -294,7 +337,7 @@ describe('CloudCrmData', () => {
     const again = emptyRows();
     applyRecords(again, rowsToRecords(rows));
     applyRecords(again, rowsToRecords(again));
-    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null });
+    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null, quickButtons: null });
   });
 
   it('R-950: "This number is on WhatsApp" is saved on the gym record (0147 reads phoneWhatsApp); never set = no key', async () => {
@@ -515,6 +558,70 @@ describe('createMembers online (the import)', () => {
     await deskA.createMember(many(1, 5)[0]!);
     await expect(deskB.createMembers(many(10))).rejects.toBeInstanceOf(DuplicatePhoneError);
     expect((await new CloudCrmData('k', server).load()).members).toHaveLength(1);
+  });
+});
+
+describe('R-1211: one set of quick buttons for the whole gym', () => {
+  const NAME = { name: 'Iron Temple', phone: null, address: null, gstin: null };
+  const start = (d: Record<string, unknown> = {}) => {
+    const server = new FakeServer();
+    server.version = 1;
+    server.rows.set('gym:gym', { r: { k: 'gym', id: 'gym', d: { ...NAME, ...d } }, v: 1 });
+    const desk = () => new CloudCrmData('k', server, { wait: async () => undefined });
+    return { server, desk, kept: () => server.rows.get('gym:gym')!.r.d as Record<string, unknown> };
+  };
+
+  it('the buttons are saved beside the other details, also the ones that this version does not know', async () => {
+    const { desk, kept } = start({ phone: '0141 1234', joinTrialDays: 3, laterKey: { on: true } });
+    await desk().updateGym({ quickButtons: ['shop'] });
+    expect(kept()).toMatchObject({ phone: '0141 1234', joinTrialDays: 3, laterKey: { on: true }, quickButtons: ['shop'] });
+    expect((await desk().load()).gym.quickButtons).toEqual(['shop']);
+  });
+
+  it('no buttons at all is a choice and stays; a gym with no choice has no such detail', async () => {
+    const { desk, kept } = start();
+    await desk().updateGym({ phone: '0141 1234' });
+    expect(kept()).not.toHaveProperty('quickButtons');
+    await desk().updateGym({ quickButtons: [] });
+    expect(kept().quickButtons).toEqual([]);
+    expect((await desk().load()).gym.quickButtons).toEqual([]);
+  });
+
+  it('a value that is no list is read as "not picked"', async () => {
+    const { desk } = start({ quickButtons: 'x' });
+    expect((await desk().load()).gym.quickButtons).toBeNull();
+  });
+
+  it('two desks save at the same time, one the phone and one the buttons: both stay', async () => {
+    const { desk, kept } = start();
+    const a = desk();
+    const b = desk();
+    await a.load();
+    await b.load();
+    await a.updateGym({ phone: '0141 1234' });
+    await b.updateGym({ quickButtons: ['dues'] });
+    expect(kept()).toMatchObject({ phone: '0141 1234', quickButtons: ['dues'] });
+  });
+
+  for (const [name, second] of [['the same list', ['shop']], ['another list', ['shop', 'dues']]] as const) {
+    it(`no answer three times, then "Done" again with ${name}: no error, and the newest list is saved`, async () => {
+      const { server, desk, kept } = start();
+      const d = desk();
+      await d.load();
+      server.offline = 3;
+      await expect(d.updateGym({ quickButtons: ['shop'] })).rejects.toThrow(/internet/);
+      await d.updateGym({ quickButtons: [...second] });
+      expect(kept().quickButtons).toEqual([...second]);
+    });
+  }
+
+  it('still works: the phone number of the gym after no answer stops with the words of before', async () => {
+    const { server, desk } = start();
+    const d = desk();
+    await d.load();
+    server.offline = 3;
+    await expect(d.updateGym({ phone: '0141 1234' })).rejects.toThrow(/internet/);
+    await expect(d.updateGym({ phone: '0141 9999' })).rejects.toThrow(LATE_SAVE_WORDS);
   });
 });
 

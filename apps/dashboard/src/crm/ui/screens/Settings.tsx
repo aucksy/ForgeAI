@@ -68,6 +68,7 @@ import { PlusLockCard } from './PlusLock';
 import { EntryMachinesCard } from './EntryMachines';
 import { PayMettleUpCard } from './PayMettleUp';
 import { AlertsSettingsCard } from '../AlertsCards';
+import { CheckinSpotCard } from '../CheckinSpotCard';
 import { useNewFeatures } from '../NewDots';
 import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 import { settingsRowLit, settingsTabLit } from '../../logic/newDots';
@@ -143,7 +144,13 @@ export function SettingsScreen({ section }: { section?: string }) {
   const [fieldError, setFieldError] = useState<{ field: 'name' | 'gstin'; message: string } | null>(null);
   const [confirming, setConfirming] = useState<'demo' | 'fresh' | 'over' | 'disconnect' | null>(null);
   // Stable, because the sheet re-focuses itself whenever its onClose changes.
-  const closeConfirm = useCallback(() => setConfirming(null), []);
+  /** R-1365: the server closes the shop first, which takes some seconds. The sheet stays, and shows what went wrong. */
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const closeConfirm = useCallback(() => {
+    setConfirming(null);
+    setCloseError(null);
+  }, []);
 
   const toastTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
@@ -325,6 +332,9 @@ export function SettingsScreen({ section }: { section?: string }) {
         </div>
       </Card>
 
+      {/* F221: the gym's one spot for check-in by location (hidden until the gym's server has it). */}
+      <CheckinSpotCard />
+
       </>
       )}
 
@@ -502,23 +512,33 @@ export function SettingsScreen({ section }: { section?: string }) {
                   ? 'Disconnect the shop?'
                   : 'Erase everything?'
           }
-          onClose={closeConfirm}
+          onClose={closing ? () => {} : closeConfirm}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setConfirming(null)}>
+              <Button variant="ghost" disabled={closing} onClick={closeConfirm}>
                 Cancel
               </Button>
               <Button
                 tone="danger"
+                disabled={closing}
+                data-testid="settings-confirm-yes"
                 onClick={async () => {
                   setError(null);
-                  try {
-                    if (confirming === 'disconnect') {
-                      disconnectShop();
+                  if (confirming === 'disconnect') {
+                    setCloseError(null);
+                    setClosing(true);
+                    try {
+                      await disconnectShop();
                       setConfirming(null);
-                      flash('Shop disconnected. Your members and payments are still here.');
-                      return;
+                      flash('Shop disconnected. Members can’t order from it. Your members and payments are still here.');
+                    } catch (e) {
+                      setCloseError(e instanceof Error ? e.message : 'That didn’t work. Please try again.');
+                    } finally {
+                      setClosing(false);
                     }
+                    return;
+                  }
+                  try {
                     if (confirming === 'over') {
                       // Back to the welcome screen, where "Start demo" makes a new one.
                       setConfirming(null);
@@ -546,12 +566,15 @@ export function SettingsScreen({ section }: { section?: string }) {
                   : confirming === 'over'
                     ? 'Start over'
                     : confirming === 'disconnect'
-                      ? 'Disconnect'
+                      ? closing
+                        ? 'Closing the shop…'
+                        : 'Disconnect'
                       : 'Erase everything'}
               </Button>
             </>
           }
         >
+          {confirming === 'disconnect' && closeError && <ErrorBanner>{closeError}</ErrorBanner>}
           {confirming !== 'disconnect' && (
             <ErrorBanner>
               {`This replaces everything in this browser: ${countOf(counts.members, 'member')}, ${countOf(counts.payments, 'payment')} and ${countOf(counts.visits, 'check-in')}. You can’t undo this.`}
@@ -559,7 +582,7 @@ export function SettingsScreen({ section }: { section?: string }) {
           )}
           <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
             {confirming === 'disconnect'
-              ? `Your members, plans, payments and check-ins stay as they are. This browser stops showing shop orders and products. You can’t manage gym code ${cloud?.joinCode ?? ''} from here any more. You also can’t reach members who already joined from this admin app.`
+              ? `After you disconnect, members can’t order from this shop. You can’t undo this: if you turn the shop on again, you get a new gym code and a new shop. Your members, plans, payments and check-ins stay in this browser. Take down the QR poster with gym code ${cloud?.joinCode ?? ''}, because it still leads to the old shop.`
               : confirming === 'over'
               ? `This browser forgets this demo gym and its shop (gym code ${cloud?.joinCode ?? ''}). You go back to the first screen. There, Start demo makes a new gym with a new code.`
               : confirming === 'demo'

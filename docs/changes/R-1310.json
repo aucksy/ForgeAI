@@ -1,0 +1,92 @@
+{
+  "id": "R-1310",
+  "title": "A new branch has its own MettleUp plan",
+  "lane": "full",
+  "family": "A rule changed, and an older place kept the old rule",
+  "findings": [
+    "new-branch-own-plan"
+  ],
+  "approved_by": "25 Dec 2026 22:44, the main chat decided (question 8, A) on his word of that evening: build it with tests. The database step 0209 and the panel deploy each need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/branchNet.mjs",
+    "apps/dashboard/e2e/new-branch-own-plan.spec.mjs",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1310.json",
+    "docs/system-map/features.json",
+    "supabase/migrations/0209_new_branch_own_plan.sql",
+    "supabase/tests/0031_branches.sql",
+    "supabase/tests/0209_new_branch_own_plan.sql"
+  ],
+  "screens": [
+    "Settings, Add a branch",
+    "Pay MettleUp of a new branch"
+  ],
+  "neighbour_screens": [
+    "All branches",
+    "Pay MettleUp of the first branch"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Plan of the change; its papers come into the repository when the step is live"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new screen: one line in a sheet and one line on a page that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "A fresh critic, 25 Dec 2026, 12 finds; each find is answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0209_new_branch_own_plan.sql and the changed line of 0031_branches.sql, test/crm/branches.test.ts, e2e/new-branch-own-plan.spec.mjs (R1310-1, R1310-2): the day, the words and the empty plan of a new branch do not exist on the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52062654761 on 1c86a77c7, the exact commit of this evening's panel (27 Dec 2026): types, unit tests, server tests, all database tests and all 3 browser parts green."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "A fresh code review on 25 Dec 2026; its finds are repaired in be1cba720. The 4 pictures r1310-*.png of run 52062654761 (phone 360 dark, computer light) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max.",
+      "feel_findings": [
+        {
+          "screen": "Settings, Add a branch",
+          "what": "The sheet did not say what the new branch costs or when its free trial ends",
+          "status": "fixed",
+          "fix": "the last line of the list says both, before the tap"
+        },
+        {
+          "screen": "Settings, Add a branch",
+          "what": "The day of the sheet could be old when the page stood open for days",
+          "status": "fixed",
+          "fix": "the sheet reads the list again when it opens (be1cba720)"
+        },
+        {
+          "screen": "Pay MettleUp of a new branch",
+          "what": "The page of an extra branch asks 1,499 and says \"half price\" below it",
+          "status": "fixed",
+          "fix": "database step 0211 (R-1313) goes live before this panel, and then the page asks the half price in every place (R1313-1, green in the same run). The words with \"write to MettleUp for your amount\" show only on a server without 0211"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52062654761: R1310-1 (the sheet, with a day and with an old server) and R1310-2 (Pay MettleUp of both branches) green at both sizes, and the database test of 0209 on a real Postgres (yearly plan, Pro for life, trial over, trial ends in 3 days, the desk, a plan from HQ). Not live yet: panel first, then 0209, on 27 Dec 2026 in the evening."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

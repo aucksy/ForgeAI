@@ -8,6 +8,7 @@
  * here (an in-flight and done list per task id), on the server (ALREADY_SPENT), and in each save (requestId).
  * A step that already saved is never saved again when the owner tries the task again.
  */
+import { isPlanChanged } from '../logic/deskAsk';
 import { oneOrMany } from '../logic/plural';
 import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
@@ -30,7 +31,7 @@ export interface AssistWriter {
   createMember(draft: MemberDraft): Promise<{ id: string }>;
   sellMembership(input: SellMembershipInput): Promise<{ membership: { id: string } }>;
   recordPayment(input: RecordPaymentInput): Promise<{ id: string }>;
-  extendMembership(id: string, days: number, reason: string): Promise<{ id: string }>;
+  extendMembership(id: string, days: number, reason: string, seenEndsOn?: string): Promise<{ id: string }>;
   createEnquiry(draft: EnquiryDraft): Promise<{ id: string }>;
   addExpense(draft: ExpenseDraft): Promise<{ id: string }>;
   saveWorkoutPlan(draft: WorkoutPlanDraft): Promise<{ id: string }>;
@@ -214,7 +215,7 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       return { tool: dr.tool, ok: true, words: line('Payment saved.'), path: `/members/${encodeURIComponent(dr.memberId)}` };
     }
     case 'extend': {
-      await once(`${dr.requestId}:extend`, async () => (await writer.extendMembership(dr.membershipId!, dr.days, dr.reason)).id);
+      await once(`${dr.requestId}:extend`, async () => (await writer.extendMembership(dr.membershipId!, dr.days, dr.reason, dr.seenEndsOn)).id);
       return { tool: dr.tool, ok: true, words: oneOrMany(dr.days, line('Plan extended by 1 day.'), line('Plan extended by {days} days.', { days: dr.days })), path: `/members/${encodeURIComponent(dr.memberId)}` };
     }
     case 'add_enquiry': {
@@ -309,6 +310,7 @@ function failWords(dr: Draft, err: unknown): Line {
   if (dr.tool === 'draft_message') return line(messageErrorWords(err));
   const text = err instanceof Error ? err.message : '';
   if (/already exists/i.test(text)) return line('A member with this mobile number already exists.');
+  if (isPlanChanged(err)) return line('This plan was changed a moment ago. Open the member’s page and look at its last day before you add days.');
   return line(CALM_FAIL);
 }
 

@@ -29,11 +29,9 @@ jobs:
       - name: Take the 9 steps out
         run: |
           mkdir -p /tmp/later
-          for n in 0205 0194 0203 0204 0206 0207 0177 0202 0212 0218; do mv supabase/migrations/${n}_*.sql /tmp/later/; done
-          git fetch -q --depth 1 origin check/build/checkin-by-location
-          for f in $(git ls-tree -r --name-only FETCH_HEAD supabase/migrations | grep -E '/(0208|0209|0211|0215)_'); do git show "FETCH_HEAD:$f" > "/tmp/later/$(basename "$f")"; done
+          for n in 0205 0194 0203 0204 0206 0207 0177 0202 0212 0218 0208 0209 0211 0215 0219 0220 0221 0222 0223; do mv supabase/migrations/${n}_*.sql /tmp/later/; done
           ls -la /tmp/later
-          [ "$(ls /tmp/later | wc -l)" = 14 ]
+          [ "$(ls /tmp/later | wc -l)" = 19 ]
       - name: Start a local Supabase
         shell: bash
         timeout-minutes: 16

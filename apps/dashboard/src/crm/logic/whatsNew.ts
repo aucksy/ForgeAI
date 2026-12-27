@@ -102,6 +102,88 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
+    // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-28',
+    lines: [
+      {
+        text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+      {
+        text: 'If a member types one number but sends the WhatsApp message from another number, WhatsApp now answers and says what to do. Before, no answer came.',
+      },
+      {
+        text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+      {
+        text: 'Your first 2 personal messages a day to a member, like “Well done”, no longer use up your gym’s 10 messages a day, and they show on the member’s phone.',
+      },
+      {
+        text: 'Every challenge winner now gets a notification on their phone.',
+      },
+      {
+        text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
+    // The panel deploy of question 30 (R-1311, R-1313 to R-1316, R-1065, R-1310, R-1259, R-1210 line 4), after 0211 and 0215; 0209 follows it.
+    // R-1208 (check-in by location) is in the same deploy; its line waits for the app. Words: member-words.
+    id: '2026-12-27',
+    lines: [
+      {
+        text: 'On Today, a person under “Joined online” now has “Call later” and “Decline”. With “Call later” you pick a day, and the person is back on Today on that day.',
+      },
+      {
+        text: '"Change buttons" on Today now sets the quick buttons for every phone and computer of your gym. Open it once and tap "Done" to share your buttons.',
+      },
+      {
+        text: '“Needs you” on Today now tells you how many people to call today. Tap the line to see them.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        // R-1259: live since the panel of 26 Dec 2026, which had no line for it.
+        text: '“Numbers to confirm” on Today now tells you when the name in the app is not the name on your member list. Before you tap “Yes, it’s theirs”, ask this person for their full name.',
+      },
+      {
+        text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
+      },
+      {
+        text: 'When you import members from Excel, you now see how much they owe before you add them. Tap "See who" to read every name.',
+        go: { label: 'Open Import members', path: '/members/import' },
+      },
+      {
+        text: 'If your file has a price but does not say who has paid, the import page asks you once. Members do not show as owing money by mistake.',
+      },
+      {
+        text: '"Collected" now counts only the money you took in MettleUp. Payments from your old records stay on the member\'s page, marked "Imported".',
+      },
+      {
+        // R-1313.
+        text: '“Pay MettleUp” now shows the right price for each branch. Your first branch pays the full price, and each extra branch pays half.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      {
+        // R-1310.
+        text: 'A new branch is free until your first branch’s free trial ends, and for at least 7 days. After that it needs its own MettleUp plan, at half price. “Add a branch” now shows the day.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'If you typed something in a member, payment or enquiry form, the panel asks before it closes the form.',
+      },
+      {
+        text: 'On a shared computer, alerts now start again when the next person from your gym signs in. If the admin app is open all day on your desk, reload the page once now.',
+      },
+      {
+        // R-1210 line 4: the round invite button.
+        text: 'On a phone, the invite button is now a small round button with a QR sign, so it covers less of the page.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
     // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
@@ -255,7 +337,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       // R-1190 (F586)
       {
-        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        text: 'Every page now has a button at the bottom right: “Invite & QR poster” on a computer, and a small round button with a QR sign on a phone. It opens your gym’s invite link and QR poster.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
       },
       // R-1189 (F582, F583)
@@ -837,7 +919,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         feature: true,
       },
       {
-        text: 'Members now get a notification on their phone when you approve their pause or renewal, send the workout report they asked for, or have their shop order ready.',
+        text: 'Members now get a notification on their phone when you approve their pause or renewal, ask for their workout report, or have their shop order ready.',
       },
     ],
   },
@@ -1145,6 +1227,71 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1380 (visits-count-in-challenges): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0223.
+    id: 'pending-visit-challenges',
+    lines: [
+      {
+        text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+    ],
+  },
+  {
+    // R-1369 (done-another-way): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0222.
+    id: 'pending-done-another-way',
+    lines: [
+      {
+        text: 'Joined online: when your desk already added this person, the request says so, and you can close it with one tap.',
+      },
+      {
+        text: 'Did you give free days by hand for a workout offer or a challenge? You can now mark the reward as given, so nobody gives the days again.',
+      },
+    ],
+  },
+  {
+    // R-1368 (owner-sees-every-change): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0221.
+    id: 'pending-owner-sees-every-change',
+    lines: [
+      {
+        text: 'Help and feedback, “MettleUp access”: the list now also shows when MettleUp confirmed a payment, worked on a delete request, or changed your AI limits or your web page.',
+      },
+    ],
+  },
+  {
+    // R-1367 (undo-puts-back): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0220.
+    id: 'pending-undo-puts-back',
+    lines: [
+      {
+        text: 'Import from Excel: “Undo this import” now gives a plan its old price back, and it keeps every member who already uses the MettleUp app.',
+      },
+    ],
+  },
+  {
+    // R-1366 (nobody-is-left-out): moves to ADMIN_NEWS at the first admin panel deploy with it. The order line waits for 0219.
+    id: 'pending-nobody-left-out',
+    lines: [
+      {
+        text: 'Orders: each open order now stays on your list until you hand it over or cancel it, also when many newer orders came after it.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'AI Assistant: when many members have the same name, you now see how many there are, and you can pick any of them.',
+      },
+    ],
+  },
+  {
+    // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
+    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
+    id: 'pending-checkin-by-location',
+    lines: [
+      {
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Open Settings', path: '/settings' },
+        feature: true,
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',
@@ -1164,6 +1311,18 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
+  {
+    // R-1363 and R-1364 (audit A-18, D-13): move to ADMIN_NEWS at the first admin panel deploy with them. Words: member-words.
+    id: 'pending-unsent-money',
+    lines: [
+      {
+        text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent, or the top of the page says why not.',
+      },
+      {
+        text: 'If your gym was closed for 3 days or more, “Losing the habit” usually does not count these days. Members who could not come are not on the list because of them.',
       },
     ],
   },

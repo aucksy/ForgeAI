@@ -24,7 +24,7 @@ import { queueList } from '../../logic/sendQueue';
 import type { MessageKind } from '../../shop/messages';
 import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../types';
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
-import type { AnswerRow, FollowUp } from '../answer';
+import type { AnswerRow, FollowUp, StartCard } from '../answer';
 import { PAGES, type Line } from '../catalogue';
 import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
 import type { MessageWords } from '../api';
@@ -34,6 +34,7 @@ import type { WorkoutWriterCard } from '../conversation';
 import { WorkoutPlanSheet } from '../../ui/screens/WorkoutPlans';
 import type { WorkoutPlanDraft } from '../../types';
 import { CardFrame, CardHead, Chip, body, quiet, say } from './parts';
+import { MAX_CHOICES } from '../match';
 import { DayField } from '../../ui/DayField';
 import { HeldMoneyLine, HeldMoneyMark, RefusedMemberNote } from '../../ui/offline';
 import { normalizePhone } from '../../logic/members';
@@ -45,6 +46,8 @@ export interface CardControls {
   balance: number | null;
   /** Ask the assistant this sentence (a follow-up button, an AskBack answer). */
   ask: (text: string) => void;
+  /** An answer's own button whose card needs no AI. */
+  start: (request: string, start: StartCard) => void;
   /** Open a page of the panel. */
   go: (path: string) => void;
   /** Send or save this card (its own task). */
@@ -380,7 +383,7 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
   return (
     <div style={{ display: 'grid', gridTemplateColumns: list.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: 10 }}>
       {list.map((f, i) => (
-        <Button key={`${f.label.text}-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => ('request' in f ? ctl.ask(f.request) : ctl.go(f.path))}>
+        <Button key={`${f.label.text}-${i}`} data-testid={`answer-button-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => (!('request' in f) ? ctl.go(f.path) : f.start ? ctl.start(f.request, f.start) : ctl.ask(f.request))}>
           {say(f.label)}
         </Button>
       ))}
@@ -389,11 +392,14 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
 }
 
 function Chooser({ typed, options, onPick }: { typed: string; options: readonly AnswerRow[]; onPick: (memberId: string) => void }) {
+  // C-56: never a count of 5 when more people have this name; one tap shows the rest.
+  const [all, setAll] = useState(false);
+  const shown = all ? options : options.slice(0, MAX_CHOICES);
   return (
     <div style={{ padding: space.lg, display: 'grid', gap: space.md }}>
       <p style={{ ...body, fontWeight: 700 }}>{t('{n} members are called {name}. Which one?', { n: options.length, name: typed })}</p>
       <div style={{ display: 'grid', gap: space.sm }}>
-        {options.map((o) => (
+        {shown.map((o) => (
           <button
             key={o.key}
             type="button"
@@ -415,6 +421,11 @@ function Chooser({ typed, options, onPick }: { typed: string; options: readonly 
             {o.detail ? <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{say(o.detail)}</span> : null}
           </button>
         ))}
+        {shown.length < options.length ? (
+          <Button data-testid="chooser-all" variant="ghost" wrap full onClick={() => setAll(true)}>
+            {t('Show all {n}', { n: options.length })}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -1039,7 +1050,7 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
       return [
         { label: 'Member', value: member(dr.memberId), strong: true },
         { label: 'Extra days', value: dr.days === 1 ? t('1 day') : t('{n} days', { n: dr.days }), strong: true },
-        ...(ms ? [{ label: 'New end date', value: day(addDays(ms.endsOn, dr.days)) }] : []),
+        ...(ms ? [{ label: 'New end date', value: day(addDays(dr.seenEndsOn ?? ms.endsOn, dr.days)) }] : []),
         { label: 'Why', value: dr.reason || '—' },
       ];
     }

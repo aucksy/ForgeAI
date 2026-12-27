@@ -111,6 +111,17 @@ export function notHerePage() {
 <body><main><h1>This gym page is not here</h1><p>The link may be wrong, or the gym has taken its page down. Ask the gym for its page link, or <a href="https://mettleup.fit/">see the MettleUp app</a>.</p></main></body></html>`;
 }
 
+/** R-1374 (audit D-30): our server does not answer. The page must not say that the gym took it down. */
+export function downPage() {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>This page did not open</title><style>body{margin:0;background:#E7ECEA;color:#15181C;font:17px/1.5 system-ui,sans-serif;padding:48px 20px}main{max-width:520px;margin:0 auto}h1{font-size:28px;line-height:1.15;margin:0 0 12px}a{color:#15181C;font-weight:600}</style></head>
+<body><main><h1>This page did not open</h1><p>There is a problem on our side. The gym did not take its page down. Please wait a minute, then <a href="">try again</a>.</p></main></body></html>`;
+}
+
+function down() {
+  return new Response(downPage(), { status: 503, headers: pageHeaders({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }) });
+}
+
 function notHere(status = 404) {
   return new Response(notHerePage(), { status, headers: pageHeaders({ 'Cache-Control': 'public, max-age=60', 'X-Robots-Tag': 'noindex' }) });
 }
@@ -340,6 +351,24 @@ export async function servePhoto(request, ctx, objectPath, { key, fetchImpl = fe
 
 // ------------------------------------------------------------------ the host
 
+/** R-1328: true only when the gym server says that this gym has no plan and no free trial. No answer in 3 seconds = false (as before). */
+async function nothingToPick(rpc, code, ms = 3000) {
+  let timer;
+  try {
+    const r = await Promise.race([
+      rpc('self_join_preview', { p_code: code }),
+      new Promise((_, no) => { timer = setTimeout(() => no(new Error('no answer in time')), ms); }),
+    ]);
+    const g = Array.isArray(r.data) ? r.data[0] : r.data;
+    return r.status === 200 && !!g && !!g.gymName && !(g.plans || []).length && !g.trial;
+  } catch (e) {
+    console.warn('[gym-page] could not ask if the gym has a plan; the join button stays', e instanceof Error ? e.message : e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Every request to join.mettleup.fit. `rpc(fn, args)` -> {status, data} (worker.js passes the real one; tests a fake).
  * `opts.nowMs` and `opts.cache` are for tests. `opts.payOnline(code)` -> {online} (R-528, joinPay.js offerForCode): the
@@ -374,8 +403,10 @@ export async function handleGymPageHost(request, env, ctx, url, rpc, opts = {}) 
   if (!slugOk(slug)) return notHere();
   if (path !== `/${slug}`) return new Response(null, { status: 301, headers: { Location: `${PAGE_ORIGIN}/${slug}${url.search}` } });
   const page = await pageData(slug, rpc, ctx, opts.cache);
-  if (page === undefined) return notHere(503);
+  if (page === undefined) return down();
   if (!page) return notHere();
+  // R-1328: a page with no plan on it: "Become a member" stays only when the join page has something to pick.
+  if (page.joinOnline && page.plans.length === 0 && (await nothingToPick(rpc, page.joinCode, opts.pickMs))) page.joinOnline = false;
   let payOnline = false;
   if (opts.payOnline && page.joinOnline && page.joinCode) {
     try {

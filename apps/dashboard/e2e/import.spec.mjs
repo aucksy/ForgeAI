@@ -12,7 +12,7 @@ import { writeFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
-import { chooseFile, membersFile, expectFitsPhone, freshGym, open, openApp, openMember, see, startOnlineGym, tile, wait } from './support.mjs';
+import { Refusal, chooseFile, membersFile, expectFitsPhone, freshGym, open, openApp, openMember, see, startOnlineGym, tile, wait } from './support.mjs';
 
 /** One receipt row on a member's page. */
 function paymentRow(page, receiptNo) {
@@ -46,7 +46,11 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(main).toContainText('3 rows: 2 will be added, 1 already members or repeated, 0 with a problem.');
   await expect(main).toContainText('Same member as row 2. This plan and payment are added to them');
   // What the file brings: the money actually paid is Rs 6,000 (Ravi 4,500 so far, Sita 1,500).
-  await expect(main).toContainText('2 members come with their plan and its dates (2 plan names), and ₹6,000 already paid as receipts.');
+  await expect(main).toContainText('2 members come with their plan and its dates (2 plan names).');
+  await expect(main).toContainText('Paid in your file: ₹6,000.');
+  // R-1065: what Ravi still owes is said before the import; the file says what was paid, so nothing is asked.
+  await expect(main).toContainText('This import adds ₹1,500 in dues for 1 member.');
+  await expect(page.getByTestId('r1065-question')).toHaveCount(0);
   // R-1244: a file with no birth dates has no line about members under 18.
   await expect(page.getByTestId('import-under-18')).toHaveCount(0);
 
@@ -77,11 +81,14 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(tile(page, 'Over 60 days')).toContainText('₹1,500');
   await expect(main).toContainText('77 days');
 
-  // Collections over this financial year: Rs 6,000 on three receipts.
+  // Collections over this financial year: the three receipts are listed, marked "Imported", and none is money
+  // collected in MettleUp (R-1065).
   await page.getByRole('button', { name: 'Collections' }).tap();
   await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
-  await expect(tile(page, 'Collected')).toContainText('₹6,000');
-  await expect(tile(page, 'Collected')).toContainText('3 receipts');
+  await expect(tile(page, 'Collected')).toContainText('₹0');
+  await expect(tile(page, 'Collected')).toContainText('0 receipts');
+  await expect(main).toContainText('IMP/2026-27/0001');
+  await expect(main).toContainText(/Imported/);
 
   // Plans: the two plan names from the file, at the file's prices.
   await open(page, 'Plans');
@@ -187,7 +194,7 @@ test('J19b R-1261 online import: the internet drops at the plans and payments; u
   // What the page said: undo, then the same file again.
   await main.getByText('Undo this import', { exact: true }).tap();
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
-  await see(main.getByText('Import undone: 2 members, 0 plans with dates, 0 receipts and 0 plan names removed.'), { timeout: 15_000 });
+  await see(main.getByText('Import undone: 2 members removed.'), { timeout: 15_000 });
   expect(server.rows('member')).toHaveLength(0);
   await page.getByRole('button', { name: 'Import another file' }).tap();
   const chooser = page.waitForEvent('filechooser');
@@ -198,4 +205,53 @@ test('J19b R-1261 online import: the internet drops at the plans and payments; u
   expect(server.rows('member')).toHaveLength(2);
   expect(server.rows('membership')).toHaveLength(2);
   expect(server.rows('payment').map((p) => p.amountP).sort((a, b) => a - b)).toEqual([150_000, 200_000, 250_000]);
+});
+
+// R-1367 (A-24): the undo of an import removed people who use the MettleUp app already. Now they stay, and when the panel cannot
+// see who uses the app, nothing is removed.
+test('R-1367 online import: undo keeps the member who uses the app, and stops when it cannot see that', async ({ page }, testInfo) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  const csv = testInfo.outputPath('members-app.csv');
+  await writeFile(csv, ['Name,Mobile', 'Ravi Kumar,9829050001', 'Sita Devi,9829050002', ''].join('\n'));
+  const main = page.getByRole('main');
+  await chooseFile(page, csv);
+  await page.getByRole('button', { name: 'Add 2 members' }).tap();
+  await expect(main).toContainText('2 added', { timeout: 15_000 });
+  server.inUse = [server.rows('member').find((m) => m.fullName === 'Ravi Kumar').id];
+
+  // The panel cannot see who uses the app: no question, nothing removed, and the words say what to do.
+  const answer = server.answer.bind(server);
+  let fail = true;
+  server.answer = (fn, args) => {
+    if (fn === 'owner_people_in_use' && fail) throw new Refusal('Failed to fetch');
+    return answer(fn, args);
+  };
+  const undo = page.getByRole('button', { name: /^Undo the import of/ });
+  await undo.tap();
+  await see(main.getByText('We could not see which members use the MettleUp app, so nothing was removed. Check the internet, then tap “Undo this import” again.'));
+  await expect(page.getByRole('button', { name: 'Yes, undo it' })).toHaveCount(0);
+  await expectFitsPhone(page, 'when the undo cannot see who uses the app');
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-01-cannot-see.png', fullPage: true });
+
+  // It can see it: Ravi stays, Sita goes.
+  fail = false;
+  await undo.tap();
+  await expect(main).toContainText('This removes what this file added: 1 member. 1 member stays, with their receipts, because the gym or the member uses them (for example the MettleUp app,');
+  await expectFitsPhone(page, 'on the question before the undo');
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-02-question.png', fullPage: true });
+  await page.getByRole('button', { name: 'Yes, undo it' }).tap();
+  await expect(main).toContainText('Import undone: 1 member removed.', { timeout: 15_000 });
+  expect(server.rows('member').map((m) => m.fullName)).toEqual(['Ravi Kumar']);
+  // Nothing of this file is left to take back.
+  await expect(undo).toHaveCount(0);
+
+  // The page opened again does not know yet who is in use: a tap says why nothing goes, and the answer stays on the page.
+  await page.reload();
+  await see(undo, { timeout: 15_000 });
+  await undo.tap();
+  await see(main.getByText(/^Nothing was removed\. 1 member stays, with their receipts, because the gym or the member uses them/));
+  await expect(undo).toHaveCount(0);
+  expect(server.rows('member').map((m) => m.fullName)).toEqual(['Ravi Kumar']);
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-03-nothing-removed.png', fullPage: true });
 });

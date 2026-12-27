@@ -74,7 +74,7 @@ import { handleGymPageHost } from './gymPageServe.js';
 import { joinPayOpen, switchesAnswer } from './switches.js';
 import { deleteOldVoiceCounts, handleVoice } from './voice.js';
 import { handleMatchColumns } from './aiMatch.js';
-import { handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
+import { deleteOldOwnerRows, handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
 import { handlePay, scheduledPay } from './pay.js';
 import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
@@ -247,6 +247,13 @@ export default {
         (e) => console.error('[voice] clean-up failed', e),
       ),
     );
+    // R-1327: what one owner's trial gyms used of the AI money, under a coded number, is kept for its month only.
+    ctx.waitUntil(
+      deleteOldOwnerRows(env.WEB).then(
+        (n) => n && console.log('[assist] clean-up: deleted', n, 'owner rows of the months before'),
+        (e) => console.error('[assist] clean-up failed', e instanceof Error ? e.message : 'error'),
+      ),
+    );
     // F187: WhatsApp code hashes and their counts are kept 2 days (phoneCode.js).
     ctx.waitUntil(
       deleteOldPhoneCodes(env.WEB).then(
@@ -278,17 +285,23 @@ export default {
   },
 };
 
-/** A gym server function, called with the public app key: {status, data}. Throws when it cannot be reached. */
+/** R-1374 (audit D-64): shorter than the 15 s that the pages wait, longer than a busy database that still answers. */
+export const RPC_MS = 14_000;
+
+/** A gym server function, called with the public app key: {status, data}. Throws when it cannot be reached or stays silent. */
 async function rpc(fn, args) {
+  const signal = AbortSignal.timeout(RPC_MS);
   const r = await fetch(`${SUPABASE}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
+    signal,
   });
   let data = null;
   try {
     data = await r.json();
-  } catch {
+  } catch (e) {
+    if (signal.aborted || (r.ok && r.status !== 204)) throw e; // stopped or broken half-way: not an empty answer
     data = null;
   }
   return { status: r.status, data };
@@ -316,7 +329,9 @@ async function preview(code, ctx, fn = 'gym_preview') {
     if (!r.ok) return undefined;
     const gym = await r.json();
     const value = gym && gym.gymName ? gym : null;
-    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': 'max-age=300' } })));
+    // R-1328: a join page that says "no" is asked again after 30 seconds: the owner may have just switched it on.
+    const saysNo = fn === 'self_join_preview' && value && (value.closed || (!(value.plans || []).length && !value.trial));
+    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), { headers: { 'Cache-Control': `max-age=${saysNo ? 30 : 300}` } })));
     return value;
   } catch {
     return undefined;

@@ -1,4 +1,7 @@
 -- NOT APPLIED LIVE. Waits for the owner's "yes 0097" (R-595, 16 Nov 2026).
+-- STOP (R-1368, 27 Dec 2026): do not paste this file as it is. It puts an OLD owner_hq_access back, and the gym's owner then
+-- reads fewer of MettleUp's changes. First make a new number from the live function, or run after it: the owner_hq_access
+-- swap of 0193, part C of 0206, and 0221.
 --
 -- 0097: the direct-read record. Every read (and change) of gym data made with the Supabase OWNER login is
 -- written down and kept 2 years, and the gym owner sees the ones that touched the gym, next to the support

@@ -17,13 +17,16 @@ import { useShop } from '../../shop/ShopProvider';
 import {
   attendanceProfile,
   hourLabel,
+  lastVisitIsLate,
   patternSummary,
+  quietDays,
   riskBandFor,
   riskReason,
   RHYTHM_WINDOW_DAYS,
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
-import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { bookedP, coverageStartsOn, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { notChasedLine, oldPlanPrice } from '../../logic/importTerms';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
 import { GUARDIAN_WORDS, isUnder18 } from '../../logic/guardian';
@@ -36,6 +39,7 @@ import {
   lastPtDay,
   livePtPack,
   PT_ENDING_DAYS,
+  gymTerms,
   PT_LOW_LEFT,
   ptDays,
   ptLeft,
@@ -270,8 +274,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       : daysLeftTile(view, today)
     : null;
 
+  // F221 (D4): a visit by location leaves "Check in" usable: the desk's tap makes that visit the desk's own.
   const visitedToday = useMemo(
-    () => memberVisits.some((v) => v.visitedOn === today),
+    () => memberVisits.some((v) => v.visitedOn === today && v.how !== 'near'),
     [memberVisits, today],
   );
 
@@ -282,10 +287,13 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
 
   // Their own rhythm, and what it says. Built here rather than read off the roster
   // view because the profile needs the raw visits, not just the last one.
+  // R-1364: the days when nobody came at all are read from everybody's visits.
+  const quiet = useMemo(() => quietDays(snapshot.visits, today), [snapshot.visits, today]);
   const profile = useMemo(
-    () => (memberRow ? attendanceProfile(memberRow, memberships, memberVisits, today) : null),
-    [memberRow, memberships, memberVisits, today],
+    () => (memberRow ? attendanceProfile(memberRow, memberships, memberVisits, today, quiet) : null),
+    [memberRow, memberships, memberVisits, today, quiet],
   );
+  const visitLate = profile !== null && lastVisitIsLate(profile, coverageStartsOn(gymTerms(memberships), today) !== null);
 
   if (!view) {
     return (
@@ -430,7 +438,10 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const laterP = bookedP(view);
   // R-1207, line 11: "Fully paid" only with a plan that stands, and no cancelled plan that was not fully paid.
   const mine = snapshot.memberships.filter((m) => m.memberId === memberId);
-  const allPaid = mine.some((m) => !m.cancelled) && !mine.some((m) => m.cancelled && unpaidForMembership(m, snapshot.payments) > 0);
+  // R-1065: nor with an imported plan that is not chased: nobody knows that it was paid.
+  const allPaid =
+    mine.some((m) => !m.cancelled) &&
+    !mine.some((m) => (m.cancelled && unpaidForMembership(m, snapshot.payments) > 0) || notChasedLine(m.notes) !== null);
   if (joined.saved && joined.done) {
     return (
       <>
@@ -607,7 +618,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <StatTile
           label="Last visit"
           value={view.lastVisitOn ? relativeDay(view.lastVisitOn, today) : 'never'}
-          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 && !profile?.onFreeze ? 'critical' : undefined}
+          tone={visitLate ? 'critical' : undefined}
           sub={view.lastVisitOn ? formatDay(view.lastVisitOn) : 'No check-ins yet'}
         />
         {/* C7-33: a plan paid ahead says when it starts, not the days to its end. */}
@@ -1389,7 +1400,10 @@ function MembershipRow({
           {membership.notes
             .trim()
             .split('\n')
-            .map(historyLine)
+            .map((line) => {
+              const price = oldPlanPrice(line);
+              return price === null ? historyLine(line) : t('Old plan, price {price}. Not counted as owed.', { price });
+            })
             .join('\n')}
         </div>
       )}
@@ -1424,6 +1438,8 @@ function MembershipRow({
               {formatINR(unpaid)}{' '}
               {booked ? 'booked, not started' : chased ? 'due' : 'unpaid · not in dues'}
             </span>
+          ) : notChasedLine(membership.notes) !== null ? (
+            <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t('Nothing due now')}</span>
           ) : (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.goodText }}>Paid</span>
           )}
@@ -1514,6 +1530,9 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
           </span>
         </Link>
         <WaitingPill id={payment.id} />
+        {payment.importId ? (
+          <div data-testid="r1065-imported" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>Imported</div>
+        ) : null}
         {payment.voided && (
           // Colour + strikethrough alone is invisible to a screen reader, which
           // would read a cancelled receipt as a normal one.

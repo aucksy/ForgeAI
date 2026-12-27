@@ -431,7 +431,7 @@ describe('a cancelled plan, and a new request', () => {
   // The three places that call this (the browser tests of task 4.1 prove them on the screen).
   const src = (p: string) => readFileSync(join(__dirname, '../../src/crm', p), 'utf8').replace(/\r\n/g, '\n');
   it('the panel calls it: after a good request, after the cancel is saved, and each minute with fresh records', () => {
-    expect(src('pay/CollectOnline.tsx')).toMatch(/const made = await makeRequest\([\s\S]*?\}\);\n(?: *\/\/.*\n)* *forgetFeeAsk\(gym\.gymId, p\.kind, p\.payRef\);\n *setReq\(made\.request\);/);
+    expect(src('pay/CollectOnline.tsx')).toMatch(/const made = await makeRequest\([\s\S]*?\}\);\n(?: *\/\/.*\n)* *forgetFeeAsk\(gym\.gymId, p\.kind, p\.payRef\);\n *if \(made\.shopPaid\) \{\n(?: *\/\/.*\n)* *addShopPaid\(key, made\.shopPaid\);\n *return;\n *\}\n *setReq\(made\.request\);/);
     expect(src('ui/screens/MemberDetail.tsx')).toMatch(/await cancelMembership\(cancelling\.id, reason\);\n *closeFeeAsk\(cancelling\.id\);/);
     const job = src('pay/paidOnlineJob.tsx');
     expect(job).toContain('startVisiblePoll(() => closeWaitingFeeAsks(key, latest.current.snapshot, latest.current.freshRecords), CLOSE_EVERY_MS)');

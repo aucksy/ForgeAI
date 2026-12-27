@@ -18,7 +18,7 @@ import type { DietDraft } from '../logic/dietPlans';
 import { appIdsOf, appPhones, withoutApp } from '../logic/audience';
 import { calmNudge, capProblem, draftProblem, standsApart, sendAtFromLocal, type MessageKind, type SentMessage } from '../shop/messages';
 import type { ExpenseCategory, MemberView, Membership, PaymentMethod, Plan, WorkoutPlanDraft } from '../types';
-import { membersInGroup, pickMember, type AnswerData, type AnswerRow, type FollowUp } from './answer';
+import { choiceRows, membersInGroup, pickMember, type AnswerData, type AnswerRow, type FollowUp } from './answer';
 import { bestMatch, matchMember } from './match';
 import { line, TOOL_CREDITS, type Action, type Line, type MemberGroup, type PayMethodSaid, type ToolInputs, type ToolName } from './catalogue';
 
@@ -117,6 +117,8 @@ export interface ExtendDraft extends DraftBase {
   membershipId: string | null;
   days: number;
   reason: string;
+  /** R-1367: the plan's last day when this card was made. Changed since: the save stops, so the days never count twice. */
+  seenEndsOn?: DateISO;
 }
 
 export interface EnquiryDraftA extends DraftBase {
@@ -369,7 +371,7 @@ export function planAction(action: Action, d: PlanData, requestId: string, chose
           const m = matchMember(name, d.views);
           if (m.kind === 'one') memberIds.push(m.item.member.id);
           else if (m.kind === 'choose' && chosenId && m.items.some((v) => v.member.id === chosenId)) memberIds.push(chosenId);
-          else if (m.kind === 'choose') return { kind: 'choose', typed: name, options: m.items.map((v) => ({ key: v.member.id, label: v.member.fullName, detail: null, memberId: v.member.id })) };
+          else if (m.kind === 'choose') return { kind: 'choose', typed: name, options: choiceRows(m.items, false) };
           else return { kind: 'not_found', typed: name, followUps: [] };
         }
       }
@@ -487,6 +489,7 @@ export function planAction(action: Action, d: PlanData, requestId: string, chose
           membershipId: cur && !cur.cancelled ? cur.id : null,
           days: Math.round(i.days),
           reason: i.reason.trim(),
+          ...(cur && !cur.cancelled ? { seenEndsOn: cur.endsOn } : {}),
         },
       };
     }

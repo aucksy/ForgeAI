@@ -34,11 +34,14 @@ import {
   radius,
   space,
 } from '../ui/kit';
+import { moneyOnTheirPhoneWords } from '../ui/leftHere';
+import { blockedSignOutWords } from '../ui/offline';
 import { navigate } from '../ui/router';
 import { tickGetStarted } from '../ui/GetStartedCard';
 import { TrainerTick, useTrainerSetup } from '../ui/TrainerParts';
 import { t } from '../lang/lang';
 import { signOutWords } from '../logic/signOutWords';
+import { startsAgainHere } from '../logic/pushKeepAlive';
 import {
   JOB_CHOICES,
   JOB_MAX,
@@ -58,7 +61,7 @@ import * as authApi from './api';
 import { useAuth } from './AuthProvider';
 import { staffRightsWords } from './permissions';
 import { useBranches } from '../branches/context';
-import { SetPinSheet } from './PinForms';
+import { SetPinSheet, forgotPinHelp } from './PinForms';
 import { usePhoneCodeMode } from './ForgotPin';
 import { CHANGE_NUMBER_WORDS, canChangeNumber, numberProblem, waitDay, waitEnds, type PhoneChange } from './changeNumber';
 import {
@@ -116,6 +119,7 @@ export function PeopleScreen() {
   // R-1183: what is not saved (refused, or behind a refused new member) never holds up "Sign out".
   const unsent = desk ? desk.waiting - desk.stuck : 0;
   const refused = desk?.stuck ?? 0;
+  const whyNotSent = desk?.blocked ?? null;
   const key = session?.ownerKey ?? '';
   const me = session?.person ?? null;
   const isOwner = me?.role === 'owner';
@@ -469,6 +473,8 @@ export function PeopleScreen() {
                     sheet.person.hasPin ? ' Their PIN stops working too. To get back in, they need a new code; then they set a new PIN.' : ''
                   }`
           }
+          // R-1363: what they took without internet and never sent stays on their phone.
+          more={!sheet.person.me && (sheet.person.devices > 0 || sheet.person.lastSeenAt) ? moneyOnTheirPhoneWords(sheet.person.name) : null}
           action={sheet.kind === 'remove' ? 'Remove' : 'Sign out'}
           onClose={closeSheet}
           run={async () => {
@@ -509,11 +515,7 @@ export function PeopleScreen() {
           phone={me.phone}
           needsCurrent={pin.hasPin && pin.needsCurrent}
           title={pin.hasPin ? 'Change my PIN' : 'Set my PIN'}
-          forgot={
-            isOwner
-              ? 'Forgot it? Make yourself a sign-in code in the list below, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one. Stuck? Email MettleUp at contact@mettleup.fit.'
-              : 'Forgot it? Ask your gym owner for a sign-in code, sign out, and sign in with that code. Then, for 15 minutes, you can set a new PIN without the old one.'
-          }
+          forgot={forgotPinHelp(isOwner)}
           onClose={closeSheet}
           onSaved={() => {
             setSheet(null);
@@ -529,15 +531,20 @@ export function PeopleScreen() {
         <ConfirmSheet
           title="Sign out of this device?"
           words={
-            unsent > 0
+            unsent > 0 && whyNotSent
+              ? blockedSignOutWords(whyNotSent, unsent)
+              : unsent > 0
               ? `${unsent} saved on this device ${unsent === 1 ? 'is' : 'are'} still waiting to send. Wait for "All sent" at the top before you sign out.`
               : refused > 0
                 ? `${refused} saved on this device could not be sent (see the top of the page). If you sign out, ${refused === 1 ? 'it stays' : 'they stay'} on this device until someone from this gym signs in here again.`
                 : signOutWords(pin, whatsAppOn, isOwner, Date.now())
           }
+          // R-1315: only when it is true, and not beside a line about saves that wait.
+          more={unsent === 0 && refused === 0 && startsAgainHere(key, session?.gymId ?? '') ? t('Alerts start again on this device when somebody from your gym signs in here.') : null}
           action="Sign out"
           // Never sign out over unsent payments: they would wait on this device until someone signs in again.
-          blocked={unsent > 0}
+          // R-1363: in a paused gym that lasts for days; there it is allowed, and the sign-in page says what is left here.
+          blocked={unsent > 0 && !whyNotSent}
           onClose={closeSheet}
           run={async () => {
             navigate('/');
@@ -826,6 +833,7 @@ function CodeSheet({ code, gymName, forMe, onClose }: { code: MadeCode; gymName:
 function ConfirmSheet({
   title,
   words,
+  more = null,
   action,
   onClose,
   run,
@@ -834,6 +842,8 @@ function ConfirmSheet({
 }: {
   title: string;
   words: string;
+  /** A second line under the words. */
+  more?: string | null;
   action: string;
   onClose: () => void;
   run: () => Promise<void>;
@@ -873,6 +883,7 @@ function ConfirmSheet({
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <p style={bodyText}>{words}</p>
+      {more && <p style={{ ...bodyText, marginTop: space.md }}>{more}</p>}
     </Sheet>
   );
 }

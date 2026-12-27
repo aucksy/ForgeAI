@@ -57,7 +57,7 @@ echo "LIMITED gyms $(q -c 'select count(*) from public.gyms where public._try_ou
 keep B
 put 0211 0215 0208 0209
 keep C
-put 0218
+put 0219 0220 0221 0222 0223 0218
 keep D
 if [ "${MODE:-abc}" = mem ]; then
   docker stop -t 60 $DB > /dev/null; copy try-A "$VOL"; docker start $DB > /dev/null; up

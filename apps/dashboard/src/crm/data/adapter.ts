@@ -74,6 +74,11 @@ export interface GymRecord {
    * owner ticks or unticks it, true or false. Not the web page's "Show my phone number" switch.
    */
   phoneWhatsApp?: boolean | null;
+  /**
+   * R-1211: the quick buttons on Today for the whole gym, in order (logic/quickActions.ts). Absent or null = the owner
+   * has not picked for the gym, so each device shows its own; an empty list = no buttons, on purpose.
+   */
+  quickButtons?: string[] | null;
   createdAt: number;
 }
 
@@ -155,6 +160,8 @@ export interface ImportTermsResult {
   payments: number;
   /** Already in the gym (same member, plan, start and end) or the member was not found. */
   skipped: number;
+  /** R-1065: members with a new plan the owner's answer applies to (left out when none). Read only by the preview. */
+  priceOnlyMemberIds?: string[];
   /**
    * R-1207 line 4: archived members who got a new plan that ends today or later; `startsOn` = the first day of the latest
    * of these plans. Left out when there is nobody.
@@ -168,6 +175,8 @@ export interface UndoImportResult {
   plans: number;
   memberships: number;
   payments: number;
+  /** R-1367: plans that got the price from before this import back. */
+  prices: number;
   kept: { members: number; memberships: number; plans: number };
   /** Online the work goes in parts; true = this part stopped at its cap and more is left. */
   more: boolean;
@@ -358,8 +367,9 @@ export interface CrmData {
   /**
    * "Undo this import": remove what that import made, keeping what the gym used since
    * (logic/undoImport.ts). `max` caps the records removed in one call (the online store's parts).
+   * `inUse`: members the server knows as users of the app, measured and so on (0220): they stay.
    */
-  undoImport(importId: string, max?: number): Promise<UndoImportResult>;
+  undoImport(importId: string, max?: number, inUse?: ReadonlySet<string>): Promise<UndoImportResult>;
   cancelMembership(id: string, reason: string | null): Promise<Membership>;
   /** Undo a cancellation — a misclick on an irreversible money action is not acceptable. */
   uncancelMembership(id: string): Promise<Membership>;
@@ -402,7 +412,7 @@ export interface CrmData {
    * its notes. Days only move forward here; a mistake is fixed by cancelling and selling again.
    * R-1201: `pause` = the first and last day the member asked for in the app; without it a freeze begins today.
    */
-  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership>;
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }, seenEndsOn?: DateISO): Promise<Membership>;
   /**
    * R-1182: the desk says the days it gave by hand were this pause request: one line in the plan's notes with the
    * request's mark (the server and a retry find it). The days do not change. Given twice: one line.

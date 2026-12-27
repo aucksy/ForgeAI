@@ -12,10 +12,10 @@ import { addDays, diffDays, endOfMonth, formatDay, formatDayShort, isValidDateIS
 import { bucketCounts, filterEnquiries } from '../logic/enquiries';
 import { categoryLabel, gstInDays, monthSummary, shopOrdersCut, shopTakingsP, totalsByCategory, type ShopTakings } from '../logic/expenses';
 import { inTile, isBirthdayToday } from '../logic/homeTiles';
-import { attendanceSummary, awayFacts, hourLabel, registerFor, visitDays } from '../logic/attendance';
+import { attendanceSummary, awayFacts, hourLabel, quietDays, registerFor, RHYTHM_WINDOW_DAYS, visitDays } from '../logic/attendance';
 import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
-import { methodLabel } from '../logic/payments';
+import { methodLabel, takenHere } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
 import { bookedP, coverageStartsOn } from '../logic/membership';
@@ -105,9 +105,20 @@ export interface AnswerRow {
   memberId?: string;
 }
 
+/** A card that the panel makes itself: the member is known, so the AI is not asked. */
+export interface StartCard {
+  action: { tool: 'renew'; input: ToolInputs['renew'] } | { tool: 'record_payment'; input: ToolInputs['record_payment'] };
+  memberId: string;
+  /** A payment: the plan the button is for. Its money never goes to another plan, also when it is paid by now. */
+  membershipId?: string;
+}
+
 export type FollowUp =
-  /** Sends this sentence to the assistant, as if typed. */
-  | { label: Line; request: string }
+  /**
+   * Sends this sentence to the assistant, as if typed. With `start` the sentence is only shown: the card opens at once,
+   * with no AI and no question of the day, and the member's name stays here.
+   */
+  | { label: Line; request: string; start?: StartCard }
   /** Opens this page. */
   | { label: Line; path: string };
 
@@ -266,11 +277,11 @@ function visitDetail(v: MemberView): Line {
  * R-593: how many days a member with a running plan has gone without coming: since the last visit; never came: since
  * their plan's run began or they joined, whichever is later (a member who joined today has 0). R-1201: the same rule as
  * the lists (attendance.ts awayFacts): not while a freeze runs, and from the first day of a new plan after a gap.
- * `days`: the member's visit days, newest first, none after today. PURE.
+ * `days`: the member's visit days, newest first, none after today. `quiet`: the days when nobody came (R-1364). PURE.
  */
-export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[]): number | null {
+export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[], quiet: ReadonlySet<DateISO>): number | null {
   if (coverageStartsOn(gymTerms(memberships), today) === null) return v.daysSinceVisit;
-  return awayFacts(v.member, memberships, days, today).awayDaysN;
+  return awayFacts(v.member, memberships, days, today, quiet).awayDaysN;
 }
 
 // ------------------------------------------------------------------ list_members
@@ -329,13 +340,21 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
         // once their plan (the run of back-to-back terms) and their joining are both `days` old or more.
         const terms = membershipsByMember(s.memberships);
         const came = visitDaysByMember(s.visits, today);
+        const quiet = quietDays(s.visits, today);
         group = views
           .filter((v) => running(v) && !isPassMember(v.member))
-          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? []) ?? -1 }))
+          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? [], quiet) ?? -1 }))
           .filter((row) => row.away >= days)
           .sort((a, b) => b.away - a.away)
           .map((row) => row.v);
-        headline = oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
+        // R-1364: after a closure the number is not the days since the last visit, so the headline says what is left out.
+        headline = [...quiet].some((d) => diffDays(d, today) < RHYTHM_WINDOW_DAYS)
+          ? oneOrMany(
+              days,
+              line('Running plan, no visit in 1 day. Days when nobody came to the gym are not counted.'),
+              line('Running plan, no visit in {days} days. Days when nobody came to the gym are not counted.', { days }),
+            )
+          : oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
         // The same list as Visits -> Losing the habit.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);
@@ -475,6 +494,21 @@ export function membersInGroup(input: ListInput, d: AnswerData): MemberView[] | 
 
 // ------------------------------------------------------------------ members by name
 
+/**
+ * The rows of "Which one?". Two members with the same full name look the same, so those rows also show the end of the
+ * mobile number (C-56). It stays on this screen: a choice never goes to the AI. PURE.
+ */
+export function choiceRows(views: readonly MemberView[], withPlan: boolean): AnswerRow[] {
+  const same = (v: MemberView) => views.filter((o) => o.member.fullName.trim().toLowerCase() === v.member.fullName.trim().toLowerCase()).length > 1;
+  return views.map((v) => {
+    const plan = withPlan ? (v.current?.planName ?? null) : null;
+    const end = same(v) ? v.member.phone.slice(-4) : '';
+    if (end && plan) return memberRow(v, line('{plan}, mobile ends in {end}', { plan, end }));
+    if (end) return memberRow(v, line('Mobile ends in {end}', { end }));
+    return memberRow(v, plan ? line('{plan}', { plan }) : null);
+  });
+}
+
 export type Picked = { kind: 'one'; view: MemberView } | Exclude<AnswerResult, { kind: 'card' } | { kind: 'help' }>;
 
 /** The member named in the request, or the one he picked from the choices (`chosenId`). */
@@ -489,7 +523,7 @@ export function pickMember(typed: string, views: readonly MemberView[], chosenId
     return {
       kind: 'choose',
       typed,
-      options: m.items.map((v) => memberRow(v, v.current ? line('{plan}', { plan: v.current.planName }) : null)),
+      options: choiceRows(m.items, true),
     };
   }
   return {
@@ -511,10 +545,12 @@ function bookedRows(v: MemberView): AnswerRow[] {
  * R-1207: one payment button for each unpaid plan, oldest first, each with that plan's own amount (paise kept).
  * With one plan the request is short, as before. With more, it names the plan, so the card knows which one it is for.
  */
-function paymentAsks(name: string, terms: readonly DueRow[]): FollowUp[] {
+function paymentAsks(name: string, memberId: string, terms: readonly DueRow[]): FollowUp[] {
   return terms.map((t) => {
-    const paid = `${name} paid ${String(paiseToRupees(t.unpaidP))}`;
-    if (terms.length === 1) return { label: line('Record a payment'), request: paid };
+    const amount = paiseToRupees(t.unpaidP);
+    const paid = `${name} paid ${String(amount)}`;
+    const start: StartCard = { action: { tool: 'record_payment', input: { member: name, amount, method: 'none', note: '' } }, memberId, membershipId: t.membership.id };
+    if (terms.length === 1) return { label: line('Record a payment'), request: paid, start };
     const { planName, startsOn } = t.membership;
     const twice = terms.some((x) => x !== t && x.membership.planName === planName);
     return {
@@ -522,6 +558,7 @@ function paymentAsks(name: string, terms: readonly DueRow[]): FollowUp[] {
         ? line('Record a payment for {plan} from {day}', { plan: planName, day: formatDay(startsOn) })
         : line('Record a payment for {plan}', { plan: planName }),
       request: `${paid} of what they owe ${owedFor(t.membership)}`,
+      start,
     };
   });
 }
@@ -551,7 +588,7 @@ function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string
   }
   const rows = mine.terms.map((t) => plainRow(t.membership.id, t.membership.planName, line('{amount} · from {day}', { amount: formatINR(t.unpaidP), day: formatDay(t.membership.startsOn) })));
   rows.push(...bookedRows(v));
-  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), paymentAsks(v.member.fullName, mine.terms));
+  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), paymentAsks(v.member.fullName, v.member.id, mine.terms));
 }
 
 // ------------------------------------------------------------------ money_summary
@@ -567,7 +604,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const planOf = new Map(s.memberships.map((m) => [m.id, m.planName]));
       const byPlan = new Map<string, Paise[]>();
       for (const p of paymentsInRange(s.payments, r)) {
-        if (p.voided) continue;
+        if (!takenHere(p)) continue;
         const name = (p.membershipId && planOf.get(p.membershipId)) || '—';
         byPlan.set(name, [...(byPlan.get(name) ?? []), p.amountP]);
       }
@@ -706,13 +743,13 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   if (batch) rows.push(plainRow('batch', 'Batch', line('{batch}', { batch: batch.name })));
   rows.push(plainRow('phone', 'Mobile', line('{phone}', { phone: v.member.phone })));
   const name = v.member.fullName;
-  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}` }];
+  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}`, start: { action: { tool: 'renew', input: { member: name, plan: '', months: 0, amount_paid: 0, method: 'none' } }, memberId: v.member.id } }];
   // R-1186: the money that is due now; the booked money only when nothing else is owed (the card said "Owes" that sum).
   const terms =
     owedListOn(s.members, s.memberships, s.payments, today).find((r) => r.member.id === v.member.id)?.terms ??
     duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === v.member.id)?.terms ??
     [];
-  followUps.push(...paymentAsks(name, terms));
+  followUps.push(...paymentAsks(name, v.member.id, terms));
   followUps.push({ label: line('Open their page'), path: page('member-profile', v.member.id) ?? '/members' });
   return card('member_lookup', line('{name}', { name }), null, rows, page('member-profile', v.member.id), followUps);
 }

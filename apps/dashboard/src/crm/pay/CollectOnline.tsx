@@ -34,12 +34,15 @@ import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { SendToApp, type SentReach } from './SendToApp';
 import { payCaption, requestLine } from './payWords';
+import { addShopPaid, shopPaidOf } from './shopPaid';
 import { activeProvider, forgetFeeAsk, useDeskPay } from './useDeskPay';
 
 const POLL_MS = 4000;
 
 export interface CollectOnlineProps {
   amountP: Paise | null;
+  /** shop: what the whole order costs (`amountP` is the rest when a part is paid online). */
+  totalP?: Paise;
   kind: 'fee' | 'shop';
   /** fee: the gym's member id; shop: unused. */
   memberId?: string;
@@ -52,6 +55,8 @@ export interface CollectOnlineProps {
   phone?: string | null;
   /** The QR is on screen, or a UPI request went to their app: the sheet switches "Paid by" to UPI. */
   onUpiShown?: () => void;
+  /** R-1314: the amount went out (a payment link, or a request in the member's app), so closing the form loses nothing. */
+  onAsked?: () => void;
   /** R-978 redesign: Paid by UPI in the step form shows the QR at once (no "Show UPI QR" tap). */
   autoUpi?: boolean;
   /** Paid online: save the receipt (method, amount, reference) and return its number. */
@@ -121,13 +126,16 @@ export function CollectOnline(p: CollectOnlineProps) {
       checkRequest(key, req.id).then(
         (fresh) => {
           setReq(fresh);
+          // R-1381: the order's card says "Paid online" at once.
+          const paid = p.kind === 'shop' && p.payRef ? shopPaidOf(p.payRef, fresh) : null;
+          if (paid) addShopPaid(key, [paid]);
           if (fresh.status === 'paid' && !fresh.recorded) void record(fresh);
         },
         (e) => console.warn('[pay] check failed; trying again', e instanceof Error ? e.message : e),
       );
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [key, req, record]);
+  }, [key, req, record, p.kind, p.payRef]);
 
   if (!amountOk) return null;
   // R-1186: no box when it holds nothing for this person. Only the owner can add the UPI ID, so only the owner reads it.
@@ -152,6 +160,7 @@ export function CollectOnline(p: CollectOnlineProps) {
         memberId: p.memberId,
         ref: p.payRef,
         amountP: amount,
+        ...(p.totalP ? { totalP: p.totalP } : {}),
         label: p.label,
         note: p.note,
         upiId: upiId,
@@ -162,7 +171,13 @@ export function CollectOnline(p: CollectOnlineProps) {
       });
       // R-1199: an old note ("close the request of this plan") must not close this new request.
       forgetFeeAsk(gym.gymId, p.kind, p.payRef);
+      if (made.shopPaid) {
+        // R-1381: this order has online money that this desk did not know. The card says it, and asks only for what is left.
+        addShopPaid(key, made.shopPaid);
+        return;
+      }
       setReq(made.request);
+      if (!online || made.request.url) p.onAsked?.();
       if (online) {
         setShown('link');
         if (!made.request.url) {
@@ -302,7 +317,7 @@ export function CollectOnline(p: CollectOnlineProps) {
               </Button>
             </div>
           )}
-          {req.status === 'expired' && (
+          {(req.status === 'expired' || req.status === 'cancelled') && (
             <Button variant="ghost" disabled={busy} onClick={() => makeLink(true)}>
               {t('Make a payment link')}
             </Button>

@@ -1,0 +1,85 @@
+{
+  "id": "R-1316",
+  "title": "A full desk computer keeps the money that the desk takes with no internet",
+  "lane": "full",
+  "family": "D-14: a full browser silently drops data (the protection part of R-947)",
+  "findings": [
+    "desk-full-computer-safe",
+    "FN-L8-panel-auth-data-02",
+    "FN-L8-panel-auth-data-03"
+  ],
+  "approved_by": "Owner, 26 Dec 2026 08:25:20 IST (chat \"Needs you\"): \"Yes for all your recommendations - will test things later\". It answers the R-947 line: switch only this protection on, after one more fix and its tests. The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/full-desk-computer.spec.mjs",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/data/savedCopy.ts",
+    "apps/dashboard/src/crm/ui/offline.tsx",
+    "apps/dashboard/test/crm/offlinePayments.test.ts",
+    "apps/dashboard/test/crm/r947DeviceFull.test.ts",
+    "apps/dashboard/test/crm/r947Off.test.ts",
+    "apps/dashboard/test/crm/r947Protection.test.ts",
+    "docs/changes/R-1316.json",
+    "docs/changes/R-947.json"
+  ],
+  "screens": [
+    "Collect payment",
+    "The bar at the top: Offline"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/design.md; no new screen, the bar names its day"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/desk-full-computer-safe/review.md: goldfish-critic, 26 Dec 2026, 11 finds, all worked in"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/offlinePayments.test.ts and e2e/full-desk-computer.spec.mjs: on the old code a full device refused the payment, because the copy of the gym took the room"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "pictures of run 51897008050 read on 26 Dec 2026 with the skills impeccable and ui-ux-pro-max; fresh code review: no P1, its finds repaired in cff2acab2 (r1316-*.png)",
+      "feel_findings": [
+        {
+          "screen": "The bar at the top: Offline",
+          "what": "The bar gave only a time when the details were from another day",
+          "status": "fixed",
+          "fix": "the bar names the day"
+        },
+        {
+          "screen": "Collect payment",
+          "what": "The note \"Payment saved on this device\" covers a button for some seconds",
+          "status": "not_a_problem",
+          "why": "every note of the panel stands there and goes by itself; the money buttons are at the top"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "full-desk-computer.spec.mjs (4 green), gym-full (1) and offline-money-said (13) on the real screens in run 51966961749. Not live yet: goes with the next panel update."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "ff362b5a9"
+  ]
+}

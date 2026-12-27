@@ -52,8 +52,8 @@ import { isOverDueWords, type Role } from '../logic/receiptRules';
 import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { GYM_FULL_WAITS_WORDS, gymFullWords, isGymFull, paymentWaitsWords } from '../shop/gymFull';
-import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
-import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
+import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION, settlePriceOnly } from './local';
+import { isNetworkFailure, keepForGood, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
   carriesMoneyOrPlan,
   deskClaimOwner,
@@ -72,7 +72,7 @@ import {
   nextDeskNo,
   overlay,
   replayRecords,
-  roomyOutbox,
+  updateWithRoom,
   R947_FULL_BROWSER,
   stuckIds,
   unconfirmedReceiptIds,
@@ -136,10 +136,10 @@ export interface CrmCloudApi {
 }
 
 /** The gym's own details that live in a record (name, join code and created date are the server's). */
-type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp'>;
+type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp' | 'quickButtons'>;
 
 /** The keys of the gym record this version reads; every other stored key is kept as it is (`GymRow.kept`). */
-const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp']);
+const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp', 'quickButtons']);
 
 /**
  * The gym record as pulled. Fresh-eyes review (15 Nov 2026): saving gym details writes the whole record, so a
@@ -212,6 +212,8 @@ export function applyRecords(rows: Rows, records: readonly CrmRecord[]): boolean
           joinTrialDays: d.joinTrialDays === 1 || d.joinTrialDays === 3 || d.joinTrialDays === 7 ? d.joinTrialDays : null,
           // R-950: "This number is on WhatsApp" (supabase 0147 reads the same key): true or false once set, else unset.
           phoneWhatsApp: typeof d.phoneWhatsApp === 'boolean' ? d.phoneWhatsApp : null,
+          // R-1211: the gym's quick buttons on Today; an empty list is a choice, so it stays an empty list.
+          quickButtons: Array.isArray(d.quickButtons) ? d.quickButtons.filter((x): x is string => typeof x === 'string').slice(0, 12) : null,
         };
       }
       continue;
@@ -244,6 +246,7 @@ export function buildSnapshot(rows: Rows, gym: CloudGymRow): CrmSnapshot {
       friendRewardDays: rows.gym?.friendRewardDays ?? null,
       joinTrialDays: rows.gym?.joinTrialDays ?? null,
       phoneWhatsApp: rows.gym?.phoneWhatsApp ?? null,
+      quickButtons: rows.gym?.quickButtons ?? null,
       createdAt: gym.createdAt,
     },
     members: byTime(list<Member>(rows.member), (m) => m.createdAt ?? 0).map(normalizeMember),
@@ -270,6 +273,8 @@ function gymDetails(g: GymRecord): GymDetails {
   if (g.joinTrialDays) out.joinTrialDays = g.joinTrialDays;
   // R-950: only once the owner ticks or unticks "This number is on WhatsApp"; false is kept (it overrides the page's).
   if (typeof g.phoneWhatsApp === 'boolean') out.phoneWhatsApp = g.phoneWhatsApp;
+  // R-1211: only once the owner picks for the gym; an empty list is kept (no buttons, on purpose).
+  if (Array.isArray(g.quickButtons)) out.quickButtons = g.quickButtons;
   return out;
 }
 
@@ -340,17 +345,9 @@ export async function uploadSnapshot(api: CrmCloudApi, key: string, snap: CrmSna
   }
 }
 
-/**
- * R-947: on a full browser the offline copy of the gym gives way (it is downloaded again), never a waiting payment:
- * a payment taken offline is never refused for want of space (outbox.ts). Only while the R-947 switch is on
- * (R947_FULL_BROWSER, off: the owner's hold); off = the options as given, the desk as before. PURE.
- */
-export function fullBrowserOutbox(opts: CloudCrmOptions, on: boolean = R947_FULL_BROWSER): CloudCrmOptions {
-  const saved = opts.saved;
-  return on && opts.outbox && saved ? { ...opts, outbox: roomyOutbox(opts.outbox, () => saved.clear()) } : opts;
-}
-
 export interface CloudCrmOptions {
+  /** R-1316: money and members on a full device push the offline copy out (default the switch R947_FULL_BROWSER). */
+  fullBrowserSafe?: boolean;
   now?: () => number;
   /** The key no longer opens the gym (signed out elsewhere, or removed by the owner). */
   onSignedOut?: () => void;
@@ -405,6 +402,9 @@ export const STUCK_CANCEL_WORDS =
 export const NOT_KEPT_WORDS =
   "Nothing was saved: this device is out of space. Free up space, or try again when the internet is back.";
 
+/** The same for Undo of a check-in that waits on this device. */
+export const NOT_REMOVED_WORDS = 'This check-in was not removed: this device is out of space. Free up space and try again.'; // member-words
+
 /** Review nit: the server says the date is later than its today (this device's clock is ahead). */
 export const CLOCK_AHEAD_WORDS =
   "Not sent yet: its date is later than today on the internet, so this device's clock may be wrong. It goes by itself when that day comes, or an owner can send it with today's date.";
@@ -453,7 +453,12 @@ export interface HeldItem {
   planWithIt: boolean;
   /** Its member is not on the gym's list: it can never be sent, so no "Save as cancelled receipt". */
   memberMissing: boolean;
+  /** R-1363: the member has a page here, so the bar can open it. */
+  onList: boolean;
 }
+
+/** R-1363: why the server takes nothing at all now: MettleUp paused the gym, or the gym's MettleUp plan ran out. */
+export type DeskBlocked = 'paused' | 'plan' | 'waits' | null;
 
 /** Step 3: everything the banner and the screens need about this desk's waiting list. */
 export interface DeskState {
@@ -488,6 +493,8 @@ export interface DeskState {
   canPayOffline: boolean;
   /** Everything waiting on this device, oldest first ("See the list" on the bar). */
   list: WaitingRow[];
+  /** R-1363: what was not refused cannot be sent now, for this reason. Null: it is on its way, or nothing waits. */
+  blocked: DeskBlocked;
 }
 
 /** A refusal is final: kept as "pending" it would be sent again before every later action. */
@@ -557,6 +564,14 @@ export function heldWords(e: unknown): string {
   return `Not sent: ${authErrorWords(e)} It is kept on this device.`;
 }
 
+/** R-1363: the same line when the owner reads it (after they signed in on the device of the desk): never "ask the owner". */
+export function heldWordsForOwner(words: string): string {
+  if (words === heldWords(new Error('TOO_OLD'))) {
+    return 'Not sent: the payment is more than 31 days old, and only the owner can send those. It is kept on this device. Tap “Try sending again” to send it.';
+  }
+  return words.replace(' Ask the owner to check this member.', ' Open their page and check what they still owe.');
+}
+
 /** No internet (the browser's own failure, or a pull that said so). */
 function isOffline(e: unknown): boolean {
   return (e as { offline?: boolean } | null)?.offline === true || isNetworkFailure(e);
@@ -611,6 +626,14 @@ export class CloudCrmData implements CrmData {
   private readonly sentHere = new Set<string>();
   /** Waiting items that found the gym's space full, and when (this window only). */
   private readonly fullAt = new Map<string, number>();
+  /** R-1316: the offline copy was removed to make room for what waits (this window only). */
+  private copyGone = false;
+  private askedToKeep = false;
+  /** Whose items were asked and found no space (a member, or an item without one), the last one asked at the end. */
+  private readonly fullTried = new Set<string>();
+  /** R-1363: the reason that stopped the last sending for everything, and the one that the screen shows. */
+  private blockedBy: DeskBlocked = null;
+  private drawnBlocked: DeskBlocked = null;
 
   constructor(
     private readonly key: string,
@@ -619,7 +642,6 @@ export class CloudCrmData implements CrmData {
   ) {
     this.now = opts.now ?? (() => Date.now());
     this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-    this.opts = fullBrowserOutbox(opts);
   }
 
   /** One thing at a time: reads and writes never overlap. */
@@ -669,13 +691,14 @@ export class CloudCrmData implements CrmData {
             id: i.id,
             kind: i.kind,
             memberId: i.memberId,
-            words: i.memberMissing ? memberMissingWords(i, memberName, owner) : (i.held ?? ''),
+            words: i.memberMissing ? memberMissingWords(i, memberName, owner) : owner ? heldWordsForOwner(i.held ?? '') : (i.held ?? ''),
             hasReceipt: i.records.some((r) => r.k === 'payment'),
             withIt: i.kind === 'member' ? this.items.filter((x) => !x.held && x.memberId === i.memberId).length : 0,
             memberName,
             moneyWithIt: paid.length > 0 ? { amountP: paid.reduce((sum, h) => sum + h.amountP, 0), at: paid[0].at, n: paid.length } : null,
             planWithIt: behind.some((h) => h.plan),
             memberMissing: i.memberMissing === true,
+            onList: onScreen.has(i.memberId),
           };
         }),
       waits: this.items
@@ -688,6 +711,9 @@ export class CloudCrmData implements CrmData {
       paidP: s.paidP,
       canPayOffline: this.desk !== null && Boolean(this.opts.outbox),
       list: waitingList(this.items),
+      // 'waits': each thing has its own line with a reason (it waits for the person who took it, or for space).
+      blocked:
+        s.waiting <= s.held ? null : (this.blockedBy ?? (this.offlineSince === null && this.items.every((i) => stuck.has(i.id) || i.waitReason) ? 'waits' : null)),
     };
   }
 
@@ -698,11 +724,25 @@ export class CloudCrmData implements CrmData {
 
   /** R-55: keep the gym as it is now on this device (never waited for; a failure is logged). */
   private keep(): void {
+    void this.keepCopy();
+  }
+
+  /**
+   * R-1316: while the copy is gone for the sake of what waits, it stays away until that is sent, or it would take the
+   * room that the waiting list needs. `putBack`: nothing was kept, so it comes back at once.
+   */
+  private async keepCopy(putBack = false): Promise<void> {
     const saved = this.opts.saved;
-    if (!saved || !this.gym) return;
+    // What can still be sent needs the room. What was refused for good ("not saved") does not hold the copy back.
+    if (!saved || !this.gym || (this.copyGone && !putBack && this.items.length > stuckIds(this.items).size)) return;
     // Step 3: what is waiting is kept in the outbox, not in this copy (the copy goes on sign-out).
     const copy: SavedGym = { v: 1, savedAt: this.savedAt, version: this.version, gym: this.gym, records: rowsToRecords(this.rows) };
-    saved.save(keyId(this.key), copy).catch((err: unknown) => console.warn('[offline copy] not saved', err));
+    try {
+      await saved.save(keyId(this.key), copy);
+      this.copyGone = false;
+    } catch (err) {
+      console.warn('[offline copy] not saved', err);
+    }
   }
 
   private async readKept(): Promise<SavedGym | null> {
@@ -765,13 +805,40 @@ export class CloudCrmData implements CrmData {
     }
   }
 
+  /** R-1316: put a new item on the waiting list. On a full device the offline copy gives way, but not for a check-in. */
+  private async addToOutbox(
+    store: OutboxStore,
+    g: string,
+    kind: OutboxKind,
+    change: (doc: OutboxDoc) => OutboxDoc | null,
+  ): Promise<{ doc: OutboxDoc; changed: boolean }> {
+    const saved = this.opts.saved;
+    const res =
+      saved && kind !== 'checkIn' && (this.opts.fullBrowserSafe ?? R947_FULL_BROWSER)
+        ? await updateWithRoom(store, g, change, {
+            make: async () => {
+              await saved.clear();
+              this.copyGone = true;
+            },
+            // Tried one time here, so the desk hears at once that nothing was kept; then at each look (pullNow).
+            putBack: () => this.keepCopy(true),
+            pause: this.wait,
+          })
+        : await store.update(g, change);
+    if (res.changed && !this.askedToKeep) {
+      this.askedToKeep = true;
+      void keepForGood();
+    }
+    return res;
+  }
+
   /** Change the waiting list; false when the device could not write it (it is logged). */
-  private async changeOutbox(change: (doc: OutboxDoc) => OutboxDoc | null): Promise<boolean> {
+  private async changeOutbox(change: (doc: OutboxDoc) => OutboxDoc | null, adds?: OutboxKind): Promise<boolean> {
     const store = this.opts.outbox;
     const g = this.gymIdForOutbox();
     if (!store || !g) return false;
     try {
-      this.applyDoc((await store.update(g, change)).doc);
+      this.applyDoc((await (adds ? this.addToOutbox(store, g, adds, change) : store.update(g, change))).doc);
       return true;
     } catch (e) {
       // The item stays on the list: sent again later, which never saves twice (outbox.ts).
@@ -879,6 +946,13 @@ export class CloudCrmData implements CrmData {
     return changed;
   }
 
+  /** R-1363: true once after the reason why nothing can be sent came, changed or went: the bar must follow. */
+  private blockedChanged(): boolean {
+    const changed = this.blockedBy !== this.drawnBlocked;
+    this.drawnBlocked = this.blockedBy;
+    return changed;
+  }
+
   /** R-1183 (D5): the member of a plan sold here is on the server's list, or still waits here to be sent. */
   private memberKnown(memberId: string): boolean {
     return this.current(false).members.some((m) => m.id === memberId) || this.items.some((i) => i.kind === 'member' && i.memberId === memberId);
@@ -891,11 +965,13 @@ export class CloudCrmData implements CrmData {
    * dropped). A refused new member holds back that member's later items. The gym's space is full: the item waits with the
    * reason, that member's later items wait behind it, and the other members' items go. True when anything was sent.
    * `opening` and `again` send the refused ones once more; `opening` never asks for what waits for space (the next look
-   * does), so the panel opens at once; `again` and `now` (a person tapped) ask for it at once.
+   * does), so the panel opens at once; `again` and `now` (a person tapped) ask for it at once. `member`: new money for
+   * this member stands behind what waits for them, so theirs is asked for at once too.
    */
-  private async flushOutbox(how: 'look' | 'now' | 'opening' | 'again' = 'look'): Promise<boolean> {
+  private async flushOutbox(how: 'look' | 'now' | 'opening' | 'again' = 'look', member?: string): Promise<boolean> {
     const includeHeld = how === 'opening' || how === 'again';
     if (!this.opts.outbox || !this.gymIdForOutbox()) return false;
+    this.blockedBy = null;
     await this.reloadOutbox();
     await this.forgetOldHeld();
     let sent = false;
@@ -909,7 +985,7 @@ export class CloudCrmData implements CrmData {
       full.add(i.id);
       if (i.memberId) fullMembers.add(i.memberId);
     };
-    for (const item of [...this.items]) {
+    for (const item of this.inTurn()) {
       if (this.offlineSince !== null) break;
       if (item.held && !includeHeld) continue;
       // Review nit: a refused new member's plan and payment wait with it (never sent for nobody).
@@ -917,9 +993,9 @@ export class CloudCrmData implements CrmData {
       // Space full: a later item of the same member can build on the one that waits, so it waits too.
       if (
         (!item.held && fullMembers.has(item.memberId)) ||
-        fullAnswers >= GYM_FULL_ANSWERS ||
+        (fullAnswers >= GYM_FULL_ANSWERS && !(member && item.memberId === member)) ||
         (how === 'opening' && item.waitReason === GYM_FULL_WAITS_WORDS) ||
-        ((how === 'look' || how === 'opening') && this.askedJustNow(item.id))
+        ((how === 'look' || how === 'opening') && !(member && item.memberId === member) && this.askedJustNow(item.id))
       ) {
         if (fullAnswers >= GYM_FULL_ANSWERS) this.fullAt.set(item.id, this.now());
         waitsForSpace(item);
@@ -968,6 +1044,8 @@ export class CloudCrmData implements CrmData {
           console.warn('[offline desk] no space left for this gym; kept to send later', item.kind, item.id);
           fullAnswers += 1;
           this.fullAt.set(item.id, this.now());
+          this.fullTried.delete(item.memberId || item.id);
+          this.fullTried.add(item.memberId || item.id);
           waitsForSpace(item);
           continue;
         }
@@ -976,6 +1054,9 @@ export class CloudCrmData implements CrmData {
           // #51 paused, signed out, busy, or not a refusal at all (503, 429, a wifi login page):
           // it really happened; it waits for the next look.
           console.warn('[offline desk] not sent now; kept to send later', item.kind, item.id, e);
+          // R-1363: these two last for days, so the bar says them; a busy or broken server is "Sending".
+          if (isSuspended(e)) this.blockedBy = 'paused';
+          else if (/\bPLAN_(READ_ONLY|BASIC|NO_NEW_MEMBERS)\b/.test(msg)) this.blockedBy = 'plan';
           stopped = true;
           break;
         }
@@ -1005,6 +1086,17 @@ export class CloudCrmData implements CrmData {
     }
     await this.markFull(full, stopped);
     return sent;
+  }
+
+  /**
+   * The waiting list in the order it is asked: oldest first, but those who found no space come after the others, and the
+   * one asked last comes last, so three big items never stand in front of small ones that fit. The order for one member
+   * never changes, also not for what was refused (`held`).
+   */
+  private inTurn(): OutboxItem[] {
+    const asked = [...this.fullTried];
+    const turn = (i: OutboxItem) => asked.indexOf(i.memberId || i.id);
+    return [...this.items].sort((a, b) => turn(a) - turn(b));
   }
 
   /** This item found the gym's space full a moment ago. A clock that was set back since then: ask now. */
@@ -1100,6 +1192,8 @@ export class CloudCrmData implements CrmData {
       // R-55: no internet: the screens keep the copy they have, under the offline bar.
       const offline = isNetworkFailure(e);
       if (offline && this.gym && this.offlineSince === null) this.offlineSince = this.now();
+      // R-1316: the copy could not come back at once: tried again at each look, also with no internet.
+      if (offline && this.copyGone) this.keep();
       const err = plainError(e) as Error & { offline?: boolean };
       err.offline = offline;
       throw err;
@@ -1113,7 +1207,7 @@ export class CloudCrmData implements CrmData {
     this.savedAt = this.now();
     const wasOffline = this.offlineSince !== null;
     this.offlineSince = null;
-    if (first || changed || gymChanged) this.keep();
+    if (first || changed || gymChanged || this.copyGone) this.keep();
     return first || changed || gymChanged || wasOffline;
   }
 
@@ -1144,7 +1238,8 @@ export class CloudCrmData implements CrmData {
       let sent = false;
       if (this.offlineSince === null) sent = await this.flushOutbox(askAll ? 'now' : 'look');
       const stuckChanged = this.stuckChanged();
-      return pulled || pendingSent || sent || stuckChanged || this.items.length !== before;
+      const blockedChanged = this.blockedChanged();
+      return pulled || pendingSent || sent || stuckChanged || blockedChanged || this.items.length !== before;
     });
   }
 
@@ -1160,7 +1255,8 @@ export class CloudCrmData implements CrmData {
         }
       }
       const sent = await this.flushOutbox('again');
-      return this.stuckChanged() || sent;
+      const blockedChanged = this.blockedChanged();
+      return this.stuckChanged() || blockedChanged || sent;
     });
   }
 
@@ -1175,7 +1271,7 @@ export class CloudCrmData implements CrmData {
    * Review SHOULD 3, owner only: a refused receipt is saved as a CANCELLED receipt with the reason
    * (the server takes a receipt saved already cancelled without the "more than due" check, 0021), so
    * the series stays unbroken and nothing counts as money taken. A refused plan sold with it is saved
-   * cancelled too. Refused again (a bad date, say): it stays, with the new words.
+   * cancelled too. Not saved this time (no space, a bad date): it stays with its own reason, and the tap says why not.
    */
   saveHeldAsCancelled(id: string): Promise<void> {
     return this.serial(async () => {
@@ -1205,7 +1301,6 @@ export class CloudCrmData implements CrmData {
             await this.pullNow();
             throw new Error('Someone else saved at the same moment. Please try again.');
           }
-          await this.markItem(id, { held: heldWords(e), heldAt: this.now() });
           throw e;
         }
       }
@@ -1248,6 +1343,7 @@ export class CloudCrmData implements CrmData {
   clearDevice(): Promise<void> {
     return this.serial(async () => {
       await this.opts.saved?.clear();
+      this.copyGone = false;
       await this.changeOutbox((doc) => ({ ...doc, items: [], notes: [] }));
     });
   }
@@ -1314,7 +1410,7 @@ export class CloudCrmData implements CrmData {
     if (keepIfStuck && isMoneyPush(changes) && this.opts.outbox && this.gymIdForOutbox()) {
       const by = this.opts.person ? { staffId: this.opts.person.staffId, name: this.opts.person.name } : null;
       const item: OutboxItem = { id: pushId, kind: 'push', at: this.now(), memberId: moneyMemberId(changes), records: changes, base, takenBy: by };
-      if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }))) {
+      if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }), 'push')) {
         // The internet is most likely gone: the bar says so at once.
         if (isOffline(last) && this.offlineSince === null) this.offlineSince = this.now();
         throw new Error(changes.some((c) => c.k === 'payment' && (c.d as Payment | null)?.voided) ? STUCK_CANCEL_WORDS : STUCK_WORDS);
@@ -1322,8 +1418,10 @@ export class CloudCrmData implements CrmData {
     }
     // R-1261: a stopped import (plans, with or without receipts) is undone and done again by hand (its page says so), so it never sends itself later, and it
     // never stands in front of the desk's next payment.
-    if (!isImportSave(changes)) this.pending = { base, changes, pushId };
-    throw plainError(last);
+    if (isImportSave(changes)) throw plainError(last);
+    this.pending = { base, changes, pushId };
+    // R-1314: a form that closes now must not say "lost": the next refresh sends this save.
+    throw Object.assign(plainError(last), { mayLand: true });
   }
 
   load(): Promise<CrmSnapshot> {
@@ -1355,7 +1453,8 @@ export class CloudCrmData implements CrmData {
    * The cancel of a receipt is none (R-1261): the right payment often comes just after it, and it waits behind the cancel, in order.
    */
   private unconfirmedWords(memberId: string, online: boolean): string | null {
-    const mine = this.items.filter((i) => i.memberId === memberId && !i.held && ['push', 'member', 'sale', 'payment'].includes(i.kind));
+    // An import that an older panel kept here is no payment of this member: it only leaves a note when it goes.
+    const mine = this.items.filter((i) => i.memberId === memberId && !i.held && ['push', 'member', 'sale', 'payment'].includes(i.kind) && !(i.kind === 'push' && isImportSave(i.records)));
     const noSpace = mine.filter((i) => i.waitReason === GYM_FULL_WAITS_WORDS && (online || (i.kind === 'push' && !isReceiptCancel(i))));
     if (noSpace.some((i) => i.records.some((r) => r.k === 'payment' && !r.x && !(r.d as Payment | null)?.voided))) return paymentWaitsWords();
     if (noSpace.length > 0) return gymFullWords();
@@ -1373,7 +1472,7 @@ export class CloudCrmData implements CrmData {
    * Run one action on a private copy with the browser store's own code, then send what changed.
    * `lateSaveIsSafe`: the action can never save the same thing twice by itself (adding members: a
    * mobile already in the gym is refused), so a late save going through first does not stop it.
-   * `moneyFor`: a payment or sale for this member (refused while one is still unconfirmed).
+   * `moneyFor`: a payment or sale for this member (refused while one is still unconfirmed). `sale`: it is a sale.
    * `sameAnswer`: the change that waits IS this action (the same button, tapped again after it failed): when it lands,
    * the action is done and gives this back.
    */
@@ -1382,8 +1481,9 @@ export class CloudCrmData implements CrmData {
     {
       lateSaveIsSafe = false,
       moneyFor,
+      sale = false,
       sameAnswer,
-    }: { lateSaveIsSafe?: boolean; moneyFor?: string; sameAnswer?: { waits: (p: PendingPush) => boolean; done: (now: CrmSnapshot) => T | undefined } } = {},
+    }: { lateSaveIsSafe?: boolean; moneyFor?: string; sale?: boolean; sameAnswer?: { waits: (p: PendingPush) => boolean; done: (now: CrmSnapshot) => T | undefined } } = {},
   ): Promise<T> {
     return this.serial(async () => {
       if (!this.gym) await this.pullNow();
@@ -1398,11 +1498,14 @@ export class CloudCrmData implements CrmData {
       }
       // Step 3: what this desk did offline goes first, in order (an offline payment lands before a new one).
       if (this.items.some((i) => !i.held)) {
-        const push = (i: OutboxItem) => i.kind === 'push' && !i.held;
+        const push = (i: OutboxItem) => i.kind === 'push' && !i.held && !isImportSave(i.records);
         const hadPush = this.items.some(push);
-        // Money of this member that got no answer: from the same sheet it would be taken a second time.
-        const twice = this.items.filter((i) => i.memberId === moneyFor && push(i) && !isReceiptCancel(i));
-        await this.flushOutbox();
+        // What this member would get a second time from the same sheet, saved again: the money of a save that got no answer,
+        // and (`sale`) a plan that waited for space.
+        const twice = this.items.filter(
+          (i) => i.memberId === moneyFor && ((push(i) && !isReceiptCancel(i)) || (sale && i.kind === 'sale' && i.waitReason === GYM_FULL_WAITS_WORDS)),
+        );
+        await this.flushOutbox('look', moneyFor);
         const landed = twice.some((i) => !this.items.some((x) => x.id === i.id));
         // Landed, and then the internet dropped: never "no internet", because then the same money is kept here to be sent again.
         if (this.offlineSince !== null && !landed) throw new Error(OFFLINE_SAVE_WORDS);
@@ -1523,7 +1626,7 @@ export class CloudCrmData implements CrmData {
         const expected = got ? (seen[got.key] ?? 0) : 0;
         let res: { doc: OutboxDoc; changed: boolean };
         try {
-          res = await store.update(g, (doc) => {
+          res = await this.addToOutbox(store, g, kind, (doc) => {
             // Another tab took a number meanwhile: build it again with the next one.
             if (got && (doc.seq[got.key] ?? 0) !== expected) return null;
             return { ...doc, items: [...doc.items, item], seq: got ? { ...doc.seq, [got.key]: got.seq } : doc.seq };
@@ -1566,6 +1669,9 @@ export class CloudCrmData implements CrmData {
     // The join code is the server's; a patch to it (old "Start demo" path) changes nothing here.
     const { joinCode: _ignored, ...rest } = patch;
     void _ignored;
+    // R-1211: the same list saved twice does no harm, so a save that lands late never stops the next "Done".
+    const keys = Object.keys(rest);
+    if (keys.length === 1 && keys[0] === 'quickButtons') return this.run((d) => d.updateGym(rest), { lateSaveIsSafe: true });
     return this.run((d) => d.updateGym(rest));
   }
   /** Step 3: offline, a new member is kept here (the mobile is checked against the copy first). */
@@ -1611,14 +1717,16 @@ export class CloudCrmData implements CrmData {
     return this.run((d) => d.updatePlan(id, patch));
   }
   /** Undo in parts of BULK_ONE_PUSH records, so no push passes the server's 1000-row cap. */
-  async undoImport(importId: string): Promise<UndoImportResult> {
-    const total: UndoImportResult = { members: 0, plans: 0, memberships: 0, payments: 0, kept: { members: 0, memberships: 0, plans: 0 }, more: false };
+  async undoImport(importId: string, _max?: number, inUse?: ReadonlySet<string>): Promise<UndoImportResult> {
+    const total: UndoImportResult = { members: 0, plans: 0, memberships: 0, payments: 0, prices: 0, kept: { members: 0, memberships: 0, plans: 0 }, more: false };
     for (let guard = 0; guard < 1000; guard += 1) {
-      const r = await this.run((d) => d.undoImport(importId, BULK_ONE_PUSH));
+      // R-1367: an undo can run twice: when its lost save lands first, it goes on with what is left and never says "not undone".
+      const r = await this.run((d) => d.undoImport(importId, BULK_ONE_PUSH, inUse), { lateSaveIsSafe: true });
       total.members += r.members;
       total.plans += r.plans;
       total.memberships += r.memberships;
       total.payments += r.payments;
+      total.prices += r.prices;
       total.kept = r.kept;
       if (!r.more) break;
     }
@@ -1630,7 +1738,9 @@ export class CloudCrmData implements CrmData {
    * membership, receipt — well under the server's 1000-row cap). Already-imported terms are
    * skipped inside each push, so a stop part-way is safe to run again.
    */
-  async importTerms(items: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+  async importTerms(rows: readonly ImportTermItem[], importId: string): Promise<ImportTermsResult> {
+    // R-1065: a plan's price row and paid row can fall in two parts, so this looks at the whole file.
+    const items = settlePriceOnly(rows);
     const total: ImportTermsResult = { plans: 0, memberships: 0, payments: 0, skipped: 0 };
     for (let i = 0; i < items.length; i += IMPORT_TERMS_BATCH) {
       const part = items.slice(i, i + IMPORT_TERMS_BATCH);
@@ -1650,7 +1760,8 @@ export class CloudCrmData implements CrmData {
   }
   /** Step 3: offline, a plan sold (with its payment and this desk's receipt number) is kept here. */
   sellMembership(input: SellMembershipInput): Promise<SellMembershipResult> {
-    const online = () => this.run((d) => d.sellMembership(input), { moneyFor: input.collectNowP > 0 ? input.memberId : undefined });
+    // Also a plan with nothing paid now: the same plan can still wait here, and it would be sold twice.
+    const online = () => this.run((d) => d.sellMembership(input), { moneyFor: input.memberId, sale: true });
     // R-1182: Approve needs the server for its answer, and an old copy cannot know what another desk sold: with no
     // internet nothing is sold and nothing is kept to send later.
     if (input.forRequest) return online();
@@ -1690,19 +1801,29 @@ export class CloudCrmData implements CrmData {
       () => this.keepOffline('checkIn', memberId, (d) => d.checkIn(memberId, day, source, today)),
     );
   }
-  /** Offline, only a check-in still waiting on this device can be taken back (it never reached the server). */
+  /**
+   * A check-in that is still on this device (no internet, no space, refused) is taken off first, so it can never go out
+   * later; then the server's one, if it has it. With no internet only the first is possible.
+   */
   undoCheckIn(memberId: string, day: string): Promise<void> {
+    const takeOff = () =>
+      this.serial(async () => {
+        await this.reloadOutbox();
+        const it = this.items.find(
+          (i) => i.kind === 'checkIn' && i.records.some((r) => r.k === 'visit' && (r.d as Visit).memberId === memberId && (r.d as Visit).visitedOn === day),
+        );
+        if (it && !(await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== it.id) })))) throw new Error(NOT_REMOVED_WORDS);
+        return it !== undefined;
+      });
+    let taken = false;
     return this.orKeep(
-      () => this.run((d) => d.undoCheckIn(memberId, day)),
-      () =>
-        this.serial(async () => {
-          await this.reloadOutbox();
-          const it = this.items.find(
-            (i) => i.kind === 'checkIn' && i.records.some((r) => r.k === 'visit' && (r.d as Visit).memberId === memberId && (r.d as Visit).visitedOn === day),
-          );
-          if (!it) throw new Error(OFFLINE_SAVE_WORDS);
-          await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== it.id) }));
-        }),
+      async () => {
+        taken = await takeOff();
+        await this.run((d) => d.undoCheckIn(memberId, day));
+      },
+      async () => {
+        if (!taken) throw new Error(OFFLINE_SAVE_WORDS);
+      },
     );
   }
   createEnquiry(draft: Parameters<CrmData['createEnquiry']>[0]) {
@@ -1738,8 +1859,8 @@ export class CloudCrmData implements CrmData {
   withdrawWorkoutPlan(id: string) {
     return this.run((d) => d.withdrawWorkoutPlan(id));
   }
-  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }) {
-    return this.run((d) => d.extendMembership(id, days, reason, pause));
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }, seenEndsOn?: DateISO) {
+    return this.run((d) => d.extendMembership(id, days, reason, pause, seenEndsOn));
   }
   markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }) {
     return this.run((d) => d.markPauseByHand(membershipId, requestId, pause));

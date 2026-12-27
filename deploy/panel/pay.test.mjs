@@ -153,6 +153,12 @@ test('a request makes a Razorpay link (paise, reference, no SMS); the desk check
   // The same dues again: the same request, no second link.
   const again = (await call(e, '/api/pay/request', body, n)).body.request;
   assert.equal(again.id, made.id);
+  // R-1368: the gym changed its UPI ID in between: the same request, with the UPI ID of now. An empty one never wipes it.
+  await call(e, '/api/pay/desk', { key: OWNER_KEY, upiId: 'newbank@okaxis', payee: 'Iron Temple' }, n);
+  const moved = (await call(e, '/api/pay/request', body, n)).body.request;
+  assert.deepEqual([moved.id, moved.upiId, moved.url], [made.id, 'newbank@okaxis', made.url]);
+  const kept = (await call(e, '/api/pay/request', { ...body, key: OWNER_KEY, upiId: '' }, n)).body.request;
+  assert.deepEqual([kept.id, kept.upiId], [made.id, 'newbank@okaxis']);
   assert.equal(n.calls.filter((c) => c.method === 'POST' && /payment_links$/.test(c.url)).length, 1);
 
   let checked = (await call(e, '/api/pay/check', { key: DESK_KEY, id: made.id }, n, Date.now())).body.request;
@@ -328,9 +334,11 @@ test('a member pays a shop order: the amount is the order total from the gym ser
   assert.equal(r.upiId, 'gym@okhdfc');
   assert.equal(r.url, null, 'UPI only: no company connected');
   assert.equal((await call(e, '/api/pay/shop', { memberKey: MEMBER_KEY, orderId: 'o-404' }, n)).status, 404);
-  // UPI only: the desk takes it and taps Paid -> the request is done.
-  const desk = (await call(e, '/api/pay/recorded', { key: DESK_KEY, id: r.id, receiptNo: '', method: 'upi' }, n)).body.request;
-  assert.equal(desk.status, 'paid');
+  // UPI only: the desk takes it and taps "Collected (paid)" in Shop -> the request is closed. It is never marked as paid
+  // online (R-1381): Shop would read that as money that was given back.
+  assert.equal((await call(e, '/api/pay/recorded', { key: DESK_KEY, id: r.id, receiptNo: '', method: 'upi' }, n)).body.error, 'OWNER_ONLY');
+  const done = (await call(e, '/api/pay/settle', { key: DESK_KEY, kind: 'shop', ref: 'o-1' }, n)).body;
+  assert.deepEqual([done.closed, done.paidOnline, done.shopPaid], [1, null, []]);
 });
 
 // ------------------------------------------------------------------ the adapters' own rules

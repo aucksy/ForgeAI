@@ -154,8 +154,8 @@ test('J34c offline: pages that need the internet say so; signing out waits until
   await page.getByRole('button', { name: 'Check in', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Checked in today' })).toBeVisible({ timeout: 15_000 });
 
-  // The internet is back, but the server takes nothing for now (MettleUp paused the gym): it keeps waiting.
-  server.hqStatus = 'suspended';
+  // The internet is back, but the server cannot save for now (it is busy): it keeps waiting.
+  server.savesNothing = true;
   await page.context().setOffline(false);
   server.reconnect();
   await expect(page.getByText('Internet is back. Sending 1 saved on this device')).toBeVisible({ timeout: 25_000 });
@@ -169,7 +169,7 @@ test('J34c offline: pages that need the internet say so; signing out waits until
   await out.getByRole('button', { name: 'Cancel' }).tap();
 
   // The gym is switched back on: it goes by itself, once, and signing out works again.
-  server.hqStatus = 'active';
+  server.savesNothing = false;
   await expect(page.getByText('All sent. Everything saved on this device is now online.')).toBeVisible({ timeout: 25_000 });
   expect(server.rows('visit')).toHaveLength(1);
   await page.getByRole('button', { name: 'Sign out of this device' }).tap();
@@ -209,7 +209,10 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   await c2.getByLabel('Amount received').fill('500');
   await c2.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c2).toContainText('A payment for this member is still being sent.', { timeout: 20_000 });
+  // R-1314: this amount is typed and not saved, so the form asks first.
   await c2.getByRole('button', { name: 'Cancel' }).tap();
+  await c2.getByTestId('form-close-yes').tap();
+  await expect(c2).toBeHidden();
 
   // The internet is back: it goes by itself, once.
   server.reconnect();

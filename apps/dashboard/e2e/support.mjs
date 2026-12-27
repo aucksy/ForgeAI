@@ -73,6 +73,8 @@ const BODY_FNS = [
 ];
 /** R-124 (0036): the gym's opening hours, answered only when `timingsServer` is on. */
 const TIMINGS_FNS = ['owner_gym_timings', 'owner_save_gym_timings'];
+/** F221: the gym's spot for check-in by location, answered only when `spotServer` is on. */
+const SPOT_FNS = ['owner_checkin_spot', 'owner_save_checkin_spot', 'owner_set_checkin_spot_on'];
 /** F147 (0056): the Settings card's count. The friends' enquiries come through crm_pull like any record. */
 const FRIEND_FNS = ['owner_friend_summary'];
 /** F103 step 2 (0059, NOT APPLIED): entry machines, answered only when `entryServer` is on. */
@@ -86,7 +88,7 @@ const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
-const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward'];
+const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward', 'staff_reward_by_hand'];
 
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
@@ -95,7 +97,7 @@ const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], o
 const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
 
 /** 'YYYY-MM-DD' + n days. */
-function plusDays(day, n) {
+export function plusDays(day, n) {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -170,6 +172,8 @@ export class FakeServer {
     this.reminderServer = false;
     this.autoReminders = null;
     this.hqStatus = 'active';
+    /** A server that answers but cannot save now (busy, broken): what waits on the device keeps waiting. Not a pause of MettleUp. */
+    this.savesNothing = false;
     this.hqGrants = [];
     this.hqActions = [];
     /** R-97 (0030): the gym's free trial { startsAt, endsAt, plan, billing, paidUntil }; undefined = a server before 0030. */
@@ -201,6 +205,11 @@ export class FakeServer {
     this.timingsServer = false;
     /** 0036's gym_timings row: {hours, updatedByName, updatedAt}, or null. */
     this.timings = null;
+    /** F221: does this server have check-in by location? Off by default (PGRST202, like a server before it). */
+    this.spotServer = false;
+    /** The saved spot { lat, lng, on, savedAt } or null; `spotBranches`: the gym has more than one branch. */
+    this.spot = null;
+    this.spotBranches = false;
     /** F147: does this server have 0056 (bring a friend)? Off by default (PGRST202, like a server before it). */
     this.friendServer = false;
     /** 0056 gym_friend_invites: how many members opened their invite. */
@@ -227,6 +236,8 @@ export class FakeServer {
     this.payServer = false;
     /** 0060 platform_payment_details as owner_pay_mettleup sends it (null = not set). Fake values only. */
     this.payTo = null;
+    /** R-1313 (0211): true = an extra branch (half price), false = the first or only one; undefined = a server without 0211. */
+    this.halfPrice = undefined;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
     /**
@@ -638,6 +649,9 @@ export class FakeServer {
     if (!this.bodyServer && BODY_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    if (!this.spotServer && SPOT_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
     if (!this.friendServer && FRIEND_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
@@ -713,6 +727,12 @@ export class FakeServer {
         return this.shopGym;
       case 'owner_products':
         return this.products;
+      case 'owner_set_product_active': {
+        const p = this.products.find((x) => x.product_id === args.p_product);
+        if (!p) throw new Refusal('GONE');
+        p.active = args.p_active;
+        return p;
+      }
       case 'gym_create_online': {
         // 0034: a PIN that is sent must be a good one.
         if (args.p_pin) {
@@ -731,14 +751,15 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z',
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }
       case 'owner_report_mettleup_payment': {
         this.ownerOnly(args.p_key);
         const prices = { 'starter/monthly': 99900, 'starter/yearly': 999000, 'pro/monthly': 149900, 'pro/yearly': 1499000 };
-        const price = prices[`${args.p_plan}/${args.p_billing}`];
+        const list = prices[`${args.p_plan}/${args.p_billing}`];
+        const price = this.halfPrice ? Math.floor(list / 200) * 100 : list;
         const ref = String(args.p_reference ?? '').replace(/[\s-]/g, '').toUpperCase();
         if (!price) throw new Refusal('BAD_PLAN');
         if (!/^[A-Z0-9]{6,30}$/.test(ref)) throw new Refusal('BAD_REFERENCE');
@@ -1130,6 +1151,7 @@ export class FakeServer {
         this.who(args.p_key);
         // #51 (0027): a gym MettleUp paused can look but not save.
         if (this.hqStatus === 'suspended') throw new Refusal('SUSPENDED');
+        if (this.savesNothing) throw new Refusal('remaining connection slots are reserved');
         if (Number(args.p_base) !== this.version) throw new Refusal('STALE');
         this.version += 1;
         for (const r of args.p_records) {
@@ -1249,6 +1271,25 @@ export class FakeServer {
         Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
         return { ok: true, endsOn: m.oldEnd, version: this.version };
       }
+      // R-1369 (0222): the desk gave the days by hand before: the reward is marked, and no plan changes.
+      case 'staff_reward_by_hand': {
+        const p = this.anyone(args.p_key);
+        const m = this.offerMembers.find((x) => x.offerId === args.p_offer && x.rosterId === args.p_roster);
+        if (!m) throw new Refusal('GONE');
+        if (args.p_undo) {
+          if (p.role !== 'owner') throw new Refusal('OWNER_ONLY');
+          if (!m.givenAt || m.oldEnd !== null) throw new Refusal('NOT_BY_HAND');
+          Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, newEnd: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
+          return { ok: true, byHand: false };
+        }
+        if (m.givenAt) return { ok: true, byHand: m.oldEnd === null, alreadyGiven: true };
+        if (!m.earnedAt) throw new Refusal('NOT_EARNED');
+        if (m.undoneAt && p.role !== 'owner') throw new Refusal('TAKEN_BACK');
+        const plan = [...this.records.values()].find((r) => r.k === 'membership' && !r.x && !r.d.cancelled && r.d.memberId === args.p_roster);
+        if (!plan) throw new Refusal('NO_PLAN');
+        Object.assign(m, { givenAt: NOW.toISOString(), givenAuto: false, givenByName: p.name, givenDays: args.p_days, oldEnd: null, newEnd: plan.d.endsOn, undoneAt: null, undoneByName: null });
+        return { ok: true, byHand: true, newEnd: plan.d.endsOn };
+      }
       // ---- R-86 (0029): automatic reminders, only when reminderServer is on.
       case 'owner_auto_reminders': {
         const p = this.anyone(args.p_key);
@@ -1274,6 +1315,9 @@ export class FakeServer {
         return this.remindersJson(true);
       }
       // ---- R-120 (0035): measurements taken by the trainer, and diet plans (owner and desk alike).
+      // 0220: who on the list uses the app, was measured and so on. A test fills `inUse` with ids of the list.
+      case 'owner_people_in_use':
+        return { ids: this.inUse ?? [] };
       case 'owner_member_measurements': {
         this.anyone(args.p_key);
         return this.measures.filter((m) => m.memberId === args.p_member).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -1352,6 +1396,24 @@ export class FakeServer {
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
       }
+      // ---- F221: the gym's one spot (design D2: the owner only, the same refusals).
+      case 'owner_checkin_spot':
+        this.ownerLike(args.p_key);
+        return { spot: this.spot, branches: this.spotBranches };
+      case 'owner_save_checkin_spot': {
+        this.ownerLike(args.p_key);
+        const { p_lat: lat, p_lng: lng, p_accuracy_m: m, p_how: how } = args;
+        if (this.spotBranches) throw new Refusal('BRANCHES');
+        if (typeof lat !== 'number' || typeof lng !== 'number' || lat < 6 || lat > 38 || lng < 68 || lng > 98) throw new Refusal('BAD_SPOT');
+        if (how === 'here' && !(Number.isInteger(m) && m >= 0 && m <= 50)) throw new Refusal('NOT_EXACT');
+        this.spot = { lat, lng, on: true, savedAt: NOW.toISOString() };
+        return { spot: this.spot, branches: false };
+      }
+      case 'owner_set_checkin_spot_on':
+        this.ownerLike(args.p_key);
+        if (!this.spot) throw new Refusal('NO_SPOT');
+        this.spot = { ...this.spot, on: args.p_on === true };
+        return { spot: this.spot, branches: this.spotBranches };
       case 'owner_receipt_link': {
         // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
         if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');
@@ -2011,12 +2073,35 @@ export async function settle(page, { quietMs = 300, maxMs = 5_000 } = {}) {
 }
 
 /**
+ * TF-494: moves the page's clock by `ms` and makes sure that it stays there. Playwright 1.55 has a race: while a timer of the
+ * page is on its way (Chrome holds a nested timer 4 ms), a jump can end first, and then the clock goes silently BACK to the
+ * moment before the jump. About 1 jump in 100, most on a page with few timers: R448-3 (r448-uat.spec.mjs) waited for a line
+ * that needs 20 seconds, and the page had lost 15 of them. So: 20 ms later the page's time is read, and what is missing is
+ * added again.
+ */
+async function moveClock(page, how, jump) {
+  // A jump is a number of ms, or a time as Playwright reads it: '10:00' = 10 minutes.
+  const ms = typeof jump === 'number' ? jump : 1000 * String(jump).split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  // null: the page is just loading another address; Playwright gives the new page its time itself.
+  const pageTime = () => page.evaluate(() => Date.now()).catch(() => null);
+  const before = await pageTime();
+  await page.clock[how](ms);
+  for (let i = 0; before !== null && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    const now = await pageTime();
+    if (now === null || now >= before + ms) return;
+    console.warn(`[clock] the page lost ${before + ms - now} ms of a jump of ${ms} ms; added again`);
+    await page.clock[how](before + ms - now);
+  }
+}
+
+/**
  * Let the app's own timers run as if `ms` had passed (the 15-second refresh, the 60-second "is it
  * still today" check). Only the clock moves; nothing on the page is touched. Settles first (R-887).
  */
 export async function wait(page, ms) {
   await settle(page);
-  await page.clock.fastForward(ms);
+  await moveClock(page, 'fastForward', ms);
 }
 
 /** Move the page's clock forward to a moment (an ISO time with +05:30), firing due timers. Settles first. */
@@ -2024,13 +2109,13 @@ export async function clockTo(page, iso) {
   await settle(page);
   const now = await page.evaluate(() => Date.now());
   const target = new Date(iso).getTime();
-  if (target > now) await page.clock.fastForward(target - now);
+  if (target > now) await moveClock(page, 'fastForward', target - now);
 }
 
 /** page.clock.runFor (every timer in between fires, one by one), after the page settles. */
 export async function runClock(page, ms) {
   await settle(page);
-  await page.clock.runFor(ms);
+  await moveClock(page, 'runFor', ms);
 }
 
 /**

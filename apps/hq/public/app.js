@@ -61,6 +61,8 @@ import {
   outcomeWords,
   paymentWords,
   underpaidWords,
+  overpaidWords,
+  firstBranchDeleteWords,
   megabytes,
   planPickValue,
   planWords,
@@ -448,7 +450,7 @@ function planCard(g, id, ready) {
   const extend = picks.length
     ? h('div', { class: 'stack' },
         field('New end of the free trial', pick),
-        field('Why', trialWhy, 'Written in the log. The gym owner sees that MettleUp changed the trial.'),
+        field('Why', trialWhy, 'Written in the log. The gym owner reads this.'),
         action('Save the new end', async () => {
           await api('/api/gym/trial', { gymId: id, endsAt: pick.value, reason: trialWhy.value });
           await gymPage(id, `Saved: the free trial now ends ${dateWords(pick.value)}.`);
@@ -481,7 +483,7 @@ function planCard(g, id, ready) {
     h('h3', {}, 'Set the plan'),
     h('div', { class: 'stack' },
       field('Plan', planPick), billField, untilField,
-      field('Why', planWhy, 'Written in the log.'),
+      field('Why', planWhy, 'Written in the log. The gym owner reads this.'),
       action('Save the plan', async () => {
         const plan = planPick.value || null;
         await api('/api/gym/plan', { gymId: id, plan, billing: plan ? billPick.value : null, paidUntil: plan && billPick.value !== 'lifetime' ? endOfIndiaDay(until.value) : null, reason: planWhy.value });
@@ -595,7 +597,7 @@ async function gymPage(id, flash = '', ownerBack = null) {
   const soOut = h('div');
   const signOut = h('div', { class: 'card' },
     h('h2', {}, 'Sign the gym out everywhere'),
-    h('p', { class: 'muted' }, 'Every phone and computer of this gym is signed out at once. They sign in again with a new code.'),
+    h('p', { class: 'muted' }, 'Every phone and computer of this gym is signed out at once. They sign in again with a new code. The gym owner reads the reason.'),
     soWhy,
     action('Sign out everywhere', async () => {
       const r = await api('/api/gym/sign-out-all', { gymId: id, reason: soWhy.value });
@@ -1002,7 +1004,7 @@ function feedbackCard(r, after = null) {
   const card = h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
     h('p', { class: 'muted' },
       r.needsReply ? h('span', { class: 'flag bad' }, 'Needs reply') : null, r.needsReply ? ' ' : null,
-      `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
+      `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · ${r.source === 'admin' ? 'says it is ' : ''}gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
     h('p', { class: 'quote' }, r.text),
     r.answer ? h('div', { class: 'ai-answer' }, h('p', { class: 'muted' }, 'AI answer:'), h('p', {}, r.answer)) : null,
     ai ? h('p', { class: 'muted' }, ai) : null,
@@ -1463,8 +1465,9 @@ async function leadsPage() {
 // ------------------------------------------------------------------ Delete requests
 async function deletesPage() {
   loading();
-  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache }) : api('/api/gyms')]);
+  const [d, gyms] = await Promise.all([api('/api/delete-requests'), gymsCache.length ? Promise.resolve({ gyms: gymsCache, groups: groupsCache }) : api('/api/gyms')]);
   gymsCache = gyms.gyms;
+  groupsCache = Array.isArray(gyms.groups) ? gyms.groups : [];
   const out = h('div');
   const waiting = (d.waiting || []).map((w) => {
     const gym = w.joinCode ? gymByCode(gymsCache, w.joinCode) : null;
@@ -1520,9 +1523,12 @@ async function deletesPage() {
 function requestCard(r) {
   const out = h('div');
   const left = daysLeft(r);
+  const firstBranch = r.kind === 'gym' ? firstBranchDeleteWords(groupsCache, r.gymId) : '';
   const step = (s, words, tone) => action(words, async () => { await api('/api/delete-requests/step', { requestId: r.requestId, step: s }); await deletesPage(); }, { out, tone });
   const typed = h('input', { maxlength: '6', placeholder: 'Type the gym code', autocomplete: 'off' });
   const cancelWhy = h('input', { maxlength: '300', placeholder: 'Why it is cancelled' });
+  const row = h('div', { class: 'row' });
+  const cancelRow = h('div', { class: 'row' });
   return h('div', { class: `card ${left <= 5 ? 'bad' : ''}` },
     h('p', {}, h('strong', {}, `${r.gymName} (${r.joinCode})`), ` · ${r.kind === 'gym' ? 'delete the whole gym' : `erase a member: ${r.memberRef || ''}`}`),
     h('p', {}, `Asked ${when(r.requestedAt)} · day ${r.day} of 30 · ${left > 0 ? `${left} days left` : left === 0 ? 'last day' : `${-left} days late`}`),
@@ -1533,16 +1539,20 @@ function requestCard(r) {
         ? h('li', {}, r.remindedAt ? `Reminded them to download their data ✓ (${when(r.remindedAt)})` : step('reminded', 'I reminded them to download their data first'))
         : h('li', {}, 'Open support access on the gym, find the member, and erase their details by hand (receipts stay: the law keeps them). Then:', ' ', step('member_done', 'Done: the member is erased')),
       r.kind === 'gym'
-        ? h('li', {}, 'Delete: nothing can be brought back after this.', h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
+        ? h('li', {}, 'Delete: nothing can be brought back after this.', firstBranch ? note(firstBranch, 'warn') : null, (row.append(typed, action('Delete the gym for ever', async () => {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
+            // The next look reads the gyms again: the first branch of a business can be another one now.
+            gymsCache = [];
             const said = deletedWords(res);
             out.replaceChildren(note(said.words, said.tone));
-          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })))
+            row.replaceChildren(h('strong', {}, 'Deleted \u2713')); // R-1323: a second press, or "Cancel the request", would wipe what is said below
+            cancelRow.remove();
+          }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.${firstBranch ? ` ${firstBranch}` : ''}` })), row))
         : null),
-    h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {
+    (cancelRow.append(cancelWhy, action('Cancel the request', async () => {
       await api('/api/delete-requests/step', { requestId: r.requestId, step: 'cancel', note: cancelWhy.value });
       await deletesPage();
-    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })),
+    }, { out, sure: 'Cancel this delete request? Do this only when the gym told you it no longer wants the delete.' })), cancelRow),
     out);
 }
 
@@ -1685,7 +1695,7 @@ function paymentCard(p, status) {
   const out = h('div');
   const why = h('input', { maxlength: '300', placeholder: 'Why not (the gym owner reads this): for example, no payment with this reference arrived' });
   const noteBox = h('input', { maxlength: '300', placeholder: 'Note for the log (optional)' });
-  const under = p.status === 'pending' ? underpaidWords(p) : '';
+  const under = p.status === 'pending' ? underpaidWords(p) || overpaidWords(p) : '';
   return h('div', { class: 'card' },
     h('p', {}, h('strong', {}, p.gymName || 'Gym'), p.gymCode ? ` · ${p.gymCode}` : '', p.gymId ? [' · ', h('a', { href: `#gym/${p.gymId}` }, 'Open gym')] : null),
     h('p', {}, paymentWords(p)),
@@ -1757,7 +1767,7 @@ async function logPage(before = null, list = null) {
     list = h('tbody', {}, rows);
     show(
       h('h1', {}, 'Log'),
-      h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym. Nobody can change or delete a line. Kept 2 years.'),
+      h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym in HQ. A look or a change made straight in the database is not in this list. Nobody can change or delete a line. Kept 2 years.'),
       h('p', { class: 'muted' }, 'The hourly storage check is not listed.'),
       h('div', { class: 'table-wrap' }, h('table', { class: 'stack-table' }, h('thead', {}, h('tr', {}, ['When', 'What', 'Gym', 'Reason', 'Who', 'From'].map((t) => h('th', {}, t)))), list)),
       h('div', { id: 'more' }));

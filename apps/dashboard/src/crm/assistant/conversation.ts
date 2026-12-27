@@ -16,7 +16,7 @@
 import { oneOrMany } from '../logic/plural';
 import { useSyncExternalStore } from 'react';
 
-import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow } from './answer';
+import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow, type StartCard } from './answer';
 import { line, pageById, pagePath, type Action, type Line } from './catalogue';
 import type { MessageWords } from './api';
 import type { DateISO } from '../logic/dates';
@@ -263,6 +263,32 @@ export function chooseOnCard(card: CardModel, chosenId: string, d: PlanData): Ca
     return v ? { ...card, memberId: v.member.id, options: [] } : card;
   }
   return card;
+}
+
+/**
+ * The card of an answer's own button ("Renew Asha"): for exactly that member and that plan. No AI. PURE.
+ * None when the member is not on the list any more (archived after the answer): never another person of that name.
+ */
+export function startedCards(start: StartCard, d: PlanData, newId: () => string, said: string): CardModel[] {
+  if (!d.views.some((v) => v.member.id === start.memberId && !v.member.archived)) return [];
+  return cardsFor([start.action], d, newId, said).map((c) => {
+    const card = chooseOnCard(c, start.memberId, d);
+    if (!start.membershipId || card.kind !== 'draft' || card.result.kind !== 'draft' || card.result.draft.tool !== 'record_payment') return card;
+    // checkDraft says it when nothing is owed for this plan now.
+    return { ...card, result: { ...card.result, draft: { ...card.result.draft, membershipId: start.membershipId } } };
+  });
+}
+
+/** A double tap on such a button: its card stands at the end of the talk and waits for the owner. */
+export function startedAlready(key: string, start: StartCard, said: string): boolean {
+  const end = turnsKey === key ? turns.at(-1) : undefined;
+  if (!end || end.request !== said) return false;
+  return end.cards.some((c) => {
+    if (c.kind !== 'draft' || c.result.kind !== 'draft' || (c.status !== 'open' && c.status !== 'saving')) return false;
+    const dr = c.result.draft;
+    if (dr.tool === 'renew') return start.action.tool === 'renew' && dr.memberId === start.memberId;
+    return dr.tool === 'record_payment' && start.action.tool === 'record_payment' && dr.memberId === start.memberId && dr.membershipId === start.membershipId;
+  });
 }
 
 /** A message card in another language, or with new words: the draft's title and body made again. PURE. */

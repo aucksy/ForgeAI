@@ -39,7 +39,18 @@ const SLOW_MS = 600;
 const LOOK_MS = 100;
 const DRAW_LOOKS = 30;
 
-export function RequestLander({ request, onJoin, onDesk }: { request?: string; onJoin: (j: JoinToOpen) => void; onDesk: (j: JoinToOpen) => void }) {
+/** `onShow` (F592): the join request that is asked for, as soon as it is found: its card draws the row of a later day too. */
+export function RequestLander({
+  request,
+  onShow,
+  onJoin,
+  onDesk,
+}: {
+  request?: string;
+  onShow: (j: JoinToOpen) => void;
+  onJoin: (j: JoinToOpen) => void;
+  onDesk: (j: JoinToOpen) => void;
+}) {
   const asked = useAskedRequest();
   const { snapshot, refreshNow } = useCrm();
   const { alerts, inbox, linkRows, planRows, refreshAll } = useNeedsYou();
@@ -54,8 +65,8 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
   const [early, setEarly] = useState<AskedRequest | null>(null);
   const [slow, setSlow] = useState<AskedRequest | null>(null);
   const [undrawn, setUndrawn] = useState<AskedRequest | null>(null);
-  const live = useRef({ refreshNow, refreshAll, offline, onJoin, onDesk });
-  live.current = { refreshNow, refreshAll, offline, onJoin, onDesk };
+  const live = useRef({ refreshNow, refreshAll, offline, onShow, onJoin, onDesk });
+  live.current = { refreshNow, refreshAll, offline, onShow, onJoin, onDesk };
   const undo = useRef<(() => void) | null>(null);
 
   // The address of a push alert: the same ask, and "/" in the address, so Refresh and Back never open it again.
@@ -94,6 +105,9 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
   const join = found?.state === 'open' && found.join;
   const desk = found?.state === 'open' && found.desk === true;
   const onlyToday = found?.state === 'today';
+  useEffect(() => {
+    if (asked && rowId && join) live.current.onShow({ id: rowId, at: Date.now() });
+  }, [asked, rowId, join]);
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
   const touched = useRef(false);

@@ -5,7 +5,7 @@
   "family": "HIDDEN-LINK: the only way to open a thing is a text that does not look like a button",
   "findings": [
     "F587",
-    "openspec/changes/view-receipt-button"
+    "openspec/changes/archive/2026-12-27-view-receipt-button"
   ],
   "approved_by": "\"in the money tab, they can cancel a receipt, but there is no way to view the receipt, right?\" (owner, 23 Dec 2026, 22:39 IST); ranked P2 by the main manager",
   "status": "active",
@@ -19,7 +19,7 @@
     "deploy/panel/helpArticles.js",
     "docs/changes/R-1192.json",
     "docs/system-map/features.json",
-    "openspec/changes/view-receipt-button",
+    "openspec/changes/archive/2026-12-27-view-receipt-button",
     "apps/dashboard/e2e/collections.spec.mjs",
     "deploy/panel/helpArticles.test.mjs",
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
@@ -42,11 +42,11 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/view-receipt-button/proposal.md; all places that list payments were looked at: Money (computer, phone) and the member page"
+      "evidence": "openspec/changes/archive/2026-12-27-view-receipt-button/proposal.md; all places that list payments were looked at: Money (computer, phone) and the member page"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/view-receipt-button/design.md"
+      "evidence": "openspec/changes/archive/2026-12-27-view-receipt-button/design.md"
     },
     "G2_goldfish": {
       "done": true,
@@ -70,8 +70,8 @@
       "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026; the rows in verify.md"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live: gym panel 531c6731 of 26 Dec 2026, 22:21 IST (commit d76034db1). Money of the test gym shows 2 receipts, each with \"View receipt\" beside \"Cancel receipt\". The page of one member shows \"View receipt\" under receipt 2026-27/0004. Not tapped."
     }
   },
   "escapes": [],
