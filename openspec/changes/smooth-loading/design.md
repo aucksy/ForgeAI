@@ -34,7 +34,7 @@ No new design: every screen keeps its cards, order and colours; the moment when 
 | `SPLASH_APP_MS` | 800 | The logo leaves although no page has said "ready" |
 | `SPLASH_HARD_MS` | 9000 | From `ready`: the logo leaves in every case (gate limit 5 s + sign-in question 3 s + 1 s) |
 | `START_SLOW_MS` | 15000 | From the first frame, start-up not ready: the logo leaves, the page of 5.3 shows |
-| `GYM_QUIET_MS`, `GYM_READY_CAP_MS` | 300, 1500 | "Loading your gym…" shows from the first; the Gym tab shows what it has at the second (was 4000). `src/shop/gymReady.ts` |
+| `GYM_QUIET_MS`, `GYM_READY_CAP_MS` | 100, 1500 | "Loading your gym…" shows from the first; the Gym tab shows what it has at the second (was 4000). `src/shop/gymReady.ts` |
 | `GYM_TAP_CAP_MS` | 4000 | A visit that began with a tap on a gym notification: late cards may come in until then, as today |
 | `AGE_LINE_MS` | 4000 | The gym has not answered: the age line of the kept plan shows |
 
@@ -275,7 +275,7 @@ There is a page for a start that failed: `src/onboarding/components/BootErrorScr
 ## 6. Gym tab (F4)
 
 ### 6.1 The gate
-- `src/shop/gymReady.ts`: `GYM_READY_CAP_MS = 1500`, `GYM_QUIET_MS = 300`, `GYM_TAP_CAP_MS = 4000`; `noteGymTap()` and `takeGymTap()` (one module flag). `WorkoutPresenceHost.openWorkout`, route `/shop`, calls `noteGymTap()`.
+- `src/shop/gymReady.ts`: `GYM_READY_CAP_MS = 1500`, `GYM_QUIET_MS = 100`, `GYM_TAP_CAP_MS = 4000`; `noteGymTap()` and `takeGymTap()` (one module flag). `WorkoutPresenceHost.openWorkout`, route `/shop`, calls `noteGymTap()`.
 - `src/shop/gymSectionReady.tsx`: the context also gives `open: boolean` and `newVisit(): void`. A visit begins with the focus, a return after `AWAY_VISIT_MS`, a pull to refresh (`refreshKey`) and `newVisit()`. `open` goes to false when a visit begins and to true when all parts have reported again, or at 1500 ms; when `takeGymTap()` is true, at 4000 ms.
 - New `useGateHeld(has: boolean): boolean` = `useHeldValue(has, { open })`. It answers "is this card there or not". A card whose content is gone goes away at once: old facts never stay. Numbers and texts inside a card change in place. The answer to a tap on a card (claim an offer, reply, "Renew my plan") shows at once.
 - `src/shop/ShopScreen.tsx`: `GymReadyGate` is mounted at the first visit to "My gym" and stays mounted; with another part open it lies in a `View` with `display: 'none'`. The key stays the gym's code. The row "Loading…" (`!hasList && loading`) goes. The error with "Try again" stays as it is.

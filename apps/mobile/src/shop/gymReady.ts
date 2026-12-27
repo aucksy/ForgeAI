@@ -48,8 +48,9 @@ export function lateStore(): LateStore {
 
 /** The longest wait (R-1287, was 4000): then the page shows what it has; a card that comes later waits for the next visit. */
 export const GYM_READY_CAP_MS = 1500;
-/** Before it nothing stands there: a gym that answers at once shows no loading row. */
-export const GYM_QUIET_MS = 300;
+/** Before it nothing stands there: a gym that answers at once shows no loading row. Was 300: on a slow phone the page
+ * then stood empty for 0.7 seconds (films of 27 December). */
+export const GYM_QUIET_MS = 100;
 /** A visit that began with a tap on a gym notification: late cards come in until then. */
 export const GYM_TAP_CAP_MS = 4000;
 /** A new visit: its reads have started by then (a part that is read again says so first). */

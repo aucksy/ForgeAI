@@ -82,13 +82,13 @@ describe('the visits of the page (gymGate)', () => {
   it('a quick answer: one step, no loading row', async () => {
     const p = page();
     p.gate.begin();
-    await clock.advance(200);
+    await clock.advance(GYM_QUIET_MS - 1);
     p.say(GYM_READY_KEYS);
     await clock.advance(5000);
     expect(p.draws).toEqual([{ ready: true, loading: false, open: true, now: false }]);
   });
 
-  it('the loading row comes after 0.3 seconds, and all parts at 1.5 seconds at the latest, in one step', async () => {
+  it('the loading row comes after 0.1 seconds, and all parts at 1.5 seconds at the latest, in one step', async () => {
     const p = page();
     p.gate.begin();
     await clock.advance(GYM_QUIET_MS - 1);
