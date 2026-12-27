@@ -13,6 +13,7 @@
 import type { ImportTermItem, ImportTermsResult } from '../data/adapter';
 import type { Member, MemberDraft } from '../types';
 import { saysGymFull } from '../shop/gymFull';
+import type { PriceOnlyAnswer } from './importTerms';
 import { fillBlanksPatch, planBringsBack, rowBringsTerm, saveInBatches, skipReason, IMPORT_BATCH_SIZE, type ImportRow } from './importMembers';
 import { bringBackAfterSale } from './selling';
 
@@ -54,6 +55,11 @@ export interface SkippedRow {
   reason: string;
   /** Not saved because something failed: "Try again" sends it. False = left out on purpose. */
   waiting: boolean;
+  /**
+   * R-1065: only its blank details wait. Its plan and payment were sent once with the whole file and are
+   * not sent again: saved, or failed, and then the page asks for "Undo this import" and a new import.
+   */
+  termSent?: boolean;
 }
 
 export interface ImportSaveResult {
@@ -116,6 +122,8 @@ export interface SaveImportInput {
   dupMode: 'skip' | 'fill';
   role: 'owner' | 'staff';
   importId: string;
+  /** R-1065: the owner's answer for the plans with a price and nothing about paying. */
+  priceOnlyAnswer?: PriceOnlyAnswer;
   /** The store for a branch ('' or the open branch's id = the open branch). Rejects when it can't be opened. */
   saverFor: (gymId: string) => Promise<ImportSaver>;
   /** A branch's name, for the reasons. */
@@ -244,9 +252,11 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     // A repeat row whose member was not saved waits with that member.
     for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: notSavedReason(result.stopped), waiting: true });
     if (ready.length > 0 && role === 'owner') {
+      const sent = new Set(ready);
+      for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSent = true;
       try {
         result.terms = await saver.importTerms(
-          ready.map((r) => ({ phone: r.draft!.phone, term: r.term! })),
+          ready.map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: input.priceOnlyAnswer } })),
           importId,
         );
       } catch (e) {
@@ -307,5 +317,5 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
 
 /** The rows "Try again" sends: every row that waits. PURE. */
 export function rowsToRetry(result: ImportSaveResult): ImportRow[] {
-  return result.skipped.filter((s) => s.waiting).map((s) => s.row);
+  return result.skipped.filter((s) => s.waiting).map((s) => (s.termSent ? { ...s.row, term: null } : s.row));
 }

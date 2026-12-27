@@ -1,0 +1,64 @@
+# Sub-flow (called with runFlow; not a part of its own), Android and iPhone. other-whatsapp-number task 3.1 (R-1138, F590; the
+# owner on 27 Dec 2026: "the verification is stuck on the screen"): the member is back from WhatsApp, and the server says that
+# the message came from another number (mettleup://qa-plan?find=other, test builds only; the caller opened that link).
+#  30 the card with the typed number; 31 "Open WhatsApp again" and back: "Verifying your number…", no blame; 32 still the
+#  other number after 20 s: the card again; 33 "Use another number": the box is empty with the keyboard up.
+# The browser stands in for WhatsApp. SHOT = the start of the picture names, from the caller. No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the waiting card is the only card of the page, at its top
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-other-number"
+    timeout: 30000
+- takeScreenshot: ${SHOT}-30-other-number
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The number in the app is 98765 001[0-9][0-9]\\. Send the message from the WhatsApp with this number\\.$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "wa-check-use-another"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "wa-check-waiting-open"
+- tapOn:
+    id: "wa-check-waiting-open"
+# Another app is in front now; come back as uat-r658-wa-check.yaml does.
+# in-view: the card leaves the screen when the browser covers it
+- extendedWaitUntil:
+    notVisible:
+      id: "wa-check-other-number"
+    timeout: 15000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the same card, at the top of the page
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 15000
+- assertNotVisible:
+    id: "wa-check-other-number"
+- takeScreenshot: ${SHOT}-31-sent-again
+# in-view: the same card, 20 seconds after the return
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-other-number"
+    timeout: 40000
+- takeScreenshot: ${SHOT}-32-still-other
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "wa-check-use-another"
+- tapOn:
+    id: "wa-check-use-another"
+# in-view: the box has the cursor, so the page brings it above the keyboard
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet-phone"
+    timeout: 15000
+- assertNotVisible: "^98765001[0-9][0-9]$"
+- takeScreenshot: ${SHOT}-33-use-another

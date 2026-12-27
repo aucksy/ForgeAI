@@ -33,6 +33,8 @@ vi.mock('@/shop/gymApi', () => ({
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
 // R-1132: the answers are kept for the account they were asked for (gymJob.ts); there is no database here: signed out.
+// R-1208: the reminder of the workout offer asks it; not what this file is about.
+vi.mock('@/shop/nearCheckInRun', () => ({ nearForReminder: async () => false }));
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
 
 import { addDays, toISO } from '@/lib/date';

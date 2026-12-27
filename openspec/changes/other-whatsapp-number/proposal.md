@@ -4,11 +4,13 @@
 
 **Your words (F590, 23 Dec 2026, 22:39 IST):** "users may have two different WhatsApp accounts or two different WhatsApp apps altogether. So I do not know how we will deal with this."
 
+**And on 27 Dec 2026, about 10:32 IST, after you met it yourself:** "I'm not receiving any successful verification, and the verification is stuck on the screen". The server's log says why: the message came from another number than the typed one. The app said so only in a small red line.
+
 **What happens today:** the app knows it. It says "The message came from a different number. Send it from the WhatsApp of the number you typed." But the title over it still says "Send the message in WhatsApp", the typed number is not shown, and "Start again" does not say that you can use the other number.
 
 | Moment | Today | After |
 |---|---|---|
-| The message came from another number | the red line above, under the old title | Title: "This message came from another number". Under it: "The number in the app is 98765 00171. Do you have two WhatsApp numbers? Send the message from this one, or use your other number." |
+| The message came from another number | the red line above, under the old title | Title: "Your message came from another number". Under it: "The number in the app is 98765 00171. Send the message from the WhatsApp with this number. Does your gym have your other number? Tap “Use another number” and type it." |
 | Buttons | "Open WhatsApp", "Start again" | "Open WhatsApp again", "Use another number" |
 | Tap on "Use another number" | - | the number box is back and empty, with the cursor in it |
 | Two WhatsApp apps on one phone | the phone asks, or opens one of them | the same, and the card says: hold the message to copy it, then send it from the other WhatsApp |

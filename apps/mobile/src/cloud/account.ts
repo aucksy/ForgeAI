@@ -27,8 +27,8 @@ import {
   getStoredAccount,
   LAST_ACCOUNT_LOOK_KEY,
   LAST_USER_KEY,
+  markSignIn,
   MERGE_PENDING_KEY,
-  NEEDS_SIGN_IN_KEY,
   ownerDecision,
   parseSetupWeight,
   setStoredAccount,
@@ -195,7 +195,7 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     const masked = maskedAccount({ way: account.way, email: account.email, phoneEnd: account.phoneEnd ?? null });
     await setMeta(LAST_ACCOUNT_LOOK_KEY, JSON.stringify({ way: account.way, masked }));
   }
-  await setMeta(NEEDS_SIGN_IN_KEY, '');
+  await markSignIn(false);
   // R-1058 S2: this phone has signed in once: the once-only upgrade ask ("Not now") never shows on it.
   await setMeta(UPGRADE_SEEN_KEY, String(Date.now()));
   // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
@@ -304,7 +304,7 @@ export async function signOutAccount(): Promise<void> {
   await forgetSession(async () => {
     await noteGymAtSignOut();
     await setStoredAccount(null);
-    await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await markSignIn(false);
   });
   if ((await getMeta('drive_linked')) !== '1') {
     try {
@@ -409,5 +409,9 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);
   }
+  // R-1208: the gym's values of check-in by location go with the account; the gym link itself stays on the phone.
+  await import('@/shop/nearCheckInRun')
+    .then((m) => m.forgetNearCheckIn({ nobody: true }))
+    .catch((e: unknown) => console.warn('[account] check-in by location could not be forgotten', e));
   return r.data;
 }

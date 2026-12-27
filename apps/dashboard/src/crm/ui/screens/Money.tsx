@@ -421,6 +421,12 @@ function Collections({
           Show cancelled receipts
         </label>
 
+        {visible.some((r) => r.payment.importId) && (
+          <p data-testid="imported-note" style={{ margin: `${space.xs}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+            Imported receipts are from your old records. They are not in &quot;Collected&quot;.
+          </p>
+        )}
+
         {visible.length === 0 ? (
           <EmptyState
             title="No receipts here"
@@ -586,6 +592,8 @@ function LedgerTableRow({
           // screen reader, and as a normal amount on a mono printer.
           <div style={{ fontSize: 11, color: color.criticalText, fontFamily: font.body }}>CANCELLED</div>
         )}
+        {/* R-1065: money from an import is history, so it is in no total above this list. */}
+        {payment.importId ? <div style={{ fontSize: 11, color: color.inkMuted, fontFamily: font.body }}>Imported</div> : null}
       </Td>
       <Td align="right">
         {/* F587: the number alone does not look like a way to open the receipt. */}
@@ -636,6 +644,7 @@ function LedgerCard({ row, onVoid, found }: { row: LedgerRow; onVoid?: () => voi
             {formatDay(payment.paidOn)} · {methodLabel(payment.method)}
             {membership ? ` · ${membership.planName}` : ''}
             {payment.collectedByName ? ` · ${takenByWords(payment.collectedByName)}` : ''}
+            {payment.importId ? ' · Imported' : ''}
           </div>
         </div>
         <div

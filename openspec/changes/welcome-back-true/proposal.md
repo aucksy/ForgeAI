@@ -48,9 +48,16 @@ Goes away for users: nothing.
 
 ## Root cause
 
-The faults and their causes are in openspec/changes/join-one-journey/proposal.md, "Root cause". The split changes no fault and no word of a scenario.
+What he saw (F474): a test person that the gym started again got "Welcome back" after a new install and could not go on. Stage that missed it: the plan of "Start as a new member" (F395, 17 Dec 2026). Why: it had no scenario "started again, then a new install with the phone backup", and the Preview app hid it, because its phone backup is off and the real app has it on. Type: TEST-APP-DIFFERS-FROM-REAL-APP (gap register, 22 Dec 2026). Repair for the type: each Preview link lists how the Preview differs from the real app, and this plan has a phone test with old data put back and a deleted account. Re-run on the old plan: the row "phone backup: off in the Preview, on in the real app" names the missing scenario.
+
+The faults of D6 were found by reading, not by him.
 
 ## Gate
 
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- Lane: Full
+- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+- Source: his test (F474)
+- No new design: no new page; two lines of words, one label and one error line change
+- Preview: no: two lines of words, one label and one error line change; no new screen
 - Critic review: not done for this folder yet (task 0.1)

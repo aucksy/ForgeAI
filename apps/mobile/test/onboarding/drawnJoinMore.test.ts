@@ -124,7 +124,7 @@ vi.mock('@/cloud/client', () => ({ getSupabase: () => null }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
 vi.mock('@/cloud/deadAccountLook', () => ({ lookForDeadAccount: async () => false }));
 vi.mock('@/cloud/restoreAsk', async () => ({ useRestoreAsk: await (await import('../helpers/draw')).storePart({ open: false }) }));
-vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, hasMemberProfile: async () => true }));
+vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => true }));
 vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
 vi.mock('@/onboarding/components/EraseForAnother', () => ({ EraseForAnother: () => null }));
@@ -565,9 +565,12 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(srv.checks).toEqual([ME]);
     expect(phone.opened).toHaveLength(1);
   });
-  it.each(PAGES)('%s, a wrong number: the card stays with its code and "Open WhatsApp"', async (_name, id, box) => {
+  it.each(PAGES)('%s, F590, another number: the card says it, shows the typed number, and offers both ways', async (_name, id, box) => {
     const p = await answered(id, box, { state: 'wrong_number' });
-    expect(p.words()).toContain('The message came from a different number. Send it from the WhatsApp of the number you typed.');
+    expect(p.has('wa-check-other-number')).toBe(true);
+    expect(p.words()).toContain('Your message came from another number');
+    expect(p.words()).toContain('The number in the app is 98765 00121. Send the message from the WhatsApp with this number.');
+    expect(p.text()).not.toMatch(/Send the message in WhatsApp|different number/);
     expect(p.text()).toContain('MettleUp code 123451');
     expect(p.has('wa-check-ended-start-again')).toBe(false);
     expect(p.has(box)).toBe(false);
@@ -575,6 +578,14 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(phone.opened).toHaveLength(2);
     expect(phone.opened[1]).toBe(phone.opened[0]);
     expect(srv.checks).toEqual([ME]);
+  });
+  it.each(PAGES)('%s, F590, "Use another number": the box is back and empty, and nothing starts by itself', async (_name, id, box) => {
+    const p = await answered(id, box, { state: 'wrong_number' });
+    await p.tap('wa-check-use-another');
+    expect(p.has(box)).toBe(true);
+    expect(p.value(box)).toBe('');
+    expect(srv.checks).toEqual([ME]);
+    expect(phone.opened).toHaveLength(1);
   });
 });
 

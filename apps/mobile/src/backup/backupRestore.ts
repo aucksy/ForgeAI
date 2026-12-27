@@ -26,6 +26,7 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { keepBook, readBook } from '@/cloud/copyCounting';
 import { applyInTransaction, forgetCopiedState, readLocalItems } from '@/cloud/copyLocal';
 import type { LocalItem, MergeApply, MergePlan } from '@/cloud/copyPlan';
 import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
@@ -38,6 +39,7 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { completeOnboarding, countOwnWorkouts, hasMemberProfile } from '@/onboarding/db/dataActions';
 import { restoreSafetyCopy, takeSafetyCopy, type SafetyCopy } from '@/onboarding/db/importSafety';
+import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { isAlreadyHere, type KnownWorkout } from '@/tracker/services/hevyImport';
 import { photoFileName, rebasePath, rebasePhotoPaths } from '@/tracker/services/photoPaths';
 import { holdRecordsRebuild, rebuildRecordsSoon } from '@/tracker/services/prRebuild';
@@ -343,7 +345,20 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   }
 
   const merge: MergePlan = { apply: toApply(items), remove: [], remember: [], serverDeletes: [], keptLocal: 0 };
-  const applied = await applyInTransaction(tx, merge);
+  // R-1330: how the file's library exercises count, before its sets go in: a set that this phone's exercise would count
+  // another way keeps the file's counting. Add: only an exercise without sets here and without a counting of its own.
+  for (const [ref, , loadMode] of file.libraryEdits) {
+    const r = parseRef(ref);
+    if (!r || !r.library || loadMode == null) continue;
+    await tx.runAsync(
+      mode === 'add'
+        ? 'UPDATE exercises SET load_mode = ? WHERE catalog_key = ? AND load_mode IS NULL AND id NOT IN (SELECT exercise_id FROM set_entries)'
+        : 'UPDATE exercises SET load_mode = ? WHERE catalog_key = ?',
+      [loadMode, r.key],
+    );
+  }
+  // The counting of the file's library exercises goes with it: a set can land on an own exercise of that name (R-1260 D12).
+  const applied = await applyInTransaction(tx, merge, new Map(file.libraryEdits.map(([ref, , loadMode]) => [ref, loadMode])));
 
   // Food log and coach chat: as they were (an id already here stays as it is).
   for (const [table, cols] of Object.entries(BACKUP_ROW_TABLES)) {
@@ -357,16 +372,16 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
 
   const photos = await photoRowsInTransaction(tx, file, mode, items, placed);
 
-  // What the member changed on library exercises (Add: only where the phone has nothing of its own).
-  for (const [ref, logType, loadMode] of file.libraryEdits) {
+  // How the member logs library exercises (Add: only where the phone has nothing of its own). The counting went in first.
+  // The file names no type = the library's own: for an exercise that this restore made (R-1330, copyLocal.ts `resolve`).
+  for (const [ref, logType] of file.libraryEdits) {
     const r = parseRef(ref);
     if (!r || !r.library) continue;
-    const keepMine = mode === 'add';
     await tx.runAsync(
-      keepMine
-        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?), load_mode = COALESCE(load_mode, ?) WHERE catalog_key = ?'
-        : 'UPDATE exercises SET log_type = COALESCE(?, log_type), load_mode = COALESCE(?, load_mode) WHERE catalog_key = ?',
-      [logType, loadMode, r.key],
+      mode === 'add'
+        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?, ?) WHERE catalog_key = ?'
+        : 'UPDATE exercises SET log_type = COALESCE(?, log_type, ?) WHERE catalog_key = ?',
+      [logType, catalogEntry(r.key)?.type ?? null, r.key],
     );
   }
 
@@ -403,8 +418,11 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   if (mode === 'replace') {
     // The restored data may be from before a one-time repair: they run again at the next start.
     await tx.runAsync(`DELETE FROM meta WHERE key IN (${RERUN_AFTER_RESTORE.map(() => '?').join(', ')})`, [...RERUN_AFTER_RESTORE]);
-    // The cloud copy's memory no longer describes this phone (snapshot.ts does the same).
+    // The cloud copy's memory no longer describes this phone (snapshot.ts does the same). R-1330: the book of how
+    // exercises count stays: what the restore changed is a change made now, and the account's list hears it.
+    const book = await readBook(tx);
     await forgetCopiedState(tx);
+    if (book) await keepBook(tx, book);
   }
 
   // R-1153: pictures that no row names any more. They stay for an undo; a later start of the app removes them. The small

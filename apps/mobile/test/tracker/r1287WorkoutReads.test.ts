@@ -60,7 +60,7 @@ vi.mock('@/tracker/services/planState', () => ({
   getPlanNow: async () => or('plan', phone.plan ? { week: 2 } : null),
   readPlanGoal: async () => or('goal', phone.plan ? 4 : null),
 }));
-vi.mock('@/tracker/services/upNextService', () => ({ getWorkoutCounts: async (day: string) => or('counts', { total: 7, daysThisWeek: day === '2026-12-26' ? 2 : 0 }) }));
+vi.mock('@/tracker/services/upNextService', () => ({ getWorkoutCounts: async (day: string) => or('counts', { total: 7, thisWeek: day === '2026-12-26' ? 2 : 0 }) }));
 vi.mock('@/tracker/services/finishSummary', () => ({ getSessionSummary: async (id: string) => (phone.summary ? { id } : null) }));
 vi.mock('@/tracker/services/saveFirstRoutine', () => ({
   isRoutineFillError: (e: unknown) => e instanceof Error && e.name === 'RoutineFillError',
@@ -137,7 +137,7 @@ describe('one round of reads', () => {
     const { values, answers } = await open();
     expect(new Set(Object.values(answers))).toEqual(new Set(['ok']));
     expect(values.up).toMatchObject({ next: null, following: false });
-    expect(values).toMatchObject({ kinds: { routineIds: [], gymPlan: false }, plan: null, goal: null, counts: { total: 7, daysThisWeek: 2, pending: false }, folders: [], savedFrom: {}, restDay: null });
+    expect(values).toMatchObject({ kinds: { routineIds: [], gymPlan: false }, plan: null, goal: null, counts: { total: 7, thisWeek: 2, pending: false }, folders: [], savedFrom: {}, restDay: null });
   });
 
   it('1 and 3 routines: the first one is up next, the list keeps its order', async () => {

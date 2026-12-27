@@ -95,6 +95,8 @@ interface GymFirstState {
   number: string;
   /** The number the not-on-list card names. */
   triedNumber: string;
+  /** F590: "Use another number" was tapped: the number box of the next page gets the cursor one time. */
+  askNumber: boolean;
   /** 2 after "Try another number": the verify card says "Try the other number <gym> may have for you." */
   attempt: number;
   error: string | null;
@@ -192,7 +194,7 @@ export interface BackFind {
 
 const START: Pick<
   GymFirstState,
-  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'requestSent' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
+  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'requestSent' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet' | 'askNumber'
 > = {
   step: 'form',
   left: null,
@@ -205,6 +207,7 @@ const START: Pick<
   askError: null,
   askBlocked: false,
   notYet: false,
+  askNumber: false,
   start: null,
   error: null,
   saveFailed: false,
@@ -1021,6 +1024,23 @@ export function tryAnotherNumber(): void {
   const id = checkOnScreen();
   useGymFirst.setState({ ...START, number: '', attempt: 2 });
   void deleteSavedCheck(id);
+}
+
+/**
+ * F590 (R-1138): "Use another number", after a message from another number: the check ends, and the box is empty with the
+ * cursor in it. Not `attempt` 2: no gym said yet that it does not know her number.
+ */
+export function askAnotherNumber(): void {
+  stopPoll();
+  dropStartingCheck();
+  const id = checkOnScreen();
+  useGymFirst.setState({ ...START, number: '', askNumber: true });
+  void deleteSavedCheck(id);
+}
+
+/** The number box took the cursor. */
+export function numberAsked(): void {
+  if (useGymFirst.getState().askNumber) useGymFirst.setState({ askNumber: false });
 }
 
 const POLL_MS = 3000;

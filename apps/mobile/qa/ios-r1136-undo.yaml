@@ -27,7 +27,8 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Load demo data instead"
     timeout: 30000
-- tapOn: "Load demo data instead"
+- tapOn:
+    id: "welcome-load-demo"
 - extendedWaitUntil:
     visible: "(?i)load demo"
     timeout: 60000

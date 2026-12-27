@@ -7,7 +7,7 @@ When the WhatsApp message of a number check comes from another number, the waiti
 
 #### Scenario: Message from the other WhatsApp
 - **WHEN** a member types one number, and the first message comes from another number
-- **THEN** within 3 seconds after the app knows it the card says "This message came from another number", shows the number in the app, and has "Open WhatsApp again" and "Use another number"
+- **THEN** within 3 seconds after the app knows it the card says "Your message came from another number", shows the number in the app, and has "Open WhatsApp again" and "Use another number"
 
 #### Scenario: Use another number
 - **WHEN** the member taps "Use another number", also on a first join by the gym's QR code

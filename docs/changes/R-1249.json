@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "a result is written down, counted or forgotten before it is known",
   "findings": [
-    "openspec/changes/server-small-repairs"
+    "openspec/changes/archive/2026-12-27-server-small-repairs"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
@@ -32,7 +32,7 @@
     "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
     "docs/changes/R-1249.json",
     "docs/system-map/features.json",
-    "openspec/changes/server-small-repairs"
+    "openspec/changes/archive/2026-12-27-server-small-repairs"
   ],
   "screens": [
     "HQ Feedback",
@@ -58,15 +58,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/server-small-repairs/proposal.md, root cause; every change that deploy/hq/api.js makes in the web database (twelve) and both voice routes read"
+      "evidence": "openspec/changes/archive/2026-12-27-server-small-repairs/proposal.md, root cause; every change that deploy/hq/api.js makes in the web database (twelve) and both voice routes read"
     },
     "G1_design": {
       "done": true,
-      "evidence": "No new design: words in HQ, no new part on any screen (openspec/changes/server-small-repairs/design.md)"
+      "evidence": "No new design: words in HQ, no new part on any screen (openspec/changes/archive/2026-12-27-server-small-repairs/design.md)"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/server-small-repairs/review.md: 15 finds, all answered"
+      "evidence": "openspec/changes/archive/2026-12-27-server-small-repairs/review.md: 15 finds, all answered"
     },
     "G3_tests_first": {
       "done": true,
@@ -78,16 +78,16 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic, 15 finds, all answered; a second fresh reader of the joined panel: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1249-01 to 04: after a failed pop-up the box says that the same words send only the pop-up; the red line of a limit stands under its own button",
+      "evidence": "openspec/changes/archive/2026-12-27-server-small-repairs/review.md: a fresh critic, 15 finds, all answered; a second fresh reader of the joined panel: no serious find. pictures read on 26 Dec 2026 from the runs 51873464002 and 51877742453, the changed ones again from the full run 51879995802: r1249-01 to 04: after a failed pop-up the box says that the same words send only the pop-up; the red line of a limit stands under its own button",
       "feel_findings": []
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/server-small-repairs/verify.md: a fresh reader on c29d09e51, 23 of 23 scenarios PASS"
+      "evidence": "openspec/changes/archive/2026-12-27-server-small-repairs/verify.md: a fresh reader on c29d09e51, 23 of 23 scenarios PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HQ live 26 Dec 2026, 21:48 IST (version c39399e5), gym panel 22:21 IST (531c6731), both from d76034db1; database file 0206 live 21:43 IST, read back right; verify.md all PASS"
     }
   },
   "escapes": []

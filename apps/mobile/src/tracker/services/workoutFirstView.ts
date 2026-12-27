@@ -31,7 +31,7 @@ export interface WorkoutFirst {
   /** R-1143: the days a week that the followed plan states. */
   goal: number | null;
   /** `pending`: old workouts of the account are still on their way to this phone, so `total` is not final. */
-  counts: { total: number; daysThisWeek: number; pending: boolean };
+  counts: { total: number; thisWeek: number; pending: boolean };
   folders: Folder[];
   /** F438 part B: routine id -> the day of the workout it was saved from, until it is started once. */
   savedFrom: Record<string, string>;

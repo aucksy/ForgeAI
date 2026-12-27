@@ -475,3 +475,6 @@ membership-ask-note  # R-1131 (join-one-journey B5): the line on the Gym tab's c
 find-gym-ask-note  # R-1131 (join-one-journey B1): the same line on Find my gym, only after a refused or lost request; pinned in apps/mobile/test/shop/askDeskAfterFind.test.ts and deskAskCard.test.ts
 up-next-discard  # R-1287: the flow sub-workout-fresh taps this link by its words, "Discard workout"
 boot-error-screen-save-file  # R-1287: the flow uat-b2 reads and taps this button by its words, "Save my data file"
+near-saved-line  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+sheet-close  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
+sheet-scrim  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"

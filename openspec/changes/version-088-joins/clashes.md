@@ -58,3 +58,14 @@ openspec/changes/found-member-gets-linked/tasks.md, openspec/changes/join-one-jo
 | docs/system-map/features.json | card numbers and new facts | new facts in two rows | One row for each id, with the facts of both |
 | PROGRESS.md | its waiting lines | its two waiting lines | Both |
 | docs/qa/test-faults.jsonl, docs/TIME-LOST/time-lost-to-faulty-tests.md | the row TF-464 and later rows | the row TF-464 | N: the row stands one time |
+
+Not a clash, but changed in the same commit (25949b755), because the checks of main ask for it: apps/mobile/qa/ios-f444-gym-push-page.yaml, apps/mobile/qa/ios-f444-gym-push.yaml, apps/mobile/qa/ios-leaderboard-kg.yaml, apps/mobile/qa/ios-r1152-photos.yaml, apps/mobile/qa/ios-r942-backup.yaml, apps/mobile/qa/ios-slow-line.yaml, apps/mobile/qa/uat-1a-signup.yaml, deploy/panel/helpArticles.js. The iPhone and Android flows open each link with the shared steps and read a typed number back. The help texts are shorter, to stay under their limit; no new sentence is in them.
+
+## The third join: 6d3a8a9d4 (R-1270, "Erase all data" also clears the watch)
+
+36 files, 2 clashes, both in papers, no real choice. build/small-repairs (R-1342, R-1343) joined before it with no clash.
+
+| File | Side N | Side W | What stays |
+|---|---|---|---|
+| PROGRESS.md | the waiting lines of this version | one waiting line | Both |
+| docs/system-map/features.json | another card number in the row of the start-up error screen | "the watch forgets its copy too" in the row of the erase | W's row of the erase, N's row of the error screen |

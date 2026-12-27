@@ -52,10 +52,21 @@
     "docs/system-map/LENS-GRID.json",
     "docs/designs/R-1065.md",
     "docs/designs/R-1065-board.html",
-    "docs/changes/R-1065.json"
+    "docs/changes/R-1065.json",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/importSave.ts",
+    "apps/dashboard/e2e/import.spec.mjs",
+    "apps/dashboard/e2e/r1065-import-dues-uat.spec.mjs",
+    "supabase/migrations/0215_hq_takings_without_imports.sql",
+    "supabase/tests/0215_hq_takings_without_imports.sql",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/desk-small-2b.spec.mjs"
   ],
   "screens": [
-    "Import members: review page, Plans and payments card (owner)"
+    "Import members: review page, Plans and payments card (owner)",
+    "Member page: plan, dues and receipts"
   ],
   "neighbour_screens": [
     "Import members: review rows list",
@@ -78,7 +89,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "WAITING since 24 Dec 2026, no code: his order is to build only when R-1241 and R-1244 are on main (section 15). Plan docs/designs/R-1065.md (revision 3, checked against main efc6e4139). Board docs/designs/R-1065-board.html: 6 frames, light and dark (today, Yes default, No + See who, paid column with blanks + branch not opened, no question, Today after Add). Claude Design not reachable from OpenCode: mock built from apps/dashboard theme tokens and kit Card/SectionTitle/tile pattern; shown to him in the OpenCode browser pane.",
+      "evidence": "25 Dec 2026 (OpenCode chat): he answered \"A\", start now without waiting for R-1244. Plan docs/designs/R-1065.md (revision 4, checked against main 65339e70d). Board docs/designs/R-1065-board.html: 6 frames, light and dark (today, Yes default, No + See who, paid column with blanks + branch not opened, no question, Today after Add). Claude Design not reachable from OpenCode: mock built from apps/dashboard theme tokens and kit Card/SectionTitle/tile pattern; shown to him in the OpenCode browser pane.",
       "checks": {
         "moment": "Gym owner at a laptop moving 200-1500 members over in one sitting; careful, reads the review page once before Add.",
         "picture": "docs/designs/R-1065-board.html (today frame 1 vs new frames 2-6); picture copy D:/Apps/ForgeAI/review-pictures/R-1065-board.html",
@@ -87,51 +98,58 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "OPEN AGAIN: revision 3 (24 Dec 2026) changed the money rules and no critic has read it; run one once R-1241 and R-1244 are on main. Revision 1 review: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), fresh helpers, 15 Dec 2026. Every A and B fixed in plan revision 2 (docs/designs/R-1065.md section 14); C to later cards (C11 imported receipts sendable, C12 two older import findings, C14 plans before records began, C15 reminders flood after No). Round 1 found money, so the build gets the fresh-eyes code review at G5."
+      "done": true,
+      "evidence": "Two reviews. Revision 1, 15 Dec 2026: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), all repaired in revision 2 (plan section 14). Revision 4, 25 Dec 2026: a fresh goldfish-critic with the code (2 A, 11 B, 2 C), all repaired in revision 5 (plan section 16), which wins over older lines."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/importDues.test.ts, commit 933dbca31, written before the build: 24 tests, 14 red on the old code (25 Dec 2026), all green after. Expected values changed on purpose: importPreview.test.ts two results (more fields; Ravi's 1,500 is now said), businessGrowth.test.ts March 2000 -> 0, e2e import.spec.mjs J18 (Collected 0, dues sentence). businessGrowth 'first months against latest months' keeps its value: only its fixture now marks receipts before the gym's start as imported.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "importDues.test.ts and e2e r1065-import-dues-uat.spec.mjs (4 members, 17 Oct 2026): Yes = marked paid 10,500, dues 0; No = dues 7,500 for 2 members, booked 1,500, the plan ended in June owes 0.",
+        "item_kinds": "running, booked, ended 30 days ago (owes), ended earlier (not chased), paid 0 typed, balance typed, unreadable word, yes/no cell, two rows of one plan, an existing plan raised by a later file, no answer given.",
+        "platform_sides": "n/a: admin panel web page only"
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13).",
       "checks": {
-        "iphone_build": "",
-        "plan_match": ""
+        "iphone_build": "none: admin panel web page only, no phone app file changed.",
+        "plan_match": "Plan section 4 against the built page: question, both answers, start answer, the line under No, the four money lines, See who, Nothing due now, Imported on the receipt: all there, read in the pictures and checked by r1065-import-dues-uat.spec.mjs. Newest rules (sections 16 to 25): importDues.test.ts. Added beyond the board: Booked, not started (plan section 4) and Show all under a long list. Left for later cards: listed in STATE-r1065.md."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: nine rounds by fresh readers, 25 Dec 2026; every find repaired with a test (plan sections 17 to 25). No reader checked the last repair (141b4f212) as saved; the unit tests and the full run did. Screens: read by the building chat only, no fresh reader. Pictures: run 51905900480. 26 Dec 2026: ONE fresh reader for the joined next panel (this change first, then the join, then 9 pictures): no P1. Repaired: a newer file with other balances is said before Add and on the last page (no money changes); a dash or Nil as balance is 0; one line above imported receipts on Money; plain words for an old plan; the help article; HQ takings (migration 0215). Left out on purpose: a dated payments file after an undated one can count one payment twice (a guess could hide a real second payment), and an old first-branch warning on a second open card in HQ.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "15 r1065-* pictures of run 51905900480: phone and computer, answer Yes and No, light and dark, the old plan, Collections, the imported receipt. Not pictured: a branch that could not be opened (unit test importBranches).",
+        "screen_facts": "By eye: every amount has its words, no amount twice, nothing cut off at 390 px (expectFitsPhone on both answers and on 60 open names). Yes: marked paid 10,500, no dues. No: 7,500 for 2 members, booked 1,500.",
+        "feel_review": "By the building chat, 26 Dec 2026, not a fresh reader. One find: an old plan nobody chases said Paid and Fully paid; repaired in 8ed661d46, seen as Nothing due now in r1065-phone-3-not-chased.",
+        "words": "member-words rules. No Gemini check: its credit is used up.",
+        "iphone_pictures": "none: admin panel web page only.",
+        "design_match": "docs/designs/R-1065-board.html frames 2 and 3 against r1065-phone-1, phone-2, computer-1 and computer-2, light and dark: same card, question, tiles and lines. Differences: the list opens 20 names with a Show all button (board: 4 names and 37 more), and the Booked, not started line."
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Member page: plan, dues and receipts",
+          "what": "Said Paid and Fully paid although the owner answered that the member still owes",
+          "status": "fixed",
+          "fix": "8ed661d46: it says Nothing due now"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "r1065-import-dues-uat.spec.mjs (5 green) and import.spec.mjs (4 green) on the real screens in run 51966961749, after the repairs of the fresh reader. Not live yet: goes with the next panel update.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": "",
-        "exits": ""
+        "life_events": "Run 51909594668: a changed column keeps the answer; another sheet or file starts it again; a reload before Add brings nothing in. Two branches, a file saved in parts and Undo: unit tests importBranches and importDues, run 51905900480.",
+        "regression_30d": "Joined with both panel versions of 26 Dec (main 4c10531ee); all panel unit and browser tests green in run 51905900480.",
+        "untested_neighbours": "Money, Dues, Collections, member page, export, branches, AI column match: their own tests green in run 51905900480. HQ's money this month still counts imported receipts: a later card, it needs a database change.",
+        "new_person": "none: no new link or QR.",
+        "paired": "none: no watch.",
+        "iphone_flows": "none: admin panel web page only.",
+        "iphone_life_events": "none: admin panel web page only.",
+        "exits": "Choose another file and a reload lead back to a clean start (run 51909594668); See who and Show all fold again (run 51905900480)."
       }
     },
     "G7_delivered": {
@@ -147,6 +165,13 @@
       "A": 13,
       "B": 10,
       "C": 4
+    },
+    {
+      "at": "2026-12-25",
+      "gate": "G2_goldfish",
+      "A": 2,
+      "B": 11,
+      "C": 2
     }
   ]
 }

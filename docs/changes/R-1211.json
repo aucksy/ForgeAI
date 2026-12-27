@@ -11,11 +11,20 @@
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/gym-quick-buttons.spec.mjs",
+    "apps/dashboard/e2e/quickactions.spec.mjs",
     "apps/dashboard/e2e/report-reach.spec.mjs",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/gymReports.ts",
+    "apps/dashboard/src/crm/logic/quickActions.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/QuickActions.tsx",
     "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+    "apps/dashboard/test/crm/cloud.test.ts",
     "apps/dashboard/test/crm/gymReports.test.ts",
+    "apps/dashboard/test/crm/quickActions.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "deploy/panel/helpArticles.js",
     "docs/changes/R-1211.json",
@@ -26,7 +35,8 @@
     "supabase/tests/0205_pop_ups_when_it_counts.sql"
   ],
   "screens": [
-    "Member page, Full workout history"
+    "Member page, Full workout history",
+    "Today, quick buttons"
   ],
   "neighbour_screens": [
     "Diet plans",

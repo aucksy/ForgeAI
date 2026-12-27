@@ -283,12 +283,13 @@ describe('an ended code has one way on', () => {
     await p.tap('find-gym-go');
     expect(srv.checks).toEqual([ME, ME]);
   });
-  it('a wrong number: the code and "Open WhatsApp" stay, and the same code still works', async () => {
+  it('F590, another number: the card names it, and the same code still works', async () => {
     const p = await answered({ state: 'wrong_number' });
-    expect(p.words()).toContain('The message came from a different number. Send it from the WhatsApp of the number you typed.');
+    expect(p.words()).toContain(WA_CHECK_WORDS.otherTitle);
+    expect(p.words()).toContain('The number in the app is 98765 00111. Send the message from the WhatsApp with this number.');
     expect(p.text()).toContain('MettleUp code 123451');
     expect(p.has('wa-check-ended-start-again')).toBe(false);
-    expect([W.openWhatsApp, WA_CHECK_WORDS.openAgain]).toContain(p.byId('wa-check-waiting-open').accessibilityLabel);
+    expect(p.byId('wa-check-waiting-open').accessibilityLabel).toBe(WA_CHECK_WORDS.openAgain);
     await p.tap('wa-check-waiting-open');
     expect(phone.opened).toHaveLength(2);
     expect(phone.opened[1]).toBe(phone.opened[0]);

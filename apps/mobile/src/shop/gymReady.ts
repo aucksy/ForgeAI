@@ -5,7 +5,7 @@
  */
 
 /** Every part of the Gym part that reports its first answer (shown, hidden or failed all count). */
-export const GYM_READY_KEYS = ['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet'] as const;
+export const GYM_READY_KEYS = ['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in'] as const;
 export type GymReadyKey = (typeof GYM_READY_KEYS)[number];
 
 /**

@@ -28,7 +28,7 @@ import { DuplicatePhoneError, EARLIEST_DATE, PartialSaveError } from '../data/ad
 import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
-import { termFromRow, type ImportTerm } from './importTerms';
+import { IMPORTED_PLAN_NAME, similarPlanName, termFromRow, type ImportTerm, type PriceOnlyAnswer } from './importTerms';
 import { ID_REMOVED, scrubIds } from './importIds';
 import { isUnder18 } from './guardian';
 
@@ -473,6 +473,14 @@ export function parseImportMoney(raw: string): number | null {
     return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
   }
   return parseRupeeInput(t);
+}
+
+/**
+ * R-1065: in a balance column a dash or "Nil" is how Excel and old gym software write zero ("₹ -"), so nothing is due.
+ * Only there: in a paid column a dash can mean that nothing was paid. PURE.
+ */
+export function parseImportBalance(raw: string): number | null {
+  return /^\s*(?:(?:₹|rs\.?)\s*)?(?:[-–—]|nil)\s*$/i.test(raw) ? 0 : parseImportMoney(raw);
 }
 
 /**
@@ -938,6 +946,14 @@ export interface ImportRow {
   needsBranch?: boolean;
 }
 
+/**
+ * R-1065: the first answer to "Have they paid?". A file with a paid or balance column leaves it blank
+ * for people who still owe; a file with no such column says nothing, and its members have usually paid.
+ */
+export function defaultPriceOnlyAnswer(map: Pick<ColumnMap, 'amount' | 'due' | 'paidFlag'>): PriceOnlyAnswer {
+  return map.amount === null && map.due === null && map.paidFlag === null ? 'paid' : 'owe';
+}
+
 export interface ImportPlan {
   rows: ImportRow[];
   counts: { add: number; duplicate: number; problem: number };
@@ -1196,6 +1212,7 @@ export function planImport(
   };
   const seen = new Map<string, { row: number; name: string; cells: string }>();
   const out: ImportRow[] = [];
+  const undatedMoney: { phone: string; name: string; plan: string; gymId: string | undefined }[] = [];
 
   for (const { row, rowNumber } of taken) {
     const problems: string[] = [];
@@ -1344,7 +1361,7 @@ export function planImport(
     // 15 Oct 2026 (data migration): the plan with its dates becomes a real membership, and what
     // was paid a real receipt (`termFromRow`). Only a plan the row cannot date stays in the notes.
     // C7-5: "Rs. 1,500/-" and the like are read; a fees cell that still can't be read is said.
-    const money = (f: ImportField) => (text(f) ? parseImportMoney(text(f)) : null);
+    const money = (f: ImportField) => (text(f) ? (f === 'due' ? parseImportBalance : parseImportMoney)(text(f)) : null);
     for (const f of ['total', 'amount', 'due'] as const) {
       if (text(f) && money(f) === null) {
         warnings.push(
@@ -1377,6 +1394,7 @@ export function planImport(
       paidP,
       dueP: money('due'),
       paidOn,
+      payingBlank: !text('amount') && !text('due') && !text('paidFlag'),
     });
     // No joining-date column: the plan's start is a better joining date than today.
     if (map.joinedOn === null && term && term.startsOn >= EARLIEST_DATE && term.startsOn <= today) joinedOn = term.startsOn;
@@ -1476,6 +1494,10 @@ export function planImport(
       continue;
     }
 
+    if (!term && (text('amount') || text('due') || text('paidFlag'))) {
+      undatedMoney.push({ phone: draft.phone, name: draft.fullName, plan: text('plan'), gymId });
+    }
+
     // #41: a mobile repeats only within one branch (the same person may train at two branches).
     const seenKey = `${gymId ?? ''}\u0001${draft.phone}`;
     const earlier = seen.get(seenKey);
@@ -1509,6 +1531,16 @@ export function planImport(
       }
     }
     out.push({ rowNumber, cells, name: fullName, status: existing ? 'duplicate' : 'add', draft, existing, sameAsRow: null, problems, warnings, term: rowTerm, ...where });
+  }
+
+  // R-1065: a row that says something about paying but could not be dated (its money is only in the
+  // notes) still speaks for the plan: "Yes, they have paid" must not cover a part payment.
+  for (const u of undatedMoney) {
+    for (const r of out) {
+      if (!r.term?.priceOnly || !r.draft || r.draft.phone !== u.phone || r.gymId !== u.gymId || !samePersonName(r.draft.fullName, u.name)) continue;
+      if (u.plan && r.term.planName !== IMPORTED_PLAN_NAME && !similarPlanName(r.term.planName, u.plan)) continue;
+      r.term = { ...r.term, priceOnly: false };
+    }
   }
 
   // Admin audit C7-38 (16 Oct 2026): with no joining-date column, a member joins on their EARLIEST

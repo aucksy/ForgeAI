@@ -5,6 +5,7 @@
 # The Android twin is uat-verify-tap-answers.yaml; the pictures have the same numbers:
 #  00 before; 01 at once, 02 at 0.5 s, 03 at 1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (Safari,
 #  the stand-in for WhatsApp); 08 at once after the return, 09 at 0.3 s, 10 at 1 s.
+#  30 to 33: F590, the message came from another number (sub-verify-other-number.yaml).
 # The pictures are read. JUDGE=1 (set by the trial since the button is built) adds sub-verify-tap-judged.yaml right after
 # the tap; JUDGE=0 takes only the pictures. No picture with no internet: nothing here switches a simulator's internet off.
 # TIMES: the marks count from the moment Maestro gives the tap back, not from the finger, and on the iPhone Maestro first
@@ -152,3 +153,13 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1134-09-return-0-3-second
 - evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
 - takeScreenshot: ios-r1134-10-return-1-second
+# F590 (R-1138): from now on this test build answers "another number". iOS asked for this kind of link before, once.
+- openLink: "mettleup://qa-plan?find=other"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "wa-check-other-number"
+- runFlow:
+    file: sub-verify-other-number.yaml
+    env:
+      SHOT: "ios-r1134"

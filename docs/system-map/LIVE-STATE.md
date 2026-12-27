@@ -651,11 +651,11 @@ limits off (packages/theme/src/memberPlan.ts:28).
 | F-phone-1503 Coach reads and changes data by chat | yes, switch **off** | n/a | n/a | **off** | |
 | F-phone-1505 Meal photo calories | yes, switch **off** (coach and nutrition false) | n/a | n/a | **off** | |
 | F-phone-1510 Save a backup file | yes | n/a | n/a (phone only) | yes (0.79.0) | in What's new since the backup file release |
-| F-phone-1511 Restore from a backup file | yes | n/a | n/a | yes | |
+| F-phone-1511 Restore from a backup file | yes | n/a | n/a | yes | R-1330, not live yet: every set of the file keeps the counting of the file |
 | F-phone-1512 Undo a restore | yes | n/a | n/a | yes | |
 | F-phone-1520 MettleUp account: Google sign-in, sign out | yes | n/a | yes (Supabase sign-in through our address) | yes | build holds a real Google web client id (apps/mobile/app.json:143); not on iPhone |
-| F-phone-1521 Copy every saved change to the server | yes | n/a | yes (member_copy_put) | yes, **without** the under-18 stop | under-18 stop only in 0.80.0: FN-H5-phone-cloud-backup-ai-01 |
-| F-phone-1522 Bring back my workouts on a new phone | yes | n/a | yes (member_copy_get, member_copy_count) | yes | |
+| F-phone-1521 Copy every saved change to the server | yes | n/a | yes (member_copy_put) | yes, **without** the under-18 stop | under-18 stop only in 0.80.0: FN-H5-phone-cloud-backup-ai-01; R-1330, not live yet: the copy also holds how the member counts and logs library exercises (item p:count); two phones join their lists before one sends |
+| F-phone-1522 Bring back my workouts on a new phone | yes | n/a | yes (member_copy_get, member_copy_count) | yes | R-1330, not live yet: a new phone takes that list before the workouts, so totals stay the same; an exercise with sets on the phone never changes |
 | F-phone-1523 Delete my account and the copy | yes | n/a | yes (member_account_delete) | yes, **without** the wait-for-copy fix | fix only in 0.80.0: FN-H5-phone-cloud-backup-ai-01 |
 | F-phone-1524 Backup status line in Settings | yes | n/a | yes | yes | |
 | F-phone-1525 Restore an older Google Drive backup | yes | n/a | n/a (Google Drive) | yes | Drive permission on the Google side not checked |
@@ -1270,7 +1270,7 @@ shows only after the member taps Load demo data.
 | F-phone-1018 Browse workout history | yes | n/a | n/a | yes |  |
 | F-phone-1019 Recent exercises band | yes | n/a | n/a | yes |  |
 | F-phone-1020 Profile photo, bio and link | yes | n/a | n/a | yes | kept on the phone |
-| F-phone-1021 How an exercise is logged and counted | yes | n/a | n/a | yes |  |
+| F-phone-1021 How an exercise is logged and counted | yes | n/a | n/a | yes | R-1330, not live yet: a change made here also goes to the account copy (F-phone-1521) |
 | F-phone-1022 Muscle tips | yes, member setting on by default | n/a | n/a | yes, same | the switch is the member's own setting |
 | F-phone-1023 Plates and bars | yes | n/a | n/a | yes |  |
 | F-phone-1024 Workout settings kept on the phone | yes; AI coach note **off** (coach false) | n/a | n/a | yes; coach note **off** | apps/mobile/src/lib/features.ts:6 |

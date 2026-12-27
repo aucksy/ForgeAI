@@ -164,7 +164,7 @@ describe('R-917 after the verify', () => {
 
 describe('R-917 G: the welcome with no code', () => {
   it('"Join my gym" first, then "Other ways to start" (L9: no returning-member link)', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true, ownData: false })).toEqual(['joinGymMain', 'otherWays']);
     const w = read('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID=\"welcome-join-gym\" />");
     // L9 (D11): NEGATIVE: the returning-member link and its testID are gone.

@@ -83,4 +83,11 @@ describe('home-screen widgets', () => {
     expect(d.week.line).toBe('2 workouts to go');
     expect(widgetData({ ...base, today: null, goal: null }).week.count).toBe('2 workouts');
   });
+
+  it('This week counts workouts, as Progress does: two on one day are 2, with one day marked (R-1346)', () => {
+    const d = widgetData({ ...base, today: null, doneDates: ['2026-10-05', '2026-10-05', '2026-10-04'] });
+    expect(d.week.count).toBe('2 of 4');
+    expect(d.week.line).toBe('2 workouts to go');
+    expect(d.week.days).toEqual([true, false, false, false, false, false, false]);
+  });
 });

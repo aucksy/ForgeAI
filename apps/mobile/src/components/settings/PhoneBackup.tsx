@@ -85,10 +85,16 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const { phase, here } = useWaCheck(start, error !== null, openedAt);
+  const { phase, here } = useWaCheck(start, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
   // the one that she verifies: it is read again when the proof arrives.
   const busy = starting || accountBusy;
+  // F590: "Use another number" brings the box back empty, with the cursor in it.
+  const [askNumber, setAskNumber] = useState(0);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (askNumber > 0) numberBox.current?.focus();
+  }, [askNumber]);
   const wait = busy || here;
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
@@ -154,6 +160,14 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           setError(null);
           setStart(null);
         }}
+        typedNumber={mobile10(phone)}
+        accountCheck
+        onUseAnother={() => {
+          setError(null);
+          setStart(null);
+          setPhone('');
+          setAskNumber((n) => n + 1);
+        }}
         frame="plain"
         testID="phone-backup-waiting"
       />
@@ -166,6 +180,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       <WithPadDone screen="phone-backup">
         {(barId) => (
           <TextInput
+            ref={numberBox}
             value={phone}
             editable={!wait}
             onChangeText={(t) => {

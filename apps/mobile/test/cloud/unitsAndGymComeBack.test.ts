@@ -119,7 +119,7 @@ const T = Math.floor(Date.now() / DAY) * DAY - 90 * DAY + 6 * 3600_000;
 
 let db: RealDb;
 const rows = new Map<string, ServerItem>();
-const srv = { down: false, phone: 0 };
+const srv = { down: false, out: false, phone: 0 };
 const api: CopyApi = {
   put: async (ops: readonly QueueOp[]) => {
     if (srv.down) return { ok: false, failure: 'offline' };
@@ -133,6 +133,7 @@ const api: CopyApi = {
   },
   get: async (afterKind: string, afterId: string, limit: number) => {
     if (srv.down) return { ok: false, failure: 'offline' };
+    if (srv.out) return { ok: false, failure: 'signed-out' };
     const key = (r: { kind: string; id: string }): string => `${r.kind}\u0000${r.id}`;
     const items = [...rows.values()].sort((a, b) => (key(a) < key(b) ? -1 : 1)).filter((r) => key(r) > `${afterKind}\u0000${afterId}`).slice(0, limit);
     const end = items[items.length - 1];
@@ -561,6 +562,17 @@ describe('kg or lb goes with the member', () => {
     srv.down = false;
     await copy();
     expect(online().unit_system).toBe('imperial');
+  });
+
+  it('the sign-in is lost at the correction (R-1343): the phone learns it now, and a good copy takes the mark away', async () => {
+    // Nothing waits to be sent, so only the correction asks the server.
+    await phoneInUse({ shows: 'imperial' });
+    srv.out = true;
+    await copy();
+    srv.out = false;
+    expect([await mark('cloud_copy_needs_sign_in'), await mark('unit_sent')]).toEqual(['1', null]);
+    await copy();
+    expect([(await mark('cloud_copy_needs_sign_in')) || null, await mark('unit_sent')]).toEqual([null, '1']);
   });
 
   it('the write of the unit fails at the start: the app opens, and it is in the log', async () => {

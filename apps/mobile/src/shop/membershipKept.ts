@@ -58,6 +58,12 @@ export async function keepPlanRoom(memberId: string, height: number, stillMine?:
   }
 }
 
+let knownNow: (() => void) | null = null;
+/** R-1208: `f` runs when the gym knows this member for the first time (she verified, or the desk added her). One listener. */
+export function onGymKnowsMember(f: () => void): void {
+  knownNow = f;
+}
+
 /**
  * True when the answer kept before had her desk request waiting (1b, `deskAsk`) and the new one says she is a member:
  * the desk added her. PURE.
@@ -78,18 +84,20 @@ export async function keepMembership(memberId: string, answer: MembershipAnswer,
     // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
     // (waiting, declined, the desk), so the offline card says what the online one said.
     const raw = membershipToRow(answer);
-    const before = await inTurn(async () => {
-      const kept = await readKeptMembership(memberId);
+    const kept = await inTurn(async () => {
+      const was = await readKeptMembership(memberId);
       await opts?.stillMine?.();
-      await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now(), ...(kept?.planRoom ? { planRoom: kept.planRoom } : null) }));
-      return opts?.quiet ? null : kept;
+      await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now(), ...(was?.planRoom ? { planRoom: was.planRoom } : null) }));
+      return was;
     });
+    const before = opts?.quiet ? null : kept;
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');
     // The card's module brings most of the app with it: only when there is a card to show, and before the last look.
     const card = deskAddedHer(before?.answer, answer) ? await import('./verifiedNote') : null;
     await opts?.stillMine?.();
     noteMembership(memberId, answer);
+    if (answer.ok && !kept?.answer.ok) knownNow?.();
     card?.showVerifiedNote(answer.gymName);
   } catch (e) {
     if (e instanceof GymJobStopped) return; // not a fault: the next look asks for the one that is there now

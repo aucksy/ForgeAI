@@ -3,7 +3,9 @@
 # (mettleup://qa-backup?lost=1, app/qa-backup.tsx): the cloud phone has no account of its own.
 # From a fresh install with the demo: no card first; then the card with its words, Not now hides it, the link
 # again brings it back, and Sign in again opens Settings, Backup and restore, which says Sign in again (the
-# link also stores a stand-in account, as a real member has). Ends with the sign-in and the stand-in cleared.
+# link also stores a stand-in account, as a real member has). R-1343 (F490): then "Backup and restore" and the Workout page
+# change by themselves while they are open (after=15: the link writes the mark 15 s later). Ends with the sign-in and the
+# stand-in cleared, on "Backup and restore".
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
@@ -45,6 +47,24 @@ appId: com.mettleup.app
 - assertNotVisible: "^Keep your workouts on MettleUp$"
 - assertNotVisible: "Signed in"
 - takeScreenshot: rel-r942-03-backup-screen
+# R-1343 (F490): this page changes by itself, with no tap and no new visit.
+- openLink: "mettleup://qa-backup?lost=0&after=15"
+# in-view: the account card's title sits at the top of the screen, and the mark is still 15 s away
+- assertVisible: "^Sign in again$"
+# in-view: the first line under the title of the account card, at the top of the screen
+- extendedWaitUntil:
+    visible: "^Backed up with your phone number ending in 43[.]$"
+    timeout: 40000
+# in-view: the title of the same card; the page says one thing only
+- assertNotVisible: "^Sign in again$"
+- takeScreenshot: rel-r942-04-settings-good
+- openLink: "mettleup://qa-backup?lost=1&after=15"
+# in-view: the account card's title sits at the top of the screen
+- extendedWaitUntil:
+    visible: "^Sign in again$"
+    timeout: 40000
+- assertNotVisible: "^Backed up with your phone number ending in 43[.]$"
+- takeScreenshot: rel-r942-05-settings-lost
 # R-1132 (D-14): the line about a full phone. The link signs the stand-in member in and names the storage as the reason.
 - openLink: "mettleup://qa-backup?room=show"
 # in-view: the first line under the title of the account card, at the top of the screen
@@ -53,3 +73,33 @@ appId: com.mettleup.app
     timeout: 15000
 - takeScreenshot: rel-r947-storage-full
 - openLink: "mettleup://qa-backup?lost=0"
+# R-1343 (F490): the card on the Workout page comes and goes by itself, with no tap and no new visit.
+- openLink: "mettleup://workout"
+# in-view: the tab bar is always on screen; Settings has none
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- openLink: "mettleup://qa-backup?lost=1&after=15"
+# in-view: the card would be the first thing on Home; the mark is still 15 s away
+- assertNotVisible: "^Your workouts are not being backed up$"
+- takeScreenshot: rel-r942-06-before
+# in-view: the card is the first thing on Home, above the fold even at big text
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 40000
+- takeScreenshot: rel-r942-07-by-itself
+- openLink: "mettleup://qa-backup?lost=0&after=15"
+# in-view: the card is the first thing on Home; the mark is still 15 s away
+- assertVisible: "^Your workouts are not being backed up$"
+# in-view: the card is the first thing on Home, so it is in view until it goes
+- extendedWaitUntil:
+    notVisible: "^Your workouts are not being backed up$"
+    timeout: 40000
+- takeScreenshot: rel-r942-08-gone
+- openLink: "mettleup://qa-backup?lost=0"
+# The part's next picture (feel_shot r942-backup-screen) is of this page, as before.
+- openLink: "mettleup://settings/backup"
+# in-view: the screen title sits at the top of Settings, Backup and restore
+- extendedWaitUntil:
+    visible: "Backup and restore"
+    timeout: 30000

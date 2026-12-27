@@ -19,6 +19,7 @@ import {
   PACK_FEATURES,
   PACK_PRICES,
   PACKS_FOR_SALE,
+  extraBranchRupees,
   gymStateAt,
 } from '@forgeai/theme';
 
@@ -165,6 +166,20 @@ describe('prices: one list, every place agrees', () => {
       [p, 'yearly', PACK_PRICES[p].yearly * 100],
     ]);
     expect(rows).toEqual(want);
+  });
+
+  it('R-1313: an extra branch pays half in each place that says or asks it', () => {
+    expect(PACKS_FOR_SALE.map((p) => extraBranchRupees(PACK_PRICES[p].monthly))).toEqual([499, 749]);
+    // The server: half of the paise, down to a whole rupee, and only for an extra branch.
+    expect(lastDefinition('_mettleup_price_of')).toContain('when public._extra_branch(p_gym) then (public._mettleup_price(p_plan, p_billing) / 200) * 100');
+    // Each function that asks for money asks for the price of THAT gym. A later copy of the old text is red here.
+    for (const fn of ['owner_report_mettleup_payment', 'hq_billing_checkout_start']) expect(lastDefinition(fn), fn).toContain('public._mettleup_price_of(');
+    for (const fn of ['owner_billing', 'hq_billing_checkout_start']) expect(lastDefinition(fn), fn).toContain('public._upgrade_paise_of(');
+    for (const fn of ['owner_pay_mettleup', 'owner_billing', '_mettleup_payment_json']) expect(lastDefinition(fn), fn).toContain("'halfPrice'");
+    // HQ, the website and the About page say the same.
+    expect(text('apps/hq/public/logic.js')).toMatch(/extraBranchPrice\(price\) \{\s*return Math\.floor\(\(Number\(price\) \|\| 0\) \/ 2\);/);
+    expect(text('apps/dashboard/public/about.html')).toContain('Each extra branch pays half price.');
+    expect(text('apps/dashboard/public/home/index.html')).toMatch(/first branch at full price|first branch pays (the )?full price|half price/i);
   });
 
   it("the server's founding offer (0063) has the same price, places and last day", () => {

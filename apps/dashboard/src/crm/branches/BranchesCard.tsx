@@ -15,6 +15,7 @@ import { useOffline } from '../ui/offlineContext';
 import { WriteToMettleUp } from '../ui/SupportLine';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
+import { newBranchPlanWords } from './logic';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary } as const;
 
@@ -30,13 +31,13 @@ export function BranchesCard() {
   const { session } = useAuth();
   const online = session?.online === true && Boolean(session.person);
   const { branches, groupName, multi, currentGymId } = useBranches();
-  const { serverReady, addBranch, renameGroup, switchTo } = useBranchActions();
+  const { list, serverReady, addBranch, renameGroup, switchTo, refresh } = useBranchActions();
 
   // R-1202: the rule of the branch list at the top: what waits on this device is sent first.
   const { offline, waiting } = useOffline();
   const blocked = offline || waiting > 0;
 
-  const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [copyPlans, setCopyPlans] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -48,9 +49,14 @@ export function BranchesCard() {
   useEffect(() => setGroup(groupName), [groupName]);
   const [toast, setToast] = useState<string | null>(null);
   const close = useCallback(() => {
-    setAdding(false);
+    setAddOpen(false);
     setError(null);
   }, []);
+  /** R-1310: the sheet names the last day of the free trial, so the list is read again now (it can be days old). */
+  const openSheet = () => {
+    void refresh();
+    setAddOpen(true);
+  };
 
   if (!online) {
     return (
@@ -81,7 +87,7 @@ export function BranchesCard() {
     try {
       const r = await addBranch(name, copyPlans);
       setMade({ gymId: r.gymId, name: r.name, plansCopied: r.plansCopied });
-      setAdding(false);
+      setAddOpen(false);
       setName('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The branch could not be added. Please try again.');
@@ -161,12 +167,12 @@ export function BranchesCard() {
       )}
 
       <div style={{ marginTop: space.lg }}>
-        <Button variant={made ? 'ghost' : 'primary'} needsInternet onClick={() => setAdding(true)}>
+        <Button variant={made ? 'ghost' : 'primary'} needsInternet onClick={openSheet}>
           Add a branch
         </Button>
       </div>
 
-      {adding && (
+      {addOpen && (
         <Sheet
           title="Add a branch"
           onClose={close}
@@ -192,7 +198,7 @@ export function BranchesCard() {
             <li>Its receipt numbers start with its own code (like B2), so two branches never print the same number.</li>
             <li>It gets its own gym code and QR poster for members.</li>
             <li>It starts with your first branch’s GST number. If the new branch has its own, change it in Settings after you open it.</li>
-            <li>Its free trial ends when your first branch’s does, on the same MettleUp plan. MettleUp is priced per branch.</li>
+            <li data-testid="branch-plan-line">{newBranchPlanWords(list?.newBranchTrialEndsOn)}</li>
           </ul>
         </Sheet>
       )}

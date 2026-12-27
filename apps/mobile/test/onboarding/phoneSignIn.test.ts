@@ -229,7 +229,7 @@ describe('[source-text check] the welcome wiring', () => {
   const layout = read('app/_layout.tsx');
   it('the big button and the phone screen only while the switch is on (R-587: welcomeStart.startButtons decides)', () => {
     expect(screen).toContain('const phoneOn = usePhoneSignInShown();');
-    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });');
+    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount, ownData });');
     // L9 (onboarding-signup-fixes D11): the returning-member link in front of the phone sign-in is gone.
     expect(screen).not.toContain("has('returning')");
     expect(screen).not.toContain('SIGN_IN.returning');

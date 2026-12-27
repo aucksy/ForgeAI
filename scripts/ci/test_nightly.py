@@ -206,6 +206,32 @@ class WaitsForANewerVersion(unittest.TestCase):
                          (0, self.REST, ["default", "owner"]))
 
 
+class LateStart(unittest.TestCase):
+    """27 Dec 2026: GitHub sent the 03:47 IST start at 07:01 IST, and the whole night round ran by day."""
+
+    def test_only_a_clock_start_in_the_night_runs(self):
+        for event, day, hour, minute, late in (
+                ("schedule", 26, 20, 11, False), ("schedule", 26, 22, 17, False), ("schedule", 27, 0, 29, False),
+                ("schedule", 27, 0, 30, True), ("schedule", 27, 1, 31, True), ("schedule", 27, 12, 0, True),
+                ("workflow_dispatch", 27, 1, 31, False), (None, 27, 1, 31, False)):
+            self.assertEqual(n.too_late(event, dt.datetime(2026, 12, day, hour, minute)), late, (event, hour, minute))
+
+    def test_a_late_start_touches_nothing_and_says_so(self):
+        said = []
+        with mock.patch.object(n, "_setup", side_effect=AssertionError("asked GitHub")), \
+                mock.patch.object(qd, "main", side_effect=AssertionError("started a phone run")), \
+                mock.patch.object(n, "_summary", said.extend), mock.patch("builtins.print"):
+            self.assertEqual(n.start("main", now=dt.datetime(2026, 12, 27, 1, 31), event="schedule"), 0)
+        self.assertIn("nothing started", said[0])
+        self.assertIn("27 Dec 07:01 IST", "\n".join(said))
+
+    def test_the_command_passes_the_event_of_the_run(self):
+        for event in ("schedule", "workflow_dispatch"):
+            with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event}), mock.patch.object(n, "start") as go:
+                n.main(["start", "--ref", "main"])
+            go.assert_called_once_with("main", event=event)
+
+
 class NeverCancelNeverRepeat(unittest.TestCase):
     def test_nightly_sees_a_land_branch_journeys_run(self):
         land_run = {"id": 9, "path": ".github/workflows/qa-journeys.yml", "status": "in_progress", "head_sha": "b" * 40,

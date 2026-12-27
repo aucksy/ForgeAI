@@ -42,6 +42,11 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    while the app is right. Wait for the line to go first (extendedWaitUntil notVisible: <the same
                    text>), or say why nothing moves in '# saved-ok: <reason>' (the waiver also ends the watch on
                    that line).
+  tick-under-bar   (TF-460, run 52024725096; R-943, run 48081111780; run 47042792015) on the iPhone a scroll can leave
+                   a set's tick under the top bar, where it still counts as visible; the round help button is on the
+                   same place, so the tap opens "Help and feedback" while the app is right. From the second tick on,
+                   and in every repeat, tap only a tick 'below: "This workout so far: .*"' (that line is there after
+                   the first working set), or say why the page cannot move in '# tick-ok: <reason>'.
   countdown-loop   (R-1099, TF-120, run 49940427270) a repeat whose while reads the rest countdown ('seconds left')
                    holds more than 2 s of optional waits a round (with the sub-flows it calls): each is spent in full
                    when its thing does not show, and the 90 s rest ran out before the loop saw 39 s. Waiver
@@ -788,6 +793,30 @@ def saved_line_taps(cmds, lines, file):
     return out
 
 
+# ------------------------------------------------------------------ tick-under-bar (TF-460)
+
+TICK = re.compile(r"^\^?Mark .*complete\$?$")  # the spoken name of a set's tick that is not done yet
+
+
+def ticks_under_bar(cmds, lines, file):
+    if "ios" not in file:  # Android's scroll stops before the top bar; no such red there
+        return []
+    out, seen = [], False
+    for c in cmds:
+        if c.name != "tapOn" or not TICK.search((text_target(c.val) or "").strip()):
+            continue
+        p, loop = c.parent, False
+        while p is not None:
+            loop, p = loop or p.name == "repeat", p.parent
+        safe = isinstance(c.val, dict) and "below" in c.val
+        if (seen or loop) and not safe and not waived(lines, c.line, "tick-ok"):
+            out.append(f"{file}:{c.line}: tick-under-bar: this tick can stand under the top bar, where the round help "
+                       f"button takes the tap. Add 'below: \"This workout so far: .*\"' to the tap (ios-store-c.yaml "
+                       f"shows the pull-down before it), or '# tick-ok: <why the page cannot move>'")
+        seen = True
+    return out
+
+
 # ------------------------------------------------------------------ countdown-loop (TF-120) and inuse-late (TF-119)
 
 COUNTDOWN = re.compile(r"seconds left", re.I)  # the rest bar's spoken countdown ("Rest, N seconds left. ...")
@@ -1220,6 +1249,7 @@ def flow_faults(text: str, file: str, qa: Path = QA, names: EnvNames | None = No
     out += second_records(cmds, lines, file)
     out += standin_in_flow(cmds, file)
     out += saved_line_taps(cmds, lines, file)
+    out += ticks_under_bar(cmds, lines, file)
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
@@ -1262,7 +1292,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry, early-swipe, "
+          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry, early-swipe, "
           "env-name)")
     return 0
 

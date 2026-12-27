@@ -18,6 +18,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Path } from 'react-native-svg';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { earlierLine, hasUpdateStandIn, kickerFor, qaOldNews, qaRealNews, qaStandInBehind } from '@/lib/updatePrompt';
 import { armQuietInstall, useAppUpdate } from '@/lib/updateStore';
 import { qaForgetWhatsNew } from '@/lib/whatsNew';
@@ -66,6 +67,8 @@ export function UpdatePrompt() {
   const onTabs = useSegments()[0] === '(tabs)';
   const visible = popup && !workout && onTabs;
   const restart = kind === 'play' && playStatus === 'downloaded';
+  // The "restart" words are a Sheet, which counts itself.
+  useCountsAsSheet(visible && !!kind && !restart);
 
   useEffect(() => {
     const run = (launch: boolean) => {

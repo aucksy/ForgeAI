@@ -25,12 +25,13 @@ const Q = 'test builds only';
 /** File, functions, reason. Each line was read on 24 Dec 2026. A line that is not needed any more is red: take it out. */
 const ALLOWED: readonly (readonly [string, string, string])[] = [
   ['ai/tools.ts', 'logWorkoutCore', 'the coach is switched off; make it one step before it is switched on'],
-  ['app/qa-backup.tsx', 'hasBackupStandIn', Q],
+  ['app/qa-backup.tsx', 'oldCopyOnNewPhone', Q],
   ['lib/whatsNew.ts', 'qaForgetWhatsNew', Q],
   ['backup/backupRestore.ts', 'setMetaTx, wipeForReplace, photoRowsInTransaction, restoreInTransaction', T],
   ['backup/backupRestore.ts', 'restoreWithProfile', B],
   ['backup/restoreLeftovers.ts', 'writeNames', B],
   ['cloud/account.ts', 'adoptSignIn, forgetAccountHere', A],
+  ['cloud/copyCounting.ts', 'takeCounting', T],
   ['cloud/copyLocal.ts', 'initCloudCopySchema, markSent, markFailed', A],
   ['cloud/copyLocal.ts', 'remember, forget, queueOps, forgetCopiedState, applyInTransaction, ensureExercise, deleteWorkout, deleteFolder, applyOne, applyEmptyWorkout, applyRoutineFrom, removeOne', T],
   ['cloud/copySync.ts', 'scanCopy, drainOnce, bringBackCopy, copyOnce, restoreMarks, restoreGoesFirst, watchCloudCopy', A],
@@ -87,7 +88,7 @@ const RECORD_PLACES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-const WRITE = /\b(?:runAsync|execAsync|setMeta|createExercise|deleteSession|deleteSessions|deleteSessionRow|checkAndRecordPrs|createRoutine|syncRoutineToWorkout|ONE_STEP)\(/g;
+const WRITE = /\b(?:runAsync|execAsync|setMeta|markSignIn|createExercise|deleteSession|deleteSessions|deleteSessionRow|checkAndRecordPrs|createRoutine|syncRoutineToWorkout|ONE_STEP)\(/g;
 const LOOP = /\b(?:for|while) \(/;
 const STEP = /\b(?:withTransactionAsync|withExclusiveTransactionAsync|inOneStep)(?:<[^>]*>)?\(/;
 

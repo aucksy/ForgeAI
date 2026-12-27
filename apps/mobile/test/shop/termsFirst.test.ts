@@ -22,7 +22,9 @@ vi.mock('@/db', () => ({ getMeta: async (k: string) => app0.meta.get(k) ?? null,
 vi.mock('expo-router', () => ({ router: { push: (to: string) => app0.push(to) } }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
 vi.mock('@/cloud/accountMeta', async (orig) => ({ ...(await orig<typeof import('@/cloud/accountMeta')>()), getStoredAccount: async () => null }));
-vi.mock('expo-linking', () => ({ getLinkingURL: () => null, clearInitialURL: () => undefined }));
+// R-1342: Android writes the link of a new screen into this record before the page starts (MainActivity.kt).
+const launch = vi.hoisted(() => ({ record: null as string | null }));
+vi.mock('expo-linking', () => ({ getLinkingURL: () => launch.record, clearInitialURL: () => undefined }));
 
 import { redirectSystemPath } from '@/app/+native-intent';
 import { inviteStanding } from '@/shop/gym';
@@ -188,6 +190,7 @@ describe('a link while the terms page is open (D9)', () => {
 
   it('a link that starts the app is not held, and every other link opens also over the terms page', () => {
     termsPageCount(1);
+    launch.record = 'mettleup://j/RAMS01';
     expect(link('mettleup://j/RAMS01', true)).toBe('mettleup://j/RAMS01');
     expect(link('mettleup://workout')).toBe('mettleup://workout');
     expect(link('https://example.com/j/RAMS01')).toBe('https://example.com/j/RAMS01');
@@ -466,6 +469,7 @@ describe('one start of the app with the terms page (the code of app/_layout.tsx 
     let pages: string[] = [];
     /** Everything that a start runs, in the order of app/_layout.tsx, for a member of a gym who opens a gym link. */
     const startOnLink = async (): Promise<void> => {
+      launch.record = 'mettleup://j/RAMS01';
       expect(redirectSystemPath({ path: 'mettleup://j/RAMS01', initial: true })).toBe('mettleup://j/RAMS01');
       pathNow = '/j/RAMS01';
       const app = boot(undefined, { onLink: true });

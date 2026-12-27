@@ -462,14 +462,14 @@ function clampInt(v: number, lo: number, hi: number): number {
 // ------------------------------------------------------------------- tools
 
 /**
- * R-1143: the weekly goal (the member's own, else the days the followed plan states) and the days trained since
+ * R-1143: the weekly goal (the member's own, else the days the followed plan states) and the workouts since
  * Monday, the two numbers of the Workout tab's "This week" line. null: no goal, or one of the reads failed.
  */
-async function weekGoalFacts(): Promise<{ goal: number; daysDone: number } | null> {
+async function weekGoalFacts(): Promise<{ goal: number; workoutsDone: number } | null> {
   try {
     const goal = cleanWeeklyGoal(useTrackerPrefs.getState().weeklyGoal) ?? (await readPlanGoal());
     if (goal == null) return null;
-    return { goal, daysDone: (await getWorkoutCounts(todayISO())).daysThisWeek };
+    return { goal, workoutsDone: (await getWorkoutCounts(todayISO())).thisWeek };
   } catch (e) {
     console.warn('[coach] the weekly goal could not be read', e);
     return null;
@@ -1013,7 +1013,7 @@ export const COACH_TOOLS: CoachTool[] = [
   {
     name: 'get_dashboard_snapshot',
     description:
-      "Compact snapshot of the member's day and trends (streak, calories/protein vs targets, recovery, strength, weekly kg lifted, body weight, last workout; weekGoal = the weekly goal and the days trained that count for it, the same two numbers as on the Workout tab, null when the member has no goal). Use for open coaching questions.",
+      "Compact snapshot of the member's day and trends (streak, calories/protein vs targets, recovery, strength, weekly kg lifted, body weight, last workout; weekGoal = the weekly goal and the workouts of this week that count for it, the same two numbers as on the Workout tab, null when the member has no goal). Use for open coaching questions.",
     parameters: { type: 'object', properties: {} },
     async execute() {
       // Phase 2: exactly what Home shows (volume, recovery, records, today's Targets).

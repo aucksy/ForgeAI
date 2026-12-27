@@ -20,6 +20,12 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   restore_old_files: 'R-1153: files or mark of a restore on this phone',
   restore_done: 'R-1153: files or mark of a restore on this phone',
   restore_added: 'R-1153: files or mark of a restore on this phone',
+  near_spots: 'R-1208 check-in by location: the spot of the gym (this phone only; it belongs to this phone\'s gym link)',
+  near_owner: 'R-1208 check-in by location: whose gym link this is (this phone only; it belongs to this phone\'s gym link)',
+  near_ask: 'R-1208 check-in by location: the day of the question about location, and what the phone said to it (this phone only; it belongs to this phone\'s gym link)',
+  near_try: 'R-1208 check-in by location: the looks of one workout: times and result, never a position (this phone only; it belongs to this phone\'s gym link)',
+  near_day: 'R-1208 check-in by location: the finished day and the newest look: time and result, never a position (this phone only; it belongs to this phone\'s gym link)',
+  near_wait: 'R-1208 check-in by location: visits that wait for the internet, 48 hours at most (this phone only; it belongs to this phone\'s gym link)',
   // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
   // workout, and the member can still save it from the workout's menu.
   routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
@@ -38,6 +44,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_too_long: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_counting: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
   // R-1340: how this phone and the saved profile agree on kg or lb and the gym name. The unit itself is in the backup.
@@ -176,6 +183,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
 export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'meta:cloud/copySync.ts': 'R-680 restore marks (restore_ask, fresh_pending; see META_LEFT_OUT)',
   'meta:db/index.ts': 'the database version',
+  'meta:shop/nearCheckInRun.ts': 'R-1208: the six near_ values, written through one function (see META_LEFT_OUT)',
   'meta:lib/appUpdate.ts': 'app update prompt flags',
   'meta:lib/layoutHints.ts': 'one-off layout hints',
   'meta:onboarding/db/importSafety.ts': 'demo flags (DEMO_META_KEYS)',

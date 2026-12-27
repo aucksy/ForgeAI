@@ -21,7 +21,7 @@ IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-f444:iphoneGymAlerts ios-uload:steady"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts ios-uload:steady"
 
 
 def today_case(only: str) -> str:
@@ -33,7 +33,7 @@ def today_case(only: str) -> str:
     if ",ios-uload," in only:  # R-1287: still grey shapes for its films
         return " +steady"
     # ios-r1131-gym and ios-r1131c (R-1131) and ios-boardkg (R-1157) came after that line; they need the same switch.
-    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c")) else ""
+    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near")) else ""
 
 
 def new_image_part(only: str) -> str:
@@ -135,10 +135,36 @@ class Workflow(unittest.TestCase):
     def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 37)  # R-1287 added ios-uload, R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 and R-1157 ios-boardkg (no switch: today's image part)
+        self.assertEqual(len(trials), 38)  # R-1287 added ios-uload, R-1208 ios-r1208-near, R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 and R-1157 ios-boardkg (no switch: today's image part)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))
+
+
+def broken_scripts(text):
+    """The shell steps of a workflow that bash cannot read (TF-419: a join lost one "esac", and the run was red after 20 s)."""
+    bad = []
+    for name, job in yaml.safe_load(text)["jobs"].items():
+        for step in job.get("steps") or []:
+            if not step.get("run") or not (step.get("shell") or "bash").startswith(("bash", "sh")):
+                continue
+            script = re.sub(r"\$\{\{.*?\}\}", "X", step["run"], flags=re.S)
+            out = subprocess.run(["bash", "-n"], input=script.encode(), capture_output=True)
+            if out.returncode:
+                bad.append(f"{name}: {step.get('name')}: {out.stderr.decode(errors='replace').strip()}")
+    return bad
+
+
+class EveryScriptOfAWorkflowCanBeRead(unittest.TestCase):
+    def test_all_workflows(self):
+        for f in sorted(IOS.parent.glob("*.yml")):
+            self.assertEqual(broken_scripts(f.read_text(encoding="utf-8")), [], f.name)
+
+    def test_a_lost_esac_is_found(self):
+        text = IOS.read_text(encoding="utf-8")
+        cut = re.sub(r'(ios-r1208-near runs alone [^\n]*\n) *esac\n', r"\1", text)
+        self.assertNotEqual(cut, text)
+        self.assertEqual(len(broken_scripts(cut)), 1)
 
 
 if __name__ == "__main__":

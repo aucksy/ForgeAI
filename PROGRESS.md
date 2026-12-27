@@ -8,6 +8,9 @@ R-667 (D-01, 29 Nov 2026): a tag or an upload is NOT shipped. A version moves to
 docs/release/store-truth.json (the 6-hourly machine read of Google Play, store-truth.yml) shows it live; until then it
 stays here, marked "tagged, not live yet". A release run's last step prints what each Play track really holds.
 - iPhone set tick that did not take (20 Dec), CLEARED, verdict CLOUD (TF-104 family): in run 50267464113 the simulator's test touch screen was removed mid-tap (backboardd 10:52:43.340 "cancel -- digitizer did disappear", testmanagerd "service canceled"), so the app got a cancelled touch, not a tap; a real finger never does this. Re-run of ios-rest-alert on main 3 times, all parts green on the big iPhone (runs 50589605346, 50589613968, 50589618818). The small iPhone does not run this flow in ios.yml, so it was not tried there.
+- R-1208 (F221; openspec/changes/checkin-by-location; Android and iPhone): check-in by location. Not released: it waits for his yes on
+  the pictures, and the phone runs are not done yet.
+  What's new draft: "If your gym uses check-in by location, each workout you save at the gym also saves your visit, so 'Check in' is gone from the Gym tab. Not logging a workout? Scan the QR poster with your phone's camera."
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
@@ -31,6 +34,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
   showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
   `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
+  Function change to tell the owner: with the switch "Muscle tips" off, Charts does not show "Balance check"; a new
+  sentence under the switch says so (task 2.3, 26 Dec).
 - R-1143 part C (Android and iPhone): the kg that gym mates see, and the kg a week that the phone sends for the trainer, count
   with the same rule as the leaderboard (R-1157), so it ships with R-1157 or after it, never before. The phone run
   (uat-rel-r862-mate.yaml) is not done yet. What's new: "The kg lifted that your gym mates see now counts both dumbbells, as
@@ -49,6 +54,24 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1341 (openspec/changes/join-lost-answer-says-so; Android and iPhone): when the gym does not answer during the join, the
   card says so and has a "Try again" button. Phone runs not done yet.
   What's new draft: "When your gym does not answer during the join, the app says so and you can try again."
+- R-1330 (openspec/changes/library-counting-restored; Android and iPhone; for 0.88.0), joined on build/counting-088, not on main yet:
+  the account copy also holds how a member counts and logs library exercises ("as typed" or two dumbbells), so a new phone
+  shows the same totals, records and week; a backup file keeps its own.
+  What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
+- R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
+  older one. Phone runs not done yet.
+  What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."
+- R-1343 (F490; the same change; Android and iPhone): the card about a stopped backup and "Backup and restore" change in the
+  moment the app learns it. Phone runs not done yet.
+  What's new draft: "The Workout page tells you at once when your backup stops."
+- R-1270 erase-clears-the-watch (openspec/changes/erase-clears-the-watch, find FN-L4-watch-app-01; Android phone and Wear OS watch):
+  "Erase all data" on the phone also clears the watch: the workout, the rest, a waiting set, the gym's colour, the screen diary.
+  What's new draft, with `androidOnly: true`: "On your watch, your workout and your gym's look now go away too when you erase all
+  data on your phone."
+- R-1133, one tag (Android and iPhone): the body part under an exercise is the same word in a routine and in a workout. 168 of
+  402 exercises show another word in the routine than before. The picture with the longest names (part `u637`) is not read yet.
+  What's new draft: "Each exercise now shows the same body part in your routine and in your workout."
+- R-1098 (iPhone): gym pop-ups through Apple are in the code with the switch OFF. No What's new line until the switch goes on.
 - R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
   where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
   membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and

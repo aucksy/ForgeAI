@@ -89,7 +89,7 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.setWatchAccent, forge-rest.openWatch, forge-rest.watchAppState, forge-rest.installOnWatch, forge-rest.watchVersions, forge-rest.updateOnWatch, forge-rest.watchDiag,
-                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout]
+                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout, forge-rest.clearWatch]
       gradle: [com.google.android.gms:play-services-wearable, androidx.wear:wear-remote-interactions, com.google.guava:listenablefuture]
 
   - id: watch-app
@@ -365,14 +365,21 @@ features:
     covers:
       plugins: [./plugins/ios-no-background-audio/withNoBackgroundAudio.js]
 
+  - id: check-in-by-location
+    name: Check in by location - the visit is saved with a workout done at the gym (R-1208, F221)
+    android: done
+    ios: done
+    reason: The same code, the same screens and the same words on both phones (expo-location, only while the app is open), with one small sheet and one button, Continue, on both. One difference - only Android can say that a place is pretended. Not proven on a phone yet - Android part u1208d and iPhone trial ios-r1208-near take the same 13 pictures, near-checkin.yaml comes with task 3.12.
+    blocking: false
+
   - id: shared-expo-plugins
     name: Expo plugins that work on both phones as they are
     android: done
     ios: done
-    reason: Cross-platform; the permission words for camera, photos, microphone and speech are in their plugin options.
+    reason: Cross-platform; the permission words for camera, photos, microphone, speech and location are in their plugin options.
     blocking: false
     covers:
-      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video]
+      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video, expo-location]
 
   - id: android-system-permissions
     name: Android-only system permissions in the app manifest

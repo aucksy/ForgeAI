@@ -95,3 +95,30 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 #### Scenario: still works: Verify later keeps the saved profile
 - **WHEN** a returning member taps "Verify later" or Android Back
 - **THEN** the Workout tab opens with their saved profile and workouts
+
+### Requirement: The parts that share this code stay as they are
+Each other way that uses the changed code SHALL end as before.
+
+#### Scenario: still works: the start of the app
+- **WHEN** it is a normal start, a start after a lost sign-in on this phone, or a start with no internet
+- **THEN** the normal start sends no question to the server, the lost sign-in on this phone shows its card, and the start with no internet shows "Welcome back" when the data came back from a backup
+
+#### Scenario: still works: the ways to erase
+- **WHEN** a person uses Erase and start fresh, erase in Settings, or delete my account
+- **THEN** each one erases or keeps the same things as before
+
+#### Scenario: still works: join after the gym started her again
+- **WHEN** a person whose account the gym removed joins with a verified number
+- **THEN** the phone forgets the old account and the new sign-in works, as before
+
+#### Scenario: still works: the join form in its other places
+- **WHEN** a person does a join from a gym link or a join from the Gym tab
+- **THEN** the link says "Not your gym? Other ways to start", as before
+
+#### Scenario: still works: one gym found with the saved name
+- **WHEN** the search finds one gym found with the saved name
+- **THEN** the join goes on with no form, as before
+
+#### Scenario: still works: the end of the setup for a new member
+- **WHEN** the save fails after Verify later for a new member, or after the join of a new member
+- **THEN** the 2 setup questions show, as before

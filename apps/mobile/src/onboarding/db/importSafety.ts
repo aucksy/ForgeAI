@@ -17,7 +17,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta } from '@/db';
-import { exportSnapshot, parseSnapshot, replaceAllInTransaction } from '@/cloud/snapshot';
+import { exportSnapshot, parseSnapshot, replaceForUndo } from '@/cloud/snapshot';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isAlreadyHere } from '@/tracker/services/hevyImport';
@@ -196,7 +196,7 @@ export async function restoreSafetyCopy(
         newer = now.map((r) => r.id).filter((id) => !inCopy.has(id) && !imported.has(id));
       }
       const carried = await readWorkouts(tx, newer);
-      await replaceAllInTransaction(tx, env);
+      await replaceForUndo(tx, env);
       touched = await writeWorkouts(tx, carried);
       await writeDemoMeta(tx, copy.meta);
       keptNewer = carried.sessions.length;

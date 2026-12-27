@@ -378,7 +378,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u1154 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u1154 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -399,7 +399,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab uload"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uload"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -2465,6 +2465,7 @@ part_uat() {
   part_u1023
   part_u1131
   part_u1132
+  part_u1330
   part_u1131g
   part_u_boardkg
   part_u1131c
@@ -3247,6 +3248,19 @@ part_u1132() {
   return $rc
 }
 
+# R-1330 (library-counting-restored, task 5.2): a workout that comes back on a new phone keeps its total: 240 kg, not 480 kg.
+# The QA build's 'backupStopped' stand-in switches the link on (mettleup://qa-backup?count=1); a member without demo data.
+# Runs alone with only=u1330. Pictures rel-r1330*.png.
+part_u1330() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr1330 uat-rel-r1330-counting.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1330*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1330*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1330: $(find "$OUT/uat-release" -name 'rel-r1330*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
 # R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a join from the Gym tab with a number on no list: Find my
 # gym, the gym's code, "Join <gym>" with no second WhatsApp message, "Your number is not on the list", the Gym tab's
 # card; then the same over a remembered gym. Two new phones. The number is made up and no server is asked about it.
@@ -3330,7 +3344,7 @@ part_u1140() {
 }
 
 # R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
-# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
+# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, five calls of one flow
 # (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
 part_u580() {
   local rc=0 p1a
@@ -3352,6 +3366,8 @@ part_u580() {
       adb shell svc data enable >/dev/null 2>&1 || true
       sleep 5
       uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
+      # F590 (R-1138): the message came from another number.
+      uat_flow uatf580e uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=other || rc=1
     else
       rc=1
     fi
@@ -4247,6 +4263,47 @@ part_uf438b() {
     rc=1
     log "UAT F438B FAILED: no mettleup-backup-*.zip readable in the app's cache after 'Save the backup file' (su and run-as)"
   fi
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
+# size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
+# does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
+# sign-in, the spot, the answers and the phone's settings are stand-ins of the QA build. The links never ask for the
+# location, so it is allowed here. Runs alone with only=u1208d (one try).
+U1208D_PICS="01-sheet 02-tab-no-check-in 03-saving 04-checked-in 05-plan-ended 06-no-internet 07-not-found 08-refused 09-allowed 10-rough 11-location-off 12-not-asked 13-tab-gym-with-no-spot"
+part_u1208d() {
+  local rc=0 was dpi font s missing="" QA_ONE_TRY_PART=u1208d  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop && uat_flow u1208d_join uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=u1208dj; then
+    adb shell cmd location set-location-enabled true >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1 || log "U1208D: the location could not be allowed"
+    # Longitude first. The emulator repeats it to every app that asks.
+    adb emu geo fix 72.8777 19.0760 >/dev/null 2>&1 || log "U1208D: the emulator took no place"
+    # A stand-in member is signed in: a made-up Google answer leaves no account on the phone.
+    inv_open "mettleup://qa-backup?member=1"
+    for s in before sheet lost rough off saved ended offline; do
+      uat_flow "u1208d_$s" u1208d-near.yaml -e STAGE="$s" || rc=1
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1208d-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1208d-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for s in $U1208D_PICS; do
+    [ -s "$OUT/uat-release/u1208d-$s.png" ] || missing="$missing $s"
+  done
+  if [ -n "$missing" ]; then log "U1208D MISSING PICTURES:$missing"; rc=1; else log "U1208D: all $(echo "$U1208D_PICS" | wc -w | tr -d ' ') pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6393,7 +6450,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab uload"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d uload"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6519,6 +6576,7 @@ qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u1132 && ! qa_runs uat && { upart u1132 part_u1132; }
+qa_runs u1330 && ! qa_runs uat && { upart u1330 part_u1330; }
 qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
 qa_runs u_boardkg && ! qa_runs uat && { upart u_boardkg part_u_boardkg; }
 qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
@@ -6533,6 +6591,7 @@ qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
+qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

@@ -303,7 +303,7 @@ export default function WorkoutScreen() {
       open,
       editing,
       weeklyGoal: weeklyGoal ?? planGoal,
-      doneThisWeek: counts?.daysThisWeek ?? null,
+      doneThisWeek: counts?.thisWeek ?? null,
       hasWorkouts: counts ? counts.total > 0 : null,
       demo,
     }),

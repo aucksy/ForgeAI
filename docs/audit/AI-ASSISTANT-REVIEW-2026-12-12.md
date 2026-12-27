@@ -196,3 +196,11 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 25 Dec 2026, R-1154: when a member turns off "Suggest my next weight and reps", get_todays_workout gives each exercise as
   "suggestions are off in Settings: 3 sets · 8–12 reps" with the action "none" and no reason, and the coach's card shows
   only the sets and the range. With the switch on (the default) nothing changes. No new data goes to any AI.
+- 26 Dec 2026, R-1313: the help article "How to pay MettleUp for your gym plan" says who pays what with more than one branch. Help reads the
+  articles, so it can now answer that question. The AI's tools, the credits and what goes to the AI are the same. No new data goes to any AI.
+- 26 Dec 2026, R-1326: "Renew" and "Record a payment" under an answer open their card in the panel. The AI is not asked, no question of the day is
+  used, and the member's name does not go to the AI. The AI's tools and the credits are the same.
+- 26 Dec 2026, R-1327: all free-trial gyms of one owner number together have the one-tenth share of the monthly trial pot that one gym had. The
+  sum is kept under a coded number, without the phone number, and is removed the next month. No new data goes to any AI.
+- 27 Dec 2026, R-1346: the coach's `weekGoal` counts the workouts since Monday (`workoutsDone`), as the Workout tab and Progress say; before, it
+  counted the days (`daysDone`). No new data goes to the AI.

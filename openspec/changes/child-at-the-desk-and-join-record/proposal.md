@@ -27,7 +27,7 @@ The rule is right and small. A name is a better proof than a tick, and it is one
 - R-978: "Add member" keeps its steps; the birth date stays optional under "More details". Kept.
 - 0136: the nightly clean-up runs only after a good backup. Kept.
 - The date of the notice stays 21 Dec 2026, the version that members ticked. Kept: this text corrects and shortens, it asks for no new consent. A dated line in section 13 says so openly.
-- The version of the data agreement stays 2026-12-12. The law already gives this duty to the gym (section 1: the gym is the Data Fiduciary); the new line only says it in plain words, with an open date at the end of the page, as in R-1241.
+- Changed 27 Dec 2026: the data agreement has the version 2026-12-24, because R-1252 (who can reach the records) put this line into its own new version. So each owner is asked one time. The first plan was: the version stays 2026-12-12. The law already gives this duty to the gym (section 1: the gym is the Data Fiduciary); the new line only says it in plain words, with an open date at the end of the page, as in R-1241.
 - "Share app link" on the page of a child stays: hiding it needs the owner's yes. The app itself refuses a child.
 
 ## Out of scope

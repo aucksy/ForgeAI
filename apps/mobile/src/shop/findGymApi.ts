@@ -59,6 +59,7 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
+  if (qaOther && isQaJoinProofBuild()) return { state: 'wrong_number' };
   const asked = Date.now();
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
   const refused = r !== null && (r.status < 200 || r.status >= 300);
@@ -295,6 +296,7 @@ let qaFoundDone = false;
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
+ * F590 (R-1138): find=other = the server says "another number" to every running check, until the next find= link.
  * R-1341: find=none&list=lost = the first "not on the list" answer gets lost, one time; "Try again" then gets it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
@@ -302,6 +304,7 @@ export function setQaFind(p: Record<string, string | undefined>): void {
   // The app may read the same link again: a used one stays used.
   if (p.list !== 'lost') qaList = 'off';
   else if (qaList === 'off') qaList = 'lost';
+  qaOther = p.find === 'other';
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
@@ -313,6 +316,9 @@ export function setQaFind(p: Record<string, string | undefined>): void {
   // 47579886852): the same answer keeps the stand-in plan; only a different answer clears it.
   if (JSON.stringify(qaFind) !== before) qaFoundDone = false;
 }
+
+/** F590, QA builds only (find=other): set by setQaFind only. */
+let qaOther = false;
 
 /** R-1341, QA builds only (list=lost): only setQaFind sets it, and qa-plan calls that only in QA builds. */
 let qaList: 'off' | 'lost' | 'used' = 'off';

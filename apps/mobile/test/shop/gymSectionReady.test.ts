@@ -1,6 +1,6 @@
 /**
  * onboarding-signup-fixes task 1.7 (design D9, F433, review A4 and C2): the Gym part shows one "Loading your gym…"
- * row until its 8 parts have their first answer, or 1,500 ms after the gate drew (R-1287, was 4,000); then all at once,
+ * row until its 9 parts have their first answer, or 1,500 ms after the gate drew (R-1287, was 4,000); then all at once,
  * and never hidden again (pull to refresh). The phone test lane has no React Native render (Build note 1), so the rule
  * is tested pure and the wiring by reading the screen source; each screen is proven on a phone by its UAT flow (task
  * 5.1). R-1287: the visits of the page run here on a test clock; the cards that wait: r1287GymHeld.test.ts.
@@ -22,8 +22,8 @@ const without = (k: string): Set<string> => new Set(GYM_READY_KEYS.filter((x) =>
 const T0 = 1_000_000;
 
 describe('the pure rule (gymReady)', () => {
-  it('waits for exactly the 8 parts, with a 1,500 ms cap and the design words', () => {
-    expect([...GYM_READY_KEYS]).toEqual(['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet']);
+  it('waits for exactly the 9 parts, with a 1,500 ms cap and the design words', () => {
+    expect([...GYM_READY_KEYS]).toEqual(['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']);
     expect(GYM_READY_CAP_MS).toBe(1500);
     expect(GYM_READY_WORDS.loading).toBe('Loading your gym…');
   });
@@ -35,7 +35,7 @@ describe('the pure rule (gymReady)', () => {
 
   it('negative: one part missing is not ready (owner case F433: "Check in" never shows alone first)', () => {
     for (const k of GYM_READY_KEYS) expect(gymReady(without(k), T0, T0 + 100), k).toBe(false);
-    expect(gymReady(new Set(['busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet']), T0, T0)).toBe(false);
+    expect(gymReady(new Set(['busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']), T0, T0)).toBe(false);
   });
 
   it('the cap is 1,500 ms after the gate drew: 1,499 not ready, 1,500 ready (slow network)', () => {
@@ -58,7 +58,7 @@ describe('the pure rule (gymReady)', () => {
     expect(gymReady(new Set(), next, next + 50)).toBe(false);
   });
 
-  it('negative: a key that is not one of the 8 never makes it ready', () => {
+  it('negative: a key that is not one of the 9 never makes it ready', () => {
     expect(gymReady(new Set(['shop', 'board', 'orders']), T0, T0 + 100)).toBe(false);
   });
 });
@@ -314,7 +314,7 @@ describe('every part reports, and the Gym part is wrapped (wiring)', () => {
     expect(s).toMatch(/if \(section === 'gym'\) gymSeen\.current = true;/);
     expect(s.slice(open - 200, open)).toMatch(/\{gymSeen\.current \? \(\s*<View collapsable=\{false\} style=\{\{ display: section === 'gym' \? 'flex' : 'none' \}\}>\s*$/);
     const inside = s.slice(open, close);
-    for (const part of ['<MembershipCard', '<GymHoursRow', '<GymBusyCard', '<MachineTipCard', 'title="Check in"', '<GymTalkRow', 'title="Diet plan"', '<OfferCard', '<BringFriendCard', '<ReportReady part="hours"', '<ReportReady part="diet"']) {
+    for (const part of ['<MembershipCard', '<GymHoursRow', '<GymBusyCard', '<MachineTipCard', '<NotByLocation>', 'title="Check in"', '<GymTalkRow', 'title="Diet plan"', '<OfferCard', '<BringFriendCard', '<ReportReady part="hours"', '<ReportReady part="diet"']) {
       expect(inside, part).toContain(part);
     }
     // Negative: the Shop part and the leaderboard never wait on it.

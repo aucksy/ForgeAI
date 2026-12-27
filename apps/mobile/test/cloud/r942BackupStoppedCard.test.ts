@@ -2,10 +2,10 @@
  * R-942 (owner, 9 Dec 2026: "Yes, build it"): the Home card "Your workouts are not being backed up".
  * Board: https://claude.ai/artifact/2m9Rd7TTM1BBzsrk97MEBq
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { BACKUP_STOPPED_HIDE_DAYS, BACKUP_STOPPED_WORDS, backupStoppedDue, parseBackupStoppedHidden } from '@/cloud/backupStopped';
@@ -14,6 +14,26 @@ import { NOTICE_ORDER, pickNotice } from '@/lib/workoutNotices';
 
 const DAY = 24 * 60 * 60 * 1000;
 const src = (p: string) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
+
+/** The test link (app/qa-backup.tsx) with a build that has no 'backupStopped' stand-in. */
+const link = vi.hoisted(() => ({ params: {} as Record<string, string>, went: [] as string[], writes: [] as string[], effects: [] as (() => void)[] }));
+vi.mock('react', async (orig) => ({ ...(await orig<typeof import('react')>()), useEffect: (run: () => void) => void link.effects.push(run) }));
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: { qaStandIns: ['google'] } } } }));
+vi.mock('expo-secure-store', () => ({ deleteItemAsync: async () => void link.writes.push('secure') }));
+vi.mock('expo-router', () => ({
+  useLocalSearchParams: () => link.params,
+  useRouter: () => ({ canGoBack: () => true, back: () => void link.went.push('back'), replace: () => void link.went.push('replace') }),
+}));
+vi.mock('@/db', () => ({ getMeta: async () => null, setMeta: async (k: string) => void link.writes.push(k) }));
+vi.mock('@/db/oneStep', () => ({ inOneStep: (f: () => Promise<unknown>) => f() }));
+vi.mock('@/db/writeQueue', () => ({ enqueueWrite: (f: () => Promise<unknown>) => f() }));
+vi.mock('@/cloud/copySync', () => ({
+  haltCopyAndWait: async () => void link.writes.push('halt'),
+  noteScanFailure: async () => void link.writes.push('note'),
+  scanFailure: async () => 'other',
+  setCopyPaused: () => void link.writes.push('pause'),
+}));
+vi.mock('@/onboarding/restoreGate', () => ({ RESTORE_MARK_KEY: 'restore-mark' }));
 
 describe('when the backup-stopped card shows', () => {
   it('shows only when the sign-in was lost', () => {
@@ -88,5 +108,40 @@ describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 
       'Use the same phone number you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
     );
     expect(ACCOUNT_WORDS.signInAgainBodyPhoneOnly).not.toMatch(/Google/);
+  });
+});
+
+describe('R-1343 (F490): one place writes the mark of a lost sign-in', () => {
+  it('[source-text check] only cloud/accountMeta.ts writes it, one time, so every write is heard', () => {
+    const root = join(__dirname, '..', '..', 'src');
+    const found = (readdirSync(root, { recursive: true }) as string[])
+      .filter((f) => /\.tsx?$/.test(f))
+      .flatMap((f) => (readFileSync(join(root, f), 'utf8').match(/setMeta\(NEEDS_SIGN_IN_KEY/g) ?? []).map(() => f.replace(/\\/g, '/')));
+    expect(found).toEqual(['cloud/accountMeta.ts']);
+  });
+});
+
+describe('the test link in a build without its stand-in (every store build)', () => {
+  it.each([
+    ['lost=1', { lost: '1' }],
+    ['lost=0', { lost: '0' }],
+    ['lost=1&after=1', { lost: '1', after: '1' }],
+    ['lost=0&after=1', { lost: '0', after: '1' }],
+    ['lost=1&reinstall=1&after=1', { lost: '1', reinstall: '1', after: '1' }],
+  ])('%s writes nothing, now or later, and goes back', async (_name, params) => {
+    Object.assign(link, { params, went: [], writes: [], effects: [] });
+    const { default: QaBackup } = await import('@/app/qa-backup');
+    const later = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      QaBackup();
+      for (const run of link.effects) run();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(link.went).toEqual(['back']);
+      expect(link.writes).toEqual([]);
+      expect(later).not.toHaveBeenCalled();
+    } finally {
+      later.mockRestore();
+    }
   });
 });
