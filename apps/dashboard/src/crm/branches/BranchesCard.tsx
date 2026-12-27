@@ -11,7 +11,7 @@ import { SETTING_LINES } from '../logic/settingLines';
 import { Button, Card, CheckField, ErrorBanner, Pill, SectionTitle, Sheet, TextField, Toast, color, font, space } from '../ui/kit';
 import { replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
-import { useOffline } from '../ui/offlineContext';
+import { cannotLeaveBranch, useOffline } from '../ui/offlineContext';
 import { WriteToMettleUp } from '../ui/SupportLine';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
@@ -34,8 +34,9 @@ export function BranchesCard() {
   const { list, serverReady, addBranch, renameGroup, switchTo, refresh } = useBranchActions();
 
   // R-1202: the rule of the branch list at the top: what waits on this device is sent first.
-  const { offline, waiting } = useOffline();
-  const blocked = offline || waiting > 0;
+  const desk = useOffline();
+  const { offline } = desk;
+  const blocked = cannotLeaveBranch(desk);
 
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
@@ -161,7 +162,7 @@ export function BranchesCard() {
           </p>
           <div>
             <Button needsInternet disabled={blocked} onClick={() => void openMade()} data-testid="branch-open-new">{`Open ${made.name}`}</Button>
-            {!offline && waiting > 0 && <p style={{ ...body, marginTop: space.xs, fontSize: 13 }}>{WAIT_FIRST_WORDS}</p>}
+            {!offline && blocked && <p style={{ ...body, marginTop: space.xs, fontSize: 13 }}>{WAIT_FIRST_WORDS}</p>}
           </div>
         </div>
       )}

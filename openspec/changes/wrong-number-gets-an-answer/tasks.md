@@ -1,0 +1,5 @@
+- [x] 1. `WRONG_NUMBER` and `replyFor` in `deploy/panel/phoneInbound.js`; `no_code = 0` at a wrong message
+- [x] 2. Tests: 3 red on the old code, all green on the new code
+- [x] 3. Words read by a fresh reader; fresh code review (27 Dec: 3 finds, all repaired)
+- [ ] 4. Whole CI green, land after the panel of 27 Dec
+- [ ] 5. Live: with a gym panel (needs the owner's yes)

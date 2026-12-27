@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { holdsContact, maskText, unmaskDeep, unmaskText } from '../../../src/crm/assistant/mask';
 import { bestMatch, devanagariToLatin, matchMember, nameKey, nameScore } from '../../../src/crm/assistant/match';
+import { choiceRows } from '../../../src/crm/assistant/answer';
 import { answerData } from './gym';
 
 describe('masking', () => {
@@ -74,6 +75,29 @@ describe('Hinglish name matching', () => {
     expect(matchMember('Ankit', views)).toEqual({ kind: 'none', typed: 'Ankit' });
     // Archived members are never matched.
     expect(matchMember('Old Archived', views).kind).toBe('none');
+  });
+
+  // C-56: the count is the true one, nobody is left out, and the members with a running plan come first.
+  it('12 members with one name: all 12 can be picked, running plans first', () => {
+    const { views } = answerData();
+    const base = views.find((v) => v.member.id === 'm_rahul_m')!;
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...base,
+      state: (i === 11 ? 'active' : 'expired') as typeof base.state,
+      member: { ...base.member, id: `m_r${i}`, fullName: `Rahul ${String.fromCharCode(65 + i)}` },
+    }));
+    const m = matchMember('Rahul', many);
+    expect(m.kind === 'choose' && m.items.length).toBe(12);
+    expect(m.kind === 'choose' && m.items[0]!.member.id).toBe('m_r11');
+  });
+
+  it('two members with the same full name: the end of the mobile number tells them apart', () => {
+    const { views } = answerData();
+    const base = views.find((v) => v.member.id === 'm_rahul_m')!;
+    const who = (id: string, fullName: string, phone: string) => ({ ...base, member: { ...base.member, id, fullName, phone } });
+    const rows = choiceRows([who('a', 'Rahul Sharma', '+919829044401'), who('b', 'rahul sharma', '+919829044402'), who('c', 'Rahul Mehta', '+919829044403')], false);
+    expect(rows.map((r) => r.detail?.vars?.end ?? null)).toEqual(['4401', '4402', null]);
+    expect(choiceRows([who('a', 'Rahul Sharma', '+919829044401')], false)[0]!.detail).toBeNull();
   });
 
   it('finds a plan or batch by a loose name', () => {

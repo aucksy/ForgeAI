@@ -126,6 +126,7 @@
     BAD_PHONE: ['Type a 10-digit mobile number.', '10 digit ka mobile number likhiye.'],
     TOO_MANY: ['Too many requests from this link today. Please try again tomorrow.', 'Aaj is link se bahut requests aa chuki hain. Kal dobara try kijiye.'],
     NOT_READY: ['This invite is not ready yet. Please try again later.', 'Yeh invite abhi taiyaar nahi hai. Thodi der baad try kijiye.'],
+    NOT_CONFIRMED: ['We could not confirm this was sent. Try again.', 'Pakka nahi ho paaya ki yeh bheja gaya ya nahi. Dobara try kijiye.'],
     TRY_AGAIN: ['Could not send. Check your internet and try again.', 'Bhej nahi paaye. Internet check karke dobara try kijiye.']
   };
   function say(id, key) {
@@ -262,7 +263,7 @@
         else if (e === 'BAD_PHONE') { say('phone-err', e); $('phone').focus(); }
         else say('form-err', e);
       })
-      .catch(function () { say('form-err', 'TRY_AGAIN'); })
+      .catch(function () { say('form-err', 'NOT_CONFIRMED'); })
       .then(function () { btn.disabled = false; });
   });
 

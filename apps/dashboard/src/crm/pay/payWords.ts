@@ -90,12 +90,24 @@ export function receiptMethod(r: PayRequest): 'upi' | 'card' | 'bank' | 'other' 
  * member had just paid the same due or shop order online. Nothing was saved, so the gym does not take the money twice.
  * PURE.
  */
-export function justPaidOnline(kind: 'fee' | 'shop', name: string, r: PayRequest): string {
+export function justPaidOnline(kind: 'fee' | 'shop', name: string, r: Pick<PayRequest, 'paidP' | 'amountP'>): string {
   const amount = formatINR(r.paidP || r.amountP);
   const who = name.trim() || t('This member');
   return kind === 'shop'
     ? t('{name} has just paid {amount} online for this order, so do not take money for it. Tap "Collected (paid)" again to hand it over.', { name: who, amount })
     : t('{name} has just paid {amount} online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.', { name: who, amount });
+}
+
+/**
+ * R-1381: a receipt that an online payment made (its once-only id, or its note). The money is at the payment company: to
+ * cancel the receipt does not send it back. -> the line for the "Cancel this receipt?" page (English, as that page), or null. PURE.
+ */
+export function onlineReceiptLine(p: { requestId?: string | null; note?: string | null; reference?: string | null }): string | null {
+  if (!p.requestId?.startsWith('pay-') && !p.note?.startsWith('Paid online')) return null;
+  const by = /^(Razorpay|Cashfree|PayU|PhonePe)\b/.exec(p.reference ?? '')?.[1];
+  return by
+    ? `This money was paid online. Cancelling the receipt does not send it back. To send it back, make a refund in your ${by} account.`
+    : 'This money was paid online. Cancelling the receipt does not send it back. Send it back to the member yourself.';
 }
 
 /** "Pay ₹1,500 to Iron Temple" for the QR's caption. PURE. */

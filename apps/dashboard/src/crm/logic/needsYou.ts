@@ -19,7 +19,7 @@ import type { DateISO, Enquiry } from '../types';
  * owner_talk_count) are read by ui/NeedsYou.tsx too, so they show here and ring (they never did: TODO 0053).
  * F592: 'call-today' is only a line of the card (callLine), never an item: it is in no count and never rings.
  */
-export type NeedsKind = 'plan-request' | 'online-join' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message' | 'call-today';
+export type NeedsKind = 'plan-request' | 'online-join' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message' | 'call-today' | 'shop-money';
 
 export interface NeedsItem {
   kind: NeedsKind;
@@ -179,6 +179,11 @@ export function needsLines(items: readonly NeedsItem[], plans: readonly AskedPla
 /** F592: "2 people to call today", the last line of the card; null at 0. Never an item of needsItems, so it is in no count and never rings. PURE. */
 export function callLine(n: number): NeedsLine | null {
   return n > 0 ? { kind: 'call-today', count: n, text: `${plural(n, 'person', 'people')} to call today`, to: '/enquiries', one: null } : null;
+}
+
+/** R-1381: "1 shop order has online money to give back"; null at 0. A line only, as callLine: the owner makes the refund at the company. PURE. */
+export function moneyBackLine(n: number): NeedsLine | null {
+  return n > 0 ? { kind: 'shop-money', count: n, text: `${n} ${n === 1 ? 'shop order has' : 'shop orders have'} online money to give back`, to: '/shop', one: null } : null;
 }
 
 /** "(3) MettleUp for Gyms"; the plain title at 0; 99+ past 99. PURE. */

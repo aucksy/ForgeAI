@@ -135,6 +135,23 @@ test('J81 a desk person signs in with a code, is offered a PIN once, and sets it
   await signOutHere(desk);
   await signIn(desk, DESK.phone, '424242');
   await expect(sheet(desk, 'Set your own PIN')).toHaveCount(0);
+
+  // R-1366 (C-55): this page read "no PIN yet", and then a PIN was set on another device. The server asks for that PIN,
+  // so the box for it comes, and the new PIN is saved. Before, the words asked for a PIN and there was no box.
+  const person = server.people.get(DESK_TEN);
+  person.pin = null;
+  await open(desk, 'Staff & sign-in');
+  await desk.getByRole('button', { name: 'Set my PIN' }).tap();
+  person.pin = '505051';
+  await expect(set.getByLabel('Your current PIN')).toHaveCount(0);
+  await fillNewPin(set, '737373');
+  await set.getByRole('button', { name: 'Save my PIN' }).tap();
+  await expect(set.getByRole('alert')).toHaveText('Type your current PIN first.');
+  await set.getByLabel('Your current PIN').fill('505051');
+  await expectFitsPhone(desk, 'in Set my PIN with the current PIN');
+  await set.getByRole('button', { name: 'Save my PIN' }).tap();
+  await expect(set).toBeHidden();
+  expect(person.pin).toBe('737373');
   await desk.context().close();
 });
 

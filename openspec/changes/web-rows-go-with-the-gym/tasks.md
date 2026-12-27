@@ -5,6 +5,9 @@
 - [x] 1.2 `deploy/hq/api.js`: the web part inside `POST /api/delete-requests/delete-gym`; the new `POST /api/delete-requests/web-rows`; `webLeft` in `GET /api/delete-requests`. Proof: the same file, "R-1254: a refused delete touches no web row" (with the database that is not ready), "R-1254: a lost answer is not a refusal: HQ looks again and goes on, or says that it is not sure", "R-1254: the web part fails, HQ knows it, and the second try finishes it", "R-1254: the web part is refused for a gym that lives, an open request and an old sign-in".
 - [x] 1.3 `deploy/panel/pay.js`, `markPaid`: the mark of a payment only while its request is there. Proof: `deploy/panel/removeTestMember.test.mjs`, "R-1254: a payment that is reported while its request goes leaves no row; a live request is paid as before"; `deploy/panel/pay.test.mjs` and `deploy/panel/payAngles.test.mjs` stay green.
 
+- [x] 1.4 (27 Dec, after the fresh reader's find) `deploy/hq/web.js`, `keepMarks` in `setLeadStatus`, and `deploy/hq/api.js`, `POST /api/gym/create`: each form that gets a gym gets the mark, at any status, and the mark stays when the note is written again. Proof: `deploy/hq/hq.test.mjs`, "R-1254: a gym made from a form is found by its form at any status, also after the note is written again" (red with the old files).
+- [x] 1.5 (27 Dec) The 7 tests that the fresh reader missed: a made-up table without a rule, a delete with an empty web database, the list that cannot be read, the exact words of two answers and of the credit note, the gym's name and the day of the credit pack in `0201`, and the old sign-in on the screen (`apps/dashboard/e2e/hq-delete-uat.spec.mjs`).
+
 ## 2. HQ page (apps/hq)
 - [x] 2.1 `apps/hq/public/logic.js`: `deletedWords` and the words of three Log lines and two errors. Proof: `deploy/hq/hq.test.mjs`, "R-1254: HQ says what is done, what is kept and what is not finished".
 - [x] 2.2 `apps/hq/public/app.js`: the card "Not finished" with the button "Finish the delete"; "No names, please." at the credit note. Proof: a picture of the page in the check after the build.
@@ -27,7 +30,7 @@ No news entry for gym owners: nothing changes on their screens.
 - [ ] 5.6 A fresh agent runs openspec-verify-change and writes `verify.md`, one row per scenario.
 
 ## 6. Before a switch goes on (not part of this build; design, part 6)
-- [ ] 6.1 Before `PAY_LIVE`, `PAY_OAUTH_RAZORPAY` or `PAY_OAUTH_CASHFREE` goes on: the gym delete closes the open links at the payment company and signs out there.
+- [ ] 6.1 Before `PAY_LIVE`, `PAY_OAUTH_RAZORPAY` or `PAY_OAUTH_CASHFREE` goes on: the gym delete closes the open links at the payment company and signs out there. In the same change: a server test for the two marks of a payment request that have none today ("I have paid" and the short hold of a link), so a late mark cannot bring back a row of a deleted gym.
 - [ ] 6.2 Before `BILLING` goes on: the gym delete handles the checkouts that are still open.
 - [ ] 6.3 Before `GYM_PAGES` goes on: the gym delete removes the photos of the gym's web page.
 

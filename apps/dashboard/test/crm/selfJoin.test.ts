@@ -8,11 +8,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { GYM_ALERT_KINDS, gymAlertsFrom } from '../../src/crm/logic/gymAlerts';
-import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor, waitingOnlineJoins, waitsOnToday } from '../../src/crm/logic/selfJoin';
+import { memberPrefill, onListAlready, selfJoinOf, sellPlanFor, sellStartFor, waitingOnlineJoins, waitsOnToday } from '../../src/crm/logic/selfJoin';
 import { inviteLink, joinOnlineLink, joinOnlineMessage } from '../../src/crm/shop/invite';
 import { JOIN_ONLINE_POSTER } from '../../src/crm/shop/InviteScreen';
 import { selfJoinOpen } from '../../src/crm/shop/selfJoinReady';
 import type { Enquiry, Plan } from '../../src/crm/types';
+import { makeMember, makeMembership } from './fixtures';
 
 const TODAY = '2026-11-14';
 
@@ -185,5 +186,34 @@ describe('the public page', () => {
   it('the language switch is the member site’s (same saved key, Hindi in Devanagari)', () => {
     expect(page).toContain("'mettleup.site.lang'");
     expect(page).toContain('हिंदी');
+  });
+});
+
+describe('R-1369: the person of a request stands on the list already', () => {
+  const ravi = makeMember({ id: 'm-ravi', fullName: 'Ravi K', phone: '+919000077001' });
+  const sita = makeMember({ id: 'm-sita', fullName: 'Sita Kumar', phone: '+919000077001' });
+  const plan = (over = {}) => makeMembership({ memberId: 'm-ravi', startsOn: '2026-11-01', endsOn: '2026-11-30', ...over });
+
+  it('one person has the number: that person, with the plan that ends latest', () => {
+    const long = plan({ startsOn: '2026-12-01', endsOn: '2026-12-31' });
+    expect(onListAlready(enquiry(), [ravi], [plan(), long], TODAY)).toEqual({ member: ravi, plan: long, named: true });
+    // Also with another name (the desk typed it in another way, or a son on his mother's number): the row then says only "this number".
+    expect(onListAlready(enquiry({ name: 'R. Kumar' }), [ravi], [plan()], TODAY)).toMatchObject({ member: ravi, named: false });
+  });
+
+  it('an ended, a cancelled or a trainer plan is no plan', () => {
+    for (const p of [plan({ endsOn: '2026-11-13' }), plan({ cancelled: true }), plan({ ptSessions: 10 })]) expect(onListAlready(enquiry(), [ravi], [p], TODAY)).toEqual({ member: ravi, plan: null, named: true });
+  });
+
+  it('a family number: only the one with the same first name; else nobody', () => {
+    expect(onListAlready(enquiry(), [sita, ravi], [plan()], TODAY)?.member.id).toBe('m-ravi');
+    expect(onListAlready(enquiry({ name: 'Meena Kumar' }), [sita, ravi], [plan()], TODAY)).toBeNull();
+    expect(onListAlready(enquiry(), [ravi, { ...ravi, id: 'm-ravi-2' }], [plan()], TODAY)).toBeNull();
+  });
+
+  it('nobody with this number, or only a removed member: nothing is said', () => {
+    expect(onListAlready(enquiry(), [], [], TODAY)).toBeNull();
+    expect(onListAlready(enquiry(), [{ ...ravi, archived: true }], [plan()], TODAY)).toBeNull();
+    expect(onListAlready(enquiry(), [{ ...ravi, phone: '+919000077002' }], [plan()], TODAY)).toBeNull();
   });
 });

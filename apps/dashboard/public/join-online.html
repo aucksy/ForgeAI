@@ -358,6 +358,7 @@
   var WORDS = {
     en: {
       lead: 'Join in 3 short steps. You pay at the gym desk.',
+      leadFree: 'Join in 3 short steps.',
       step1of3: 'Step 1 of 3', step2of3: 'Step 2 of 3', step3of3: 'Step 3 of 3',
       aboutYou: 'About you', yourPlan: 'Your plan', agreeSend: 'Agree and send',
       fullName: 'Full name', mobile: 'Mobile number',
@@ -418,6 +419,8 @@
       send: 'Send to the gym',
       doneTitle: 'Sent to {gym}', donePlan: 'Your plan: {plan}, starting {date}.',
       donePay: 'Pay {total} at the gym desk on your first visit. The gym then makes you a member.',
+      freeNote: 'This plan is free. You do not pay anything for it.',
+      doneFree: 'This plan is free. When you visit the gym for the first time, tell the front desk your name. The gym then makes you a member.',
       doneClose: 'You can close this page now.',
       doneApp: 'Back to MettleUp',
       memberTitle: 'This number is already a member of this gym. You can renew your plan instead.',
@@ -475,6 +478,7 @@
     },
     hi: {
       lead: '3 छोटे स्टेप में मेंबर बनें। पैसे जिम के काउंटर पर देने हैं।',
+      leadFree: '3 छोटे स्टेप में मेंबर बनें।',
       step1of3: 'स्टेप 1 / 3', step2of3: 'स्टेप 2 / 3', step3of3: 'स्टेप 3 / 3',
       aboutYou: 'आपके बारे में', yourPlan: 'आपका प्लान', agreeSend: 'सहमति दें और भेजें',
       fullName: 'पूरा नाम', mobile: 'मोबाइल नंबर',
@@ -534,6 +538,8 @@
       send: 'जिम को भेजें',
       doneTitle: '{gym} को भेज दिया', donePlan: 'आपका प्लान: {plan}, {date} से।',
       donePay: 'पहली बार आने पर जिम के काउंटर पर {total} दें। फिर जिम आपको मेंबर बना देगा।',
+      freeNote: 'यह प्लान फ़्री है। इसके लिए आपको कुछ नहीं देना है।',
+      doneFree: 'यह प्लान फ़्री है। जब आप पहली बार जिम आएँ, तो काउंटर पर अपना नाम बताएँ। फिर जिम आपको मेंबर बना देगा।',
       doneClose: 'अब आप यह पेज बंद कर सकते हैं।',
       doneApp: 'MettleUp पर वापस जाएँ',
       memberTitle: 'यह नंबर पहले से इस जिम का मेंबर है। आप इसके बजाय अपना प्लान रिन्यू कर सकते हैं।',
@@ -778,22 +784,26 @@
   }
 
   // ---------------------------------------------------------------- R-528: paying online
-  function payChoice() { return offer && S.pay !== 'desk' && !onTrial() ? 'online' : 'desk'; }
+  // D-82: a plan that costs nothing: no "How you pay", and every page says that there is nothing to pay. The server makes
+  // no online payment below 1 rupee (joinPay.js joinCharge), so the page offers none.
+  function freePlan() { var p = selectedPlan(); return !onTrial() && !!p && !(Number(p.totalP) > 0); }
+  function canPayOnline() { var p = selectedPlan(); return !!offer && !onTrial() && !(p && Number(p.totalP) < 100); }
+  function payChoice() { return canPayOnline() && S.pay !== 'desk' ? 'online' : 'desk'; }
   function drawPayWords() {
     var online = payChoice() === 'online';
     var gymName = gym ? gym.gymName : '';
-    $('sub').textContent = offer ? t('leadOnline') : trialDays() ? nDays('leadTrial', trialDays()) : t('lead');
-    $('to-pay').textContent = onTrial() ? t('trialToPay') : t(offer && online ? 'toPayOnline' : 'toPay');
+    $('sub').textContent = freePlan() ? t('leadFree') : offer ? t('leadOnline') : trialDays() ? nDays('leadTrial', trialDays()) : t('lead');
+    $('to-pay').textContent = t(onTrial() || freePlan() ? 'trialToPay' : online ? 'toPayOnline' : 'toPay');
     show('pay-online-opt', !!offer);
     $('pay-online-words').textContent = t(offer && offer.how === 'upi' ? 'payOnlineUpi' : 'payOnline');
     all('input[name=pay]').forEach(function (i) { i.checked = i.value === payChoice(); });
-    $('pay-note').textContent = online ? t('payNoteOnline', { gym: gymName }) : t('payNote');
+    $('pay-note').textContent = online ? t('payNoteOnline', { gym: gymName }) : t(freePlan() ? 'freeNote' : 'payNote');
     show('pay-test', online && !!offer.testMode);
     $('send').textContent = t(online ? 'sendPay' : 'send');
     // F210: a free trial has nothing to pay, so there is no "How you pay" choice, only a note. R-950 (owner point 4):
     // a gym that takes no payments on this page shows no choice either (never a lone "Pay at the desk"), only the line.
-    show('pay-legend', !onTrial() && !!offer);
-    show('pay-opts', !onTrial() && !!offer);
+    show('pay-legend', canPayOnline());
+    show('pay-opts', canPayOnline());
     if (onTrial()) {
       $('pay-note').textContent = t('trialPayNote');
       $('send').textContent = t('sendTrial');
@@ -991,7 +1001,7 @@
       $('total-parts').textContent = t('trialDays', { from: dayWords(S.start), to: dayWords(trialEnd()) });
       return;
     }
-    $('to-pay').textContent = t(offer && payChoice() === 'online' ? 'toPayOnline' : 'toPay');
+    $('to-pay').textContent = t(freePlan() ? 'trialToPay' : payChoice() === 'online' ? 'toPayOnline' : 'toPay');
     $('total').textContent = p ? rupees(p.totalP) : '—';
     $('total-parts').textContent = p && Number(p.joiningFeeP) > 0 ? t('parts', { p: rupees(p.priceP), f: rupees(p.joiningFeeP) }) : '';
   }
@@ -1000,7 +1010,7 @@
     var p = selectedPlan();
     var dl = $('summary');
     dl.innerHTML = '';
-    var rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', p ? p.name + ' (' + lengthWords(p) + ')' : ''], ['sStarts', dayWords(S.start)], [payChoice() === 'online' ? 'sTotalOnline' : 'sTotal', p ? rupees(p.totalP) : '']];
+    var rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', p ? p.name + ' (' + lengthWords(p) + ')' : ''], ['sStarts', dayWords(S.start)], freePlan() ? ['trialToPay', t('sNothing')] : [payChoice() === 'online' ? 'sTotalOnline' : 'sTotal', p ? rupees(p.totalP) : '']];
     // F210: a free trial: how long, from and until when, and nothing to pay.
     if (onTrial()) rows = [['sName', S.name], ['sMobile', S.proofPhone ? phoneWords(S.proofPhone) : ''], ['sPlan', t('sTrial') + ' (' + nDays('sTrialLen', trialDays()) + ')'], ['sStarts', dayWords(S.start)], ['sUntil', dayWords(trialEnd())], ['trialToPay', t('sNothing')]];
     rows.forEach(function (r) {
@@ -1037,7 +1047,8 @@
     }
     var p = d.online && !d.payDesk ? d.pay : null;
     var line = 'donePay', good = false, box = false;
-    if (d.online && !d.payDesk && !p) line = 'payNoStart';
+    if (!p && d.totalP === 0) line = 'doneFree';
+    else if (d.online && !d.payDesk && !p) line = 'payNoStart';
     else if (p && p.status === 'paid') { line = 'paidLine'; good = true; total = rupees(p.paidP || p.amountP); }
     else if (p && p.status === 'open' && p.said) { line = 'saidLine'; good = true; }
     else if (p && p.status === 'open' && (p.url || p.upiId)) { line = 'payLead'; total = rupees(p.amountP); box = true; }
@@ -1120,8 +1131,8 @@
     if (step !== 1 && !proofOk()) step = 1;
     if ((step === 'P' || step === 3) && !picked()) step = 2;
     goStep(step, false);
-    // R-1325: and up to 5 minutes after the end of the code: check() then asks one more time.
-    if (!proofOk() && S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) {
+    // R-1325, R-1329: and up to 17 minutes after the end of the code: check() then asks one more time.
+    if (!proofOk() && S.wa && S.wa.expiresAt + LATE_MS > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
       // still waiting after a reload means they came back: "Verifying your number…", never the send look again.
       if (S.waState === 'waiting') waCameBack();
@@ -1158,7 +1169,10 @@
   function onComputer() {
     return !!(window.matchMedia && window.matchMedia('(min-width:720px) and (hover:hover) and (pointer:fine)').matches);
   }
-  function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); }
+  // R-1329: how long after the end of the code a return still counts, as the server keeps it (phoneInbound.js KEEP_MS), and how long
+  // a late question with no answer is asked again. lateFrom = the first late question since the last return (0 = none), lateAt = the last.
+  var LATE_MS = 17 * 60000, LATE_TRY_MS = 120000, lateFrom = 0, lateAt = 0, lateTimer = null;
+  function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); lateFrom = 0; lateAt = 0; }
   function waCameBack() {
     waAway = false;
     waBackAt = Date.now();
@@ -1177,18 +1191,26 @@
   function timeUp() { S.waState = 'expired'; save(); drawVerify(); say('phone-err', 'expired'); }
   // R-1325. Two questions can be on the way at once (a slow phone back from WhatsApp): the server gives both the same proof.
   // While WhatsApp is in front the page asks nothing: a phone may stop it in the middle and lose the answer; it asks when it is
-  // back. And when the 10 minutes are over it asks one more time: the message may have arrived in time.
+  // back. And when the 10 minutes are over it asks one more time: the message may have arrived in time. R-1329: a real answer to
+  // that question is final. With no answer it asks again every 5 seconds for 2 minutes, and again after each return to the page.
   function check() {
     if (!S.wa) { stopPolling(); return; }
     if (document.visibilityState === 'hidden') return;
-    var id = S.wa.id, late = S.wa.expiresAt <= Date.now();
+    var now = Date.now(), id = S.wa.id, late = S.wa.expiresAt <= now;
     if (late) {
-      stopPolling();
-      setTimeout(function () { if (S.wa && S.wa.id === id && S.waState !== 'expired') timeUp(); }, 5000);
+      if (now >= S.wa.expiresAt + LATE_MS) { stopPolling(); S.wa = null; timeUp(); return; }
+      if (lateFrom === 0) {
+        lateFrom = lateAt = now;
+        clearTimeout(lateTimer);
+        lateTimer = setTimeout(function () { if (S.wa && S.wa.id === id) timeUp(); }, 5000);
+      } else if (now - lateFrom >= LATE_TRY_MS) { stopPolling(); return; }
+      else if (now - lateAt < 5000) return;
+      else lateAt = now;
     }
     fetch('/api/phone-code/inbound/status?id=' + encodeURIComponent(id), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.json().then(function (a) { return r.ok && a && a.ok === true ? a : null; }); })
       .then(function (a) {
+        if (!a) return; // R-1329: a fault of the server is no answer: the next tick asks again
         if (!S.wa || S.wa.id !== id) return; // R-1325: an answer about an older code
         var st = a && a.state;
         if (st === 'verified' && a.proof) {
@@ -1206,6 +1228,7 @@
         }
         if (S.waState === 'expired') return; // "Time ran out" is said already; only a good answer changes that
         if (late) { timeUp(); return; }
+        if (S.wa.expiresAt <= Date.now()) return; // R-1329: it left before the end of the code; the late question decides
         // F590: 'no_code' first: a message from the right number with no code never blames the number.
         var shown = a && a.hint === 'no_code' ? 'no_code' : st === 'wrong_number' ? 'wrong_number' : 'waiting';
         if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
@@ -1215,16 +1238,26 @@
   }
   // R-1328: the internet goes or comes back while we wait: the words say so at once, and the page asks at once. A message that
   // was sent with no internet leaves WhatsApp only now, so the slow look first gives it the 20 quiet seconds again. When the
-  // 10 minutes ended with no internet, the page asks one more time (the server keeps a message that came in time for 5 minutes more).
+  // 10 minutes ended with no internet, the page asks again (R-1329: the server keeps a message that came in time for 17 minutes).
   window.addEventListener('offline', function () { if (timer) drawVerify(); });
+  // R-1329: after the end of the code each return to the page, and the internet, start the late questions again. True when it did.
+  function askLate() {
+    if (!S.wa || S.wa.expiresAt > Date.now()) return false;
+    lateFrom = 0; startPolling();
+    return true;
+  }
   window.addEventListener('online', function () {
+    if (askLate()) return;
     if (timer) {
       if (waPhase() === 'slow' && document.visibilityState === 'visible') waCameBack(); else drawVerify();
       check();
-    } else if (S.wa && S.wa.expiresAt + 5 * 60000 > Date.now()) check();
+    } else if (S.wa && S.wa.expiresAt + LATE_MS > Date.now()) check();
   });
   // Coming back from WhatsApp: ask at once, not at the next tick.
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && timer) check(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || askLate()) return;
+    if (timer) check();
+  });
 
   $('verify').addEventListener('click', function () {
     clearErrors();
@@ -1239,11 +1272,14 @@
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {
+        if (proofOk()) return; // R-1329: the good answer for the old code came first: the green tick stays alone
+        if (digitsOf($('phone').value) !== d) return; // R-1329: another number stands there now: a code for the old one helps nobody
         var b = a.body || {};
         if (a.status === 200 && b.ok && b.id) {
           S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
           S.waState = 'waiting'; save();
           waStartAgain();
+          unsay('phone-err'); // R-1329: "Time ran out" of the old code can come back while the start is on its way
           drawVerify();
           startPolling();
           $('wa-open').focus();
@@ -1257,7 +1293,7 @@
         else if (e === 'NOT_AVAILABLE' || a.status === 503 || a.status === 404) say('phone-err', 'V_OFF');
         else say('phone-err', 'START_AGAIN');
       })
-      .catch(function () { say('phone-err', 'START_AGAIN'); })
+      .catch(function () { if (proofOk() || digitsOf($('phone').value) !== d) return; say('phone-err', 'START_AGAIN'); })
       .then(function () { btn.disabled = false; });
   });
 
@@ -1392,7 +1428,7 @@
         // F210: one free trial per number per gym; or the owner switched trials off a moment ago.
         if (e === 'TRIAL_USED') { S.plan = ''; S.trialUsed = true; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_USED'); return; }
         if (e === 'TRIAL_OFF') { reloadPlans().then(function () { if (gym) gym.trial = null; S.plan = ''; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_OFF'); }); return; }
-        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
+        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'NOT_CONFIRMED' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
       })
       .catch(function () { say('send-err', 'NOT_CONFIRMED'); })
       .then(function () { btn.disabled = false; });

@@ -253,6 +253,7 @@ export async function sendWhatsApp(env, phone, code, fetcher = fetch) {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(templateBody(phone, code, env.WHATSAPP_TEMPLATE || TEMPLATE, env.WHATSAPP_TEMPLATE_LANG || 'en')),
+      signal: AbortSignal.timeout(8_000), // R-1374
     });
     let data = null;
     try {

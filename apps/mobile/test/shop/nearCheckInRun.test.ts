@@ -212,6 +212,19 @@ function spotGrowsOld(): void {
   const k = JSON.parse(h.p.meta.get('near_spots') || 'null');
   if (k) h.p.meta.set('near_spots', JSON.stringify({ ...k, at: h.p.now - 12 * HOUR }));
 }
+/**
+ * The internet part of the phone loads by itself after the start. Wait by the real clock, not by turns: on a busy cloud
+ * machine 3,000 turns were over before it was there (run 52103044118). Waiting here also means that no listener of a
+ * start before this one can come late.
+ */
+async function internetWatched(): Promise<void> {
+  await until(() => h.p.netSubs.size > 0);
+  expect(h.p.netSubs.size).toBe(1);
+}
+async function until(there: () => boolean): Promise<void> {
+  const end = performance.now() + 4_000;
+  while (!there() && performance.now() < end) await settle();
+}
 async function appStarts(gymAsked = true): Promise<void> {
   vi.resetModules();
   h.p.timers = [];
@@ -220,6 +233,7 @@ async function appStarts(gymAsked = true): Promise<void> {
   for (const s of [h.workout, h.gym, h.account]) s.box.subs.clear();
   near = await import('@/shop/nearCheckInRun');
   near.startNearCheckIn();
+  await internetWatched();
   await pass(0);
   if (!gymAsked) return;
   // The app asks the gym at every start (checkGymNow).
@@ -738,10 +752,8 @@ describe('no internet, and other answers', () => {
   it('the internet comes back while the app is in front', async () => {
     h.p.answers = [failed('timeout'), ok({ alreadyIn: true })];
     await save(await start());
-    // The internet part of the phone loads by itself after the start: on a busy machine that takes longer than one pass.
-    for (let i = 0; i < 100 && h.p.netSubs.size === 0; i++) await settle();
     for (const f of [...h.p.netSubs]) (f as unknown as (x: object) => void)({ isInternetReachable: true });
-    for (let i = 0; i < 100 && h.p.sends.length < 2; i++) await settle();
+    await until(() => h.p.sends.length === 2);
     await pass(0);
     expect(h.p.sends).toHaveLength(2);
     expect(line()).toBe('saved');
