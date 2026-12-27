@@ -231,11 +231,11 @@ describe('F199 Profile holds what the Progress tab held', () => {
   });
   it('R-1345: the number Records at the top opens the list, and only that number', () => {
     expect(profile.match(/<Stat label="[^"]*"[^\n]*onPress=/g)).toHaveLength(1);
-    expect(profile).toContain(`<Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} />`);
+    expect(profile).toContain(`<Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} testID="profile-records" />`);
     const stat = profile.slice(profile.indexOf('function Stat('), profile.indexOf('function MonthHeading('));
     expect(stat).toContain('accessibilityRole="button"');
     expect(stat).toContain('accessibilityHint="Opens the list of your records"');
-    expect(stat).toContain('testID="profile-records"');
+    expect(stat).toContain('testID={testID}');
     expect(stat).toContain('minHeight: 48');
   });
   it('the Today line shows only for a chip with a mode', () => {

@@ -136,7 +136,7 @@ function ProgressRow({ id, title, sub, icon, onPress }: { id: string; title: str
  * shrink to fit instead of wrapping, so "Records" can never drop alone onto a second row
  * (owner's phone, 12 Oct 2026). R-1345: with `onPress` (only "Records") it is a button with a small arrow.
  */
-function Stat({ label, value, unit, spoken, onPress }: { label: string; value: string; unit?: string; spoken?: string; onPress?: () => void }) {
+function Stat({ label, value, unit, spoken, onPress, testID }: { label: string; value: string; unit?: string; spoken?: string; onPress?: () => void; testID?: string }) {
   const said = spoken ?? `${label}: ${value}`;
   const word = (
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
@@ -163,7 +163,7 @@ function Stat({ label, value, unit, spoken, onPress }: { label: string; value: s
       accessibilityRole="button"
       accessibilityLabel={said}
       accessibilityHint="Opens the list of your records"
-      testID="profile-records"
+      testID={testID}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -459,7 +459,7 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Stat label="Workouts" value={fmtInt(header.workouts)} />
                 <Stat label="Streak" value={fmtInt(header.weeksInARow)} unit={header.weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(header.weeksInARow)}`} />
-                <Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} />
+                <Stat label="Records" value={fmtInt(header.records)} onPress={() => open('/records')} testID="profile-records" />
               </View>
             </View>
           </View>

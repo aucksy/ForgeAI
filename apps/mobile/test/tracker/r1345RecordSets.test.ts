@@ -186,6 +186,7 @@ describe('the Records page', () => {
     expect(page).not.toMatch(/numberOfLines=\{1\}/);
     expect(page).toMatch(/recordRowSpoken\(/);
     expect(page).toMatch(/sets\.length < rows\.length \?/);
+    expect(page).toContain('testID="records-see-all"');
     expect(page).toContain('One set can earn more than one record.');
   });
 });

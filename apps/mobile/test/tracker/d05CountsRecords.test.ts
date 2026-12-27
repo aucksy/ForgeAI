@@ -46,6 +46,7 @@ describe('slice 2: one records total on Profile, Charts and the Records page', (
   it('R-1345: Charts shows the newest set of 3 different exercises', () => {
     const stats = read('src/app/stats.tsx');
     expect(stats).toContain('previewRows(recordSetRows(d.events), RECENT_RECORDS)');
+    expect(stats).toContain('testID={`stats-record-${r.exerciseId}`}');
     expect(stats).not.toContain('d.events.slice(0, RECENT_RECORDS)');
   });
 

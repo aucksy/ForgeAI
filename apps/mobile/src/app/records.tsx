@@ -75,7 +75,7 @@ export default function RecordsScreen() {
           ListFooterComponent={
             scoped && all && all.length > rows.length ? (
               <View style={{ marginTop: space.lg }}>
-                <GhostButton label={`See all ${fmtInt(recordsTotal(all))} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
+                <GhostButton label={`See all ${fmtInt(recordsTotal(all))} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} testID="records-see-all" />
               </View>
             ) : null
           }
@@ -93,7 +93,7 @@ export default function RecordsScreen() {
                 {item.title}
               </Text>
             ) : (
-              <RecordRow row={item.row} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.row.exerciseId } })} />
+              <RecordRow row={item.row} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.row.exerciseId } })} testID="records-button" />
             )
           }
         />
@@ -103,7 +103,7 @@ export default function RecordsScreen() {
 }
 
 /** One set: the exercise, one line for each record it earned (its text wraps, it is never cut), and the set with its day. */
-function RecordRow({ row, onPress }: { row: RecordSetRow<RecordEventRow>; onPress: () => void }) {
+function RecordRow({ row, onPress, testID }: { row: RecordSetRow<RecordEventRow>; onPress: () => void; testID: string }) {
   const { exerciseName, info } = row.hits[0];
   const date = tinyDateWithYear(row.dateISO);
   return (
@@ -124,7 +124,7 @@ function RecordRow({ row, onPress }: { row: RecordSetRow<RecordEventRow>; onPres
         borderWidth: 1,
         borderColor: color.border,
       }}
-      testID="records-button"
+      testID={testID}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>

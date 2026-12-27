@@ -288,6 +288,7 @@ export default function StatisticsScreen() {
             {recent.map((r) => (
               <LinkRow
                 key={r.key}
+                testID={`stats-record-${r.exerciseId}`}
                 title={r.hits[0].exerciseName}
                 sub={`${r.hits.map((h) => RECORD_LABEL[h.kind]).join(', ')} · ${tinyDateWithYear(r.dateISO, today)}`}
                 value={recordRowValue(r.hits, r.hits[0].info)}
