@@ -13,9 +13,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        order: ['mem', 'A B C C B A A B C', 'B C A A C B B C A', 'C A B B A C C A B']
+        include:
+          - { kind: known, order: 'A B C N N C B A A B C N N C B A' }
+          - { kind: known, order: 'B A N C C N A B B A N C C N A B' }
+          - { kind: known, order: 'N C A B B A C N N C A B B A C N' }
+          - { kind: demo, order: 'A B N N B A A B N N B A A B N' }
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,8 +43,9 @@ jobs:
       - name: Measure
         env:
           ORDER: ${{ matrix.order }}
-          MODE: ${{ matrix.order == 'mem' && 'mem' || 'abc' }}
-          LEVELS: 170 155 145 135 125 115 105 95
+          MODE: abc
+          KIND: ${{ matrix.kind }}
+          LEVELS: 95
           CPUS: '0.5'
           RBPS: 20000000
           RIOPS: 1000
@@ -51,4 +56,4 @@ jobs:
           bash scripts/try/slow_server.sh 2>&1 | tee /tmp/out.txt
       - name: The short answer
         if: always()
-        run: grep -E "^(RESULT|MEM|LEVEL|MEMORY|TOTAL|NAME|STEPMEM|BAD|FN)" /tmp/out.txt || true
+        run: grep -E "^(RESULT|MEM|LEVEL|MEMORY|TOTAL|NAME|STEPMEM|KIND|LIMITED|BAD|FN)" /tmp/out.txt || true

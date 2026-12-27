@@ -43,9 +43,17 @@ psql "$BOSS_URL" -X -q -v ON_ERROR_STOP=1 -c "alter system set shared_buffers = 
 docker restart $DB > /dev/null; up; docker restart supabase_rest_forgeai > /dev/null; sleep 10
 echo "shared_buffers $(q -c 'show shared_buffers') work_mem $(q -c 'show work_mem')"
 node scripts/try/slow_load.mjs seed /tmp/gyms.json
+# KIND known = each gym has a verified number, as real gyms and marked phone-test gyms: 0202 sets no limit for them. demo = the limit path.
+if [ "${KIND:-demo}" = known ]; then
+  q -c "insert into public.trial_phones(phone, gym_id) select md5(gym_id::text), gym_id from public.gyms on conflict do nothing"
+fi
+echo "KIND ${KIND:-demo} verified gyms $(q -c 'select count(distinct gym_id) from public.trial_phones') of $(q -c 'select count(*) from public.gyms')"
 q -c "vacuum analyze" || true
 keep A
-put 0205 0194 0203 0204 0206 0207 0177 0202 0212
+put 0205 0194 0203 0204 0206 0207 0177 0212
+keep N
+put 0202
+echo "LIMITED gyms $(q -c 'select count(*) from public.gyms where public._try_out(gym_id) is not null')"
 keep B
 put 0211 0215 0208 0209
 keep C
