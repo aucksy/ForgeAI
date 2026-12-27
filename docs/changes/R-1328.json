@@ -68,8 +68,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole run 52062654761 on 1c86a77c7 (27 Dec 2026), all jobs green: all 14 scenarios of the plan: gymPage.test.mjs (6 cases), selfjoin-uat (3 tests), r658-life-uat L2 and L2b, joinTrial.test.ts, gyms-site-uat, r658.test.ts. Pictures of this run read on 27 Dec 2026: r1328-dark-link-black, r1328-dark-gym-link-black, r1328-member-iphone-get-en, r658-life-phone-4-offline-slow and -5-back-online"
     },
     "G7_delivered": {
       "done": false,
