@@ -45,6 +45,8 @@ for p in spec["props"].values():   # two hands on one trap bar
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; PUSH = MOVE in BG.PUSHES; THRUST = MOVE in BG.THRUSTS; PULLEY = MOVE in BG.PULLEYS; plates = {}; ropes = {}; machine = []; CURL = PULLEY or THRUST or PUSH or PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] in ("dumbbell", "stirrup") or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+if BENCH and BG.BENCHES[MOVE].get("floor"):   # no bench: the floor itself is what the back lies on
+    F_ = np.eye(4); F_[2, 3] = -.05; machine.append(("floor", "pad", F_, [4., 4., .1]))
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 ONE = bool(BG.BENTS.get(MOVE, {}).get("one"));   # one knee and one flat hand on a bench, see kneel_frame
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
@@ -297,8 +299,8 @@ else:
 if pads:
     FREE = BENCH and BG.BENCHES[MOVE].get("over")   # overhead on an upright pad: the pad ends at the shoulders, so the head only has to stay clear of it
     ok = lambda k, x, y: ((round(mn(k), 4), round(mx(k), 4)), x < mn(k) and mx(k) < y)
-    CHECKS += [("upper back to the pad, least / most (m)", *ok("pad_back", -.008, .002)), ("hips to the pad, least / most (m)", *ok("pad_hips", -.008, .002)),
-               ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
+    CHECKS += [("upper back to the pad, least / most (m)", *ok("pad_back", -.008, .002)), ("hips to the pad, least / most (m)", *ok("pad_hips", -.008, .008 if BENCH and BG.BENCHES[MOVE].get("floor") else .002)),   # on a hard floor the shorts keep the skin off
+               ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, 9. if FREE else .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > (.005 if not (BENCH and BG.BENCHES[MOVE].get("floor")) else -.004))]
     if hair is not None:
         CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", *((.002, 9.) if FREE else (-.010, .003)))))
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and MOVE not in BG.CALVES and not HANGING and not PUSH:

@@ -1375,6 +1375,7 @@ def legs_checks(rows, start, end, jump, up, down, move):
 # ("across" the body = palms to the feet, "trunk" = along the trunk, "level" = level and straight forward, palms face each other); without it: a press across, a fly trunk
 BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10, 22)), "press_incline": dict(bench=30, feet=(-.05, .09), side=(35, 80), fore=(12, 24)),
            "fly_flat": dict(bench=0, feet=(-.02, .16), side=(65, 100), fore=None), "fly_incline": dict(bench=30, feet=(-.08, .12), side=(60, 105), fore=None, palms="level"),
+           "press_floor": dict(bench=0, feet=(.02, .24), side=(40, 78), fore=(10, 22), above=(.02, .17), floor=True),   # flat on the floor: the upper arms stop on it (27 Dec 2026)
            "press_neutral": dict(bench=0, feet=(.10, .24), side=(15, 55), fore=(10, 22), palms="trunk"),
            # presses overhead on a bench (26 Dec 2026), judged by over_checks: the pose "start" is the bottom, "end" = arms up
            "over_db": dict(bench=80, over=True), "over_bar": dict(bench=80, over=True), "over_turn": dict(bench=80, over=True, turn=True),
@@ -1485,6 +1486,7 @@ def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", 
     if B["fore"]: C += [("forearm off upright at the bottom (deg)", at("fore_off_", end), max(at("fore_off_", end)) < B["fore"][0]), ("forearm off upright, worst on any frame (deg)", most("fore_off_"), most("fore_off_") < B["fore"][1]), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), 80, 142))]
     else: C += [("elbows softly bent, all frames (deg)", (round(min(mn("bend_" + x) for x in s), 1), round(most("bend_"), 1)), min(mn("bend_" + x) for x in s) > 12 and most("bend_") < 24), ("that bend does not change (deg)", span("bend_"), span("bend_") < 4), ("hand stays on its arc round the shoulder joint, distance changes (m)", span("reach_"), span("reach_") < .010)]
     if "seat" in rows[0]: C += [("hips and thighs to the seat, skin, least / most (m); the shorts stand off at least 0.0065", two("seat"), on("seat", -.008, .006)), ("arms to the seat, nearest (m)", mn("seat_arm"), mn("seat_arm") > .005)]
+    if B.get("floor"): C += [("upper arms lie on the floor at the bottom, never in it (m)", (round(rows[end]["pad_arm"], 4), round(mn("pad_arm"), 4)), rows[end]["pad_arm"] < .003 and mn("pad_arm") > -.004), ("hips and upper back on the floor, least / most (m)", (*two("pad_hips"), *two("pad_back")), on("pad_hips", -.010, .008) and on("pad_back", -.010, .004))]
     if B.get("rolls"): C += roll_checks(rows)
     else: C += [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002)]
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
