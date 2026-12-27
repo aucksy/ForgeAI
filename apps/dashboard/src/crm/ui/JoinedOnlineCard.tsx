@@ -183,7 +183,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     for (const e of HANDS) window.addEventListener(e, stop, { capture: true, passive: true });
     void (async () => {
       while (on && live.current.pay === 'unknown' && !live.current.offline) await new Promise((r) => window.setTimeout(r, 100));
-      const fresh = on && live.current.pay === 'on' ? await live.current.load() : null;
+      const fresh = on && live.current.pay === 'on' ? await live.current.load(open.id) : null;
       if (!on || formIsOpen()) return stop();
       stop();
       const now = live.current;
@@ -235,7 +235,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   const readPays = async (id: string) => {
     setBusy(id);
     try {
-      return await load();
+      return await load(id);
     } finally {
       setBusy(null);
     }
@@ -261,7 +261,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
   const beforeDecline = async (row: OnlineJoin, shown: boolean, paidWords: string = DECLINE_WORDS.paidJustNow) => {
     if (!mayPay) return;
-    const got = await load();
+    const got = await load(row.enquiry.id);
     if (!got) throw new Error(t('Could not check their online payment. Check your internet and try again.'));
     if (!shown && moneyOf(row, got)) throw new Error(t(paidWords, { name: firstName(row.enquiry.name) }));
     await closeJoinPays(key, row.enquiry, got);
@@ -325,7 +325,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   // Review round 2 (R-542): before Make member, the join page's open payment is closed (the server asks the company
   // first and cancels the link there too), so nobody pays online after paying at the desk. Paid a moment ago: Approve.
   // R-1360: the payments are read first, and when nobody could check, one sheet asks.
-  const money = useJoinMoneyCheck({ place: 'today', key: off ? null : key, held, pays, load, tell: setError });
+  const money = useJoinMoneyCheck({ place: 'today', key: off ? null : key, held, pays, load, tell: setError, leave: () => setMaking(null) });
   const makeMember = ({ enquiry, join }: OnlineJoin) => {
     const go = (next: Unchecked) => {
       setUnchecked(() => next);

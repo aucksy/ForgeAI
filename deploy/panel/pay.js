@@ -511,14 +511,22 @@ export async function checkWithCompany(env, db, row, { f = fetch, force = false,
   if (!force && row.checked_at && now - Date.parse(row.checked_at) < CHECK_EVERY_MS) return row;
   if (!hasMasterKey(env)) return row;
   const conn = await connCached(db, cache, row.gym_id, row.provider);
-  const noAnswer = () => (silent && row.mode === 'live' ? silent(row) : undefined);
+  // The old "asked at" comes back, so that the next look asks again and does not read the silence as an answer.
+  const noAnswer = async (stamped = false) => {
+    if (!silent || row.mode !== 'live') return;
+    silent(row);
+    if (stamped && !marked) await db.prepare('UPDATE pay_requests SET checked_at = ? WHERE id = ? AND checked_at = ?').bind(row.checked_at || '', row.id, nowIso(now)).run();
+  };
   if (!canAsk(conn)) {
-    noAnswer();
+    await noAnswer();
     return row;
   }
   // Review round 2 (R-542): each link in its OWN mode. Live keys cannot see a test link (and the other way round), so
   // asking would only fail, and must never switch a gym's live payments off as "bad keys".
-  if (row.mode && conn.mode !== row.mode) return row;
+  if (row.mode && conn.mode !== row.mode) {
+    await noAnswer();
+    return row;
+  }
   if (!marked) await db.prepare('UPDATE pay_requests SET checked_at = ? WHERE id = ?').bind(nowIso(now), row.id).run();
   const asked = { ...row, checked_at: nowIso(now) };
   const done = async (status) => (reread ? requestOf(db, row.id) : status ? { ...asked, status } : asked);
@@ -534,9 +542,11 @@ export async function checkWithCompany(env, db, row, { f = fetch, force = false,
     // Only the connection's OWN keys failing switches it off; an old account's kept keys failing never does.
     if (e instanceof PayError && e.code === 'BAD_KEYS' && conn.status === 'on' && keys === creds) await turnOffCached(db, conn, 'bad_keys', now);
     else console.warn('[pay] status check failed', row.provider, e instanceof PayError ? e.code : 'error');
-    noAnswer();
+    await noAnswer(true);
     return done(null);
   }
+  // The bank holds the money and the company did not take it yet: not paid, and not "not paid" either.
+  if (st.pending) await noAnswer(true);
   if (st.state === 'paid') {
     const said = await markPaid(db, { provider: row.provider, requestId: row.id, paymentId: st.paymentId || `${row.link_id}:paid`, amountP: st.amountP, method: st.method, at: now, row });
     return done(said === 'paid' ? 'paid' : null);
@@ -1430,6 +1440,9 @@ async function setSwitches(env, db, b, f, now) {
   return ok({ switches: { ready: true, ...switches } });
 }
 
+/** R-1360: an answer of the payment company counts this long for a link that a look did not reach (the 10-minute check asks too). */
+const ASKED_LATELY_MS = 15 * 60000;
+
 /**
  * R-528: the payments made from the join page (kind 'join', ref = the enquiry id), last 45 days, for Today's
  * "Joined online": paid (by a company: confirmed), "I have paid" (a plain UPI payment: check the bank), or not paid.
@@ -1440,6 +1453,8 @@ async function joinList(env, db, b, f, now) {
   const unsure = new Set();
   /** R-1360: the desk is about to make this person a member: their links are asked first, and never skipped for the 5 seconds. */
   const person = str(b.enquiry);
+  /** The links that the company answered about just now, or less than 5 seconds ago. */
+  const answered = new Set();
   // Review round 2 (R-542): Today asks the company itself about this gym's unpaid join payments (open ones first, then
   // links we closed), so money paid a minute ago shows "Paid online" before the desk takes cash, instead of waiting
   // for the 10-minute check (which shares 40 asks a run with every gym). Each is asked at most every 5 seconds.
@@ -1449,9 +1464,9 @@ async function joinList(env, db, b, f, now) {
         await db
           .prepare(
             `SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND provider <> '' AND link_id <> '' AND status <> 'paid'
-               AND checked_at <> ? AND ${IN_WINDOW()} ORDER BY CASE WHEN ref = ? THEN 0 WHEN status = 'open' THEN 1 ELSE 2 END, created_at DESC LIMIT ?`,
+               AND checked_at <> ? AND ${IN_WINDOW()} AND (? = '' OR ref = ?) ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC LIMIT ?`,
           )
-          .bind(who.gymId, CHECK_DONE, ...windowArgs(now), person, TODAY_CHECKS)
+          .bind(who.gymId, CHECK_DONE, ...windowArgs(now), person, person, TODAY_CHECKS)
           .all()
       ).results || [];
     // Review round 3 (R-550): inside the run's outside calls (one was the key check above). Review round 4 (R-554): and
@@ -1461,6 +1476,7 @@ async function joinList(env, db, b, f, now) {
     for (const r of unpaid) {
       if (!roomFor(f, db, ASK_MOST, CHECK_D1 + 4)) break;
       await checkWithCompany(env, db, r, { f, now, cache, reread: false, force: r.ref === person, silent: (x) => unsure.add(x.id) });
+      answered.add(r.id);
     }
   }
   // Review round 4 (R-554): the list and each one's "I have paid" in ONE query (before: one more query per payment,
@@ -1478,11 +1494,18 @@ async function joinList(env, db, b, f, now) {
           .bind(who.gymId, since)
           .all()
       ).results || [];
-  } catch {
+  } catch (e) {
+    // Only a database without that table. After any other fault nobody knows who said "I have paid", so the desk hears that
+    // the payments could not be read (R-1360).
+    if (!/no such table/i.test(String(e && e.message))) throw e;
     rows = ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND created_at >= ? ORDER BY created_at DESC LIMIT 100").bind(who.gymId, since).all()).results || []).map((r) => ({ ...r, said_at: '' }));
   }
   rows = rows.concat(await olderPaidJoins(db, who.gymId, rows));
-  return ok({ joins: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at), ...(unsure.has(r.id) && r.status !== 'paid' ? { unsure: true } : {}) })) });
+  // R-1360: also a link that this look did not reach. Of the person on screen always; of the others when nobody asked for 15 minutes.
+  const old = (r) => r.ref === person || !r.checked_at || now - Date.parse(r.checked_at) > ASKED_LATELY_MS;
+  const nobodyKnows = (r) =>
+    r.status !== 'paid' && (unsure.has(r.id) || (r.mode === 'live' && Boolean(r.provider && r.link_id) && r.checked_at !== CHECK_DONE && stillWatched(r, now) && !answered.has(r.id) && old(r)));
+  return ok({ joins: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at), ...(nobodyKnows(r) ? { unsure: true } : {}) })) });
 }
 
 /**

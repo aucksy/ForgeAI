@@ -99,6 +99,10 @@ describe('the other Worker switches (R-555)', () => {
       expect(joinPayHeldNow()).toBe(false);
       await checkPagesOpen(fail);
       expect(joinPayHeldNow()).toBe(false);
+      // A real "on", then a Wi-Fi sign-in page in place of the answer: that says nothing about the switch.
+      await checkPagesOpen(answer({ joinPay: true }));
+      await checkPagesOpen(answer('<html>Sign in to the Wi-Fi</html>', 'text/html'));
+      expect(joinPayHeldNow()).toBe(false);
       await checkPagesOpen(answer({ joinPay: false }));
       expect(joinPayHeldNow()).toBe(true);
       setSwitchesForTests(undefined);

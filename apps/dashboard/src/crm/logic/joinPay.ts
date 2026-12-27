@@ -114,9 +114,9 @@ export function joinMoneyKnown(o: { held: boolean; off: boolean; read: boolean; 
 
 /** The same for one request: the payment company can stay silent about this one (`unsure`). PURE. */
 export function rowKnown(known: JoinMoneyKnown, pays: readonly JoinPay[], enquiryId: string): 'known' | 'checking' | 'unknown' {
-  if (known === 'sure') return 'known';
-  if (known === 'known' && pays.some((p) => p.kind === 'join' && p.ref === enquiryId && p.unsure)) return 'unknown';
-  return known;
+  // Also while join payments are held: this person has an online payment from before.
+  if ((known === 'sure' || known === 'known') && pays.some((p) => p.kind === 'join' && p.ref === enquiryId && p.unsure)) return 'unknown';
+  return known === 'sure' ? 'known' : known;
 }
 
 /**

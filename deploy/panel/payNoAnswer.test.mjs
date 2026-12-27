@@ -14,9 +14,9 @@ const T0 = Date.parse('2026-12-28T06:00:00Z');
 mock.timers.enable({ apis: ['Date'], now: T0 });
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** Razorpay: `down` = no answer; `paid[link]` = the amount that was paid on it. */
+/** Razorpay: `down` = no answer; `held` = the link whose money the bank holds; `paid[link]` = the amount that was paid on it. */
 function net() {
-  const co = { down: false, paid: {}, asked: [], cancelled: [] };
+  const co = { down: false, held: '', paid: {}, asked: [], cancelled: [] };
   const f = async (url) => {
     const u = String(url);
     if (u.endsWith('/rpc/staff_me')) return json({ gymId: 'gym-1', name: 'Shakti Gym', person: { role: 'staff' } });
@@ -25,6 +25,7 @@ function net() {
     (link[2] ? co.cancelled : co.asked).push(link[1]);
     if (co.down) return json({ error: { description: 'down' } }, 502);
     if (link[2]) return json({ id: link[1], status: 'cancelled' });
+    if (co.held === link[1]) return json({ id: link[1], status: 'created', payments: [{ payment_id: 'pay_h', status: 'authorized', amount: 150000 }] });
     const p = co.paid[link[1]];
     return json(p ? { id: link[1], status: 'paid', amount_paid: p, payments: [{ payment_id: `pay_${link[1]}`, status: 'captured', amount: p, method: 'upi' }] } : { id: link[1], status: 'created', payments: [] });
   };
@@ -81,15 +82,16 @@ test('the desk is about to make this person a member: one second later the compa
   assert.equal(n.co.asked.length, 3);
 });
 
-test('that person is asked first, also behind more open payments than one look can ask', async () => {
+test('a tap asks about that person only, also behind more open payments than one look can ask', async () => {
   const e = await gym();
   const n = net();
   await put(e, P1, 1, 'cancelled');
   for (let i = 10; i < 25; i++) await put(e, `pr_cccccccccccccccccc${i}`, i);
   n.co.paid.plink_1 = 150000;
-  assert.equal(one(await call(e, n, 'joins'), P1).status, 'cancelled', 'a usual look asks about 10 open ones');
-  assert.equal(one(await call(e, n, 'joins', { enquiry: 'enq-1' }, T0 + 1000), P1).status, 'paid');
-  assert.equal(n.co.asked.at(-1), 'plink_1', 'the others were asked a second ago');
+  // The tap is the first look: only this person is asked about, so a slow company cannot use up the 6 seconds with the others.
+  const r = await call(e, n, 'joins', { enquiry: 'enq-1' });
+  assert.equal(one(r, P1).status, 'paid');
+  assert.deepEqual(n.co.asked, ['plink_1']);
 });
 
 test('still works: the company says "not paid" or "paid": no unsure, and the 5 seconds between two questions stay', async () => {
@@ -143,4 +145,64 @@ test('a company that stopped the keys cannot be asked: unsure; a link in test mo
   n.co.down = true;
   assert.equal(one(await call(t, n, 'joins'), P1).unsure, undefined);
   assert.equal((await call(t, n, 'cancel', { id: P1 })).asked, undefined);
+});
+
+// ---- The third reading of 28 Dec 2026 (openspec/changes/paid-or-not-known/review.md C1, C6, C7, C8).
+test('after "nobody knows" the next look asks again: silence is never read as an answer', async () => {
+  const e = await gym();
+  const n = net();
+  await put(e, P1, 1);
+  n.co.down = true;
+  assert.equal((await call(e, n, 'cancel', { id: P1 })).asked, false);
+  // The page reads its list one second later, without a person.
+  assert.equal(one(await call(e, n, 'joins', {}, T0 + 1000), P1).unsure, true);
+  assert.equal(one(await call(e, n, 'joins', {}, T0 + 2000), P1).unsure, true);
+  n.co.down = false;
+  assert.equal(one(await call(e, n, 'joins', {}, T0 + 3000), P1).unsure, undefined);
+});
+
+test('the bank holds the money and Razorpay did not take it yet: nobody knows, and the link stays watched', async () => {
+  const e = await gym();
+  const n = net();
+  await put(e, P1, 1);
+  n.co.held = 'plink_1';
+  assert.equal(one(await call(e, n, 'joins'), P1).unsure, true);
+  assert.equal((await call(e, n, 'cancel', { id: P1 }, T0 + 1000)).asked, false);
+  n.co.held = '';
+  n.co.paid.plink_1 = 150000;
+  assert.equal(one(await call(e, n, 'joins', {}, T0 + 9000), P1).status, 'paid');
+});
+
+test('a link that the look did not reach, or that these keys cannot see: nobody knows', async () => {
+  const e = await gym();
+  const n = net();
+  for (let i = 10; i < 25; i++) await put(e, `pr_cccccccccccccccccc${i}`, i);
+  const r = await call(e, n, 'joins');
+  assert.equal(r.joins.filter((j) => j.unsure).length, 5, '10 were asked, 5 were not');
+  // The 5 are reached by the check of every 10 minutes: its answer counts for 15 minutes.
+  await e.WEB.prepare("UPDATE pay_requests SET checked_at = '2026-12-28T05:50:00.000Z' WHERE checked_at = ''").run();
+  assert.equal((await call(e, n, 'joins', {}, T0 + 1000)).joins.filter((j) => j.unsure).length, 0);
+
+  const test2 = await gym({ mode: 'test' });
+  await put(test2, P1, 1);
+  await put(test2, P2, 2, 'open', 'test');
+  const seen = await call(test2, net(), 'joins');
+  assert.equal(one(seen, P1).unsure, true, 'a live link, and only test keys now');
+  assert.equal(one(seen, P2).unsure, undefined);
+});
+
+test('a short fault of the database never makes "I have paid" vanish: the list is not given at all', async () => {
+  const e = await gym();
+  const n = net();
+  await put(e, P1, 1);
+  const real = e.WEB.prepare.bind(e.WEB);
+  const broken = (words) => (sql) => {
+    if (sql.includes('LEFT JOIN pay_said')) throw new Error(words);
+    return real(sql);
+  };
+  e.WEB.prepare = broken('D1_ERROR: network connection lost');
+  assert.equal((await call(e, n, 'joins')).joins, undefined);
+  // still works: a database from before that table
+  e.WEB.prepare = broken('D1_ERROR: no such table: pay_said');
+  assert.equal(one(await call(e, n, 'joins', {}, T0 + 9000), P1).said, false);
 });

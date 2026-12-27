@@ -99,3 +99,9 @@ No new design: one small sheet of the kind that the panel has; its pictures are 
 | --- | --- | --- | --- |
 | The person pays online while the desk has the row open | The desk | "Make member" reads again and the row changes to "Approve" | At the tap |
 | The desk makes a member while nobody could check, and money was paid online | The desk | The card "money with no receipt" that Today has now (its rule does not change) | At the next reading that works |
+
+## Changed after the third reading (28 Dec 2026)
+- While join payments are held, a person who already has an online payment gets the same care as while they are live: "could not check" on the row, and the question before the form. All others: as before.
+- A tap asks the payment company about this person only. The desk hears "nobody knows" also for money that the bank holds, and for a link that was not reached.
+- The desk went on without an answer and the money comes in while the form is open: the sheet "already paid online" opens on top of the form.
+- Outside the switch, because they are true for every gym with online payments: the line in Settings about money given back, and the words of "Approve" when the amount is not the price.

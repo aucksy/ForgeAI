@@ -199,7 +199,7 @@ export function EnquiriesScreen({
     if (!readsPays) return undefined;
     return startRenewLooks(async () => (await loadPays()) !== null, againPays, JOIN_PAYS_EVERY_MS);
   }, [readsPays, loadPays, againPays]);
-  const money = useJoinMoneyCheck({ place: 'enquiries', key: payOff ? null : payKey, held, pays: joinPayList, load: loadPays, tell: setError });
+  const money = useJoinMoneyCheck({ place: 'enquiries', key: payOff ? null : payKey, held, pays: joinPayList, load: loadPays, tell: setError, leave: () => setConverting(null) });
   const convert = (e: Enquiry) => {
     const go = (next: Unchecked) => {
       setUnchecked(() => next);
@@ -471,7 +471,6 @@ export function EnquiriesScreen({
           onDone={() => setDeclining(null)}
         />
       )}
-      {money.sheet}
       {converting && (
         <ConvertFlow
           enquiry={converting}
@@ -484,6 +483,8 @@ export function EnquiriesScreen({
           onJoined={(member) => joined(converting, member)}
         />
       )}
+      {/* After the form: money that comes in while the form is open is told on top of it. */}
+      {money.sheet}
       {thanking && thankingEnquiry && (
         <ThankSheet
           reward={friendReward(thankingEnquiry, snapshot, today)}

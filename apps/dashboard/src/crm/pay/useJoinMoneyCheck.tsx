@@ -32,6 +32,8 @@ export function useJoinMoneyCheck(o: {
   /** The screen's list, and its own reading of it (which draws the rows again); with a request: that person is asked about first. */
   pays: readonly JoinPay[];
   load: (enquiryId?: string) => Promise<readonly JoinPay[] | null>;
+  /** Close the member form: the person paid, so the way is "Approve". */
+  leave: () => void;
   /** One line for the desk, or null to clear it. */
   tell: (message: string | null) => void;
 }): { busyId: string | null; tap: (enquiry: Enquiry, go: Go) => void; sheet: ReactNode } {
@@ -41,6 +43,8 @@ export function useJoinMoneyCheck(o: {
   const [ask, setAsk] = useState<{ enquiry: Enquiry; go: Go; kind: JoinMoneySheetKind; again: boolean; checking: boolean } | null>(null);
   /** The tap that counts. 0 = none runs. */
   const turn = useRef(0);
+  /** The tap whose desk went on without an answer; its form is open and not saved. Money that comes in now is told on top of it. */
+  const wentOn = useRef(0);
   const running = useRef(false);
   useEffect(
     () => () => {
@@ -60,7 +64,8 @@ export function useJoinMoneyCheck(o: {
     try {
       return held ? await heldMoneyStep(enquiryId, pays, close) : await joinMoneyStep({ enquiryId, load: () => load(enquiryId), close, late });
     } finally {
-      if (closed) void load();
+      // With the person: a silent payment company then stays "we could not check" on the row.
+      if (closed) void load(enquiryId);
     }
   };
 
@@ -78,14 +83,18 @@ export function useJoinMoneyCheck(o: {
   };
   /** The company was slow: money that came in is told also when the question stands already. */
   const lateFor = (mine: number, enquiry: Enquiry, go: Go) => (answer: JoinMoneyAnswer) => {
-    if (turn.current === mine && answer === 'paid') settle(enquiry, go, answer, false);
+    if (answer !== 'paid') return;
+    if (wentOn.current === mine) setAsk({ enquiry, go, kind: 'paid', again: false, checking: false });
+    else if (turn.current === mine) settle(enquiry, go, answer, false);
   };
 
   const tap = useCallback((enquiry: Enquiry, go: Go) => {
     if (running.current) return;
     live.current.tell(null);
-    // Held: Enquiries opens the form at once, as it always did.
-    if (!live.current.key || (live.current.held && live.current.place === 'enquiries')) return go(undefined);
+    wentOn.current = 0;
+    // Held: Enquiries opens the form at once, as it always did. Not for a person with an online payment from before.
+    const theirs = live.current.pays.some((p) => p.kind === 'join' && p.ref === enquiry.id && p.provider);
+    if (!live.current.key || (live.current.held && live.current.place === 'enquiries' && !theirs)) return go(undefined);
     running.current = true;
     turn.current += 1;
     const mine = turn.current;
@@ -124,14 +133,19 @@ export function useJoinMoneyCheck(o: {
       onAgain={checkAgain}
       onToday={() => {
         close();
+        wentOn.current = 0;
+        live.current.leave();
         navigate('/');
         askRow('online-join', ask.enquiry.id);
       }}
       onGo={() => {
         const { go, enquiry } = ask;
+        const mine = turn.current;
         close();
+        wentOn.current = mine;
         const { key, load } = live.current;
         go(() => {
+          wentOn.current = 0;
           if (key) void closeAfterAll(enquiry.id, () => load(enquiry.id), (id) => cancelRequest(key, id));
         });
       }}

@@ -43,7 +43,7 @@ function put(server, id, d) {
   });
 }
 /** "Become a member", as the gym server keeps it (0077, 0081; a free trial: 0088). */
-function asksToJoin(server, id, name, phone, trial = null) {
+function asksToJoin(server, id, name, phone, trial = null, startsOn = TODAY) {
   const at = NOW.getTime() - 3_600_000;
   const plan = [...server.records.values()].find((x) => x.k === 'plan' && !x.x).id;
   const priceP = trial ? 0 : 150_000;
@@ -51,7 +51,7 @@ function asksToJoin(server, id, name, phone, trial = null) {
     name, phone,
     selfJoin: {
       v: 1, name, gender: 'female', planId: trial ? '' : plan, planName: trial ? '' : 'Monthly', durationUnit: 'month', durationCount: 1, priceP, joiningFeeP: 0, totalP: priceP,
-      startsOn: TODAY, pay: 'desk', paid: false, phoneChecked: true, lang: 'en', consents: { adultAt: at, healthAt: at, wording: '2026-11-14' }, at, ...(trial ? { trial } : {}),
+      startsOn, pay: 'desk', paid: false, phoneChecked: true, lang: 'en', consents: { adultAt: at, healthAt: at, wording: '2026-11-14' }, at, ...(trial ? { trial } : {}),
     },
   });
 }
@@ -174,6 +174,25 @@ for (const [size, width, height] of SIZES) {
     await see(page.locator('#needs-online-joins').getByText('Neha Singh has just paid online. Tap Approve instead.'));
   });
 
+  test(`R-1360 ${size}: the desk goes on without an answer, then the money comes in: the open form says so`, async ({ page }) => {
+    const { server, pay } = await gym(page, width, height);
+    await go(page, '/');
+    await see(row(page).getByText(HELD), { timeout: 20_000 });
+    pay.wait = 10_000;
+    pay.joins = [paid()];
+    await make(page).click();
+    await see(question(page), { timeout: 10_000 });
+    await page.getByTestId('join-money-go').click();
+    await see(form(page));
+    const late = sheet(page, 'Neha already paid online');
+    await see(late, { timeout: 15_000 });
+    await shot(page, '13-paid-while-form-open');
+    await late.getByRole('button', { name: 'Open Today', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await see(row(page).getByTestId('join-approve'));
+    expect(kept(server).status).toBe('open');
+  });
+
   test(`F631 ${size}: the payment company is silent: the desk goes on, the form never says "not paid", and the open link is closed after the save`, async ({ page }) => {
     const { server, pay } = await gym(page, width, height, { joins: [link({ unsure: true })], onCancel: { asked: false, unsure: true } });
     await go(page, '/');
@@ -191,7 +210,7 @@ for (const [size, width, height] of SIZES) {
     await shot(page, '6-form-nobody-knows');
     await formStep(add2, 'plan');
     await toCheck(add2);
-    await add2.getByRole('button', { name: /^Approve and make member|^Add member|^Make member/ }).last().click();
+    await add2.getByRole('button', { name: 'Approve, ₹1,500 still due', exact: true }).click();
     await openPageAfterSave(page, 'Neha Singh');
     await expect.poll(() => kept(server).status, { timeout: 15_000 }).toBe('joined');
     await expect.poll(() => pay.cancelled).toEqual([LINK, 'pr_bbbbbbbbbbbbbbbbbbbb']);
@@ -277,7 +296,7 @@ for (const [size, width, height] of SIZES) {
 
   test(`F631 ${size}: still works: a free trial and a typed enquiry open at once, with no word about online money`, async ({ page }) => {
     const { server, pay } = await gym(page, width, height, { down: true });
-    asksToJoin(server, 'join-over', 'Omkar Rao', '+919000077002', { days: 3, endsOn: '2026-10-16', feeP: 0 });
+    asksToJoin(server, 'join-over', 'Omkar Rao', '+919000077002', { days: 3, endsOn: '2026-10-16', feeP: 0 }, '2026-10-14');
     put(server, 'typed-1', { name: 'Kavita Joshi', phone: '+919000077009', interest: '3 months' });
     await go(page, '/');
     await see(row(page, 'join-over'), { timeout: 20_000 });

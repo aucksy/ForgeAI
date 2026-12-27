@@ -60,16 +60,17 @@ describe('people can pay when they join: read, then close', () => {
 });
 
 describe('still works: join payments are held (all gyms today)', () => {
-  it('the list on the screen decides; a silent company or an unread list never asks anything', async () => {
+  it('the list on the screen decides, without a new question; only a person with an old online payment that nobody could check gets the question', async () => {
     const close = vi.fn(cancelled);
     expect(await heldMoneyStep(EID, [], close)).toBe('go');
-    expect(await heldMoneyStep(EID, [pay({ status: 'cancelled', unsure: true })], close)).toBe('go');
+    expect(await heldMoneyStep(EID, [pay({ status: 'cancelled', unsure: true })], close)).toBe('unsure');
+    expect(await heldMoneyStep(EID, [pay({ status: 'cancelled', unsure: true, ref: 'join-other' })], close)).toBe('go');
     expect(close).not.toHaveBeenCalled();
   });
 
   it('an open payment from earlier is closed first, as before; when that fails the desk hears it', async () => {
     expect(await heldMoneyStep(EID, [pay()], cancelled)).toBe('go');
-    expect(await heldMoneyStep(EID, [pay()], async () => ({ status: 'cancelled', testMode: false, asked: false }))).toBe('go');
+    expect(await heldMoneyStep(EID, [pay()], async () => ({ status: 'cancelled', testMode: false, asked: false }))).toBe('unsure');
     expect(await heldMoneyStep(EID, [pay()], async () => ({ status: 'paid', testMode: false }))).toBe('paid');
     expect(await heldMoneyStep(EID, [pay()], async () => Promise.reject(new Error('down')))).toBe('failed');
   });

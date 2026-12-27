@@ -279,7 +279,9 @@ describe('R-1360 (F631): "not paid" is said only when the panel knows it', () =>
   it('held (all gyms today) or a gym that takes none: sure, also when nothing was read', () => {
     expect(joinMoneyKnown({ held: true, off: false, read: false, lastFailed: true })).toBe('sure');
     expect(joinMoneyKnown({ held: false, off: true, read: false, lastFailed: true })).toBe('sure');
-    expect(rowKnown('sure', [pay({ unsure: true })], EID)).toBe('known');
+    expect(rowKnown('sure', [], EID)).toBe('known');
+    // The switch went off later: a person who has an online payment that nobody could check never reads as "not paid".
+    expect(rowKnown('sure', [pay({ unsure: true })], EID)).toBe('unknown');
   });
 
   it('live: checking, then known; a failed reading is "unknown", also after a good one', () => {

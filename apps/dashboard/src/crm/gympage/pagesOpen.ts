@@ -57,6 +57,8 @@ let known: WorkerSwitches | undefined;
 let asking: Promise<void> | null = null;
 /** When the Worker last gave a real answer; null = not yet. */
 let answeredAt: number | null = null;
+/** R-1360: what the last REAL answer said about join payments. A Wi-Fi sign-in page in its place turns nothing off. */
+let joinPayAnswer: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function setKnown(v: WorkerSwitches) {
@@ -91,6 +93,7 @@ export function checkPagesOpen(fetchImpl: typeof fetch = fetch, timeoutMs = TIME
       const next = real ? switchesFrom(await r.json()) : { ...ALL_OFF };
       if (real) {
         answeredAt = Date.now();
+        joinPayAnswer = next.joinPay;
         rememberJoinPay(next.joinPay);
       }
       setKnown(next);
@@ -158,7 +161,7 @@ function rememberJoinPay(live: boolean): void {
 /** [useJoinPayHeld], read once. */
 export function joinPayHeldNow(): boolean {
   if (known?.joinPay) return false;
-  if (answeredAt !== null) return true;
+  if (joinPayAnswer !== null) return !joinPayAnswer;
   try {
     return browserStore()?.getItem(JOIN_PAY_KEY) !== '1';
   } catch {
@@ -196,6 +199,7 @@ export function setPagesOpenForTests(v: boolean | undefined): void {
 export function setSwitchesForTests(v: Partial<WorkerSwitches> | undefined): void {
   asking = null;
   answeredAt = null;
+  joinPayAnswer = null;
   known = v === undefined ? undefined : { ...(known ?? ALL_OFF), ...v };
   for (const f of listeners) f();
 }

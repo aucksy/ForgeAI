@@ -77,14 +77,14 @@ export async function closeAfterAll(enquiryId: string, load: () => Promise<reado
 
 /**
  * Join payments are held (nobody can pay on the join page now): as before R-1360. The list that the screen has gives the
- * step, without a new question; only a payment that is still open from earlier is closed first. It never throws.
+ * step, without a new question; only a payment that is still open from earlier is closed first. A person who has an online
+ * payment that the company said nothing about still gets the question. It never throws.
  */
 export async function heldMoneyStep(enquiryId: string, list: readonly JoinPay[], close: (id: string) => Promise<Closed>): Promise<JoinMoneyAnswer> {
   const next = nextStep(list, enquiryId);
-  if (next !== 'close') return next === 'unsure' ? 'go' : next;
+  if (next !== 'close') return next;
   try {
-    const step = await closeOpen(enquiryId, list, close);
-    return step === 'unsure' ? 'go' : step;
+    return await closeOpen(enquiryId, list, close);
   } catch (e) {
     console.warn('[join-pay] the open online payment was not closed', e instanceof Error ? e.message : e);
     return 'failed';
