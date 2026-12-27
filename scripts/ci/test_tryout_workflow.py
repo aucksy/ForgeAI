@@ -133,10 +133,10 @@ class DeviceQaTryoutInputs(unittest.TestCase):
     def _step(self, job, name):
         return next(s for s in self._steps(job) if s.get("name") == name)
 
-    def test_the_seven_inputs(self):
+    def test_the_eight_inputs(self):
         ins = on(self.wf)["workflow_call"]["inputs"]
         want = {"only": "string", "profile": "string", "api": "string", "tryout": "boolean",
-                "tryout_flows": "string", "build_only": "boolean", "app_key": "string"}
+                "tryout_flows": "string", "build_only": "boolean", "app_key": "string", "own_server": "boolean"}
         self.assertEqual(set(ins), set(want))
         for k, t in want.items():
             self.assertEqual(ins[k]["type"], t, k)
@@ -208,7 +208,9 @@ class DeviceQaTryoutInputs(unittest.TestCase):
         base = main_text("qa-device.yml")
         if base is None:
             self.skipTest("origin/main not readable")
-        self.assertEqual(self.wf["run-name"], yaml.safe_load(base)["run-name"])
+        # without own_server the name is the one of before (27 Dec 2026)
+        plain = lambda n: re.sub(r"inputs\.own_server && '[^']*' \|\| | \|\| inputs\.own_server(?=\))", "", n)  # noqa: E731
+        self.assertEqual(plain(self.wf["run-name"]), plain(yaml.safe_load(base)["run-name"]))
 
     def test_try_out_profiles_are_owner_or_default_only(self):
         # Hard rule: no large-text profile (font 2.0); owner is font 1.3, default 1.0.

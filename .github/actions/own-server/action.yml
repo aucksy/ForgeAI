@@ -1,0 +1,31 @@
+# A small gym server on the machine of the phone test (27 Dec 2026): qa-device.yml with own_server=true. The database of
+# this branch (every migration), sign-in and storage; about 2 minutes. Read scripts/ci/own_server.py first.
+name: Start the phone test's own small server
+description: Points the test tools to a local Supabase at 10.0.2.2 and starts it with this branch's migrations.
+runs:
+  using: composite
+  steps:
+    - name: Point the test tools to the small server
+      shell: bash
+      run: |
+        python3 scripts/ci/own_server.py app
+        sudo ip addr add 10.0.2.2/32 dev lo
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 3.0.0 # the same pin as ci.yml's database job
+    - name: Start the small server
+      shell: bash
+      run: |
+        s=$(date +%s)
+        bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta > /tmp/own-server.log 2>&1 \
+          || { tail -40 /tmp/own-server.log; echo "::error::CLOUD MACHINE: the small server did not start"; exit 1; }
+        echo "the small server is ready after $(( $(date +%s) - s )) s"
+        key=$(supabase status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')
+        python3 scripts/ci/own_server.py key "$key"
+        curl -fsS -o /dev/null -H "apikey: $key" http://10.0.2.2:54321/auth/v1/health
+        # The database takes a gym logo only from the live server's own address; here from this small server's address.
+        psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 <<'SQL'
+        create or replace function public._logo_url_ok(p_url text) returns boolean language sql immutable set search_path = public as $f$
+          select p_url is null or p_url ~ '^http://10\.0\.2\.2:54321/storage/v1/object/public/gym-logos/[0-9a-f]{48}/[A-Za-z0-9._-]{1,80}$'
+        $f$;
+        SQL

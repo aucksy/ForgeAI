@@ -58,6 +58,10 @@ keep B
 put 0211 0215 0208 0209
 keep C
 put 0219 0220 0221 0222 0223 0218
+# Round 5 was blind: each measure starts from this copy, so nearly each save was the first of its gym and still counted all rows.
+# Now each gym has its kept size before the copy is made, as on a normal day.
+q -c "select public._try_out_done(gym_id, jsonb_build_object('ok','yes','grow',1,'wrote',1,'side',s,'total',30000000)) from public.gyms, unnest(array['desk','member']) s" > /dev/null
+echo "KEPT sizes $(q -c "select count(*) from public.try_out_counts where what like 'size_%'")"
 keep D
 if [ "${MODE:-abc}" = mem ]; then
   docker stop -t 60 $DB > /dev/null; copy try-A "$VOL"; docker start $DB > /dev/null; up
