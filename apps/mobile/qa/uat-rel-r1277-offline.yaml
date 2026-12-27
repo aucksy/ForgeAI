@@ -64,7 +64,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^What my gym can see$"
     timeout: 30000
-# in-view: the only line under the title
+# in-view: the paragraph at the top of the page: what the gym always sees
+- assertVisible: "^Your gym's staff always see your name, .*"
+# in-view: the only other line of the page
 - extendedWaitUntil:
     visible: "^There is nothing to switch on or off here right now\\. If your phone is offline, open this page again when you are online\\.$"
     timeout: 60000

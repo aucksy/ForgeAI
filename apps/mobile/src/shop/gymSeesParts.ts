@@ -49,9 +49,9 @@ export function gymSeesParts(i: GymSeesInput): GymSeesParts {
   const mates = (live && i.matesLive) || i.sharing;
   // The line under the gym mates switch names the name switch, so the two show together.
   const name = live || i.nameOn || mates;
-  // "On" is the default for every member, also at a gym with no Busy machines: with no answer at all it shows only when
-  // the leaderboard gave none either (the phone is offline).
-  const machines = i.machines === true || (i.machines === null && i.board === 'none' && i.machinesOn);
+  // "On" is the default for every member, also at a gym with no Busy machines. So it waits for the end of the question; with
+  // no answer it shows, whatever the leaderboard said: the phone sends as soon as the gym says yes.
+  const machines = i.machines === true || (i.machines === null && i.machinesAsked && i.machinesOn);
   const trainers = i.trainer || i.trainersOn;
   // Only the gym can say this; a failed question is not an answer.
   const notLive = i.board === 'hidden';

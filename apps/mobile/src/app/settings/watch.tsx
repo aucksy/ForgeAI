@@ -69,7 +69,8 @@ export default function WatchPage() {
   return (
     <SettingsPage title="Your watch">
       {line ? <LinkRow title={WATCH_WORDS.cardTitle} sub={line} onPress={onInstall} /> : null}
-      {watch === 'installed' && stale.length > 0 ? <LinkRow title={WATCH_WORDS.olderTitle} sub={WATCH_WORDS.olderTap} onPress={onOlder} testID="watch-older" /> : null}
+      {/* Also beside a watch that has no MettleUp yet: then the row above says "Install on watch". */}
+      {stale.length > 0 ? <LinkRow title={WATCH_WORDS.olderTitle} sub={WATCH_WORDS.olderTap} onPress={onOlder} testID="watch-older" /> : null}
       <WatchOpenSwitch />
     </SettingsPage>
   );

@@ -84,6 +84,9 @@ export default function GymSeesPage() {
   // R-319 (0053): with "Ask a trainer" and recent workouts live, the caption says what trainers now see, and
   // the help button opens "Ask a trainer" instead of the old one-tap request.
   const [askLive, setAskLive] = useState(false);
+  // R-1277: the phone sends the recent workouts unless the server said that it takes none (trainerSync.ts sendShare). So the
+  // short caption waits for that answer; with no answer the member reads all that can go.
+  const [summaryOnly, setSummaryOnly] = useState(false);
   // R-505: "Ask a trainer" only for a member on a running paid plan. R-549: the button opens "Message your gym" on
   // "A trainer", which shows only to a member who may ask today, so the button does too (a plan that ended: no button;
   // the old replies stay in the Gym tab's "Message your gym").
@@ -97,6 +100,7 @@ export default function GymSeesPage() {
           if (!alive) return;
           setTrainer(s);
           setAskLive(choices !== null);
+          setSummaryOnly(m.askServerKnownMissing());
           setAskShown(access?.kind === 'open');
         })
         .catch((e: unknown) => console.warn('[trainer] could not read the status', e))
@@ -168,10 +172,11 @@ export default function GymSeesPage() {
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   return (
     <SettingsPage title={BOARD_WORDS.seesTitle}>
+      {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. R-1277: always here, also
+          with no switch under it: no other line says what the gym sees without one. */}
+      <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
       {parts.card ? (
         <>
-          {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
-          <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
           {parts.machines ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
           <GlassCard style={{ backgroundColor: color.surface }}>
             {parts.name ? <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} /> : null}
@@ -201,7 +206,7 @@ export default function GymSeesPage() {
             <ToggleRow
               icon="trend"
               title={TRAINER_WORDS.shareSwitch}
-              caption={askLive ? TRAINER_WORDS.shareCaptionRecent : TRAINER_WORDS.shareCaption}
+              caption={summaryOnly ? TRAINER_WORDS.shareCaption : TRAINER_WORDS.shareCaptionRecent}
               value={trainersShared}
               onChange={flipTrainers}
             />
