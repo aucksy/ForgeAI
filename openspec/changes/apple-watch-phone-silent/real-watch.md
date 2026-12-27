@@ -10,6 +10,6 @@ The simulated pair proves that sets, answers, the rest and the gym's colour cros
 | 2 | The same, but keep the arm down for more than 1 minute. Raise it and count the seconds | The words come after about 5 seconds, and they stay at the next raise. About 15 seconds means that "in range" goes off and on with our app: then we shorten that case with this number | |
 | 3 | Leave the iPhone in another room, log 2 sets, and come back | "Open MettleUp on phone" does not come in the first minute | |
 | 4 | Between two sets, keep the arm down for the whole rest. Do this 5 times | The watch opens on the page of the workout at once. Write down each time that MettleUp starts anew (its start picture, or the clock first): after a new start the minute begins again. There is no code for it now | |
-| 5 | Turn VoiceOver on and do point 1 again | It says "Saved on your watch. Open MettleUp on phone" one time, and not again at each second or raise | |
+| 5 | Turn VoiceOver on and do point 1 again | It says "Saved on your watch. Open MettleUp on phone" one time, and not again at each second or raise. Then stand on the orange line, once with a next set and once after the final set: it says the line, then "End the rest and open the next set" | |
 
 For each point write: good, or what you saw, with the size of the watch and its watchOS number.

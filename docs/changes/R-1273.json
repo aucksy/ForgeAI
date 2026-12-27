@@ -117,8 +117,70 @@
    "evidence": "the watch app built in 52045580366 and ran with the iPhone app in 52108379874; Swift tests 51732946512"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+    "done": true,
+    "evidence": "openspec/changes/apple-watch-phone-silent/code-review.md (fresh reviewer: 7 finds, 6 repaired in ae3190533, one stays with its reason) and pictures-review.md (a fresh reader without the plan, 13 pages on 40 and 46 mm, 27 Dec 2026)",
+    "feel_findings": [
+      {
+        "screen": "Apple Watch: messages",
+        "what": "W71: can I go on?",
+        "status": "not_a_problem",
+        "why": "The page comes only after the final set, so no other set is left."
+      },
+      {
+        "screen": "Apple Watch: rest timer",
+        "what": "W70: the reason for \"Open MettleUp on phone\" does not stand on the picture",
+        "status": "not_a_problem",
+        "why": "\"Saved on your watch\" stands there first, for 2 seconds. One quiet line has room for five words (135.9 of 138 points on 40 mm)."
+      },
+      {
+        "screen": "Apple Watch: next set",
+        "what": "W37: \"Saved\" and the big tick, two ticks",
+        "status": "not_a_problem",
+        "why": "The small tick with \"Saved\" is for the set before; chosen in R-1167 with the approved pages."
+      },
+      {
+        "screen": "Apple Watch: messages",
+        "what": "W24: the page names no exercise",
+        "status": "not_a_problem",
+        "why": "It comes only when both sides logged the same set, and it names the numbers that stay."
+      },
+      {
+        "screen": "Apple Watch: Rest is over",
+        "what": "W74: no exercise name",
+        "status": "not_a_problem",
+        "why": "It is the same exercise as before the rest. The name stands there only when another exercise comes."
+      },
+      {
+        "screen": "Apple Watch: rest timer",
+        "what": "W70, W73, W75: \"Next\" does not look like a button",
+        "status": "not_a_problem",
+        "why": "It has an arrow and works as on the approved rest page."
+      },
+      {
+        "screen": "Apple Watch: next set",
+        "what": "40 mm: \"Previous\" without kg",
+        "status": "not_a_problem",
+        "why": "It does not fit at 12 points, and kg stands beside the number of the next set."
+      },
+      {
+        "screen": "Apple Watch: messages",
+        "what": "W29: long text",
+        "status": "not_a_problem",
+        "why": "Four short lines, and \"safe\" comes first."
+      },
+      {
+        "screen": "Apple Watch: rest timer",
+        "what": "D73: faint when dimmed; white clock",
+        "status": "not_a_problem",
+        "why": "Apple's dim screen and Apple's clock. The contrast of the numbers is 4.5 or more."
+      },
+      {
+        "screen": "Apple Watch: messages",
+        "what": "W77: \"stops other workout apps\" worries, and there is no \"Not now\"",
+        "status": "not_a_problem",
+        "why": "The page is a sample here; no member can reach it with this change. It says what is true. Apple wants one button before its own page, where yes and no stand (design of R-1168, section 5)."
+      }
+    ]
   },
   "G6_proven": {
    "done": false,
