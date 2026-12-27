@@ -192,7 +192,19 @@ for (const look of LOOKS) {
 
     // "Cancel" drops the heard words. The box stays as it was.
     await speak();
-    await voice.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await voice.getByTestId('voice-cancel').click();
+    await expect(voice).toHaveCount(0);
+    await expect(box()).toHaveValue('Tell me: Who are my members?');
+    // The same while it listens, and after the voice service failed.
+    await scope.getByRole('button', { name: 'Speak a request' }).click();
+    await voice.getByTestId('voice-listen-cancel').click();
+    await expect(voice).toHaveCount(0);
+    await page.route('**/api/assist/voice', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ reason: 'failed', error: 'Could not turn your voice into text. Try again, or type.' }) }), { times: 1 });
+    await scope.getByRole('button', { name: 'Speak a request' }).click();
+    await see(voice.getByText('Listening… speak in Hindi, English or both', { exact: true }), { timeout: 15_000 });
+    await page.waitForTimeout(1_600);
+    await voice.getByRole('button', { name: 'Done', exact: true }).click();
+    await voice.getByTestId('voice-close').click();
     await expect(voice).toHaveCount(0);
     await expect(box()).toHaveValue('Tell me: Who are my members?');
 

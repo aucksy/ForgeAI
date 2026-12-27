@@ -187,7 +187,9 @@ for (const size of SIZES) {
     await expect(main(page).getByText('One branch', { exact: true })).toHaveCount(0);
     await expectFitsPhone(page, 'on All branches');
     await shot(page, `${size.name}-7-all-branches`);
-    await main(page).getByRole('button', { name: 'Help and feedback', exact: true }).click();
+    const help = main(page).getByTestId('branches-old-key-help');
+    await expect(help).toHaveText('Help and feedback');
+    await help.click();
     await see(main(page).getByRole('heading', { name: 'Help and feedback', exact: true }), { timeout: 15_000 });
   });
 
