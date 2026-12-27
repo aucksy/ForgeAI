@@ -13,6 +13,18 @@ export function onePicture(i: { known: readonly boolean[]; sinceMs: number }): P
   return i.sinceMs >= QUIET_MS ? 'grey' : 'quiet';
 }
 
+/**
+ * PURE. The phone answers its reads one after the other. So the parts below the first view wait for `ready`, and the
+ * parts that a member sees first are read first. After `open` nothing waits any more.
+ */
+export function afterFirstView(): { ready: Promise<void>; open: () => void } {
+  let open = (): void => undefined;
+  const ready = new Promise<void>((done) => {
+    open = done;
+  });
+  return { ready, open };
+}
+
 /** Counts from the first draw of the page. */
 export function useOnePicture(known: readonly boolean[]): Phase {
   const [openedAt] = useState(() => Date.now());

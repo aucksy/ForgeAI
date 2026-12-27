@@ -39,7 +39,8 @@ export function BadgeMedal({ icon, earned, size = 44 }: { icon: BadgeIcon; earne
   );
 }
 
-export function BadgeShelfRow() {
+/** `after`: R-1287, the badges are read after this (the first view of Profile). */
+export function BadgeShelfRow({ after }: { after?: Promise<void> } = {}) {
   const router = useRouter();
   const units = useUnits();
   const [badges, setBadges] = useState<BadgeState[] | null>(null);
@@ -47,7 +48,8 @@ export function BadgeShelfRow() {
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      getBadges()
+      (after ?? Promise.resolve())
+        .then(getBadges)
         .then((b) => {
           if (live) setBadges(b);
         })
@@ -55,7 +57,7 @@ export function BadgeShelfRow() {
       return () => {
         live = false;
       };
-    }, []),
+    }, [after]),
   );
 
   const earned = badges ? earnedNewestFirst(badges) : [];

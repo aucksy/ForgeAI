@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { PLACE_FAIL_MS, QUIET_MS } from '@/lib/firstView';
-import { onePicture } from '@/lib/useOnePicture';
+import { afterFirstView, onePicture } from '@/lib/useOnePicture';
 
 const src = (p: string): string => readFileSync(join(__dirname, '../../src', p), 'utf8').replace(/\r\n/g, '\n');
 
@@ -29,6 +29,20 @@ describe('one picture', () => {
   });
 });
 
+describe('the parts below the first view', () => {
+  it('wait until the first view stands, then never again', async () => {
+    const said: string[] = [];
+    const below = afterFirstView();
+    const read = below.ready.then(() => said.push('below'));
+    await Promise.resolve();
+    said.push('first');
+    below.open();
+    await read;
+    await below.ready.then(() => said.push('next visit'));
+    expect(said).toEqual(['first', 'below', 'next visit']);
+  });
+});
+
 describe('Profile [source-text check: no test draws the page]', () => {
   const page = src('app/(tabs)/profile.tsx');
   it('waits for the five parts of the first view and not for those below it; a failed one counts', () => {
@@ -38,6 +52,13 @@ describe('Profile [source-text check: no test draws the page]', () => {
     for (const below of ['feedStatus', 'months', 'badges']) expect(list).not.toContain(below);
     expect(page).toContain('setGoalKnown(true);');
     expect(page).toContain('<BackupReminderCard onKnown={onBackupKnown} />');
+  });
+  it('reads the workouts, the months and the badges only after the first view stands', () => {
+    // Film of 28 Dec 2026 (run 52173990307): read at the same time, they made the first view 0.6 seconds later.
+    expect(page).toMatch(/below\.ready\n\s+\.then\(\(\) => readWithRetry\(\(\) => Promise\.all\(\[getFeedUpTo/);
+    expect(page).toMatch(/below\.ready\n\s+\.then\(getTrainedMonths\)/);
+    expect(page).toContain('<BadgeShelfRow after={below.ready} />');
+    expect(page).toMatch(/if \(phase === 'shown'\) below\.open\(\);/);
   });
   it('shows the grey shapes (profile-wait) while it waits, and nothing of the page', () => {
     expect(page).toContain('testID="profile-wait"');

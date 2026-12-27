@@ -36,7 +36,7 @@ import { navigateOnce } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
 import { useLitSpots } from '@/lib/newDotsStore';
-import { useOnePicture } from '@/lib/useOnePicture';
+import { afterFirstView, useOnePicture } from '@/lib/useOnePicture';
 import { readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
@@ -208,6 +208,9 @@ export default function ProfileScreen() {
   const setMetric = useTrackerPrefs((s) => s.setChartMetric);
   const today = todayISO();
 
+  // R-1287: the workouts, the months and the badges are read after the first view stands (film run 52173990307: read at
+  // the same time, they made it 0.6 seconds later).
+  const [below] = useState(afterFirstView);
   const [header, setHeader] = useState<ProfileHeader | null>(null);
   const [headerFailed, setHeaderFailed] = useState(false);
   // The bars and the range they were read for: a new range shows no old bars under its name.
@@ -285,7 +288,8 @@ export default function ProfileScreen() {
             if (mine === gen.current) setHeaderFailed(true);
           }),
         loadChart(rangeRef.current, stamp),
-        readWithRetry(() => Promise.all([getFeedUpTo(loaded.current), getMonthCounts(null)]), retry)
+        below.ready
+          .then(() => readWithRetry(() => Promise.all([getFeedUpTo(loaded.current), getMonthCounts(null)]), retry))
           .then(([page, c]) => {
             if (mine !== gen.current) return;
             setItems(page.items);
@@ -305,7 +309,7 @@ export default function ProfileScreen() {
       // A failed part, or a save while reading, is read again on the next visit.
       if (mine === gen.current && ok && quietSince(mark)) shownAt.current = stamp;
     },
-    [loadChart],
+    [loadChart, below],
   );
 
   useFocusEffect(
@@ -402,7 +406,8 @@ export default function ProfileScreen() {
         .finally(() => {
           if (live) setGoalKnown(true);
         });
-      getTrainedMonths()
+      below.ready
+        .then(getTrainedMonths)
         .then((m) => {
           if (live) setMonths(m);
         })
@@ -413,7 +418,7 @@ export default function ProfileScreen() {
       return () => {
         live = false;
       };
-    }, []),
+    }, [below]),
   );
   const closeHint = (): void => {
     setProgressHint(false);
@@ -599,7 +604,7 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* F58: the badge shelf (opens /badges). */}
-      <BadgeShelfRow />
+      <BadgeShelfRow after={below.ready} />
 
       {/* 12 Oct 2026: no "Workouts" heading over the feed — the first month heading ("October 2026",
           "12 workouts" under it, R-954) already heads it, and the two stacked with a gap. */}
@@ -658,6 +663,9 @@ export default function ProfileScreen() {
     hintKnown,
     backupKnown,
   ]);
+  useEffect(() => {
+    if (phase === 'shown') below.open();
+  }, [phase, below]);
 
   return (
     <Screen
