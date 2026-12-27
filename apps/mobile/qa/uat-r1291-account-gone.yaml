@@ -32,6 +32,7 @@ appId: com.mettleup.app
           timeout: 60000
       - assertNotVisible: "^Welcome back$"
       - takeScreenshot: rel-r1291-01-gone-sign-in
+      # in-view: seen above, the page does not scroll
       - tapOn:
           id: "sign-first-not-now"
       # in-view: the tab bar at the bottom of the app that opens
