@@ -167,7 +167,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the data
         // agreement promises. It tells of a new company, not of something that works now, so it needs no phone proof.
-        text: 'After 12 January 2027, with an iPhone app update, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
+        text: 'After 12 January 2027, when members on Apple phones update their app, Apple will carry your messages, offers and replies to them, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
       },
     ],
   },
