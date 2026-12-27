@@ -1,6 +1,6 @@
 """pose_cloud.py <part> <parts>: runs pose tests (env JOBS = JSON list) side by side on one cloud machine.
 A job = {"id": "deadlift_a", "run": [["hinge", "deadlift", "check=2", "sketch", "try={...}"], ["smith", "smith_machine_deadlift"]]}: its steps run one after the other in a folder of its own,
-so two tests of one clip never touch each other. "set" = {"specs/x.json": {"camera.yaw": 90}} changes a recipe before the first step.
+so two tests of one clip never touch each other. "set" = {"specs/x.json": {"camera.yaw": 90}} changes a recipe before the first step; "old" = a commit whose checks are used.
 The tools use the paths of the laptop ("D:/Brain/..."): on Linux that is a folder with the name "D:" in the working folder. Out: out/<id>/ with the log, the pictures and the recipes that changed."""
 import json, os, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +23,9 @@ def one(j):
         for k, v in ch.items():
             q = s; *a, l = k.split("."); [q := q[int(x)] if isinstance(q, list) else q[x] for x in a]; q[l] = v
         json.dump(s, open(p, "w", newline="\n"), indent=1)
+    if "old" in j:   # the same clip measured with the checks of an older commit: the new file may only add lines
+        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", j["old"]], cwd=EA, check=True); s = subprocess.run(["git", "show", j["old"] + ":tools/exercise-anim/pipeline/forgeanim/bar_gaps.py"], cwd=EA, check=True, capture_output=True, text=True).stdout
+        s += "".join(f"\n\ndef {n}(*a, **k):\n    return {r}\n" for n, r in (("back_line", "{}"), ("camera_checks", "[]")) if f"def {n}(" not in s); open(f"{root}/{WT}pipeline/forgeanim/bar_gaps.py", "w").write(s)
     was = files(root); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONUTF8": "1"}; txt = ""
     for c in j["run"]:
         r = subprocess.run([sys.executable, f"{CL}clips-2026-12-25/tools/{c[0]}.py", *map(str, c[1:])], cwd=root, env=env, capture_output=True, text=True)
