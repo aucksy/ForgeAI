@@ -2048,7 +2048,9 @@ export async function settle(page, { quietMs = 300, maxMs = 5_000 } = {}) {
  * that needs 20 seconds, and the page had lost 15 of them. So: 20 ms later the page's time is read, and what is missing is
  * added again.
  */
-async function moveClock(page, how, ms) {
+async function moveClock(page, how, jump) {
+  // A jump is a number of ms, or a time as Playwright reads it: '10:00' = 10 minutes.
+  const ms = typeof jump === 'number' ? jump : 1000 * String(jump).split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
   // null: the page is just loading another address; Playwright gives the new page its time itself.
   const pageTime = () => page.evaluate(() => Date.now()).catch(() => null);
   const before = await pageTime();
