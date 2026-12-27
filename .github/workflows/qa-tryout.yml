@@ -45,6 +45,7 @@ jobs:
       code: ${{ steps.plan.outputs.code }}
       code_any: ${{ steps.plan.outputs.code_any }}
       journeys_only: ${{ steps.plan.outputs.journeys_only }}
+      own_server: ${{ steps.own.outputs.own_server }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -78,6 +79,17 @@ jobs:
             cat plan.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      # 27 Dec 2026: a try-out keeps off the live server. The parts are the tried ones and those that qa-device.yml adds
+      # (the same call as its "Flows to check" step). One part that needs the live server, or a whole run = as before.
+      - name: Can the phones use their own small server?
+        id: own
+        run: |
+          parts="$(python3 -c 'import json; print(" ".join(json.load(open("plan.json", encoding="utf-8"))["android_parts"]))')"
+          more="$(python3 scripts/ci/flows_to_check.py --base "$(git merge-base origin/main HEAD)" --parts || echo br)"
+          own="$(python3 scripts/ci/own_server.py yes "$parts $more")"
+          if [ "${{ steps.plan.outputs.whole_android }}" = "true" ]; then own=false; fi
+          echo "own_server=$own" >> "$GITHUB_OUTPUT"
+          echo "Android phones with their own small server: $own" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Every job that calls qa-device.yml or ios.yml grants actions: write and contents: write: GitHub refuses a called
   # job that asks more than its caller grants (test_called_rights.py, review find 1).
@@ -92,6 +104,7 @@ jobs:
     with:
       build_only: true
       profile: owner
+      own_server: ${{ needs.plan.outputs.own_server == 'true' }}
     secrets: inherit
 
   android-owner:
@@ -104,6 +117,7 @@ jobs:
     with:
       only: ${{ needs.plan.outputs.android_only }}
       profile: owner
+      own_server: ${{ needs.plan.outputs.own_server == 'true' }}
       api: '34'
       tryout: true
       tryout_flows: ${{ needs.plan.outputs.android_tryout_flows }}
@@ -120,6 +134,7 @@ jobs:
     with:
       only: ${{ needs.plan.outputs.android_only }}
       profile: default
+      own_server: ${{ needs.plan.outputs.own_server == 'true' }}
       api: '34'
       tryout: true
       tryout_flows: ${{ needs.plan.outputs.android_tryout_flows }}

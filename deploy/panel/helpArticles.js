@@ -474,12 +474,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See your members\' workout progress (Training progress)',
     text:
-      'Training progress shows every member who shares their workouts, and their trainer. ' +
+      'Training progress shows each member who shares workouts, and their trainer. ' +
       '1. Open "Training progress" (on a phone, under More). ' +
-      '2. Members who may need you come first: "Asked for help", then "No workout for" some days. ' +
-      '3. Each card shows their workouts per week for the last 12 weeks. Tap "See full progress" for more. ' +
-      '4. Tap "Send: Well done" or "Send: How’s it going?" to write to that member in their MettleUp app. ' +
-      'Workouts show only while the member has "Share my workouts with my trainers" on in their app.',
+      '2. Members who need you come first: "Asked for help", then "No workout for" some days. ' +
+      '3. Each card shows workouts per week for 12 weeks. Tap "See full progress" for more. ' +
+      '4. Tap "Send: Well done" or "Send: How’s it going?" to write to them in their app (2 a day do not count in your 10). ' +
+      'Workouts show only while "Share my workouts with my trainers" is on in the member\'s app.',
     screens: ['apps/dashboard/src/crm/ui/screens/MyMembers.tsx'],
   },
   {

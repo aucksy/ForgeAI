@@ -57,7 +57,8 @@ describe('R-950 join page', () => {
   });
 
   it('shows no pay choice when the gym takes no payments on the page', () => {
-    expect(page).toContain("show('pay-opts', !onTrial() && !!offer);");
+    expect(page).toContain("show('pay-opts', canPayOnline());"); // R-1370: canPayOnline also asks for an offer
+    expect(page).toContain('function canPayOnline() { var p = selectedPlan(); return !!offer && !onTrial()');
     expect(page).toContain("show('done-close', true);");
   });
 

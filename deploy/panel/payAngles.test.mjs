@@ -580,7 +580,7 @@ test('W-23 the gym server down at each step: send -> try again, nothing kept; pa
   await connectRazorpay(e);
   const n = company();
   const down = await join(e, gymServer({ down: true }), n);
-  assert.deepEqual([down.status, down.body.error], [503, 'TRY_AGAIN']);
+  assert.deepEqual([down.status, down.body.error], [503, 'NOT_CONFIRMED']); // R-1374: no answer: it may be saved
   assert.equal((await rows(e)).length, 0, 'no payment for a request that was never kept');
   const half = await join(e, gymServer({ payGymDown: true }), n);
   assert.deepEqual([half.status, half.body.ok, half.body.payWhy], [201, true, 'NOT_READY'], 'the request is kept; pay at the desk');
