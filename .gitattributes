@@ -3,3 +3,5 @@ scripts/githooks/* text eol=lf
 # 21 Dec 2026: the fault log merges row by row (scripts/ci/faultlog_merge.py), so edits to next-door rows never conflict.
 # Only where merge.faultlog.driver is set (land.yml sets it); elsewhere git merges lines as before.
 docs/qa/test-faults.jsonl merge=faultlog
+# 27 Dec 2026: two chats add a row at the same place each day; git keeps the rows of both sides (its own way, no tool needed).
+docs/TIME-LOST/time-lost-to-faulty-tests.md merge=union

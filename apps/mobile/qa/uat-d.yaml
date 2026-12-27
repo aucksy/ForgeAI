@@ -3,8 +3,8 @@
 #   - One own workout logged (Start empty workout, Barbell Bench Press 60 × 8, Finish) over the demo.
 #   - Settings -> Your data -> "Remove demo data": the question says "Your own workout stays";
 #     the welcome says "Your 1 workout is still here"; filled in, the Profile counts exactly 1.
-#   - "Load demo data instead" on that welcome, and the hidden demo switch in Your data (held 2 s):
-#     both questions name the 1 workout they would delete. Both cancelled.
+#   - That welcome does not offer "Load demo data instead" (R-1346). The hidden demo switch in Your data (held 2 s)
+#     still asks first and names the 1 workout it would delete. Cancelled.
 #   - Import qa-hevy.csv (12 workouts) with Replace: the option and "Delete 1 workout first?" name
 #     it; "12 workouts imported"; "Undo import": "Import undone" and the Profile counts 1 again.
 #     Replace once more, kept: the Profile counts 12 (the old one really went).
@@ -143,25 +143,17 @@ appId: com.mettleup.app
     env:
       FIND: 'Your 1 workout is still here\. Tap "Use without an account" and add your details to carry on\.'
 - takeScreenshot: ud-02-welcome-workout-kept
-# The welcome's demo button names what it would delete. Cancelled (the sheet's own Cancel).
+# R-1346: while a workout of the member's own is on the phone, the start page does not offer the demo at all.
+# "Use without an account" is the line just above the place where the demo button stands on an empty phone.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "Load demo data instead"
-- tapOn: "Load demo data instead"
-# in-view: a confirm pop-up over the page; it does not scroll
-- extendedWaitUntil:
-    visible: 'Load demo data\?'
-    timeout: 10000
-- assertVisible: '.*Your 1 workout on this phone is deleted\.'
-- takeScreenshot: ud-03-welcome-load-demo-names-count
-- tapOn:
-    text: "^Cancel$"
-    below:
-      text: 'Load demo data\?'
-- extendedWaitUntil:
-    notVisible: 'Load demo data\?'
-    timeout: 10000
+      FIND: "^Use without an account$"
+# in-view: the end of the start page, brought up just above
+- assertNotVisible:
+    id: "welcome-load-demo"
+- assertNotVisible: "Load demo data instead"
+- takeScreenshot: ud-03-welcome-no-demo-offered
 # R-277: "Use without an account" opens step 1, which also says the workout is still here.
 - runFlow:
     file: sub-find.yaml
