@@ -87,8 +87,9 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/version-088-joins/review.md, last part: a fresh reader, 28 Dec 2026, 4 small finds, 3 repaired, 1 is a rule for releases",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,

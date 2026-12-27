@@ -219,12 +219,14 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.changedTitle).toBe('What changed since 1 December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
     // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
-    expect(REASK_WORDS.changed.length).toBe(13);
+    expect(REASK_WORDS.changed.length).toBe(15);
     expect(REASK_WORDS.changed[9]).toMatch(/steps the watch counted today/);
     expect(REASK_WORDS.changed[10]).toMatch(/locked number for up to 30 minutes/);
-    expect(REASK_WORDS.changed[12]).toMatch(/^If the app crashes and the report cannot go out at once, it waits on your phone/);
-    expect(REASK_WORDS.changed[11]).toMatch(/^After 12 January 2027, gym pop-ups can reach iPhones/);
-    expect(REASK_WORDS.changed[11]).toMatch(/Apple's push service/);
+    expect(REASK_WORDS.changed[14]).toMatch(/^If the app crashes and the report cannot go out at once, it waits on your phone/);
+    expect(REASK_WORDS.changed[11]).toMatch(/private link that opens the receipt/);
+    expect(REASK_WORDS.changed[12]).toMatch(/check-in by location.*never your position/);
+    expect(REASK_WORDS.changed[13]).toMatch(/^After 12 January 2027, gym pop-ups can reach iPhones/);
+    expect(REASK_WORDS.changed[13]).toMatch(/Apple's push service/);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
     expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);

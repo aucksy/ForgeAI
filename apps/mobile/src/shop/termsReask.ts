@@ -146,9 +146,11 @@ export const REASK_WORDS = {
     'You now need a MettleUp account to use the app. Sign in with Google, or with Apple on an iPhone.',
     'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
     'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
-    // The notices of 25 and 26 Dec 2026 asked nobody to tick (F378); this tick covers them too, so they stand here.
+    // The notices of 25, 26 and 27 Dec 2026 asked nobody to tick (F378); this tick covers them too, so they stand here.
     'On a Wear OS watch, the app can now show the steps the watch counted today, if you allow it. MettleUp does not save or send them.',
     'When you verify your number with WhatsApp, we now keep the locked number for up to 30 minutes, so that a slow phone still gets the answer.',
+    'If your gym sends you a receipt on WhatsApp, it now has a private link that opens the receipt. The link stops after 90 days.',
+    'If your gym uses check-in by location, the app can save your visit when you work out there. This is off until you allow it. Your gym gets the visit, never your position.',
     // F444 (iphone-gym-alerts, design D10 / R14): the notice's line on iPhone pop-ups.
     'After 12 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
     // R-1139 / R-1153: the notice's line on crash reports (section 4D), shortened.
