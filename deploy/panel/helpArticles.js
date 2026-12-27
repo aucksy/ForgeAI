@@ -159,11 +159,13 @@ export const ALL_HELP_ARTICLES = [
     title: 'Renew a membership or collect a payment',
     text:
       'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the full or part amount in "Received now", pick "Paid by", then tap "Confirm". ' +
-      'A member with no plan shows "Sell membership" instead of "Renew". ' +
-      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
+      'A member with no plan shows "Sell membership" instead. ' +
+      'To collect dues, open the member, tap "Collect payment", type the "Amount received", pick "Paid by", tap "Save payment". ' +
       'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
       // R-1183 (offline-money-said 3.1): there is no article of its own on work without internet; this is where the desk looks.
-      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money.',
+      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money. ' +
+      // R-1363.
+      'On a signed-out phone, the sign-in page says it: the owner signs in there.',
   },
   {
     id: 'online-payments',
@@ -235,12 +237,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Check a member in',
     text:
-      'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
+      'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 mobile digits. 3. Tap "Check in". ' +
       'Or open the member\'s page and tap "Check in". ' +
-      'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
-      'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
-      'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
-      'The "Losing the habit" tab lists members who stopped coming.',
+      'Members check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it at the door. ' +
+      'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in Members. ' +
+      'App check-ins show in the register with an "App" tag. Two scans a day count once. ' +
+      // R-1364.
+      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, do not count.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
   },
   {

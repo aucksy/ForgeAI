@@ -16,7 +16,7 @@ auth/PeopleScreen.tsx, the `ConfirmSheet` for 'remove' and 'signout': give it `m
 - A change of `blockedBy` must redraw the bar: `refresh()` returns true for it too (the way `stuckChanged()` does).
 - ui/offline.tsx, `DeskBar`: when online, `sending > 0` and `state.blocked`: the words of the table in place of "Internet is back. Sending…". 'plan' and owner: a link `PAY_NOW` to `#${PAY_PATH}`, as LapseBanner does. While offline nothing changes.
 - auth/PeopleScreen.tsx, "Sign out of this device?": with `unsent > 0` and `blocked`: the words of the table, and `blocked={unsent > 0 && !deskBlocked}`.
-- branches/BranchSwitch.tsx: `blocked = offline || (waiting > 0 && !deskBlocked)`; the line WAIT_FIRST_WORDS shows only when it blocks.
+- branches/BranchSwitch.tsx, AllBranches.tsx, BranchesCard.tsx (one shared helper `cannotLeaveBranch`): `blocked = offline || (waiting > 0 && !deskBlocked)`; the line WAIT_FIRST_WORDS shows only when it blocks.
 
 ## D4. "Open their page"
 - `DeskState.held[]` gets `onList: boolean`: the member is in `onScreen` of `deskState()` (this includes a member who still waits on this device; fine, they have a page).
@@ -29,7 +29,7 @@ New branches/OtherBranchHere.tsx, placed in CrmApp's SessionRoot as the first ch
 
 | Where | Words |
 | --- | --- |
-| D1 | Did {name} take payments or add members without internet? Then first ask {name} to open this panel with internet, until the top of the page says “All sent” or shows no line. What is not sent stays on that device, and your records do not show it. |
+| D1 | Did {name} take payments or add members without internet? Then first ask {name} to open this panel with internet. When the top of the page says “All sent”, or says nothing, you can go on. What is not sent stays on that device, and your records do not show it. |
 | D2, 1 payment | 1 payment taken on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then it is sent, or the top of the page says why not. After that, the owner signs out again on this device. |
 | D2, more payments | {n} payments taken on this device are not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then they are sent, or the top of the page says why not. After that, the owner signs out again on this device. |
 | D2, no payment, 1 thing | 1 thing saved on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. After that, the owner signs out again on this device. |

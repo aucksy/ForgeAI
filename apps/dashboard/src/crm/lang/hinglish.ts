@@ -110,6 +110,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'You were signed out of this gym. Sign in again with your PIN. If it does not work, tap “Forgot your PIN?”, or ask a gym owner for a sign-in code.':
     'Aap is gym se sign out ho gaye hain. Apne PIN se phir sign in karo. Agar nahi chale, to “PIN bhool gaye?” dabao, ya gym ke owner se sign-in code lo.',
   'You no longer have access to this gym. Talk to the gym owner.': 'Ab aap is gym ko nahi khol sakte. Gym owner se baat karo.',
+  // R-1363: what a signed-out device still holds.
+  '1 payment taken on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then it is sent, or the top of the page says why not. After that, the owner signs out again on this device.':
+    'Is device par li gayi 1 payment abhi gym ke record mein nahi hai. Us gym ke owner se kaho ki internet ke saath yahan ek baar sign in kare. Phir payment chali jayegi, ya page ke upar likha hoga ki kyun nahi gayi. Uske baad owner is device par phir se sign out kare.',
+  '{n} payments taken on this device are not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then they are sent, or the top of the page says why not. After that, the owner signs out again on this device.':
+    'Is device par li gayi {n} payments abhi gym ke record mein nahi hain. Us gym ke owner se kaho ki internet ke saath yahan ek baar sign in kare. Phir payments chali jayengi, ya page ke upar likha hoga ki kyun nahi gayi. Uske baad owner is device par phir se sign out kare.',
+  '1 thing saved on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. After that, the owner signs out again on this device.':
+    'Is device par save ki gayi 1 cheez abhi gym ke record mein nahi hai. Us gym ke owner se kaho ki internet ke saath yahan ek baar sign in kare. Uske baad owner is device par phir se sign out kare.',
+  '{n} things saved on this device are not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. After that, the owner signs out again on this device.':
+    'Is device par save ki gayi {n} cheezein abhi gym ke record mein nahi hain. Us gym ke owner se kaho ki internet ke saath yahan ek baar sign in kare. Uske baad owner is device par phir se sign out kare.',
   'That demo gym is no longer available. Start a new one below.': 'Woh demo gym ab nahi hai. Neeche naya demo shuru karo.',
   'Starting your demo gym…': 'Aapka demo gym shuru ho raha hai…',
   'Try again': 'Phir se try karo',
@@ -1600,6 +1609,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send them a come-back offer': 'Unhe wapas aane ka offer bhejo',
   'Running plan, no visit in {days} days': 'Plan chal raha hai, {days} din se nahi aaye',
   'Running plan, no visit in 1 day': 'Plan chal raha hai, 1 din se nahi aaye',
+  'Running plan, no visit in {days} days. Days when nobody came to the gym are not counted.': 'Plan chal raha hai, {days} din se nahi aaye. Jin dino gym mein koi nahi aaya, woh din nahi gine.',
+  'Running plan, no visit in 1 day. Days when nobody came to the gym are not counted.': 'Plan chal raha hai, 1 din se nahi aaye. Jin dino gym mein koi nahi aaya, woh din nahi gine.',
   'Members who stopped coming': 'Aana band karne wale members',
   'Send them a “we miss you” message': 'Unhe “we miss you” message bhejo',
   'Send birthday wishes': 'Birthday wishes bhejo',

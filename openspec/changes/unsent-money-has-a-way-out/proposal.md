@@ -72,7 +72,7 @@ The same words for "your plan has run out" are ready for later. No gym can be in
 
 ## Impact
 
-apps/dashboard: auth/PeopleScreen.tsx, branches/BranchSwitch.tsx, branches/OtherBranchHere.tsx (new), data/outbox.ts, data/cloud.ts, ui/offline.tsx, ui/offlineContext.ts, ui/Welcome.tsx, CrmApp.tsx, lang/hinglish.ts, logic/whatsNew.ts; deploy/panel/helpArticles.js. No database step.
+apps/dashboard: auth/PeopleScreen.tsx, branches/BranchSwitch.tsx, branches/AllBranches.tsx, branches/BranchesCard.tsx, branches/OtherBranchHere.tsx (new), data/outbox.ts, data/cloud.ts, ui/offline.tsx, ui/offlineContext.ts, ui/Welcome.tsx, CrmApp.tsx, lang/hinglish.ts, logic/whatsNew.ts; deploy/panel/helpArticles.js. No database step.
 
 ## Gate
 

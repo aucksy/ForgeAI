@@ -12,7 +12,7 @@ import { addDays, diffDays, endOfMonth, formatDay, formatDayShort, isValidDateIS
 import { bucketCounts, filterEnquiries } from '../logic/enquiries';
 import { categoryLabel, gstInDays, monthSummary, shopOrdersCut, shopTakingsP, totalsByCategory, type ShopTakings } from '../logic/expenses';
 import { inTile, isBirthdayToday } from '../logic/homeTiles';
-import { attendanceSummary, awayFacts, hourLabel, registerFor, visitDays } from '../logic/attendance';
+import { attendanceSummary, awayFacts, hourLabel, quietDays, registerFor, RHYTHM_WINDOW_DAYS, visitDays } from '../logic/attendance';
 import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
 import { methodLabel, takenHere } from '../logic/payments';
@@ -277,11 +277,11 @@ function visitDetail(v: MemberView): Line {
  * R-593: how many days a member with a running plan has gone without coming: since the last visit; never came: since
  * their plan's run began or they joined, whichever is later (a member who joined today has 0). R-1201: the same rule as
  * the lists (attendance.ts awayFacts): not while a freeze runs, and from the first day of a new plan after a gap.
- * `days`: the member's visit days, newest first, none after today. PURE.
+ * `days`: the member's visit days, newest first, none after today. `quiet`: the days when nobody came (R-1364). PURE.
  */
-export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[]): number | null {
+export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[], quiet: ReadonlySet<DateISO>): number | null {
   if (coverageStartsOn(gymTerms(memberships), today) === null) return v.daysSinceVisit;
-  return awayFacts(v.member, memberships, days, today).awayDaysN;
+  return awayFacts(v.member, memberships, days, today, quiet).awayDaysN;
 }
 
 // ------------------------------------------------------------------ list_members
@@ -340,13 +340,21 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
         // once their plan (the run of back-to-back terms) and their joining are both `days` old or more.
         const terms = membershipsByMember(s.memberships);
         const came = visitDaysByMember(s.visits, today);
+        const quiet = quietDays(s.visits, today);
         group = views
           .filter((v) => running(v) && !isPassMember(v.member))
-          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? []) ?? -1 }))
+          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? [], quiet) ?? -1 }))
           .filter((row) => row.away >= days)
           .sort((a, b) => b.away - a.away)
           .map((row) => row.v);
-        headline = oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
+        // R-1364: after a closure the number is not the days since the last visit, so the headline says what is left out.
+        headline = [...quiet].some((d) => diffDays(d, today) < RHYTHM_WINDOW_DAYS)
+          ? oneOrMany(
+              days,
+              line('Running plan, no visit in 1 day. Days when nobody came to the gym are not counted.'),
+              line('Running plan, no visit in {days} days. Days when nobody came to the gym are not counted.', { days }),
+            )
+          : oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
         // The same list as Visits -> Losing the habit.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);

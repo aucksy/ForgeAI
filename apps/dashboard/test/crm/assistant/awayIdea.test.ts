@@ -8,6 +8,7 @@ import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { messageReach, type MessageDraftA, type PlanData } from '../../../src/crm/assistant/plan';
 import { WHO_NAMED, todaySuggestions, whoLines } from '../../../src/crm/assistant/suggestions';
 import { autoWishIds, firstNameKey } from '../../../src/crm/logic/autoWish';
+import { NO_QUIET_DAYS } from '../../../src/crm/logic/attendance';
 import { addDays } from '../../../src/crm/logic/dates';
 import { buildMemberView, coverageStartsOn } from '../../../src/crm/logic/membership';
 import type { CrmSnapshot } from '../../../src/crm/data/adapter';
@@ -77,11 +78,11 @@ describe('Not seen for 10+ days (R-593)', () => {
     const v = (id: string) => d.views.find((x) => x.member.id === id)!;
     const terms = (id: string) => d.snapshot.memberships.filter((m) => m.memberId === id);
     const came = (id: string) => visitDaysByMember(d.snapshot.visits, TODAY).get(id) ?? [];
-    expect(awayDays(v('a_today'), terms('a_today'), TODAY, came('a_today'))).toBe(0);
-    expect(awayDays(v('a_12'), terms('a_12'), TODAY, came('a_12'))).toBe(12);
-    expect(awayDays(v('a_11'), terms('a_11'), TODAY, came('a_11'))).toBe(11);
-    expect(awayDays(v('a_9'), terms('a_9'), TODAY, came('a_9'))).toBe(9);
-    expect(awayDays(v('a_back'), terms('a_back'), TODAY, came('a_back'))).toBe(0);
+    expect(awayDays(v('a_today'), terms('a_today'), TODAY, came('a_today'), NO_QUIET_DAYS)).toBe(0);
+    expect(awayDays(v('a_12'), terms('a_12'), TODAY, came('a_12'), NO_QUIET_DAYS)).toBe(12);
+    expect(awayDays(v('a_11'), terms('a_11'), TODAY, came('a_11'), NO_QUIET_DAYS)).toBe(11);
+    expect(awayDays(v('a_9'), terms('a_9'), TODAY, came('a_9'), NO_QUIET_DAYS)).toBe(9);
+    expect(awayDays(v('a_back'), terms('a_back'), TODAY, came('a_back'), NO_QUIET_DAYS)).toBe(0);
   });
 
   it('a shorter window works the same way ("5 din se kaun nahi aaya")', () => {
@@ -174,7 +175,7 @@ describe('a new plan after a gap, and a freeze (R-1201)', () => {
   it('examples 1, 5 and 14 of the plan, with today as the day the freeze is given', () => {
     const on = (plans: Membership[], visits: number[], day: number) => {
       const past = visits.filter((n) => n <= day);
-      return awayDays(buildMemberView(ravi, plans, [], cameOn(past), D(day)), plans, D(day), visitDaysByMember(cameOn(visits), D(day)).get('ravi') ?? []);
+      return awayDays(buildMemberView(ravi, plans, [], cameOn(past), D(day)), plans, D(day), visitDaysByMember(cameOn(visits), D(day)).get('ravi') ?? [], NO_QUIET_DAYS);
     };
     const before = Array.from({ length: 31 }, (_, i) => -61 + 2 * i);
     const one = [term('one', -300, 400, hand(0, 15))];

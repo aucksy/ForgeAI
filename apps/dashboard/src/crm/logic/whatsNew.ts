@@ -1196,6 +1196,18 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1363 and R-1364 (audit A-18, D-13): move to ADMIN_NEWS at the first admin panel deploy with them. Words: member-words.
+    id: 'pending-unsent-money',
+    lines: [
+      {
+        text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent.',
+      },
+      {
+        text: 'If your gym was closed for 3 days or more, “Losing the habit” does not count these days. Members who could not come are not on the list because of them.',
+      },
+    ],
+  },
+  {
     // R-1314 (audit L9-forms-01): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
     id: 'pending-form-asks',
     lines: [

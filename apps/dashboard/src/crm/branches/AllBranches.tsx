@@ -19,7 +19,7 @@ import { useCrm } from '../store';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Grid, PageHeader, Pill, SearchField, SectionTitle, StatTile, color, font, space } from '../ui/kit';
 import { navigate, replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
-import { useOffline } from '../ui/offlineContext';
+import { cannotLeaveBranch, useOffline } from '../ui/offlineContext';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 import { acrossBranches, branchSummary, searchAcross, totalSummary, type AcrossList, type BranchSummary } from './logic';
@@ -40,8 +40,9 @@ export function AllBranchesScreen() {
   const { switchTo } = useBranchActions();
   const { snapshot, today } = useCrm();
   // R-1202: the rule of the branch list at the top (BranchSwitch): what waits on this device is sent first.
-  const { offline, waiting } = useOffline();
-  const blocked = offline || waiting > 0;
+  const desk = useOffline();
+  const { offline } = desk;
+  const blocked = cannotLeaveBranch(desk);
   const [others, setOthers] = useState<Loaded[]>([]);
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<AcrossList>('ending');
@@ -124,7 +125,7 @@ export function AllBranchesScreen() {
     <>
       <PageHeader title="All branches" subtitle={`${groupName} · ${countOf(branches.length, 'branch', 'branches')}`} />
 
-      {!offline && waiting > 0 && (
+      {!offline && blocked && (
         <p role="status" data-testid="branches-wait" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
           {WAIT_FIRST_WORDS}
         </p>

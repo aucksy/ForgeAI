@@ -151,6 +151,11 @@ export const RECENT_VISIT_GRACE_DAYS = 1;
  */
 export const BACK_AFTER_DAYS = 8;
 
+/** R-1364: this many days in a row with no visit of anybody: nobody could come (a closed gym), or nobody wrote it down. */
+export const MIN_QUIET_STRETCH_DAYS = 3;
+/** R-1364: a closure older than this says nothing about who stays away now. */
+const QUIET_LOOK_BACK_DAYS = 366;
+
 // ---------------------------------------------------------------- profile
 
 export interface AttendanceProfile {
@@ -182,7 +187,7 @@ export interface AttendanceProfile {
   awayDaysN: number;
   /** R-1201: a freeze runs, and they did not come today or yesterday. */
   onFreeze: boolean;
-  /** R-1201: covered days inside the window that lie in a freeze. */
+  /** R-1201: covered days inside the window on which they could not come: in a freeze, or (R-1364) nobody came at all. */
   freezeDaysInWindowN: number;
 }
 
@@ -319,6 +324,46 @@ export function isRegisterInUse(
   return false;
 }
 
+/** R-1364: for one member alone, or a gym where every day counts. */
+export const NO_QUIET_DAYS: ReadonlySet<DateISO> = new Set<DateISO>();
+
+/**
+ * R-1364 (openspec closed-days-are-not-staying-away, design D1): the days when nobody at all came to THIS gym, in
+ * stretches of 3 or more, up to yesterday (today is not over). "Gym timings" cannot tell: it forgets a special day that
+ * is over, and it does not know a day without power.
+ *
+ * A stretch counts only where the register was really kept in the 8 weeks BEFORE it: on 5 days or more, on at least half
+ * of the days, and with at most one other such stretch. So a gym that writes down only some visits, or no weekend, is
+ * judged as before; and a long closure never pushes its own proof out of the look.
+ *
+ * `visits`: every member's. A visit at another branch (`atGymId`) does not say that this one was open. PURE.
+ */
+export function quietDays(visits: readonly Visit[], today: DateISO): ReadonlySet<DateISO> {
+  const seen = new Set<DateISO>();
+  for (const v of visits) if (v.visitedOn <= today && !v.atGymId) seen.add(v.visitedOn);
+  const days = [...seen].sort();
+  if (days.length < MIN_REGISTER_DAYS) return NO_QUIET_DAYS;
+
+  const stretches: { start: DateISO; end: DateISO }[] = [];
+  days.forEach((day, i) => {
+    const start = addDays(day, 1);
+    const end = addDays(days[i + 1] ?? today, -1);
+    if (diffDays(start, end) + 1 >= MIN_QUIET_STRETCH_DAYS) stretches.push({ start, end });
+  });
+
+  const out = new Set<DateISO>();
+  const oldest = addDays(today, -QUIET_LOOK_BACK_DAYS);
+  for (const { start, end } of stretches) {
+    if (end < oldest) continue;
+    const from = maxDate(days[0]!, addDays(start, -RHYTHM_WINDOW_DAYS));
+    const keptN = days.filter((d) => d >= from && d < start).length;
+    const othersN = stretches.filter((s) => s.start >= from && s.start < start).length;
+    if (keptN < MIN_REGISTER_DAYS || keptN * 2 < diffDays(from, start) || othersN > 1) continue;
+    for (let d = start; d <= end; d = addDays(d, 1)) out.add(d);
+  }
+  return out;
+}
+
 /** R-1201: one freeze as it really ran. `byVisit`: a visit ended it, so on the day `end` itself it is over. */
 interface FreezeRun {
   from: DateISO;
@@ -374,9 +419,16 @@ export interface AwayFacts {
 
 /**
  * R-1201 (design D1): the ONE rule for "how long away". Not the days since the last visit alone: a freeze is not staying
- * away, and a new plan after a gap starts a new count. `days`: all visit days, newest first, none after today. PURE.
+ * away, and a new plan after a gap starts a new count. `days`: all visit days, newest first, none after today.
+ * `quiet` (R-1364): the days when nobody came to the gym (`quietDays`); needed, so that no caller forgets it. PURE.
  */
-export function awayFacts(member: Pick<Member, 'joinedOn'>, memberships: readonly Membership[], days: readonly DateISO[], today: DateISO): AwayFacts {
+export function awayFacts(
+  member: Pick<Member, 'joinedOn'>,
+  memberships: readonly Membership[],
+  days: readonly DateISO[],
+  today: DateISO,
+  quiet: ReadonlySet<DateISO>,
+): AwayFacts {
   // PT packs count only when they are all the member has (logic/pt.ts).
   const gym = gymTerms(memberships);
   const start = coverageStartsOn(gym, today);
@@ -389,15 +441,18 @@ export function awayFacts(member: Pick<Member, 'joinedOn'>, memberships: readonl
   if (start !== null) countFrom = maxDate(countFrom, start);
   for (const f of runs) if (isOver(f)) countFrom = maxDate(countFrom, f.end);
 
+  let quietAwayN = 0;
+  for (const d of quiet) if (d > countFrom && d <= today) quietAwayN += 1;
+
   let freezeDaysInWindowN = 0;
-  if (runs.length > 0) {
+  if (runs.length > 0 || quiet.size > 0) {
     for (let i = 0; i < RHYTHM_WINDOW_DAYS; i += 1) {
       const day = addDays(today, -i);
-      if (runs.some((f) => f.from <= day && day <= f.end) && isCoveredOn(memberships, day)) freezeDaysInWindowN += 1;
+      if ((quiet.has(day) || runs.some((f) => f.from <= day && day <= f.end)) && isCoveredOn(memberships, day)) freezeDaysInWindowN += 1;
     }
   }
   return {
-    awayDaysN: running ? 0 : Math.max(0, diffDays(countFrom, today)),
+    awayDaysN: running ? 0 : Math.max(0, diffDays(countFrom, today) - quietAwayN),
     onFreeze: running && (lastVisit === null || diffDays(lastVisit, today) > RECENT_VISIT_GRACE_DAYS),
     freezeDaysInWindowN,
   };
@@ -409,6 +464,7 @@ export function attendanceProfile(
   memberships: readonly Membership[],
   visits: readonly Visit[],
   today: DateISO,
+  quiet: ReadonlySet<DateISO>,
   windowDays: number = RHYTHM_WINDOW_DAYS,
 ): AttendanceProfile {
   const from = addDays(today, -(windowDays - 1));
@@ -443,7 +499,7 @@ export function attendanceProfile(
     weeklyRate: coveredDaysN === 0 ? 0 : (coveredRecentN * 7) / coveredDaysN,
     tenureDays: Math.max(0, diffDays(member.joinedOn, today)),
     usualHour: usualHourOf(visits.filter((v) => sample.has(v.visitedOn))),
-    ...awayFacts(member, memberships, allDays.filter((d) => d <= today), today),
+    ...awayFacts(member, memberships, allDays.filter((d) => d <= today), today, quiet),
   };
 }
 
@@ -594,6 +650,20 @@ export interface AtRiskRow {
   band: RiskBand;
 }
 
+/** The days away from which "Last visit" was always red. It still is for a person with no running plan. */
+const LATE_VISIT_DAYS = 14;
+
+/**
+ * R-1364 (design D3): is "Last visit" red on the member's page? With a running plan it says the same as the label beside
+ * it: a member who comes once a week is "Training" after 15 days. `planRuns`: a gym plan covers today. PURE.
+ */
+export function lastVisitIsLate(profile: AttendanceProfile, planRuns: boolean): boolean {
+  if (profile.daysSinceVisit === null || profile.onFreeze) return false;
+  if (!planRuns) return profile.daysSinceVisit >= LATE_VISIT_DAYS;
+  const band = riskBandFor(profile);
+  return band === 'slipping' || band === 'gone_quiet' || (band === 'settling_in' && profile.awayDaysN >= LATE_VISIT_DAYS);
+}
+
 /**
  * One sentence the owner could read down the phone, about TRAINING and nothing else.
  *
@@ -686,6 +756,7 @@ export function atRiskList(
 
   const membershipsByMember = groupBy(memberships, (m) => m.memberId);
   const visitsByMember = groupBy(visits, (v) => v.memberId);
+  const quiet = quietDays(visits, today);
 
   const rows: AtRiskRow[] = [];
   for (const member of members) {
@@ -716,6 +787,7 @@ export function atRiskList(
       theirTerms,
       visitsByMember.get(member.id) ?? [],
       today,
+      quiet,
       windowDays,
     );
     const band = riskBandFor(profile);

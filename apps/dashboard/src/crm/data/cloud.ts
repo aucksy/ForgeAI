@@ -453,7 +453,12 @@ export interface HeldItem {
   planWithIt: boolean;
   /** Its member is not on the gym's list: it can never be sent, so no "Save as cancelled receipt". */
   memberMissing: boolean;
+  /** R-1363: the member has a page here, so the bar can open it. */
+  onList: boolean;
 }
+
+/** R-1363: why the server takes nothing at all now: MettleUp paused the gym, or the gym's MettleUp plan ran out. */
+export type DeskBlocked = 'paused' | 'plan' | null;
 
 /** Step 3: everything the banner and the screens need about this desk's waiting list. */
 export interface DeskState {
@@ -488,6 +493,8 @@ export interface DeskState {
   canPayOffline: boolean;
   /** Everything waiting on this device, oldest first ("See the list" on the bar). */
   list: WaitingRow[];
+  /** R-1363: what was not refused cannot be sent now, for this reason. Null: it is on its way, or nothing waits. */
+  blocked: DeskBlocked;
 }
 
 /** A refusal is final: kept as "pending" it would be sent again before every later action. */
@@ -616,6 +623,9 @@ export class CloudCrmData implements CrmData {
   private askedToKeep = false;
   /** Whose items were asked and found no space (a member, or an item without one), the last one asked at the end. */
   private readonly fullTried = new Set<string>();
+  /** R-1363: the reason that stopped the last sending for everything, and the one that the screen shows. */
+  private blockedBy: DeskBlocked = null;
+  private drawnBlocked: DeskBlocked = null;
 
   constructor(
     private readonly key: string,
@@ -680,6 +690,7 @@ export class CloudCrmData implements CrmData {
             moneyWithIt: paid.length > 0 ? { amountP: paid.reduce((sum, h) => sum + h.amountP, 0), at: paid[0].at, n: paid.length } : null,
             planWithIt: behind.some((h) => h.plan),
             memberMissing: i.memberMissing === true,
+            onList: onScreen.has(i.memberId),
           };
         }),
       waits: this.items
@@ -692,6 +703,7 @@ export class CloudCrmData implements CrmData {
       paidP: s.paidP,
       canPayOffline: this.desk !== null && Boolean(this.opts.outbox),
       list: waitingList(this.items),
+      blocked: s.waiting > s.held ? this.blockedBy : null,
     };
   }
 
@@ -924,6 +936,13 @@ export class CloudCrmData implements CrmData {
     return changed;
   }
 
+  /** R-1363: true once after the reason why nothing can be sent came, changed or went: the bar must follow. */
+  private blockedChanged(): boolean {
+    const changed = this.blockedBy !== this.drawnBlocked;
+    this.drawnBlocked = this.blockedBy;
+    return changed;
+  }
+
   /** R-1183 (D5): the member of a plan sold here is on the server's list, or still waits here to be sent. */
   private memberKnown(memberId: string): boolean {
     return this.current(false).members.some((m) => m.id === memberId) || this.items.some((i) => i.kind === 'member' && i.memberId === memberId);
@@ -942,6 +961,7 @@ export class CloudCrmData implements CrmData {
   private async flushOutbox(how: 'look' | 'now' | 'opening' | 'again' = 'look', member?: string): Promise<boolean> {
     const includeHeld = how === 'opening' || how === 'again';
     if (!this.opts.outbox || !this.gymIdForOutbox()) return false;
+    this.blockedBy = null;
     await this.reloadOutbox();
     await this.forgetOldHeld();
     let sent = false;
@@ -1024,6 +1044,9 @@ export class CloudCrmData implements CrmData {
           // #51 paused, signed out, busy, or not a refusal at all (503, 429, a wifi login page):
           // it really happened; it waits for the next look.
           console.warn('[offline desk] not sent now; kept to send later', item.kind, item.id, e);
+          // R-1363: these two last for days, so the bar says them; a busy or broken server is "Sending".
+          if (isSuspended(e)) this.blockedBy = 'paused';
+          else if (/\bPLAN_(READ_ONLY|BASIC|NO_NEW_MEMBERS)\b/.test(msg)) this.blockedBy = 'plan';
           stopped = true;
           break;
         }
@@ -1205,7 +1228,8 @@ export class CloudCrmData implements CrmData {
       let sent = false;
       if (this.offlineSince === null) sent = await this.flushOutbox(askAll ? 'now' : 'look');
       const stuckChanged = this.stuckChanged();
-      return pulled || pendingSent || sent || stuckChanged || this.items.length !== before;
+      const blockedChanged = this.blockedChanged();
+      return pulled || pendingSent || sent || stuckChanged || blockedChanged || this.items.length !== before;
     });
   }
 
@@ -1221,7 +1245,8 @@ export class CloudCrmData implements CrmData {
         }
       }
       const sent = await this.flushOutbox('again');
-      return this.stuckChanged() || sent;
+      const blockedChanged = this.blockedChanged();
+      return this.stuckChanged() || blockedChanged || sent;
     });
   }
 

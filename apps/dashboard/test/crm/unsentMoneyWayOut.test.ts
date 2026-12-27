@@ -1,0 +1,232 @@
+/**
+ * unsent-money-has-a-way-out (R-1363, 27 Dec 2026): money that waits on one device always has words and a next step:
+ * on the sign-in page of a signed-out device, for the owner's other branch, and in a gym where nothing can be sent.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { RecordPaymentInput, SellMembershipInput } from '../../src/crm/data/adapter';
+import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { newRequestId } from '../../src/crm/data/local';
+import { leftHereOf, memoryOutbox, type OutboxItem } from '../../src/crm/data/outbox';
+import type { MemberDraft } from '../../src/crm/types';
+import { leftHereLine, moneyOnTheirPhoneWords, otherBranchWords } from '../../src/crm/ui/leftHere';
+import { blockedSignOutWords, blockedWords, DeskBar, opensPage } from '../../src/crm/ui/offline';
+import { cannotLeaveBranch, offlineInfoOf } from '../../src/crm/ui/offlineContext';
+
+const TODAY = '2026-12-23';
+const NOW = Date.parse('2026-12-23T12:00:00+05:30');
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const item = (id: string, kind: OutboxItem['kind'], records: unknown[], more: Partial<OutboxItem> = {}): OutboxItem => ({ id, kind, at: NOW, memberId: 'm1', records: records as CrmRecord[], ...more });
+const pay = (id: string, more: object = {}) => ({ k: 'payment', id, d: { id, memberId: 'm1', amountP: 200_000, ...more } });
+const doc = (gymId: string, items: OutboxItem[]) => ({ v: 1, gymId, items, desk: null, notes: [], seq: {} });
+
+describe('what a signed-out device still holds (D2)', () => {
+  it('nothing, an empty list, and documents that cannot be read: no line', () => {
+    expect(leftHereOf([])).toEqual([]);
+    expect(leftHereOf([doc('g1', []), null, 'x', { v: 1 }, { v: 9, gymId: 'g1', items: [item('1', 'payment', [pay('p1')])] }])).toEqual([]);
+    expect(leftHereLine([])).toBeNull();
+  });
+
+  it('payments are counted, also a refused one and one inside a sale; a cancel, a plan with no money and a new member are things', () => {
+    const items = [
+      item('1', 'payment', [pay('p1')]),
+      item('2', 'payment', [pay('p2')], { held: 'no' }),
+      item('3', 'sale', [{ k: 'membership', id: 's1', d: { id: 's1' } }, pay('p3')]),
+      item('4', 'sale', [{ k: 'membership', id: 's2', d: { id: 's2' } }]),
+      item('5', 'push', [pay('p4', { voided: true })]),
+      item('6', 'member', [{ k: 'member', id: 'm1', d: { id: 'm1', fullName: 'Asha' } }]),
+    ];
+    expect(leftHereOf([doc('g1', items)])).toEqual([{ gymId: 'g1', things: 6, payments: 3 }]);
+  });
+
+  it('two gyms: two rows, and one line with both added up', () => {
+    const rows = leftHereOf([doc('g1', [item('1', 'payment', [pay('p1')])]), doc('g2', [item('2', 'payment', [pay('p2')]), item('3', 'checkIn', [])])]);
+    expect(rows).toEqual([
+      { gymId: 'g1', things: 1, payments: 1 },
+      { gymId: 'g2', things: 2, payments: 1 },
+    ]);
+    expect(leftHereLine(rows)).toMatchObject({ n: 2, text: expect.stringMatching(/^\{n\} payments taken on this device are not in/) });
+  });
+
+  it('each line says who must sign in, and that they sign out again', () => {
+    const row = (payments: number, things: number) => leftHereLine([{ gymId: 'g1', payments, things }]);
+    for (const line of [row(1, 1), row(3, 4), row(0, 1), row(0, 5)]) {
+      expect(line?.text).toContain('Ask the owner of that gym to sign in here once, with internet.');
+      expect(line?.text).toMatch(/After that, the owner signs out again on this device\.$/);
+    }
+    expect(row(1, 1)?.text).toMatch(/^1 payment taken/);
+    expect(row(0, 1)?.text).toMatch(/^1 thing saved/);
+    expect(row(0, 5)).toMatchObject({ n: 5, text: expect.stringMatching(/^\{n\} things saved/) });
+  });
+});
+
+describe('the other branch of the owner (D5)', () => {
+  it('names the branch and what to do', () => {
+    expect(otherBranchWords({ gymId: 'g2', payments: 1, things: 1 }, 'Vaishali')).toBe(
+      '1 payment taken on this device for Vaishali is not in its records yet. Open Vaishali here with internet. Then it is sent, or the top of the page says why not.',
+    );
+    expect(otherBranchWords({ gymId: 'g2', payments: 2, things: 3 }, 'Vaishali')).toMatch(/^2 payments taken on this device for Vaishali are not in its records yet\./);
+    expect(otherBranchWords({ gymId: 'g2', payments: 0, things: 3 }, 'Vaishali')).toBe('3 saved on this device for Vaishali waiting to send. Open Vaishali here with internet.');
+  });
+
+  it('a branch can be left when nothing waits, or when nothing can be sent', () => {
+    expect(cannotLeaveBranch({ offline: false, waiting: 0, blocked: null })).toBe(false);
+    expect(cannotLeaveBranch({ offline: false, waiting: 2, blocked: null })).toBe(true);
+    expect(cannotLeaveBranch({ offline: false, waiting: 2, blocked: 'paused' })).toBe(false);
+    expect(cannotLeaveBranch({ offline: false, waiting: 2, blocked: 'plan' })).toBe(false);
+    expect(cannotLeaveBranch({ offline: true, waiting: 0, blocked: null })).toBe(true);
+    expect(cannotLeaveBranch({ offline: true, waiting: 2, blocked: 'paused' })).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------- why things wait (D3)
+
+class Server implements CrmCloudApi {
+  version = 0;
+  rows = new Map<string, { r: CrmRecord; ver: number }>();
+  log = new Map<string, number>();
+  down = false;
+  /** The answer to every save, or null: it is taken. */
+  refuse: ((records: CrmRecord[]) => string | null) | null = null;
+  gym = { gymId: 'g1', name: 'Iron Temple', joinCode: 'ABC123', createdAt: 1 };
+  async pull(_key: string, since: number): Promise<PullResult> {
+    if (this.down) throw new TypeError('Failed to fetch');
+    const records = [...this.rows.values()].filter((x) => x.ver > since).map((x) => JSON.parse(JSON.stringify(x.r)) as CrmRecord);
+    return { version: this.version, gym: { ...this.gym }, records };
+  }
+  async push(_key: string, base: number, records: CrmRecord[], pushId: string): Promise<number> {
+    if (this.down) throw new TypeError('Failed to fetch');
+    const done = this.log.get(pushId);
+    if (done !== undefined) return done;
+    if (base !== this.version) throw new Error('STALE');
+    const why = this.refuse?.(records);
+    if (why) throw new Error(why);
+    this.version += 1;
+    for (const r of records) this.rows.set(`${r.k}:${r.id}`, { r: JSON.parse(JSON.stringify(r)) as CrmRecord, ver: this.version });
+    this.log.set(pushId, this.version);
+    return this.version;
+  }
+}
+
+const draft = (fullName: string, phone: string) =>
+  ({ fullName, phone, email: null, gender: 'female', dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null, joinedOn: TODAY, photoUri: null, notes: null, archived: false }) as MemberDraft;
+
+/** Asha's ₹2,000, taken with no internet; the internet is back and nothing was sent yet. */
+async function waiting(archived = false) {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const server = new Server();
+  const desk = new CloudCrmData('k', server, { outbox: memoryOutbox(), now: () => NOW, today: () => TODAY, wait: async () => undefined, person: { staffId: 's1', name: 'Ramesh', role: 'owner' } });
+  await desk.load();
+  await desk.prepareOfflinePayments();
+  await desk.createPlan({ name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 500_000, joiningFeeP: 0, description: null, active: true, sortOrder: 1 });
+  const plan = (await desk.load()).plans[0];
+  const asha = await desk.createMember(draft('Asha Verma', '+919829011111'));
+  const sale: SellMembershipInput = { memberId: asha.id, planId: plan.id, startsOn: TODAY, priceP: 500_000, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: newRequestId() };
+  const { membership } = await desk.sellMembership(sale);
+  if (archived) await desk.setMemberArchived(asha.id, true);
+  await desk.load();
+  server.down = true;
+  await desk.refresh().catch(() => undefined);
+  const cash: RecordPaymentInput = { memberId: asha.id, membershipId: membership.id, amountP: 200_000, method: 'cash', paidOn: TODAY, reference: null, note: null, collectedBy: null, requestId: newRequestId() };
+  await desk.recordPayment(cash);
+  server.down = false;
+  return { server, desk, asha };
+}
+
+const bar = (desk: CloudCrmData) =>
+  renderToStaticMarkup(createElement(DeskBar, { state: desk.deskState(), allSent: false, names: () => 'Asha Verma', onSendAgain: () => undefined, onDismiss: () => undefined, onAction: async () => undefined }));
+
+describe('why things wait (D3)', () => {
+  for (const [code, why] of [['SUSPENDED', 'paused'], ['PLAN_READ_ONLY', 'plan'], ['PLAN_NO_NEW_MEMBERS', 'plan'], ['PLAN_BASIC', 'plan']] as const) {
+    it(`${code}: the bar says it, one redraw, and it goes when the server takes things again`, async () => {
+      const { server, desk } = await waiting();
+      server.refuse = () => code;
+      expect(await desk.refresh()).toBe(true);
+      expect(desk.deskState()).toMatchObject({ waiting: 1, stuck: 0, blocked: why });
+      expect(offlineInfoOf(desk.deskState()).blocked).toBe(why);
+      expect(bar(desk)).toContain('data-testid="blocked-line"');
+      expect(bar(desk)).not.toContain('Internet is back');
+      expect(await desk.refresh()).toBe(false);
+      server.refuse = null;
+      expect(await desk.refresh()).toBe(true);
+      expect(desk.deskState()).toMatchObject({ waiting: 0, blocked: null });
+      expect([...server.rows.values()].filter((x) => x.r.k === 'payment')).toHaveLength(1);
+    });
+  }
+
+  it('a broken or busy server is "Sending", as before', async () => {
+    const { server, desk } = await waiting();
+    server.refuse = () => '503 Service Unavailable';
+    await desk.refresh();
+    expect(desk.deskState()).toMatchObject({ waiting: 1, blocked: null });
+    expect(bar(desk)).toContain('Internet is back. Sending 1 saved on this device');
+    expect(bar(desk)).not.toContain('blocked-line');
+  });
+
+  it('paused first and then no internet: the bar is the offline one', async () => {
+    const { server, desk } = await waiting();
+    server.refuse = () => 'SUSPENDED';
+    await desk.refresh();
+    server.down = true;
+    await desk.refresh().catch(() => undefined);
+    expect(bar(desk)).toContain('Offline: 1 waiting to send.');
+    expect(bar(desk)).not.toContain('blocked-line');
+  });
+
+  it('the words, for the owner and the others, and on "Sign out of this device?"', () => {
+    expect(blockedWords('paused', 2, true)).toBe('2 saved on this device waiting: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.');
+    expect(blockedWords('paused', 2, false)).toBe(blockedWords('paused', 2, true));
+    expect(blockedWords('plan', 1, true)).toBe('1 saved on this device waiting: your MettleUp plan has run out. Everything is sent by itself after you pay.');
+    expect(blockedWords('plan', 1, false)).toBe('1 saved on this device waiting: the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.');
+    expect(blockedSignOutWords('paused', 2)).toBe(
+      '2 saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. The owner must sign in here again when the gym is switched on.',
+    );
+    expect(blockedSignOutWords('plan', 2)).toMatch(/The owner must sign in here again after the plan is paid\.$/);
+    expect(moneyOnTheirPhoneWords('Ravi')).toMatch(/^Did Ravi take payments or add members without internet\? Then first ask Ravi to open this panel with internet\. When the top of the page says “All sent”, or says nothing, you can go on\./);
+  });
+});
+
+describe('"Open their page" (D4)', () => {
+  it('a refused payment of a member on the list, also an archived one', async () => {
+    for (const archived of [false, true]) {
+      const { server, desk, asha } = await waiting(archived);
+      server.refuse = () => 'TOO_OLD';
+      await desk.refresh();
+      const [h] = desk.deskState().held;
+      expect(h).toMatchObject({ memberId: asha.id, onList: true });
+      expect(opensPage(h)).toBe(true);
+      expect(bar(desk)).toContain('Open their page');
+    }
+  });
+
+  it('not for a refused new member, and not for a person who is on no list', () => {
+    expect(opensPage({ kind: 'member', onList: true, memberMissing: false })).toBe(false);
+    expect(opensPage({ kind: 'payment', onList: false, memberMissing: false })).toBe(false);
+    expect(opensPage({ kind: 'sale', onList: true, memberMissing: true })).toBe(false);
+  });
+});
+
+describe('every reason that stops or holds something has words (the way out)', () => {
+  const src = readFileSync(join(__dirname, '../../src/crm/data/cloud.ts'), 'utf8').replace(/\r\n/g, '\n');
+  const start = src.indexOf('private async flushOutbox(');
+  const body = src.slice(start, src.indexOf('\n  /**', start));
+  it('a new way to wait or stop in flushOutbox needs its words in the bar, and then a new number here', () => {
+    expect(start).toBeGreaterThan(0);
+    // waitReason: the clock is ahead, and the item's own reason (both are lines of the bar); space full is one line.
+    expect(body.match(/waitReason: (?!null)/g)).toHaveLength(2);
+    // held: the member is on no list, the server's refusal in words, "check this member" (each is a line of the bar).
+    expect(body.match(/held: (?!null)/g)).toHaveLength(3);
+    // Stopped for all: paused or the plan (the blocked line), else "Sending".
+    expect(body.match(/this\.blockedBy = '/g)).toHaveLength(2);
+    expect(body.match(/stopped = true/g)).toHaveLength(1);
+  });
+});
