@@ -15,6 +15,7 @@ import type { ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -111,6 +112,7 @@ export function ExerciseDemoSheet({
    */
   showSteps?: boolean;
 }) {
+  useCountsAsSheet(visible);
   // Compared by value: callers may pass a fresh object on every render.
   const passed = media !== undefined;
   const passedUri = media?.uri ?? null;

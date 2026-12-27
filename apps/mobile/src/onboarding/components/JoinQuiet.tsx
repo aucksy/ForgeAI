@@ -32,7 +32,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, numberAsked, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, keptNumberFill, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
@@ -227,6 +227,14 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
     // One time for each tap; the boxes are open by then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nameAsk]);
+  // F590: "Use another number" brings this box back empty, with the cursor in it.
+  const askNumber = useGymFirst((s) => s.askNumber);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!askNumber || here || !numberBox.current) return;
+    numberAsked();
+    numberBox.current.focus();
+  }, [askNumber, here]);
   const terms = useTermsAgreement('join');
   const features = joinFeatures(Platform.OS);
   const keys = features.map((f) => f.key);
@@ -541,6 +549,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
               <WithPadDone screen="join-quiet" testID="join-quiet-done">
                 {(barId) => (
                   <TextInput
+                    ref={numberBox}
                     value={number}
                     editable={!wait}
                     onChangeText={(t) => {

@@ -344,10 +344,16 @@ export function WelcomePhone({
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
   // the one that she verifies: it is read again when the proof arrives.
   const formShown = step.kind === 'form' || here;
+  // F590: "Use another number" brings the box back empty, with the cursor in it.
+  const [askNumber, setAskNumber] = useState(0);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (askNumber > 0) numberBox.current?.focus();
+  }, [askNumber]);
   const wait = busy || here;
   useEffect(() => {
     // The QA made-up check (R-658) asks no server: the screen just waits.
@@ -411,6 +417,13 @@ export function WelcomePhone({
     setStep({ kind: 'form' });
   };
 
+  /** F590: "Use another number": the form again, with an empty number box and the cursor in it. */
+  const typeAnother = (): void => {
+    restart();
+    setPhone('');
+    setAskNumber((n) => n + 1);
+  };
+
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   // R-587 review: a label above each box (it wraps at a large text size and stays while typing).
@@ -427,6 +440,7 @@ export function WelcomePhone({
           <WithPadDone screen="welcome-phone">
             {(barId) => (
               <TextInput
+                ref={numberBox}
                 value={phone}
                 editable={!wait}
                 onChangeText={(t) => {
@@ -511,6 +525,9 @@ export function WelcomePhone({
           startAgainLabel={SIGN_IN.startAgain}
           onOpen={() => openWa(step.start)}
           onStartAgain={restart}
+          typedNumber={mobile10(phone)}
+          accountCheck
+          onUseAnother={typeAnother}
           testID="welcome-phone-waiting"
         />
       ) : null}

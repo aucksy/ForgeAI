@@ -88,6 +88,17 @@ export function whatsAppLink(start: Pick<CheckStart, 'waNumber' | 'waText'>): st
   return `https://wa.me/${start.waNumber}?text=${encodeURIComponent(start.waText)}`;
 }
 
+/**
+ * F590 (R-1138): the message came from another WhatsApp number. The waiting card draws its own page for this line
+ * (WaCheckWaiting.tsx), so it is one sentence, and it never names the number that the message came from.
+ */
+export const OTHER_NUMBER_LINE = 'Your message came from another number.';
+
+/** Is this the line of F590? PURE. */
+export function isOtherNumber(error: string | null): boolean {
+  return error === OTHER_NUMBER_LINE;
+}
+
 /** "+91 90000 99999" from "919000099999". PURE. */
 export function showWaNumber(digits: string): string {
   const d = digits.replace(/\D/g, '');
@@ -263,7 +274,7 @@ export const QA_PROOF = 'qa-not-on-list';
 
 /** The words for a check that ended without a proof. PURE. */
 export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
-  if (s === 'wrong_number') return 'The message came from a different number. Send it from the WhatsApp of the number you typed.';
+  if (s === 'wrong_number' && hint !== 'no_code') return OTHER_NUMBER_LINE;
   if (s === 'expired') return 'This took too long. Tap Start again.';
   if (s === 'too_many') return 'Too many messages came from other numbers. Tap Start again.';
   if (hint === 'no_code') return 'The message arrived without its code. Send it again without changing it.';

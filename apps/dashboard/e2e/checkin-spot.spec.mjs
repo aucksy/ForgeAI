@@ -22,7 +22,8 @@ const GYM = 'Shakti Gym';
 const SPOT = { latitude: 19.076, longitude: 72.8777 };
 const NEAR = { source: 'app', how: 'near' };
 
-const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.`;
+const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything.`;
+const IN_THE_APP = 'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.';
 const ALWAYS = 'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.';
 const BLOCKED = 'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.';
 const NOT_EXACT = 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.';
@@ -112,6 +113,7 @@ for (const look of LOOKS) {
 
       await fresh(page, look, '/settings', card(page));
       await expect(card(page)).toContainText(NO_SPOT);
+      await expect(card(page)).toContainText(IN_THE_APP);
       await expect(card(page)).toContainText(ALWAYS);
       await expect(card(page)).toContainText('Stand inside your gym with your phone, then tap “Use this spot”.');
       await expect(page.getByTestId('checkin-spot-here')).toHaveText('Use this spot');

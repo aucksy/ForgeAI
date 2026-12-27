@@ -1316,7 +1316,7 @@ export function WelcomeScreen() {
                   ) : null}
                   {has('useWithoutLink') ? <TextLink label={START_WORDS.useWithout} onPress={startSteps} /> : null}
                   {/* For showing MettleUp off (it asks first). The phone tests' way into a filled app. */}
-                  {has('demo') ? <TextLink label="Load demo data instead" faint onPress={() => void onLoadDemo()} /> : null}
+                  {has('demo') ? <TextLink label="Load demo data instead" testID="welcome-load-demo" faint onPress={() => void onLoadDemo()} /> : null}
                   <InlineError message={saveProblem} />
                 </View>
               </View>

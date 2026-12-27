@@ -98,13 +98,40 @@
   "apps/mobile/src/onboarding/eraseDevice.ts",
   "apps/mobile/src/cloud/account.ts",
   "apps/mobile/test/shop/nearForget.test.ts",
-  "apps/mobile/test/shop/termsReask.test.ts"
+  "apps/mobile/test/shop/termsReask.test.ts",
+  "apps/mobile/src/shop/nearWords.ts",
+  "apps/mobile/test/shop/nearLine.test.ts",
+  "apps/mobile/src/shop/nearCheckInQa.ts",
+  "apps/mobile/src/app/qa-plan.tsx",
+  "apps/mobile/test/shop/nearNoPosition.test.ts",
+  "apps/mobile/src/shop/NearCheckInHost.tsx",
+  "apps/mobile/src/shop/NearSavedLine.tsx",
+  "apps/mobile/src/shop/NearScanOffer.tsx",
+  "apps/mobile/src/shop/nearHooks.ts",
+  "apps/mobile/src/shop/ShopScreen.tsx",
+  "apps/mobile/src/shop/gymReady.ts",
+  "apps/mobile/src/shop/autoReminders.ts",
+  "apps/mobile/src/shop/gymReminders.ts",
+  "apps/mobile/src/app/session/finish.tsx",
+  "apps/mobile/test/shop/nearGymTab.test.ts",
+  "apps/mobile/test/shop/drawnNearSheet.test.ts",
+  "apps/mobile/test/shop/drawnNearOffer.test.ts",
+  "apps/mobile/test/shop/gymSectionReady.test.ts",
+  "apps/mobile/test/shop/autoReminders.test.ts",
+  "apps/mobile/test/shop/nearForReminder.test.ts",
+  "apps/mobile/test/shop/r1144WelcomeOnce.test.ts",
+  "apps/mobile/qa/u1208d-near.yaml",
+  "apps/mobile/qa/ios-r1208-near.yaml",
+  "PROGRESS.md"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",
   "Gym panel: Visits",
   "Gym panel: a member's page (Check in)",
-  "Gym panel: Messages & offers, Workout offer"
+  "Gym panel: Messages & offers, Workout offer",
+  "Member app: the small question at the first workout (check-in by location)",
+  "Member app: Gym tab, the row Check in",
+  "Member app: the page after a saved workout, the visit line and the QR offer"
  ],
  "neighbour_screens": [],
  "gates": {
@@ -130,7 +157,7 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "Fresh code review on 25 Dec 2026: no P1, 8 points repaired (9d0336daa). The pictures were read on 27 Dec 2026 with the skills impeccable and ui-ux-pro-max: each number fits its label",
+   "evidence": "Panel part: Fresh code review on 25 Dec 2026: no P1, 8 points repaired (9d0336daa). The pictures were read on 27 Dec 2026 with the skills impeccable and ui-ux-pro-max: each number fits its label | App part: fresh review on 27 Dec 2026, no serious find, 7 points repaired",
    "feel_findings": [
     {
      "screen": "Gym panel: Settings, card Check-in by location",
@@ -159,12 +186,12 @@
    ]
   },
   "G6_proven": {
-   "done": true,
-   "evidence": "openspec/changes/checkin-by-location/verify-panel.md, a fresh helper on 27 Dec 2026: 35 of 37 cases of the gym panel and the server PASS; 1 is the app's part, 1 can only be seen after the deploy (the desk camera). The app's own cases are in the card of the app"
+   "done": false,
+   "evidence": "Panel part: openspec/changes/checkin-by-location/verify-panel.md, a fresh helper on 27 Dec 2026: 35 of 37 cases of the gym panel and the server PASS; 1 is the app's part, 1 can only be seen after the deploy (the desk camera). The app's own cases are in the card of the app | App part: open, the pictures and flows of both phones come with 0.88.0"
   },
   "G7_delivered": {
    "done": false,
-   "evidence": ""
+   "evidence": "Panel part: not live yet | App part: open, the pictures and flows of both phones come with 0.88.0"
   }
  },
  "escapes": []

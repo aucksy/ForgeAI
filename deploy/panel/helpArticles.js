@@ -222,11 +222,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'How check-in by location works',
     text:
-      'A member who works out at your gym and saves the workout is checked in automatically. Members allow this in the newest MettleUp app. ' +
-      'Set your spot once: stand inside your gym with your phone and open Settings. Under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
-      'The visit shows in Visits after the save, with a "Location" tag. ' +
-      'It counts for a workout offer, unless the offer counts the desk only. You see how many workouts were checked in by location only. ' +
-      'A home next door can count as a visit: tap "Undo" there. ' +
+      'A member who saves a workout at your gym is checked in automatically. At the first workout, the newest app asks for location. ' +
+      'The Gym tab then has no check-in button. If the app does not find them, it offers a QR poster scan after the workout. ' +
+      'Set your spot once: stand inside your gym with your phone. In Settings, under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
+      'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
+      'A home next door can count as a visit: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
     unreleased: 'app 0.88.0: F221, members need the app version that brings check-in by location, and database part 0208; delete this line in the panel deploy after both are out.',
   },
@@ -718,7 +718,7 @@ export const ALL_HELP_ARTICLES = [
       'Joined with the QR code or gym code, but not on the list? Tap "Ask the desk to add me" (newest app). ' +
       'We send your name and verified number to your gym. ' +
       'Until the desk replies, the Gym tab shows your request. Tap "Refresh" to see if the desk added you. ' +
-      'If the desk cannot find your membership, the app says what to do next. ' +
+      'Do you have two WhatsApp numbers? Send the message from the number you typed. ' +
       'If you are under 18, talk to the front desk instead.',
   },
   {
@@ -753,6 +753,18 @@ export const ALL_HELP_ARTICLES = [
       'If you joined a gym, the same page has "Reminders from my gym" (like your plan ending) and "Messages from my gym". Switch them off to stop those pop-ups. ' +
       'To read your gym\'s messages, open the Gym tab and tap the bell at the top right. A number on the bell means new messages.',
     screens: ['apps/mobile/src/app/settings/notifications.tsx', 'apps/mobile/src/app/shop/inbox.tsx'],
+  },
+  {
+    // R-1208 (openspec/changes/checkin-by-location, design "Words"). The owner's article about it comes with the panel part.
+    id: 'your-gym-visit-and-your-workout',
+    who: 'member',
+    title: 'Check in at your gym with your workout',
+    text:
+      'If your gym uses check-in by location, each workout you save at the gym also saves your visit, so "Check in" is gone from the Gym tab. Not logging a workout? Scan the QR poster with your phone\'s camera. ' +
+      'No saved workout means no visit. ' +
+      'Allow location when the app asks. Your gym sees only that you came, and when. ' +
+      'To stop it, take the location away from MettleUp in your phone\'s settings.',
+    unreleased: 'app 0.88.0: R-1208, the app version that brings check-in by location; delete this line in the panel deploy after it is out.',
   },
   {
     id: 'gym-shop-order',

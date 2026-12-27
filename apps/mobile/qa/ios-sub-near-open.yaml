@@ -1,0 +1,24 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: opens LINK (a test-build link with no page of its own: it goes
+# straight back) and answers iOS's own question "Open in MettleUp?", which can come some seconds after the link (TF-232,
+# TF-251). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: "${LINK}"
+# TF-459: iOS asks once for each kind of link, and ios-r1208-first.yaml answered that. A question that still comes is
+# looked for 3 times, 5 seconds each.
+- repeat:
+    times: 3
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - extendedWaitUntil:
+          visible: "^Open$"
+          timeout: 5000
+          optional: true
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 2000
+    optional: true

@@ -15,6 +15,8 @@ export type CheckTrack = {
   away: Away;
   /** The page has given way to the waiting card, for good: the app was in the background, or the card was shown. */
   gone: boolean;
+  /** F590 (R-1138): when the line "another number" first showed for this check; null = it did not. */
+  lineAt: number | null;
 };
 
 const tracks = new Map<string, CheckTrack>();
@@ -45,7 +47,7 @@ export function trackFor(id: string): CheckTrack {
   }
   // WhatsApp may have covered the app before this first look (it opens on the same tap): that counts as leaving too.
   const state = AppState.currentState;
-  const made: CheckTrack = { id, away: awayAfter(NOT_AWAY, state, Date.now()), gone: state === 'background' };
+  const made: CheckTrack = { id, away: awayAfter(NOT_AWAY, state, Date.now()), gone: state === 'background', lineAt: null };
   tracks.set(id, made);
   return made;
 }
@@ -54,6 +56,12 @@ export function trackFor(id: string): CheckTrack {
 export function cardShown(id: string): void {
   const t = trackFor(id);
   if (!t.gone) put({ ...t, gone: true });
+}
+
+/** F590: the line of the other number is on the screen. The first time counts. */
+export function otherNumberShown(id: string): void {
+  const t = trackFor(id);
+  if (t.lineAt === null) put({ ...t, lineAt: Date.now() });
 }
 
 /** The check ended ("Start again", the proof came): a later one with the same id (test builds) starts new. */
@@ -70,8 +78,27 @@ export function subscribe(f: () => void): () => void {
 /**
  * What a page draws for the check `t` (null = none runs): the phase of the waiting card, with the rules of
  * waCheckPhase, and `here` = the page stays in place of the card, because WhatsApp is opening and the app is still here. PURE.
+ *
+ * `other` (F590, R-1138): the server says that the newest message came from another number. It says so until the right
+ * message comes. So when she opened WhatsApp again after that line, the page is the one of a normal check, and only 20
+ * seconds after she is back the line shows again: it never blames the message that she sent a moment ago.
  */
-export function checkView(t: CheckTrack | null, now: number, problem: boolean, openedAt: number | null): { phase: WaCheckPhase; here: boolean } {
+export function checkView(t: CheckTrack | null, now: number, problem: boolean, openedAt: number | null, other = false): { phase: WaCheckPhase; here: boolean } {
+  if (t && other && sentAgain(t, openedAt)) {
+    const phase = waCheckPhase(backSince(t, openedAt), now, false, openedAt, t.away.away);
+    return { phase: phase === 'slow' ? 'send' : phase, here: false };
+  }
   const phase = waCheckPhase(t?.away.backAt ?? null, now, problem, openedAt, t != null && t.away.away && t.away.backAt === null);
   return { phase, here: t != null && phase === 'opening' && !t.gone };
+}
+
+/** F590: WhatsApp was opened again after the line of the other number showed. PURE. */
+export function sentAgain(t: CheckTrack, openedAt: number | null): boolean {
+  return t.lineAt !== null && openedAt !== null && openedAt > t.lineAt;
+}
+
+/** F590: when she came back from the WhatsApp that was opened at `openedAt`; an older return does not count. PURE. */
+export function backSince(t: CheckTrack, openedAt: number | null): number | null {
+  const back = t.away.backAt;
+  return back !== null && openedAt !== null && back < openedAt ? null : back;
 }
