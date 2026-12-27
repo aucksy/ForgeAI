@@ -199,3 +199,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   used, and the member's name does not go to the AI. The AI's tools and the credits are the same.
 - 26 Dec 2026, R-1327: all free-trial gyms of one owner number together have the one-tenth share of the monthly trial pot that one gym had. The
   sum is kept under a coded number, without the phone number, and is removed the next month. No new data goes to any AI.
+- 27 Dec 2026, R-1346: the coach's `weekGoal` counts the workouts since Monday (`workoutsDone`), as the Workout tab and Progress say; before, it
+  counted the days (`daysDone`). No new data goes to the AI.

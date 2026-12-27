@@ -124,7 +124,7 @@ vi.mock('@/cloud/client', () => ({ getSupabase: () => null }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
 vi.mock('@/cloud/deadAccountLook', () => ({ lookForDeadAccount: async () => false }));
 vi.mock('@/cloud/restoreAsk', async () => ({ useRestoreAsk: await (await import('../helpers/draw')).storePart({ open: false }) }));
-vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, hasMemberProfile: async () => true }));
+vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => true }));
 vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
 vi.mock('@/onboarding/components/EraseForAnother', () => ({ EraseForAnother: () => null }));

@@ -19,11 +19,11 @@ describe('scenario "no returning link"', () => {
     for (const others of [false, true]) {
       for (const googleShown of [false, true]) {
         for (const phoneOn of [false, true]) {
-          expect(startButtons({ phoneOn, others, googleShown }) as string[]).not.toContain('returning');
+          expect(startButtons({ phoneOn, others, googleShown, ownData: false }) as string[]).not.toContain('returning');
         }
       }
     }
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true, ownData: false })).toEqual(['joinGymMain', 'otherWays']);
   });
   it('the words and the link are gone from the welcome and the sign-in words', () => {
     const screen = read('onboarding/components/WelcomeScreen.tsx');

@@ -57,8 +57,8 @@ export interface WidgetInput {
   doneToday: string | null;
   /** Audit Phase 3: the plan's routine after today's ("Next: Pull 1"), once today's is done. */
   next?: string | null;
-  /** Days with a finished workout ('YYYY-MM-DD'). */
-  doneDates: ReadonlySet<string>;
+  /** The day ('YYYY-MM-DD') of each finished workout; two workouts on one day = that day two times. */
+  doneDates: Iterable<string>;
   /** Workouts a week in the plan; null = no plan. */
   goal: number | null;
 }
@@ -82,8 +82,10 @@ export interface WidgetData {
 /** PURE. */
 export function widgetData(i: WidgetInput): WidgetData {
   const start = weekStartISO(i.todayISO);
-  const days = Array.from({ length: 7 }, (_, k) => i.doneDates.has(addDays(start, k)));
-  const done = days.filter(Boolean).length;
+  const dates = [...i.doneDates];
+  const days = Array.from({ length: 7 }, (_, k) => dates.includes(addDays(start, k)));
+  // R-1346: workouts, as the words say and as Progress counts them; the marks stay one for each day.
+  const done = dates.filter((d) => d >= start && d <= addDays(start, 6)).length;
   const todayIndex = Array.from({ length: 7 }, (_, k) => addDays(start, k)).indexOf(i.todayISO);
 
   let today: WidgetToday;
@@ -232,7 +234,7 @@ export function widgetPayload(i: WidgetInput & { live: { name: string } | null }
         : widgetData({ ...i, todayISO: dateISO, doneToday: null, next: null, doneDates: i.doneDates }),
     );
   }
-  const after = widgetData({ ...i, todayISO: addDays(i.todayISO, 7 * 52), doneToday: null, next: null, doneDates: new Set() });
+  const after = widgetData({ ...i, todayISO: addDays(i.todayISO, 7 * 52), doneToday: null, next: null, doneDates: [] });
   return {
     v: 2,
     days,
@@ -312,7 +314,7 @@ export async function refreshWidgets(): Promise<void> {
       getTodayPlan(t).catch(() => null),
       followedFolder().catch(() => null),
     ]);
-    const doneDates = new Set(sessions.map((s) => s.dateISO));
+    const doneDates = sessions.map((s) => s.dateISO);
     const hasPlan = plan != null && plan.days.length > 0;
     const live = liveWorkout();
     const token = await widgetToken().catch(() => '');
