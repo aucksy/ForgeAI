@@ -65,7 +65,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-near-offer.yaml
           env:
-            WORDS: "^At the gym[?] Scan the QR, so your visit counts[.] Or allow location, and your visit is saved with your workout[.]$"
+            WORDS: "^MettleUp cannot see your location[.] To take part in your gym.s challenge, check in by hand: scan the QR at your gym[.]$"
             BUTTON: "near-offer-allow"
             SHOT: "u1208d-08-refused"
       # in-view: the button of the card, just seen whole. The phone allows the location already, so it asks nothing.

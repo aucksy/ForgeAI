@@ -80,7 +80,7 @@ export function useHandReason(memberId: string, challenge: boolean): HandReason 
       return handReason({ board: peekChallenge(link), offer, consent, memberKey: link?.memberKey ?? '', memberId, today: todayISO(), now: Date.now() });
     };
     const show = (why: HandReason): void => {
-      if (live) setRead({ memberId, why });
+      if (live) setRead({ memberId, why: why === 'plain' ? 'challenge' : why }); // LAB ONLY: the picture of the challenge words
     };
     job().then(show, (e: unknown) => {
       console.warn('[ForgeErr] near check-in: could not read why to check in by hand', e);
