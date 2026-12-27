@@ -79,6 +79,7 @@ begin
   insert into public.hq_audit(actor, action, gym_id, gym_name, reason, detail, at) values (hq, 'set_plan', ga, 'T201 Gym A', 'paid by cheque',
     '{"from": {"plan": null}, "to": {"plan": "pro", "billing": "yearly"}}', '2026-02-01 09:00+05:30');
   perform public.hq_ai_grant(hq, ga, 150, 'paid Rs 399 by UPI', 'purchase');
+  update public.gym_ai_credit_ledger set created_at = '2026-03-30 21:00+05:30' where gym_id = ga and reason = 'purchase';
   perform public.hq_ai_grant(hq, ga, 20, 'a present', 'grant');
   -- Gym B paid too and stays. Gym C never paid.
   perform public.apply_gym_payment(gb, 'starter', 'monthly', 'manual', 'T201PAID002', 99900, hq);
@@ -109,9 +110,9 @@ begin
   checks := checks + 7;
   fails := fails || pg_temp.t201_is('2answer', concat_ws(' ', r->>'deleted', (r->>'gymId')::uuid = ga, r->'paymentsKept'->>'paid', r->'paymentsKept'->>'notChecked', r->'paymentsKept'->>'givenBack'), 'true t 2 2 1');
   fails := fails || pg_temp.t201_is('2gone', (select count(*) from public.gym_payment_ledger where gym_id = ga)::text, '0');
-  fails := fails || pg_temp.t201_is('2plans', (select string_agg(concat_ws(' ', state, plan, billing, amount_paise, currency, method, source, reference), ', ' order by reference collate "C")
+  fails := fails || pg_temp.t201_is('2plans', (select string_agg(concat_ws(' ', gym_name, state, plan, billing, amount_paise, currency, method, source, reference), ', ' order by reference collate "C")
       from public.hq_deleted_gym_payments where gym_id = ga and kind = 'plan'),
-    'paid pro monthly 149900 INR bank manual T201PAID001, pending pro monthly 149900 INR upi manual T201SENT001, mismatch pro monthly 100 INR online razorpay pay_T201BAD, refunded pro monthly 149900 INR online razorpay pay_T201GIVEN');
+    'T201 Gym A paid pro monthly 149900 INR bank manual T201PAID001, T201 Gym A pending pro monthly 149900 INR upi manual T201SENT001, T201 Gym A mismatch pro monthly 100 INR online razorpay pay_T201BAD, T201 Gym A refunded pro monthly 149900 INR online razorpay pay_T201GIVEN');
   fails := fails || pg_temp.t201_is('2days', (select string_agg(concat_ws(' ', reference,
         coalesce(to_char(reported_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD'), '-'), coalesce(to_char(paid_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD'), '-')), ', ' order by reference collate "C")
       from public.hq_deleted_gym_payments where gym_id = ga and kind = 'plan'),
@@ -119,8 +120,8 @@ begin
   fails := fails || pg_temp.t201_is('2note', (select note from public.hq_deleted_gym_payments where gym_id = ga and reference = 'pay_T201GIVEN'), 'given back in the dashboard');
   fails := fails || pg_temp.t201_is('2byhand', (select concat_ws(' ', state, plan, billing, coalesce(amount_paise::text, '-'), note, to_char(paid_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD'))
       from public.hq_deleted_gym_payments where gym_id = ga and kind = 'plan_by_hand'), 'set pro yearly - paid by cheque 2026-02-01');
-  fails := fails || pg_temp.t201_is('2credits', (select string_agg(concat_ws(' ', gym_name, credits, coalesce(amount_paise::text, '-'), note), ', ')
-      from public.hq_deleted_gym_payments where gym_id = ga and kind = 'ai_credits'), 'T201 Gym A 150 - paid Rs 399 by UPI');
+  fails := fails || pg_temp.t201_is('2credits', (select string_agg(concat_ws(' ', gym_name, credits, coalesce(amount_paise::text, '-'), note, to_char(paid_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD')), ', ')
+      from public.hq_deleted_gym_payments where gym_id = ga and kind = 'ai_credits'), 'T201 Gym A 150 - paid Rs 399 by UPI 2026-03-30');
 
   -- 3. The receipt stays as it was given, and nobody's name is in the record.
   checks := checks + 2;
