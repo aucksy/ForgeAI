@@ -169,7 +169,8 @@ for (const size of SIZES) {
     await shot(page, `${size.name}-3-join-on-list`);
     // The step to take has the strong colour: to close it, not to add them a second time.
     await expect(page.getByTestId('join-close')).toHaveCSS('background-image', /gradient/);
-    await expect(page.getByTestId('join-make-member')).toHaveCSS('background-image', 'none');
+    await expect(page.getByRole('button', { name: 'Make Asha Verma a member' })).toHaveCSS('background-image', 'none');
+    await expect(page.getByRole('button', { name: 'Make Neha Rao a member' })).toHaveCSS('background-image', /gradient/); // new here
 
     // "Cancel" at the question changes nothing.
     page.once('dialog', (d) => void d.dismiss());
