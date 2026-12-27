@@ -696,3 +696,9 @@ test('HQ limits on real SQLite: a gym at 0 gets nothing, another keeps the norma
   for (let i = 1; i <= 25; i++) assert.equal(await takeOne(d1, 'gym-big', '2026-10-23', 50), i);
   assert.throws(() => db.prepare("INSERT INTO ai_limits (gym_id, per_day) VALUES ('x', 500)").run());
 });
+
+// R-1376 (audit D-49): the tests above that need the built-in database are skipped on a computer without it. In the cloud
+// that would be a green run that tested nothing, so there it is a fault.
+test('the cloud has the built-in database, so no test of this file is skipped there', { skip: !process.env.CI && 'only in the cloud' }, () => {
+  assert.ok(sqlite, 'no node:sqlite: the tests of this file that use it were skipped');
+});
