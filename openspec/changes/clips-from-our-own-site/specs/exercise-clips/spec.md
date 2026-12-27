@@ -98,6 +98,21 @@ The clips folder SHALL hold at most 200 MB, SHALL drop the clips that were opene
 - **WHEN** an iPhone makes its iCloud backup
 - **THEN** the clips are not in it
 
+### Requirement: A clip teaches the right movement
+Each clip SHALL pass a review of its movement by somebody who did not draw it, before a member can see it. The review looks at set-up, start, path, end, joints, safety for a beginner, physics, muscles and view.
+
+#### Scenario: clip that passed
+- **WHEN** a clip file has a row "OK" in the review list, with the same checksum as the file
+- **THEN** it may go on the list of the site
+
+#### Scenario: clip without a review
+- **WHEN** a clip has no row, a row "FIX" or "DANGER", or the file changed after its review
+- **THEN** the tool of the site refuses it, and the member sees the still pictures as today
+
+#### Scenario: a fault is found later
+- **WHEN** a member, a trainer or we find a wrong movement in a clip that is live
+- **THEN** the clip goes off the list the same day, and each phone stops to show it after 24 hours at the latest that it is used
+
 ### Requirement: What was there before still works
 The member's own media, the drawings and the old app versions SHALL work as before.
 

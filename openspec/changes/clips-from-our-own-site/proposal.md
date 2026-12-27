@@ -45,6 +45,7 @@ None. No spec names the clips today.
 2. "I reckon all the animations together will be large size, right? Will Supabase store it with the limited storage we have?" (25 Dec 2026, about 20:00 IST, main chat). Answer given: not Supabase, our own site on Cloudflare.
 3. "The actual professional animations actually highlight the muscles with a color that will be activated" (24 Dec 2026, main chat). He picked orange.
 4. R-947 (clip folder limit, out of iCloud) was on hold since 10 Dec 2026; his start message of 23 Dec 2026, 17:23 IST, is the yes "to plan, build and put into the main code every fix for the audit list". Only the clip part is switched on here.
+5. "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here" (27 Dec 2026, about 19:15 IST, main chat, after "Cable chest press does not look right"). So: no clip reaches a member before an independent review of its movement says OK.
 
 ## Gate
 - Lane: Standard (no money, no member data, no login)
