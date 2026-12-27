@@ -3,6 +3,9 @@
 Part A is the Admin lane (database, HQ, panel). Part B is the Mobile lane. Part B needs 0199 live before its release, not before its build.
 Base of part A: branch desk-small (or main when desk-small is on it). PlanRequestsCard.tsx differs between the two.
 
+
+Join of the newest main (27 Dec 2026, 77dd88918): it carries finished work of other changes, nothing of this one. Areas that the join carries: .github, apps/dashboard, deploy/hq, scripts, supabase. Proof: the full build check of this branch.
+
 ## 0. Papers
 - [x] A0 (24 Dec 21:04, done by Admin) (proof: the 3 rows in gap-register.md) Main chat: three rows in D:/Brain/Dev-Framework/gap-register.md (F402, F401, F403) with this change id.
 
