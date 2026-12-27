@@ -589,10 +589,10 @@ export const ALL_HELP_ARTICLES = [
     title: 'Change your gym details and admin settings',
     text:
       'Open Settings (on a phone, under More). ' +
-      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own MettleUp plan. ' +
+      '"Gym": Language (English or Hinglish), the card to install the admin app, then "Gym details" (name, phone, address, GSTIN, UPI ID) and "Save details". Below it you can add a branch. After its trial it needs its own plan. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
+      '"MettleUp access", on Help and feedback, lists what MettleUp looked at or changed.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -1187,7 +1187,7 @@ export const ALL_HELP_ARTICLES = [
       'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
       'Admin app: tap More, then "Help and feedback". ' +
       'A question may get an answer at once. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked or changed something. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {

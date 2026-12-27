@@ -1083,6 +1083,11 @@ async function createRequest(env, db, b, f, now, origin) {
     .first();
   if (same && same.provider && same.mode && same.mode !== payMode(env)) same = await retireOtherMode(env, db, same, payMode(env), f, now, cache);
   let row = same;
+  // R-1368: the gym saved or changed its UPI ID since the first ask: the same request shows the UPI ID of now, not none or the old one.
+  if (row && upi && row.upi !== upi) {
+    await db.prepare("UPDATE pay_requests SET upi = ?, payee = ? WHERE id = ? AND status = 'open'").bind(upi, payee, row.id).run();
+    row = await requestOf(db, row.id);
+  }
   if (!row) {
     const id = newRequestId();
     await db

@@ -153,6 +153,12 @@ test('a request makes a Razorpay link (paise, reference, no SMS); the desk check
   // The same dues again: the same request, no second link.
   const again = (await call(e, '/api/pay/request', body, n)).body.request;
   assert.equal(again.id, made.id);
+  // R-1368: the gym changed its UPI ID in between: the same request, with the UPI ID of now. An empty one never wipes it.
+  await call(e, '/api/pay/desk', { key: OWNER_KEY, upiId: 'newbank@okaxis', payee: 'Iron Temple' }, n);
+  const moved = (await call(e, '/api/pay/request', body, n)).body.request;
+  assert.deepEqual([moved.id, moved.upiId, moved.url], [made.id, 'newbank@okaxis', made.url]);
+  const kept = (await call(e, '/api/pay/request', { ...body, key: OWNER_KEY, upiId: '' }, n)).body.request;
+  assert.deepEqual([kept.id, kept.upiId], [made.id, 'newbank@okaxis']);
   assert.equal(n.calls.filter((c) => c.method === 'POST' && /payment_links$/.test(c.url)).length, 1);
 
   let checked = (await call(e, '/api/pay/check', { key: DESK_KEY, id: made.id }, n, Date.now())).body.request;

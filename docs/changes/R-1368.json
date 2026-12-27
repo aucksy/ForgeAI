@@ -1,0 +1,75 @@
+{
+  "id": "R-1368",
+  "title": "The owner sees every change of MettleUp, and a test link rings no phone",
+  "lane": "full",
+  "family": "D-58 and A-13: a list or a feed that was not updated when its twin was",
+  "findings": [
+    "owner-sees-every-change",
+    "switch-hq-app-01",
+    "switch-server-database-1-a-03",
+    "words-hq-app-06"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel and HQ deploys need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/forgeaccess.spec.mjs",
+    "apps/dashboard/src/crm/auth/hqAccess.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/hqAccess.test.ts",
+    "apps/hq/public/app.js",
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/pay.test.mjs",
+    "docs/changes/R-1368.json",
+    "supabase/migrations/0097_direct_read_log.sql",
+    "supabase/migrations/0221_owner_sees_every_change.sql",
+    "supabase/tests/0221_owner_sees_every_change.sql"
+  ],
+  "screens": [
+    "Help and feedback: MettleUp access",
+    "HQ: Log"
+  ],
+  "neighbour_screens": [
+    "Money: the online payment of a fee"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/design.md; no new screen, more lines in a list"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/review.md: 8 points, all answered, 27 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "payFeed.test.mjs R-1368 red before and green after on the laptop; supabase/tests/0221; hqAccess.test.ts"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}
