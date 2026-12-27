@@ -79,14 +79,13 @@ export function useHandReason(memberId: string, challenge: boolean): HandReason 
       const { link } = useGymShop.getState();
       return handReason({ board: peekChallenge(link), offer, consent, memberKey: link?.memberKey ?? '', memberId, today: todayISO(), now: Date.now() });
     };
-    job()
-      .catch((e: unknown): HandReason => {
-        console.warn('[ForgeErr] near check-in: could not read why to check in by hand', e);
-        return 'plain';
-      })
-      .then((why) => {
-        if (live) setRead({ memberId, why });
-      });
+    const show = (why: HandReason): void => {
+      if (live) setRead({ memberId, why });
+    };
+    job().then(show, (e: unknown) => {
+      console.warn('[ForgeErr] near check-in: could not read why to check in by hand', e);
+      show('plain');
+    });
     return () => {
       live = false;
     };
