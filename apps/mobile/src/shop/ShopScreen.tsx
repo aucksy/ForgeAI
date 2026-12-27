@@ -58,7 +58,7 @@ import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
 import { bagBadgeCount, cardPriceText, displayName, isOutOfStock } from './money';
 import { MembershipCard } from './MembershipCard';
-import { NearCheckInRow } from './NearCheckInRow';
+import { NotByLocation } from './NotByLocation';
 import { OfferCard } from './OfferCard';
 import { ProductPicture } from './ProductPicture';
 import { BagButton, BellButton, DemoNote, MyOrdersRow, QuietLine } from './ShopParts';
@@ -368,21 +368,22 @@ function GymShop({ link }: { link: GymLink }) {
             <GymBusyCard link={link} hours={hours} refreshKey={pulls} />
             {/* F137: "Leg day is quieter on Tuesday" (hidden until 0049 is live, switched on, and its guesses proven). */}
             <MachineTipCard link={link} hours={hours} />
-            {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. */}
-            <View style={{ marginTop: space.md }}>
-              <LinkRow
-                title="Check in"
-                sub="Scan the gym's check-in QR at the desk to mark today's visit"
-                leading={
-                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="camera" size={16} color={color.accent} />
-                  </View>
-                }
-                onPress={() => router.push('/scan')}
-              />
-            </View>
-            {/* R-1208: the visit is saved with the workout (hidden until the gym has set its spot). */}
-            <NearCheckInRow refreshKey={pulls} />
+            {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. R-1208: a gym with
+                check-in by location has no such row; there the saved workout is the visit. */}
+            <NotByLocation>
+              <View style={{ marginTop: space.md }}>
+                <LinkRow
+                  title="Check in"
+                  sub="Scan the gym's check-in QR at the desk to mark today's visit"
+                  leading={
+                    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="camera" size={16} color={color.accent} />
+                    </View>
+                  }
+                  onPress={() => router.push('/scan')}
+                />
+              </View>
+            </NotByLocation>
             {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
             <GymTalkRow link={link} refreshKey={pulls} />
             {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}

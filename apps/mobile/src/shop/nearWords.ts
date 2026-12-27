@@ -1,43 +1,9 @@
 /**
- * R-1208 (F221) tasks 3.7 and 3.8, the PURE half of what the member sees (design D8 and "Words"): the "could not find"
- * line in the workout, the line on the summary page, and the row in the Gym tab. It says what shows and when; the
- * sentences are in nearCheckIn.ts, and the parts that draw them come later. test/shop/nearLine.test.ts holds it.
+ * R-1208 (F221), the PURE half of what the member sees (design D7, D8 and "Words"): may the small sheet come now, and
+ * the line of the visit on the summary page. The sentences are in nearCheckIn.ts. test/shop/nearLine.test.ts holds it.
  */
-import { askState, indiaDay, MOST_LOOKS, NEAR_ROW_TITLE, nearIsFor, nearLineText, nearRowWords, type AskState, type NearRow } from './nearCheckIn';
+import { nearLineText } from './nearCheckIn';
 import type { NearLineNow } from './nearCheckInRun';
-
-// ------------------------------------------------------------------ in the workout: "We could not find your location."
-
-export interface FindLineState extends AskState {
-  /** The India day on which the member read this line. */
-  saidDay: string | null;
-  /** It was on the screen in this workout: its own note of the day does not hide it. */
-  shown: boolean;
-  /** Closed by the member, or "dropped" before, in this workout. */
-  over: boolean;
-  /** The new record or the "+2.5 kg" line is on the screen now. */
-  recordShows: boolean;
-  /** Since when the member is on another screen of the app; null = on the workout screen, also with the app behind. */
-  awaySince: number | null;
-}
-
-/** 'wait' = not now, maybe later; 'dropped' = never again in this workout (keep it as `over`). */
-export type FindLine = 'show' | 'wait' | 'dropped' | 'none';
-
-const AWAY_MS = 2 * 60_000;
-
-/** Does the line NEAR_NOT_FOUND show now? Only after the last look, when none was near and one could not tell. PURE. */
-export function findLine(s: FindLineState, now: number): FindLine {
-  const w = s.workout;
-  if (s.over || !nearIsFor(s) || s.ask?.answer !== 'yes' || !s.on || !w || w.correcting) return 'none';
-  const tried = s.tried?.startedAt === w.startedAt ? s.tried : null;
-  if (!tried || !s.newest || tried.looks < MOST_LOOKS || tried.nearAt != null || !tried.unsure) return 'none';
-  // A QR scan since the look, also one after midnight: the member is in.
-  if (s.doneDay != null && s.doneDay >= indiaDay(s.newest.at)) return 'none';
-  if (!s.shown && s.saidDay === indiaDay(now)) return 'none';
-  if (s.awaySince != null) return now - Math.max(s.awaySince, s.newest.at) >= AWAY_MS ? 'dropped' : 'wait';
-  return s.recordShows ? 'wait' : 'show';
-}
 
 // ------------------------------------------------------------------ the small sheet at the start of a workout (D7)
 
@@ -87,29 +53,4 @@ export function savedLine(s: { startedAt: number; line: NearLineNow | null; had:
   const l = s.line?.startedAt === s.startedAt ? s.line : null;
   if (l) return { text: nearLineText(l.line, l.gym, l.day, s.today), desk: s.desk };
   return s.had ? { text: null, desk: null } : null;
-}
-
-// ------------------------------------------------------------------ the row in the Gym tab
-
-export interface NearRowView {
-  state: NearRow;
-  title: string;
-  text: string;
-  button: 'Scan QR' | 'Set up' | 'Open settings' | null;
-  /** What the button does: the scanner, our sheet, or the phone's settings of the app. */
-  does: 'scan' | 'set-up' | 'settings' | null;
-  /** The member's switch; null = no switch, because nothing is set up yet. */
-  switchOn: boolean | null;
-  desk: string | null;
-}
-
-const DOES = { 'Scan QR': 'scan', 'Set up': 'set-up', 'Open settings': 'settings' } as const;
-
-/** The whole row; null = no row for this person or gym. `desk` = deskOnlyLine's answer. PURE. */
-export function nearRowView(s: AskState, now: number, desk: string | null): NearRowView | null {
-  // The row is the same on both phones; only the sheet is not.
-  const state = askState(s, now, 'android').row;
-  if (!state) return null;
-  const { text, button } = nearRowWords(state, s.spots[0].gymName, s.newest?.at ?? now);
-  return { state, title: NEAR_ROW_TITLE, text, button, does: button && DOES[button], switchOn: state === 'set-up' ? null : s.on, desk };
 }
