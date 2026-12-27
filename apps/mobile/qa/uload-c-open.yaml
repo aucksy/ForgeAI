@@ -70,14 +70,17 @@ appId: com.mettleup.app
           visible:
             id: "active-minimise-workout-it-keeps-running"
           timeout: 30000
+      # The first two sets are warm-ups. "Finish workout" stands on the page only when a working set is ticked (red film runs
+      # 52036935177 and 52053927789), so the third set is ticked.
       - scrollUntilVisible:
           element:
             id: "set-tick-.*"
+            index: 2
           centerElement: true
           timeout: 40000
       - tapOn:
           id: "set-tick-.*"
-          index: 0
+          index: 2
       # "Bench in use" opens by itself after the tick and covers the workout (red film run 52023458942).
       - runFlow: sub-inuse-close.yaml
 - takeScreenshot: "uload-c-${CASE}"

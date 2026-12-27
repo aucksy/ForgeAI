@@ -12,7 +12,6 @@ appId: com.mettleup.app
     env:
       CODE: "${BCODE}"
       NAME: "QA Member"
-- extendedWaitUntil:
-    visible: "Your gym: ${BGYM}"
-    timeout: 30000
+# The join lands on the Workout tab (R-1099 F445), and sub-join-gym.yaml waits for that tab. "Your gym: ..." stands only in
+# Settings (red film run 52053927789).
 - takeScreenshot: uload-b-1-own-look
