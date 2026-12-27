@@ -167,6 +167,10 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
+      'pending-checkin-by-location',
+      // R-1065: the dues an import adds; waits for its own panel deploy.
+      'pending-import-dues',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
       // R-1157: the leaderboard shows the kg you lift; waits for its own panel deploy, before the app release.
@@ -176,6 +180,12 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
+      // R-1314: a form with typed words asks before it closes; waits only for its own panel deploy.
+      'pending-form-asks',
+      // R-1315.
+      'pending-alerts-start-again',
+      // F592: a job that is done leaves Today; waits only for its own panel deploy.
+      'pending-today-rows-end',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',

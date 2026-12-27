@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 import urllib.error
 from pathlib import Path
 from unittest import mock
@@ -247,7 +248,9 @@ class ASlowServerIsAskedOnceMore(unittest.TestCase):
 
         said = io.StringIO()
         with mock.patch.object(xj.urllib.request, "urlopen", urlopen), mock.patch.object(xj.time, "sleep"), \
-                contextlib.redirect_stderr(said):
+                contextlib.redirect_stderr(said), warnings.catch_warnings():
+            # Python 3.14 can say "Implicitly cleaning up <HTTPError>" here at any moment: not a line of xj.rpc.
+            warnings.simplefilter("ignore", ResourceWarning)
             try:
                 got = xj.rpc("crm_push", {"p_push_id": "one"})
             except RuntimeError as e:

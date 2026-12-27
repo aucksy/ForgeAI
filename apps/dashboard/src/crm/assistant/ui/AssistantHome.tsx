@@ -116,6 +116,11 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const ctl: CardControls = {
     balance: wallet.balance,
     ask: (s) => send(s),
+    start: (s, what) => {
+      setTab('ask');
+      // The card is there already: show it, so the tap does something.
+      if (!convo.start(s, what)) lastTurn.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    },
     go: (path) => {
       if (panel && compact) setPanelOpen(false);
       navigate(path);

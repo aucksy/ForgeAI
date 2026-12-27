@@ -1,6 +1,13 @@
 {
-  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about, or, since R-1208, for a feature that is off until the member says yes to it on its own page in the app; then the reason says what is sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
+    {
+      "notice": "2026-12-27",
+      "tick": "2026-12-21",
+      "why": "R-1208: check-in by location. This one goes further than the sentence at the top: the position stays on the phone and is not kept, but the visit (the gym and the time) is sent. No new tick, because it is off until the member says yes on the app's own page and in the phone's own question, the gym already gets the date and time of a member's check-ins, and nothing changes for a member who does not switch it on. The line in section 4E (the gym's spot) is only for a gym's owner. R-1327: the sum of what the AI Assistant costs in one month for all free-trial gyms of one owner, under a coded number, is only for gym owners; it changes nothing for a member. R-1265 (27 Dec 2026): in a demo gym, or in a new gym that we do not know yet, the server counts per hour how much is saved, by internet address, against misuse. It holds no name and no record, nobody else gets it, and it is gone after 1 day.",
+      "en": "8631cd167a334921ab294b1c006ffe32cf4ae008832f8e23043de126e090235f",
+      "hi": "1ff67b8c444fcb36ce71c02ac53fd62695704112c8cad99352582e1eba42377a"
+    },
     {
       "notice": "2026-12-26",
       "tick": "2026-12-21",

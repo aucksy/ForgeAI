@@ -542,6 +542,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send wishes': 'Wish bhejo',
   '1 plan ends in the next 7 days': 'Agle 7 din mein 1 plan khatam ho raha hai',
   '{n} plans end in the next 7 days': 'Agle 7 din mein {n} plan khatam ho rahe hain',
+  // F592 (today-rows-end): who is left to write to, and a join request that waits until a day.
+  '1 more member to remind before their plan ends': 'Plan khatam hone se pehle 1 aur member ko yaad dilana hai',
+  '{n} more members to remind before their plan ends': 'Plan khatam hone se pehle {n} aur members ko yaad dilana hai',
+  '1 more birthday wish to send today': 'Aaj 1 aur birthday wish bhejni hai',
+  '{n} more birthday wishes to send today': 'Aaj {n} aur birthday wish bhejni hain',
+  'Call later': 'Baad mein call karo',
+  'Call {name} later': '{name} ko baad mein call karo',
+  'Until that day, {name} is not on Today. The request stays in Enquiries.': 'Us din tak {name} Today par nahi dikhenge. Request Enquiries mein rahegi.',
+  'Pick a day after today.': 'Aaj ke baad ka din chuno.',
+  '{name} is back on Today on {date}.': '{name} {date} ko Today par wapas dikhenge.',
   'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',
   Message: 'Message karo',
@@ -657,6 +667,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plans added: {plans}. Receipts added: {receipts}.': 'Plan add hue: {plans}. Receipts add hui: {receipts}.',
   'Plans added: {plans}.': 'Plan add hue: {plans}.',
   'Everything in this file was here already.': 'Is file ka sab kuch yahan pehle se tha.',
+  'No new plans or payments were added.': 'Koi naya plan ya payment add nahi hua.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. To use the balance from this file, first undo the earlier import.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ka balance lene ke liye, pehle purana import undo karein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. To use the balances from this file, first undo the earlier import.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Is file ke balance lene ke liye, pehle purana import undo karein.',
+  '1 member has a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change this by hand on the member’s page.':
+    'Is file mein 1 member ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to ise member ke page par khud badlein.',
+  '{n} members have a different balance in this file. MettleUp keeps the balance it has now. If the file is right, change these by hand on the member’s page.':
+    'Is file mein {n} members ka balance alag hai. MettleUp mein abhi jo balance hai, wahi rahega. Agar file sahi hai, to inhe member ke page par khud badlein.',
   '{name} was archived and is back on your Members list, because this file has a new plan for them.':
     '{name} archived the. Is file mein unka naya plan hai, isliye woh aapki Members list mein wapas aa gaye hain.',
   '{n} archived members are back on your Members list, because this file has new plans for them: {names}.':
@@ -2345,6 +2364,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This device now gets the alerts of your gym.': 'Ab is device par aapke gym ke alerts aayenge.',
   'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
     'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'Alerts start again on this device when somebody from your gym signs in here.': 'Aapke gym ka koi is device par sign in karega, toh alerts phir chalu ho jaayenge.',
   'While the admin app is open, this device still makes a sound for new alerts.':
     'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
   '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
@@ -2462,8 +2482,60 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody owes money now.': 'Abhi kisi ka paisa baaki nahi hai.',
   'Members who still have to pay will show here.': 'Jin members ke paise baaki hain, woh yahan dikhenge.',
   'Nothing due now': 'Abhi kuch baaki nahi',
+  'Old plan, price {price}. Not counted as owed.': 'Purana plan, price {price}. Isse baaki mein nahi gina gaya.',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // F221, check-in by location (words: openspec checkin-by-location, design.md)
+  'Check-in by location': 'Location se check-in',
+  'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.':
+    '{gym} ki jagah ek baar set karein. Uske baad jo member aapke gym mein workout karke use MettleUp mein save karega, uska check-in apne aap ho jayega. Members QR poster bhi hamesha use kar sakte hain.',
+  'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.':
+    'Members ke paas sabse naya MettleUp app hona chahiye. Nayi ya badli hui jagah 12 ghante ke andar unke phone tak pahunchti hai. Yeh visits workout offer mein bhi gini jaati hain, aur aapko dikhta hai ki kitni location se aayi hain.',
+  'Use this spot': 'Yahi jagah use karein',
+  'Finding this spot…': 'Jagah dhoondh rahe hain…',
+  'Paste it from Google Maps': 'Google Maps se paste karein',
+  'Stand inside your gym with your phone, then tap “Use this spot”.': 'Phone lekar apne gym ke andar khade rahein, phir “Yahi jagah use karein” tap karein.',
+  'Spot from Google Maps': 'Google Maps wali jagah',
+  'In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.':
+    'Google Maps mein apne gym par ungli daba kar rakhein. Dono numbers copy karke yahan paste karein.',
+  Next: 'Aage',
+  'Is this {gym}?': 'Kya yeh {gym} hai?',
+  'Open the map. If the pin is on your gym, tap “Yes, save”.': 'Map kholein. Agar pin aapke gym par hai, toh “Haan, save karein” tap karein.',
+  'See the spot on Google Maps': 'Google Maps par jagah dekhein',
+  'No, go back': 'Nahi, wapas jayein',
+  'Members check in by location at {gym}. Saved on {day}. Visits by location in 7 days: {n}.':
+    '{gym} mein members ka check-in location se hota hai. {day} ko save hua. 7 din mein location se visits: {n}.',
+  'Set the spot again': 'Jagah phir se set karein',
+  'Check-in by location is off. Your spot is saved.': 'Location se check-in off hai. Aapki jagah save hai.',
+  'Check-in by location is for gyms with one branch for now. Members of your branches use the QR poster or the desk.':
+    'Location se check-in abhi sirf ek branch wale gyms ke liye hai. Aapki branches ke members QR poster ya desk se check-in karein.',
+  'Turn off check-in by location?': 'Location se check-in off karna hai?',
+  'Members then check in at the desk or with the QR poster.': 'Phir members desk par ya QR poster se check-in karenge.',
+  'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.':
+    'Is device ko sahi jagah nahi mil rahi. Yeh page gym ke andar apne phone par kholein aur phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.':
+    'Aapka browser is page ko apni location nahi de raha. Is page ke liye location allow karein, phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'We cannot read a spot in this text. Paste two numbers, for example 19.0760, 72.8777.':
+    'Is text mein jagah samajh nahi aayi. Do numbers paste karein, jaise 19.0760, 72.8777.',
+  'Please paste the two numbers, not a link. In Google Maps, hold your finger on your gym to see them.':
+    'Link nahi, dono numbers paste karein. Unhe dekhne ke liye Google Maps mein apne gym par ungli daba kar rakhein.',
+  'This spot is not in India. Please copy the two numbers again.':
+    'Yeh jagah India mein nahi hai. Dono numbers phir se copy karein.',
+  'Could not save. Check your internet, then tap again.': 'Save nahi hua. Internet dekhein, phir se tap karein.',
+  'We could not load this. Check your internet.': 'Yeh load nahi hua. Internet dekhein.',
+  'In by location': 'Location se aaye',
+  'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
+  // Workout offer: how many of the days are by location only.
+  '1 of the {total} workouts was checked in by location only.': '{total} workouts mein se 1 ka check-in sirf location se hua.',
+  '{n} of the {total} workouts were checked in by location only.': '{total} workouts mein se {n} ka check-in sirf location se hua.',
+  'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
+  'When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.':
+    'Agar kisi workout ka check-in sirf location se hua, to member “Ready for reward” mein aapke tap ka intezaar karega.',
+  'The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
+    'Member ka target poora hone par din apne aap mil jaate hain. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
+  'Desk, QR poster and location': 'Desk, QR poster aur location',
+  'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
+
   // R-1212: the Hindi help videos on Help and feedback
   'Hindi videos for new members': 'Naye members ke liye Hindi videos',
   'Watch a video yourself, or send it to a member who needs help.': 'Video khud dekho, ya us member ko bhejo jise madad chahiye.',
@@ -2475,6 +2547,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
   // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
   'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',
+  'The MettleUp team replied to you': 'MettleUp team ne aapko jawab diya hai',
+  'Questions you send to MettleUp show here, with their answers.': 'Aap MettleUp ko jo sawal bhejte hain, woh yahan jawab ke saath dikhte hain.',
+  'Questions you send from this browser show here, with their answers.': 'Is browser se bheje gaye sawal yahan jawab ke saath dikhte hain.',
   'Read the reply': 'Jawab padhein',
   // R-1244: a member under 18 (logic/guardian.ts).
   'Parent or guardian who agreed': 'Maata-pita ya guardian, jinhone haan kaha',
@@ -2524,4 +2599,27 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Abhi members ki aur photos nahi jod sakte. Baaki sab save hota hai. contact@mettleup.fit par likho, hum jagah badha denge.',
   'Nothing in this browser was lost. After we add space, tap “Finish going online”.':
     'Is browser mein kuch bhi nahi khoya. Jagah badhne ke baad “Finish going online” dabao.',
+
+  // R-1211: one set of quick buttons for the whole gym
+  'Every phone and computer of this gym shows these buttons.': 'Is gym ke har phone aur computer par yehi buttons dikhenge.',
+  'Your change may still be saved when the internet is back.': 'Internet wapas aane par aapka badlaav save ho sakta hai.',
+
+  // R-1314: a form with typed words asks before it closes (logic/formTyped.ts). Words: member-words.
+  'Close this form? What you typed and did not save will be lost.': 'Form band karein? Jo aapne likha aur save nahi kiya, woh chala jayega.',
+  '{name} is saved. The plan is not. Close this form?': '{name} save ho gaye. Plan save nahi hua. Form band karein?',
+  'The last save may still go through. Close this form, then look at the page before you do it again.':
+    'Pichhla save ab bhi ho sakta hai. Yeh form band karein, phir dobara karne se pehle page dekhein.',
+  'Close form': 'Form band karein',
+  'Keep typing': 'Likhna jaari rakhein',
+  'Stay here': 'Yahin rahein',
+
+  // R-1313: what a branch pays MettleUp (logic/payMettleUp.ts branchPriceLine, ui/BillingOnline.tsx)
+  '{branch} is an extra branch, so it pays half price. Pay for each branch separately.': '{branch} extra branch hai, isliye iska price aadha hai. Har branch ke liye alag payment karein.',
+  '{branch} is your first branch, so it pays the full price. Each extra branch pays half. Pay for each branch separately.':
+    '{branch} aapki pehli branch hai, isliye iska price poora hai. Har extra branch ka price aadha hai. Har branch ke liye alag payment karein.',
+  'The price for one branch. Each extra branch pays half.': 'Yeh ek branch ka price hai. Har extra branch ka price aadha hai.',
+  'This is an extra branch, so it pays half price.': 'Yeh extra branch hai, isliye iska price aadha hai.',
+  'Pro for life costs the same for every branch.': 'Pro for life ka price har branch ke liye same hai.',
+  'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.':
+    'Yeh reference number pehle hi bheja ja chuka hai. Upar “Your payments” dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
 };

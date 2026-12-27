@@ -60,7 +60,7 @@ const LIST: Look[] = [
   { file: 'gympage/pagesOpen.ts', s: 900, asks: ['/api/switches'], when: 'today', gap: ['gympage/pagesOpen.ts', 'CHECK_GAP_MS'] },
   { file: 'logic/panelUpdate.ts', s: 900, asks: [], when: 'today', gap: ['logic/panelUpdate.ts', 'CHECK_GAP_MS'], unseen: { asks: ['/'], words: "askSite('/'," } },
   { file: 'ui/WhatsNew.tsx', s: 900, asks: ['/api/hq-news'], when: 'today' },
-  { file: 'ui/useHelpReplies.ts', s: 900, asks: ['/api/help/mine'], when: 'today' }, // R-1320: our replies, for the bell
+  { file: 'ui/useHelpReplies.ts', s: 900, asks: ['/api/help/mine'], when: 'today', sometimes: ['/api/help/replies'] }, // R-1320: our replies, for the bell; R-1323: the second only when the first gets no good answer
   { file: 'ui/PlanRequestsCard.tsx', s: 300, asks: ['/api/pay/renews'], when: 'pays' },
   { file: 'pay/paidOnlineJob.tsx', s: 300, asks: ['/api/pay/paid'], when: 'pays', sometimes: ['/api/pay/check', '/api/pay/claim', '/api/pay/recorded'] }, // a payment without a receipt
   { file: 'ui/JoinedOnlineCard.tsx', s: 120, asks: ['/api/pay/joins'], when: 'pays' }, // with somebody who joined online

@@ -610,3 +610,15 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-427, quick check 51896615133 (2 minutes): the privacy notice got one sentence, and its entry was not written in the same commit (Websites). The check did its job.
 - TF-428, quick check 51901069035 (2 minutes): a join commit of the panel had no R-number in its subject (Websites). The check did its job; the second one was green. From now on a join of two branches gets its own message with the R-number, never the message of git.
 - TF-456, iPhone run 51920182734, second try (14 minutes): a service of the cloud Mac was stuck, so the app had no secure connection. No fault of the app or of the test.
+
+## 26 Dec 2026 - import dues (R-1065): two red cloud runs (R-1065 chat)
+- Runs: 51862726031 (9 min, TF-440) and 51864343953 (22 min, TF-441). No app fault in either.
+- Cause 1: after the join with main, one pretend saver in a test missed a new step. Laptop tests do not check types. Way round: after a join, search every user of a changed signature by hand.
+- Cause 2: two older browser tests held an old sentence and an old column list. The changed-words check did not see the sentence, because it was a template string inside another template string.
+- Fix (proposed, not built): changed_words_guard.py also reads the pieces of a nested template string. To repeat it: put the old sentence back in desk-day-fixes.spec.mjs and run the guard with --base de825a6db; it passes and must fail.
+
+## 27 Dec 2026: the quick check of the new gym panel was red (5 minutes, TF-484, no app fault)
+
+- Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
+- Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
+- Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.

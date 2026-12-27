@@ -214,6 +214,13 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
     if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing) ids.add(v.memberId);
     return ids;
   }, [snapshot.visits, viewing]);
+  /** F221: in that day by location only: a pill says so, and the desk can still tap "Check in". */
+  const nearOnly = useMemo(() => {
+    const ids = new Set<string>();
+    if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing && v.how === 'near') ids.add(v.memberId);
+    if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing && v.how !== 'near') ids.delete(v.memberId);
+    return ids;
+  }, [snapshot.visits, viewing]);
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -371,7 +378,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
         )}
 
         {viewing && query.trim() && (
-          <div style={{ marginTop: space.md, display: 'grid', gap: space.sm }}>
+          <div style={{ marginTop: space.md, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
             {results.length === 0 ? (
               <EmptyState
                 title="Nobody matches that"
@@ -391,6 +398,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
                     key={v.member.id}
                     view={v}
                     already={checkedInOn.has(v.member.id)}
+                    byLocation={nearOnly.has(v.member.id)}
                     busy={busyId === v.member.id}
                     onCheckIn={() => void doCheckIn(v)}
                   />
@@ -413,12 +421,13 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
             {batchList.length === 0 ? (
               <EmptyState title="Nobody in this batch" />
             ) : (
-              <div style={{ display: 'grid', gap: space.sm }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
                 {batchList.map((v) => (
                   <SearchResult
                     key={v.member.id}
                     view={v}
                     already={checkedInOn.has(v.member.id)}
+                    byLocation={nearOnly.has(v.member.id)}
                     busy={busyId === v.member.id}
                     onCheckIn={() => void doCheckIn(v)}
                   />
@@ -533,11 +542,14 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
 function SearchResult({
   view,
   already,
+  byLocation,
   busy,
   onCheckIn,
 }: {
   view: MemberView;
   already: boolean;
+  /** F221: the only visit of that day came by location. */
+  byLocation: boolean;
   busy: boolean;
   onCheckIn: () => void;
 }) {
@@ -551,7 +563,7 @@ function SearchResult({
         background: color.surfaceSunken,
       }}
     >
-      <Row gap={space.md} wrap={false}>
+      <Row gap={space.sm} wrap={false}>
         {/* F107: the member's photo when the desk took one, so the desk knows who is who. */}
         <MemberAvatar memberId={member.id} name={member.fullName} size={44} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -566,6 +578,7 @@ function SearchResult({
                 a member trains today is the owner's call, not the software's. */}
             <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>
             {view.dueNowP > 0 && <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>}
+            {byLocation && <Pill tone="good">{t('In by location')}</Pill>}
           </Row>
           <div style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>
             {formatPhone(member.phone)}
@@ -574,12 +587,13 @@ function SearchResult({
             )}
           </div>
         </div>
-        {already ? (
+        {already && !byLocation ? (
           <span style={{ ...tapTarget, fontSize: 13, fontWeight: 700, color: color.goodText }}>
             ✓ Already in
           </span>
         ) : (
-          <Button onClick={onCheckIn} disabled={busy}>
+          // In by location already: the tap is not needed, so the button does not shout (R-1208).
+          <Button data-testid="visits-check-in" variant={byLocation ? 'ghost' : undefined} onClick={onCheckIn} disabled={busy}>
             {busy ? 'Saving…' : 'Check in'}
           </Button>
         )}
@@ -636,9 +650,11 @@ function RegisterRowView({
           <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
         )}
         {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
-        {visitSourceTag(visit.source) && (
+        {visitSourceTag(visit) && (
           <Pill tone="muted">
-            <span title={visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>{visitSourceTag(visit.source)}</span>
+            <span title={visit.how === 'near' ? t('Checked in by location with the MettleUp app') : visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>
+              {visitSourceTag(visit)}
+            </span>
           </Pill>
         )}
       </div>

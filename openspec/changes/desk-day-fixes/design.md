@@ -3,7 +3,7 @@
 All paths are under apps/dashboard/src/crm/ unless another folder is named. Line numbers are of commit 5c7934d48 (24 Dec 2026); search the named function.
 Tests, types and builds run in GitHub Actions only.
 
-**Built in this change: items 1, 3, 5, 6, 7 and 8 (design D1, D2, D4, D6, D7, D8, D9).** Items 2 and 4 (the question before a form closes, D3; the price of a switched-off plan, D5) are NOT built: each waits for the owner's answer of 24 Dec 2026 and then gets a change of its own.
+**Built in this change: items 1, 3, 5, 6, 7 and 8 (design D1, D2, D4, D6, D7, D8, D9).** Items 2 and 4 (the question before a form closes, D3; the price of a switched-off plan, D5) are built in their own change, openspec/changes/form-asks-first (R-1314, 26 Dec 2026).
 
 ## D1. The length in a plan name (logic/importTerms.ts, `lengthFromPlanName`, line 50)
 

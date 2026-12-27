@@ -110,12 +110,13 @@ async function openSale(page) {
 }
 
 /** Back to the first step, and out. Nothing is saved. */
-async function leaveSale(sale, steps) {
+async function leaveSale(sale, steps, typed = false) {
   for (const step of steps) {
     await sale.getByTestId('r978-back').click();
     await see(sale.getByTestId(`r978-step-body-${step}`));
   }
   await sale.getByTestId('sell-cancel').click();
+  if (typed) await sale.getByTestId('form-close-yes').click(); // R-1314: words were typed
   await expect(sale).toBeHidden();
 }
 
@@ -160,7 +161,7 @@ for (const size of SIZES) {
     await sellTo(sale, 'check');
     await expect(sale.getByTestId('r978-check-other-booked')).toContainText('₹1,500');
     await expect(sale.getByTestId('r978-check-other-due')).toHaveCount(0);
-    await leaveSale(sale, ['payment', 'plan']);
+    await leaveSale(sale, ['payment', 'plan'], true);
 
     // Lata's only other unpaid plan is cancelled: the form is as it was.
     await memberPage(page, 'lata', 'Lata Rao');
@@ -174,7 +175,7 @@ for (const size of SIZES) {
     await shot(page, `${size.name}-2-renew-cancelled-plan`, false);
     await sellTo(sale, 'check');
     await expect(sale.locator('[data-testid^="r978-check-other-"]')).toHaveCount(0);
-    await leaveSale(sale, ['payment', 'plan']);
+    await leaveSale(sale, ['payment', 'plan'], true);
 
     // A new person in the member form: the same words.
     await go(page, '/members');

@@ -171,6 +171,7 @@ test('J3 collect the rest of a due; more than the due is refused', async ({ page
   await s.getByRole('button', { name: 'Save payment' }).tap();
   await expect(s.getByRole('alert')).toHaveText('That is more than the ₹2,000 due on this membership.');
   await s.getByRole('button', { name: 'Cancel' }).tap();
+  await s.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(s).toBeHidden();
   await expect(duesRow(page, MEMBERS.none.name)).toContainText('₹2,000');
   await openMember(page, MEMBERS.none.name);
