@@ -725,6 +725,12 @@ export class FakeServer {
         return this.shopGym;
       case 'owner_products':
         return this.products;
+      case 'owner_set_product_active': {
+        const p = this.products.find((x) => x.product_id === args.p_product);
+        if (!p) throw new Refusal('GONE');
+        p.active = args.p_active;
+        return p;
+      }
       case 'gym_create_online': {
         // 0034: a PIN that is sent must be a good one.
         if (args.p_pin) {

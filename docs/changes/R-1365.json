@@ -1,0 +1,65 @@
+{
+  "id": "R-1365",
+  "title": "A disconnected shop takes no orders",
+  "lane": "full",
+  "family": "C-14: one side ends something and the other side goes on (the shop of a gym kept in one browser)",
+  "findings": [
+    "disconnect-closes-the-shop",
+    "FN-L14-panel-shop-01"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/disconnect-shop.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/src/crm/shop/closeShop.ts",
+    "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+    "apps/dashboard/test/crm/closeShop.test.ts",
+    "docs/changes/R-1365.json"
+  ],
+  "screens": [
+    "Settings, Sign-in & data: the box \"Disconnect the shop?\""
+  ],
+  "neighbour_screens": [
+    "Settings, Sign-in & data: Danger zone"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/disconnect-closes-the-shop/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/disconnect-closes-the-shop/design.md; no new screen: words and one error line in a box that exists"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/disconnect-closes-the-shop/review.md: goldfish-critic, 27 Dec 2026, 16 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/closeShop.test.ts and e2e/disconnect-shop.spec.mjs: the old code forgets the key at once and takes nothing off sale"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}
