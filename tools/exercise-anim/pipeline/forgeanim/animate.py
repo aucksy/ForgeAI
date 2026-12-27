@@ -319,6 +319,8 @@ class Clip:
                     out[k]["at"] = lerp(va["at"], vb["at"], u)   # a leading bar moves on a straight line
                 elif "deg" in va:
                     out[k]["deg"] = va["deg"] + (vb["deg"] - va["deg"]) * u
+                if "pivot" not in va and "R" in va and "R" in vb:   # only the right hand is held (on a wall), the left one hangs (27 Dec 2026: it was dropped between the poses)
+                    out[k]["R"] = arc.swing(arc.side(va, "R"), arc.side(vb, "R"), u)
             elif k == "bones":
                 names = set(va) | set(vb)
                 out[k] = {n: lerp(va.get(n, [0, 0, 0]), vb.get(n, [0, 0, 0]), ur) for n in names}
